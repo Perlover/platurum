@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from enum import IntEnum
 from typing import NamedTuple, Optional, Callable, List, TYPE_CHECKING, Tuple, Union
 
-from . import bitcoin
+from . import bitcoin, bolt12
 from .contacts import AliasNotFoundException
 from .i18n import _
 from .invoices import Invoice
@@ -35,6 +35,8 @@ def maybe_extract_bech32_lightning_payment_identifier(data: str) -> Optional[str
     data = remove_uri_prefix(data, prefix=LIGHTNING_URI_SCHEME)
     if not data.startswith('ln'):
         return None
+    if bolt12.is_offer(data):
+        return data
     decoded_bech32 = bech32_decode(data, ignore_long_length=True)
     if not decoded_bech32.hrp or not decoded_bech32.data:
         return None
@@ -144,6 +146,7 @@ class PaymentIdentifierState(IntEnum):
     NEED_RESOLVE = 3        # PI contains a recognized destination format, but needs an online resolve step
     LNURLP_FINALIZE = 4     # PI contains a resolved LNURLp, but needs amount and comment to resolve to a bolt11
     LNURLW_FINALIZE = 5     # PI contains resolved LNURLw, user needs to enter amount and initiate withdraw
+    BOLT12_OFFER_FINALIZE = 8  # PI contains a bolt12 offer, but needs amount and comment to resolve to a bolt12 invoice
     ERROR = 50              # generic error
     NOT_FOUND = 51          # PI contains a recognized destination format, but resolve step was unsuccessful
     MERCHANT_ERROR = 52     # PI failed notifying the merchant after broadcasting onchain TX
@@ -168,6 +171,7 @@ class PaymentIdentifierType(IntEnum):
     # http(s) link that carries no `lightning=` (the app does not open web links)
     LNURLAUTH = 13
     WEBLINK = 14
+    BOLT12_OFFER = 15
 
 
 class FieldsForGUI(NamedTuple):
@@ -189,6 +193,7 @@ class PaymentIdentifier(Logger):
         * lightning-URI (containing bolt11 or lnurl)
         * lnurl-URI (lud17 lnurlw/lnurlp URI)
         * bolt11 invoice
+        * bolt12 offer
         * lnurl
         * lightning address
     Platurum (BR-566):
@@ -236,6 +241,8 @@ class PaymentIdentifier(Logger):
         # (BR-584, plan lnurl-safety v2 D3) the one a bech32 LNURL's URL names in its `tag` (LUD-08); the server's answer
         # must agree. None: the server's tag decides (a bech32 LNURL whose URL names no kind, in any carrier)
         self._lnurl_expected_tag = None  # type: Optional[str]
+        #
+        self.bolt12_offer = None  # type: Optional[bolt12.BOLT12Offer]
 
         self.parse(text)
 
@@ -255,7 +262,7 @@ class PaymentIdentifier(Logger):
         return self._state == PaymentIdentifierState.NEED_RESOLVE
 
     def need_finalize(self):
-        return self._state == PaymentIdentifierState.LNURLP_FINALIZE
+        return self._state in [PaymentIdentifierState.LNURLP_FINALIZE, PaymentIdentifierState.BOLT12_OFFER_FINALIZE]
 
     def is_valid(self):
         return self._state not in [PaymentIdentifierState.INVALID, PaymentIdentifierState.EMPTY]
@@ -264,13 +271,14 @@ class PaymentIdentifier(Logger):
         return self._state in [PaymentIdentifierState.AVAILABLE]
 
     def is_lightning(self):
-        return bool(self.lnurl) or bool(self.bolt11)
+        return bool(self.lnurl) or bool(self.bolt11) or bool(self.bolt12_offer)
 
     def is_onchain(self):
         if self._type in [PaymentIdentifierType.SPK, PaymentIdentifierType.MULTILINE,
                           PaymentIdentifierType.OPENALIAS]:
             return True
-        if self._type in [PaymentIdentifierType.LNURLP, PaymentIdentifierType.BOLT11, PaymentIdentifierType.LNADDR]:
+        if self._type in [PaymentIdentifierType.LNURLP, PaymentIdentifierType.BOLT11, PaymentIdentifierType.LNADDR,
+                          PaymentIdentifierType.BOLT12_OFFER]:
             return bool(self.bolt11) and bool(self.bolt11.get_address())
         if self._type == PaymentIdentifierType.BIP21:
             return bool(self.bip21.get('address', None)) or (bool(self.bolt11) and bool(self.bolt11.get_address()))
@@ -287,6 +295,8 @@ class PaymentIdentifier(Logger):
             return bool(self.bip21.get('amount'))
         elif self._type == PaymentIdentifierType.BOLT11:
             return bool(self.bolt11.get_amount_sat())
+        elif self._type == PaymentIdentifierType.BOLT12_OFFER:
+            return bool(self.bolt12_offer.offer_amount)
         elif self._type in [PaymentIdentifierType.LNURLP, PaymentIdentifierType.LNADDR]:
             # amount limits known after resolve, might be specific amount or locked to range
             if self.need_resolve():
@@ -321,6 +331,17 @@ class PaymentIdentifier(Logger):
         elif invoice_or_lnurl := maybe_extract_bech32_lightning_payment_identifier(text):
             if invoice_or_lnurl.startswith('lnurl'):
                 self._parse_bech32_lnurl(invoice_or_lnurl)
+            elif bolt12.is_offer(invoice_or_lnurl):
+                self.logger.debug(f'BOLT12 offer')
+                try:
+                    self.bolt12_offer = bolt12.BOLT12Offer.decode(invoice_or_lnurl)
+                    self._type = PaymentIdentifierType.BOLT12_OFFER
+                    self.set_state(PaymentIdentifierState.BOLT12_OFFER_FINALIZE)
+                except Exception as e:
+                    self.logger.debug(f"error parsing bolt12 offer", exc_info=True)
+                    self.error = _("Error parsing BOLT12 offer") + f":\n{e}"
+                    self.set_state(PaymentIdentifierState.INVALID)
+                    return
             else:
                 self._type = PaymentIdentifierType.BOLT11
                 try:
@@ -470,7 +491,7 @@ class PaymentIdentifier(Logger):
         return True
 
     def resolve(self, *, on_finished: Callable[['PaymentIdentifier'], None]) -> None:
-        assert self._state == PaymentIdentifierState.NEED_RESOLVE
+        assert self.need_resolve()
         coro = self._do_resolve(on_finished=on_finished)
         asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
 
@@ -795,6 +816,13 @@ class PaymentIdentifier(Logger):
         elif self.bolt11:
             recipient, amount, description = self._get_bolt11_fields()
 
+        elif self.bolt12_offer:
+            offer_amount = self.bolt12_offer.offer_amount
+            if offer_amount:
+                amount = Decimal(offer_amount) / 1000  # msat->sat
+            description = self.bolt12_offer.offer_description
+            recipient = self.bolt12_offer.offer_issuer
+
         elif self.lnurl and self.lnurl_data:
             assert isinstance(self.lnurl_data, LNURL6Data), f"{self.lnurl_data=}"
             domain = urllib.parse.urlparse(self.lnurl).netloc
@@ -856,6 +884,8 @@ class PaymentIdentifier(Logger):
     def has_expired(self):
         if self.bolt11:
             return self.bolt11.has_expired()
+        elif self.bolt12_offer:
+            return self.bolt12_offer.is_expired
         elif self.bip21:
             expires = self.bip21.get('exp') + self.bip21.get('time') if self.bip21.get('exp') else 0
             return bool(expires) and expires < time.time()

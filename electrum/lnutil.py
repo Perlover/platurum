@@ -41,7 +41,7 @@ from .stored_dict import StoredObject, stored_at
 if TYPE_CHECKING:
     from .lnchannel import Channel, AbstractChannel
     from .lnrouter import LNPaymentRoute
-    from .lnonion import OnionRoutingFailure
+    from .lnonion import OnionRoutingFailure, BlindedPathInfo, BlindedPayInfo
     from .simple_config import SimpleConfig
 
 
@@ -3004,3 +3004,19 @@ class PaymentFeeBudget(NamedTuple):
         fees_msat = max(total_amount_msat - amount_minus_fees, cutoff_clamped)
         fees_msat = min(fees_msat, total_amount_msat)  # to handle (invalid?) inputs below cutoff_clamped
         return fees_msat
+
+
+@dataclasses.dataclass(kw_only=True, frozen=True)
+class UnblindedRoutingInfo:
+    node_pubkey: bytes
+    payment_secret: bytes
+    final_cltv_delta: int
+    r_tags: Sequence[Sequence[Sequence[bytes | int]]]
+    invoice_features: LnFeatures
+
+@dataclasses.dataclass(kw_only=True, frozen=True)
+class BlindedRoutingInfo:
+    paths: tuple['BlindedPathInfo', ...]
+    invoice_features: LnFeatures
+
+RoutingInfo = Union[UnblindedRoutingInfo, BlindedRoutingInfo]

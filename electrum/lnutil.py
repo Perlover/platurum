@@ -1225,6 +1225,8 @@ class HtlcLog(NamedTuple):
     failure_msg: Optional['OnionRoutingFailure'] = None
     sender_idx: Optional[int] = None
     trampoline_fee_level: Optional[int] = None
+    blinded_path: Optional['BlindedPathInfo'] = None  # invoice blinded path the htlc was sent over
+    blinded_path_idx: Optional[int] = None  # its index in the invoice's paths (Platurum: the same path may be listed twice)
 
     def formatted_tuple(self):
         route = self.route

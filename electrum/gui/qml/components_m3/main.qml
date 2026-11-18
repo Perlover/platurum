@@ -338,14 +338,20 @@ ApplicationWindow
             title: qsTr('Classic interface')
             text: qsTr('Switch to the classic interface? It will be activated after restarting Electrum.')
 
+            // "Close Electrum" closes the app only from onClosed, once this dialog is off the screen, and the dialog closes
+            // without its exit animation. When the app was closed right after accept(), this dialog was still on the screen
+            // playing its exit animation as the window was destroyed, and it laid out its text again after the Qt GUI
+            // application was gone (SIGABRT, measured on the Android 14 emulator with Qt 6.10).
+            // Without the animation `closed` comes at once (inside doAccept), so no back key or page change gets in between.
+            property bool _closeApp: false
+
             function choose(close_app) {
                 Config.uiStyle = 'classic'
-                restartDialog.doAccept()
                 if (close_app) {
-                    // same path as the confirmation of "Close Electrum?" in onClosing
-                    AppController.wantClose = true
-                    app.close()
+                    restartDialog._closeApp = true
+                    restartDialog.exit = null
                 }
+                restartDialog.doAccept()
             }
 
             buttons: [
@@ -366,7 +372,15 @@ ApplicationWindow
                 }
             ]
 
-            onClosed: destroy()
+            onClosed: {
+                var closeApp = restartDialog._closeApp
+                destroy()
+                if (closeApp) {
+                    // same path as the confirmation of "Close Electrum?" in onClosing
+                    AppController.wantClose = true
+                    app.close()
+                }
+            }
         }
     }
 

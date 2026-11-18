@@ -278,12 +278,44 @@ M3Page {
                                     text: qsTranslate('InvoiceDialog', 'Max')
                                     visible: root._canMax
                                     checked: false
+                                    // disabled with the amount editor (an invoice expired while editing): drawn as the
+                                    // disabled switch of M3SwitchRow, here muted by its own opacity (no row around it);
+                                    // the style's disabled colours leave it almost invisible in the dark theme
+                                    indicator.visible: amountMax.enabled
                                     // the classic reacts to user changes only (activeFocus); onToggled is that
                                     onToggled: {
                                         invoice.amountOverride.isMax = checked
                                         if (checked) {
                                             maxAmountMessage.text = ''
                                             invoice.updateMaxAmount()
+                                        }
+                                    }
+
+                                    Item {
+                                        visible: !amountMax.enabled
+                                        x: amountMax.indicator.x
+                                        y: amountMax.indicator.y
+                                        width: amountMax.indicator.width
+                                        height: amountMax.indicator.height
+                                        opacity: m3.disabledContentOpacity
+                                        layer.enabled: visible  // the opacity applies to the switch as a whole
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: height / 2
+                                            color: amountMax.checked ? m3.surfaceOn : 'transparent'
+                                            border.width: 2
+                                            border.color: m3.surfaceOn
+                                        }
+                                        Rectangle {
+                                            readonly property real size: amountMax.checked ? parent.height - 8 : parent.height / 2
+                                            width: size
+                                            height: size
+                                            radius: size / 2
+                                            x: amountMax.checked !== amountMax.mirrored
+                                                ? parent.width - (parent.height + size) / 2 : (parent.height - size) / 2
+                                            y: (parent.height - size) / 2
+                                            color: amountMax.checked ? m3.surface : m3.surfaceOn
                                         }
                                     }
                                 }

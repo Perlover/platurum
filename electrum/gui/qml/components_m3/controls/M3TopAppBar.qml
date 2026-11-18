@@ -65,11 +65,35 @@ ToolBar {
             Layout.leftMargin: root.showBack ? 4 : 12
             spacing: 0
 
+            // with action buttons a title too long for titleLarge takes titleMedium and, still too long,
+            // wraps into two lines (a page without actions keeps one titleLarge line, as before).
+            // Decided by the DECLARED actions, as if all of them were shown: an action that appears later
+            // (Delete and View for a selected row of Requests/Invoices) does not make the title jump 22 <-> 16
             M3Text {
+                id: titleText
+                readonly property real _declaredActionsWidth: {
+                    var w = 0
+                    for (var i = 0; i < root.actions.length; i++)
+                        w += root.actions[i].implicitWidth
+                    return w
+                }
+                readonly property bool _compact: root.actions.length > 0
+                    && titleMetrics.advanceWidth > width + actionsRow.implicitWidth - _declaredActionsWidth
                 Layout.fillWidth: true
-                role: 'titleLarge'
+                role: _compact ? 'titleMedium' : 'titleLarge'
                 text: root.title
                 elide: Text.ElideRight
+                wrapMode: _compact && !root.subtitle ? Text.WordWrap : Text.NoWrap
+                maximumLineCount: _compact && !root.subtitle ? 2 : 1
+                lineHeight: _compact ? 20 : _style.line
+            }
+            TextMetrics {
+                id: titleMetrics
+                font.family: titleText.font.family
+                font.pixelSize: m3.textStyle('titleLarge').size
+                font.weight: m3.textStyle('titleLarge').weight
+                font.letterSpacing: m3.textStyle('titleLarge').tracking
+                text: root.title
             }
             M3Text {
                 Layout.fillWidth: true

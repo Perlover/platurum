@@ -227,12 +227,13 @@ M3FullScreenDialog {
                         }
                     }
 
-                    // Platurum (BR-52): while the core refuses incoming channels (deterministic node id and recoverable
-                    // channels on: the condition of the Channels tab's node id row), a node connected with this checked
-                    // may open one channel to the wallet; Connect with it unchecked takes such an allowance back
+                    // Platurum (BR-52): while the core refuses incoming channels (its own condition,
+                    // lnworker.has_recoverable_channels(), as the Channels tab's node id row; read when the dialog is
+                    // made, the factory makes it per open), a node connected with this checked may open one channel to
+                    // the wallet; Connect with it unchecked takes such an allowance back
                     M3CheckRow {
                         id: allowIncoming
-                        visible: Daemon.currentWallet.lightningHasDeterministicNodeId && Config.useRecoverableChannels
+                        visible: Daemon.currentWallet.lightningHasRecoverableChannels
                         text: qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me')
                         checked: false
                     }

@@ -2,14 +2,17 @@
 the once-window about a channel another node opened to the wallet.
 
 Behaviour (real objects; the expected values are literals from the brief or the plan, never taken from the code):
-- TestIncomingChannelsInTheModel (cells М1-М7): the real QEChannelListModel over a real wallet whose lightning worker
+- TestIncomingChannelsInTheModel (cells М1-М10): the real QEChannelListModel over a real wallet whose lightning worker
   is the test suite's MockLNWallet, with real Channel objects made by tests/lnhelpers.create_test_channels (bob's side
   of a pair is a channel the other node opened; a pair the other way round is the wallet's own). Channel events are
   real `channel` callbacks (util.trigger_callback, the core's own path). A row is inserted for a channel the model
   does not have, its `initiator` role filled; the signal `incomingChannelOpened` goes out once per incoming channel
   for a burst of events, never for an own channel, a backup, a closed channel, a channel object that is not the stored
   one, or a channel whose key is acknowledged; announceIncomingChannels() announces again whatever an event announced
-  already, until the key is acknowledged; a failed backup export announces nothing and the next event does.
+  already, until the key is acknowledged; a failed backup export announces nothing and the next event does; the
+  backup a signal carries restores the channel of that signal (read back the way the core imports a backup, also in
+  Ш1); a channel in OPENING (the state the core stores an accepted channel in) or FUNDED is announced; the row
+  rowsInserted names holds the channel just inserted (what a view reads).
 
 Linter (reads a product source as text, then RUNS it): TestOnceWindowWiring (cell Ш1, edits E5 and E8) — the blocks of
 components_m3/main.qml that make the once-window (the function, the Connections on the current wallet's channel
@@ -83,6 +86,11 @@ class _Case(ElectrumTestCase):
             await asyncio.sleep(0)
         QCoreApplication.processEvents()
 
+    def channel_of(self, backup: str) -> str:
+        """the id of the channel a backup string restores, read back the way the core imports one (review B, N1)"""
+        return ImportedChannelBackupStorage.from_encrypted_str(
+            backup, password=self.wallet.get_fingerprint()).channel_id().hex()
+
 
 class TestIncomingChannelsInTheModel(_Case):
 
@@ -118,9 +126,9 @@ class TestIncomingChannelsInTheModel(_Case):
         self.bob_lw._channels.pop(inc.channel_id)
         await self.fire(self.wallet, cb)
         # a closed incoming channel
+        self.assertEqual([], signals)  # nothing for the own channel and the backup (review B, N6)
         closed = self.incoming()
         closed.set_state(ChannelState.CLOSED, force=True)
-        signals.clear()  # the event set_state itself sent
         await self.fire(self.wallet, closed)
         model.announceIncomingChannels()
         self.assertEqual([], signals)
@@ -192,6 +200,43 @@ class TestIncomingChannelsInTheModel(_Case):
         rows = {model.data(model.index(i, 0), cid_role): model.data(model.index(i, 0), role) for i in range(2)}
         self.assertEqual({inc.channel_id.hex(): False, own.channel_id.hex(): True}, rows)
         self.assertEqual([inc.channel_id.hex()], [s[0] for s in signals])
+
+    async def test_each_signal_carries_the_backup_of_its_own_channel(self):  # М8 (review B, N1)
+        # both channels stored before any event: the backup of "the first" or "the last" channel of the wallet would
+        # be the wrong one for one of the two signals
+        model, signals = self.model()
+        first, second = self.incoming(), self.incoming()
+        a, b = first.channel_id.hex(), second.channel_id.hex()
+        self.assertNotEqual(a, b)
+        await self.fire(self.wallet, first)
+        await self.fire(self.wallet, second)
+        self.assertEqual([(a, a), (b, b)], [(s[0], self.channel_of(s[1])) for s in signals])
+
+    async def test_an_incoming_channel_announced_in_every_state_before_open(self):  # М9 (review A, Н1)
+        # lnpeer._on_open_channel stores an accepted channel in OPENING (set_state before add_new_channel); FUNDED
+        # comes before OPEN (plan v2 R5: OPENING/FUNDED/OPEN). The state is set as create_test_channels sets OPEN.
+        model, signals = self.model()
+        opening, funded = self.incoming(), self.incoming()
+        opening._state = ChannelState.OPENING
+        funded._state = ChannelState.FUNDED
+        await self.fire(self.wallet, opening)
+        await self.fire(self.wallet, funded)
+        c1, c2 = opening.channel_id.hex(), funded.channel_id.hex()
+        self.assertEqual([(c1, KEY_PREFIX + c1), (c2, KEY_PREFIX + c2)], [(s[0], s[2]) for s in signals])
+
+    async def test_the_row_rows_inserted_names_holds_the_inserted_channel(self):  # М10 (fix round 1, own break)
+        # a view (the Channels list, its filter proxies) reads the row that rowsInserted names: it must hold the
+        # channel just inserted, not a row that was there before
+        model, signals = self.model()
+        cid_role = Qt.ItemDataRole.UserRole + QEChannelListModel._ROLE_NAMES.index('cid')
+        seen = []
+        model.rowsInserted.connect(lambda parent, first, last: seen.append(
+            [model.data(model.index(i, 0), cid_role) for i in range(first, last + 1)]))
+        inc = self.incoming()
+        await self.fire(self.wallet, inc)
+        own = self.own()
+        await self.fire(self.wallet, own)
+        self.assertEqual([[inc.channel_id.hex()], [own.channel_id.hex()]], seen)
 
 
 # --- cell Ш1: the once-window's wiring in main.qml (linter: cut as text, then run) ---
@@ -343,7 +388,7 @@ class TestOnceWindowWiring(_Case):
         self.assertEqual(['ack', 'create', 'open'], [entry[0] for entry in log])
         self.assertEqual(('ack', KEY_PREFIX + cid), log[0])
         self.assertEqual('Save Channel Backup', log[1][1])
-        self.assertTrue(log[1][2].startswith('channel_backup:'))
+        self.assertEqual(cid, self.channel_of(log[1][2]))  # the backup of THIS channel (review B, N1)
         self.assertEqual('Another node opened a channel to you. This channel cannot be recovered from your seed. '
                          'To prevent fund losses, please save this backup on another device.', log[1][3])
         # more events, B and back to A: no second window for it
@@ -362,3 +407,4 @@ class TestOnceWindowWiring(_Case):
         log = self.windows()
         self.assertEqual(['ack', 'create', 'open'] * 2, [entry[0] for entry in log])
         self.assertEqual(('ack', KEY_PREFIX + inc2.channel_id.hex()), log[3])
+        self.assertEqual(inc2.channel_id.hex(), self.channel_of(log[4][2]))  # not the first channel's (N1)

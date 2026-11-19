@@ -1897,6 +1897,13 @@ class TestChannelBackup(ToyServerTestCase):
         self.assertEqual(expected_calls, calls)
         self.assertEqual(n_channels, len(alice.lnworker.channels))
 
+    def _finished_or_dropped(self, alice: Abstract_Wallet, calls: list) -> Callable[[], bool]:
+        """the end of a wait for take + finish: both recorded, or alice's connection to bob gone (a refusal after the
+        take records the finish BEFORE the exception drops the connection): a missing finish goes red on the
+        assertion, not on the wait's timeout (review B, N5)"""
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        return lambda: len(calls) == 2 or alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id) is None
+
     async def _accepted(self, alice: Abstract_Wallet, bpeer: Peer, **kw) -> Channel:
         bchan = await self._bob_opens(bpeer, **kw)
         await self.wait_until(lambda: alice.lnworker.get_channel_by_id(bchan.channel_id) is not None)
@@ -1965,7 +1972,7 @@ class TestChannelBackup(ToyServerTestCase):
         await self._fund_bob()
         allowances.set(bob_id, True)
         bpeer = await self._alice_connects_to_bob(alice)
-        await self._bob_opens_until(bpeer, lambda: len(calls) == 2)
+        await self._bob_opens_until(bpeer, self._finished_or_dropped(alice, calls))
         entry = calls[0][2]
         self.assertIsNotNone(entry)
         self.assertEqual([('take', bob_id, entry), ('finish', bob_id, entry, False)], calls)
@@ -2039,15 +2046,28 @@ class TestChannelBackup(ToyServerTestCase):
             if peer is bpeer and message_name == 'funding_created':
                 return
             return send_message(peer, message_name, **kwargs)
+        # the task of alice's acceptance (recorded by a pass-through around the body the wrapper awaits): the wait
+        # also ends when it is over, so a missing finish goes red on the assertion, not on the wait's timeout (review
+        # B, N5). Not alice's connection being gone, as in К2 and К7: the cell drops it itself, and the peer is gone at
+        # once, before the cancelled acceptance runs its exception handler
+        acceptances = []
+        on_open_channel_body = Peer._on_open_channel
+
+        async def recording_body(peer, payload, taken_list):
+            if peer.lnworker is alice.lnworker:
+                acceptances.append(asyncio.current_task())
+            return await on_open_channel_body(peer, payload, taken_list)
         taken = []
 
         def taken_then_drop():
             if len(calls) == 1 and not taken:
                 taken.append(allowances.is_allowed(bob_id))  # False while the acceptance holds it
                 alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id).close_and_cleanup()
-            return len(calls) == 2
-        with mock.patch.object(Peer, 'send_message', holding_send_message):
+            return len(calls) == 2 or bool(taken and acceptances and acceptances[0].done())
+        with mock.patch.object(Peer, 'send_message', holding_send_message), \
+                mock.patch.object(Peer, '_on_open_channel', recording_body):
             await self._bob_opens_until(bpeer, taken_then_drop)
+        self.assertEqual(1, len(acceptances))
         entry = calls[0][2]
         self.assertIsNotNone(entry)
         self.assertEqual([False], taken)
@@ -2094,13 +2114,53 @@ class TestChannelBackup(ToyServerTestCase):
             return save_channel(chan)
         alice.lnworker.save_channel = failing_save_channel
         bpeer = await self._alice_connects_to_bob(alice)
-        await self._bob_opens_until(bpeer, lambda: len(calls) == 2)
+        await self._bob_opens_until(bpeer, self._finished_or_dropped(alice, calls))
         entry = calls[0][2]
         self.assertIsNotNone(entry)
         self.assertEqual(1, len(failed))
         self.assertEqual([('take', bob_id, entry), ('finish', bob_id, entry, False)], calls)
         self.assertIs(True, allowances.is_allowed(bob_id))
         self.assertEqual([], [c for c in alice.lnworker.channels.values() if not c.is_redeemed()])
+
+    async def test_an_accepted_channel_reaches_the_channel_list_once(self):  # К8 (review B, N2)
+        # the real acceptance (the core saves a temporary channel object with the channel's id, then stores the
+        # channel) seen by the real channel list model of the Qt GUI over alice's wallet: one row, one count change,
+        # one signal with the channel's key, its backup restores this channel
+        try:
+            from PyQt6 import sip
+            from PyQt6.QtCore import QCoreApplication
+        except ImportError:
+            raise unittest.SkipTest('the channel list model needs PyQt6')
+        import locale
+        from electrum.gui.qml.qechannellistmodel import QEChannelListModel
+        from electrum.lnutil import ImportedChannelBackupStorage
+        from .qml.qt_util import delete_qobject
+        if QCoreApplication.instance() is None:
+            saved_locale = locale.setlocale(locale.LC_ALL)
+            app = QCoreApplication([])
+            locale.setlocale(locale.LC_ALL, saved_locale)  # changed by QCoreApplication
+            self.addCleanup(sip.delete, app)
+        alice = self._alice_with_the_rule()
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        await self._fund_bob()
+        alice.lnworker.incoming_channel_allowances.set(bob_id, True)
+        model = QEChannelListModel(alice)
+        self.addCleanup(delete_qobject, model)  # before the app's cleanup (last added, first run)
+        self.assertEqual(0, model.rowCount(None))
+        signals, counts = [], []
+        model.incomingChannelOpened.connect(lambda cid, backup, key: signals.append((cid, backup, key)))
+        model.countChanged.connect(lambda: counts.append(model.count))
+        bpeer = await self._alice_connects_to_bob(alice)
+        inc = await self._accepted(alice, bpeer)  # the channel is stored: its events are scheduled already
+        for _ in range(40):  # the events of the acceptance reach the model (a pace, not an assertion: no wait on the
+            await asyncio.sleep(0.05)  # model's own output, so a model that shows nothing goes red on the assertions)
+            QCoreApplication.processEvents()
+        cid = inc.channel_id.hex()
+        self.assertEqual(1, model.rowCount(None))
+        self.assertEqual([1], counts)
+        self.assertEqual([(cid, 'incoming_channel_backup:' + cid)], [(s[0], s[2]) for s in signals])
+        restored = ImportedChannelBackupStorage.from_encrypted_str(signals[0][1], password=alice.get_fingerprint())
+        self.assertEqual(cid, restored.channel_id().hex())
 
 
 class TestIncomingChannelAllowances(unittest.TestCase):

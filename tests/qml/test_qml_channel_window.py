@@ -26,6 +26,10 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   subprocess): the pale part stands right after the typed text, plain text, cut at the right padding, hidden while
   the keyboard composes, with the cursor elsewhere, drawn pale, without the focus or without a completion; Enter emits accepted
   and the typed text never changes.
+- TestRecoverableChannelsOfTheWallet (track incoming-channels, fix round 1: review A Н2, review B N7): the real QEWallet
+  over real wallets without network; lightningHasRecoverableChannels, the condition of the check and of the Channels
+  tab's text, holds exactly while the core refuses incoming channels from nodes not allowed (deterministic node id,
+  not listening, the setting on).
 
 Linters (they read product sources as text): TestChannelWindowLinters — the Connect block of the dialog, its gate and
 the Open button's, the check "Allow this node to open a channel to me" and the argument Connect passes (BR-52), the
@@ -52,13 +56,17 @@ from PyQt6.QtCore import QCoreApplication, QUrl
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
 from electrum import SimpleConfig
+from electrum.bip32 import BIP32Node
 from electrum.lntransport import ConnStringFormatError
 from electrum.lnutil import IncompatibleLightningFeatures
 from electrum.lnworker import ErrorAddingPeer, IncomingChannelAllowances
 from electrum.gui.qml.qechannelopener import QEChannelOpener
 from electrum.gui.qml.qepeersuggestion import NodeEntry, search, completion_of
 from electrum.gui.qml.qetypes import QEAmount
+from electrum.gui.qml.qewallet import QEWallet
+from electrum.mnemonic import Mnemonic
 
+from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
 from .qt_util import create_qcoreapplication, delete_qobject
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -998,7 +1006,7 @@ class TestChannelWindowLinters(unittest.TestCase):
         self.assertLess(block.index('BusyIndicator {'), block.index('M3CheckRow {'))
         self.assertLess(block.index('M3CheckRow {'), block.index('M3Text {'))
         for line in ('id: allowIncoming',
-                     'visible: Daemon.currentWallet.lightningHasDeterministicNodeId && Config.useRecoverableChannels',
+                     'visible: Daemon.currentWallet.lightningHasRecoverableChannels',
                      "text: qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me')",
                      'checked: false'):
             with self.subTest(line=line):
@@ -1040,7 +1048,7 @@ class TestChannelWindowLinters(unittest.TestCase):
         for line in ("label: qsTranslate('WalletDetails', 'Lightning Node ID')",
                      "text: root._lightning ? Daemon.currentWallet.lightningNodePubkey : ''",
                      'visible: root._lightning', 'monospace: true', 'shareable: true', 'customShare: true',
-                     'var help = Daemon.currentWallet.lightningHasDeterministicNodeId && Config.useRecoverableChannels',
+                     'var help = Daemon.currentWallet.lightningHasRecoverableChannels',
                      "? qsTranslate('Channels', 'Other nodes can open a channel to you only after you connect to them "
                      "with \"%1\" checked (Open channel → Connect).')",
                      ".arg(qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me'))",
@@ -1049,3 +1057,49 @@ class TestChannelWindowLinters(unittest.TestCase):
                      'text_help: help'):
             with self.subTest(line=line):
                 self.assertTrue(any(x.strip() == line for x in row.split('\n')), line)
+
+
+class TestRecoverableChannelsOfTheWallet(ElectrumTestCase):
+    """QEWallet.lightningHasRecoverableChannels, the condition of the check "Allow this node to open a channel to me"
+    and of the Channels tab's text (review A Н2, review B N7): true exactly while the core refuses incoming channels
+    from nodes not allowed — a deterministic node id, not listening (lightning_listen), "Create recoverable channels"
+    on. Real wallets without network, made from fresh random keys; the expected values are that rule, by hand."""
+    TESTNET = True
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
+    def _qewallet(self, text: str):
+        wallet = restore_wallet_from_text__for_unittest(
+            text, path=None, config=SimpleConfig({'electrum_path': self.electrum_path}))['wallet']
+        qewallet = QEWallet(wallet)
+        self.addCleanup(delete_qobject, qewallet)
+        self.addCleanup(qewallet.unregister_callbacks)
+        return wallet, qewallet
+
+    async def test_true_exactly_while_the_core_refuses_incoming_channels(self):
+        wallet, qewallet = self._qewallet(Mnemonic('en').make_seed(seed_type='segwit'))
+        self.assertIs(True, wallet.lnworker.has_deterministic_node_id())
+        self.assertIs(True, qewallet.lightningHasRecoverableChannels)
+        wallet.config.LIGHTNING_LISTEN = '127.0.0.1:9735'  # the core accepts every incoming channel then
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+        wallet.config.LIGHTNING_LISTEN = None
+        wallet.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = False
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+        wallet.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = True
+        self.assertIs(True, qewallet.lightningHasRecoverableChannels)
+
+    async def test_false_without_a_deterministic_node_id_or_lightning(self):
+        # an imported master key: lightning gets a random node key (wallet.init_lightning, "bip39 seeds and imported
+        # zprv")
+        wallet, qewallet = self._qewallet(BIP32Node.from_rootseed(os.urandom(32), xtype='p2wpkh').to_xprv())
+        wallet.init_lightning(password=None)
+        self.assertIs(False, wallet.lnworker.has_deterministic_node_id())
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+        # imported addresses: no lightning
+        address = wallet.get_receiving_addresses()[0]
+        wallet, qewallet = self._qewallet(address)
+        self.assertIsNone(wallet.lnworker)
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)

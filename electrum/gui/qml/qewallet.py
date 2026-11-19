@@ -31,6 +31,7 @@ from .qechannellistmodel import QEChannelListModel
 from .qeinvoicelistmodel import QEInvoiceListModel, QERequestListModel
 from .qetransactionlistmodel import QETransactionListModel
 from .qetypes import QEAmount
+from .qenetwork import explain_payment_failure
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -240,7 +241,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @event_listener
     def on_event_payment_failed(self, wallet, key, reason):
         if wallet == self.wallet:
-            self.paymentFailed.emit(key, reason)
+            # Platurum (BR-17): "No path found" while the network map is still loading says so
+            self.paymentFailed.emit(key, explain_payment_failure(self.wallet.network, reason))
 
     def on_destroy(self):
         if self not in QEWallet.__instances:
@@ -491,6 +493,26 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if self.isLightning:
             self._lightningcanreceive.satsInt = int(self.wallet.lnworker.num_sats_can_receive())
         return self._lightningcanreceive
+
+    @pyqtSlot(result=str)
+    def trampolineOnWarning(self) -> str:
+        """Platurum (BR-17): what turning trampoline routing on would freeze. The channels whose peer is not a
+        trampoline node by the core's own test (Channel.is_frozen_for_sending) cannot send while trampoline is on.
+        Returns the warning, or '' when there is no such channel."""
+        lnworker = self.wallet.lnworker
+        if not lnworker:
+            return ''
+        count = sum(1 for chan in list(lnworker.channels.values())
+                    if not chan.is_closed() and not lnworker.is_trampoline_peer(chan.node_id))
+        if not count:
+            return ''
+        if count == 1:
+            text = _('1 channel of this wallet is with a node that is not a trampoline node. '
+                     'It cannot send payments while trampoline routing is on.')
+        else:
+            text = _('{} channels of this wallet are with nodes that are not trampoline nodes. '
+                     'They cannot send payments while trampoline routing is on.').format(count)
+        return text + '\n\n' + _('Turn trampoline routing on?')
 
     @pyqtProperty(bool, notify=balanceChanged)
     def isLowReserve(self):

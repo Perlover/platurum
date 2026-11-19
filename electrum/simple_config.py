@@ -749,7 +749,9 @@ Note: if you open multiple lightning wallets, they will all try to bind the same
     )
     LIGHTNING_PEERS = ConfigVar('lightning_peers', default=None)
     LIGHTNING_USE_GOSSIP = ConfigVar(
-        'use_gossip', default=False, type_=bool,
+        # Platurum (BR-17): the mobile app finds payment routes itself (gossip) unless the user turns trampoline on;
+        # elsewhere (desktop, command line) the default stays upstream's: trampoline. An explicit value always wins.
+        'use_gossip', default=lambda config: platform.is_android(), type_=bool,
         short_desc=lambda: _("Use trampoline routing"),
         long_desc=lambda: _("""Lightning payments require finding a path through the Lightning Network. You may use trampoline routing, or local routing (gossip).
 

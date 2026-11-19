@@ -239,11 +239,14 @@ M3Page {
                 M3DetailRow {
                     visible: Config.useGossip
                     label: qsTranslate('NetworkOverview', 'Gossip')
-                    text: [
+                    // Platurum (BR-17): the map's sync from the core's estimate, first; no line when it has none (-1)
+                    text: (Network.gossipSyncProgress >= 0
+                        ? [qsTranslate('NetworkOverview', 'network map %1%').arg(Network.gossipSyncProgress)]
+                        : []).concat([
                         qsTranslate('NetworkOverview', '%1 peers').arg(Network.gossipInfo.peers),
                         qsTranslate('NetworkOverview', '%1 channels to fetch').arg(Network.gossipInfo.unknown_channels),
                         qsTranslate('NetworkOverview', '%1 nodes, %2 channels').arg(Network.gossipInfo.db_nodes).arg(Network.gossipInfo.db_channels)
-                    ].concat(Network.gossipInfo.last_background_catch_up != ''
+                    ]).concat(Network.gossipInfo.last_background_catch_up != ''
                         ? [qsTranslate('NetworkOverview', 'updated in the background %1').arg(Network.gossipInfo.last_background_catch_up)]
                         : []).join('\n')
                 }

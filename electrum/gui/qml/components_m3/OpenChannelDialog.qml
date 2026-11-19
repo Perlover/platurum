@@ -35,6 +35,18 @@ M3FullScreenDialog {
     // the trampoline node shown by the select row (OpenChannelDialog.qml:145-161)
     property string _trampolineNode
 
+    // Platurum: the supporting text of a node row: id prefix, approximate capacity, channels; the marks on a line
+    // of their own
+    function _nodeDetails(node) {
+        var line = [node.nodeIdPrefix + '…', node.capacity, qsTranslate('OpenChannelDialog', '%1 channels').arg(node.channels)].join(' · ')
+        var marks = []
+        if (node.channelOpen)
+            marks.push(qsTranslate('OpenChannelDialog', 'channel open'))
+        if (node.otherDevice)
+            marks.push(qsTranslate('OpenChannelDialog', 'channel on another device'))
+        return marks.length ? line + '\n' + marks.join(' · ') : line
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -154,6 +166,132 @@ M3FullScreenDialog {
                     }
                 }
 
+                // Platurum (BR-17, plan v3 §3/§3a): gossip mode. While the map of the network is loading
+                // (Network.gossipMapLoading) its notice replaces the suggestion and the search; then "Suggest a
+                // node" (one of the 30 largest at random, "Another node" again) and the search by alias. The
+                // decisions are in Python (QENetwork, QEChannelOpener); here they are only bound.
+                // Aliases are chosen by the node owners: only in plain-text controls (M3Text, M3ListItem).
+                M3InfoText {
+                    Layout.fillWidth: true
+                    visible: Config.useGossip && Network.gossipMapLoading
+                    text: Network.gossipMapNotice + ' ' + qsTranslate('OpenChannelDialog', 'Meanwhile you can paste the address of a node.')
+                    compact: true
+                }
+
+                ColumnLayout {
+                    id: nodeChoice
+                    Layout.fillWidth: true
+                    visible: Config.useGossip && !Network.gossipMapLoading
+                    spacing: m3.space8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: m3.space8
+                        M3Button {
+                            variant: 'tonal'
+                            text: qsTranslate('OpenChannelDialog', 'Suggest a node')
+                            enabled: !Network.gossipMapLoading && !channelopener.suggesting
+                            onClicked: channelopener.suggestPeer()
+                        }
+                        M3Button {
+                            variant: 'text'
+                            visible: channelopener.suggestion.alias !== undefined
+                            text: qsTranslate('OpenChannelDialog', 'Another node')
+                            enabled: !Network.gossipMapLoading && !channelopener.suggesting
+                            onClicked: channelopener.suggestAnother()
+                        }
+                        BusyIndicator {
+                            visible: channelopener.suggesting
+                            running: visible
+                            Layout.preferredWidth: 32
+                            Layout.preferredHeight: 32
+                        }
+                    }
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        visible: text !== ''
+                        role: 'bodyMedium'
+                        color: m3.surfaceVariantOn
+                        wrapMode: Text.Wrap
+                        text: channelopener.suggestionError
+                    }
+
+                    // the chosen node (from a suggestion or the search)
+                    M3ListGroup {
+                        Layout.fillWidth: true
+                        visible: channelopener.suggestion.alias !== undefined
+                        M3ListItem {
+                            headline: channelopener.suggestion.alias !== undefined ? channelopener.suggestion.alias : ''
+                            supporting: channelopener.suggestion.alias !== undefined ? root._nodeDetails(channelopener.suggestion) : ''
+                            supportingMaxLines: 3
+                        }
+                    }
+
+                    M3TextField {
+                        id: searchField
+                        Layout.fillWidth: true
+                        label: qsTranslate('OpenChannelDialog', 'Search a node by name')
+                        inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                        onTextChanged: searchTimer.restart()
+                        Timer {
+                            id: searchTimer
+                            interval: 300  // debounce: the query runs once the user pauses
+                            onTriggered: channelopener.searchText = searchField.text
+                        }
+                    }
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'bodySmall'
+                        color: m3.surfaceVariantOn
+                        wrapMode: Text.Wrap
+                        text: qsTranslate('OpenChannelDialog', 'Node names are chosen by their owners and are not verified: check the node id and the capacity.')
+                    }
+
+                    BusyIndicator {
+                        visible: channelopener.searchBusy
+                        running: visible
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                    }
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        visible: text !== ''
+                        role: 'bodyMedium'
+                        color: m3.error
+                        wrapMode: Text.Wrap
+                        text: channelopener.searchError
+                    }
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        visible: channelopener.searchIndexReady && searchField.text.trim() !== ''
+                            && channelopener.searchText === searchField.text && channelopener.searchResults.length === 0
+                        role: 'bodyMedium'
+                        color: m3.surfaceVariantOn
+                        text: qsTranslate('OpenChannelDialog', 'No node found')
+                    }
+
+                    M3ListGroup {
+                        Layout.fillWidth: true
+                        visible: channelopener.searchResults.length > 0
+                        Repeater {
+                            model: channelopener.searchResults
+                            delegate: M3ListItem {
+                                required property var modelData
+                                required property int index
+                                headline: modelData.alias
+                                supporting: root._nodeDetails(modelData)
+                                supportingMaxLines: 3
+                                onClicked: channelopener.chooseSearchResult(index)
+                            }
+                        }
+                    }
+                }
+
                 // trampoline (OpenChannelDialog.qml:144-161)
                 M3ListGroup {
                     Layout.fillWidth: true
@@ -244,6 +382,12 @@ M3FullScreenDialog {
     ChannelOpener {
         id: channelopener
         wallet: Daemon.currentWallet
+        // Platurum: a node chosen in Python (suggestion, search) shows in the URI field, which otherwise would
+        // write its old text back when it loses the focus
+        onConnectStrChanged: {
+            if (Config.useGossip && nodeUri.text !== channelopener.connectStr)
+                nodeUri.text = channelopener.connectStr
+        }
         onAuthRequired: (method, authMessage) => {
             app.handleAuthRequired(channelopener, method, authMessage)
         }

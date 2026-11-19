@@ -33,6 +33,19 @@ class TestConfig(QETestCase):
         # raise Exception()  # NOTE: exceptions in setUp() will block the test
 
     @qt_test
+    def test_use_gossip_default(self):
+        # Platurum (BR-17, C4): own pathfinding by default on Android; an explicit false wins; elsewhere upstream's
+        self.addCleanup(self.q.config.set_key, 'use_gossip', None)
+        self.q.config.set_key('use_gossip', None)
+        with mock.patch('electrum.platform.is_android', return_value=True):
+            self.assertIs(True, self.q.useGossip)
+            self.q.config.set_key('use_gossip', False)
+            self.assertIs(False, self.q.useGossip)
+        self.q.config.set_key('use_gossip', None)
+        with mock.patch('electrum.platform.is_android', return_value=False):
+            self.assertIs(False, self.q.useGossip)
+
+    @qt_test
     def test_satstounits(self):
         self.q.config.BTC_AMOUNTS_DECIMAL_POINT = 5
         self.assertEqual(self.q.satsToUnits(100_000), 1.0)

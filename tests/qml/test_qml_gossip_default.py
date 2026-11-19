@@ -6,7 +6,8 @@ Behaviour (the real code; stand-ins only for the core objects it reads):
   for the latch. Expected values are literals from the plan's rules.
 - TestQENetworkMapState (C5): the real QENetwork recomputes on its events and notifies QML on every change of the
   state, also of the loading flag alone (the checker's mutation of plan v1), never on an unchanged one; the
-  notice texts as literals.
+  notice texts as literals; while loading it rechecks on a timer (the core fires no event when the gossip peers
+  go away), driven directly by the cells.
 - TestPaymentErrors (C6): the real QEWallet.on_event_payment_failed and QEInvoice.on_event_payment_failed with
   stand-in selves: what the user is told for each reason and map state.
 - TestTrampolineOnWarning (C8): the real QEWallet.trampolineOnWarning on stand-in channels.
@@ -15,6 +16,7 @@ Behaviour (the real code; stand-ins only for the core objects it reads):
 - TestChannelOpenerNodes (C7, C9): the real QEChannelOpener: suggestion, "another", search, the worker thread and
   the life cycle; the node lists themselves are stand-ins here (they are measured on a real ChannelDB in
   tests/test_gossip_default.py).
+- TestNodeDetailsText: the dialog's JavaScript helper of a node row's supporting line, run in a QJSEngine.
 """
 import gc
 import json
@@ -285,6 +287,42 @@ class TestQENetworkMapState(_QEConfigMixin, unittest.TestCase):
         self.network.lngossip = FakeGossip()
         self.qe.on_event_gossip_peers(0)
         self.assertEqual((True, 0, NOTICE_NO_PCT), self.emitted[-1])
+
+    def test_peers_gone_without_an_event_end_the_notice_at_the_next_recheck(self):  # review of round 1
+        """The core fires no event when the gossip peers go away; while the map is said to be loading the
+        QENetwork rechecks it on a timer, so the notice does not stay at "still downloading (45%)"
+        once the estimate is gone. The tick is driven directly, no waiting."""
+        timer = self.qe._gossip_map_timer
+        self.assertFalse(timer.isActive())  # no map (trampoline): no timer
+        self.network.channel_db = FakeDB()
+        self.network.lngossip = FakeGossip((20_000, 44_000, 45))
+        # the state changes on the core's event thread: the timer is started on the Qt thread
+        worker = threading.Thread(target=self.qe.on_event_ln_gossip_sync_progress)
+        worker.start()
+        worker.join(10)
+        QCoreApplication.processEvents()
+        self.assertEqual([(True, 45, NOTICE_45)], self.emitted)
+        self.assertTrue(timer.isActive())
+        self.assertEqual(10_000, timer.interval())
+        self.network.lngossip.estimate = (None, None, None)  # the last gossip peer went away: no event
+        self.assertTrue(self.qe.gossipMapLoading)  # stale until the recheck
+        timer.timeout.emit()
+        self.assertEqual([(True, 45, NOTICE_45), (False, -1, '')], self.emitted)
+        self.assertFalse(timer.isActive())  # not loading: no more rechecks
+        timer.timeout.emit()
+        self.assertEqual(2, len(self.emitted))
+
+    def test_trampoline_stops_the_recheck(self):  # review of round 1
+        timer = self.qe._gossip_map_timer
+        self.network.channel_db = FakeDB()
+        self.network.lngossip = FakeGossip((20_000, 44_000, 45))
+        self.qe.on_event_gossip_peers(3)
+        self.assertTrue(timer.isActive())
+        self.network.channel_db = None  # trampoline turned on
+        self.network.lngossip = None
+        self.qe.on_event_ln_gossip_sync_progress()
+        self.assertEqual((False, 0, ''), self.emitted[-1])
+        self.assertFalse(timer.isActive())
 
 
 class TestPaymentErrors(unittest.TestCase):
@@ -608,3 +646,39 @@ class TestChannelOpenerNodes(unittest.TestCase):
             delete_qobject(self.opener)
             self.finish(fake)
         self.assertEqual([], self.errors)
+
+
+class TestNodeDetailsText(unittest.TestCase):
+    """The supporting line of a node row in the open-channel dialog: the dialog's own JavaScript function
+    _nodeDetails, taken from OpenChannelDialog.qml and run in a QJSEngine with Qt's translation functions (no
+    translator installed: the English source text). One channel is not "1 channels" (review of round 1)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
+    def _node_details(self, **node):
+        from PyQt6.QtQml import QJSEngine
+        path = os.path.join(os.path.dirname(__file__), '..', '..', 'electrum', 'gui', 'qml', 'components_m3',
+                            'OpenChannelDialog.qml')
+        with open(path, encoding='utf-8') as f:
+            src = f.read()
+        start = src.index('    function _nodeDetails(node) {')
+        end = src.index('\n    }\n', start) + len('\n    }\n')
+        engine = QJSEngine()
+        engine.installExtensions(QJSEngine.Extension.TranslationExtension)
+        fn = engine.evaluate('(function () {\n' + src[start:end] + '\nreturn _nodeDetails; })()')
+        self.assertTrue(fn.isCallable(), fn.toString())
+        result = fn.call([engine.toScriptValue(node)])
+        self.assertFalse(result.isError(), result.toString())
+        return result.toString()
+
+    def test_channel_count_singular_and_plural(self):
+        base = dict(nodeIdPrefix='0325262728292a2b', capacity='≈ 0.12 mBTC', channelOpen=False, otherDevice=False)
+        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 1 channel', self._node_details(channels=1, **base))
+        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 812 channels', self._node_details(channels=812, **base))
+        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 0 channels', self._node_details(channels=0, **base))
+        marked = dict(base, channelOpen=True, otherDevice=True)
+        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 2 channels\nchannel open · channel on another device',
+                         self._node_details(channels=2, **marked))

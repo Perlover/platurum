@@ -5,7 +5,7 @@ import time
 import weakref
 from typing import TYPE_CHECKING, Optional, NamedTuple, Callable
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, QObject, pyqtSlot, Qt
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, QObject, pyqtSlot, Qt, QTimer
 from PyQt6.QtGui import QGuiApplication
 
 from electrum.i18n import _
@@ -124,6 +124,11 @@ class GossipMapState:
 # the state of the app: shared by QENetwork and the wording of payment errors
 GOSSIP_MAP_STATE = GossipMapState()
 
+# While the map is said to be loading, QENetwork reads its state again this often: no event of the core tells
+# that the gossip peers went away (LNPeerManager.peer_closed fires none), and without peers the estimate is gone
+# (R3, not loading), so the notice would otherwise keep a stale "still downloading (N%)".
+GOSSIP_MAP_RECHECK_MS = 10_000
+
 # the text of ChannelDBNotLoaded as the core raises it (channel_db.py), pinned by a cell
 _CHANNEL_DB_NOT_LOADED_TEXT = "channelDB data not loaded yet!"
 
@@ -207,6 +212,11 @@ class QENetwork(QObject, QtEventListener):
         self._server_height = network.get_server_height()  # init here, update event can take a while
         self._gossip_map_lock = threading.Lock()
         self._gossip_map = GossipMapReading(False, None, GossipMapPhase.NONE, 0)
+        self._gossip_map_timer = QTimer(self)
+        self._gossip_map_timer.setInterval(GOSSIP_MAP_RECHECK_MS)
+        self._gossip_map_timer.timeout.connect(self._recompute_gossip_map)
+        # the state changes on the event loop's thread too: the timer is started and stopped on the Qt thread
+        self.gossipMapChanged.connect(self._follow_gossip_map)
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
 
@@ -397,6 +407,16 @@ class QENetwork(QObject, QtEventListener):
             self._logger.exception('could not tell the state of the network map')
             return
         self.gossipMapChanged.emit()
+
+    @pyqtSlot()
+    def _follow_gossip_map(self) -> None:
+        """Rechecks the map every GOSSIP_MAP_RECHECK_MS while it is said to be loading, and only then (not with
+        trampoline: no map, never loading)."""
+        if self._gossip_map.loading:
+            if not self._gossip_map_timer.isActive():
+                self._gossip_map_timer.start()
+        else:
+            self._gossip_map_timer.stop()
 
     @pyqtProperty(bool, notify=gossipMapChanged)
     def gossipMapLoading(self):

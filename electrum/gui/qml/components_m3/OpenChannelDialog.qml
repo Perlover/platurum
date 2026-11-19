@@ -38,7 +38,11 @@ M3FullScreenDialog {
     // Platurum: the supporting text of a node row: id prefix, approximate capacity, channels; the marks on a line
     // of their own
     function _nodeDetails(node) {
-        var line = [node.nodeIdPrefix + '…', node.capacity, qsTranslate('OpenChannelDialog', '%1 channels').arg(node.channels)].join(' · ')
+        // two strings, not a '%n' plural: the app's translator hands Qt gettext's text and ignores the number
+        var channels = node.channels === 1
+            ? qsTranslate('OpenChannelDialog', '1 channel')
+            : qsTranslate('OpenChannelDialog', '%1 channels').arg(node.channels)
+        var line = [node.nodeIdPrefix + '…', node.capacity, channels].join(' · ')
         var marks = []
         if (node.channelOpen)
             marks.push(qsTranslate('OpenChannelDialog', 'channel open'))
@@ -222,6 +226,10 @@ M3FullScreenDialog {
                         Layout.fillWidth: true
                         visible: channelopener.suggestion.alias !== undefined
                         M3ListItem {
+                            // shows the choice, promises no tap: no pressed or hover state, no keyboard focus
+                            hoverEnabled: false
+                            down: false
+                            focusPolicy: Qt.NoFocus
                             headline: channelopener.suggestion.alias !== undefined ? channelopener.suggestion.alias : ''
                             supporting: channelopener.suggestion.alias !== undefined ? root._nodeDetails(channelopener.suggestion) : ''
                             supportingMaxLines: 3

@@ -13,8 +13,10 @@ Behaviour (the real code; fakes only where noted):
   REAL ChannelDB filled through its own add_* methods (announcements trusted, updates unverified), so the channels
   have capacity_sat None, as from gossip; only the wallet is a stand-in (features, channel peers, backups).
   Expected values are literals computed by hand from the fixture.
+- TestTorProxyOf (D-D point 3): whether .onion addresses count, from a real ProxySettings and the tri-state
+  Network.is_proxy_tor (stand-in network object).
 
-Linters (they read product sources as text): TestLinters (L1, L2, L3).
+Linters (they read product sources as text): TestLinters (L1, L2, L3, L4).
 """
 import asyncio
 import base64
@@ -31,7 +33,7 @@ from electrum import constants
 from electrum.daemon import Daemon
 from electrum.gossip_catch_up import BackgroundCatchUpManager
 from electrum.lnutil import LnFeatures, NoPathFound, ShortChannelID
-from electrum.network import Network
+from electrum.network import Network, ProxySettings
 from electrum.simple_config import SimpleConfig
 
 from . import ElectrumTestCase
@@ -421,13 +423,36 @@ class TestNodeLists(ElectrumTestCase):
         self.assertEqual([nid(1), nid(3), nid(7), nid(8)], [e.node_id for e in search(index, 'acinq')])
 
 
+class TestTorProxyOf(ElectrumTestCase):
+    """D-D point 3: a .onion address counts only when a Tor proxy is configured in the app's settings, told from
+    the app's REAL proxy settings object (Network.proxy, a ProxySettings) and Network.is_proxy_tor (tri-state:
+    None while the proxy has not been probed yet). Not probed yet counts as no Tor: the core itself refuses onion
+    peers unless is_proxy_tor is true (LNWorker / LNGossip), so an onion node offered then could not be reached;
+    and in doubt, today's behaviour (D-B). (From the review of round 1.)"""
+
+    @staticmethod
+    def _network(enabled, is_proxy_tor):
+        proxy = ProxySettings()
+        proxy.enabled = enabled
+        return types.SimpleNamespace(proxy=proxy, is_proxy_tor=is_proxy_tor)
+
+    def test_onion_only_with_a_tor_proxy(self):
+        from electrum.gui.qml.qepeersuggestion import tor_proxy_of
+        self.assertIs(False, tor_proxy_of(self._network(False, None)), 'no proxy')
+        self.assertIs(False, tor_proxy_of(self._network(False, True)), 'Tor detected, but the proxy is off')
+        self.assertIs(False, tor_proxy_of(self._network(True, False)), 'a proxy that is not Tor')
+        self.assertIs(False, tor_proxy_of(self._network(True, None)), 'a proxy not probed yet')
+        self.assertIs(True, tor_proxy_of(self._network(True, True)), 'a Tor proxy')
+        self.assertIs(False, tor_proxy_of(types.SimpleNamespace(proxy=None, is_proxy_tor=True)), 'no proxy object')
+
+
 # ---------------------------------------------------------------- linters
 
 M3 = 'electrum/gui/qml/components_m3/'
 
 
 class TestLinters(ElectrumTestCase):
-    """Linters: they read product sources as text (L1, L2, L3)."""
+    """Linters: they read product sources as text (L1, L2, L3, L4)."""
 
     def test_no_raw_reader_of_use_gossip(self):  # L1 (linter)
         hits = []
@@ -499,3 +524,14 @@ class TestLinters(ElectrumTestCase):
             self.assertNotIn('channelopener.suggestion', block)
             self.assertNotIn('channelopener.search', block)
             self.assertNotIn('modelData', block)
+
+    def test_chosen_node_row_promises_no_tap(self):  # L4 (linter), review of round 1
+        """The row that shows the chosen node is an M3ListItem (an ItemDelegate) with no action: like InvoicePage's
+        InfoItem it has no pressed or hover state and takes no keyboard focus, and keeps its look (not disabled)."""
+        dlg = _read(M3 + 'OpenChannelDialog.qml')
+        start = dlg.index('// the chosen node (from a suggestion or the search)')
+        row = dlg[dlg.index('M3ListItem {', start):dlg.index('M3TextField {', start)]
+        self.assertIn('headline: channelopener.suggestion.alias', row)
+        for prop in ('hoverEnabled: false', 'down: false', 'focusPolicy: Qt.NoFocus'):
+            self.assertIn(prop, row)
+        self.assertIsNone(re.search(r'^\s*enabled:', row, re.M))  # not dimmed

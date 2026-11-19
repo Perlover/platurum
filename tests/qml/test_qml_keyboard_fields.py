@@ -14,7 +14,8 @@ hand from that geometry and the follower's documented margins, never read from t
   also after two scrolls needing room in one keyboard session.
 - TestNested: a text area in its own box (M3TextArea), a TextArea in a ScrollView (the recipient box of Send): the
   outer view shows the whole box, the inner one is left alone; the box of M3TextArea is never scrolled inside, at its
-  start, flicked to its end, or across the keyboard's top.
+  start, flicked to its end, or across the keyboard's top; a text box (M3TextArea, or a TextArea in a ScrollView)
+  larger than the free part with its margins is shown whole without them, its cursor above the keyboard.
 - TestRealControls: M3TextField (riseToTop), M3PasswordField with the real Material 3 theme (M3Theme.qml).
 - TestTriggers: through the window's own activeFocusItem and the follower's timer: the keyboard opening scrolls, typing
   after a scroll by hand does not scroll back, the keyboard growing after it opened is followed, the animated scroll
@@ -370,6 +371,30 @@ elif case == 'box':
     spin(20)
     n = call(find(w, 'follower'), 'follow')
     out['across'] = [n, area.property('contentY'), area.property('bottomMargin'), find(w, 'flick').property('contentY')]
+elif case == 'box_free_small':
+    # a box of 160 at 100..260, the keyboard's top at 180: the free part is smaller than the box with its margins; a
+    # long text, the cursor at its end (the box follows it itself). The box: M3TextArea (never scrolled by the
+    # follower), or a TextArea in a ScrollView (Send's recipient: the follower may scroll it; its text fills its view)
+    for name, box in (('textarea', 'M3TextArea { id: box; y: 100; width: 300; height: 160 }'),
+                      ('scrollview', 'ScrollView { id: box; y: 100; width: 300; height: 160\n TextArea { } }')):
+        w = scene(flick(box)
+                  + '\nfunction boxFlick() { return box.contentY !== undefined ? box : box.contentItem }'
+                  + '\nfunction edit() { return box.textArea !== undefined ? box.textArea'
+                  + ' : box.contentItem.contentItem.children[0] }'
+                  + '\nfunction boxY() { return boxFlick().contentY }'
+                  + '\nfunction cursorBottom() { var e = edit(); var c = e.cursorRectangle;'
+                  + ' return e.mapToItem(null, c.x, c.y + c.height).y }')
+        edit = call(w, 'edit')
+        edit.setProperty('text', '\n'.join('line %d' % i for i in range(30)))
+        QMetaObject.invokeMethod(edit, 'forceActiveFocus', Qt.ConnectionType.DirectConnection)
+        spin(20)
+        edit.setProperty('cursorPosition', len(edit.property('text')))
+        spin(20)
+        inner = call(w, 'boxY')
+        keyboard(w, 180)
+        n = call(find(w, 'follower'), 'follow')
+        spin(20)
+        out[name] = [n, find(w, 'flick').property('contentY'), call(w, 'boxY') - inner, call(w, 'cursorBottom') <= 180]
 print('JSON ' + json.dumps(out))
 '''
 
@@ -497,6 +522,16 @@ class TestNested(unittest.TestCase):
         self.assertEqual([out['end'][0], out['end'][0], 0, 0], out['end'])
         # across the keyboard's top: only the page moves, the box whole above the keyboard: 470 + 32 - 400
         self.assertEqual([1, 0, 0, 102], out['across'])
+
+    def test_a_text_area_box_larger_than_the_free_part_with_its_margins(self):
+        # fix round 2 (R1, reviewer A): box 160 at 100..260, keyboard's top 180 (160 + 16 + 32 does not fit). Each box
+        # hands up the part of the text in its own view, cut by its own height, not by the keyboard's top; the text,
+        # followed to its end, reaches the box's bottom (below it: its own bottom padding), so that part ends at 260
+        # and fits without the margins: 260 - 180 = 80, and the cursor at the end comes above the keyboard's top.
+        # [scrolled, page contentY, the box's own scroll change, the cursor's bottom at or above 180]
+        out = _run('box_free_small')
+        self.assertEqual([1, 80, 0, True], out['textarea'])    # M3TextArea (A's scene)
+        self.assertEqual([1, 80, 0, True], out['scrollview'])  # a TextArea in a ScrollView (Send's recipient)
 
     def test_a_text_area_in_a_scroll_view(self):
         # the ScrollView (height 100 at 600) whole: 700 + 32 - 400 = 332

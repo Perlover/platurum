@@ -162,9 +162,11 @@ Item {
                 }
             }
             toTop = false
-            // the part of the input in this Flickable's view is what the next one up has to show
+            // the part of the input in this Flickable's view is what the next one up has to show: cut by the
+            // Flickable's own height, not by the keyboard's top (the next one up moves this one, and what the
+            // keyboard hides with it; it applies the keyboard's top to its own view)
             var y1 = Math.max(0, r.y - delta)
-            var y2 = Math.max(y1, Math.min(viewBottom, r.y + r.height - delta))
+            var y2 = Math.max(y1, Math.min(f.height, r.y + r.height - delta))
             cur = f
             rect = Qt.rect(r.x, y1, r.width, y2 - y1)
         }

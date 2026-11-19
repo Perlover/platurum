@@ -4,9 +4,8 @@ Behaviour (real objects; expected values are literals from the brief or the plan
 - TestQEConfigTermsAndEditing (C2, C8): QEConfig's terms acceptance on Platurum's own key (an Electrum acceptance is
   not Platurum's, accepting leaves Electrum's key alone, declining resets only Platurum's); the text the QML wizard
   shows; the editing text of an amount at dp 0 has no point and passes the field's own regex.
-- TestCapacityInBtc (C3, BR-32): the approximate capacity of a node in BTC (rounding table), the same whatever the
-  wallet's unit, no capacity part when it is unknown (0 sat).
-- TestNodeDetailsWithoutCapacity (C9): the dialog's own _nodeDetails (QJSEngine) leaves an empty capacity out.
+- TestNodeDetailsWithoutCapacity (C9, BR-47): the dialog's own _nodeDetails (QJSEngine) never shows a capacity (the
+  cells of the approximate capacity in BTC, C3/BR-32, went with it: track channel-window).
 - TestChannelFundingNote (C5a, C5c, BR-30): a real wallet (testnet WIF, no network): empty -> "receive some first";
   an incoming unconfirmed tx -> "once it is confirmed"; the same tx confirmed -> no note; confirmedBalance agrees at each
   step; unmatured coins count as funds for the note as for the buttons; confirmed funds with an incoming unconfirmed
@@ -39,9 +38,7 @@ from PyQt6.QtCore import QCoreApplication, QUrl
 from electrum import SimpleConfig
 from electrum import util
 from electrum.util import TxMinedInfo
-from electrum.gui.qml.qechannelopener import QEChannelOpener, approx_btc
 from electrum.gui.qml.qeconfig import QEConfig
-from electrum.gui.qml.qepeersuggestion import NodeEntry
 from electrum.gui.qml.qewallet import QEWallet
 
 from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
@@ -116,37 +113,8 @@ class TestQEConfigTermsAndEditing(unittest.TestCase):
         self.assertEqual('1.23456', q.formatSatsForEditing(123456))
 
 
-class TestCapacityInBtc(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        create_qcoreapplication(cls)
-
-    def test_rounding_table(self):
-        for sat, text in ((1, '≈ 0.00000001 BTC'), (3000, '≈ 0.00003 BTC'), (12_500_000, '≈ 0.13 BTC'),
-                          (42_131_234, '≈ 0.42 BTC'), (100_000_000, '≈ 1 BTC'), (126_000_000, '≈ 1.3 BTC'),
-                          (900_000_000, '≈ 9 BTC'), (996_000_000, '≈ 10 BTC'), (421_050_000_000, '≈ 4211 BTC')):
-            with self.subTest(sat=sat):
-                self.assertEqual(text, approx_btc(sat))
-
-    def test_the_rows_whatever_the_wallet_unit(self):
-        base = tempfile.mkdtemp(prefix='electrum-unittest-phone-fixes-')
-        self.addCleanup(shutil.rmtree, base)
-        node = bytes([2]) + bytes(range(1, 33))
-        entries = {42_131_234_000: '≈ 0.42 BTC', 999: '', 0: ''}
-        for dp in (8, 5, 0):
-            config = SimpleConfig({'electrum_path': os.path.join(base, 'electrum'), 'decimal_point': dp})
-            opener = QEChannelOpener()
-            self.addCleanup(delete_qobject, opener)
-            opener._wallet = types.SimpleNamespace(wallet=types.SimpleNamespace(config=config))
-            for msat, text in entries.items():
-                with self.subTest(dp=dp, msat=msat):
-                    row = opener._entry_to_map(NodeEntry(node, 'kestrel', msat, 3, '5.9.0.1', 9735))
-                    self.assertEqual(text, row['capacity'])
-
-
 class TestNodeDetailsWithoutCapacity(unittest.TestCase):  # C9 (P3)
+    """linter: takes the dialog's _nodeDetails out of OpenChannelDialog.qml as text, then runs it in a QJSEngine."""
 
     @classmethod
     def setUpClass(cls):
@@ -166,10 +134,12 @@ class TestNodeDetailsWithoutCapacity(unittest.TestCase):  # C9 (P3)
         self.assertFalse(result.isError(), result.toString())
         return result.toString()
 
-    def test_unknown_capacity_is_left_out(self):
+    def test_capacity_is_never_shown(self):
+        # BR-47 (the owner's decision 19.11): the row shows the id and the channels, never a capacity, even for a node
+        # map that still carries one
         base = dict(nodeIdPrefix='0325262728292a2b', channelOpen=False, otherDevice=False)
-        self.assertEqual('0325262728292a2b… · 3 channels', self._node_details(capacity='', channels=3, **base))
-        self.assertEqual('0325262728292a2b… · ≈ 0.42 BTC · 3 channels',
+        self.assertEqual('0325262728292a2b… · 3 channels', self._node_details(channels=3, **base))
+        self.assertEqual('0325262728292a2b… · 3 channels',
                          self._node_details(capacity='≈ 0.42 BTC', channels=3, **base))
 
 
@@ -436,7 +406,8 @@ class TestPhoneFixesLinters(unittest.TestCase):
         self.assertNotIn('enabled:', button)
         self.assertIn('text: Daemon.currentWallet.channelFundingNote', details)
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
-        self.assertIn('enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0\n', dlg)
+        self.assertIn('enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0'
+                      ' && !channelopener.connecting\n', dlg)  # BR-39: not while Connect runs
         # the note is a direct child of the outer ColumnLayout (8 spaces), after the Flickable, before the bar
         note = dlg.index('\n        M3InfoText {\n')
         self.assertLess(dlg.index('\n        Flickable {\n'), note)

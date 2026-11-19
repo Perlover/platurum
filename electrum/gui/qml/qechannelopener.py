@@ -1,6 +1,6 @@
+import asyncio
 import random
 import threading
-from decimal import Decimal, ROUND_HALF_UP
 from concurrent.futures import CancelledError
 from asyncio.exceptions import TimeoutError
 from typing import Optional
@@ -12,11 +12,12 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 from electrum.i18n import _
 from electrum.gui import messages
 from electrum.gui.common_qt.util import ignore_if_destroyed
-from electrum.util import bfh, DECIMAL_POINT
+from electrum.util import bfh, get_asyncio_loop
 from electrum.lnutil import MIN_FUNDING_SAT
-from electrum.lntransport import extract_nodeid, ConnStringFormatError
+from electrum.lntransport import extract_nodeid, split_host_port, ConnStringFormatError
 from electrum.bitcoin import DummyAddress
-from electrum.lnworker import hardcoded_trampoline_nodes
+from electrum.lnworker import hardcoded_trampoline_nodes, ErrorAddingPeer
+from electrum.lnpeer import LN_P2P_NETWORK_TIMEOUT
 from electrum.logging import get_logger
 from electrum.transaction import PartialTransaction
 
@@ -25,22 +26,8 @@ from .qetxfinalizer import QETxFinalizer
 from .qetxdetails import QETxDetails
 from .qetypes import QEAmount
 from .qewallet import QEWallet
-from .qepeersuggestion import MapNotLoaded, NodeEntry, top_candidates, pick, build_alias_index, search, tor_proxy_of
-
-
-def approx_btc(sat: int) -> str:
-    """Platurum (BR-32): an approximate node capacity in BTC, whatever the wallet's unit: whole BTC from 10 BTC up,
-    two significant digits below, rounded half up, no trailing zeros, never exponent notation.
-    E.g. 42 131 234 sat -> '≈ 0.42 BTC', 3000 sat -> '≈ 0.00003 BTC', 904 000 000 sat -> '≈ 9 BTC'."""
-    btc = Decimal(int(sat)) / Decimal(100_000_000)
-    if btc >= 10:
-        rounded = btc.quantize(Decimal(1), rounding=ROUND_HALF_UP)
-    else:
-        rounded = btc.quantize(Decimal(1).scaleb(btc.adjusted() - 1), rounding=ROUND_HALF_UP)
-    text = format(rounded, 'f')
-    if '.' in text:
-        text = text.rstrip('0').rstrip('.')
-    return '≈ ' + text.replace('.', DECIMAL_POINT) + ' BTC'
+from .qepeersuggestion import (MapNotLoaded, NodeEntry, top_candidates, pick, build_alias_index, search, tor_proxy_of,
+                               completion_of)
 
 
 class QEChannelOpener(QObject, AuthMixin):
@@ -60,6 +47,13 @@ class QEChannelOpener(QObject, AuthMixin):
     suggestionChanged = pyqtSignal()
     searchChanged = pyqtSignal()
     _workDone = pyqtSignal(str, object, str)  # kind, result, error: from a worker thread to the Qt thread
+
+    # Platurum (BR-39, plan v1 of track channel-window): "Connect" to a node without opening a channel
+    connectingChanged = pyqtSignal()
+    connectResultChanged = pyqtSignal()
+    openingChanged = pyqtSignal()
+    _connectDone = pyqtSignal(str, bool, str)  # target, ok, text: from the asyncio thread to the Qt thread
+    _openDone = pyqtSignal()  # the open thread ended: from it to the Qt thread
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -93,6 +87,16 @@ class QEChannelOpener(QObject, AuthMixin):
         self._search_error = ''
         self._workDone.connect(self._on_work_done)
 
+        # connect without a channel and the channel opening: written only in the Qt thread; at most one add_peer of
+        # this window runs at a time (a connect, or the open thread)
+        self._connecting = False
+        self._opening = False
+        self._connect_result = ''
+        self._connect_error = ''
+        self._connect_future = None  # the asyncio future of the running connect, kept for the cells
+        self._connectDone.connect(self._on_connect_done)
+        self._openDone.connect(self._on_open_done)
+
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
     def wallet(self) -> QEWallet:
@@ -120,6 +124,11 @@ class QEChannelOpener(QObject, AuthMixin):
                 self._suggestion = {}
                 self._suggestion_connect_str = None
                 self.suggestionChanged.emit()
+            if self._connect_result or self._connect_error:
+                # the line under Connect was about the text before: it goes (a running connect keeps running)
+                self._connect_result = ''
+                self._connect_error = ''
+                self.connectResultChanged.emit()
             self.connectStrChanged.emit()
             self.validate()
 
@@ -183,7 +192,7 @@ class QEChannelOpener(QObject, AuthMixin):
     @pyqtProperty('QVariantMap', notify=suggestionChanged)
     def suggestion(self):
         """the node chosen by a suggestion or from the search: alias (plain text: chosen by its owner),
-        nodeIdPrefix, capacity, channels, channelOpen, otherDevice; empty when none"""
+        nodeIdPrefix, channels, channelOpen, otherDevice; empty when none"""
         return self._suggestion
 
     @pyqtProperty(str, notify=suggestionChanged)
@@ -220,13 +229,20 @@ class QEChannelOpener(QObject, AuthMixin):
     def searchError(self):
         return self._search_error
 
+    @pyqtProperty(str, notify=searchChanged)
+    def searchCompletion(self):
+        """Platurum (BR-50): the rest of the first result's alias after the typed text when that alias starts with it
+        (drawn pale in the search field after the typed text); '' otherwise. Computed here, not in JS: the case
+        mapping of Unicode differs between the two (completion_of)."""
+        if not self._search_entries:
+            return ''
+        return completion_of(self._search_entries[0].alias, self._search_text)
+
     def _entry_to_map(self, entry: NodeEntry) -> dict:
-        # Platurum (BR-32): the capacity in BTC whatever the wallet's unit; none shown when unknown (0 sat)
-        sat = entry.capacity_msat // 1000
+        # Platurum (BR-47): no capacity: the map of the network does not carry it (the owner's decision 19.11)
         return {
             'alias': entry.alias,
             'nodeIdPrefix': entry.node_id.hex()[:16],
-            'capacity': approx_btc(sat) if sat > 0 else '',
             'channels': entry.num_channels,
             'channelOpen': entry.channel_open,
             'otherDevice': entry.other_device,
@@ -395,12 +411,169 @@ class QEChannelOpener(QObject, AuthMixin):
             return False
         return True
 
+    # --- Platurum (BR-39, plan v1 + edits E1-E6 of track channel-window): Connect without opening a channel.
+    # One add_peer of this window at a time: Connect waits while it connects or a channel opens, opening waits while
+    # it connects. Nothing in the core is cancelled: the coroutine runs to its end even when the window closes, and
+    # its result is dropped then (ignore_if_destroyed, and Qt drops a queued signal of a deleted receiver).
+
+    @pyqtProperty(bool, notify=connectStrChanged)
+    def connectStrValid(self):
+        """gossip mode and the current text is a node id or a connect string (as Paste and Scan check it), whatever
+        the amount; False without exception for no wallet, no text or trampoline mode"""
+        if not self._wallet or not self._connect_str:
+            return False
+        if not self._wallet.wallet.config.LIGHTNING_USE_GOSSIP:
+            return False
+        try:
+            extract_nodeid(self._connect_str)
+        except ConnStringFormatError:
+            return False
+        return True
+
+    @pyqtProperty(bool, notify=connectingChanged)
+    def connecting(self):
+        return self._connecting
+
+    @pyqtProperty(bool, notify=openingChanged)
+    def opening(self):
+        return self._opening
+
+    @pyqtProperty(str, notify=connectResultChanged)
+    def connectResult(self):
+        """'Connected to <name>. No channel was opened.' after a connect of the current text; '' otherwise"""
+        return self._connect_result
+
+    @pyqtProperty(str, notify=connectResultChanged)
+    def connectError(self):
+        """why the last connect of the current text failed; '' otherwise"""
+        return self._connect_error
+
+    @staticmethod
+    def _msg_no_answer() -> str:
+        return _('The node did not answer.')
+
+    @staticmethod
+    def _msg_own_node() -> str:
+        return _('This is your own node.')
+
+    @staticmethod
+    def _msg_could_not_connect(e: BaseException) -> str:
+        return _('Could not connect: {}').format(str(e) or repr(e))
+
+    def _set_connecting(self, connecting: bool):
+        if self._connecting != connecting:
+            self._connecting = connecting
+            self.connectingChanged.emit()
+
+    def _set_connect_line(self, result: str, error: str):
+        if (self._connect_result, self._connect_error) != (result, error):
+            self._connect_result, self._connect_error = result, error
+            self.connectResultChanged.emit()
+
+    @staticmethod
+    def _node_name(lnworker, node_id: bytes) -> str:
+        """the alias the map of the network knows (plain text: chosen by the node's owner), else the start of the id"""
+        try:
+            info = lnworker.channel_db.get_node_info_for_node_id(node_id)
+        except Exception:
+            info = None
+        if info is not None and info.alias:
+            return info.alias
+        return node_id.hex()[:16] + '…'
+
+    @pyqtSlot()
+    def connectPeer(self):
+        # (1) refused without any effect
+        if self._connecting or self._opening or not self.connectStrValid:
+            return
+        lnworker = self._wallet.wallet.lnworker
+        if not lnworker:
+            return
+        target = self._connect_str
+        # (2) the format errors the core does not translate: the dialog's own line, the core is not called
+        try:
+            node_id, rest = extract_nodeid(target)
+            if rest is not None:
+                split_host_port(rest)
+        except ConnStringFormatError:
+            self._set_connect_line('', _('Invalid node-id or connect string', context='OpenChannelDialog'))
+            return
+        # amendment A1: the wallet's own node id; without a host the core would first fail on its address
+        # (lnpeermgr.add_peer) and never reach its own check (ErrorAddingPeer, kept below for another wallet of ours)
+        if node_id == lnworker.node_keypair.pubkey:
+            self._set_connect_line('', self._msg_own_node())
+            return
+        # (3) busy before the coroutine is scheduled: a future done already calls its callback right here
+        self._set_connect_line('', '')
+        self._set_connecting(True)
+        # (4)
+        try:
+            fut = asyncio.run_coroutine_threadsafe(self._connect(lnworker, target), get_asyncio_loop())
+        except Exception as e:
+            self._logger.exception('could not start connecting')
+            self._on_connect_done(target, False, self._msg_could_not_connect(e))
+            return
+        self._connect_future = fut
+
+        def done(f):
+            # total (edit E1): whatever ended the coroutine, the busy state ends
+            if f.cancelled():
+                ok, text = False, self._msg_no_answer()
+            elif f.exception() is not None:
+                ok, text = False, self._msg_could_not_connect(f.exception())
+            else:
+                ok, text = f.result()
+            with ignore_if_destroyed(self):
+                self._connectDone.emit(target, ok, text)
+        fut.add_done_callback(done)
+
+    async def _connect(self, lnworker, target: str):
+        """(ok, text). Runs on the asyncio thread and reads no state of this QObject."""
+        try:
+            peer = await lnworker.lnpeermgr.add_peer(target)
+        except ConnStringFormatError as e:
+            return False, str(e)  # after the check in connectPeer only the core's translated ones are left
+        except ErrorAddingPeer:
+            return False, self._msg_own_node()
+        except Exception as e:
+            return False, self._msg_could_not_connect(e)
+        if not peer.is_initialized():
+            disconnected = asyncio.ensure_future(peer.got_disconnected.wait())
+            try:
+                # asyncio.wait cancels nothing it waits for: the core's shared future stays untouched
+                await asyncio.wait({peer.initialized, disconnected}, timeout=LN_P2P_NETWORK_TIMEOUT,
+                                   return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                disconnected.cancel()
+            init = peer.initialized
+            if init.cancelled() or not init.done():
+                return False, self._msg_no_answer()  # cancelled by the core, disconnected first, or our timeout
+            if init.exception() is not None:
+                return False, self._msg_could_not_connect(init.exception())
+            if init.result() is not True:
+                return False, self._msg_no_answer()
+        return True, _('Connected to {}. No channel was opened.').format(self._node_name(lnworker, peer.pubkey))
+
+    def _on_connect_done(self, target: str, ok: bool, text: str):
+        self._connect_future = None
+        self._set_connecting(False)
+        if target != self._connect_str:
+            return  # the node was changed meanwhile: the result is not about the current text
+        self._set_connect_line(text if ok else '', '' if ok else text)
+
+    def _on_open_done(self):
+        if self._opening:
+            self._opening = False
+            self.openingChanged.emit()
+
     # FIXME "max" button in amount_dialog should enforce LIGHTNING_MAX_FUNDING_SAT
     @pyqtSlot()
     @pyqtSlot(bool)
     def openChannel(self, confirm_backup_conflict=False):
         if not self.valid:
             return
+        if self._connecting:
+            return  # Platurum (BR-39): not while Connect runs from this window
 
         self._logger.debug(f'Connect String: {self._connect_str!r}')
 
@@ -434,6 +607,12 @@ class QEChannelOpener(QObject, AuthMixin):
         conn_str: a connection string that extract_nodeid can parse, i.e. cannot be a trampoline name
         """
         self._logger.debug('opening channel')
+        if self._connecting:
+            # Platurum (BR-39): Connect started after "Open Channel..." (the confirmation and the authentication are
+            # modal, so it should not happen): the open thread's add_peer does not run beside it
+            self.channelOpening.emit(conn_str)
+            self.channelOpenError.emit(_('Could not connect to channel peer'))
+            return
         # read funding_sat from tx; converts '!' to int value
         funding_sat = funding_tx.output_value_for_address(DummyAddress.CHANNEL)
         lnworker = self._wallet.wallet.lnworker
@@ -471,8 +650,11 @@ class QEChannelOpener(QObject, AuthMixin):
                 if error:
                     self._logger.exception("Problem opening channel: %s", error)
                     self.channelOpenError.emit(error)
+                self._openDone.emit()  # Platurum (BR-39): Connect may run again
 
         self._logger.debug('starting open thread')
+        self._opening = True  # Platurum (BR-39): from here the open thread's add_peer may run
+        self.openingChanged.emit()
         self.channelOpening.emit(conn_str)
         threading.Thread(target=open_thread, daemon=True).start()
 

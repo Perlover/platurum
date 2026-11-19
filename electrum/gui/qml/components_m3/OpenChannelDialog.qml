@@ -27,6 +27,9 @@ import "controls"
 // New Material 3 calls pass the Material 3 warning glyph (the Material 3 MessageDialog takes it as is).
 // Platurum (BR-30): the dialog opens without funds (suggestion and search to look at); "Open Channel..." also needs a
 // confirmed balance, and the note above the bar (QEWallet.channelFundingNote) says why.
+// Platurum (track channel-window): Connect under the node field connects without opening a channel (BR-39); node
+// rows show no capacity (BR-47); the search lists names starting with the typed text first, shows the rest of the
+// first one pale in the field, and Enter takes it (BR-50).
 // Strings keep the translation context of the classic file (qsTranslate('OpenChannelDialog', ...)).
 M3FullScreenDialog {
     id: root
@@ -37,15 +40,14 @@ M3FullScreenDialog {
     // the trampoline node shown by the select row (OpenChannelDialog.qml:145-161)
     property string _trampolineNode
 
-    // Platurum: the supporting text of a node row: id prefix, approximate capacity, channels; the marks on a line
-    // of their own
+    // Platurum: the supporting text of a node row: id prefix, channels (BR-47: no capacity, the map of the network
+    // does not carry it); the marks on a line of their own
     function _nodeDetails(node) {
         // two strings, not a '%n' plural: the app's translator hands Qt gettext's text and ignores the number
         var channels = node.channels === 1
             ? qsTranslate('OpenChannelDialog', '1 channel')
             : qsTranslate('OpenChannelDialog', '%1 channels').arg(node.channels)
-        // no capacity part when it is unknown (the opener gives '')
-        var line = [node.nodeIdPrefix + '…', node.capacity, channels].filter(function (part) { return part }).join(' · ')
+        var line = [node.nodeIdPrefix + '…', channels].join(' · ')
         var marks = []
         if (node.channelOpen)
             marks.push(qsTranslate('OpenChannelDialog', 'channel open'))
@@ -57,6 +59,23 @@ M3FullScreenDialog {
     // Platurum (BR-44): while the node search is typed into, the note and the bar pinned at the bottom step aside, so
     // that the results have the room between the search and the keyboard; they come back when the keyboard closes
     readonly property bool _searching: searchField.field.activeFocus && app.keyboardFreeZone.state === 'visible'
+
+    // Platurum (BR-44, BR-50): a pick from the search, by a tap on a result or by Enter, ends the typing (a list
+    // item takes no focus): the keyboard closes, the note and the button bar come back (as M3DialogBase's tap)
+    function _pickSearchResult(i) {
+        channelopener.chooseSearchResult(i)
+        root.contentItem.forceActiveFocus(Qt.MouseFocusReason)
+        Qt.inputMethod.hide()
+    }
+
+    // Platurum (BR-50): Enter in the search takes the first result as a tap on it; inside the debounce the typed
+    // text is applied first; no result -> nothing
+    function _acceptSearch() {
+        searchTimer.stop()
+        channelopener.searchText = searchField.text
+        if (channelopener.searchResults.length > 0)
+            root._pickSearchResult(0)
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -179,6 +198,45 @@ M3FullScreenDialog {
                     }
                 }
 
+                // Platurum (BR-39): Connect to the node of the field without opening a channel (gossip mode, hidden
+                // with the field). Enabled for a node id or a connect string whatever the amount, not while it
+                // connects or a channel opens (QEChannelOpener: one add_peer of this window at a time); then one line:
+                // connected or why not. The node name in it is chosen by the node's owner: plain text only (M3Text).
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: Config.useGossip
+                    spacing: m3.space8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: m3.space8
+                        M3Button {
+                            id: connectButton
+                            variant: 'outlined'
+                            text: channelopener.connecting
+                                ? qsTranslate('OpenChannelDialog', 'Connecting…')
+                                : qsTranslate('OpenChannelDialog', 'Connect')
+                            enabled: channelopener.connectStrValid && !channelopener.connecting && !channelopener.opening
+                            onClicked: channelopener.connectPeer()
+                        }
+                        BusyIndicator {
+                            visible: channelopener.connecting
+                            running: visible
+                            Layout.preferredWidth: 32
+                            Layout.preferredHeight: 32
+                        }
+                    }
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        visible: text !== ''
+                        role: 'bodyMedium'
+                        color: channelopener.connectError !== '' ? m3.error : m3.surfaceOn
+                        wrapMode: Text.Wrap
+                        text: channelopener.connectError !== '' ? channelopener.connectError : channelopener.connectResult
+                    }
+                }
+
                 // Platurum (BR-17, plan v3 §3/§3a): gossip mode. While the map of the network is loading
                 // (Network.gossipMapLoading) its notice replaces the suggestion and the search; then "Suggest a
                 // node" (one of the 30 largest at random, "Another node" again) and the search by alias. The
@@ -253,6 +311,10 @@ M3FullScreenDialog {
                         riseToTop: true
                         label: qsTranslate('OpenChannelDialog', 'Search a node by name')
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                        // Platurum (BR-50): the rest of the first result's name, pale after the typed text, once the
+                        // results are those of this text; Enter takes that result
+                        completion: channelopener.searchText === searchField.text ? channelopener.searchCompletion : ''
+                        onAccepted: root._acceptSearch()
                         onTextChanged: searchTimer.restart()
                         Timer {
                             id: searchTimer
@@ -266,7 +328,7 @@ M3FullScreenDialog {
                         role: 'bodySmall'
                         color: m3.surfaceVariantOn
                         wrapMode: Text.Wrap
-                        text: qsTranslate('OpenChannelDialog', 'Node names are chosen by their owners and are not verified: check the node id and the capacity.')
+                        text: qsTranslate('OpenChannelDialog', 'Node names are chosen by their owners and are not verified: check the node id.')
                     }
 
                     BusyIndicator {
@@ -306,13 +368,7 @@ M3FullScreenDialog {
                                 headline: modelData.alias
                                 supporting: root._nodeDetails(modelData)
                                 supportingMaxLines: 3
-                                onClicked: {
-                                    channelopener.chooseSearchResult(index)
-                                    // Platurum (BR-44): the pick ends the typing (a list item takes no focus): the
-                                    // keyboard closes, the note and the button bar come back (as M3DialogBase's tap)
-                                    root.contentItem.forceActiveFocus(Qt.MouseFocusReason)
-                                    Qt.inputMethod.hide()
-                                }
+                                onClicked: root._pickSearchResult(index)
                             }
                         }
                     }
@@ -401,7 +457,8 @@ M3FullScreenDialog {
             text: qsTranslate('OpenChannelDialog', 'Open Channel...')
             icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
             // Platurum (BR-30): the dialog opens without funds too; opening waits for confirmed funds
-            enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0
+            // Platurum (BR-39): and not while Connect runs from this window
+            enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0 && !channelopener.connecting
             onClicked: channelopener.openChannel()
         }
     }

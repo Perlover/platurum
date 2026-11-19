@@ -5,20 +5,25 @@ subprocess; the scenes are written here with fixed geometry, so the expected scr
 hand from that geometry and the follower's documented margins, never read from the follower):
 - TestFollowerScrolls: a field below the part above the keyboard comes up to it with the margin below; one already in
   view stays; one above the view comes down with the margin above; the same in a ListView; a read-only input, a
-  non-input and a closed keyboard move nothing; a Flickable with its own rule (scrollsToFocusItself) is not moved; a
-  Flickable that flicks sideways only (the wizard's SwipeView) is never scrolled up or down (found on the emulator).
+  non-input, a hidden input and a closed keyboard move nothing; a Flickable with its own rule (scrollsToFocusItself) is
+  not moved; a Flickable that flicks sideways only (the wizard's SwipeView) is never scrolled up or down (found on the
+  emulator); a Flickable ending above the keyboard (a bar pinned under it) and one offset from the window's top; a
+  field taller than the view is made to fill it.
 - TestRiseToTop: an item declaring riseToTop goes to the top of the view; a content too short gets room below it
-  (bottomMargin) while the keyboard is open, and its own value back (and the view back in its bounds) once it closes.
+  (bottomMargin) while the keyboard is open, and its own value back (and the view back in its bounds) once it closes,
+  also after two scrolls needing room in one keyboard session.
 - TestNested: a text area in its own box (M3TextArea), a TextArea in a ScrollView (the recipient box of Send): the
-  outer view shows the whole box, the inner one is left alone.
+  outer view shows the whole box, the inner one is left alone; the box of M3TextArea is never scrolled inside, at its
+  start, flicked to its end, or across the keyboard's top.
 - TestRealControls: M3TextField (riseToTop), M3PasswordField with the real Material 3 theme (M3Theme.qml).
 - TestTriggers: through the window's own activeFocusItem and the follower's timer: the keyboard opening scrolls, typing
-  after a scroll by hand does not scroll back, the animated scroll ends where the immediate one does.
+  after a scroll by hand does not scroll back, the keyboard growing after it opened is followed, the animated scroll
+  ends where the immediate one does.
 
 Linters (they read product sources as text): TestKeyboardFieldsLinters — main.qml makes one follower bound to the
 zone, its state and the window's focus; the node search declares riseToTop; the note and the bar of the Open Channel
-dialog step aside while it is typed into, and its content stays draggable over the room given below it; PasswordDialog
-keeps its own rule.
+dialog step aside while it is typed into, and its content stays draggable over the room given below it; a picked node
+ends the typing; the dialogs with their own rule (PasswordDialog, OtpDialog) keep it.
 """
 import json
 import os
@@ -164,6 +169,15 @@ elif case == 'nothing':
     out['readonly'] = [call(f, 'follow'), find(w, 'flick').property('contentY')]
     focus(w, 'box')
     out['noinput'] = [call(f, 'follow'), find(w, 'flick').property('contentY')]
+elif case == 'hidden':
+    # an input hidden while it has the focus keeps the window's active focus (Qt 6): nothing to show
+    w = scene(flick(FIELD % (600, '')))
+    keyboard(w, 400)
+    focus(w, 'field')
+    find(w, 'field').setProperty('visible', False)
+    spin(20)
+    out['r'] = [find(w, 'field').property('activeFocus'), call(find(w, 'follower'), 'follow'),
+                find(w, 'flick').property('contentY')]
 elif case == 'ownrule':
     w = scene(flick(FIELD % (600, ''), extra='readonly property bool scrollsToFocusItself: true'))
     keyboard(w, 400)
@@ -264,6 +278,98 @@ elif case == 'animated':
     out['at_return'] = [n, fl.property('contentY')]
     spin(600)
     out['after'] = fl.property('contentY')
+elif case == 'pinned':
+    # a Flickable whose own bottom is above the keyboard's top (a bar pinned under it), offset by a title bar
+    w = scene('Flickable { objectName: "flick"; y: 50; width: 400; height: 250; contentHeight: 2000\n'
+              ' TextField { objectName: "field"; y: 600; width: 300; height: 56 } }\n'
+              'Rectangle { y: 300; width: 400; height: 100 }')
+    keyboard(w, 400)
+    focus(w, 'field')
+    out['r'] = [call(find(w, 'follower'), 'follow'), find(w, 'flick').property('contentY')]
+elif case == 'offset_under':
+    # the same offset Flickable reaching under the keyboard
+    w = scene('Flickable { objectName: "flick"; y: 50; width: 400; height: 750; contentHeight: 2000\n'
+              ' TextField { objectName: "field"; y: 600; width: 300; height: 56 } }')
+    keyboard(w, 400)
+    focus(w, 'field')
+    out['r'] = [call(find(w, 'follower'), 'follow'), find(w, 'flick').property('contentY')]
+elif case == 'twice':
+    # one keyboard session, two scrolls of the same short Flickable that both need room below
+    w = scene(flick('Item { property bool riseToTop: true; y: 300; width: 300; height: 56\n'
+                    ' TextField { objectName: "field"; anchors.fill: parent } }\n'
+                    ' TextField { objectName: "field2"; y: 480; width: 300; height: 56 }',
+                    height=400, content_height=500))
+    fl = find(w, 'flick')
+    f = find(w, 'follower')
+    keyboard(w, 400)
+    focus(w, 'field')
+    a = [call(f, 'follow'), fl.property('contentY'), fl.property('bottomMargin')]
+    fl.setProperty('contentY', 0)
+    find(w, 'zone').setProperty('height', 200)
+    focus(w, 'field2')
+    b = [call(f, 'follow'), fl.property('contentY'), fl.property('bottomMargin')]
+    f.setProperty('keyboardVisible', False)
+    find(w, 'zone').setProperty('height', 800)
+    call(f, 'release')
+    spin(50)
+    out['r'] = [a, b, fl.property('bottomMargin')]
+elif case == 'grow':
+    # the zone shrinks again after the keyboard is already visible (an IME reporting its height in two steps)
+    w = scene(flick(FIELD % (300, '')), settle='10')
+    fl = find(w, 'flick')
+    keyboard(w, 500)
+    focus(w, 'field')
+    spin(200)
+    first = fl.property('contentY')
+    find(w, 'zone').setProperty('height', 300)
+    spin(200)
+    out['r'] = [first, fl.property('contentY')]
+elif case == 'tall':
+    # a field taller than the view (150 in a view of 100, the keyboard below the view): scrolled to the given
+    # contentY by hand first, then it takes the focus
+    for name, y, start in (('sliver', 200, 330), ('inside', 50, 0), ('fills', 50, 80)):
+        w = scene(flick('TextField { objectName: "field"; y: %d; width: 300; height: 150 }' % y, height=100))
+        find(w, 'flick').setProperty('contentY', start)
+        keyboard(w, 800)
+        focus(w, 'field')
+        out[name] = [call(find(w, 'follower'), 'follow'), find(w, 'flick').property('contentY')]
+elif case == 'box':
+    # an M3TextArea (its own box, height 120, follows its cursor itself) with a text taller than the box
+    def area_scene(y, lines, settle):
+        w = scene(flick('M3TextArea { objectName: "area"; y: %d; width: 300; height: 120 }' % y), settle=settle)
+        area = find(w, 'area')
+        area.setProperty('text', '\n'.join('line %d' % i for i in range(lines)))
+        return w, area, area.property('textArea')
+    # in view (100..220), the cursor at the start, the box at its start; then the keyboard opens (the follower's timer)
+    w, area, edit = area_scene(100, 30, '10')
+    QMetaObject.invokeMethod(edit, 'forceActiveFocus', Qt.ConnectionType.DirectConnection)
+    spin(20)
+    edit.setProperty('cursorPosition', 0)
+    spin(20)
+    before = area.property('contentY')
+    keyboard(w, 400)
+    spin(300)
+    out['start'] = [before, area.property('contentY'), area.property('bottomMargin'),
+                    find(w, 'flick').property('contentY')]
+    # in view, the cursor at the end, the box flicked by hand to its very end; then the keyboard opens
+    w, area, edit = area_scene(100, 30, '10')
+    QMetaObject.invokeMethod(edit, 'forceActiveFocus', Qt.ConnectionType.DirectConnection)
+    spin(20)
+    edit.setProperty('cursorPosition', len(edit.property('text')))
+    spin(20)
+    end = area.property('contentHeight') - area.property('height')
+    area.setProperty('contentY', end)
+    spin(20)
+    keyboard(w, 400)
+    spin(300)
+    out['end'] = [end, area.property('contentY'), area.property('bottomMargin'), find(w, 'flick').property('contentY')]
+    # across the keyboard's top (350..470, the keyboard's top at 400), four lines (shorter than the box)
+    w, area, edit = area_scene(350, 4, '100000')
+    keyboard(w, 400)
+    QMetaObject.invokeMethod(edit, 'forceActiveFocus', Qt.ConnectionType.DirectConnection)
+    spin(20)
+    n = call(find(w, 'follower'), 'follow')
+    out['across'] = [n, area.property('contentY'), area.property('bottomMargin'), find(w, 'flick').property('contentY')]
 print('JSON ' + json.dumps(out))
 '''
 
@@ -321,8 +427,32 @@ class TestFollowerScrolls(unittest.TestCase):
         self.assertEqual([0, 0], out['readonly'])   # a read-only field
         self.assertEqual([0, 0], out['noinput'])    # the focus on an item that is not a text input
 
+    def test_a_hidden_input_is_not_followed(self):
+        # fix round 1 (F5, the visibility check): the hidden field still has the focus, the view does not move
+        self.assertEqual([True, 0, 0], _run('hidden')['r'])
+
     def test_a_flickable_with_its_own_rule_is_left_alone(self):
         self.assertEqual([0, 0], _run('ownrule')['r'])
+
+    def test_a_flickable_ending_above_the_keyboard(self):
+        # fix round 1 (reviewer B): the Flickable at 50..300 of the window, a bar under it, the keyboard's top at 400:
+        # its own bottom (250 in its coordinates) counts, not the keyboard's top (350): 656 + 32 - 250
+        self.assertEqual([1, 438], _run('pinned')['r'])
+
+    def test_an_offset_flickable_reaching_under_the_keyboard(self):
+        # fix round 1 (reviewer B): the Flickable at 50..800: the keyboard's top in its coordinates is 400 - 50 = 350:
+        # 656 + 32 - 350
+        self.assertEqual([1, 338], _run('offset_under')['r'])
+
+    def test_a_field_taller_than_the_view(self):
+        # fix round 1 (F1, F4): a field of 150 in a view of 100 cannot be seen whole: it is made to fill the view.
+        # Only a sliver of it at the top (at -130..20): its top comes to the top of the view, 330 - 130
+        out = _run('tall')
+        self.assertEqual([1, 200], out['sliver'])
+        # it starts inside the view (50) and runs past its bottom: its top comes to the top, 0 + 50
+        self.assertEqual([1, 50], out['inside'])
+        # it already fills the view (at -30..120): left where it is
+        self.assertEqual([0, 80], out['fills'])
 
 
 class TestRiseToTop(unittest.TestCase):
@@ -334,6 +464,13 @@ class TestRiseToTop(unittest.TestCase):
         self.assertEqual([1, 284, 184, 1, 0, 100], out['true'])
         # without riseToTop the same field is already in view with its margins (356 + 32 <= 400): nothing moves
         self.assertEqual([0, 0, 0, 0, 0, 0], out['false'])
+
+    def test_two_scrolls_needing_room_in_one_session_give_the_own_room_back(self):
+        # fix round 1 (reviewer B): view 400, content 500. First the search (riseToTop at 300): 284, room 184. Then,
+        # scrolled back to 0 by hand, the keyboard taller (zone 200) and a plain field at 480..536: 536 + 32 - 200 =
+        # 368 above maxY 284 -> 84 more room (268). After the close the Flickable's own bottomMargin (0), not the 184
+        # of the first scroll
+        self.assertEqual([[1, 284, 184], [1, 368, 268], 0], _run('twice')['r'])
 
     def test_a_flickables_own_bottom_margin_comes_back(self):
         # bottomMargin 10: maxY 110, 284 needs 174 more; after the close: 10 again, contentY 110
@@ -348,6 +485,18 @@ class TestNested(unittest.TestCase):
         # with one line and with a text taller than the box
         self.assertEqual([1, 352, True], out['1'])
         self.assertEqual([1, 352, True], out['30'])
+
+    def test_a_text_area_box_is_never_scrolled_inside(self):
+        # fix round 1 (F1, reviewer A): the box follows its cursor itself; the follower moves only the page around it.
+        # [box contentY before, after, box bottomMargin, page contentY]
+        out = _run('box')
+        # at its start (0): stays at 0 (the box in view at 100..220: the page does not move either)
+        self.assertEqual([0, 0, 0, 0], out['start'])
+        # flicked by hand to its very end (a text taller than the box): stays at its end
+        self.assertGreater(out['end'][0], 120)
+        self.assertEqual([out['end'][0], out['end'][0], 0, 0], out['end'])
+        # across the keyboard's top: only the page moves, the box whole above the keyboard: 470 + 32 - 400
+        self.assertEqual([1, 0, 0, 102], out['across'])
 
     def test_a_text_area_in_a_scroll_view(self):
         # the ScrollView (height 100 at 600) whole: 700 + 32 - 400 = 332
@@ -382,6 +531,11 @@ class TestTriggers(unittest.TestCase):
         self.assertEqual([284, 184], out['open'])
         self.assertEqual([100, 0], out['closed'])
 
+    def test_the_keyboard_growing_after_it_opened_is_followed(self):
+        # fix round 1 (reviewer B): field at 300..356 in a view of 800; zone 500 first (388 fits: nothing), then 300
+        # (the zone's height changed, the timer runs again): 388 - 300
+        self.assertEqual([0, 88], _run('grow')['r'])
+
     def test_the_animated_scroll_ends_at_the_same_place(self):
         out = _run('animated')
         self.assertEqual([1, 0], out['at_return'])  # the animation has only started
@@ -413,6 +567,30 @@ class TestKeyboardFieldsLinters(unittest.TestCase):
         self.assertIn('\n            visible: !root._searching\n', bar)
         # the room given below the content keeps the content draggable by hand
         self.assertIn('\n            interactive: height < contentHeight + bottomMargin\n', dlg)
+
+    def test_dialogs_with_their_own_rule_keep_it(self):
+        # fix round 1 (F2): every dialog that keeps in view what matters now (_keepInView: its error row, else the
+        # field) declares it on its Flickable, else the follower overrides it after its timer
+        names = sorted(n for n in os.listdir(M3) if n.endswith('.qml') and 'function _keepInView(' in _read(M3, n))
+        self.assertEqual(['OtpDialog.qml', 'PasswordDialog.qml'], names)
+        for name in names:
+            dlg = _read(M3, name)
+            start = dlg.index('contentItem: Flickable {')
+            flick = dlg[start:dlg.index('ColumnLayout {', start)]
+            self.assertIn('\n        readonly property bool scrollsToFocusItself: true\n', flick, name)
+
+    def test_a_picked_node_ends_the_typing(self):
+        # fix round 1 (reviewer A's observation): a list item takes no focus, so the search kept it after a pick and
+        # the keyboard stayed over the note and the button bar; the pick hands the focus to the dialog and hides it
+        dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
+        delegate = dlg[dlg.index('model: channelopener.searchResults'):]
+        end = delegate.index('\n                            }\n')
+        delegate = delegate[delegate.index('delegate: M3ListItem {'):end]
+        clicked = delegate[delegate.index('onClicked:'):]
+        lines = [x.strip() for x in clicked.split('\n') if x.strip() and not x.strip().startswith('//')]
+        self.assertEqual(['onClicked: {', 'channelopener.chooseSearchResult(index)',
+                          'root.contentItem.forceActiveFocus(Qt.MouseFocusReason)', 'Qt.inputMethod.hide()', '}'],
+                         lines)
 
     def test_password_dialog_keeps_its_own_rule(self):
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'PasswordDialog.qml')

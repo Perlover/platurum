@@ -306,7 +306,13 @@ M3FullScreenDialog {
                                 headline: modelData.alias
                                 supporting: root._nodeDetails(modelData)
                                 supportingMaxLines: 3
-                                onClicked: channelopener.chooseSearchResult(index)
+                                onClicked: {
+                                    channelopener.chooseSearchResult(index)
+                                    // Platurum (BR-44): the pick ends the typing (a list item takes no focus): the
+                                    // keyboard closes, the note and the button bar come back (as M3DialogBase's tap)
+                                    root.contentItem.forceActiveFocus(Qt.MouseFocusReason)
+                                    Qt.inputMethod.hide()
+                                }
                             }
                         }
                     }

@@ -10,15 +10,17 @@ import QtQuick
 // (the floating label above an outlined field, its supporting or error text below). The visible part ends at the
 // bottom of the Flickable or at the top of the keyboard (the bottom of `zone`), whichever is higher. It moves as
 // little as needed: an input already in view with its margins is left where it is; one that does not fit with its
-// margins is shown whole, else from its top; an input that fills the view of a Flickable (a text area in its own
-// box, which follows its cursor itself) leaves that Flickable alone; the Flickables further out then show that inner
-// Flickable whole when it fits with the margins.
+// margins is shown whole, else from its top; an input taller than the view is left where it is while it fills the
+// view, else shown from its top (it then fills the view). A text area in its own box (M3TextArea, which follows its
+// cursor itself) is never scrolled inside that box (the box declares `scrollsToFocusItself`, below); the Flickables
+// further out then show that inner Flickable whole when it fits with the margins.
 // An item between the input and its first Flickable that declares `riseToTop: true` (M3TextField) is scrolled to the
 // top of that Flickable instead (a search with suggestions: they get the room between it and the keyboard).
 // A Flickable whose content ends too soon to scroll that far gets room below its content (Flickable.bottomMargin)
 // for as long as the keyboard stays open; its own value comes back when the keyboard closes. A Flickable that
-// declares `scrollsToFocusItself: true` keeps its own rule (PasswordDialog: its error line) and is not scrolled, nor
-// is one that flicks sideways only (flickableDirection HorizontalFlick: the SwipeView of the wizard).
+// declares `scrollsToFocusItself: true` keeps its own rule (PasswordDialog and OtpDialog: their error line; the box of
+// M3TextArea: its cursor) and is not scrolled, nor is one that flicks sideways only (flickableDirection
+// HorizontalFlick: the SwipeView of the wizard); the part of the input in its view is what the ones further out show.
 // It acts when the focus moves to an input, when the keyboard opens, and when the zone has stopped changing (its
 // animation); never while typing, so scrolling by hand stays the user's. Without an on-screen keyboard (the desktop:
 // `keyboardVisible` stays false) it does nothing.

@@ -32,6 +32,10 @@ Flickable {
 
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
+    // Platurum (BR-44): this box follows its cursor itself (ensureVisible): M3KeyboardFollower never scrolls it (it
+    // only shows the whole box above the keyboard, by the page around it); judged by its geometry, the box's own
+    // paddings made a box flicked to its end, or at its start, jump when the keyboard opened
+    readonly property bool scrollsToFocusItself: true
 
     function ensureVisible(r) {
         r.x = r.x + rootpane.leftPadding

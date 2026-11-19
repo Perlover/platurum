@@ -168,11 +168,22 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         variant: 'tonal'
-                        enabled: root._lightning && Daemon.currentWallet.canHaveLightning && Daemon.currentWallet.confirmedBalance.satsInt > 0
+                        // Platurum (BR-30): opens without funds too (suggestion and search to look at); the dialog's
+                        // own button waits for funds, and the note below says why
+                        enabled: root._lightning && Daemon.currentWallet.canHaveLightning
                         text: qsTranslate('Channels', 'Open Channel')
                         icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
                         onClicked: root.openChannel()
                     }
+                }
+
+                // Platurum (BR-30): why a channel cannot be opened yet ('' once there are confirmed funds)
+                M3InfoText {
+                    Layout.fillWidth: true
+                    compact: true
+                    textFormat: Text.PlainText
+                    text: root._lightning && Daemon.currentWallet.canHaveLightning ? Daemon.currentWallet.channelFundingNote : ''
+                    visible: text !== ''
                 }
 
                 M3SectionHeader {

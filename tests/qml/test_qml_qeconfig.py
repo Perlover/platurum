@@ -34,7 +34,7 @@ class TestConfig(QETestCase):
 
     @qt_test
     def test_use_gossip_default(self):
-        # Platurum (BR-17, C4): own pathfinding by default on Android; an explicit false wins; elsewhere upstream's
+        # Platurum (BR-17 C4, BR-40): own pathfinding by default on every platform; an explicit false wins
         self.addCleanup(self.q.config.set_key, 'use_gossip', None)
         self.q.config.set_key('use_gossip', None)
         with mock.patch('electrum.platform.is_android', return_value=True):
@@ -43,7 +43,7 @@ class TestConfig(QETestCase):
             self.assertIs(False, self.q.useGossip)
         self.q.config.set_key('use_gossip', None)
         with mock.patch('electrum.platform.is_android', return_value=False):
-            self.assertIs(False, self.q.useGossip)
+            self.assertIs(True, self.q.useGossip)
 
     @qt_test
     def test_satstounits(self):

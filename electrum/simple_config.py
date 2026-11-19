@@ -526,7 +526,7 @@ class SimpleConfig(Logger):
             precision = self.amt_precision_post_satoshi
         if add_thousands_sep is None:
             add_thousands_sep = self.amt_add_thousands_sep
-        return format_satoshis(
+        text = format_satoshis(
             amount_sat,
             num_zeros=self.num_zeros,
             decimal_point=self.BTC_AMOUNTS_DECIMAL_POINT,
@@ -535,6 +535,14 @@ class SimpleConfig(Logger):
             precision=precision,
             add_thousands_sep=add_thousands_sep,
         )
+        if self.BTC_AMOUNTS_DECIMAL_POINT == 0:
+            # Platurum (BR-28): a whole sat amount has no trailing point ("123456", not "123456."); in a column
+            # (whitespaces) the point becomes a space, so the width and the digits' alignment stay. A real
+            # fraction (msat precision, num_zeros) keeps its point.
+            head, point, tail = text.partition(util.DECIMAL_POINT)
+            if point and not tail.strip():
+                text = head + (' ' + tail if whitespaces else '')
+        return text
 
     def format_amount_and_units(self, *args, **kwargs) -> str:
         return self.format_amount(*args, **kwargs) + ' ' + self.get_base_unit()
@@ -749,13 +757,14 @@ Note: if you open multiple lightning wallets, they will all try to bind the same
     )
     LIGHTNING_PEERS = ConfigVar('lightning_peers', default=None)
     LIGHTNING_USE_GOSSIP = ConfigVar(
-        # Platurum (BR-17): the mobile app finds payment routes itself (gossip) unless the user turns trampoline on;
-        # elsewhere (desktop, command line) the default stays upstream's: trampoline. An explicit value always wins.
-        'use_gossip', default=lambda config: platform.is_android(), type_=bool,
+        # Platurum (BR-17, BR-40): the app finds payment routes itself (gossip) unless the user turns trampoline on,
+        # on every platform: the mobile app, the desktop and the daemon (one config file serves the desktop and the
+        # daemon, and the mode decides which channels can send). An explicit value always wins.
+        'use_gossip', default=True, type_=bool,
         short_desc=lambda: _("Use trampoline routing"),
         long_desc=lambda: _("""Lightning payments require finding a path through the Lightning Network. You may use trampoline routing, or local routing (gossip).
 
-Downloading the network gossip uses quite some bandwidth and storage, and is not recommended on mobile devices. If you use trampoline, you can only open channels with trampoline nodes."""),
+With local routing, Platurum downloads the map of the Lightning Network: the first download takes tens of megabytes and a few minutes, then only small updates. If you use trampoline, you can only open channels with trampoline nodes."""),
     )
     LIGHTNING_GOSSIP_BACKGROUND_SYNC = ConfigVar(
         'lightning_gossip_background_sync', default=True, type_=bool,
@@ -978,7 +987,10 @@ Warning: setting this to too low will result in lots of payment failures."""),
     QR_READER_FLIP_X = ConfigVar('qrreader_flip_x', default=True, type_=bool)
     WIZARD_DONT_CREATE_SEGWIT = ConfigVar('nosegwit', default=False, type_=bool)
     CONFIG_FORGET_CHANGES = ConfigVar('forget_config', default=False, type_=bool)
-    TERMS_OF_USE_ACCEPTED = ConfigVar('terms_of_use_accepted', default=0, type_=int)
+    # Platurum (BR-16): its own key, so that accepting Platurum's terms never reads or writes Electrum's
+    # 'terms_of_use_accepted' (the desktop shares its data dir with Electrum); an install that accepted Electrum's
+    # text has no such key yet and sees Platurum's text once
+    TERMS_OF_USE_ACCEPTED = ConfigVar('platurum_terms_of_use_accepted', default=0, type_=int)
 
     # connect to remote submarine swap server
     SWAPSERVER_URL = ConfigVar('swapserver_url', default='', type_=str)

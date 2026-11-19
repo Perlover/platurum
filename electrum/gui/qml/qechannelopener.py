@@ -1,5 +1,6 @@
 import random
 import threading
+from decimal import Decimal, ROUND_HALF_UP
 from concurrent.futures import CancelledError
 from asyncio.exceptions import TimeoutError
 from typing import Optional
@@ -11,7 +12,7 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 from electrum.i18n import _
 from electrum.gui import messages
 from electrum.gui.common_qt.util import ignore_if_destroyed
-from electrum.util import bfh
+from electrum.util import bfh, DECIMAL_POINT
 from electrum.lnutil import MIN_FUNDING_SAT
 from electrum.lntransport import extract_nodeid, ConnStringFormatError
 from electrum.bitcoin import DummyAddress
@@ -25,6 +26,21 @@ from .qetxdetails import QETxDetails
 from .qetypes import QEAmount
 from .qewallet import QEWallet
 from .qepeersuggestion import MapNotLoaded, NodeEntry, top_candidates, pick, build_alias_index, search, tor_proxy_of
+
+
+def approx_btc(sat: int) -> str:
+    """Platurum (BR-32): an approximate node capacity in BTC, whatever the wallet's unit: whole BTC from 10 BTC up,
+    two significant digits below, rounded half up, no trailing zeros, never exponent notation.
+    E.g. 42 131 234 sat -> '≈ 0.42 BTC', 3000 sat -> '≈ 0.00003 BTC', 904 000 000 sat -> '≈ 9 BTC'."""
+    btc = Decimal(int(sat)) / Decimal(100_000_000)
+    if btc >= 10:
+        rounded = btc.quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    else:
+        rounded = btc.quantize(Decimal(1).scaleb(btc.adjusted() - 1), rounding=ROUND_HALF_UP)
+    text = format(rounded, 'f')
+    if '.' in text:
+        text = text.rstrip('0').rstrip('.')
+    return '≈ ' + text.replace('.', DECIMAL_POINT) + ' BTC'
 
 
 class QEChannelOpener(QObject, AuthMixin):
@@ -205,13 +221,12 @@ class QEChannelOpener(QObject, AuthMixin):
         return self._search_error
 
     def _entry_to_map(self, entry: NodeEntry) -> dict:
-        config = self._wallet.wallet.config if self._wallet else None
+        # Platurum (BR-32): the capacity in BTC whatever the wallet's unit; none shown when unknown (0 sat)
         sat = entry.capacity_msat // 1000
-        amount = config.format_amount_and_units(sat) if config else f'{sat} sat'
         return {
             'alias': entry.alias,
             'nodeIdPrefix': entry.node_id.hex()[:16],
-            'capacity': '≈ ' + amount,
+            'capacity': approx_btc(sat) if sat > 0 else '',
             'channels': entry.num_channels,
             'channelOpen': entry.channel_open,
             'otherDevice': entry.other_device,

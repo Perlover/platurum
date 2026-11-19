@@ -5789,7 +5789,7 @@ msgstr ""
 msgid "Show address on {}"
 msgstr ""
 
-#: electrum/i18n.py:201
+#: electrum/i18n.py:210
 msgid "Default"
 msgstr ""
 
@@ -9982,8 +9982,8 @@ msgid "Chain tips:"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HomeTab.qml:258
-#: electrum/gui/qml/components_m3/NetworkPage.qml:270
-#: electrum/gui/qml/components_m3/NetworkPage.qml:277
+#: electrum/gui/qml/components_m3/NetworkPage.qml:271
+#: electrum/gui/qml/components_m3/NetworkPage.qml:278
 msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
@@ -10474,13 +10474,19 @@ msgstr[2] "%1 каналов ждут загрузки"
 #: electrum/gui/qml/components_m3/NetworkPage.qml:248
 #, qt-format
 msgctxt "NetworkOverview|"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+#: electrum/gui/qml/components_m3/NetworkPage.qml:249
+#, qt-format
+msgctxt "NetworkOverview|"
 msgid "%1 node"
 msgid_plural "%1 nodes"
 msgstr[0] "%1 узел"
 msgstr[1] "%1 узла"
 msgstr[2] "%1 узлов"
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:249
+#: electrum/gui/qml/components_m3/NetworkPage.qml:250
 #, qt-format
 msgctxt "NetworkOverview|"
 msgid "%1 channel"
@@ -10489,44 +10495,44 @@ msgstr[0] "%1 канал"
 msgstr[1] "%1 канала"
 msgstr[2] "%1 каналов"
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:251
+#: electrum/gui/qml/components_m3/NetworkPage.qml:252
 #, qt-format
 msgctxt "NetworkOverview|"
 msgid "updated in the background %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:256
+#: electrum/gui/qml/components_m3/NetworkPage.qml:257
 msgctxt "NetworkOverview|"
 msgid "Trampoline"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:257
-#: electrum/gui/qml/components_m3/NetworkPage.qml:278
+#: electrum/gui/qml/components_m3/NetworkPage.qml:258
+#: electrum/gui/qml/components_m3/NetworkPage.qml:279
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:261
+#: electrum/gui/qml/components_m3/NetworkPage.qml:262
 msgctxt "NetworkOverview|"
 msgid "Channel peers:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:278
+#: electrum/gui/qml/components_m3/NetworkPage.qml:279
 msgctxt "NetworkOverview|"
 msgid "disabled"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:282
+#: electrum/gui/qml/components_m3/NetworkPage.qml:283
 msgctxt "NetworkOverview|"
 msgid "Proxy server:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:287
+#: electrum/gui/qml/components_m3/NetworkPage.qml:288
 msgctxt "NetworkOverview|"
 msgid "Proxy type:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:303
+#: electrum/gui/qml/components_m3/NetworkPage.qml:304
 #: electrum/gui/qml/components_m3/SettingsPage.qml:15
 #: electrum/gui/qml/components_m3/WalletMainView.qml:29
 #: electrum/gui/qml/components_m3/WalletMainView.qml:96
@@ -10535,17 +10541,17 @@ msgctxt "WalletMainView|"
 msgid "Settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:310
+#: electrum/gui/qml/components_m3/NetworkPage.qml:311
 msgctxt "NetworkOverview|"
 msgid "Server Settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:319
+#: electrum/gui/qml/components_m3/NetworkPage.qml:320
 msgctxt "NetworkOverview|"
 msgid "Proxy Settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/NetworkPage.qml:328
+#: electrum/gui/qml/components_m3/NetworkPage.qml:329
 msgctxt "NetworkOverview|"
 msgid "Nostr Settings"
 msgstr ""
@@ -12327,10 +12333,13 @@ msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3AddressDelegate.qml:138
+#: electrum/gui/qml/components_m3/controls/M3AddressDelegate.qml:141
 msgctxt "AddressDelegate|"
 msgid "tx"
-msgstr ""
+msgid_plural "tx"
+msgstr[0] "транзакция"
+msgstr[1] "транзакции"
+msgstr[2] "транзакций"
 
 #: electrum/gui/qml/components_m3/controls/M3AmountField.qml:55
 msgctxt "BtcField|"

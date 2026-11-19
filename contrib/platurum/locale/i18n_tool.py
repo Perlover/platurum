@@ -555,13 +555,21 @@ def build_template(root, rules):
         texts = [e.id] + ([e.id_plural] if e.is_plural else [])
         if qt and any(rules.qt_markers(t) for t in texts):
             flags.append('qt-format')
-        if not rel_is_qml:
-            try:
-                if any(rules.format_fields(t) for t in texts):
-                    flags.append('python-brace-format')
-            except ValueError:
-                pass
+        try:
+            if not rel_is_qml and any(rules.format_fields(t) for t in texts):
+                flags.append('python-brace-format')
+        except ValueError:
+            pass  # refused just below, with its reference
         e.flags = flags
+        for t in texts:
+            # the app checks every source this way before it shows a translation (electrum/i18n_rules.py; QML strings
+            # too, through ElectrumTranslator): a source that does not parse raises there as soon as any language has
+            # a translation for it, so it is refused here, before any language does
+            try:
+                rules.format_fields(t)
+            except ValueError as ex:
+                raise ExtractError(f'{e.refs[0]}: {t!r} is not a valid str.format() string ({ex}); write a literal '
+                                   f'brace as {{{{ or }}}}')
         if e.is_plural:
             if not plural_parity_ok(rules, e.id, e.id_plural):
                 raise ExtractError(f'{e.refs[0]}: singular {e.id!r} and plural {e.id_plural!r} must carry the same '
@@ -726,16 +734,23 @@ def cmd_merge(root, template=None):
 
 # ============================================================================ checks
 
+# the counts a Plural-Forms formula is computed for here: the same range the app computes it for when it loads the
+# fork's catalog (electrum/i18n_rules.py SINGLE_N_RANGE), so a formula that passes here also loads there
+FORMULA_N_RANGE = range(0, 10001)
+
+
 def check_formula(lang, formula):
-    """errors of a Plural-Forms value: parse it like Python's gettext and compare nplurals with the indices it gives"""
+    """errors of a Plural-Forms value: parse it like Python's gettext, compute it for every n of FORMULA_N_RANGE and
+    compare nplurals with the indices it gives"""
     try:
         n = nplurals_of(formula)
         fn = plural_function(formula)
-        indices = {fn(k) for k in range(0, 1001)}
+        indices = {fn(k) for k in FORMULA_N_RANGE}
     except Exception as e:
-        return [f'{lang}: Plural-Forms {formula!r} does not parse: {e!r}']
+        return [f'{lang}: Plural-Forms {formula!r} does not parse or fails to compute: {e!r}']
     if indices != set(range(n)):
-        return [f'{lang}: Plural-Forms {formula!r}: nplurals={n} but n=0..1000 give indices {sorted(indices)}']
+        return [f'{lang}: Plural-Forms {formula!r}: nplurals={n} but n={FORMULA_N_RANGE.start}..'
+                f'{FORMULA_N_RANGE.stop - 1} give indices {sorted(indices)}']
     return []
 
 
@@ -934,6 +949,23 @@ def compile_po(po_path, mo_path):
     return count
 
 
+def foreign_to_compiled_catalogs(out_dir):
+    """None if out_dir is a real directory holding nothing but <lang>/LC_MESSAGES/*.mo files (what compile writes),
+    else the first other path found (relative to out_dir; '.' if out_dir itself is not such a directory)"""
+    if os.path.islink(out_dir) or not os.path.isdir(out_dir):
+        return '.'
+    for dirpath, dirnames, filenames in os.walk(out_dir):
+        rel = os.path.relpath(dirpath, out_dir)
+        depth = 0 if rel == '.' else rel.count(os.sep) + 1
+        for d in sorted(dirnames):
+            if os.path.islink(os.path.join(dirpath, d)) or depth >= 2 or (depth == 1 and d != 'LC_MESSAGES'):
+                return os.path.normpath(os.path.join(rel, d))
+        for f in sorted(filenames):
+            if depth != 2 or not f.endswith('.mo') or os.path.islink(os.path.join(dirpath, f)):
+                return os.path.normpath(os.path.join(rel, f))
+    return None
+
+
 def cmd_compile(root, rules, out_dir, strict):
     if strict:
         errors, _w = check_fork(root, rules, quiet=True)
@@ -942,8 +974,12 @@ def cmd_compile(root, rules, out_dir, strict):
                 print(f'compile: ERROR: {e}', file=sys.stderr)
             die(f'the fork catalogs have {len(errors)} errors; nothing compiled')
     out_dir = os.path.abspath(out_dir)
-    if os.path.isdir(out_dir):
-        shutil.rmtree(out_dir)
+    if os.path.lexists(out_dir):
+        foreign = foreign_to_compiled_catalogs(out_dir)
+        if foreign is not None:
+            die(f'--out {out_dir} holds {foreign!r}, which compile does not write (only <lang>/LC_MESSAGES/*.mo); '
+                f'refusing to delete that directory')
+        shutil.rmtree(out_dir)  # stale catalogs of a removed language go too
     total = 0
     for path in sorted(glob.glob(os.path.join(po_dir(root), '*.po'))):
         lang = os.path.splitext(os.path.basename(path))[0]

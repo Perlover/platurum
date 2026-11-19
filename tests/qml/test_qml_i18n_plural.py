@@ -2,12 +2,14 @@
 
 C4 (behaviour): Qt's numerus call qsTranslate(ctx, singular, plural, n).arg(n) / qsTr(singular, plural, n), evaluated in
    a QJSEngine with the app's translator (ElectrumTranslator) installed, against the committed ru_RU catalog compiled by
-   the shipped compiler, against an Electrum-only legacy entry, and in English without a catalog. Also the converted
-   expressions taken from the live QML files.
+   the shipped compiler, against an Electrum-only legacy entry, and in English without a catalog; a call with a
+   context falls back to the entry without one; qsTr in a QML file takes the file's name as its context.
 C9q (behaviour): the converted gui/qml Python sites in Russian.
-C4l (linter — reads NetworkPage.qml as text): its converted gossip lines, cut out and evaluated with the translator.
+C4l (linter — reads NetworkPage.qml / M3AddressDelegate.qml as text): their converted count lines, cut out and evaluated
+   with the translator.
 C7 (linter — reads product source as text): every numerus call in the shipped QML passes the count as its last argument
-   and gives the same expression to .arg(); the converted files keep no single-form call of an old count string.
+   and gives the same expression to .arg() (or, for a text without a marker, is preceded by that expression and a
+   space); the converted files keep no single-form call of an old count string.
 Expected values are literals written by hand.
 """
 
@@ -21,7 +23,7 @@ from PyQt6.QtCore import QCoreApplication
 from electrum import i18n
 
 from .qt_util import create_qcoreapplication
-from ..i18n_fixtures import ROOT, LoaderStateMixin
+from ..i18n_fixtures import ROOT, LoaderStateMixin, AR_PLURAL
 
 M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
 
@@ -56,10 +58,59 @@ class TestQmlPlural(TranslatorMixin):  # C4
         got = [self.js(f"qsTranslate('NetworkOverview', '%1 peer', '%1 peers', {n}).arg({n})") for n in (1, 2, 5, 11, 21)]
         self.assertEqual(['1 пир', '2 пира', '5 пиров', '11 пиров', '21 пир'], got)
 
-    def test_russian_qsTr_uses_the_file_context(self):
+    def test_russian_numerus_call_under_the_history_delegate_context(self):
         self.install_shipped_fork('ru_RU')
         # qsTr outside a QML file has no file context; the M3HistoryDelegate entry is reached with qsTranslate
         self.assertEqual('3 подтв.', self.js("qsTranslate('M3HistoryDelegate', '%1 conf.', '%1 conf.', 3).arg(3)"))
+
+    def test_qsTr_in_a_qml_file_takes_the_file_name_as_context(self):  # B6
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtQml import QQmlEngine, QQmlComponent
+        self.install_shipped_fork('ru_RU')
+        got = []
+        for name in ('M3HistoryDelegate', 'SomeOtherDelegate'):
+            path = os.path.join(self.tmp, f'{name}.qml')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write("import QtQml\nQtObject { property string t: qsTr('%1 conf.', '%1 conf.', 3).arg(3) }\n")
+            engine = QQmlEngine()
+            comp = QQmlComponent(engine, QUrl.fromLocalFile(path))
+            obj = comp.create()
+            self.assertIsNotNone(obj, comp.errorString())
+            got.append(obj.property('t'))
+        self.assertEqual(['3 подтв.', '3 conf.'], got)
+
+    def test_call_with_a_context_falls_back_to_a_plain_entry(self):  # F3/B1
+        self.install('de_DE', electrum=[dict(id='Send', str='Senden')], plural_forms='nplurals=2; plural=(n != 1);')
+        self.assertEqual('Senden', self.js("qsTranslate('WalletMainView', 'Send')"))
+
+    def test_address_delegate_count_word(self):  # F1: the shape of M3AddressDelegate.qml's count, in Russian
+        self.install_shipped_fork('ru_RU')
+        got = [self.js(f"{n} + ' ' + qsTranslate('AddressDelegate', 'tx', 'tx', {n})") for n in (1, 2, 5, 12, 21)]
+        self.assertEqual(['1 транзакция', '2 транзакции', '5 транзакций', '12 транзакций', '21 транзакция'], got)
+
+    def _live_line(self, file_rel, needle, end):
+        with open(os.path.join(M3, file_rel), encoding='utf-8') as f:
+            src = f.read()
+        start = src.index(needle)
+        return src[start:src.index(end, start)]
+
+    def test_live_address_delegate_line(self):
+        """linter (reads M3AddressDelegate.qml as text): its count expression, evaluated with a stand-in model —
+        Russian forms from the committed catalog; an Electrum-only one-form translation of the old text is still
+        found (legacy step, es: today's text); English without a catalog"""
+        line = self._live_line('controls/M3AddressDelegate.qml', "model.numtx + ' ' + qsTranslate('AddressDelegate'", '\n')
+
+        def run(n):
+            self.engine.globalObject().setProperty('model', self.engine.toScriptValue({'numtx': n}))
+            return self.js(line)
+        self.install_shipped_fork('ru_RU')
+        self.assertEqual(['1 транзакция', '3 транзакции', '5 транзакций', '11 транзакций', '21 транзакция'],
+                         [run(n) for n in (1, 3, 5, 11, 21)])
+        self.install('es_ES', electrum=[dict(ctx='AddressDelegate|', id='tx', str='transacción')],
+                     plural_forms='nplurals=2; plural=(n != 1);')
+        self.assertEqual('5 transacción', run(5))
+        i18n.set_language('en_UK')
+        self.assertEqual(['1 tx', '5 tx'], [run(n) for n in (1, 5)])
 
     def test_english_without_a_catalog(self):
         i18n.set_language('en_UK')
@@ -87,6 +138,15 @@ class TestQmlPlural(TranslatorMixin):  # C4
             {'gossipInfo': {'peers': 21, 'unknown_channels': 3, 'db_nodes': 12, 'db_channels': 1}}))
         got = self.js('[' + lines + '].join("|")')
         self.assertEqual('21 пир|3 канала ждут загрузки|12 узлов, 1 канал', got)
+
+    def test_live_network_page_separator_is_translated(self):  # F6
+        """linter (reads NetworkPage.qml as text): the separator of nodes and channels is a translatable '%1, %2'
+        (ar: the Arabic comma); the other lines have no ar entry here, so they are English by n == 1"""
+        self.install('ar_SA', fork=[dict(ctx='NetworkOverview|', id='%1, %2', str='%1، %2')], plural_forms=AR_PLURAL)
+        lines = self._live_line('NetworkPage.qml', "qsTranslate('NetworkOverview', '%1 peer'", '\n                    ])')
+        self.engine.globalObject().setProperty('Network', self.engine.toScriptValue(
+            {'gossipInfo': {'peers': 21, 'unknown_channels': 3, 'db_nodes': 12, 'db_channels': 1}}))
+        self.assertEqual('21 peers|3 channels to fetch|12 nodes، 1 channel', self.js('[' + lines + '].join("|")'))
 
 
 class TestQmlPythonSitesInRussian(LoaderStateMixin):  # C9q
@@ -147,7 +207,8 @@ def _balanced_args(s, i):
 
 
 def numerus_calls(root_dirs):
-    """(file, line, call args, .arg() argument or None) of every qsTr/qsTranslate call with a count argument"""
+    """(file, line, call args, .arg() argument or None, the source just before the call) of every qsTr/qsTranslate
+    call with a count argument"""
     out = []
     for d in root_dirs:
         for dirpath, _dirs, files in os.walk(d):
@@ -165,22 +226,28 @@ def numerus_calls(root_dirs):
                     if src.startswith('.arg(', end):
                         arg = _balanced_args(src, end + 4)[0]
                         arg = arg[0] if len(arg) == 1 else arg
-                    out.append((os.path.relpath(path, ROOT), src.count('\n', 0, m.start()) + 1, args, arg))
+                    out.append((os.path.relpath(path, ROOT), src.count('\n', 0, m.start()) + 1, args, arg,
+                                src[max(0, m.start() - 120):m.start()]))
     return out
 
 
 class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
 
     def test_every_numerus_call_passes_its_count_to_arg(self):
+        """linter (reads the shipped QML as text)"""
         plugins = os.path.join(ROOT, 'electrum', 'plugins')
         dirs = [M3] + [os.path.join(plugins, p, 'qml_m3') for p in sorted(os.listdir(plugins))
                        if os.path.isdir(os.path.join(plugins, p, 'qml_m3'))]
         calls = numerus_calls(dirs)
         print(f'C7: numerus calls in shipped QML: {len(calls)}')
-        self.assertEqual(10, len(calls))
-        for rel, line, args, arg in calls:
+        self.assertEqual(11, len(calls))
+        for rel, line, args, arg, before in calls:
             with self.subTest(at=f'{rel}:{line}'):
-                self.assertEqual(args[-1], arg)
+                if any(re.search(r'%L?[1-9n]', t) for t in args[-3:-1]):
+                    self.assertEqual(args[-1], arg)  # the count fills the text's marker
+                else:  # no marker: the count is shown just before the word, `<count> + ' ' + qsTranslate(...)`
+                    m = re.search(r'([\w.\[\]]+)\s*\+\s*([\'"]) \2\s*\+\s*$', before)
+                    self.assertEqual((args[-1], None), (m.group(1) if m else None, arg))
 
     OLD_SINGLE_FORM = {
         'electrum/gui/qml/components_m3/NetworkPage.qml': ["'%1 peers')", "'%1 channels to fetch')", "'%1 nodes, %2 channels'"],
@@ -189,6 +256,7 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
         'electrum/gui/qml/components_m3/LnurlPayDialog.qml': ["'%1 characters remaining')"],
         'electrum/gui/qml/components_m3/wizard/WCCreateSeed.qml': ["(order is important).')"],
         'electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml': ["qsTr('%1 conf.')"],
+        'electrum/gui/qml/components_m3/controls/M3AddressDelegate.qml': ["qsTranslate('AddressDelegate', 'tx')"],
         'electrum/gui/qml/qewallet.py': ["_('1 channel of this wallet", "_('{} channels of this wallet"],
         'electrum/gui/qml/qechanneldetails.py': ["_('If you force-close this channel"],
         'electrum/gui/qml/qetxdetails.py': ['_("Are you sure you want to remove this transaction and {}'],
@@ -201,6 +269,7 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
     }
 
     def test_converted_files_keep_no_single_form_count_call(self):
+        """linter (reads the converted product files as text)"""
         for rel, needles in self.OLD_SINGLE_FORM.items():
             with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
                 src = f.read()

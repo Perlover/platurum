@@ -155,11 +155,16 @@ def ngettext(singular: str, plural: str, n: int, *, context: Optional[str] = Non
             catalog = getattr(translations, '_catalog', None)
             if not catalog:
                 continue
-            index = translations.plural(n)
-            out = catalog.get((key, index))
+            try:  # a Plural-Forms formula that fails for this n (n/0) skips the catalog, never stops the caller
+                index = translations.plural(n)
+                out = catalog.get((key, index))
+                may_omit = bool(out) and index in _single_n_forms(translations)
+            except Exception as e:
+                _logger.warning(f"plural formula of a catalog failed for n={n!r}: {e!r}", only_once=True)
+                continue
             if not out:
                 continue
-            if not _rejected(plural, out, may_omit_single_placeholder=index in _single_n_forms(translations)):
+            if not _rejected(plural, out, may_omit_single_placeholder=may_omit):
                 return out
     for old in ((singular, plural) if n == 1 else (plural,)):
         out = _lookup(old, context)
@@ -169,10 +174,14 @@ def ngettext(singular: str, plural: str, n: int, *, context: Optional[str] = Non
 
 
 def _load_fork_translations(x: str):
-    """Platurum: the fork's catalog for language x; never stops the app (an unreadable .mo or a bad Plural-Forms
-    formula leaves the fork's catalog empty, Electrum's still applies)."""
+    """Platurum: the fork's catalog for language x; never stops the app (an unreadable .mo, or a Plural-Forms
+    formula that does not parse or fails to compute for some n in i18n_rules.SINGLE_N_RANGE, leaves the fork's catalog
+    empty; Electrum's still applies)."""
     try:
-        return gettext.translation(FORK_DOMAIN, FORK_LOCALE_DIR, fallback=True, languages=[x])
+        t = gettext.translation(FORK_DOMAIN, FORK_LOCALE_DIR, fallback=True, languages=[x])
+        if getattr(t, 'plural', None) is not None:
+            _single_n_forms(t)  # computes the formula once for every n of the range (and caches the result on t)
+        return t
     except Exception as e:
         _logger.warning(f"could not load the fork's catalog for {x!r} from {FORK_LOCALE_DIR!r}: {e!r}")
         return _get_null_translations()

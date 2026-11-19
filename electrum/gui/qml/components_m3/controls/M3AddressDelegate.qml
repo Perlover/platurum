@@ -135,7 +135,10 @@ ItemDelegate {
                     visible: delegate._used
                     role: 'bodySmall'
                     color: m3.surfaceVariantOn
-                    text: model.numtx + ' ' + qsTranslate('AddressDelegate', 'tx')
+                    // Platurum (BR-23): the word takes the form of the count (ru 1 транзакция / 2 транзакции /
+                    // 5 транзакций); the old text 'tx' stays both forms' English, so Electrum's one-form translations
+                    // of it are still found (the legacy step of electrum/i18n.py ngettext)
+                    text: model.numtx + ' ' + qsTranslate('AddressDelegate', 'tx', 'tx', model.numtx)
                 }
             }
         }

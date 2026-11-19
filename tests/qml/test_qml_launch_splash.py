@@ -164,6 +164,14 @@ elif case == 'update_raises':
     emit_from_thread(w)
     settle(400)
 
+elif case == 'visible_no_frame':
+    w = FakeWin(visible=True)  # shown at load (as StartupError.qml), and update() brings no frame
+    s = LaunchSplash(recorder, bound_ms=50)
+    s.watch(w)
+    out['at_return'] = list(calls)
+    spin(lambda: calls, 3000)
+    out['update_calls'] = w.update_calls
+
 elif case == 'binding':
     class Activity:
         def __init__(self):
@@ -244,7 +252,11 @@ elif case.startswith('wire_'):
     fake_app = App()
     gui = SimpleNamespace(app=fake_app, logger=logging.getLogger('electrum.test'), M3_MAIN_QML=M3,
                           STARTUP_ERROR_QML=SE)
-    qeapp.android_hide_splash = None if case == 'wire_desktop' else recorder
+    # this process imported qeapp fresh and is not Android: the desktop case keeps the module's own default, every
+    # other case puts the recorder in its place
+    out['default_hide'] = repr(qeapp.android_hide_splash)
+    if case != 'wire_desktop':
+        qeapp.android_hide_splash = recorder
     ElectrumGui._load_main_qml(gui)
     ElectrumGui._watch_launch_splash(gui)
     out['at_return'] = list(calls)
@@ -340,6 +352,13 @@ class TestLaunchSplashPaths(unittest.TestCase):
         self.assertEqual([m for m in out['logs'] if not m.startswith('launch splash hidden: ')],
                          ['launch splash: watch failed'])
 
+    def test_bound_hides_a_visible_window_that_never_draws(self):  # the StartupError path when update() brings no frame
+        out = run_case('visible_no_frame')
+        self.assertEqual(out['at_return'], [])
+        self.assertEqual(out['calls'], [0])
+        self.assertEqual(out['update_calls'], 1)
+        self.assertEqual(reasons(out), ['bound'])
+
     def test_android_binding_passes_the_duration_to_the_activity(self):  # B11
         out = run_case('binding')
         self.assertEqual(out['frame_args'], [200])
@@ -404,6 +423,7 @@ class TestLaunchSplashWiringBehaviour(unittest.TestCase):
 
     def test_desktop_builds_no_watcher(self):
         out = run_case('wire_desktop')
+        self.assertEqual(out['default_hide'], 'None')  # qeapp's own default off Android, not set by this cell
         self.assertIs(out['has_handle'], False)
         self.assertEqual(out['watchers_in_app'], 0)
         self.assertEqual(out['calls'], [])

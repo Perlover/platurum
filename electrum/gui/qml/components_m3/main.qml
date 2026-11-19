@@ -443,7 +443,9 @@ ApplicationWindow
         z: 1000
         // Platurum: the brand blue of the launch screen (contrib/android/p4a_hook.py), so the start goes
         // blue splash -> blue cover -> fade into the app (upstream: 'black'). The splash stays over the window until
-        // its first frame (qeapp.LaunchSplash), so the window's surface is never seen before Qt has drawn it.
+        // its first frame (qeapp.LaunchSplash), so the window's surface is not seen before Qt has drawn it. When the
+        // watcher removes the splash without a frame (its bound ran out, or the watch failed), the surface can show
+        // black until Qt's first frame.
         color: '#36618E'
 
         Behavior on opacity {

@@ -165,6 +165,19 @@ class TestP4aHook(unittest.TestCase):
             self._run()
         self.assertEqual(str(ctx.exception), "the manifest already says splash_screen_sticky")
 
+    def test_refuses_a_splash_drawable_that_shares_its_line(self):
+        # the comment before the drawable meta-data and the meta-data on one line: the sticky line would get the
+        # comment as its indentation
+        path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+        text = read(path)
+        joined = '            <!-- Splash screen -->\n' + EXPECTED_SPLASH_META_IN
+        self.assertEqual(text.count(joined), 1)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(joined, '            <!-- Splash screen --> ' + EXPECTED_SPLASH_META_IN.lstrip()))
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "the splash_screen_drawable meta-data is not on a line of its own")
+
     def test_launch_screen_is_brand_blue_with_the_knot(self):
         self._run()
         self.assertEqual(read(os.path.join(self.res, 'drawable', 'splash.xml')), EXPECTED_SPLASH)

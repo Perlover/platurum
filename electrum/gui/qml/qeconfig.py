@@ -12,6 +12,7 @@ from electrum.util import base_unit_name_to_decimal_point
 from electrum.gui import messages
 
 from .qetypes import QEAmount
+from . import platurum_messages
 from .auth import AuthMixin, auth_protect
 
 if TYPE_CHECKING:
@@ -44,7 +45,8 @@ class QEConfig(AuthMixin, QObject):
 
     @pyqtSlot(str, result=str)
     def getTranslatedMessage(self, key) -> str:
-        return getattr(messages, key)
+        # Platurum: messages that name this app "Electrum" in Platurum wording (platurum_messages.py)
+        return platurum_messages.message(key)
 
     languageChanged = pyqtSignal()
     @pyqtProperty(str, notify=languageChanged)

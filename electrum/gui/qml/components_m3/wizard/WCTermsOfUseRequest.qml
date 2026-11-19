@@ -6,8 +6,8 @@ import "../controls"
 
 // Material 3 page: terms of use.
 // repeats: components/wizard/WCTermsOfUseRequest.qml:7-47 (valid, last, the logo, the heading and
-// wiz.termsOfUseText in a Flickable). Differences: the logo is cut to the word mark and the atom (the classic
-// hides the empty margins of the image by negative layout margins), the text sits in a card.
+// wiz.termsOfUseText in a Flickable). Differences: the logo is the Platurum lockup (knot and word, light or dark
+// with the theme), the text sits in a card.
 WizardComponent {
     valid: true
     last: true
@@ -27,12 +27,12 @@ WizardComponent {
             Image {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: m3.space16
-                Layout.preferredWidth: Math.min(parent.width, 240)
-                Layout.preferredHeight: Layout.preferredWidth * sourceClipRect.height / sourceClipRect.width
+                Layout.preferredWidth: Math.min(parent.width, 200)
+                Layout.preferredHeight: Layout.preferredWidth * 618 / 960  // the 960x618 lockup images
                 fillMode: Image.PreserveAspectFit
-                source: Qt.resolvedUrl('../../../icons/electrum_presplash.png')
-                // the word mark and the atom of the 512x512 image
-                sourceClipRect: Qt.rect(96, 76, 320, 236)
+                // Platurum: the lockup of the logo (contrib/platurum/make_icons.py)
+                source: m3.dark ? Qt.resolvedUrl('../../../icons/platurum_lockup_dark.png')
+                                : Qt.resolvedUrl('../../../icons/platurum_lockup_light.png')
             }
 
             M3Text {

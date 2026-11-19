@@ -7,13 +7,13 @@ import org.electrum 1.0
 
 import "controls"
 
-// Settings tab: all settings of the classic Preferences screen, grouped, plus the interface style
-// and the Material 3 theme; Network and About open full screen. Also the body of SettingsPage (the
+// Settings tab: all settings of the classic Preferences screen, grouped, plus the Material 3 theme
+// (Platurum: no interface style setting, the app is Material 3 only); Network and About open full screen. Also the body of SettingsPage (the
 // settings without an open wallet, route app.routes.preferences; asPage: true).
 //
 // repeats: components/Preferences.qml:44-492 (settings, conditions, confirmations), :497-514
-// (initial values) @ 4f36c4489; the language restart dialog repeats the form of
-// components_m3/main.qml showRestartDialog() (interface style).
+// (initial values) @ 4f36c4489; the language restart dialog repeats the form of the interface style
+// restart dialog of components_m3/main.qml @ 4f36c4489 (removed in Platurum).
 // repeats: components/Preferences.qml:416-417 (the battery question after the graph is turned on),
 // :437-537 (the background updates of the network graph and the warning while Android restricts the app),
 // :597-632 (the log file and its sharing: the explanation first, the file only after Yes), :649-654 (initial
@@ -132,41 +132,6 @@ Item {
             M3ListGroup {
                 Layout.fillWidth: true
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.margins: m3.space16
-                    spacing: m3.space8
-
-                    M3Text {
-                        role: 'bodyLarge'
-                        text: qsTranslate('Preferences', 'Interface style')
-                    }
-                    M3SegmentedButton {
-                        Layout.fillWidth: true
-                        model: [
-                            { text: qsTranslate('Preferences', 'Classic'), value: 'classic' },
-                            { text: qsTranslate('Preferences', 'Material 3'), value: 'material3' }
-                        ]
-                        // the saved setting; this GUI runs Material 3 until restarted
-                        currentValue: Config.uiStyle == 'material3' ? 'material3' : 'classic'
-                        onActivated: (value) => {
-                            if (value == 'classic')
-                                app.showRestartDialog()  // writes the setting unless cancelled
-                            else
-                                Config.uiStyle = 'material3'
-                        }
-                    }
-                    M3Text {
-                        Layout.fillWidth: true
-                        role: 'bodySmall'
-                        color: m3.surfaceVariantOn
-                        wrapMode: Text.Wrap
-                        text: Config.uiStyle == 'material3'
-                            ? qsTr('Applies after restart')
-                            : qsTr('Now: Material 3; after restart: Classic')
-                    }
-                }
-
                 M3SelectRow {
                     headline: qsTr('Theme')
                     model: [
@@ -182,7 +147,7 @@ Item {
                     headline: qsTranslate('Preferences', 'Language')
                     model: Config.languagesAvailable
                     currentValue: Config.language
-                    // written only by "Close Electrum" / "On next start" of the restart dialog
+                    // written only by "Close Platurum" / "On next start" of the restart dialog
                     onSelected: (value) => {
                         if (value != Config.language)
                             languageDialog.createObject(app, { language: value }).open()
@@ -383,7 +348,7 @@ Item {
                             Config.useGossip = false
                         } else {
                             root._confirm(qsTranslate('Preferences', 'Are you sure?'),
-                                qsTranslate('Preferences', 'Electrum will have to download the Lightning Network graph, which is not recommended on mobile.'),
+                                qsTranslate('Preferences', 'Platurum will have to download the Lightning Network graph, which is not recommended on mobile.'),
                                 function() {
                                     Config.useGossip = true
                                     if (Network.backgroundRestricted && !Config.gossipBackgroundSyncBatteryAsked)
@@ -604,8 +569,8 @@ Item {
         }
     }
 
-    // Language change: the same three choices as the interface style (main.qml showRestartDialog);
-    // Config.language is written only by "Close Electrum" and "On next start", "Cancel" changes nothing.
+    // Language change: three choices; Config.language is written only by "Close Platurum" and "On next start",
+    // "Cancel" changes nothing.
     Component {
         id: languageDialog
         M3Dialog {
@@ -614,10 +579,14 @@ Item {
             property string language
 
             title: qsTranslate('Preferences', 'Language')
-            text: qsTranslate('Preferences', 'Please restart Electrum to activate the new GUI settings')
+            text: qsTranslate('Preferences', 'Please restart Platurum to activate the new GUI settings')
 
-            // "Close Electrum" closes the app only from onClosed, without the exit animation, as the restart
-            // dialog of main.qml (showRestartDialog) does; the reason is written there.
+            // "Close Platurum" closes the app only from onClosed, once this dialog is off the screen, and the dialog
+            // closes without its exit animation. When the app was closed right after accept(), the dialog was still on
+            // the screen playing its exit animation as the window was destroyed, and it laid out its text again after
+            // the Qt GUI application was gone (SIGABRT, measured on the Android 14 emulator with Qt 6.10, with the
+            // interface style dialog this one was copied from). Without the animation `closed` comes at once (inside
+            // doAccept), so no back key or page change gets in between.
             property bool _closeApp: false
 
             function choose(close_app) {
@@ -632,7 +601,7 @@ Item {
             buttons: [
                 M3Button {
                     variant: 'text'
-                    text: qsTranslate('main', 'Close Electrum')
+                    text: qsTranslate('main', 'Close Platurum')
                     onClicked: dialog.choose(true)
                 },
                 M3Button {
@@ -651,7 +620,7 @@ Item {
                 var closeApp = dialog._closeApp
                 destroy()
                 if (closeApp) {
-                    // same path as the confirmation of "Close Electrum?" in onClosing
+                    // same path as the confirmation of "Close Platurum?" in onClosing (main.qml)
                     AppController.wantClose = true
                     app.close()
                 }

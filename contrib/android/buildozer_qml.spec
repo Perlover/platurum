@@ -1,7 +1,7 @@
 [app]
 
 # (str) Title of your application
-title = Electrum
+title = Platurum
 
 # (str) Package name
 package.name = Electrum
@@ -31,6 +31,11 @@ source.exclude_dirs =
     electrum/scripts,
     electrum/utils,
     electrum/gui/qt,
+    # Platurum: the mobile app is Material 3 only; the classic QML (and the plugins' classic pages, which
+    # import it) stays in the tree for merges from upstream, but is not packaged
+    electrum/gui/qml/components,
+    electrum/plugins/trustedcoin/qml,
+    electrum/plugins/psbt_nostr/qml,
     electrum/plugins/audio_modem,
     electrum/plugins/bitbox02,
     electrum/plugins/coldcard,
@@ -83,12 +88,12 @@ requirements =
     libzxing
 
 # (str) Presplash of the application
-presplash.filename = %(source.dir)s/electrum/gui/icons/electrum_presplash.png
+presplash.filename = %(source.dir)s/electrum/gui/icons/platurum_presplash.png
 
 # (str) Icon of the application
-icon.filename = %(source.dir)s/electrum/gui/icons/android_electrum_icon_legacy.png
-icon.adaptive_foreground.filename = %(source.dir)s/electrum/gui/icons/android_electrum_icon_foreground.png
-icon.adaptive_background.filename = %(source.dir)s/electrum/gui/icons/android_electrum_icon_background.png
+# Platurum: the legacy icon only; the adaptive icon (background, foreground, monochrome) and the round icon are
+# vector drawables of contrib/android/res_platurum/, wired by contrib/android/p4a_hook.py
+icon.filename = %(source.dir)s/electrum/gui/icons/platurum_icon_legacy.png
 
 # (str) Supported orientation (one of landscape, portrait or all)
 orientation = portrait
@@ -178,7 +183,7 @@ android.add_activities = org.electrum.biometry.BiometricActivity
 # 3) A directory, here 'legal_resources' must contain one or more directories,
 # each of a resource kind:  drawable, xml, etc...
 # android.add_resources = legal_resources
-android.add_resources = electrum/gui/icons/electrum_light_icon.png:drawable
+android.add_resources = contrib/android/res_platurum/drawable:drawable
 
 # (str) python-for-android branch to use, if not master, useful to try
 # not yet merged features.

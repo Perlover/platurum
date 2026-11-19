@@ -277,17 +277,17 @@ class QEAppController(BaseCrashReporter, QObject):
             icon = ""  # plyer wants image to be in .ico format on Windows
         else:
             icon = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "icons", "electrum.png",
+                os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "icons", "platurum_notification_large.png",
             )
         try:
             if self.isAndroid():
-                self._notify_android('Electrum', message, large_icon=icon)
+                self._notify_android('Platurum', message, large_icon=icon)
                 return
             # TODO: lazy load not in UI thread please
             global notification
             if not notification:
                 from plyer import notification
-            notification.notify('Electrum', message, app_icon=icon, app_name='Electrum')
+            notification.notify('Platurum', message, app_icon=icon, app_name='Platurum')
         except ImportError:
             self.logger.warning('Notification: needs plyer; `python3 -m pip install plyer`')
         except Exception as e:
@@ -310,8 +310,9 @@ class QEAppController(BaseCrashReporter, QObject):
         nm.createNotificationChannel(
             jNotificationChannel(channel_id, jString(title), jNotificationManager.IMPORTANCE_DEFAULT))
 
-        # electrum_light_icon.png is added to res/drawable by android.add_resources in buildozer_qml.spec
-        small_icon = jpythonActivity.getResources().getIdentifier('electrum_light_icon', 'drawable', package_name)
+        # Platurum: the vector platurum_notification_icon (the knot, white) is added to res/drawable by
+        # android.add_resources in buildozer_qml.spec (contrib/android/res_platurum/)
+        small_icon = jpythonActivity.getResources().getIdentifier('platurum_notification_icon', 'drawable', package_name)
         if not small_icon:  # not packaged as expected, fall back to app icon
             self.logger.warning('Notification icon not found')
             small_icon = jpythonActivity.getApplicationInfo().icon
@@ -457,12 +458,12 @@ class QEAppController(BaseCrashReporter, QObject):
         try:
             if systemSdkVersion < 29:  # no MediaStore.Downloads: share the end of it as plain text instead
                 end = text[-100_000:]
-                self.doShare(end[end.find('\n') + 1:] if len(text) > len(end) else end, _('Electrum log'))
+                self.doShare(end[end.find('\n') + 1:] if len(text) > len(end) else end, _('Platurum log'))
                 return
-            filename = f'electrum-log-{time.strftime("%Y%m%d-%H%M%S")}.txt'
+            filename = f'platurum-log-{time.strftime("%Y%m%d-%H%M%S")}.txt'
             uri = _save_text_to_downloads(filename, text)
             self.userNotify.emit('', _('Saved to Downloads') + f': {filename}')
-            _share_file(uri, _('Electrum log'))
+            _share_file(uri, _('Platurum log'))
         except Exception as e:
             self.logger.exception('failed to save the log file')
             self.userNotify.emit('', _('Could not save the log') + f': {e!r}')
@@ -559,28 +560,11 @@ class QEAppController(BaseCrashReporter, QObject):
 
     @pyqtSlot(str)
     def sendReport(self, user_text: str):
-        self._crash_user_text = user_text
-        network = Network.get_instance()
-        proxy = network.proxy
-
-        def report_task():
-            self.logger.debug('starting report_task')
-            try:
-                response = BaseCrashReporter.send_report(self, network.asyncio_loop, proxy)
-            except Exception as e:
-                self.logger.error('There was a problem with the automatic reporting', exc_info=e)
-                self.sendingBugreportFailure.emit(_('There was a problem with the automatic reporting:') + '<br/>' +
-                                        repr(e)[:120] + '<br/><br/>' +
-                                        _("Please report this issue manually") +
-                                        f' <a href="{constants.GIT_REPO_ISSUES_URL}">on GitHub</a>.')
-            else:
-                text = response.text
-                if response.url:
-                    text += f" You can track further progress on <a href='{response.url}'>GitHub</a>."
-                self.sendingBugreportSuccess.emit(text)
-
-        self.sendingBugreport.emit()
-        threading.Thread(target=report_task, daemon=True).start()
+        # Platurum: crash reports are never sent. The crash server of BaseCrashReporter is upstream Electrum's
+        # (which asks forks not to send there), and Platurum has none. The slot stays (it is the QML API) and
+        # refuses: no network, no thread, the report stays on the device.
+        self.logger.warning('crash report not sent: sending crash reports is turned off in Platurum')
+        self.sendingBugreportFailure.emit(_('Sending crash reports is turned off in Platurum.'))
 
     def _get_traceback_str_to_display(self) -> str:
         # The msg_box that shows the report uses rich_text=True, so
@@ -798,7 +782,8 @@ class ElectrumQmlApplication(QGuiApplication):
         self.engine.objectCreated.disconnect(self.objectCreated)
         if object is None:
             self._valid = False
-            # the bars painted by a failed Material 3 GUI go back to the theme before the classic GUI is loaded
+            # the bars painted by a failed Material 3 GUI go back to the theme before the startup error screen
+            # (components_m3/StartupError.qml) is loaded
             self.appController.resetSystemBarColors()
         else:
             self.appController.startup_finished()

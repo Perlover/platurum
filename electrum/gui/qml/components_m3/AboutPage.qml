@@ -4,20 +4,39 @@ import QtQuick.Controls
 
 import "controls"
 
-// "About Electrum" of the Material 3 GUI (route app.routes.about, from the overflow menu and the Settings tab;
+// "About Platurum" of the Material 3 GUI (route app.routes.about, from the overflow menu and the Settings tab;
 // replaces the classic About).
-// repeats: components/About.qml:6-97: the title, the logo, the versions BUILD.electrum_version,
-// protocol_version, qt_version, pyqt_version, the license, the homepage https://electrum.org opened by
-// Qt.openUrlExternally, the developers and the distributor. Only the look differs.
-// Layout: the logo is the word mark and atom of the same image as the Terms of Use
-// (wizard/WCTermsOfUseRequest.qml); the details are M3DetailRow rows; the homepage is a list row with the
-// open_in_new glyph (Material 3 labels are plain text, no links).
+// repeats: components/About.qml:6-97: the versions BUILD.electrum_version, protocol_version, qt_version,
+// pyqt_version, the license and the developers, the homepage opened by Qt.openUrlExternally. Only the look differs.
+// Platurum: the Platurum lockup (light or dark with the theme), the author and the homepage of Platurum; the group
+// "Based on Electrum" credits the upstream project (its homepage and developers), and the MIT notice of LICENCE is
+// shown in full at the end, as the license requires for copies of the software.
+// Layout: the details are M3DetailRow rows; links are list rows with the open_in_new glyph (Material 3 labels are
+// plain text, no links).
 // Strings keep the translation context of the classic file (qsTranslate('About', ...)).
 M3Page {
     id: root
     objectName: 'About'
 
-    title: qsTranslate('About', 'About Electrum')
+    title: qsTranslate('About', 'About Platurum')
+
+    // literal copy of the file LICENCE of the source tree (the MIT notice of Electrum, which Platurum is based on)
+    readonly property string _licenceNotice:
+        'The MIT License (MIT)\n\n'
+        + 'Copyright (c) 2011-2024 The Electrum developers\n'
+        + 'Copyright (c) 2011-2024 Thomas Voegtlin\n\n'
+        + 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and '
+        + 'associated documentation files (the "Software"), to deal in the Software without restriction, including '
+        + 'without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell '
+        + 'copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the '
+        + 'following conditions:\n\n'
+        + 'The above copyright notice and this permission notice shall be included in all copies or substantial '
+        + 'portions of the Software.\n\n'
+        + 'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT '
+        + 'LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO '
+        + 'EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN '
+        + 'AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE '
+        + 'OR OTHER DEALINGS IN THE SOFTWARE.'
 
     Flickable {
         id: flickable
@@ -38,11 +57,11 @@ M3Page {
             Image {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.min(parent.width, 240)
-                Layout.preferredHeight: Layout.preferredWidth * sourceClipRect.height / sourceClipRect.width
+                Layout.preferredHeight: Layout.preferredWidth * 618 / 960  // the 960x618 lockup images
                 fillMode: Image.PreserveAspectFit
-                source: Qt.resolvedUrl('../../icons/electrum_presplash.png')
-                // the word mark and the atom of the 512x512 image, as wizard/WCTermsOfUseRequest.qml
-                sourceClipRect: Qt.rect(96, 76, 320, 236)
+                // the lockup of the logo (contrib/platurum/make_icons.py), as wizard/WCTermsOfUseRequest.qml
+                source: m3.dark ? Qt.resolvedUrl('../../icons/platurum_lockup_dark.png')
+                                : Qt.resolvedUrl('../../icons/platurum_lockup_light.png')
             }
 
             M3ListGroup {
@@ -69,8 +88,8 @@ M3Page {
                     text: qsTranslate('About', 'MIT License')
                 }
                 M3DetailRow {
-                    label: qsTranslate('About', 'Developers')
-                    text: 'Thomas Voegtlin\nSomberNight\nSander van Grieken\nFelix B.'
+                    label: qsTranslate('About', 'Author')
+                    text: 'Perlover'
                 }
             }
 
@@ -79,6 +98,29 @@ M3Page {
 
                 M3ListItem {
                     headline: qsTranslate('About', 'Homepage')
+                    supporting: 'https://platurum.app'
+                    leadingIcon: Qt.resolvedUrl('../../icons/m3/public.png')
+                    trailing: Component {
+                        M3Icon {
+                            source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+                            color: m3.surfaceVariantOn
+                        }
+                    }
+                    onClicked: Qt.openUrlExternally('https://platurum.app')
+                }
+            }
+
+            M3SectionHeader {
+                Layout.fillWidth: true
+                Layout.bottomMargin: -m3.space16  // the header belongs to the group below
+                text: qsTranslate('About', 'Based on Electrum')
+            }
+
+            M3ListGroup {
+                Layout.fillWidth: true
+
+                M3ListItem {
+                    headline: 'Electrum'
                     supporting: 'https://electrum.org'
                     leadingIcon: Qt.resolvedUrl('../../icons/m3/public.png')
                     trailing: Component {
@@ -89,16 +131,19 @@ M3Page {
                     }
                     onClicked: Qt.openUrlExternally('https://electrum.org')
                 }
+                M3DetailRow {
+                    label: qsTranslate('About', 'Electrum developers')
+                    text: 'Thomas Voegtlin\nSomberNight\nSander van Grieken\nFelix B.'
+                }
             }
 
             M3Text {
                 Layout.fillWidth: true
                 Layout.topMargin: m3.space8
-                role: 'bodyMedium'
+                role: 'bodySmall'
                 color: m3.surfaceVariantOn
-                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTranslate('About', 'Distributed by Electrum Technologies GmbH')
+                text: root._licenceNotice
             }
         }
     }

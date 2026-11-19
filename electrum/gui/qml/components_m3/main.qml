@@ -11,7 +11,8 @@ import org.electrum 1.0
 
 import "controls"
 
-// Window of the Material 3 GUI (qml_ui_style = 'material3'), loaded instead of components/main.qml.
+// Window of the Material 3 GUI, the only root the mobile app loads (Platurum: ElectrumGui._load_main_qml reads no
+// style setting; the classic components/main.qml stays in the tree for merges and is never loaded).
 // Everything non-visual is carried over verbatim from components/main.qml @ 4f36c4489: the `app`
 // contract the classic screens rely on (stack, keyboardFreeZone, infobanner, dialog factories,
 // activeDialogs, ...), the handlers of Daemon / Biometrics / AppController / Config, authentication,
@@ -45,8 +46,8 @@ ApplicationWindow
     M3Routes { id: m3routes }
 
     // M3: the message when a Material 3 screen could not be opened (its file does not load, or its page could not be
-    // created; the details are in the log). There is no classic screen to fall back to: the message offers the way
-    // back to the classic interface of the overflow menu (showRestartDialog). One message at a time.
+    // created; the details are in the log). There is no classic screen to fall back to (Platurum: the classic
+    // interface is gone), so the message only says so. One message at a time.
     property var _screenErrorDialog: null
     function showScreenError() {
         if (_screenErrorDialog)
@@ -54,15 +55,11 @@ ApplicationWindow
         var dialog = app.messageDialog.createObject(app, {
             title: qsTr('Screen unavailable'),
             iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
-            text: qsTr('This screen could not be opened (details in the log). Switch to the classic interface?'),
-            yesno: true
+            text: qsTr('This screen could not be opened (details in the log).')
         })
         _screenErrorDialog = dialog
         dialog.closed.connect(function() {
             app._screenErrorDialog = null
-        })
-        dialog.accepted.connect(function() {
-            app.showRestartDialog()
         })
         dialog.open()
         return dialog
@@ -310,78 +307,10 @@ ApplicationWindow
             text: qsTr('About')
             onTriggered: m3Menu.openPage(app.routes.about)
         }
-        MenuSeparator {}
-        MenuItem {
-            // way back to the classic GUI, also when a Material 3 screen is broken
-            text: qsTr('Classic interface...')
-            onTriggered: app.showRestartDialog()
-        }
     }
 
     function openM3Menu() {
         m3Menu.open()
-    }
-
-    // Way back to the classic GUI (overflow menu, Settings tab). The setting is written only by
-    // "Close Electrum" and "On next start"; "Cancel" changes nothing.
-    function showRestartDialog() {
-        var dialog = _restartDialog.createObject(app)
-        dialog.open()
-        return dialog
-    }
-
-    Component {
-        id: _restartDialog
-        M3Dialog {
-            id: restartDialog
-
-            title: qsTr('Classic interface')
-            text: qsTr('Switch to the classic interface? It will be activated after restarting Electrum.')
-
-            // "Close Electrum" closes the app only from onClosed, once this dialog is off the screen, and the dialog closes
-            // without its exit animation. When the app was closed right after accept(), this dialog was still on the screen
-            // playing its exit animation as the window was destroyed, and it laid out its text again after the Qt GUI
-            // application was gone (SIGABRT, measured on the Android 14 emulator with Qt 6.10).
-            // Without the animation `closed` comes at once (inside doAccept), so no back key or page change gets in between.
-            property bool _closeApp: false
-
-            function choose(close_app) {
-                Config.uiStyle = 'classic'
-                if (close_app) {
-                    restartDialog._closeApp = true
-                    restartDialog.exit = null
-                }
-                restartDialog.doAccept()
-            }
-
-            buttons: [
-                M3Button {
-                    variant: 'text'
-                    text: qsTr('Close Electrum')
-                    onClicked: restartDialog.choose(true)
-                },
-                M3Button {
-                    variant: 'text'
-                    text: qsTr('On next start')
-                    onClicked: restartDialog.choose(false)
-                },
-                M3Button {
-                    variant: 'text'
-                    text: qsTr('Cancel')
-                    onClicked: restartDialog.doReject()
-                }
-            ]
-
-            onClosed: {
-                var closeApp = restartDialog._closeApp
-                destroy()
-                if (closeApp) {
-                    // same path as the confirmation of "Close Electrum?" in onClosing
-                    AppController.wantClose = true
-                    app.close()
-                }
-            }
-        }
     }
 
     // M3: Material 3 top app bar for every page: back arrow on pushed
@@ -512,7 +441,11 @@ ApplicationWindow
         anchors.fill: parent
 
         z: 1000
-        color: 'black'
+        // Platurum: the brand blue of the launch screen (contrib/android/p4a_hook.py), so the start goes
+        // blue splash -> blue cover -> fade into the app (upstream: 'black'). Known defect: a short black frame
+        // remains when the window first becomes visible (about 300 ms on the emulator, track app-face report
+        // section 6); it is the window's surface before Qt's first frame, which this cover cannot paint.
+        color: '#36618E'
 
         Behavior on opacity {
             enabled: AppController ? AppController.isAndroid() : false
@@ -809,7 +742,7 @@ ApplicationWindow
             close.accepted = false
         } else {
             var dialog = app.messageDialog.createObject(app, {
-                title: qsTr('Close Electrum?'),
+                title: qsTr('Close Platurum?'),
                 yesno: true
             })
             dialog.accepted.connect(function() {
@@ -905,7 +838,7 @@ ApplicationWindow
         Config.gossipBackgroundSyncBatteryAsked = true
         var dialog = app.messageDialog.createObject(app, {
             title: qsTranslate('main', 'Background updates'),
-            text: qsTranslate('main', 'Android delays the background work of apps whose battery use it optimizes, sometimes by hours. Allow Electrum to run in the background without that restriction, so that the Lightning network graph gets updated on time?'),
+            text: qsTranslate('main', 'Android delays the background work of apps whose battery use it optimizes, sometimes by hours. Allow Platurum to run in the background without that restriction, so that the Lightning network graph gets updated on time?'),
             yesno: true
         })
         dialog.accepted.connect(function() {

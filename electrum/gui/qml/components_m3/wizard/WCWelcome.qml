@@ -64,7 +64,7 @@ WizardComponent {
                 role: 'bodyMedium'
                 color: m3.surfaceVariantOn
                 wrapMode: Text.Wrap
-                text: qsTranslate('WCWelcome', 'If you are unsure what this is, leave them unchecked and Electrum will automatically select servers.')
+                text: qsTranslate('WCWelcome', 'If you are unsure what this is, leave them unchecked and Platurum will automatically select servers.')
             }
         }
     }

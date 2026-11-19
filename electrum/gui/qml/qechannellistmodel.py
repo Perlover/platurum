@@ -11,6 +11,7 @@ from electrum.gui import messages
 from electrum.gui.common_qt.util import qt_event_listener, QtEventListener
 
 from .qetypes import QEAmount
+from . import platurum_messages
 from .qemodelfilter import QEFilterProxyModel
 
 if TYPE_CHECKING:
@@ -210,4 +211,4 @@ class QEChannelListModel(QAbstractListModel, QtEventListener):
 
     @pyqtSlot(result=str)
     def lightningWarningMessage(self):
-        return messages.MSG_LIGHTNING_WARNING
+        return platurum_messages.message('MSG_LIGHTNING_WARNING')  # Platurum wording

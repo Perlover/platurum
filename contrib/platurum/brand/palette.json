@@ -1,0 +1,12 @@
+{
+  "blue": "#36618E",
+  "amber": "#F2A21B",
+  "amber_on_blue": "#F2A21B",
+  "ink": "#16283A",
+  "white": "#FFFFFF",
+  "bg_light": "#F8F9FF",
+  "bg_dark": "#111418",
+  "blue_on_dark": "#A0CAFD",
+  "amber_on_dark": "#FFB938",
+  "text_on_dark": "#E7ECF3"
+}

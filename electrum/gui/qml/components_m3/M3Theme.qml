@@ -87,10 +87,13 @@ QtObject {
     readonly property color secondaryContainer: dark ? '#3B4858' : '#D7E3F7'
     readonly property color secondaryContainerOn: dark ? '#D7E3F7' : '#101C2B'
 
-    readonly property color tertiary: dark ? '#F0BF6C' : '#7C5800'
-    readonly property color tertiaryOn: dark ? '#412D00' : '#FFFFFF'
-    readonly property color tertiaryContainer: dark ? '#5C4200' : '#FFDEA6'
-    readonly property color tertiaryContainerOn: dark ? '#FFDEA6' : '#271900'
+    // Platurum: the amber roles come from the logo amber (contrib/platurum/amber_roles.py): the logo amber #F2A21B
+    // is the light container, the logo amber on dark #FFB938 the dark content colour; the others are tones (CIELAB
+    // L* 10..90) of the logo amber's hue. Text on the amber container uses tertiaryContainerOn.
+    readonly property color tertiary: dark ? '#FFB938' : '#835400'
+    readonly property color tertiaryOn: dark ? '#452B00' : '#FFFFFF'
+    readonly property color tertiaryContainer: dark ? '#643F00' : '#F2A21B'
+    readonly property color tertiaryContainerOn: dark ? '#FFDDB7' : '#271900'
 
     readonly property color success: dark ? '#87D992' : '#146C2E'
     readonly property color successOn: dark ? '#003912' : '#FFFFFF'

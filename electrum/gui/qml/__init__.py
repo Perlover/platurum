@@ -88,26 +88,21 @@ class ElectrumGui(BaseElectrumGui, Logger):
         run_hook('init_qml', self.app)
         self._load_main_qml()
 
-    CLASSIC_MAIN_QML = 'electrum/gui/qml/components/main.qml'
+    # Platurum: the mobile app is Material 3 only. The classic GUI (components/) stays in the tree for merges from
+    # upstream, but is never loaded (and not packaged into the APK, see contrib/android/buildozer_qml.spec).
     M3_MAIN_QML = 'electrum/gui/qml/components_m3/main.qml'
+    STARTUP_ERROR_QML = 'electrum/gui/qml/components_m3/StartupError.qml'
 
     def _load_main_qml(self):
-        ui_style = self.config.GUI_QML_UI_STYLE
-        if ui_style != 'material3':  # unknown values fall back to classic as well
-            ui_style = 'classic'
-        self.logger.info(f'Qml GUI style={ui_style}')
-        if ui_style == 'classic':
-            self.app.engine.load(self.CLASSIC_MAIN_QML)
-            return
+        # The style setting (GUI_QML_UI_STYLE, 'qml_ui_style') is neither read nor written here: whatever an old
+        # config says ('classic', 'material3-failed', ...), the app starts in Material 3, and the stored value is
+        # left as it is (a desktop run shares the config with an upstream Electrum, which still reads it).
         self.app.engine.load(self.M3_MAIN_QML)
         if self.app.engine.rootObjects():
             return
-        # The Material 3 root failed to load (e.g. a QML error). Without a GUI the user could not
-        # switch the style back (on Android there is no other way), so revert to the classic GUI,
-        # and persist that: any value other than 'material3' means classic; 'material3-failed' lets
-        # the classic preferences tell the user why Material 3 is not active.
-        self.logger.error('failed to load Material 3 GUI, falling back to classic GUI')
-        self.config.GUI_QML_UI_STYLE = 'material3-failed'
+        # The Material 3 root failed to load (e.g. a QML error): show a plain screen that says so, with the
+        # details in the log. Nothing is persisted. If that screen fails too, _valid stays False and the app quits.
+        self.logger.error('failed to load Material 3 GUI, showing the startup error screen')
         self.app._valid = True
         # ElectrumQmlApplication.objectCreated disconnects itself after the first call
         try:
@@ -115,7 +110,7 @@ class ElectrumGui(BaseElectrumGui, Logger):
         except TypeError:
             pass
         self.app.engine.objectCreated.connect(self.app.objectCreated)
-        self.app.engine.load(self.CLASSIC_MAIN_QML)
+        self.app.engine.load(self.STARTUP_ERROR_QML)
 
     def close(self):
         self.app.quit()

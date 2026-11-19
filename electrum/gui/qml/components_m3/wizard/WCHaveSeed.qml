@@ -81,11 +81,11 @@ WizardComponent {
                 qsTranslate('WCHaveSeed', 'If you are restoring from a seed previously created by Electrum, choose this option')
             ].join(' '),
             'bip39': [
-                qsTranslate('WCHaveSeed', 'BIP39 seeds can be imported in Electrum, so that users can access funds locked in other wallets.'),
+                qsTranslate('WCHaveSeed', 'BIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets.'),
                 qsTranslate('WCHaveSeed', 'BIP39 seeds do not include a version number, which compromises compatibility with future software.'),
             ].join(' '),
             'slip39': [
-                qsTranslate('WCHaveSeed', 'SLIP39 seeds can be imported in Electrum, so that users can access funds locked in other wallets.'),
+                qsTranslate('WCHaveSeed', 'SLIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets.'),
             ].join(' ')
         }
         infotext.text = t[seed_variant_cb.currentValue]

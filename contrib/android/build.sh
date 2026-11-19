@@ -3,6 +3,9 @@
 # env vars:
 # - ELECBUILD_NOCACHE: if set, forces rebuild of docker image
 # - ELECBUILD_COMMIT: if set, do a fresh clone and git checkout
+#
+# Platurum: the image and the container are named ...-platurum, so this build never collides with other
+# Electrum builds on the same machine.
 
 set -e
 
@@ -45,7 +48,7 @@ fi
 info "building docker image."
 docker build \
     $DOCKER_BUILD_FLAGS \
-    -t electrum-android-builder-img \
+    -t electrum-android-builder-img-platurum \
     --file "$CONTRIB_ANDROID/Dockerfile" \
     "$PROJECT_ROOT"
 
@@ -96,12 +99,12 @@ if [ ! -z "$ELECBUILD_COMMIT" ] ; then  # fresh clone (reproducible build)
     fi
 fi
 docker run --rm \
-    --name electrum-android-builder-cont \
+    --name electrum-android-builder-cont-platurum \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/home/user/wspace/electrum \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT"/.buildozer/.gradle:/home/user/.gradle \
     $DOCKER_RUN_FLAGS \
     --workdir /home/user/wspace/electrum \
-    electrum-android-builder-img \
+    electrum-android-builder-img-platurum \
     ./contrib/android/make_apk.sh "$@"
 
 # make sure resulting binary location is independent of fresh_clone

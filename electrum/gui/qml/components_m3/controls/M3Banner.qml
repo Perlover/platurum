@@ -105,7 +105,9 @@ Item {
                     Layout.alignment: Qt.AlignRight
                     visible: !!root._clicked_fn
                     variant: 'text'
-                    contentColor: m3.tertiary
+                    // Platurum: the content colour of the amber container (the logo amber, M3Theme): m3.tertiary on it
+                    // has a contrast of 3.08, tertiaryContainerOn 8.13 (contrib/platurum/amber_roles.py)
+                    contentColor: m3.tertiaryContainerOn
                     text: qsTr('Details')
                     onClicked: root._clicked_fn()
                 }

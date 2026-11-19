@@ -1,0 +1,242 @@
+#!/usr/bin/env bash
+# Build a Platurum TEST APK (debug, signed with a debug key you keep) in a private clone, and verify it.
+#
+# usage: contrib/platurum/build-test-apk.sh ARCH [--ref REF] [--with-diff TREE] [--seed-cache DIR]
+#   ARCH          arm64-v8a (phones) | x86_64 (emulator)
+#   --ref REF     git ref of this repository to build (default: platurum); the clone is made from the tree
+#                 this script is in
+#   --with-diff   apply TREE's uncommitted changes (tracked diff against its HEAD + untracked, non-ignored files
+#                 outside .claude/ and .track/) on top of REF
+#   --seed-cache  if the clone has no .buildozer_qml yet, copy DIR there once (a plain copy, never hard links;
+#                 a first build without a cache takes hours)
+#
+# env:
+#   PLATURUM_BUILD_DIR  build area (default: <main checkout of this repository>/.apk-build); holds the clone
+#                       (src/), the debug key (android_debug.keystore, required: never generated here, a new key
+#                       would block updating an installed test build) and the results (out/)
+#   PLATURUM_LOCK       lock file shared with other heavy jobs (default: /tmp/electrum-material3-exclusive.lock)
+#   PLATURUM_LOCK_WAIT  seconds to wait for the lock (default: forever)
+#
+# The build is ./contrib/android/build.sh qml ARCH debug in the clone (Docker image
+# electrum-android-builder-img-platurum). Everything after taking the lock runs under it (the cache copy too).
+# Fails loudly on any step: "build-test-apk: FAILED at step '<step>': <reason>", non-zero exit.
+#
+# Rules for test builds (the owner's):
+#   - a test build has its own package id (app.platurum.test.electrum); it installs next to Electrum and never
+#     touches its data;
+#   - never remove or replace the official Electrum app for a test build;
+#   - never move a wallet with open Lightning channels into a test build.
+
+set -Eeuo pipefail
+
+EXPECT_PACKAGE=app.platurum.test.electrum
+EXPECT_LABEL=Platurum
+IMAGE=electrum-android-builder-img-platurum
+BUILD_TOOLS=/opt/android/android-sdk/build-tools/36.0.0
+
+STEP="start"
+die() { echo "build-test-apk: FAILED at step '$STEP': $*" >&2; exit 1; }
+# shellcheck disable=SC2154  # rc is assigned inside the trap string
+trap 'rc=$?; echo "build-test-apk: FAILED at step '"'"'$STEP'"'"' (exit $rc, line $LINENO: $BASH_COMMAND)" >&2; exit $rc' ERR
+step() { STEP="$1"; echo "== [$(date '+%F %T')] $1"; }
+
+# ---------- arguments ----------
+ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --ref) [ $# -ge 2 ] || die "--ref needs a value"; REF="$2"; shift 2 ;;
+        --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
+        --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
+        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        -*) die "unknown option: $1" ;;
+        *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
+    esac
+done
+case "$ARCH" in arm64-v8a|x86_64) ;; *) die "ARCH must be arm64-v8a or x86_64, got '$ARCH'" ;; esac
+
+step "check inputs"
+command -v docker >/dev/null || die "docker not found"
+command -v flock >/dev/null || die "flock not found"
+SCRIPT_DIR=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
+# the tree this script is in: the clone is made from it (refs are shared by all trees of the repository);
+# the default build area is next to the main checkout (the parent of the common git dir)
+REPO=$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)
+COMMON_DIR=$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir)
+BUILD_DIR="${PLATURUM_BUILD_DIR:-$(dirname "$COMMON_DIR")/.apk-build}"
+CLONE="$BUILD_DIR/src"
+KEYSTORE="$BUILD_DIR/android_debug.keystore"
+OUT_DIR="$BUILD_DIR/out"
+LOCK="${PLATURUM_LOCK:-/tmp/electrum-material3-exclusive.lock}"
+[ -f "$KEYSTORE" ] && [ -r "$KEYSTORE" ] || die "debug keystore not found/readable: $KEYSTORE (copy your debug key there)"
+COMMIT=$(git -C "$REPO" rev-parse --verify --quiet "$REF^{commit}") || die "git ref not found in $REPO: $REF"
+if [ -n "$WITH_DIFF" ]; then
+    WITH_DIFF=$(readlink -e "$WITH_DIFF") || die "--with-diff path does not exist"
+    git -C "$WITH_DIFF" rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "--with-diff is not a git tree: $WITH_DIFF"
+fi
+if [ -n "$SEED" ]; then
+    SEED=$(readlink -e "$SEED") || die "--seed-cache directory does not exist"
+    [ -d "$SEED" ] || die "--seed-cache is not a directory: $SEED"
+fi
+mkdir -p "$OUT_DIR"
+STAMP=$(date '+%Y-%m-%d-%H%M%S')
+LOG="$OUT_DIR/build-$STAMP-$ARCH.log"
+echo "build-test-apk: repo=$REPO ref=$REF commit=$COMMIT arch=$ARCH with-diff=${WITH_DIFF:-none} build-dir=$BUILD_DIR"
+
+# ---------- lock: the build, the cache copy and the clone are heavy ----------
+step "take lock $LOCK"
+exec 9>>"$LOCK"
+if [ -n "${PLATURUM_LOCK_WAIT:-}" ]; then
+    flock -w "$PLATURUM_LOCK_WAIT" 9 || die "lock $LOCK busy for ${PLATURUM_LOCK_WAIT}s"
+else
+    flock -n 9 || { echo "lock $LOCK busy, waiting..."; flock 9; }
+fi
+
+# ---------- clone ----------
+step "prepare clone $CLONE"
+if [ ! -d "$CLONE/.git" ]; then
+    [ ! -e "$CLONE" ] || die "$CLONE exists but is not a git clone"
+    git clone --quiet --no-checkout "$REPO" "$CLONE"
+fi
+[ "$(stat -c %u "$CLONE")" = "$(id -u)" ] || die "$CLONE is not owned by uid $(id -u)"
+git -C "$CLONE" fetch --quiet "$REPO" "$COMMIT"
+git -C "$CLONE" checkout --quiet --force --detach "$COMMIT"
+git -C "$CLONE" reset --quiet --hard "$COMMIT"
+# keep only the buildozer cache: dist/ (old APKs), packages/, an old keystore all go
+git -C "$CLONE" clean -ffdxq -e /.buildozer_qml
+git -C "$CLONE" submodule --quiet foreach --recursive 'git reset --quiet --hard; git clean -ffdxq' 2>/dev/null || true
+[ "$(git -C "$CLONE" rev-parse HEAD)" = "$COMMIT" ] || die "clone HEAD is not $COMMIT"
+[ -z "$(git -C "$CLONE" status --porcelain --ignore-submodules=all)" ] || die "clone is not clean after reset"
+[ ! -e "$CLONE/dist" ] || die "dist/ survived the clean"
+
+if [ -n "$WITH_DIFF" ]; then
+    step "apply uncommitted changes of $WITH_DIFF"
+    WT_HEAD=$(git -C "$WITH_DIFF" rev-parse HEAD)
+    [ "$WT_HEAD" = "$COMMIT" ] || echo "WARNING: tree HEAD $WT_HEAD != $COMMIT; applying its diff anyway"
+    PATCH=$(mktemp)
+    git -C "$WITH_DIFF" diff --binary HEAD -- . ':(exclude).claude' ':(exclude).track' > "$PATCH"
+    if [ -s "$PATCH" ]; then
+        git -C "$CLONE" apply --whitespace=nowarn "$PATCH" || { rm -f "$PATCH"; die "the tree's diff does not apply on $COMMIT"; }
+    fi
+    rm -f "$PATCH"
+    echo "applied tracked changes:"; git -C "$CLONE" diff --stat | tail -n 1
+    n=0
+    while IFS= read -r -d '' f; do
+        mkdir -p "$CLONE/$(dirname "$f")"
+        cp -a "$WITH_DIFF/$f" "$CLONE/$f"
+        n=$((n + 1))
+    done < <(git -C "$WITH_DIFF" ls-files -z --others --exclude-standard -- . ':(exclude).claude' ':(exclude).track')
+    echo "copied $n untracked files"
+fi
+
+step "check the clone builds the Platurum test identity"
+grep -q '^export APP_PACKAGE_DOMAIN=app\.platurum\.test$' "$CLONE/contrib/android/make_apk.sh" \
+    || die "make_apk.sh in the build tree does not set APP_PACKAGE_DOMAIN=app.platurum.test (wrong ref?)"
+grep -q 'electrum-android-builder-cont-platurum' "$CLONE/contrib/android/build.sh" \
+    || die "build.sh in the build tree does not use the -platurum container name (wrong ref?)"
+
+step "place debug keystore"
+cp "$KEYSTORE" "$CLONE/contrib/android/android_debug.keystore"
+
+if [ ! -d "$CLONE/.buildozer_qml" ]; then
+    if [ -n "$SEED" ]; then
+        step "seed buildozer cache from $SEED (plain copy, read only)"
+        cp -a --reflink=never "$SEED" "$CLONE/.buildozer_qml.partial"
+        mv "$CLONE/.buildozer_qml.partial" "$CLONE/.buildozer_qml"
+    else
+        echo "NOTE: no buildozer cache in the clone; a first build from scratch takes hours (see --seed-cache)"
+    fi
+fi
+
+# ---------- build ----------
+step "build ./contrib/android/build.sh qml $ARCH debug (log: $LOG)"
+T0=$(date +%s)
+set +e
+# setsid: no controlling tty, so build.sh does not add "docker run -it"
+( cd "$CLONE" && env -u ELECBUILD_COMMIT -u ELECBUILD_NOCACHE setsid --wait ./contrib/android/build.sh qml "$ARCH" debug ) < /dev/null > "$LOG" 2>&1
+BUILD_RC=$?
+set -e
+T1=$(date +%s)
+BUILD_SECS=$((T1 - T0))
+echo "build exit code: $BUILD_RC, ${BUILD_SECS}s"
+[ "$BUILD_RC" = 0 ] || { tail -n 40 "$LOG" >&2; die "build.sh exited $BUILD_RC (log: $LOG)"; }
+bad_owner=$(find "$CLONE" -xdev ! -user "$(id -u)" -print -quit)
+[ -z "$bad_owner" ] || die "build left files not owned by uid $(id -u), e.g. $bad_owner"
+
+step "locate APK"
+# exactly one APK of this arch, made by this build (the clone's dist/ was removed before it)
+mapfile -t APKS < <(find "$CLONE/dist" -maxdepth 1 -type f -name "*-$ARCH-debug.apk" -newermt "@$T0" 2>/dev/null)
+[ "${#APKS[@]}" = 1 ] || die "expected exactly one *-$ARCH-debug.apk newer than the build start in $CLONE/dist, found ${#APKS[@]}"
+APK="${APKS[0]}"
+APK_NAME=$(basename "$APK")
+
+# ---------- verify (offline, read-only mounts, my uid) ----------
+step "verify APK in $IMAGE"
+docker image inspect "$IMAGE" >/dev/null 2>&1 || die "image $IMAGE not found"
+VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
+    --user "$(id -u):$(id -g)" \
+    -v "$CLONE/dist:/apk:ro" -v "$KEYSTORE:/ks/android_debug.keystore:ro" \
+    --entrypoint /bin/bash "$IMAGE" -c '
+        set -euo pipefail
+        BT='"$BUILD_TOOLS"'
+        echo "### aapt badging"
+        "$BT/aapt" dump badging "/apk/$1" | grep -E "^(package|application-label|application-icon-[0-9]+|application):"
+        echo "### aapt resources"
+        "$BT/aapt" dump resources "/apk/$1" | grep -oE "(drawable|mipmap)/(platurum_[a-z_]+|icon|icon_round)" | sort -u
+        echo "### packaged QML (assets/private.tar)"
+        cd /tmp && unzip -p "/apk/$1" assets/private.tar > private.tar
+        echo "classic_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components/.*\.qml$" || true)"
+        echo "classic_plugin_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/plugins/(trustedcoin|psbt_nostr)/qml/" || true)"
+        echo "m3_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components_m3/.*\.qml$" || true)"
+        echo "### apksigner"
+        "$BT/apksigner" verify --print-certs "/apk/$1"
+        echo "### keytool"
+        keytool -list -v -keystore /ks/android_debug.keystore -storepass unsafepassword -alias electrum 2>/dev/null | grep -E "SHA256:"
+    ' verify "$APK_NAME") || die "verification container failed"
+echo "$VERIFY_OUT"
+
+PKG=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$VERIFY_OUT")
+LABEL=$(sed -n "s/^application-label:'\(.*\)'$/\1/p" <<<"$VERIFY_OUT")
+APK_CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' <<<"$VERIFY_OUT" | tr -d ': ' | tr 'A-F' 'a-f')
+KEY_CERT=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$VERIFY_OUT" | head -n1 | tr -d ': ' | tr 'A-F' 'a-f')
+SIGNERS=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' <<<"$VERIFY_OUT" || true)
+count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
+case "$PKG" in org.electrum.*) die "package '$PKG' is in the org.electrum domain (would clash with Electrum or switch its network)" ;; esac
+[ "$PKG" = "$EXPECT_PACKAGE" ] || die "package is '$PKG', expected '$EXPECT_PACKAGE'"
+[ "$LABEL" = "$EXPECT_LABEL" ] || die "application-label is '$LABEL', expected '$EXPECT_LABEL'"
+[ "$SIGNERS" = 1 ] || die "expected exactly 1 signer, found $SIGNERS"
+[ -n "$KEY_CERT" ] && [ ${#KEY_CERT} = 64 ] || die "could not read SHA-256 of the debug keystore"
+[ "$APK_CERT" = "$KEY_CERT" ] || die "APK cert SHA-256 $APK_CERT != keystore SHA-256 $KEY_CERT"
+for r in platurum_icon_background platurum_icon_foreground platurum_icon_monochrome platurum_notification_icon icon_round; do
+    grep -qE "/$r\$" <<<"$VERIFY_OUT" || die "resource $r missing from the APK"
+done
+[ "$(count classic_qml)" = 0 ] || die "classic QML packaged: $(count classic_qml) files"
+[ "$(count classic_plugin_qml)" = 0 ] || die "classic plugin QML packaged: $(count classic_plugin_qml) files"
+[ "$(count m3_qml)" -gt 0 ] || die "no Material 3 QML packaged"
+
+# ---------- store ----------
+step "store APK in $OUT_DIR"
+SHORT=$(git -C "$CLONE" rev-parse --short=9 HEAD)
+DIRTY=""; [ -z "$WITH_DIFF" ] || DIRTY="-wd"
+DEST="$OUT_DIR/Platurum-test-$STAMP-$ARCH-$SHORT$DIRTY.apk"
+[ ! -e "$DEST" ] || die "$DEST already exists"
+cp "$APK" "$DEST"
+SIZE=$(stat -c %s "$DEST")
+SHA=$(sha256sum "$DEST" | cut -d' ' -f1)
+{
+    echo "apk: $DEST"
+    echo "source apk name: $APK_NAME"
+    echo "ref: $REF  commit: $COMMIT  with-diff: ${WITH_DIFF:-none}  arch: $ARCH"
+    echo "build seconds: $BUILD_SECS  build exit: $BUILD_RC  log: $LOG"
+    echo "size bytes: $SIZE  sha256: $SHA"
+    echo "package: $PKG  label: $LABEL"
+    echo "apk cert sha256: $APK_CERT"
+    echo "key cert sha256: $KEY_CERT"
+    echo "--- verification output"
+    echo "$VERIFY_OUT"
+} > "${DEST%.apk}.txt"
+
+STEP="done"
+echo "build-test-apk: OK"
+echo "apk: $DEST"
+echo "size: $SIZE bytes, build: ${BUILD_SECS}s, package: $PKG, label: $LABEL"
+echo "cert sha256 (apk = key): $APK_CERT"

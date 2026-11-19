@@ -1,0 +1,166 @@
+"""contrib/android/p4a_hook.py run on a python-for-android dist directory (Platurum face of the Android app).
+
+The dist is the recorded p4a output of tests/fixtures_android/p4a_qt6_dist/ (real files of a build, see its
+README), plus the vector drawables that android.add_resources copies into res/drawable/ (the files of
+contrib/android/res_platurum/drawable/). The hook runs as p4a runs it: after_apk_build(toolchain) with the dist dir
+as the current directory. Expected files are literals written for this test from the plan of track app-face (D5,
+D6'), never the hook's own constants; the gossip services are counted in the manifest.
+"""
+import os
+import shutil
+import tempfile
+import unittest
+import importlib.util
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXTURE = os.path.join(ROOT, 'tests', 'fixtures_android', 'p4a_qt6_dist')
+DRAWABLES = os.path.join(ROOT, 'contrib', 'android', 'res_platurum', 'drawable')
+
+
+def load_hook():
+    spec = importlib.util.spec_from_file_location('p4a_hook_under_test', os.path.join(ROOT, 'contrib', 'android', 'p4a_hook.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+EXPECTED_ADAPTIVE_ICON = '''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/platurum_icon_background"/>
+    <foreground android:drawable="@drawable/platurum_icon_foreground"/>
+    <monochrome android:drawable="@drawable/platurum_icon_monochrome"/>
+</adaptive-icon>
+'''
+
+EXPECTED_SPLASH = '''<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FF36618E"/>
+        </shape>
+    </item>
+    <item android:width="288dp" android:height="288dp" android:gravity="center"
+          android:drawable="@drawable/platurum_icon_foreground"/>
+</layer-list>
+'''
+
+EXPECTED_APPTHEME_V31 = '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:windowSplashScreenBackground">#36618E</item>
+    </style>
+</resources>
+'''
+
+# the two lines of the <application> tag, as the recorded manifest has them, after the hook
+EXPECTED_ICON_LINES = ('                 android:icon="@mipmap/icon"\n'
+                       '                 android:roundIcon="@mipmap/icon_round"\n')
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
+def tree_bytes(top):
+    out = {}
+    for root, _dirs, files in os.walk(top):
+        for f in files:
+            p = os.path.join(root, f)
+            with open(p, 'rb') as fh:
+                out[os.path.relpath(p, top)] = fh.read()
+    return out
+
+
+class TestP4aHook(unittest.TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.hook = load_hook()
+        self.dist = tempfile.mkdtemp(prefix='p4a-dist-')
+        self.addCleanup(shutil.rmtree, self.dist)
+        shutil.copytree(FIXTURE, self.dist, dirs_exist_ok=True)
+        self.res = os.path.join(self.dist, 'src', 'main', 'res')
+        os.makedirs(os.path.join(self.res, 'mipmap-anydpi-v26'))  # empty in p4a's output (git keeps no empty dirs)
+        for f in os.listdir(DRAWABLES):  # what android.add_resources = contrib/android/res_platurum/drawable:drawable does
+            shutil.copy(os.path.join(DRAWABLES, f), os.path.join(self.res, 'drawable', f))
+        # directories p4a keeps for itself: the hook must not write there
+        for d in (os.path.join('src', 'res_initial', 'drawable'), 'templates'):
+            os.makedirs(os.path.join(self.dist, d), exist_ok=True)
+            with open(os.path.join(self.dist, d, 'sentinel.txt'), 'w', encoding='utf-8') as f:
+                f.write('untouched\n')
+        self._cwd = os.getcwd()
+        os.chdir(self.dist)
+        self.addCleanup(os.chdir, self._cwd)
+
+    def _run(self):
+        self.hook.after_apk_build(None)
+
+    def test_adaptive_and_round_icon_with_monochrome(self):
+        self._run()
+        anydpi = os.path.join(self.res, 'mipmap-anydpi-v26')
+        self.assertEqual(sorted(os.listdir(anydpi)), ['icon.xml', 'icon_round.xml'])
+        self.assertEqual(read(os.path.join(anydpi, 'icon.xml')), EXPECTED_ADAPTIVE_ICON)
+        self.assertEqual(read(os.path.join(anydpi, 'icon_round.xml')), EXPECTED_ADAPTIVE_ICON)
+
+    def test_manifest_gets_round_icon_and_services(self):
+        before = read(os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml'))
+        self._run()
+        manifest = read(os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml'))
+        self.assertEqual(manifest.count('android:roundIcon='), 1)
+        self.assertEqual(manifest.count(EXPECTED_ICON_LINES), 1)
+        self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncJobService"'), 1)
+        self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncService"'), 1)
+        self.assertEqual(manifest.count('</application>'), 1)
+        # nothing else of the manifest changed: removing the two additions gives the recorded manifest back
+        restored = manifest.replace('                 android:roundIcon="@mipmap/icon_round"\n', '', 1)
+        # (the services block goes in before '</application>', which then gets 4 spaces of its own: upstream's form)
+        restored = restored.replace(self.hook.SERVICES + '    </application>', '</application>', 1)
+        self.assertEqual(restored, before)
+
+    def test_launch_screen_is_brand_blue_with_the_knot(self):
+        self._run()
+        self.assertEqual(read(os.path.join(self.res, 'drawable', 'splash.xml')), EXPECTED_SPLASH)
+        self.assertEqual(read(os.path.join(self.res, 'values-v31', 'apptheme.xml')), EXPECTED_APPTHEME_V31)
+
+    def test_writes_nothing_into_p4a_own_directories(self):
+        before = {d: tree_bytes(os.path.join(self.dist, d)) for d in ('src/res_initial', 'templates')}
+        self._run()
+        after = {d: tree_bytes(os.path.join(self.dist, d)) for d in ('src/res_initial', 'templates')}
+        self.assertEqual(after, before)
+        self.assertEqual(after['templates'], {'sentinel.txt': b'untouched\n'})
+
+    def test_refuses_a_splash_of_another_shape(self):
+        path = os.path.join(self.res, 'drawable', 'splash.xml')
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('<!-- changed upstream -->\n')
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "drawable/splash.xml is not the bootstrap's")
+
+    def test_refuses_when_p4a_wrote_its_own_adaptive_icon(self):
+        with open(os.path.join(self.res, 'mipmap-anydpi-v26', 'icon.xml'), 'w', encoding='utf-8') as f:
+            f.write('<adaptive-icon/>\n')
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "p4a wrote its own adaptive icon (icon.adaptive_* set in the spec?)")
+
+    def test_refuses_when_a_brand_drawable_is_missing(self):
+        os.remove(os.path.join(self.res, 'drawable', 'platurum_icon_monochrome.xml'))
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception),
+                         "platurum_icon_monochrome.xml missing in res/drawable (android.add_resources of the spec)")
+
+    def test_refuses_a_theme_of_another_shape(self):
+        path = os.path.join(self.res, 'values', 'apptheme.xml')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(read(path).replace('@drawable/splash', '@drawable/other'))
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "values/apptheme.xml is not the bootstrap's")
+
+
+if __name__ == '__main__':
+    unittest.main()

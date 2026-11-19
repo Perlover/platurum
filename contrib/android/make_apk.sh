@@ -50,6 +50,11 @@ info "apk building phase starts."
 # Testnet4
 #export APP_PACKAGE_DOMAIN=org.electrum.testnet4
 
+# Platurum: the test package id app.platurum.test.electrum (domain only, see the FIXME above), so that the app
+# installs next to Electrum and next to other test builds, with its own data. Never a domain of the form
+# org.electrum.<chain>: simple_config.py would switch the network for it.
+export APP_PACKAGE_DOMAIN=app.platurum.test
+
 if [ $CI ]; then
     # override log level specified in buildozer.spec to "debug":
     export BUILDOZER_LOG_LEVEL=2

@@ -20,8 +20,8 @@ import "../controls"
 // "Cancel" in the bottom bar instead (terms of use); one filled main button at the bottom right; a tap on it in
 // the first 300 ms after a page change is ignored (no double tap through a page); a page that cannot be opened (no
 // Material 3 version: a new upstream page, a plugin page not in _m3PluginPages; a broken file; a page that cannot
-// be created) is not shown: the error goes to the log and app.showScreenError() offers the classic interface (no
-// classic page is shown in its place).
+// be created) is not shown: the error goes to the log and app.showScreenError() says so (no classic page is shown
+// in its place; Platurum has no classic interface).
 M3FullScreenDialog {
     id: wizard
     focus: true

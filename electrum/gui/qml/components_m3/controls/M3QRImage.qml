@@ -54,9 +54,9 @@ Item {
 
             Image {
                 visible: _qrprops.valid
-                // the Electrum brand logo, the same in both styles: the classic file, by the same relative
-                // path as components/controls/QRImage.qml (not a Material Symbol, so not in icons/m3/)
-                source: Qt.resolvedUrl('../../../icons/electrum.png')
+                // Platurum: the knot of the logo (contrib/platurum/make_icons.py); not a Material Symbol, so not in
+                // icons/m3/
+                source: Qt.resolvedUrl('../../../icons/platurum_qr_mark.png')
                 x: 1
                 y: 1
                 width: parent.width - 2

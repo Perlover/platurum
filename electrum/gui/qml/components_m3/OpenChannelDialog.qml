@@ -68,11 +68,12 @@ M3FullScreenDialog {
         Qt.inputMethod.hide()
     }
 
-    // Platurum (BR-50): Enter in the search takes the first result as a tap on it; inside the debounce the typed
-    // text is applied first; no result -> nothing
+    // Platurum (BR-50, BR-57): Enter (any action key of the keyboard), the arrow in the field or a tap on the field
+    // while its pale completion shows take the first result as a tap on it; inside the debounce the shown text (a word
+    // the keyboard is still composing included, BR-53) is applied first; no result -> nothing
     function _acceptSearch() {
         searchTimer.stop()
-        channelopener.searchText = searchField.text
+        channelopener.searchText = searchField.displayText
         if (channelopener.searchResults.length > 0)
             root._pickSearchResult(0)
     }
@@ -322,15 +323,25 @@ M3FullScreenDialog {
                         riseToTop: true
                         label: qsTranslate('OpenChannelDialog', 'Search a node by name')
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                        // Platurum (BR-50): the rest of the first result's name, pale after the typed text, once the
-                        // results are those of this text; Enter takes that result
-                        completion: channelopener.searchText === searchField.text ? channelopener.searchCompletion : ''
+                        // Platurum (BR-57): the keyboard's action key is the search magnifier on every keyboard (the
+                        // owner's Samsung one showed it already); the Search key some keyboards send for it picks too
+                        field.EnterKey.type: Qt.EnterKeySearch
+                        searchKeyAccepts: true
+                        // Platurum (BR-50, BR-53): the rest of the first result's name, pale after the shown text,
+                        // once the results are those of this text; the search runs on the shown text, so a word
+                        // Gboard is still composing counts at once
+                        completion: channelopener.searchText === searchField.displayText ? channelopener.searchCompletion : ''
+                        // Platurum (BR-57): the arrow at the right edge, and a tap anywhere on the field while the
+                        // completion shows, take the first result as Enter does
+                        completionAcceptable: true
+                        completionActionName: qsTranslate('OpenChannelDialog', 'Choose the suggested node')
                         onAccepted: root._acceptSearch()
-                        onTextChanged: searchTimer.restart()
+                        onCompletionAccepted: root._acceptSearch()
+                        onDisplayTextChanged: searchTimer.restart()
                         Timer {
                             id: searchTimer
                             interval: 300  // debounce: the query runs once the user pauses
-                            onTriggered: channelopener.searchText = searchField.text
+                            onTriggered: channelopener.searchText = searchField.displayText
                         }
                     }
 
@@ -361,8 +372,8 @@ M3FullScreenDialog {
 
                     M3Text {
                         Layout.fillWidth: true
-                        visible: channelopener.searchIndexReady && searchField.text.trim() !== ''
-                            && channelopener.searchText === searchField.text && channelopener.searchResults.length === 0
+                        visible: channelopener.searchIndexReady && searchField.displayText.trim() !== ''
+                            && channelopener.searchText === searchField.displayText && channelopener.searchResults.length === 0
                         role: 'bodyMedium'
                         color: m3.surfaceVariantOn
                         text: qsTranslate('OpenChannelDialog', 'No node found')

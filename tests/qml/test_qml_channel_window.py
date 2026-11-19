@@ -23,9 +23,9 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   limit; completion_of() (case, leading spaces, a trailing space, a lowercase mapping that changes the length,
   right-to-left text); the opener's searchCompletion.
 - TestCompletionInTheField: the real M3TextField with the real Material 3 theme in a real window (offscreen, in a
-  subprocess): the pale part stands right after the typed text, plain text, cut at the right padding, hidden while
-  the keyboard composes, with the cursor elsewhere, drawn pale, without the focus or without a completion; Enter emits accepted
-  and the typed text never changes.
+  subprocess): the pale part stands right after the typed text, plain text, cut at the right padding, right after a
+  word the keyboard still composes (track node-search, BR-53), hidden with the cursor elsewhere, drawn pale, without
+  the focus or without a completion; Enter emits accepted and the typed text never changes.
 - TestRecoverableChannelsOfTheWallet (track incoming-channels, fix round 1: review A Н2, review B N7): the real QEWallet
   over real wallets without network; lightningHasRecoverableChannels, the condition of the check and of the Channels
   tab's text, holds exactly while the core refuses incoming channels from nodes not allowed (deterministic node id,
@@ -882,7 +882,8 @@ spin(30)
 out['typed'] = state()
 QGuiApplication.sendEvent(field, QInputMethodEvent('n', []))
 spin(30)
-out['composing'] = [hint.property('visible'), field.property('preeditText')]
+out['composing'] = [hint.property('visible'), field.property('preeditText'), hint.property('x'),
+                    field.property('cursorRectangle').x() + field.property('cursorRectangle').width()]
 QGuiApplication.sendEvent(field, QInputMethodEvent('', []))
 spin(30)
 out['composed_nothing'] = hint.property('visible')
@@ -947,8 +948,12 @@ class TestCompletionInTheField(unittest.TestCase):
         self.assertAlmostEqual(0.6, s['opacity'])
         self.assertNotEqual(s['field_color'], s['color'])
 
-    def test_hidden_while_composing_and_with_the_cursor_elsewhere(self):
-        self.assertEqual([False, 'n'], self.out['composing'])
+    def test_after_a_composed_word_and_hidden_with_the_cursor_elsewhere(self):
+        # track node-search (BR-53, brief item 4): a word the keyboard still composes counts, so the hint shows at
+        # once and stands right after that word (was: hidden while composing)
+        self.assertEqual([True, 'n'], self.out['composing'][:2])
+        self.assertEqual(self.out['composing'][2], self.out['composing'][3])
+        self.assertGreater(self.out['composing'][2], self.out['typed']['x'])  # after 'ACI' + 'n', not after 'ACI'
         self.assertIs(True, self.out['composed_nothing'])
         self.assertIs(False, self.out['cursor_inside'])
         self.assertIs(True, self.out['cursor_back'])
@@ -1025,14 +1030,22 @@ class TestChannelWindowLinters(unittest.TestCase):
     def test_the_search_enter_and_completion(self):
         dlg = self.dlg
         search_field = dlg[dlg.index('id: searchField'):dlg.index('id: searchTimer')]
-        self.assertIn('completion: channelopener.searchText === searchField.text ? channelopener.searchCompletion : \'\'\n',
-                      search_field)
+        # track node-search (BR-53): the shown text (with a word the keyboard still composes) drives the search
+        self.assertIn('completion: channelopener.searchText === searchField.displayText'
+                      ' ? channelopener.searchCompletion : \'\'\n', search_field)
         self.assertIn('onAccepted: root._acceptSearch()\n', search_field)
+        # track node-search (BR-57): the arrow and the tap, the magnifier action key and the Search key pick as Enter
+        for line in ('onCompletionAccepted: root._acceptSearch()', 'completionAcceptable: true',
+                     'searchKeyAccepts: true', 'field.EnterKey.type: Qt.EnterKeySearch',
+                     'onDisplayTextChanged: searchTimer.restart()'):
+            with self.subTest(line=line):
+                self.assertIn('\n                        ' + line + '\n', search_field)
+        self.assertNotIn('onTextChanged', search_field)
         body = dlg[dlg.index('    function _acceptSearch() {\n'):]
         body = body[:body.index('\n    }\n') + len('\n    }\n')]
         lines = [x.strip() for x in body.split('\n') if x.strip() and not x.strip().startswith('//')]
         self.assertEqual(['function _acceptSearch() {', 'searchTimer.stop()',
-                          'channelopener.searchText = searchField.text',
+                          'channelopener.searchText = searchField.displayText',
                           'if (channelopener.searchResults.length > 0)', 'root._pickSearchResult(0)', '}'], lines)
 
     def test_the_hint_without_the_capacity(self):

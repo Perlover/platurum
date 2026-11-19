@@ -483,7 +483,8 @@ class TestLinters(ElectrumTestCase):
         self.assertIn('text: Network.gossipMapNotice + ', dlg)
         self.assertIn('visible: Config.useGossip && !Network.gossipMapLoading', dlg)  # suggestion + search
         self.assertEqual(2, dlg.count('enabled: !Network.gossipMapLoading && !channelopener.suggesting'))
-        self.assertIn('onTriggered: channelopener.searchText = searchField.text', dlg)
+        # track node-search (BR-53): the search runs on the shown text, a word the keyboard still composes included
+        self.assertIn('onTriggered: channelopener.searchText = searchField.displayText', dlg)
         self.assertIn('interval: 300', dlg)
         self.assertIn('onConnectStrChanged: {\n            if (Config.useGossip && nodeUri.text !== channelopener.connectStr)\n'
                       '                nodeUri.text = channelopener.connectStr', dlg)

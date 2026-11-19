@@ -25,16 +25,22 @@
 import functools
 import json
 import os
-import string
 from typing import Optional
 
 import gettext
 
 from .logging import get_logger
+from . import i18n_rules
 
 
 _logger = get_logger(__name__)
 LOCALE_DIR = os.path.join(os.path.dirname(__file__), 'locale', 'locale')
+# Platurum: the fork's own catalog (domain "platurum"), compiled from contrib/platurum/locale/po/*.po by
+# contrib/platurum/locale/i18n_tool.py (git-ignored here; make_apk.sh builds it into the APK). It is looked up before
+# Electrum's catalog: a translation present in it wins, a string absent from it falls back to Electrum's, a string
+# absent from both stays English.
+FORK_LOCALE_DIR = os.path.join(os.path.dirname(__file__), 'platurum_locale')
+FORK_DOMAIN = 'platurum'
 
 
 def _get_null_translations():
@@ -44,42 +50,64 @@ def _get_null_translations():
 
 # Set initial default language to None. i.e. translations explicitly disabled.
 # The main script or GUIs can call set_language to enable translations.
-_language = _get_null_translations()
+_language = _get_null_translations()  # Electrum's catalog
+_fork_language = _get_null_translations()  # Platurum: the fork's catalog
 
 
 def _ensure_translation_keeps_format_string_syntax_similar(translator):
     """This checks that the source string is syntactically similar to the translated string.
     If not, translations are rejected by falling back to the source string.
+    (Platurum: the rule itself is electrum/i18n_rules.py, shared with the catalog tool.)
     """
-    sf = string.Formatter()
     @functools.wraps(translator)
     def safe_translator(msg: str, **kwargs):
         translation = translator(msg, **kwargs)
-        parsed1 = list(sf.parse(msg))  # iterable of tuples (literal_text, field_name, format_spec, conversion)
-        try:
-            parsed2 = list(sf.parse(translation))
-        except ValueError:  # malformed format string in translation
-            _logger.warning(
-                f"rejected translation string: failed to parse. original={msg!r}. {translation=!r}",
-                only_once=True)
+        reason = i18n_rules.why_rejected(msg, translation)  # raises ValueError on a malformed source
+        if reason:
+            _logger.warning(f"rejected translation string: {reason}. original={msg!r}. {translation=!r}",
+                            only_once=True)
             return msg
-        # num of replacement fields must match:
-        if len(parsed1) != len(parsed2):
-            _logger.warning(
-                f"rejected translation string: num replacement fields mismatch. original={msg!r}. {translation=!r}",
-                only_once=True)
-            return msg
-        # set of "field_name"s must not change. (re-ordering is explicitly allowed):
-        field_names1 = set(tupl[1] for tupl in parsed1)
-        field_names2 = set(tupl[1] for tupl in parsed2)
-        if field_names1 != field_names2:
-            _logger.warning(
-                f"rejected translation string: set of field_names mismatch. original={msg!r}. {translation=!r}",
-                only_once=True)
-            return msg
-        # checks done.
         return translation
     return safe_translator
+
+
+def _key_forms(context: Optional[str]) -> list:
+    """Platurum: the keys a string is looked up under, most specific first: its context, the context with the "|"
+    suffix toggled (lconvert writes QML contexts as "File|"), no context."""
+    if not context:
+        return [None]
+    toggled = context[:-1] if context[-1] == "|" else context + "|"
+    return [context, toggled, None]
+
+
+def _catalogs():
+    """(catalog dict, is_fork) in lookup order: the fork's, then Electrum's. NullTranslations has no entries."""
+    return ((getattr(_fork_language, '_catalog', None) or {}, True),
+            (getattr(_language, '_catalog', None) or {}, False))
+
+
+def _rejected(source: str, translation: str, **kwargs) -> bool:
+    reason = i18n_rules.why_rejected(source, translation, **kwargs)
+    if reason:
+        _logger.warning(f"rejected translation string: {reason}. original={source!r}. {translation=!r}",
+                        only_once=True)
+    return reason is not None
+
+
+def _lookup(msg: str, context: Optional[str]) -> Optional[str]:
+    """Platurum: the translation of msg, or None. For each key form (most specific first) the fork's catalog is asked
+    before Electrum's: a fork entry wins whatever its text (an entry equal to the English source is a decision, e.g.
+    English pinned over a wrong Electrum text); an Electrum entry counts only if it differs from the source (as
+    upstream). A candidate that breaks the format rule is skipped, so the next source is tried."""
+    for ctx in _key_forms(context):
+        key = msg if ctx is None else f"{ctx}\x04{msg}"
+        for catalog, is_fork in _catalogs():
+            out = catalog.get(key)
+            if not out or (not is_fork and out == msg):
+                continue
+            if not _rejected(msg, out):
+                return out
+    return None
 
 
 # note: do not use old-style (%) formatting inside translations,
@@ -95,35 +123,83 @@ def _ensure_translation_keeps_format_string_syntax_similar(translator):
 #       However, only if the translators understand and use it correctly!
 #          _("time left: {0} minutes, {1} seconds").format(t//60, t%60)                   # <- works. ok to use
 #          _("time left: {mins} minutes, {secs} seconds").format(mins=t//60, secs=t%60)   # <- works, but too complex
-@_ensure_translation_keeps_format_string_syntax_similar
+# note (Platurum): a string with a count goes through ngettext, never _():
+#          ngettext("{} block", "{} blocks", n).format(n)
 def _(msg: str, *, context=None) -> str:
     if msg == "":
         return ""  # empty string must not be translated. see #7158
-    if context:
-        contexts = [context]
-        if context[-1] != "|":  # try with both "|" suffix and without
-            contexts.append(context + "|")
-        else:
-            contexts.append(context[:-1])
-        for ctx in contexts:
-            out = _language.pgettext(ctx, msg)
-            if out != msg:  # found non-trivial translation
+    out = _lookup(msg, context)
+    return msg if out is None else out
+
+
+def _single_n_forms(translations) -> frozenset:
+    """Platurum: the plural forms of this catalog that its formula selects for exactly one n (cached on it)"""
+    forms = getattr(translations, '_platurum_single_n_forms', None)
+    if forms is None:
+        forms = i18n_rules.single_n_forms(translations.plural)
+        translations._platurum_single_n_forms = forms
+    return forms
+
+
+def ngettext(singular: str, plural: str, n: int, *, context: Optional[str] = None) -> str:
+    """Platurum: the form of a string with a count that the language's Plural-Forms selects for n.
+
+    Order: a plural entry of the fork's catalog, then of Electrum's (per key form, most specific first); then the
+    legacy lookup of the old single-form msgid through _() (n == 1: the singular, then the plural; else the plural),
+    so a language that only has the old one-form translation keeps showing it; then English by n == 1.
+    Every form is checked against `plural` (the text that carries the count).
+    """
+    for ctx in _key_forms(context):
+        key = singular if ctx is None else f"{ctx}\x04{singular}"
+        for translations in (_fork_language, _language):
+            catalog = getattr(translations, '_catalog', None)
+            if not catalog:
+                continue
+            try:  # a Plural-Forms formula that fails for this n (n/0) skips the catalog, never stops the caller
+                index = translations.plural(n)
+                out = catalog.get((key, index))
+                may_omit = bool(out) and index in _single_n_forms(translations)
+            except Exception as e:
+                _logger.warning(f"plural formula of a catalog failed for n={n!r}: {e!r}", only_once=True)
+                continue
+            if not out:
+                continue
+            if not _rejected(plural, out, may_omit_single_placeholder=may_omit):
                 return out
-        # else try without context
-    return _language.gettext(msg)
+    for old in ((singular, plural) if n == 1 else (plural,)):
+        out = _lookup(old, context)
+        if out is not None:
+            return out
+    return singular if n == 1 else plural
+
+
+def _load_fork_translations(x: str):
+    """Platurum: the fork's catalog for language x; never stops the app (an unreadable .mo, or a Plural-Forms
+    formula that does not parse or fails to compute for some n in i18n_rules.SINGLE_N_RANGE, leaves the fork's catalog
+    empty; Electrum's still applies)."""
+    try:
+        t = gettext.translation(FORK_DOMAIN, FORK_LOCALE_DIR, fallback=True, languages=[x])
+        if getattr(t, 'plural', None) is not None:
+            _single_n_forms(t)  # computes the formula once for every n of the range (and caches the result on t)
+        return t
+    except Exception as e:
+        _logger.warning(f"could not load the fork's catalog for {x!r} from {FORK_LOCALE_DIR!r}: {e!r}")
+        return _get_null_translations()
 
 
 def set_language(x: Optional[str]) -> None:
     _logger.info(f"setting language to {x!r}")
-    global _language
+    global _language, _fork_language
     if not x:
         return
     if x.startswith("en_"):
         # Setting the language to "English" is a protected special-case:
         # we disable all translations and use the source strings.
         _language = _get_null_translations()
+        _fork_language = _get_null_translations()
     else:
         _language = gettext.translation('electrum', LOCALE_DIR, fallback=True, languages=[x])
+        _fork_language = _load_fork_translations(x)
 
 
 # note: The values (human-visible lang names) should be either in English or in their own lang,

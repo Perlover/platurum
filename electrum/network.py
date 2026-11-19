@@ -55,7 +55,7 @@ from .interface import (
     NetworkException, RequestCorrupted, ServerAddr, TxBroadcastError, KNOWN_ELEC_PROTOCOL_TRANSPORTS,
 )
 from .version import PROTOCOL_VERSION_MIN
-from .i18n import _
+from .i18n import _, ngettext
 from .logging import get_logger, Logger
 from .fee_policy import FeeHistogram, FeeTimeEstimates, FEE_ETA_TARGETS
 
@@ -589,7 +589,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
     def get_status(self):
         n = len(self.get_interfaces())
-        return _("Connected to {0} nodes.").format(n) if n > 1 else _("Connected to {0} node.").format(n) if n == 1 else _("Not connected")
+        return ngettext("Connected to {0} node.", "Connected to {0} nodes.", n).format(n) if n >= 1 else _("Not connected")
 
     def get_fee_estimates(self):
         from statistics import median

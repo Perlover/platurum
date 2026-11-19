@@ -27,6 +27,17 @@ info "preparing electrum-locale."
     rm -r "$PROJECT_ROOT/electrum/locale/locale"/*/electrum.po
 )
 
+# Platurum: the fork's own catalog (contrib/platurum/locale/po/*.po), looked up before Electrum's: refuse the build
+# if a translation breaks its placeholders (i18n_tool.py --strict, the app's own format rule), check every file with
+# GNU msgfmt as a second parser, then compile to electrum/platurum_locale/<lang>/LC_MESSAGES/platurum.mo
+info "preparing the fork's catalog."
+for po in "$CONTRIB"/platurum/locale/po/*.po; do
+    msgfmt -c -o /dev/null "$po" || fail "msgfmt -c refused $po"
+done
+python3 "$CONTRIB/platurum/locale/i18n_tool.py" --root "$PROJECT_ROOT" compile --strict \
+    || fail "the fork's catalog did not compile"
+[ -f "$PROJECT_ROOT/electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum.mo" ] || fail "the fork's ru_RU catalog is missing"
+
 pushd "$CONTRIB_ANDROID"
 
 info "apk building phase starts."

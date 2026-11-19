@@ -1,0 +1,265 @@
+# Electrum translations that the format rule refused before this track (shown in English) and admits
+# now (fields moved within the sentence). money=1: the English mentions money; pinned=1: the fork
+# pins English for it (msgstr == msgid in po/<lang>.po) because its meaning differs from the source.
+# For the content track (BR-22): re-translate the pinned ones properly; review the money=1 ones.
+# Written by i18n_tool.py check --upstream. Escapes: \t \n \\.
+lang	msgctxt	msgid	msgstr	money	pinned
+az_AZ		Edit {}	{} - düzəliş et	0	0
+az_AZ		Copy {}	{} - kopyala	0	0
+az_AZ		Encryption and decryption are currently not supported for {}	{} üçün şifrələmə və şifrəsini açma hazırda dəstəklənmir	0	0
+az_AZ		Encryption and decryption are not implemented by {}	Şifrələmə və şifrəsini açma {} tərəfindən tətbiq edilmir	0	0
+bg_BG		Update to Electrum {} is available	Налична е актуализация до Electrum {}	0	0
+bg_BG		Missing libraries for {}.	Липсват библиотеки за {}	0	0
+bg_BG		Error connecting to {} server	Грешка при свързване към сървър {}	0	0
+bg_BG		Please enter your passphrase on the {} device	Въведете тайна фраза на устройството {}	0	0
+cs_CZ		Update to Electrum {} is available	Je k dispozici aktualizace Electrum {}	0	0
+cs_CZ		No {} swap possible with this provider	S tímto poskytovatelem není možný žádný swap {}	1	0
+cs_CZ		Open {} file	Otevřít soubor {}	0	0
+cs_CZ		Please check your {} device	Zkontrolujte prosím své zařízení {}	0	0
+cs_CZ		Confirm the transaction output on your {} device	Potvrďte transakční výstup na vašem zařízení {}	0	0
+cs_CZ		Confirm internal entropy on your {} device to begin	Začněte potvrzením interní entropie na vašem zařízení {}	0	0
+cs_CZ		Check your {} device to continue	Chcete-li pokračovat, zkontrolujte zařízení {}	0	0
+cs_CZ		Confirm the new label on your {} device	Potvrďte nový štítek na vašem zařízení {}	0	0
+cs_CZ		Error connecting to {} server	Chyba při připojení k serveru {}	0	0
+cs_CZ		Encrypt {}'s seed	Zašifrovat seed {}	0	0
+cs_CZ		Complete the initialization process on your {} device	Dokončete proces inicializace na svém zařízení {}	0	0
+cs_CZ		Please enter your passphrase on the {} device	Zadejte svou bezpečnostní frázi na zařízení {}	0	0
+cs_CZ		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	Vypadá to, že vaše zařízení je v režimu bootloader. Zkuste ho znovu připojit.\nPokud jste do něj ještě nenainstalovali firmware, můžete si ho stáhnout z {}.	0	0
+de_DE		Edit {}	{} bearbeiten	0	0
+de_DE		Your lightning channels can send: {}	Deine Lightning Kanäle können {} senden.	1	0
+de_DE		Copy {}	{} kopieren	0	0
+de_DE		Fork detected at block {0}	Fork bei Block {0} erkannt	0	0
+de_DE		Select file to save your {}	Datei zum Sichern der {} auswählen	0	0
+de_DE		An unnamed {}	{} (Unbenannt)	0	0
+de_DE		This type of script is not supported with {}	Dieser Skripttyp wird mit {} nicht unterstützt.	0	0
+de_DE		Show address on {}	Adresse auf {} anzeigen	0	0
+de_DE		Handler not found for {}	Handler für {} nicht gefunden	0	0
+de_DE		Please insert your {}	Bitte schließen Sie Ihr {} an	0	0
+de_DE		Show on {}	Auf {} anzeigen	0	0
+de_DE		Encryption and decryption are currently not supported for {}	Ver- oder Entschlüsselung werden mit {} noch nicht unterstützt	0	0
+de_DE		Encryption and decryption are not implemented by {}	Eine Ver- oder Entschlüsselung ist mit {} nicht implementiert	0	0
+de_DE		Confirm the transaction output on your {} device	Bestätigen Sie den Transaktionsausgang auf Ihrem {}	0	0
+de_DE		Write down the seed word shown on your {}	Schreiben Sie das Seed-Wort auf, das auf Ihrem {} gezeigt wird	0	0
+de_DE		Confirm on your {} that you want to wipe it clean	Bestätigen Sie das Zurücksetzen auf Werkseinstellungen auf Ihrem {}	0	0
+de_DE		Confirm the total amount spent and the transaction fee on your {} device	Bestätigen Sie den Gesamtbetrag und die Gebühr auf Ihrem {}	1	0
+de_DE		Confirm wallet address on your {} device	Bestätigen Sie die Adresse Ihrer Geldbörse auf Ihrem {}	0	0
+de_DE		Confirm on your {} device to disable passphrases	Bestätigen Sie das Deaktivieren der Passphrase auf Ihrem {}	0	0
+de_DE		Confirm on your {} device to enable passphrases	Bestätigen Sie das Aktivieren der Passphrase auf Ihrem {}	0	0
+de_DE		Confirm the new label on your {} device	Bestätigen Sie den neuen Namen auf Ihrem {}	0	0
+de_DE		Confirm on your {} device to change your home screen	Bestätigen Sie die Startbildschirmänderung auf Ihrem {}	1	0
+de_DE		Confirm on your {} device to disable PIN protection	Bestätigen Sie das Deaktivieren des PIN-Schutzes auf Ihrem {}	0	0
+de_DE		Confirm on your {} device to change your PIN	Bestätigen Sie die PIN-Änderung auf Ihrem {}	1	0
+de_DE		Confirm on your {} device to set a PIN	Bestätigen Sie das Setzen der PIN auf Ihrem {}	0	0
+de_DE		Error connecting to {} server	Fehler beim Verbinden zum Server {}	0	0
+de_DE		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	Sieht aus, als befände sich Ihr Gerät im Bootloader-Modus. Versuchen Sie, es wieder anzuschließen.\nWenn Sie noch keine Firmware installiert haben, können Sie sie von {} herunterladen	0	0
+de_DE		{} of {} shares needed from group {}	{} von {} Teile werden von der Gruppe {} benötigt	0	0
+de_DE		{} ago	vor {}	0	0
+de_DE		This wallet file was created for a different network/chain.\nCurrent chain: {}	Diese Wallet-Datei wurde für eine andere Blockchain erstellt.\nDerzeitige Blockchain: {} 	0	0
+es_ES		Open {} file	Abrir el archivo {}	0	0
+es_ES		An unnamed {}	Un {} sin nombre	0	0
+es_ES		Confirm the transaction output on your {} device	Confirma la salida de la transacción en tu dispositivo {}	0	0
+es_ES		Confirm on your {} that you want to wipe it clean	Confirma que quieres realizar un borrado total del dispositivo en tu dispositivo {}	0	0
+es_ES		Confirm wallet address on your {} device	Confirma la dirección de la cartera en tu dispositivo {}	0	0
+es_ES		Confirm the new label on your {} device	Confirma la nueva etiqueta en tu dispositivo {}	0	0
+es_ES		Confirm on your {} device to change your home screen	Confirma el cambio de pantalla de inicio en tu dispositivo {}	1	0
+es_ES		Error connecting to {} server	Error conectando al servidor {}	0	0
+es_ES		Budget [{}]	Presupuesto {}	0	0
+es_ES		Encrypt {}'s seed	Cifra semilla de {}	0	0
+es_ES		Please enter your passphrase on the {} device	Por favor, introduzca su passphrase en el dispositivo {}	0	0
+fa_IR		An unnamed {}	یک {} بی نام	0	0
+fr_FR		Open {} file	Ouvrir le fichier {}	0	0
+fr_FR		An unnamed {}	Un {} sans nom	0	0
+fr_FR		Please check your {} device	Veuillez vérifier les indications sur votre appareil {}	0	0
+fr_FR		{} Settings	Paramètres du {}	0	0
+fr_FR		Confirm the transaction output on your {} device	Confirmez la destination de la transaction sur votre appareil {}	0	0
+fr_FR		Confirm the total amount spent and the transaction fee on your {} device	Confirmez la somme totale dépensée et les frais de transaction sur votre appareil {}	1	0
+fr_FR		Confirm wallet address on your {} device	Confirmez l'adresse du portefeuille sur votre appareil {}	0	0
+fr_FR		Confirm the new label on your {} device	Confirmez le nouveau libellé sur votre appareil {}	0	0
+fr_FR		Error connecting to {} server	Erreur de connexion au serveur {}	0	0
+fr_FR		Encrypt {}'s seed	Crypter la clé de diversification de {}	0	0
+he_IL		Open {} file	פתח קובץ {}	0	0
+he_IL		Select file to save your {}	בחר קובץ עליו לשמור ה{} שלך	0	0
+he_IL		An unnamed {}	{} ללא שם	0	0
+he_IL		Please insert your {}	נא להכניס את ה{} שלך	0	0
+he_IL		Confirm the transaction output on your {} device	אשר את פלט העסקה על מכשירך {}	0	0
+he_IL		Write down the seed word shown on your {}	רשום את מילת הזרע המופיעה על ה{} שלך	0	0
+he_IL		Confirm on your {} device the message to sign	אשר את ההודעה אותה אתה רוצה לחתום על מכשירך {}	0	0
+he_IL		Confirm the total amount spent and the transaction fee on your {} device	אשר את הסכום הכולל ששולם ואת עמלת העסקה על מכשירך {}	1	0
+he_IL		Confirm wallet address on your {} device	אשר כתובת הארנק על מכשירך {}	0	0
+he_IL		Confirm on your {} device to disable passphrases	עליך לאשר ביטול ביטויים סודיים על מכשירך {}	0	0
+he_IL		Confirm on your {} device to enable passphrases	עליך לאשר הפעלת ביטויים סודיים על מכשירך {}	0	0
+he_IL		Confirm the new label on your {} device	אשר את התווית החדשה על מכשירך {}	0	0
+he_IL		Confirm on your {} device to change your home screen	עליך לאשר שינוי מסך הבית שלך על מכשירך {}	1	0
+he_IL		Confirm on your {} device to disable PIN protection	עליך לאשר ביטול הגנה באמצעות מספר זהוי על מכשירך {}	0	0
+he_IL		Confirm on your {} device to change your PIN	עליך לאשר שינוי מספר הזהוי שלך על מכשירך {}	1	0
+he_IL		Confirm on your {} device to set a PIN	עליך לאשר יצירת מספר זהוי על מכשירך {}	0	0
+he_IL		Encrypt {}'s seed	הצפן הזרע של {}	0	0
+he_IL		Complete the initialization process on your {} device	סיימו את תהליך האתחול במכשירכם {}	0	0
+he_IL		Please enter your passphrase on the {} device	נא הזן את הביטוי הסודי שלך על התקן ה{}	0	0
+hu_HU		Edit {}	{} szerkesztése	0	0
+hu_HU		Sent HTLC with ID {}	{} azonosítójú elküldött HTLC	1	0
+hu_HU		Copy {}	{} másolása	0	0
+hu_HU		Select file to save your {}	Válassz fájlt {} mentéséhez	0	0
+hu_HU		Your {0} were exported to '{1}'	A(z) {0} exportálva ide: {1}	0	0
+hu_HU		Show address on {}	Címek megjelenítése a {} eszközön	0	0
+hu_HU		Please insert your {}	Kérjük dugd be a(z) {} eszközödet	0	0
+hu_HU		Message encryption, decryption and signing are currently not supported for {}	A {} jelenleg nem támogatja üzenetek titkosítását, visszafejtését és aláírását.	0	0
+hu_HU		Show on {}	Megjelenítés a {} eszközön	0	0
+hu_HU		Encryption and decryption are currently not supported for {}	A {} eszközön jelenleg nem támogatott a titkosítás és a visszafejtés	0	0
+hu_HU		Write down the seed word shown on your {}	Írd le a mag szavait, ahogy a {} eszközön látható	0	0
+hu_HU		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	A {} eszközön (címke: {}) a firmware elavult. Kérjük töltsd le a frissítést a {} oldalról.	0	0
+hu_HU		Input {} has a non_witness_utxo with the wrong hash	A bemenetben hibás ellenőrzőösszeggel rendelkező non_witness_utxo van: {}	0	0
+hu_HU		Your wallet file is: {}.	A pénztárca fájl: {}	0	0
+hu_HU		{} shares from group {}	{} rész a(z) {}. csoportból	0	0
+hu_HU		{} of {} shares needed from group {}	{}. rész szükséges (össz.: {}), a(z) {}. csoportból	0	0
+id_ID		The recipient will receive {} less.	Penerima akan mendapatkan kurang dari {}	1	1
+id_ID		Select file to save your {}	Pilih file untuk menyimpan {} Anda	0	0
+id_ID		Please insert your {}	Silakan masukkan {} Anda	0	0
+id_ID		Please enter your passphrase on the {} device	Silakan masukkan passphrase Anda pada perangkat {}	0	0
+it_IT		This channel will be usable after {} confirmations	Questo canale sarà utilizzabile dopo le conferme {}	0	0
+it_IT		Open {} file	Apri il file {}	0	0
+it_IT		An unnamed {}	{} senza nome	0	0
+it_IT		Please check your {} device	Per favore controlla il tuo dispositivo {}	0	0
+it_IT		{} Settings	Impostazioni di {}	0	0
+it_IT		Confirm the transaction output on your {} device	Conferma il risultato della transazione sul tuo dispositivo {}	0	0
+it_IT		Confirm the total amount spent and the transaction fee on your {} device	Conferma l'importo totale speso e la commissione di transazione sul tuo dispositivo {}	1	0
+it_IT		Confirm wallet address on your {} device	Conferma l'indirizzo del portafogli sul tuo dispositivo {}	0	0
+it_IT		Confirm the new label on your {} device	Conferma la nuova etichetta sul tuo dispositivo {}	0	0
+it_IT		Error connecting to {} server	Errore nella connessione al server {}	0	0
+it_IT		Encrypt {}'s seed	Codifica il seed di {}	0	0
+it_IT		Choose how you want to initialize your {}.	Scegli come vuoi inizializzare il tuo {}	0	0
+it_IT		amount exceeds the swap provider's maximum value of {}	l'importo supera il valore massimo di {} del fornitore di scambio	1	0
+ja_JP		{} from tip	優先順位トップから{}	0	0
+ja_JP		Edit {}	{} を編集	0	0
+ja_JP		Sent HTLC with ID {}	ID {}のHTLCを送信しました	1	0
+ja_JP		Select file to save your {}	{} を保存するファイルを選択	0	0
+ja_JP		Add Cosigner {}	共同署名者 {} を追加する	0	0
+ja_JP		This type of script is not supported with {}	このタイプのスクリプトは{}でサポートされていません。	0	0
+ja_JP		Show address on {}	{}でアドレスを表示	0	0
+ja_JP		Handler not found for {}	{}のハンドラーが見つかりません	0	0
+ja_JP		Please insert your {}	{} を挿入して下さい	0	0
+ja_JP		Message encryption, decryption and signing are currently not supported for {}	{}ではメッセージの暗号化、復号、署名が現在サポートされていません	0	0
+ja_JP		Show on {}	{}で表示	0	0
+ja_JP		Encryption and decryption are currently not supported for {}	暗号化と復号は現在{}でサポートされていません	0	0
+ja_JP		Encryption and decryption are not implemented by {}	暗号化と復号は{}で実装されていません	0	0
+ja_JP		Write down the seed word shown on your {}	あなたの {} に表示されているシード単語を書き写してください。	0	0
+ja_JP		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	古い{}ファームウェアです({}というラベルのデバイス)。{}から更新されたファームウェアをダウンロードしてください。	0	0
+ja_JP		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	あなたのデバイスはブートローダーモードのようです。再接続してみてください。\nもしあなたがファームウェアをまだインストールしていなければ、{}からダウンロードできます	0	0
+ja_JP		Completed {} of {} groups needed	完了 / 必要なグループ: {} / {}	0	0
+ja_JP		{} shares from group {}	{}個のシェア、グールプ{}から	0	0
+ja_JP		{} of {} shares needed from group {}	{}/{}個のシェアがグループ{}から必要です	0	0
+ko_KR		Select file to save your {}	{} 저장할 파일 선택	0	0
+ko_KR		Show address on {}	{}에서 주소 표시	0	0
+ko_KR		Handler not found for {}	{}에 대한 처리기를 찾을 수 없음	0	0
+ko_KR		Please insert your {}	{}을(를) 삽입해주세요	0	0
+ko_KR		Message encryption, decryption and signing are currently not supported for {}	{}에 대한 메시지 암호화, 복호화 및 서명은 현재 지원되지 않습니다	0	0
+ko_KR		Show on {}	{}에서 표시	0	0
+ko_KR		Encryption and decryption are currently not supported for {}	암호화 및 복호화가 {}에서 지원되지 않음	0	0
+ko_KR		Encryption and decryption are not implemented by {}	암호화 및 복호화가 {}에서 적용되지 않음	0	0
+ko_KR		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	{}로 표시된 장치의 {} 펌웨어가 오래되었습니다. {}에서 최신 펌웨어를 다운로드하세요.	0	0
+ko_KR		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	디바이스가 부트로더 모드에 있는 것 같습니다. 장치를 다시 연결해 보세요. 아직 펌웨어를 설치하지 않았다면 {}에서 다운로드할 수 있습니다.	0	0
+ko_KR		Your wallet file is: {}.	지갑 파일: {}	0	0
+lv_LV		Copy {}	Kopēt "{}"	0	0
+nb_NO		Error connecting to {} server	Feil ved tilknytning til server {}	0	0
+nl_NL		Select file to save your {}	Kies bestand om uw {} op te slaan	0	0
+nl_NL		Add Cosigner {}	Medeondertekenaar {} toevoegen	0	0
+nl_NL		Please insert your {}	Voer uw {} in	0	0
+nl_NL		Show on {}	Op {} tonen	0	0
+nl_NL		Write down the seed word shown on your {}	Schrijf het op uw {} getoonde seed-woord op	0	0
+pl_PL		Confirm the transaction output on your {} device	Potwierdź dane wyjściowe transakcji na twoim urządzeniu {}	0	0
+pl_PL		Confirm the total amount spent and the transaction fee on your {} device	Potwierdź całkowitą kwotę i opłatę transakcyjną na twoim urządzeniu {}	1	0
+pl_PL		Confirm wallet address on your {} device	Potwierdź adres portfela na twoim urządzeniu {}	0	0
+pl_PL		Confirm the new label on your {} device	Potwierdź nową etykietę na twoim urządzeniu {}	0	0
+pl_PL		Error connecting to {} server	Błąd połączenia z serwerem {}	0	0
+pl_PL		Complete the initialization process on your {} device	Dokończ proces inicjalizacji na swoim urządzeniu {}	0	0
+pt_BR		Amount must be between {} and {} sat.	Quantidade deve estar entre {} e {}	1	1
+pt_BR		Open {} file	Abrir arquivo {}	0	0
+pt_BR		An unnamed {}	Um {} não nomeado	0	0
+pt_BR		Encryption and decryption are currently not supported for {}	Criptografia e descriptografia não são compatíveis com {} no momento	0	0
+pt_BR		Confirm the transaction output on your {} device	Confirme o resultado da transação em seu dispositivo {}	0	0
+pt_BR		Confirm the total amount spent and the transaction fee on your {} device	Confirme o valor total gasto e a taxa de transação no seu dispositivo {}	1	0
+pt_BR		Confirm wallet address on your {} device	Confirme o endereço da carteira no seu dispositivo {}	0	0
+pt_BR		Confirm the new label on your {} device	Confirme o novo rótulo no seu dispositivo {}	0	0
+pt_BR		Error connecting to {} server	Erro ao conectar ao servidor {}	0	0
+pt_BR		Complete the initialization process on your {} device	Conclua o processo de inicialização do seu dispositivo {}	0	0
+pt_BR		Please enter your passphrase on the {} device	Por favor digite sua frase secreta no dispositivo {}	0	0
+pt_BR		Address not in wallet: {}	Endereço não está na carteira: {}.\n	0	0
+pt_PT		Open {} file	Abrir ficheiro {}	0	0
+pt_PT		An unnamed {}	Um {}  sem nome	0	0
+pt_PT		Confirm the transaction output on your {} device	Confirme o resultado da transação no seu dispositivo {}	0	0
+pt_PT		Confirm the total amount spent and the transaction fee on your {} device	Confirme o valor total gasto e a taxa de transação no seu dispositivo {}	1	0
+pt_PT		Confirm wallet address on your {} device	Confirme o endereço da carteira no seu dispositivo {}	0	0
+pt_PT		Confirm the new label on your {} device	Confirme a nova etiqueta no seu dispositivo {}	0	0
+pt_PT		Error connecting to {} server	Erro ao conectar ao servidor {}	0	0
+pt_PT		Encrypt {}'s seed	Encriptar a semente de {}	0	0
+ru_RU		Open {} file	Открыть файл {}	0	0
+ru_RU		Please check your {} device	Пожалуйста, проверьте ваше устройство {}	0	0
+ru_RU		Handler not found for {}	Обработчик для {} не найден	0	0
+ru_RU		Confirm the transaction output on your {} device	Подтвердите выходы транзакции на вашем устройстве {}	0	0
+ru_RU		Confirm internal entropy on your {} device to begin	Подтвердите внутреннюю энтропию на вашем устройстве {}	0	0
+ru_RU		Confirm on your {} that you want to wipe it clean	Подтвердите полную очистку на устройстве {}	0	0
+ru_RU		Confirm on your {} device the message to sign	Подтвердите сообщение для подписи на своем устройстве {}	0	0
+ru_RU		Confirm the total amount spent and the transaction fee on your {} device	Подтвердите сумму и комиссию на вашем устройстве {}	1	0
+ru_RU		Confirm wallet address on your {} device	Подтвердите адрес кошелька на вашем устройстве {}	0	0
+ru_RU		Confirm on your {} device to disable passphrases	Подтвердите отключение пароля на своем устройстве {}	0	0
+ru_RU		Confirm on your {} device to enable passphrases	Подтвердите включение пароля на своем устройстве {}	0	0
+ru_RU		Confirm the new label on your {} device	Подтвердите новый лейбл на вашем устройстве {}	0	0
+ru_RU		Confirm on your {} device to change your home screen	Подтвердите смену домашнего экрана на своем устройстве {}	1	0
+ru_RU		Confirm on your {} device to disable PIN protection	Подтвердите отключение ПИН-кода на своем устройстве {}	0	0
+ru_RU		Confirm on your {} device to change your PIN	Подтвердите смену PIN-кода на своем устройстве {}	1	0
+ru_RU		Confirm on your {} device to set a PIN	Подтвердите установку PIN-кода на своем устройстве {}	0	0
+ru_RU		Error connecting to {} server	Ошибка подключения к серверу {}	0	0
+ru_RU		Encrypt {}'s seed	Зашифровать seed-фразу {}	0	0
+ru_RU		Complete the initialization process on your {} device	Завершите процесс инициализации на вашем устройстве {}	0	0
+ru_RU		Please enter your passphrase on the {} device	Пожалуйста, введите кодовую фразу на устройстве {}	0	0
+si_LK		Sent HTLC with ID {}	ID {} සමඟ HTLC යවන ලදී	1	0
+si_LK		Select file to save your {}	ඔබගේ {} සුරැකීමට ගොනුව තෝරන්න	0	0
+si_LK		Please insert your {}	කරුණාකර ඔබගේ {} ඇතුළු කරන්න	0	0
+si_LK		Message encryption, decryption and signing are currently not supported for {}	පණිවිඩ සංකේතනය, විකේතනය සහ අත්සන් කිරීම දැනට {} සඳහා සහය නොදක්වයි	0	0
+si_LK		Show on {}	{} මත පෙන්වන්න	0	0
+si_LK		Encryption and decryption are currently not supported for {}	සංකේතනය සහ විකේතනය දැනට {} සඳහා සහය නොදක්වයි	0	0
+si_LK		Encryption and decryption are not implemented by {}	සංකේතනය සහ විකේතනය {} මගින් ක්‍රියාත්මක නොවේ	0	0
+si_LK		Write down the seed word shown on your {}	ඔබේ {} හි පෙන්වා ඇති බීජ වචනය ලියන්න	0	0
+si_LK		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	{} ලේබල් කරන ලද උපාංගය සඳහා යල් පැන ගිය {} ස්ථිරාංග. කරුණාකර {} වෙතින් යාවත්කාලීන ස්ථිරාංග බාගන්න	0	0
+si_LK		{:2d} minutes	විනාඩි {:2d}	0	0
+sk_SK		Update to Electrum {} is available	Je k dispozícii aktualizácia Electrum {}	0	0
+sk_SK		Open {} file	Otvorte súbor {}	0	0
+sk_SK		An unnamed {}	{} bez názvu	0	0
+sk_SK		Please check your {} device	Skontrolujte svoje zariadenie {}	0	0
+sk_SK		Encryption and decryption are currently not supported for {}	Šifrovanie a dešifrovanie nie sú momentálne pre {} podporované	0	0
+sk_SK		{} Settings	Nastavenia zariadenia {}	0	0
+sk_SK		Encryption and decryption are not implemented by {}	Šifrovanie a dešifrovanie nie sú v {} implementované	0	0
+sk_SK		Confirm internal entropy on your {} device to begin	Na začiatok potvrďte internú entropiu na vašom zariadení {}	0	0
+sk_SK		Check your {} device to continue	Pre pokračovanie vyberte svoje zariadenie {}	0	0
+sk_SK		Error connecting to {} server	Chyba pri pripájaní na server {}	0	0
+sk_SK		Encrypt {}'s seed	Zašifrovať seed {}	0	0
+sk_SK		Complete the initialization process on your {} device	Dokončite proces inicializácie na svojom zariadení {}	0	0
+sk_SK		Please enter your passphrase on the {} device	Prosím, zadajte svoju prístupovú frázu do zariadenia {}	0	0
+th_TH		{} addresses	ที่อยู่ {}	0	0
+th_TH		Connected to {0} node.	เชื่อมต่อกับโหนด {0}	0	0
+th_TH		Confirm the total amount spent and the transaction fee on your {} device	กรุณายืนยัน ธุรกรรมและค่าธรรมเนียม บนอุปกรณ์ {}	1	0
+tr_TR		At block height: {}	{}. Blokta	0	0
+uk_UA		Update to Electrum {} is available	Доступно оновлення до Electrum {}	0	0
+uk_UA		Open {} file	Відкрити файл {}	0	0
+uk_UA		An unnamed {}	{} (Без назви)	0	0
+uk_UA		Confirm the transaction output on your {} device	Підтвердьте вихідну транзакцію на пристрої {}	0	0
+uk_UA		Confirm on your {} that you want to wipe it clean	Підтвердьте, що ви хочете очистити пристрій {}	0	0
+uk_UA		Confirm on your {} device the message to sign	Підтвердіть повідомлення для підпису на пристрої {}	0	0
+uk_UA		Confirm the total amount spent and the transaction fee on your {} device	Підтвердьте загальну суму витрат і комісію за транзакцію на вашому пристрої {}	1	0
+uk_UA		Confirm wallet address on your {} device	Підтвердіть адресу гаманця на вашому пристрої {}	0	0
+uk_UA		Confirm the new label on your {} device	Підтвердіть нову мітку на вашому пристрої {}	0	0
+uk_UA		Error connecting to {} server	Помилка підключення до сервера {}	0	0
+uk_UA		Encrypt {}'s seed	Шифрувати фраз-пароль (seed) {}	0	0
+zh_CN		{} from tip	距离最优先确认的顶部{}	0	0
+zh_CN		Sent HTLC with ID {}	已用ID {} 发送HTLC	1	0
+zh_CN		Fork detected at block {0}	在区块 {0} 检测到分叉	0	0
+zh_CN		This type of script is not supported with {}	这种类型的脚本不支持 {}。	0	0
+zh_CN		Show address on {}	在 {} 上显示地址	0	0
+zh_CN		Handler not found for {}	未找到 {} 的处理程序	0	0
+zh_CN		Message encryption, decryption and signing are currently not supported for {}	{}当前不支持消息加密、解密和签名	0	0
+zh_CN		Show on {}	在{}上显示	0	0
+zh_CN		Encryption and decryption are currently not supported for {}	目前不支持{} 的加密和解密	0	0
+zh_CN		Encryption and decryption are not implemented by {}	加密和解密未被{} 实现	0	0
+zh_CN		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	过期的{}固件存在于标有{}的设备。请从{}下载最新的固件	0	0
+zh_CN		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	看上去您的设备处于引导模式。请尝试将其重连。\n如果您还未为其安装固件，您可以从 {} 处下载它	0	0
+zh_CN		in {}	在 {} 内	0	0

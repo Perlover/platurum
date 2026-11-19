@@ -68,7 +68,7 @@ M3Page {
         if (txdetails.isComplete) {
             if (!txdetails.isMined && !txdetails.mempoolDepth) // local
                 if (txdetails.lockDelay) {
-                    msg = qsTranslate('TxDetails', 'This transaction is fully signed, but can only be broadcast after %1 blocks.').arg(txdetails.lockDelay)
+                    msg = qsTranslate('TxDetails', 'This transaction is fully signed, but can only be broadcast after %1 block.', 'This transaction is fully signed, but can only be broadcast after %1 blocks.', txdetails.lockDelay).arg(txdetails.lockDelay)
                 } else {
                     // TODO: iff offline wallet?
                     // TODO: or also if just temporarily offline?
@@ -168,7 +168,7 @@ M3Page {
                                         : '\n' + qsTranslate('TxDetails', 'You can bump its fee to speed up its confirmation.')
                                     : '')
                             : txdetails.lockDelay
-                                ? qsTranslate('TxDetails', 'This transaction is local to your wallet and locked for the next %1 blocks.').arg(txdetails.lockDelay)
+                                ? qsTranslate('TxDetails', 'This transaction is local to your wallet and locked for the next %1 block.', 'This transaction is local to your wallet and locked for the next %1 blocks.', txdetails.lockDelay).arg(txdetails.lockDelay)
                                 : txdetails.isComplete
                                     ? qsTranslate('TxDetails', 'This transaction is local to your wallet. It has not been published yet.')
                                     : txdetails.canSign

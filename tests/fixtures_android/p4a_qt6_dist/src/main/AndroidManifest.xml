@@ -115,6 +115,6 @@
     
     <activity android:name="org.electrum.biometry.BiometricActivity"></activity>
     
-        </application>
+    </application>
 
 </manifest>

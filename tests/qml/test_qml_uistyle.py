@@ -231,9 +231,9 @@ class _FakeAppWithRealSlot(_FakeApp):
 
 
 class TestLoadMainQml(unittest.TestCase):
-    """ElectrumGui._load_main_qml on a fake GUI object: which main.qml is loaded, and the fallback. The fake object
-    carries the paths of the class (ElectrumGui.CLASSIC_MAIN_QML / M3_MAIN_QML); the cells compare the loads with the
-    literals CLASSIC / MATERIAL3."""
+    """ElectrumGui._load_main_qml on a fake GUI object: only the Material 3 main.qml is loaded, and the startup error
+    screen when it fails. The fake object carries the paths of the class (ElectrumGui.M3_MAIN_QML /
+    STARTUP_ERROR_QML); the cells compare the loads with the literals MATERIAL3 / STARTUP_ERROR."""
 
     def setUp(self):
         super().setUp()

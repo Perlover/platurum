@@ -93,11 +93,18 @@ fi
 
 # ---------- clone ----------
 step "prepare clone $CLONE"
+# --no-hardlinks: a local clone hard-links the object files of this repository by default, and the build
+# container (root through sudo inside) mounts the clone read-write: a shared inode would let it change this
+# repository's objects
 if [ ! -d "$CLONE/.git" ]; then
     [ ! -e "$CLONE" ] || die "$CLONE exists but is not a git clone"
-    git clone --quiet --no-checkout "$REPO" "$CLONE"
+    git clone --quiet --no-hardlinks --no-checkout "$REPO" "$CLONE"
 fi
 [ "$(stat -c %u "$CLONE")" = "$(id -u)" ] || die "$CLONE is not owned by uid $(id -u)"
+# a clone made before --no-hardlinks (or by hand) may still share object files: give it its own copies (same
+# bytes, new inodes), then make sure nothing in its .git is shared any more
+find "$CLONE/.git" -type f -links +1 -exec sh -c 'for f; do cp -p "$f" "$f.unshare" && mv -f "$f.unshare" "$f"; done' sh {} +
+[ -z "$(find "$CLONE/.git" -type f -links +1 -print -quit)" ] || die "$CLONE/.git still shares files (hard links) with another tree"
 git -C "$CLONE" fetch --quiet "$REPO" "$COMMIT"
 git -C "$CLONE" checkout --quiet --force --detach "$COMMIT"
 git -C "$CLONE" reset --quiet --hard "$COMMIT"

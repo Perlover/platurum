@@ -782,7 +782,8 @@ class ElectrumQmlApplication(QGuiApplication):
         self.engine.objectCreated.disconnect(self.objectCreated)
         if object is None:
             self._valid = False
-            # the bars painted by a failed Material 3 GUI go back to the theme before the classic GUI is loaded
+            # the bars painted by a failed Material 3 GUI go back to the theme before the startup error screen
+            # (components_m3/StartupError.qml) is loaded
             self.appController.resetSystemBarColors()
         else:
             self.appController.startup_finished()

@@ -16,6 +16,7 @@ from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
 from .auth import AuthMixin, auth_protect
 from .qewallet import QEWallet
 from .qetypes import QEAmount
+from . import platurum_messages
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -326,4 +327,4 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
     @pyqtSlot(result=str)
     def channelBackupHelpText(self):
-        return messages.MSG_LN_EXPLAIN_SCB_BACKUPS
+        return platurum_messages.message('MSG_LN_EXPLAIN_SCB_BACKUPS')  # Platurum wording

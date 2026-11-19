@@ -11,7 +11,8 @@ import org.electrum 1.0
 
 import "controls"
 
-// Window of the Material 3 GUI (qml_ui_style = 'material3'), loaded instead of components/main.qml.
+// Window of the Material 3 GUI, the only root the mobile app loads (Platurum: ElectrumGui._load_main_qml reads no
+// style setting; the classic components/main.qml stays in the tree for merges and is never loaded).
 // Everything non-visual is carried over verbatim from components/main.qml @ 4f36c4489: the `app`
 // contract the classic screens rely on (stack, keyboardFreeZone, infobanner, dialog factories,
 // activeDialogs, ...), the handlers of Daemon / Biometrics / AppController / Config, authentication,
@@ -441,7 +442,9 @@ ApplicationWindow
 
         z: 1000
         // Platurum: the brand blue of the launch screen (contrib/android/p4a_hook.py), so the start goes
-        // blue splash -> blue cover -> fade into the app, without a black frame (upstream: 'black')
+        // blue splash -> blue cover -> fade into the app (upstream: 'black'). Known defect: a short black frame
+        // remains when the window first becomes visible (about 300 ms on the emulator, track app-face report
+        // section 6); it is the window's surface before Qt's first frame, which this cover cannot paint.
         color: '#36618E'
 
         Behavior on opacity {

@@ -116,12 +116,19 @@ class TestM3ThemeAmber(unittest.TestCase):
 
     def test_amber_text_on_every_surface_role(self):
         print()
+        # tertiary on tertiaryContainer is NOT a text pair: in the light theme it stays below 4.5:1, so it must not
+        # carry text. Its only user was the "Details" button of M3Banner, moved to tertiaryContainerOn (linter L5
+        # of test_qml_platurum_face.py). The expected values are those of contrib/platurum/amber_roles.py.
+        expected_not_a_text_pair = {'light': '3.08', 'dark': '5.44'}
         for mode in ('light', 'dark'):
             r = self.roles[mode]
             print(f'{mode}: tertiaryContainerOn/tertiaryContainer '
                   f'{contrast(r["tertiaryContainerOn"], r["tertiaryContainer"]):.2f}, '
                   f'tertiary/tertiaryContainer {contrast(r["tertiary"], r["tertiaryContainer"]):.2f}, '
                   f'tertiaryOn/tertiary {contrast(r["tertiaryOn"], r["tertiary"]):.2f}')
+            with self.subTest(mode=mode, pair='tertiary/tertiaryContainer'):
+                self.assertEqual(f'{contrast(r["tertiary"], r["tertiaryContainer"]):.2f}',
+                                 expected_not_a_text_pair[mode])
             for fg in ('tertiary', 'tertiaryContainerOn'):
                 grid = {s: contrast(r[fg], r[s]) for s in SURFACE_ROLES}
                 print(f'{mode}: {fg} on ' + ', '.join(f'{s} {v:.2f}' for s, v in grid.items()))

@@ -4,7 +4,7 @@ The dist is the recorded p4a output of tests/fixtures_android/p4a_qt6_dist/ (rea
 README), plus the vector drawables that android.add_resources copies into res/drawable/ (the files of
 contrib/android/res_platurum/drawable/). The hook runs as p4a runs it: after_apk_build(toolchain) with the dist dir
 as the current directory. Expected files are literals written for this test from the plan of track app-face (D5,
-D6'), never the hook's own constants; the gossip services are counted in the manifest.
+D6') and the recorded build, never the hook's own constants.
 """
 import os
 import shutil
@@ -57,6 +57,18 @@ EXPECTED_APPTHEME_V31 = '''<?xml version="1.0" encoding="utf-8"?>
 EXPECTED_ICON_LINES = ('                 android:icon="@mipmap/icon"\n'
                        '                 android:roundIcon="@mipmap/icon_round"\n')
 
+# what '</application>' of the input becomes, as the recorded build has it (tests/fixtures_android/README.md): the
+# gossip services (electrum/gui/qml/java_classes/org/electrum/gossip/) before it. The OS runs the JobService only
+# if it requires BIND_JOB_SERVICE; GossipSyncService runs in its own process.
+EXPECTED_SERVICES_AND_END = '''
+        <service android:name="org.electrum.gossip.GossipSyncJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE"
+                 android:exported="true" />
+        <service android:name="org.electrum.gossip.GossipSyncService"
+                 android:process=":gossipsync"
+                 android:exported="false" />
+    </application>'''
+
 
 def read(path):
     with open(path, encoding='utf-8') as f:
@@ -82,7 +94,8 @@ class TestP4aHook(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dist)
         shutil.copytree(FIXTURE, self.dist, dirs_exist_ok=True)
         self.res = os.path.join(self.dist, 'src', 'main', 'res')
-        os.makedirs(os.path.join(self.res, 'mipmap-anydpi-v26'))  # empty in p4a's output (git keeps no empty dirs)
+        # empty when the hook runs (see the fixture README); git keeps no empty directories
+        os.makedirs(os.path.join(self.res, 'mipmap-anydpi-v26'))
         for f in os.listdir(DRAWABLES):  # what android.add_resources = contrib/android/res_platurum/drawable:drawable does
             shutil.copy(os.path.join(DRAWABLES, f), os.path.join(self.res, 'drawable', f))
         # directories p4a keeps for itself: the hook must not write there
@@ -113,11 +126,11 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncJobService"'), 1)
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncService"'), 1)
         self.assertEqual(manifest.count('</application>'), 1)
-        # nothing else of the manifest changed: removing the two additions gives the recorded manifest back
-        restored = manifest.replace('                 android:roundIcon="@mipmap/icon_round"\n', '', 1)
-        # (the services block goes in before '</application>', which then gets 4 spaces of its own: upstream's form)
-        restored = restored.replace(self.hook.SERVICES + '    </application>', '</application>', 1)
-        self.assertEqual(restored, before)
+        # the whole manifest: the input with the round icon line and the services block of the literals above
+        # (never the hook's own SERVICES), attribute by attribute, and nothing else changed
+        expected = before.replace('                 android:icon="@mipmap/icon"\n', EXPECTED_ICON_LINES, 1)
+        expected = expected.replace('</application>', EXPECTED_SERVICES_AND_END, 1)
+        self.assertEqual(manifest, expected)
 
     def test_launch_screen_is_brand_blue_with_the_knot(self):
         self._run()

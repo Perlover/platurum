@@ -531,7 +531,7 @@ class TestChannelOpenerNodes(unittest.TestCase):
             QCoreApplication.processEvents()
         self.assertFalse(self.opener.suggesting)
         self.assertEqual('02' + '11' * 32 + '@5.9.0.1:9735', self.opener.connectStr)
-        self.assertEqual({'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'capacity': '≈ 9 BTC',
+        self.assertEqual({'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111',
                           'channels': 15, 'channelOpen': False, 'otherDevice': False}, self.opener.suggestion)
         self.assertTrue(self.opener.valid)
         self.assertEqual('', self.opener.suggestionError)
@@ -610,9 +610,9 @@ class TestChannelOpenerNodes(unittest.TestCase):
         self.assertTrue(self.opener.searchIndexReady)
         self.assertFalse(self.opener.searchBusy)
         self.assertEqual([
-            {'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'capacity': '≈ 9 BTC', 'channels': 15,
+            {'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'channels': 15,
              'channelOpen': False, 'otherDevice': False},
-            {'alias': 'ACINQ', 'nodeIdPrefix': '0322222222222222', 'capacity': '≈ 0.00003 BTC', 'channels': 3,
+            {'alias': 'ACINQ', 'nodeIdPrefix': '0322222222222222', 'channels': 3,
              'channelOpen': True, 'otherDevice': False},
         ], self.opener.searchResults)
         self.opener.searchText = 'KRA'  # the index is reused
@@ -651,7 +651,8 @@ class TestChannelOpenerNodes(unittest.TestCase):
 class TestNodeDetailsText(unittest.TestCase):
     """The supporting line of a node row in the open-channel dialog: the dialog's own JavaScript function
     _nodeDetails, taken from OpenChannelDialog.qml and run in a QJSEngine with Qt's translation functions (no
-    translator installed: the English source text). One channel is not "1 channels" (review of round 1)."""
+    translator installed: the English source text). One channel is not "1 channels" (review of round 1).
+    linter: the function is taken from the source as text (track channel-window labels it, cell rule 3)."""
 
     @classmethod
     def setUpClass(cls):
@@ -675,10 +676,10 @@ class TestNodeDetailsText(unittest.TestCase):
         return result.toString()
 
     def test_channel_count_singular_and_plural(self):
-        base = dict(nodeIdPrefix='0325262728292a2b', capacity='≈ 0.12 mBTC', channelOpen=False, otherDevice=False)
-        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 1 channel', self._node_details(channels=1, **base))
-        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 812 channels', self._node_details(channels=812, **base))
-        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 0 channels', self._node_details(channels=0, **base))
+        base = dict(nodeIdPrefix='0325262728292a2b', channelOpen=False, otherDevice=False)
+        self.assertEqual('0325262728292a2b… · 1 channel', self._node_details(channels=1, **base))
+        self.assertEqual('0325262728292a2b… · 812 channels', self._node_details(channels=812, **base))
+        self.assertEqual('0325262728292a2b… · 0 channels', self._node_details(channels=0, **base))
         marked = dict(base, channelOpen=True, otherDevice=True)
-        self.assertEqual('0325262728292a2b… · ≈ 0.12 mBTC · 2 channels\nchannel open · channel on another device',
+        self.assertEqual('0325262728292a2b… · 2 channels\nchannel open · channel on another device',
                          self._node_details(channels=2, **marked))

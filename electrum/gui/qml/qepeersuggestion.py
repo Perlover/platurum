@@ -7,11 +7,13 @@
 #   compatible features are required; channel peers and nodes with a channel on another device stay in, marked.
 #
 # "Capacity" is what gossip carries: per channel the larger htlc_maximum_msat of its two directions (gossip
-# channels have no on-chain capacity, ChannelInfo.capacity_sat is None), summed per node. It is approximate.
+# channels have no on-chain capacity, ChannelInfo.capacity_sat is None), summed per node. It is approximate and
+# only orders the nodes: it is not shown (BR-47, the owner's decision 19.11: it is not the capacity).
 # Pure Python, no Qt: it runs on a worker thread and reads the db only through copies taken under its lock,
 # or per node with errors caught.
 
 import random
+import unicodedata
 from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from electrum.channel_db import ChannelDBNotLoaded
@@ -177,14 +179,41 @@ def build_alias_index(lnworker: 'LNWallet', network: 'Network', *, tor_proxy: bo
 
 
 def search(index: Sequence[Tuple[str, NodeEntry]], text: str, *, limit: int = SEARCH_LIMIT) -> List[NodeEntry]:
-    """The first `limit` entries whose alias contains `text` (case-insensitive), largest capacity first."""
+    """At most `limit` entries whose alias contains `text` (case-insensitive): Platurum (BR-50) those whose alias
+    STARTS with it first, then the others; inside each group in the index order (largest capacity first)."""
     needle = (text or '').strip().lower()
     if not needle:
         return []
-    out = []
+    starts, contains = [], []
     for alias_lower, entry in index:
-        if needle in alias_lower:
-            out.append(entry)
-            if len(out) >= limit:
+        if alias_lower.startswith(needle):
+            starts.append(entry)
+            if len(starts) >= limit:
                 break
-    return out
+        elif needle in alias_lower and len(contains) < limit:
+            contains.append(entry)
+    return (starts + contains)[:limit]
+
+
+def completion_of(alias: str, typed: str) -> str:
+    """Platurum (BR-50): the rest of `alias` after the typed text when the alias starts with it (case-insensitive,
+    leading spaces of the typed text ignored, as the search does), else ''. The rest keeps the alias's own case.
+    lower() may change the length of a string ('İ' -> 'i̇'), so the prefix is found on the alias itself, not by
+    slicing at len(typed). '' as well when nothing is left, and for right-to-left text, where a hint drawn after the
+    typed text would stand on the wrong side."""
+    want = (typed or '').lstrip().lower()
+    if not want or not alias:
+        return ''
+    rest = None
+    for k in range(1, len(alias) + 1):
+        head = alias[:k].lower()
+        if head == want:
+            rest = alias[k:]
+            break
+        if not want.startswith(head):
+            return ''
+    if not rest:
+        return ''
+    if any(unicodedata.bidirectional(c) in ('R', 'AL') for c in want + rest):
+        return ''
+    return rest

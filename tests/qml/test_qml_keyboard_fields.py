@@ -617,13 +617,18 @@ class TestKeyboardFieldsLinters(unittest.TestCase):
     def test_a_picked_node_ends_the_typing(self):
         # fix round 1 (reviewer A's observation): a list item takes no focus, so the search kept it after a pick and
         # the keyboard stayed over the note and the button bar; the pick hands the focus to the dialog and hides it
+        # track channel-window (BR-50, brief item 9 / fork 15): the tap and Enter share one pick function
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
         delegate = dlg[dlg.index('model: channelopener.searchResults'):]
         end = delegate.index('\n                            }\n')
         delegate = delegate[delegate.index('delegate: M3ListItem {'):end]
         clicked = delegate[delegate.index('onClicked:'):]
         lines = [x.strip() for x in clicked.split('\n') if x.strip() and not x.strip().startswith('//')]
-        self.assertEqual(['onClicked: {', 'channelopener.chooseSearchResult(index)',
+        self.assertEqual(['onClicked: root._pickSearchResult(index)'], lines)
+        pick = dlg[dlg.index('    function _pickSearchResult(i) {\n'):]
+        pick = pick[:pick.index('\n    }\n') + len('\n    }\n')]
+        lines = [x.strip() for x in pick.split('\n') if x.strip() and not x.strip().startswith('//')]
+        self.assertEqual(['function _pickSearchResult(i) {', 'channelopener.chooseSearchResult(i)',
                           'root.contentItem.forceActiveFocus(Qt.MouseFocusReason)', 'Qt.inputMethod.hide()', '}'],
                          lines)
 

@@ -446,7 +446,8 @@ class QEChannelOpener(QObject, AuthMixin):
 
     @pyqtProperty(str, notify=connectResultChanged)
     def connectResult(self):
-        """'Connected to <name>. No channel was opened.' after a connect of the current text; '' otherwise"""
+        """'Connected to <name>. No channel was opened.' (or, with the allowance, '... It can now open a channel to
+        you.') after a connect of the current text; '' otherwise"""
         return self._connect_result
 
     @pyqtProperty(str, notify=connectResultChanged)
@@ -488,7 +489,9 @@ class QEChannelOpener(QObject, AuthMixin):
         return node_id.hex()[:16]  # no '…': it would end the sentence with '….' (round 1, P2)
 
     @pyqtSlot()
-    def connectPeer(self):
+    @pyqtSlot(bool)
+    def connectPeer(self, allow_incoming: bool = False):
+        """allow_incoming (BR-52): the node may open one channel to the wallet; False revokes such an allowance"""
         # (1) refused without any effect
         if self._connecting or self._opening or not self.connectStrValid:
             return
@@ -512,12 +515,16 @@ class QEChannelOpener(QObject, AuthMixin):
         if node_id == lnworker.node_keypair.pubkey:
             self._set_connect_line('', self._msg_own_node())
             return
+        # Platurum (BR-52, plan v2 R3): before the coroutine is scheduled, so that an open_channel coming right after
+        # the handshake already finds it (read on the asyncio thread under the allowances' own lock)
+        lnworker.incoming_channel_allowances.set(node_id, bool(allow_incoming))
         # (3) busy before the coroutine is scheduled: a future done already calls its callback right here
         self._set_connect_line('', '')
         self._set_connecting(True)
         # (4)
         try:
-            fut = asyncio.run_coroutine_threadsafe(self._connect(lnworker, target), get_asyncio_loop())
+            fut = asyncio.run_coroutine_threadsafe(self._connect(lnworker, target, bool(allow_incoming)),
+                                                   get_asyncio_loop())
         except Exception as e:
             self._logger.exception('could not start connecting')
             self._on_connect_done(target, False, self._msg_could_not_connect(e))
@@ -536,7 +543,7 @@ class QEChannelOpener(QObject, AuthMixin):
                 self._connectDone.emit(target, ok, text)
         fut.add_done_callback(done)
 
-    async def _connect(self, lnworker, target: str):
+    async def _connect(self, lnworker, target: str, allow_incoming: bool = False):
         """(ok, text). Runs on the asyncio thread and reads no state of this QObject."""
         try:
             peer = await lnworker.lnpeermgr.add_peer(target)
@@ -563,7 +570,10 @@ class QEChannelOpener(QObject, AuthMixin):
                 # unreachable from today's core (Peer.maybe_set_initialized sets only True); kept as the core's own
                 # Peer.is_initialized checks the same
                 return False, self._msg_no_answer()
-        return True, _('Connected to {}. No channel was opened.').format(self._node_name(lnworker, peer.pubkey))
+        name = self._node_name(lnworker, peer.pubkey)
+        if allow_incoming:
+            return True, _('Connected to {}. It can now open a channel to you.').format(name)
+        return True, _('Connected to {}. No channel was opened.').format(name)
 
     def _on_connect_done(self, target: str, ok: bool, text: str):
         self._connect_future = None

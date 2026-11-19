@@ -24,7 +24,7 @@ WizardComponent {
     function setWarningText(numwords) {
         var t = [
             '<p>',
-            qsTranslate('WCCreateSeed', 'Please save these %1 words on paper (order is important).').arg(numwords),
+            qsTranslate('WCCreateSeed', 'Please save this %1 word on paper (order is important).', 'Please save these %1 words on paper (order is important).', numwords).arg(numwords),
             qsTranslate('WCCreateSeed', 'This seed will allow you to recover your wallet in case of computer failure.'),
             '</p>',
             '<b>' + qsTranslate('WCCreateSeed', 'WARNING') + ':</b>',

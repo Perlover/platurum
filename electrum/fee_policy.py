@@ -4,7 +4,7 @@ from numbers import Real
 from enum import IntEnum
 import math
 
-from .i18n import _
+from .i18n import _, ngettext
 from .util import NoDynamicFeeEstimates, quantize_feerate, format_fee_satoshis, FEERATE_PRECISION
 from . import util, constants
 from .logging import Logger
@@ -163,7 +163,7 @@ class FeePolicy(Logger):
         elif x == 1008:
             return _("Within one week")
         else:
-            return _('Within {} blocks').format(x)
+            return ngettext('Within {} block', 'Within {} blocks', x).format(x)
 
     def get_target_text(self):
         """ Description of what the target is: static fee / num blocks to confirm in / mempool depth """

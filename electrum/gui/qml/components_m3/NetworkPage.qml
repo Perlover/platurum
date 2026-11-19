@@ -243,9 +243,10 @@ M3Page {
                     text: (Network.gossipSyncProgress >= 0
                         ? [qsTranslate('NetworkOverview', 'network map %1%').arg(Network.gossipSyncProgress)]
                         : []).concat([
-                        qsTranslate('NetworkOverview', '%1 peers').arg(Network.gossipInfo.peers),
-                        qsTranslate('NetworkOverview', '%1 channels to fetch').arg(Network.gossipInfo.unknown_channels),
-                        qsTranslate('NetworkOverview', '%1 nodes, %2 channels').arg(Network.gossipInfo.db_nodes).arg(Network.gossipInfo.db_channels)
+                        qsTranslate('NetworkOverview', '%1 peer', '%1 peers', Network.gossipInfo.peers).arg(Network.gossipInfo.peers),
+                        qsTranslate('NetworkOverview', '%1 channel to fetch', '%1 channels to fetch', Network.gossipInfo.unknown_channels).arg(Network.gossipInfo.unknown_channels),
+                        qsTranslate('NetworkOverview', '%1 node', '%1 nodes', Network.gossipInfo.db_nodes).arg(Network.gossipInfo.db_nodes)
+                            + ', ' + qsTranslate('NetworkOverview', '%1 channel', '%1 channels', Network.gossipInfo.db_channels).arg(Network.gossipInfo.db_channels)
                     ]).concat(Network.gossipInfo.last_background_catch_up != ''
                         ? [qsTranslate('NetworkOverview', 'updated in the background %1').arg(Network.gossipInfo.last_background_catch_up)]
                         : []).join('\n')

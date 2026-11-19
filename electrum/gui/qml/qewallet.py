@@ -8,7 +8,7 @@ from functools import partial
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer
 
-from electrum.i18n import _
+from electrum.i18n import _, ngettext
 from electrum.invoices import InvoiceError, PR_PAID, PR_BROADCASTING, PR_BROADCAST
 from electrum.logging import get_logger
 from electrum.network import TxBroadcastError, BestEffortRequestFailed
@@ -521,12 +521,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                     if not chan.is_closed() and not lnworker.is_trampoline_peer(chan.node_id))
         if not count:
             return ''
-        if count == 1:
-            text = _('1 channel of this wallet is with a node that is not a trampoline node. '
-                     'It cannot send payments while trampoline routing is on.')
-        else:
-            text = _('{} channels of this wallet are with nodes that are not trampoline nodes. '
-                     'They cannot send payments while trampoline routing is on.').format(count)
+        text = ngettext('{} channel of this wallet is with a node that is not a trampoline node. '
+                        'It cannot send payments while trampoline routing is on.',
+                        '{} channels of this wallet are with nodes that are not trampoline nodes. '
+                        'They cannot send payments while trampoline routing is on.', count).format(count)
         return text + '\n\n' + _('Turn trampoline routing on?')
 
     @pyqtProperty(bool, notify=balanceChanged)

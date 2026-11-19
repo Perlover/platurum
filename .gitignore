@@ -44,6 +44,9 @@ contrib/secp256k1/
 contrib/libusb/
 contrib/.venv_make_packages/
 
+# Platurum: the fork's compiled catalog (contrib/platurum/locale/i18n_tool.py compile)
+electrum/platurum_locale/
+
 # shared objects
 electrum/*.so
 electrum/*.so.*

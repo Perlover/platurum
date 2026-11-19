@@ -47,7 +47,7 @@ M3ListItem {
     supporting: _local || _unconfirmed
         ? txDate
         : _fewConfirmations
-            ? qsTr('%1 conf.').arg(txConfirmations) + (txDate !== '' ? ' \u00B7 ' + txDate : '')
+            ? qsTr('%1 conf.', '%1 conf.', txConfirmations).arg(txConfirmations) + (txDate !== '' ? ' \u00B7 ' + txDate : '')
             : (txLightning ? qsTranslate('BalanceSummary', 'Lightning') : qsTranslate('BalanceSummary', 'On-chain'))
                 + (txDate !== '' ? ' \u00B7 ' + txDate : '')
 

@@ -107,7 +107,7 @@ M3Dialog {
                 visible: invoiceParser.lnurlData['comment_allowed'] > 0
                 role: 'bodySmall'
                 color: m3.surfaceVariantOn
-                text: qsTranslate('LnurlPayRequestDialog', '%1 characters remaining').arg(Math.max(0, (invoiceParser.lnurlData['comment_allowed'] - comment.text.length) ))
+                text: qsTranslate('LnurlPayRequestDialog', '%1 character remaining', '%1 characters remaining', Math.max(0, (invoiceParser.lnurlData['comment_allowed'] - comment.text.length) )).arg(Math.max(0, (invoiceParser.lnurlData['comment_allowed'] - comment.text.length) ))
             }
         }
     }

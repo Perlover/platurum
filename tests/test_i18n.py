@@ -91,3 +91,50 @@ class TestSyntaxChecks(ElectrumTestCase):
         self.assertEqual(src, syntax_check_decorator(lambda x: dst)(src))
         src, dst = ("hello there {p} {0}", "HELLO THERE {p}")
         self.assertEqual(src, syntax_check_decorator(lambda x: dst)(src))
+
+
+class TestPlaturumFormatRule(ElectrumTestCase):
+    """Platurum (track i18n-core, C5): the rule of electrum/i18n_rules.py behind syntax_check_decorator.
+    A translation that only moves its fields is shown; one that loses, adds or renames a field, a Qt marker or a
+    rich-text tag is refused (the source is shown)."""
+
+    def test_moved_field_is_accepted(self):  # the old rule refused these (literal-chunk count)
+        for src, dst in [("Open {} file", "Открыть файл {}"), ("{} ago", "ПРОШЛО: {}"),
+                         ("in {} blocks", "{} BLOCKS LATER"), ("Fee: {} sat", "{} SAT FEE")]:
+            with self.subTest(src=src):
+                self.assertEqual(dst, syntax_check_decorator(lambda x: dst)(src))
+
+    def test_lost_added_renamed_field_is_refused(self):
+        for src, dst in [("Open {} file", "OPEN FILE"), ("Open {} file", "OPEN {} {} FILE"),
+                         ("Open {} file", "OPEN {0} FILE"), ("Send {amount}", "SEND {sum}")]:
+            with self.subTest(dst=dst):
+                self.assertEqual(src, syntax_check_decorator(lambda x: dst)(src))
+
+    def test_qt_markers(self):
+        accepted = [("Pay %1 to %2", "TO %2 PAY %1"), ("%1 peers", "%L1 PEERS"), ("%n days", "%n DAYS")]
+        refused = [("Pay %1 to %2", "PAY %1"), ("Pay %1 to %2", "PAY %1 TO %3"), ("%1 sat", "SAT"),
+                   ("%n days", "%1 DAYS")]
+        for src, dst in accepted:
+            with self.subTest(dst=dst):
+                self.assertEqual(dst, syntax_check_decorator(lambda x: dst)(src))
+        for src, dst in refused:
+            with self.subTest(dst=dst):
+                self.assertEqual(src, syntax_check_decorator(lambda x: dst)(src))
+
+    def test_rich_text_tags(self):
+        accepted = [("<no label>", "<без метки>"), ("<b>{}</b> sat", "<B>{}</B> САТ"), ("a<br>b", "A<br/>B"),
+                    ('<a href="x">{}</a>', '<a href="y">{}</a>')]
+        refused = [("<b>{}</b> sat", "{}</b> САТ"), ("a<br>b", "A B"), ("x", "<i>X</i>")]
+        for src, dst in accepted:
+            with self.subTest(dst=dst):
+                self.assertEqual(dst, syntax_check_decorator(lambda x: dst)(src))
+        for src, dst in refused:
+            with self.subTest(dst=dst):
+                self.assertEqual(src, syntax_check_decorator(lambda x: dst)(src))
+
+    def test_single_value_plural_form_may_omit_its_only_placeholder(self):
+        from electrum.i18n_rules import is_safe
+        self.assertTrue(is_safe("{} channels", "ONE CHANNEL", may_omit_single_placeholder=True))
+        self.assertFalse(is_safe("{} channels", "ONE CHANNEL"))
+        self.assertFalse(is_safe("{} of {} sat", "ONE OF {} SAT", may_omit_single_placeholder=True))
+        self.assertFalse(is_safe("{} of {} sat", "ONE", may_omit_single_placeholder=True))

@@ -4,7 +4,7 @@ from typing import Optional, TYPE_CHECKING
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, QVariant
 
-from electrum.i18n import _
+from electrum.i18n import _, ngettext
 from electrum.gui import messages
 from electrum.logging import get_logger
 from electrum.lnutil import LOCAL, REMOTE
@@ -230,7 +230,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     @pyqtProperty(str, notify=channelChanged)
     def messageForceCloseBackup(self):
         return ' '.join([
-            _('If you force-close this channel, the funds you have in it will not be available for {} blocks.').format(self.toSelfDelay),
+            ngettext('If you force-close this channel, the funds you have in it will not be available for {} block.',
+                     'If you force-close this channel, the funds you have in it will not be available for {} blocks.',
+                     self.toSelfDelay).format(self.toSelfDelay),
             _('During that time, funds will not be recoverable from your seed, and may be lost if you lose your device.'),
             _('To prevent that, please save this channel backup.'),
             _('It may be imported in another wallet with the same seed.')

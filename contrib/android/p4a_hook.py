@@ -6,7 +6,8 @@ permission BIND_JOB_SERVICE, and a service that runs python when it gets bound.
 See electrum/gui/qml/java_classes/org/electrum/gossip/.
 
 Platurum: the hook also puts the Platurum face on the app (see brand_resources below): the adaptive launcher
-icon with a monochrome layer, the round icon, and the launch screen in the brand blue.
+icon with a monochrome layer, the round icon, and the launch screen in the brand blue. And it makes Qt's launch
+splash sticky (add_sticky_splash), so that the app hides it after the first frame of its window.
 """
 import os
 
@@ -85,6 +86,13 @@ APPTHEME_V31 = '''<?xml version="1.0" encoding="utf-8"?>
 '''
 
 ICON_ATTR = 'android:icon="@mipmap/icon"'
+
+# Qt shows @drawable/splash over its window (QtActivityDelegate.setUpSplashScreen) and, unless the splash is sticky,
+# removes it as soon as the window is added, before the window's SurfaceView has a frame: the screen is black until
+# Qt's first frame (track launch-frame, BR-18). Sticky: only QtActivityBase.hideSplashScreen(int) removes it, called
+# by electrum/gui/qml/qeapp.py LaunchSplash after the first frame (or after its bound).
+SPLASH_DRAWABLE_META = '<meta-data android:name="android.app.splash_screen_drawable" android:resource="@drawable/splash"/>'
+SPLASH_STICKY_META = '<meta-data android:name="android.app.splash_screen_sticky" android:value="true"/>'
 ROUND_ICON_ATTR = 'android:roundIcon="@mipmap/icon_round"'
 
 
@@ -114,6 +122,16 @@ def add_round_icon(manifest: str) -> str:
     return manifest.replace(ICON_ATTR, ICON_ATTR + '\n' + indent + ROUND_ICON_ATTR)
 
 
+def add_sticky_splash(manifest: str) -> str:
+    assert manifest.count(SPLASH_DRAWABLE_META) == 1, "expected exactly one splash_screen_drawable meta-data"
+    assert 'android.app.splash_screen_sticky' not in manifest, "the manifest already says splash_screen_sticky"
+    at = manifest.index(SPLASH_DRAWABLE_META)
+    line_start = manifest.rindex('\n', 0, at) + 1
+    indent = manifest[line_start:at]
+    assert indent.strip() == '', "the splash_screen_drawable meta-data is not on a line of its own"
+    return manifest.replace(SPLASH_DRAWABLE_META, SPLASH_DRAWABLE_META + '\n' + indent + SPLASH_STICKY_META)
+
+
 def brand_resources():
     """The launcher icons and the launch screen of Platurum, in the rendered resources (cwd: the dist dir).
     Each step checks that it patches what it expects, so a changed p4a fails the build instead of shipping the
@@ -139,6 +157,6 @@ def brand_resources():
 def after_apk_build(toolchain):
     # called after the manifest got rendered and before gradle runs, with the dist dir as cwd
     path = os.path.join('src', 'main', 'AndroidManifest.xml')
-    manifest = add_round_icon(add_services(_read(path)))
+    manifest = add_sticky_splash(add_round_icon(add_services(_read(path))))
     _write(path, manifest)
     brand_resources()

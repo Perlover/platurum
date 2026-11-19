@@ -9,9 +9,10 @@ from functools import partial
 from typing import TYPE_CHECKING, Set, List, Optional, Callable
 
 from PyQt6.QtCore import (pyqtSlot, pyqtSignal, pyqtProperty, QObject, QT_VERSION_STR, PYQT_VERSION_STR,
-                          qInstallMessageHandler, QTimer, QSortFilterProxyModel)
+                          qInstallMessageHandler, QTimer, QSortFilterProxyModel, Qt)
 from PyQt6.QtGui import QGuiApplication, QColor
 from PyQt6.QtQml import qmlRegisterType, QQmlApplicationEngine
+from PyQt6.QtQuick import QQuickWindow
 
 import electrum
 from electrum import version, constants, platform
@@ -55,11 +56,24 @@ if TYPE_CHECKING:
     from electrum.daemon import Daemon
     from electrum.plugin import Plugins
 
+
+def make_android_hide(activity) -> Callable[[int], None]:
+    """Platurum: the hide of Qt's sticky launch splash for LaunchSplash: QtActivityBase.hideSplashScreen(int)
+    fades the splash out over `duration_ms` (0 removes it at once); Qt posts it to the Android UI thread itself."""
+    def hide(duration_ms: int) -> None:
+        activity.hideSplashScreen(duration_ms)
+    return hide
+
+
+# None off Android: no launch splash to hide (ElectrumGui._watch_launch_splash then does nothing)
+android_hide_splash = None  # type: Optional[Callable[[int], None]]
+
 if platform.is_android():
     from jnius import autoclass, cast
     from android import activity, permissions
 
     jpythonActivity = autoclass('org.kivy.android.PythonActivity').mActivity
+    android_hide_splash = make_android_hide(jpythonActivity)
     jHfc = autoclass('android.view.HapticFeedbackConstants')
     jString = autoclass('java.lang.String')
     jIntent = autoclass('android.content.Intent')
@@ -673,6 +687,86 @@ class QEAppController(BaseCrashReporter, QObject):
     @pyqtSlot(result=int)
     def getNavigationBarHeight(self) -> int:
         return self._getSystemBarHeight('navigation')
+
+
+class LaunchSplash(QObject):
+    """Platurum: hides Qt's launch splash on Android after the first frame of the app's window.
+
+    Qt shows @drawable/splash over its window and would remove it as soon as the window is added, before the
+    window's SurfaceView has a frame, which shows black for some hundred ms (track launch-frame, BR-18). The
+    manifest makes that splash sticky (contrib/android/p4a_hook.py, add_sticky_splash), so it stays until `hide`
+    is called, and this object is the only caller: after the first frameSwapped of the watched window (a short
+    fade), or after BOUND_MS if no frame comes (at once), whichever is first, exactly once. A failed fade is
+    retried once at once. Nothing raises out of it: a failure to watch hides at once.
+    The watched window is the root that ElectrumGui loaded (Material 3, or the startup error screen); a window
+    already shown inside the load is asked for one more frame, since its first one was drawn before the watch.
+    One exception to "never left on the splash": while the Qt GUI thread is blocked after the load and before
+    the first frame, the bound cannot run either, and the splash stays as long as the thread is blocked."""
+
+    FADE_MS = 200
+    BOUND_MS = 3000
+
+    def __init__(self, hide: Callable[[int], None], *, parent: QObject = None, bound_ms: int = None):
+        super().__init__(parent)
+        self.logger = get_logger(__name__)
+        self._hide = hide
+        self._bound_ms = self.BOUND_MS if bound_ms is None else bound_ms  # another value only in tests
+        self._timer = None  # type: Optional[QTimer]
+        self._window = None  # type: Optional[QQuickWindow]
+        self._started = time.monotonic()
+        self.done = False
+        self.reason = None  # type: Optional[str]
+
+    def watch(self, window) -> None:
+        self._started = time.monotonic()
+        if not isinstance(window, QQuickWindow):
+            self._finish('no window', 0)
+            return
+        try:
+            self._timer = QTimer(self)
+            self._timer.setSingleShot(True)
+            self._timer.timeout.connect(self._on_bound)
+            self._timer.start(self._bound_ms)
+            self._window = window
+            # frameSwapped is emitted from the render thread
+            window.frameSwapped.connect(self._on_frame, Qt.ConnectionType.QueuedConnection)
+            if window.isVisible():
+                window.update()
+        except Exception:
+            self.logger.exception('launch splash: watch failed')
+            self._finish('watch failed', 0)
+
+    @pyqtSlot()
+    def _on_frame(self):
+        self._finish('first frame', self.FADE_MS)
+
+    @pyqtSlot()
+    def _on_bound(self):
+        self._finish('bound', 0)
+
+    def _finish(self, reason: str, duration_ms: int) -> None:
+        if self.done:
+            return
+        self.done = True
+        self.reason = reason
+        if self._timer is not None:
+            self._timer.stop()
+        if self._window is not None:
+            try:
+                self._window.frameSwapped.disconnect(self._on_frame)
+            except Exception:
+                pass
+        elapsed = round((time.monotonic() - self._started) * 1000)
+        self.logger.info(f'launch splash hidden: {reason}, {elapsed} ms after the root loaded')
+        try:
+            self._hide(duration_ms)
+        except Exception:
+            self.logger.exception(f'launch splash: hide failed ({duration_ms} ms)')
+            if duration_ms > 0:
+                try:
+                    self._hide(0)
+                except Exception:
+                    self.logger.exception('launch splash: hide failed (0 ms)')
 
 
 class ElectrumQmlApplication(QGuiApplication):

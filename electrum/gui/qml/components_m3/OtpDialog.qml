@@ -49,6 +49,8 @@ M3Dialog {
         clip: true
         interactive: height < contentHeight
         boundsBehavior: Flickable.StopAtBounds
+        // Platurum (BR-44): its own rule (the busy/error row, else the field: _keepInView), not M3KeyboardFollower's
+        readonly property bool scrollsToFocusItself: true
 
         // the keyboard shrinks the dialog after the field got the focus, a long error grows the content (laid out
         // after the error was set): keep in view what matters now

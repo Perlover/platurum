@@ -504,6 +504,16 @@ ApplicationWindow
         ]
     }
 
+    // Platurum (BR-44): the text input being typed into is scrolled into the zone above the on-screen keyboard, on
+    // every page and in every dialog (controls/M3KeyboardFollower.qml); nothing happens without that keyboard
+    M3KeyboardFollower {
+        keyboardVisible: _keyboardFreeZone.state === 'visible'
+        zone: _keyboardFreeZone
+        focusItem: app.activeFocusItem
+        marginAbove: m3.space16
+        marginBelow: m3.space32
+    }
+
     property alias newWalletWizard: _newWalletWizard
     Component {
         id: _newWalletWizard

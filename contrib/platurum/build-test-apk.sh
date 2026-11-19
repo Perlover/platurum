@@ -187,6 +187,8 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         BT='"$BUILD_TOOLS"'
         echo "### aapt badging"
         "$BT/aapt" dump badging "/apk/$1" | grep -E "^(package|application-label|application-icon-[0-9]+|application):"
+        echo "### aapt permissions"
+        "$BT/aapt" dump permissions "/apk/$1" | grep -E "^uses-permission:"
         echo "### aapt resources"
         "$BT/aapt" dump resources "/apk/$1" | grep -oE "(drawable|mipmap)/(platurum_[a-z_]+|icon|icon_round)" | sort -u
         echo "### packaged QML (assets/private.tar)"
@@ -216,6 +218,9 @@ case "$PKG" in org.electrum.*) die "package '$PKG' is in the org.electrum domain
 for r in platurum_icon_background platurum_icon_foreground platurum_icon_monochrome platurum_notification_icon icon_round; do
     grep -qE "/$r\$" <<<"$VERIFY_OUT" || die "resource $r missing from the APK"
 done
+# the battery button opens the OS dialog only if the APK declares this (BR-27)
+grep -q "^uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'" <<<"$VERIFY_OUT" \
+    || die "permission REQUEST_IGNORE_BATTERY_OPTIMIZATIONS missing from the APK"
 [ "$(count classic_qml)" = 0 ] || die "classic QML packaged: $(count classic_qml) files"
 [ "$(count classic_plugin_qml)" = 0 ] || die "classic plugin QML packaged: $(count classic_plugin_qml) files"
 [ "$(count m3_qml)" -gt 0 ] || die "no Material 3 QML packaged"

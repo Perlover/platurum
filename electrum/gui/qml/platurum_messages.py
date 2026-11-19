@@ -1,6 +1,7 @@
 # Platurum: the shared messages (electrum/gui/messages.py) that name THIS app "Electrum" and that the mobile GUI
-# shows, in Platurum wording. messages.py is shared with the desktop Qt GUI, which stays upstream, so it is not
-# edited: the mobile layer (QEConfig.getTranslatedMessage, the channel models) asks here first. Only messages
+# shows, in Platurum wording. messages.py is shared with the desktop Qt GUI, so these are not edited there: the
+# mobile layer (QEConfig.getTranslatedMessage, the channel models) asks here first. (One exception: the terms of
+# use, MSG_TERMS_OF_USE, are Platurum's text in messages.py itself, for both GUIs: BR-16.) Only messages
 # where "Electrum" is the app are reworded; the meaning of each is kept. A protocol or server name stays.
 # The reworded strings are new source texts: they have no translations yet.
 

@@ -14,9 +14,8 @@ import "controls"
 // repeats: components/Preferences.qml:44-492 (settings, conditions, confirmations), :497-514
 // (initial values) @ 4f36c4489; the language restart dialog repeats the form of the interface style
 // restart dialog of components_m3/main.qml @ 4f36c4489 (removed in Platurum).
-// repeats: components/Preferences.qml:416-417 (the battery question after the graph is turned on),
-// :437-537 (the background updates of the network graph and the warning while Android restricts the app),
-// :597-632 (the log file and its sharing: the explanation first, the file only after Yes), :649-654 (initial
+// repeats: components/Preferences.qml:437-537 (the background updates of the network graph and the row shown
+// while Android restricts the app; Platurum: no battery question by itself, BR-26), :597-632 (the log file and its sharing: the explanation first, the file only after Yes), :649-654 (initial
 // values) @ 88c6ff1bd.
 //
 // Every control SHOWS a binding to the backend property and WRITES only on a user action
@@ -358,11 +357,7 @@ Item {
                         } else {
                             root._confirm(qsTranslate('Preferences', 'Are you sure?'),
                                 qsTranslate('Preferences', 'Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background.'),
-                                function() {
-                                    Config.useGossip = true
-                                    if (Network.backgroundRestricted && !Config.gossipBackgroundSyncBatteryAsked)
-                                        app.askUnrestrictedBackground()
-                                })
+                                function() { Config.useGossip = true })
                         }
                     }
                 }
@@ -374,11 +369,8 @@ Item {
                     headline: qsTranslate('Preferences', 'Update the network graph in the background')
                     headlineMaxLines: 2
                     checked: Config.gossipBackgroundSync
-                    onUserToggled: (checked) => {
-                        Config.gossipBackgroundSync = checked
-                        if (checked && Network.backgroundRestricted)
-                            app.askUnrestrictedBackground()
-                    }
+                    // Platurum (BR-26): no battery question here either; the row below has the button
+                    onUserToggled: (checked) => { Config.gossipBackgroundSync = checked }
                 }
 
                 M3SelectRow {
@@ -417,7 +409,9 @@ Item {
                 }
 
                 // shown while the OS restricts the app in the background (Network.backgroundRestricted is false
-                // unless the background updates are on); "Allow" opens the battery settings of the OS
+                // unless the background updates are on); "Allow" asks the OS to exempt the app (its own dialog when
+                // the build declares the permission, else its battery settings). Platurum (BR-26): usually not needed,
+                // the text says so
                 // (an Item, not margins of the layout: the divider of the group is drawn at the top of the row)
                 Item {
                     visible: Network.backgroundRestricted
@@ -434,9 +428,8 @@ Item {
                         M3InfoText {
                             Layout.fillWidth: true
                             compact: true
-                            iconStyle: M3InfoText.IconStyle.Warn
                             textFormat: Text.PlainText
-                            text: qsTranslate('Preferences', 'Android restricts this app in the background: updates can be hours late.')
+                            text: qsTranslate('Preferences', 'Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions.')
                         }
                         M3Button {
                             Layout.alignment: Qt.AlignRight

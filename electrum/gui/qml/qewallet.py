@@ -464,6 +464,21 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._confirmedbalance.satsInt = c+x
         return self._confirmedbalance
 
+    @staticmethod
+    def funding_note_for(confirmed_sat: int, unconfirmed_sat: int) -> str:
+        """Platurum (BR-30): why a channel cannot be opened yet, '' when it can. "Funds" is the rule of the Open
+        Channel buttons: confirmedBalance (confirmed + unmatured) above 0."""
+        if confirmed_sat > 0:
+            return ''
+        if unconfirmed_sat > 0:
+            return _('A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed.')
+        return _('A channel is funded from regular (on-chain) bitcoin: receive some first.')
+
+    @pyqtProperty(str, notify=balanceChanged)
+    def channelFundingNote(self):
+        c, u, x = self.wallet.get_balance()
+        return self.funding_note_for(c + x, u)
+
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningBalance(self):
         if self.isLightning:

@@ -119,10 +119,10 @@ class SettingsDialog(QDialog, QtEventListener):
         def on_trampoline_checked(_x):
             use_trampoline = trampoline_cb.isChecked()
             if not use_trampoline:
+                # Platurum (BR-40): the price of own pathfinding, as the mobile app states it
                 if not window.question('\n'.join([
                         _("Are you sure you want to disable trampoline?"),
-                        _("Without this option, Electrum will need to sync with the Lightning network on every start."),
-                        _("This may impact the reliability of your payments."),
+                        _("Without trampoline, Platurum downloads the map of the Lightning Network and finds payment routes itself. The first download takes tens of megabytes and a few minutes; after that, each start brings only the updates."),
                 ]), parent=self):
                     trampoline_cb.setCheckState(Qt.CheckState.Checked)
                     return

@@ -63,9 +63,9 @@ class TestDefault(ElectrumTestCase):
         with mock.patch('electrum.platform.is_android', return_value=True):
             self.assertIs(True, self._config().LIGHTNING_USE_GOSSIP)
 
-    def test_desktop_default_unchanged(self):  # C1e: upstream's default, trampoline
+    def test_desktop_default_own_pathfinding(self):  # C1e, BR-40: the desktop too (was upstream's trampoline)
         with mock.patch('electrum.platform.is_android', return_value=False):
-            self.assertIs(False, self._config().LIGHTNING_USE_GOSSIP)
+            self.assertIs(True, self._config().LIGHTNING_USE_GOSSIP)
 
     def test_explicit_false_wins_on_android(self):  # C1b
         with mock.patch('electrum.platform.is_android', return_value=True):
@@ -80,9 +80,9 @@ class TestDefault(ElectrumTestCase):
         with mock.patch('electrum.platform.is_android', return_value=False):
             self.assertIs(True, self._config({'use_gossip': True}).LIGHTNING_USE_GOSSIP)
 
-    def test_daemon_starts_the_gossip_of_a_fresh_android_install(self):  # C2a
+    def test_daemon_starts_the_gossip_of_a_fresh_install(self):  # C2a, BR-40: the desktop daemon too
         for is_android, user_config, expected_calls in (
-                (True, {}, 1), (True, {'use_gossip': False}, 0), (False, {}, 0)):
+                (True, {}, 1), (True, {'use_gossip': False}, 0), (False, {}, 1), (False, {'use_gossip': False}, 0)):
             with self.subTest(is_android=is_android, user_config=user_config):
                 with mock.patch('electrum.platform.is_android', return_value=is_android):
                     stub = types.SimpleNamespace(
@@ -518,9 +518,16 @@ class TestLinters(ElectrumTestCase):
                     break
             with self.subTest(line=lines[n].strip()):
                 self.assertIn(element, ('M3Text', 'M3ListItem'))
-        blocks = re.findall(r'M3InfoText \{.*?\n                \}', dlg, re.S)
-        self.assertEqual(4, len(blocks))  # two recoverability warnings, the map notice, the opener's warning
+        # a block ends at the closing brace with the indentation of its opening line (phone-fixes plan v3 §3: the
+        # funding note sits at the outer level of the dialog, not inside the scrolled content)
+        blocks = [m.group(0) for m in re.finditer(r'^( *)M3InfoText \{.*?\n\1\}', dlg, re.M | re.S)]
+        # two recoverability warnings, the map notice, the opener's warning, + the funding note above the bar
+        self.assertEqual(5, len(blocks))
+        self.assertEqual(1, sum('channelFundingNote' in block for block in blocks))
         for block in blocks:
+            # one whole element per block (phone-fixes plan v3, check edit E1)
+            self.assertEqual(block.count('{'), block.count('}'), block)
+            self.assertEqual(1, len(re.findall(r'^\s*[A-Z]\w* \{', block, re.M)), block)
             self.assertNotIn('channelopener.suggestion', block)
             self.assertNotIn('channelopener.search', block)
             self.assertNotIn('modelData', block)

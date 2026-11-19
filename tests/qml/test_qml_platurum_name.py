@@ -227,8 +227,9 @@ class TestMessageKeysLinter(unittest.TestCase):
                                           'MSG_RELAYFEE', 'MSG_REQUEST_FORCE_CLOSE', 'MSG_TERMS_OF_USE'])
         shown = {k: getattr(messages, k) for k in direct}
         shown.update({k: platurum_messages.message(k) for k in reworded})
-        # the Terms of Use keep upstream's text for now: the owner's call (board)
-        self.assertEqual(sorted(k for k, text in shown.items() if 'Electrum' in text), ['MSG_TERMS_OF_USE'])
+        # Platurum's terms (BR-16) name Electrum only as what the app is based on
+        self.assertEqual(sorted(k for k, text in shown.items() if 'Electrum' in text.replace('based on Electrum', '')),
+                         [])
 
 
 class TestBiometricPromptLinter(unittest.TestCase):

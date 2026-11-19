@@ -32,7 +32,7 @@ Window {
             color: '#191C20'
             font.pixelSize: 18
             text: qsTr('Platurum could not start its interface.') + '\n\n'
-                + qsTr('Do not uninstall the app: that would delete your wallets from this device. Check for an update, or contact us at platurum.app.')
+                + qsTr('Do not uninstall the app: that would delete your wallets from this device. Check for an update at platurum.app.')
         }
 
         Button {

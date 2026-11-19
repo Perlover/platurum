@@ -25,6 +25,8 @@ import "controls"
 // the bottom). Max is written on onToggled (user change only, as the classic onCheckedChanged + activeFocus); the
 // trampoline node is written on the user's choice (the classic onCurrentValueChanged + activeFocus) and at start.
 // New Material 3 calls pass the Material 3 warning glyph (the Material 3 MessageDialog takes it as is).
+// Platurum (BR-30): the dialog opens without funds (suggestion and search to look at); "Open Channel..." also needs a
+// confirmed balance, and the note above the bar (QEWallet.channelFundingNote) says why.
 // Strings keep the translation context of the classic file (qsTranslate('OpenChannelDialog', ...)).
 M3FullScreenDialog {
     id: root
@@ -42,7 +44,8 @@ M3FullScreenDialog {
         var channels = node.channels === 1
             ? qsTranslate('OpenChannelDialog', '1 channel')
             : qsTranslate('OpenChannelDialog', '%1 channels').arg(node.channels)
-        var line = [node.nodeIdPrefix + '…', node.capacity, channels].join(' · ')
+        // no capacity part when it is unknown (the opener gives '')
+        var line = [node.nodeIdPrefix + '…', node.capacity, channels].filter(function (part) { return part }).join(' · ')
         var marks = []
         if (node.channelOpen)
             marks.push(qsTranslate('OpenChannelDialog', 'channel open'))
@@ -360,11 +363,29 @@ M3FullScreenDialog {
             }
         }
 
+        // Platurum (BR-30, plan v3): why "Open Channel..." waits ('' once there are confirmed funds), above the bar and
+        // outside the scrolled content, so it is in view with the disabled button however long the content is; as
+        // wide as the content and the button (centred, at most m3.maxContentWidth)
+        M3InfoText {
+            Layout.fillWidth: true
+            Layout.maximumWidth: m3.maxContentWidth
+            Layout.alignment: Qt.AlignHCenter
+            Layout.leftMargin: m3.screenMargin(root.width)
+            Layout.rightMargin: m3.screenMargin(root.width)
+            Layout.topMargin: m3.space8
+            Layout.bottomMargin: m3.space8
+            compact: true
+            textFormat: Text.PlainText
+            text: Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''
+            visible: text !== ''
+        }
+
         TxDialogButtonBar {
             Layout.fillWidth: true
             text: qsTranslate('OpenChannelDialog', 'Open Channel...')
             icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
-            enabled: channelopener.valid
+            // Platurum (BR-30): the dialog opens without funds too; opening waits for confirmed funds
+            enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0
             onClicked: channelopener.openChannel()
         }
     }

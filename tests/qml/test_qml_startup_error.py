@@ -73,8 +73,7 @@ class TestStartupErrorLoads(unittest.TestCase):
         self.assertEqual(out['objectName'], 'startupError')
         self.assertIs(out['visible'], True)
         self.assertEqual(out['text'], 'Platurum could not start its interface.\n\nDo not uninstall the app: that would '
-                                      'delete your wallets from this device. Check for an update, or contact us at '
-                                      'platurum.app.')
+                                      'delete your wallets from this device. Check for an update at platurum.app.')
 
     def test_close_button_quits_the_app(self):
         out, stderr = load_startup_error('click')

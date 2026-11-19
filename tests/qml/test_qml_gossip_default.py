@@ -531,7 +531,7 @@ class TestChannelOpenerNodes(unittest.TestCase):
             QCoreApplication.processEvents()
         self.assertFalse(self.opener.suggesting)
         self.assertEqual('02' + '11' * 32 + '@5.9.0.1:9735', self.opener.connectStr)
-        self.assertEqual({'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'capacity': '≈ 9000. mBTC',
+        self.assertEqual({'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'capacity': '≈ 9 BTC',
                           'channels': 15, 'channelOpen': False, 'otherDevice': False}, self.opener.suggestion)
         self.assertTrue(self.opener.valid)
         self.assertEqual('', self.opener.suggestionError)
@@ -610,9 +610,9 @@ class TestChannelOpenerNodes(unittest.TestCase):
         self.assertTrue(self.opener.searchIndexReady)
         self.assertFalse(self.opener.searchBusy)
         self.assertEqual([
-            {'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'capacity': '≈ 9000. mBTC', 'channels': 15,
+            {'alias': 'ACINQ', 'nodeIdPrefix': '0211111111111111', 'capacity': '≈ 9 BTC', 'channels': 15,
              'channelOpen': False, 'otherDevice': False},
-            {'alias': 'ACINQ', 'nodeIdPrefix': '0322222222222222', 'capacity': '≈ 0.03 mBTC', 'channels': 3,
+            {'alias': 'ACINQ', 'nodeIdPrefix': '0322222222222222', 'capacity': '≈ 0.00003 BTC', 'channels': 3,
              'channelOpen': True, 'otherDevice': False},
         ], self.opener.searchResults)
         self.opener.searchText = 'KRA'  # the index is reused

@@ -831,21 +831,9 @@ ApplicationWindow
         }
     }
 
-    // Asks the user to exempt the app from the battery optimizations of the OS, which delay
-    // the updates of the Lightning gossip in the background. By ourselves we ask only once.
-    // repeats: components/main.qml:530-552, :726-727 (asked after the startup warnings of the wallet) @ 88c6ff1bd
-    function askUnrestrictedBackground() {
-        Config.gossipBackgroundSyncBatteryAsked = true
-        var dialog = app.messageDialog.createObject(app, {
-            title: qsTranslate('main', 'Background updates'),
-            text: qsTranslate('main', 'Android delays the background work of apps whose battery use it optimizes, sometimes by hours. Allow Platurum to run in the background without that restriction, so that the Lightning network graph gets updated on time?'),
-            yesno: true
-        })
-        dialog.accepted.connect(function() {
-            Network.requestUnrestrictedBackground()
-        })
-        dialog.open()
-    }
+    // Platurum (BR-26): the app never asks by itself to be exempted from the battery optimizations of the OS (the
+    // background updates of the map arrive without it); the button in Settings stays for when they do not.
+    // (upstream asks once after the startup warnings of the wallet: components/main.qml:530-552, :726-727 @ 88c6ff1bd)
 
     Connections {
         target: Qt.application
@@ -862,11 +850,8 @@ ApplicationWindow
         let warnings = Daemon.currentWallet.startupWarnings
         // show the warnings one after another, as the dialogs are not modal
         function showWarning(i) {
-            if (i >= warnings.length) {
-                if (Network.backgroundRestricted && !Config.gossipBackgroundSyncBatteryAsked)
-                    app.askUnrestrictedBackground()
+            if (i >= warnings.length)
                 return
-            }
             let dialog = app.messageDialog.createObject(app, {
                 title: warnings[i].title,
                 iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),

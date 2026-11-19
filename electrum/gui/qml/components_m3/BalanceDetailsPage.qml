@@ -250,48 +250,64 @@ M3Page {
         Rectangle {
             Layout.fillWidth: true
             visible: Daemon.currentWallet.isLightning
-            implicitHeight: actions.implicitHeight + 2 * m3.space16
+            implicitHeight: actionsColumn.implicitHeight + 2 * m3.space16
             color: m3.surface
 
-            // side by side when both labels fit, else one above the other (narrow screens, long translations)
-            GridLayout {
-                id: actions
+            // the buttons, and under them (Platurum, BR-30) why a channel cannot be opened yet
+            ColumnLayout {
+                id: actionsColumn
                 readonly property int margin: m3.screenMargin(rootItem.width)
                 x: Math.max(margin, (parent.width - width) / 2)
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
-                // (the two columns are equally wide)
-                columns: 2 * Math.max(swapButton.implicitWidth, channelButton.implicitWidth) + columnSpacing <= width ? 2 : 1
-                rowSpacing: m3.space8
-                columnSpacing: m3.space8
+                spacing: m3.space8
 
-                M3Button {
-                    id: swapButton
+                // side by side when both labels fit, else one above the other (narrow screens, long translations)
+                GridLayout {
+                    id: actions
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    variant: 'tonal'
-                    size: 56
-                    text: qsTranslate('BalanceDetails', 'Lightning swap');
-                    visible: Daemon.currentWallet.isLightning
-                    enabled: Daemon.currentWallet.lightningCanSend.satsInt > 0 || Daemon.currentWallet.lightningCanReceive.satsInt > 0
-                    icon.source: Qt.resolvedUrl('../../icons/m3/swap_horiz.png')
-                    onClicked: app.startSwap()
+                    // (the two columns are equally wide)
+                    columns: 2 * Math.max(swapButton.implicitWidth, channelButton.implicitWidth) + columnSpacing <= width ? 2 : 1
+                    rowSpacing: m3.space8
+                    columnSpacing: m3.space8
+
+                    M3Button {
+                        id: swapButton
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        variant: 'tonal'
+                        size: 56
+                        text: qsTranslate('BalanceDetails', 'Lightning swap');
+                        visible: Daemon.currentWallet.isLightning
+                        enabled: Daemon.currentWallet.lightningCanSend.satsInt > 0 || Daemon.currentWallet.lightningCanReceive.satsInt > 0
+                        icon.source: Qt.resolvedUrl('../../icons/m3/swap_horiz.png')
+                        onClicked: app.startSwap()
+                    }
+
+                    M3Button {
+                        id: channelButton
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        variant: 'filled'
+                        size: 56
+                        text: qsTranslate('BalanceDetails', 'Open Channel')
+                        visible: Daemon.currentWallet.isLightning
+                        // Platurum (BR-30): opens without funds too (suggestion and search to look at); the dialog's
+                        // own button waits for funds
+                        onClicked: {
+                            var dialog = app.openChannelDialog.createObject(rootItem)
+                            dialog.open()
+                        }
+                        icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                    }
                 }
 
-                M3Button {
-                    id: channelButton
+                M3InfoText {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    variant: 'filled'
-                    size: 56
-                    text: qsTranslate('BalanceDetails', 'Open Channel')
-                    visible: Daemon.currentWallet.isLightning
-                    enabled: Daemon.currentWallet.confirmedBalance.satsInt > 0
-                    onClicked: {
-                        var dialog = app.openChannelDialog.createObject(rootItem)
-                        dialog.open()
-                    }
-                    icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                    compact: true
+                    textFormat: Text.PlainText
+                    text: Daemon.currentWallet.channelFundingNote
+                    visible: text !== ''
                 }
             }
         }

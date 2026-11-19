@@ -23,6 +23,7 @@ from electrum.util import event_listener, now, InvoiceError
 from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
 
 from .qetypes import QEAmount
+from .qenetwork import explain_payment_failure
 from .qewallet import QEWallet
 from .util import status_update_timer_interval
 
@@ -118,6 +119,8 @@ class QEInvoice(QObject, QtEventListener):
             self.statusChanged.emit()
             self.update_status()
             # deliberately override the userinfo computed by update_status()
+            # Platurum (BR-17): "No path found" while the network map is still loading says so
+            reason = explain_payment_failure(wallet.network, reason)
             self.set_userinfo(_('Payment failed: ') + reason, QEInvoice.UserinfoStatus.Error)
 
     @event_listener

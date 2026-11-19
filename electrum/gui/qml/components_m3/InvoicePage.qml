@@ -428,6 +428,15 @@ M3Page {
                     }
                 }
 
+                // Platurum (BR-17): while the map of the Lightning Network is still loading, a payment may not find
+                // a route: said here, without blocking the payment (QENetwork.gossipMapNotice, '' when not loading)
+                M3InfoText {
+                    Layout.fillWidth: true
+                    visible: root._isLightning && !root._paid && Network.gossipMapNotice !== ''
+                    text: Network.gossipMapNotice
+                    compact: true
+                }
+
                 // --- details ---
                 M3ListGroup {
                     Layout.fillWidth: true

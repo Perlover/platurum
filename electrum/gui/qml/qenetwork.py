@@ -1,12 +1,17 @@
 import asyncio
 import os
-from typing import TYPE_CHECKING, Optional
+import threading
+import time
+import weakref
+from typing import TYPE_CHECKING, Optional, NamedTuple, Callable
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, QObject, pyqtSlot, Qt
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, QObject, pyqtSlot, Qt, QTimer
 from PyQt6.QtGui import QGuiApplication
 
+from electrum.i18n import _
 from electrum.logging import get_logger
 from electrum import constants
+from electrum.lnutil import NoPathFound
 from electrum.network import ProxySettings
 from electrum.interface import ServerAddr
 from electrum.fee_policy import FEERATE_DEFAULT_RELAY
@@ -20,6 +25,147 @@ from .qeserverlistmodel import QEServerListModel
 
 if TYPE_CHECKING:
     from electrum.network import Network
+
+
+# Platurum (BR-17, plan v3 §2): whether the map of the Lightning Network (the gossip graph) is still being
+# loaded, told from the core's own figures. The rule is "in doubt, today's behaviour": the app says "loading"
+# only when the map is known to be incomplete, never on a stale or missing estimate.
+
+class GossipMapPhase:
+    NONE = 'none'          # not loading (or no gossip at all)
+    DISK = 'disk'          # the stored map is being read from the device
+    DOWNLOAD = 'download'  # the map is being fetched from the network
+
+
+class GossipMapReading(NamedTuple):
+    loading: bool
+    percent: Optional[int]  # the core's estimate (LNGossip.get_sync_progress_estimate), None when it has none
+    phase: str              # GossipMapPhase
+    displayed: int          # what Home and the Network page show: the estimate, 0, or -1 (no number shown)
+
+
+class GossipMapState:
+    """Rules R0-R6 of plan v3 §2 (with edits E1, E2 of its check), applied to a Network.
+    Only the loading flag latches, per map (a db object), never the percentage shown."""
+
+    LATCH_READINGS = 3   # consecutive readings of 100 %...
+    LATCH_SECONDS = 30   # ...spanning at least this long (the estimate "often jumps back", LNGossip.wait_for_sync)
+    ESTIMATE_FLOOR_CHANNELS = 200  # below it the core's estimate is 0 by construction (get_sync_progress_estimate)
+
+    def __init__(self, *, clock: Callable[[], float] = time.monotonic):
+        self._lock = threading.Lock()
+        self._clock = clock
+        self._latched_db = None  # type: Optional[weakref.ref]
+        self._run_db = None  # type: Optional[weakref.ref]  # the db the current run of full readings is about
+        self._run_times = []  # times of the current run of consecutive readings of 100 %
+
+    def update(self, network) -> GossipMapReading:
+        with self._lock:
+            return self._update(network)
+
+    def _reset_run(self) -> None:
+        self._run_db = None
+        self._run_times = []
+
+    @staticmethod
+    def _displayed(percent: Optional[int], num_usable_channels: int) -> int:
+        if percent is not None:
+            return percent
+        return 0 if not num_usable_channels else -1
+
+    def _update(self, network) -> GossipMapReading:
+        db = getattr(network, 'channel_db', None) if network else None
+        lngossip = getattr(network, 'lngossip', None) if network else None
+        # R0: trampoline, or the gossip not started: today's behaviour
+        if db is None or lngossip is None:
+            self._reset_run()
+            return GossipMapReading(False, None, GossipMapPhase.NONE, 0)
+        num_usable = db.num_usable_channels
+        latched = self._latched_db is not None and self._latched_db() is db
+        # R2: the stored map is still being read (a payment would fail with ChannelDBNotLoaded)
+        if not latched and not db.data_loaded.is_set():
+            self._reset_run()
+            return GossipMapReading(True, None, GossipMapPhase.DISK, self._displayed(None, num_usable))
+        current, _total, percent = lngossip.get_sync_progress_estimate()
+        displayed = self._displayed(percent, num_usable)
+        # R1: this map was complete earlier in the session
+        if latched:
+            return GossipMapReading(False, percent, GossipMapPhase.NONE, displayed)
+        # R2b: an empty map on mainnet is not complete, whatever the estimate says
+        if constants.net.NET_NAME == 'mainnet' and num_usable == 0:
+            self._reset_run()
+            return GossipMapReading(True, None, GossipMapPhase.DOWNLOAD, displayed)
+        # R3: no estimate (no gossip peers: app start, paused in the background, blocked port)
+        if percent is None:
+            self._reset_run()
+            return GossipMapReading(False, None, GossipMapPhase.NONE, displayed)
+        # R4/R5: a small graph, where the estimate is 0 by construction
+        if current is not None and current < self.ESTIMATE_FLOOR_CHANNELS:
+            self._reset_run()
+            if len(lngossip.unknown_ids):
+                return GossipMapReading(True, 0, GossipMapPhase.DOWNLOAD, displayed)
+            return GossipMapReading(False, 0, GossipMapPhase.NONE, displayed)
+        # R6
+        if percent >= 100:
+            now = self._clock()
+            if self._run_db is None or self._run_db() is not db:
+                self._run_db = weakref.ref(db)
+                self._run_times = []
+            self._run_times.append(now)
+            if (len(self._run_times) >= self.LATCH_READINGS
+                    and self._run_times[-1] - self._run_times[0] >= self.LATCH_SECONDS):
+                self._latched_db = weakref.ref(db)
+                self._reset_run()
+            return GossipMapReading(False, percent, GossipMapPhase.NONE, displayed)
+        self._reset_run()
+        return GossipMapReading(True, percent, GossipMapPhase.DOWNLOAD, displayed)
+
+
+# the state of the app: shared by QENetwork and the wording of payment errors
+GOSSIP_MAP_STATE = GossipMapState()
+
+# While the map is said to be loading, QENetwork reads its state again this often: no event of the core tells
+# that the gossip peers went away (LNPeerManager.peer_closed fires none), and without peers the estimate is gone
+# (R3, not loading), so the notice would otherwise keep a stale "still downloading (N%)".
+GOSSIP_MAP_RECHECK_MS = 10_000
+
+# the text of ChannelDBNotLoaded as the core raises it (channel_db.py), pinned by a cell
+_CHANNEL_DB_NOT_LOADED_TEXT = "channelDB data not loaded yet!"
+
+
+def gossip_map_notice(reading: GossipMapReading) -> str:
+    """The line the app shows while the map is loading, '' otherwise."""
+    if not reading.loading:
+        return ''
+    if reading.phase == GossipMapPhase.DISK:
+        return _('The map of the Lightning Network is loading.')
+    if reading.percent is not None:
+        return _('The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may '
+                 'not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.').format(
+            reading.percent)
+    return _('The map of the Lightning Network is still downloading. Until it is complete, payments may not find '
+             'a route. The first download takes tens of megabytes; Wi-Fi is recommended.')
+
+
+def explain_payment_failure(network, reason: str, *, state: GossipMapState = None) -> str:
+    """The reason of a failed payment as the user is told it: a bare "No path found" (or the core's
+    "not loaded" error) while the map is still loading says so; any other reason, and any reason
+    once the map is complete or in trampoline mode, is returned unchanged."""
+    if reason not in (str(NoPathFound()), _CHANNEL_DB_NOT_LOADED_TEXT):
+        return reason
+    try:
+        reading = (state or GOSSIP_MAP_STATE).update(network)
+    except Exception:
+        get_logger(__name__).exception('could not tell the state of the network map')
+        return reason
+    if not reading.loading:
+        return reason
+    if reading.phase == GossipMapPhase.DISK:
+        return _('No route found: the map of the Lightning Network is still loading. Try again in a moment.')
+    if reading.percent is not None:
+        return _('No route found: the map of the Lightning Network is still downloading ({}%). '
+                 'Try again in a few minutes.').format(reading.percent)
+    return _('No route found: the map of the Lightning Network is still downloading. Try again in a few minutes.')
 
 
 class QENetwork(QObject, QtEventListener):
@@ -38,6 +184,7 @@ class QENetwork(QObject, QtEventListener):
     isLaggingChanged = pyqtSignal()
     gossipUpdated = pyqtSignal()
     backgroundRestrictedChanged = pyqtSignal()
+    gossipMapChanged = pyqtSignal()  # the state of the network map (GossipMapState), on any change of it
 
     # shared signal for static properties
     dataChanged = pyqtSignal()
@@ -63,10 +210,18 @@ class QENetwork(QObject, QtEventListener):
         self._serverListModel = None
         self._height = network.get_local_height()  # init here, update event can take a while
         self._server_height = network.get_server_height()  # init here, update event can take a while
+        self._gossip_map_lock = threading.Lock()
+        self._gossip_map = GossipMapReading(False, None, GossipMapPhase.NONE, 0)
+        self._gossip_map_timer = QTimer(self)
+        self._gossip_map_timer.setInterval(GOSSIP_MAP_RECHECK_MS)
+        self._gossip_map_timer.timeout.connect(self._recompute_gossip_map)
+        # the state changes on the event loop's thread too: the timer is started and stopped on the Qt thread
+        self.gossipMapChanged.connect(self._follow_gossip_map)
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
 
         QEConfig.instance.useGossipChanged.connect(self.on_gossip_setting_changed)
+        self._recompute_gossip_map()
 
         self._background_catch_up = None  # type: Optional[BackgroundCatchUpManager]
         if 'ANDROID_DATA' in os.environ:
@@ -107,6 +262,7 @@ class QENetwork(QObject, QtEventListener):
     def on_event_network_updated(self, *args):
         self.networkUpdated.emit()
         self._update_status()
+        self._recompute_gossip_map()
 
     @event_listener
     def on_event_blockchain_updated(self):
@@ -204,12 +360,14 @@ class QENetwork(QObject, QtEventListener):
 
     @event_listener
     def on_event_gossip_peers(self, num_peers):
+        self._recompute_gossip_map()
         self._logger.debug(f'gossip peers {num_peers}')
         self._gossipPeers = num_peers
         self.gossipUpdated.emit()
 
     @event_listener
     def on_event_unknown_channels(self, unknown):
+        self._recompute_gossip_map()
         if unknown == 0 and self._gossipUnknownChannels == 0:  # TODO: backend sends a lot of unknown=0 events
             return
         self._logger.debug(f'unknown channels {unknown}')
@@ -223,6 +381,55 @@ class QENetwork(QObject, QtEventListener):
             self.network.start_gossip()
         else:
             self.network.run_from_another_thread(self.network.stop_gossip())
+        self._recompute_gossip_map()
+
+    # --- Platurum: the state of the network map (plan v3 §2)
+
+    @event_listener
+    def on_event_ln_gossip_sync_progress(self, *args):
+        self._recompute_gossip_map()
+
+    @event_listener
+    def on_event_gossip_db_loaded(self, *args):
+        self._recompute_gossip_map()
+
+    def _recompute_gossip_map(self) -> None:
+        """Reads the state of the map again; QML hears of every change of it, also of the flag alone.
+        Called from the event loop's thread and from the Qt thread: one lock for reading and storing,
+        so that an older state never overwrites a newer one."""
+        try:
+            with self._gossip_map_lock:
+                reading = GOSSIP_MAP_STATE.update(self.network)
+                if reading == self._gossip_map:
+                    return
+                self._gossip_map = reading
+        except Exception:
+            self._logger.exception('could not tell the state of the network map')
+            return
+        self.gossipMapChanged.emit()
+
+    @pyqtSlot()
+    def _follow_gossip_map(self) -> None:
+        """Rechecks the map every GOSSIP_MAP_RECHECK_MS while it is said to be loading, and only then (not with
+        trampoline: no map, never loading)."""
+        if self._gossip_map.loading:
+            if not self._gossip_map_timer.isActive():
+                self._gossip_map_timer.start()
+        else:
+            self._gossip_map_timer.stop()
+
+    @pyqtProperty(bool, notify=gossipMapChanged)
+    def gossipMapLoading(self):
+        return self._gossip_map.loading
+
+    @pyqtProperty(int, notify=gossipMapChanged)
+    def gossipSyncProgress(self):
+        """the core's estimate in percent; -1 when it has none for a map that is not empty (no number shown)"""
+        return self._gossip_map.displayed
+
+    @pyqtProperty(str, notify=gossipMapChanged)
+    def gossipMapNotice(self):
+        return gossip_map_notice(self._gossip_map)
 
     @pyqtProperty(int, notify=heightChanged)
     def height(self):  # local blockchain height

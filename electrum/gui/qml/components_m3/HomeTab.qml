@@ -54,9 +54,8 @@ Item {
     readonly property bool _lagging: _connected && Network.isLagging
     readonly property bool _fork: _connected && Network.chaintips > 1
     readonly property bool _proxy: _connected && Network.proxy.enabled
-    readonly property int _gossipProgress: Network.gossipInfo.db_channels
-        ? (100 * Network.gossipInfo.db_channels / (Network.gossipInfo.unknown_channels + Network.gossipInfo.db_channels))
-        : 0
+    // Platurum (BR-17): the core's estimate of the map's sync (QENetwork.gossipSyncProgress); -1: no number
+    readonly property int _gossipProgress: Network.gossipSyncProgress
 
     // --- history model (shared with the History tab), lazy: see HistoryTab.qml
     readonly property QtObject backingModel: Daemon.currentWallet ? Daemon.currentWallet.historyModel : null
@@ -271,7 +270,7 @@ Item {
                     visible: Config.useGossip
                     iconSource: Qt.resolvedUrl('../../icons/m3/bolt.png')
                     iconColor: m3.tertiary
-                    text: qsTranslate('NetworkOverview', 'Gossip') + ' ' + root._gossipProgress + '%'
+                    text: qsTranslate('NetworkOverview', 'Gossip') + (root._gossipProgress >= 0 ? ' ' + root._gossipProgress + '%' : '')
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
             }

@@ -4,7 +4,8 @@ The dist is the recorded p4a output of tests/fixtures_android/p4a_qt6_dist/ (rea
 README), plus the vector drawables that android.add_resources copies into res/drawable/ (the files of
 contrib/android/res_platurum/drawable/). The hook runs as p4a runs it: after_apk_build(toolchain) with the dist dir
 as the current directory. Expected files are literals written for this test from the plan of track app-face (D5,
-D6') and the recorded build, never the hook's own constants.
+D6') and the recorded build, never the hook's own constants; the sticky splash line from the plan of track
+launch-frame (D1).
 """
 import os
 import shutil
@@ -70,6 +71,14 @@ EXPECTED_SERVICES_AND_END = '''
     </application>'''
 
 
+# the splash meta-data of the activity as the recorded manifest has it, and after the hook: Qt's splash made sticky,
+# so that only the app hides it (track launch-frame, plan v1 D1)
+EXPECTED_SPLASH_META_IN = ('            <meta-data android:name="android.app.splash_screen_drawable" '
+                           'android:resource="@drawable/splash"/>\n')
+EXPECTED_SPLASH_META_OUT = EXPECTED_SPLASH_META_IN + (
+    '            <meta-data android:name="android.app.splash_screen_sticky" android:value="true"/>\n')
+
+
 def read(path):
     with open(path, encoding='utf-8') as f:
         return f.read()
@@ -117,8 +126,9 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(read(os.path.join(anydpi, 'icon.xml')), EXPECTED_ADAPTIVE_ICON)
         self.assertEqual(read(os.path.join(anydpi, 'icon_round.xml')), EXPECTED_ADAPTIVE_ICON)
 
-    def test_manifest_gets_round_icon_and_services(self):
+    def test_manifest_gets_round_icon_services_and_sticky_splash(self):
         before = read(os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml'))
+        self.assertEqual(before.count(EXPECTED_SPLASH_META_IN), 1)
         self._run()
         manifest = read(os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml'))
         self.assertEqual(manifest.count('android:roundIcon='), 1)
@@ -126,11 +136,34 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncJobService"'), 1)
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncService"'), 1)
         self.assertEqual(manifest.count('</application>'), 1)
-        # the whole manifest: the input with the round icon line and the services block of the literals above
-        # (never the hook's own SERVICES), attribute by attribute, and nothing else changed
+        self.assertEqual(manifest.count('android.app.splash_screen_sticky'), 1)
+        self.assertEqual(manifest.count(EXPECTED_SPLASH_META_OUT), 1)
+        # the whole manifest: the input with the round icon line, the services block and the sticky splash line of
+        # the literals above (never the hook's own constants), attribute by attribute, and nothing else changed
         expected = before.replace('                 android:icon="@mipmap/icon"\n', EXPECTED_ICON_LINES, 1)
         expected = expected.replace('</application>', EXPECTED_SERVICES_AND_END, 1)
+        expected = expected.replace(EXPECTED_SPLASH_META_IN, EXPECTED_SPLASH_META_OUT, 1)
         self.assertEqual(manifest, expected)
+
+    def test_refuses_a_manifest_without_the_splash_drawable(self):
+        path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+        text = read(path)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(EXPECTED_SPLASH_META_IN, ''))
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "expected exactly one splash_screen_drawable meta-data")
+
+    def test_refuses_a_manifest_that_already_has_a_sticky_splash(self):
+        path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+        text = read(path)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(EXPECTED_SPLASH_META_IN, EXPECTED_SPLASH_META_IN +
+                                       '            <meta-data android:name="android.app.splash_screen_sticky" '
+                                       'android:value="false"/>\n'))
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "the manifest already says splash_screen_sticky")
 
     def test_launch_screen_is_brand_blue_with_the_knot(self):
         self._run()

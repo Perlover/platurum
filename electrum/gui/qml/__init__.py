@@ -35,7 +35,8 @@ if TYPE_CHECKING:
     from electrum.simple_config import SimpleConfig
     from electrum.plugin import Plugins
 
-from .qeapp import ElectrumQmlApplication, Exception_Hook
+from . import qeapp
+from .qeapp import ElectrumQmlApplication, Exception_Hook, LaunchSplash
 
 
 class ElectrumGui(BaseElectrumGui, Logger):
@@ -87,6 +88,7 @@ class ElectrumGui(BaseElectrumGui, Logger):
         # Initialize any QML plugins
         run_hook('init_qml', self.app)
         self._load_main_qml()
+        self._watch_launch_splash()
 
     # Platurum: the mobile app is Material 3 only. The classic GUI (components/) stays in the tree for merges from
     # upstream, but is never loaded (and not packaged into the APK, see contrib/android/buildozer_qml.spec).
@@ -111,6 +113,17 @@ class ElectrumGui(BaseElectrumGui, Logger):
             pass
         self.app.engine.objectCreated.connect(self.app.objectCreated)
         self.app.engine.load(self.STARTUP_ERROR_QML)
+
+    def _watch_launch_splash(self):
+        # Platurum, Android: Qt's launch splash is sticky (contrib/android/p4a_hook.py); it goes away after the first
+        # frame of the root just loaded (Material 3, or the startup error screen), see qeapp.LaunchSplash. The
+        # watcher's Qt parent is the app, which keeps it alive; the attribute is a handle. Off Android: nothing.
+        hide = qeapp.android_hide_splash
+        if hide is None:
+            return
+        self._launch_splash = LaunchSplash(hide, parent=self.app)
+        roots = self.app.engine.rootObjects()
+        self._launch_splash.watch(roots[-1] if roots else None)
 
     def close(self):
         self.app.quit()

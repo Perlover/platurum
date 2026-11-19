@@ -498,7 +498,9 @@ class TestLinters(ElectrumTestCase):
         expression reads a node's alias (`.alias` of channelopener.suggestion or of a search result `modelData`) or
         the helper _nodeDetails() sits directly in an M3Text or an M3ListItem (whose headline/supporting are M3Text,
         PlainText) — the enclosing element found by walking back to the first unmatched `{`; and no M3InfoText (rich
-        text) reads anything of channelopener's suggestion or search, or a search result."""
+        text) reads anything of channelopener's suggestion or search, or a search result. Track channel-window (edit
+        E6): the line under Connect names the node too, so no M3InfoText reads channelopener.connect*, and the one
+        displaying binding of channelopener.connectResult / connectError sits directly in an M3Text."""
         dlg = _read(M3 + 'OpenChannelDialog.qml')
         self.assertIn('textFormat: Text.PlainText', _read(M3 + 'controls/M3Text.qml'))
         item = _read(M3 + 'controls/M3ListItem.qml')
@@ -531,6 +533,21 @@ class TestLinters(ElectrumTestCase):
             self.assertNotIn('channelopener.suggestion', block)
             self.assertNotIn('channelopener.search', block)
             self.assertNotIn('modelData', block)
+            # track channel-window (edit E6, brief item 2): the Connect line names the node (its alias)
+            self.assertNotIn('channelopener.connect', block)
+        # the Connect line (BR-39): every displaying binding reading it sits directly in an M3Text
+        connect = [n for n, line in enumerate(lines)
+                   if re.match(r'\s*(text|headline|supporting):', line)
+                   and re.search(r'channelopener\.connect(Result|Error)\b', line)]
+        self.assertEqual(1, len(connect))
+        for n in connect:
+            balance, element = 0, None
+            for m in range(n - 1, -1, -1):
+                balance += lines[m].count('}') - lines[m].count('{')
+                if balance < 0:
+                    element = re.match(r'\s*(\w+)', lines[m]).group(1)
+                    break
+            self.assertEqual('M3Text', element, lines[n].strip())
 
     def test_chosen_node_row_promises_no_tap(self):  # L4 (linter), review of round 1
         """The row that shows the chosen node is an M3ListItem (an ItemDelegate) with no action: like InvoicePage's

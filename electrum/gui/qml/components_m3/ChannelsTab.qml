@@ -141,6 +141,29 @@ Item {
                         title: qsTranslate('Channels', 'You can receive')
                         amount: root._lightning ? Daemon.currentWallet.lightningCanReceive : null
                     }
+                    // Platurum (BR-39): the wallet's own node id, to give to a node or a service that opens a
+                    // channel to you; the share window says whether other nodes can (the core refuses incoming
+                    // channels while channels are recoverable: deterministic node id and the setting on)
+                    M3DetailRow {
+                        visible: root._lightning
+                        label: qsTranslate('WalletDetails', 'Lightning Node ID')
+                        text: root._lightning ? Daemon.currentWallet.lightningNodePubkey : ''
+                        monospace: true
+                        shareable: true
+                        customShare: true
+                        onShareClicked: {
+                            var help = Daemon.currentWallet.lightningHasDeterministicNodeId && Config.useRecoverableChannels
+                                ? qsTranslate('Channels', 'Other nodes cannot open a channel to you until "%1" is turned off in Settings.')
+                                    .arg(qsTranslate('Preferences', 'Create recoverable channels'))
+                                : qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.')
+                            var dialog = app.genericShareDialog.createObject(app, {
+                                title: qsTranslate('WalletDetails', 'Lightning Node ID'),
+                                text: Daemon.currentWallet.lightningNodePubkey,
+                                text_help: help
+                            })
+                            dialog.open()
+                        }
+                    }
                 }
 
                 // side by side when both labels fit, else one above the other

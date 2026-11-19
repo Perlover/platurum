@@ -54,6 +54,10 @@ M3FullScreenDialog {
         return marks.length ? line + '\n' + marks.join(' · ') : line
     }
 
+    // Platurum (BR-44): while the node search is typed into, the note and the bar pinned at the bottom step aside, so
+    // that the results have the room between the search and the keyboard; they come back when the keyboard closes
+    readonly property bool _searching: searchField.field.activeFocus && app.keyboardFreeZone.state === 'visible'
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -64,7 +68,9 @@ M3FullScreenDialog {
             Layout.fillHeight: true
             clip: true
             contentHeight: content.implicitHeight + 2 * m3.space16
-            interactive: height < contentHeight
+            // Platurum (BR-44): + bottomMargin, the room M3KeyboardFollower gives below the content while the search
+            // is at the top: the user can still drag the content back down by hand
+            interactive: height < contentHeight + bottomMargin
             boundsBehavior: Flickable.StopAtBounds
 
             ColumnLayout {
@@ -242,6 +248,9 @@ M3FullScreenDialog {
                     M3TextField {
                         id: searchField
                         Layout.fillWidth: true
+                        // Platurum (BR-44): typed into, it rises to the top, the results get the room above the
+                        // keyboard (M3KeyboardFollower)
+                        riseToTop: true
                         label: qsTranslate('OpenChannelDialog', 'Search a node by name')
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                         onTextChanged: searchTimer.restart()
@@ -377,11 +386,12 @@ M3FullScreenDialog {
             compact: true
             textFormat: Text.PlainText
             text: Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''
-            visible: text !== ''
+            visible: text !== '' && !root._searching
         }
 
         TxDialogButtonBar {
             Layout.fillWidth: true
+            visible: !root._searching
             text: qsTranslate('OpenChannelDialog', 'Open Channel...')
             icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
             // Platurum (BR-30): the dialog opens without funds too; opening waits for confirmed funds

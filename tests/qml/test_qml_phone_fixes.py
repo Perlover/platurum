@@ -451,8 +451,10 @@ class TestPhoneFixesLinters(unittest.TestCase):
             self.assertEqual(1, len(matches), name)
             self.assertIn('textFormat: Text.PlainText', matches[0].group(0), name)
             # shown exactly while there is a reason (the fixer's own mutation of round 1: the inverse hid the reason
-            # and left an empty box above an enabled button, and no cell saw it)
-            self.assertIn("\n visible: text !== ''\n",
+            # and left an empty box above an enabled button, and no cell saw it); in the dialog it also steps aside
+            # while the node search is typed into (track keyboard-fields, BR-44, brief acceptance 1)
+            visible = "\n visible: text !== '' && !root._searching\n" if name == 'OpenChannelDialog' else "\n visible: text !== ''\n"
+            self.assertIn(visible,
                           '\n'.join(' ' + x.strip() for x in matches[0].group(0).split('\n')) + '\n', name)
 
     def test_no_battery_question_in_material3(self):  # C6

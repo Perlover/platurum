@@ -16,6 +16,10 @@ ColumnLayout {
     property alias validator: textField.validator
     property string supportingText
     property string errorText
+    // Platurum (BR-44): while the on-screen keyboard is open and this field has the focus, it is scrolled to the top
+    // of the page or dialog (M3KeyboardFollower), not just into view: a search leaves its suggestions the room
+    // between it and the keyboard
+    property bool riseToTop: false
     signal accepted()
 
     spacing: m3.space4

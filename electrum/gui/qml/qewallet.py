@@ -410,6 +410,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     def lightningHasDeterministicNodeId(self):
         return self.wallet.lnworker.has_deterministic_node_id() if self.wallet.lnworker else False
 
+    @pyqtProperty(bool, notify=dataChanged)
+    def lightningHasRecoverableChannels(self):
+        """Platurum (BR-52): the core's own condition for refusing an incoming channel unless the node was allowed
+        (Peer.on_open_channel): deterministic node id, not listening, "Create recoverable channels" on"""
+        return self.wallet.lnworker.has_recoverable_channels() if self.wallet.lnworker else False
+
     @pyqtProperty(str, notify=dataChanged)
     def derivationPrefix(self):
         keystores = self.wallet.get_keystores()

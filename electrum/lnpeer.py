@@ -1387,7 +1387,17 @@ class Peer(Logger, EventListener):
 
         Channel configurations are initialized in this method.
         """
+        # Platurum (BR-52): an allowance taken by the rule below (in _on_open_channel) is free again whatever ends the
+        # acceptance before the channel is stored, the cancellation of a dropped connection included
+        taken = []  # [allowance] once taken
+        try:
+            await self._on_open_channel(payload, taken)
+        except BaseException:
+            if taken:
+                self.lnworker.incoming_channel_allowances.finish(self.pubkey, taken[0], accepted=False)
+            raise
 
+    async def _on_open_channel(self, payload, taken: list):
         # <- open_channel
         if payload['chain_hash'] != constants.net.rev_genesis_bytes():
             raise Exception('wrong chain_hash')
@@ -1417,8 +1427,17 @@ class Peer(Logger, EventListener):
                 raise Exception(f"not accepting zeroconf as a forwarding node")
 
         if self.lnworker.has_recoverable_channels() and not is_zeroconf:
-            # FIXME: we might want to keep the connection open
-            raise Exception('not accepting channels')
+            # Platurum (BR-52): only from a node the user connected to with "Allow this node to open a channel to me",
+            # one channel per allowance, and never a public one (it would put our node id into the public graph).
+            # Taken here, before the first await: two open_channel at once from one node cannot both pass.
+            if ord(payload['channel_flags']) & CF_ANNOUNCE_CHANNEL:
+                # FIXME: we might want to keep the connection open
+                raise Exception('not accepting public channels')
+            allowance = self.lnworker.incoming_channel_allowances.take(self.pubkey)
+            if allowance is None:
+                # FIXME: we might want to keep the connection open
+                raise Exception('not accepting channels')
+            taken.append(allowance)
 
         if not self.lnworker.wallet.can_have_lightning():
             # old wallet that cannot have lightning anymore
@@ -1580,6 +1599,8 @@ class Peer(Logger, EventListener):
         temp_chan.open_with_first_pcp(payload['first_per_commitment_point'], remote_sig)
         temp_chan.set_state(ChannelState.OPENING)
         chan = self.lnworker.add_new_channel(temp_chan)
+        if taken:  # Platurum (BR-52): the channel is stored, the allowance is spent
+            self.lnworker.incoming_channel_allowances.finish(self.pubkey, taken.pop(), accepted=True)
         if is_zeroconf:
             # FIXME shouldn't we wait until funding_tx is at least in the mempool?!
             #   We haven't even validated funding_tx really contains the multisig funding output!

@@ -879,6 +879,28 @@ ApplicationWindow
         showWarning(0)
     }
 
+    // Platurum (BR-52, plan v2 R6): once per channel another node opened to the wallet, its backup at once (such a
+    // channel cannot be recovered from the seed). Acknowledged BEFORE the window opens: the next channel event or
+    // announceIncomingChannels() finds the key and does not show it again.
+    function showIncomingChannelBackup(cid, backup, key) {
+        Daemon.currentWallet.acknowledgeWarning(key)
+        var dialog = app.genericShareDialog.createObject(app, {
+            title: qsTranslate('ChannelOpenProgressDialog', 'Save Channel Backup'),
+            text_qr: backup,
+            text_help: qsTranslate('Channels', 'Another node opened a channel to you. This channel cannot be recovered from your seed.')
+                + ' ' + qsTranslate('ChannelOpenProgressDialog', 'To prevent fund losses, please save this backup on another device.')
+        })
+        dialog.open()
+    }
+
+    // the current wallet's channel model (made here when the wallet loads, it is lazy): its incoming channels
+    Connections {
+        target: Daemon.currentWallet && Daemon.currentWallet.isLightning ? Daemon.currentWallet.channelModel : null
+        function onIncomingChannelOpened(cid, backup, key) {
+            showIncomingChannelBackup(cid, backup, key)
+        }
+    }
+
     Connections {
         target: Daemon
         function onWalletRequiresPassword(name, path) {
@@ -918,6 +940,13 @@ ApplicationWindow
         function onWalletLoaded() {
             app._loadingWalletContext = null  // either biometric auth or manual auth was successful
             showStartupWarnings()
+            // Platurum (BR-52): incoming channels whose backup window was not acknowledged (announced while another
+            // wallet was the current one, or the app died first). Later: the target of the channel model's
+            // Connections above follows currentWallet on this same signal, whichever listener Qt calls first
+            Qt.callLater(function() {
+                if (Daemon.currentWallet && Daemon.currentWallet.isLightning)
+                    Daemon.currentWallet.channelModel.announceIncomingChannels()
+            })
         }
     }
 

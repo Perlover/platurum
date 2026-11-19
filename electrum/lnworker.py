@@ -1665,6 +1665,61 @@ class PaySession(Logger):
         return nhtlcs_resolved == self._nhtlcs_inflight
 
 
+class _IncomingChannelAllowance:
+    """One allowance: free, or taken by an acceptance in progress."""
+    __slots__ = ('taken',)
+
+    def __init__(self):
+        self.taken = False
+
+
+class IncomingChannelAllowances:
+    """Platurum (BR-52): the nodes the user allowed to open ONE channel to this wallet, while the wallet's own channels
+    are recoverable (the core refuses every other incoming channel then: Peer.on_open_channel). Kept in memory for the
+    wallet's session only. set() is called from the GUI thread, take() and finish() from the asyncio thread: one lock.
+
+    An allowance is taken when an open_channel passes the rule (so two at once from one node cannot both pass), spent
+    when that channel is stored (finish(accepted=True)), and free again when that acceptance fails
+    (finish(accepted=False)). An entry replaced meanwhile (set() again: allowed anew or revoked) is not touched by the
+    finish() of the old one.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._allowed = {}  # type: Dict[bytes, _IncomingChannelAllowance]
+
+    def set(self, node_id: bytes, allowed: bool) -> None:
+        assert isinstance(node_id, bytes), type(node_id)
+        with self._lock:
+            if allowed:
+                self._allowed[node_id] = _IncomingChannelAllowance()
+            else:
+                self._allowed.pop(node_id, None)
+
+    def take(self, node_id: bytes) -> Optional[_IncomingChannelAllowance]:
+        with self._lock:
+            entry = self._allowed.get(node_id)
+            if entry is None or entry.taken:
+                return None
+            entry.taken = True
+            return entry
+
+    def finish(self, node_id: bytes, entry: _IncomingChannelAllowance, *, accepted: bool) -> None:
+        with self._lock:
+            if self._allowed.get(node_id) is not entry:
+                return
+            if accepted:
+                del self._allowed[node_id]
+            else:
+                entry.taken = False
+
+    def is_allowed(self, node_id: bytes) -> bool:
+        """a free allowance for this node exists"""
+        with self._lock:
+            entry = self._allowed.get(node_id)
+            return entry is not None and not entry.taken
+
+
 class LNWallet(Logger):
 
     lnwatcher: Optional['LNWatcher']
@@ -1698,6 +1753,8 @@ class LNWallet(Logger):
             if self.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS and self.config.LIGHTNING_USE_GOSSIP:
                 features |= LnFeatures.GOSSIP_QUERIES_OPT  # signal we have gossip to fetch
         self.lock = threading.RLock()
+        # Platurum (BR-52): who may open a channel to us while our channels are recoverable (not persisted)
+        self.incoming_channel_allowances = IncomingChannelAllowances()
         self.lnpeermgr = LNPeerManager(self.node_keypair, features=features, config=self.config, lnwallet_or_lngossip=self)
         self.taskgroup = OldTaskGroup()
         self.lnwatcher = LNWatcher(self)

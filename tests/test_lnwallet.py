@@ -3,6 +3,7 @@ import logging
 import os
 import asyncio
 import time
+import unittest
 from unittest import mock
 from decimal import Decimal
 from typing import Callable, Optional, Sequence
@@ -1810,3 +1811,398 @@ class TestChannelBackup(ToyServerTestCase):
         lnwatcher.callbacks.clear()
         alice.lnworker.subscribe_to_channels()
         self.assertEqual({chan.funding_outpoint.to_str(), cb.funding_outpoint.to_str()}, set(lnwatcher.callbacks))
+
+    # --- Platurum (BR-52, plan v2 of track incoming-channels): an incoming channel only from a node the user allowed ---
+    # Alice has a deterministic node id and recoverable channels on (the core refuses incoming channels then) and does
+    # not listen; she connects to bob, bob opens a channel to her over that connection. Whether bob's open_channel
+    # reached alice's rule is told by a recorder around her allowances' take/finish (edit E2 of the plan's check), not
+    # by bob's failure (bob is told no reason) or by alice having no channel.
+
+    OTHER_NODE = bytes.fromhex('02' + '77' * 32)  # an allowed node that is not bob (edit E1)
+
+    def _alice_with_the_rule(self, **config) -> Abstract_Wallet:
+        self.alice_instance.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = True
+        for key, value in config.items():
+            setattr(self.alice_instance.config, key, value)
+        alice = self.create_deterministic_wallet(self.alice_instance)
+        self.assertTrue(alice.lnworker.has_recoverable_channels())
+        self.assertFalse(alice.config.LIGHTNING_LISTEN)
+        return alice
+
+    @staticmethod
+    def _record_allowances(alice: Abstract_Wallet) -> list:
+        """[('take', node_id, entry or None) | ('finish', node_id, entry, accepted)], in call order"""
+        allowances = alice.lnworker.incoming_channel_allowances
+        calls = []
+        take, finish = allowances.take, allowances.finish
+
+        def recording_take(node_id):
+            entry = take(node_id)
+            calls.append(('take', node_id, entry))
+            return entry
+
+        def recording_finish(node_id, entry, *, accepted):
+            calls.append(('finish', node_id, entry, accepted))
+            return finish(node_id, entry, accepted=accepted)
+        allowances.take, allowances.finish = recording_take, recording_finish
+        return calls
+
+    async def _fund_bob(self):
+        await self.pay_to_address(self.bob.get_receiving_address(), 1 * COIN)
+        await self.mine_blocks(1)
+        await self.wait_until(lambda: self.bob.get_balance()[0] > 0)
+
+    async def _alice_connects_to_bob(self, alice: Abstract_Wallet) -> Peer:
+        """alice's connection to bob, both ends initialized (an open one is kept); returns bob's peer of alice"""
+        bob_id, alice_id = self.bob.lnworker.node_keypair.pubkey, alice.lnworker.node_keypair.pubkey
+        apeer = alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id)
+        if apeer is None or not apeer.is_initialized():
+            # a refused open drops the connection: wait until both sides of it are gone
+            await self.wait_until(lambda: alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id) is None)
+            await self.wait_until(lambda: self.bob.lnworker.lnpeermgr.get_peer_by_pubkey(alice_id) is None)
+        apeer = await alice.lnworker.lnpeermgr.add_peer(f"{bob_id.hex()}@{self.bob.config.LIGHTNING_LISTEN}")
+        await asyncio.wait_for(apeer.initialized, 10)
+        await self.wait_until(lambda: (p := self.bob.lnworker.lnpeermgr.get_peer_by_pubkey(alice_id)) is not None
+                              and p.is_initialized())
+        return self.bob.lnworker.lnpeermgr.get_peer_by_pubkey(alice_id)
+
+    async def _bob_opens(self, bpeer: Peer, funding_sat: int = None, **kw) -> Channel:
+        # the funding locktime is the entropy of bob's multisig key for the channel; the toy chain's tip is stale, so
+        # it would be 0 every time and bob would refuse a second channel to alice himself ("Wait one block")
+        self._locktime = getattr(self, '_locktime', 0) + 1
+        with mock.patch('electrum.wallet.get_locktime_for_new_transaction', lambda *a, **k: self._locktime):
+            chan, _tx = await self.bob.lnworker.open_channel_with_peer(
+                bpeer, funding_sat or self.FUNDING_SAT, password=None, **kw)
+        return chan
+
+    async def _bob_opens_until(self, bpeer: Peer, done: Callable[[], bool], **kw) -> None:
+        """bob opens until `done()` holds at alice's end; then his open is cancelled (no wait for his own timeout, F11)"""
+        task = asyncio.ensure_future(self._bob_opens(bpeer, **kw))
+        try:
+            await self.wait_until(done)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    async def _refused(self, alice: Abstract_Wallet, bpeer: Peer, calls: list, *, expected_calls: list, **kw):
+        """bob opens; alice refuses and drops the connection; the recorder shows `expected_calls`. The wait also ends
+        when the rule let the channel through (a take gave an allowance): then the assertion, not the wait, goes red"""
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        n_channels = len(alice.lnworker.channels)
+
+        def done():
+            return (alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id) is None
+                    or any(c[0] == 'take' and c[2] is not None for c in calls))
+        await self._bob_opens_until(bpeer, done, **kw)
+        self.assertEqual(expected_calls, calls)
+        self.assertEqual(n_channels, len(alice.lnworker.channels))
+
+    def _finished_or_dropped(self, alice: Abstract_Wallet, calls: list) -> Callable[[], bool]:
+        """the end of a wait for take + finish: both recorded, or alice's connection to bob gone (a refusal after the
+        take records the finish BEFORE the exception drops the connection): a missing finish goes red on the
+        assertion, not on the wait's timeout (review B, N5)"""
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        return lambda: len(calls) == 2 or alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id) is None
+
+    async def _accepted(self, alice: Abstract_Wallet, bpeer: Peer, **kw) -> Channel:
+        bchan = await self._bob_opens(bpeer, **kw)
+        await self.wait_until(lambda: alice.lnworker.get_channel_by_id(bchan.channel_id) is not None)
+        return alice.lnworker.get_channel_by_id(bchan.channel_id)
+
+    async def test_incoming_channel_only_from_the_allowed_node_and_own_channels_stay_recoverable(self):  # К1
+        alice = self._alice_with_the_rule()
+        allowances = alice.lnworker.incoming_channel_allowances
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        calls = self._record_allowances(alice)
+        await self._fund_bob()
+        # another node is allowed, bob is not: refused by the rule (the take of bob's id gave nothing)
+        allowances.set(self.OTHER_NODE, True)
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._refused(alice, bpeer, calls, expected_calls=[('take', bob_id, None)])
+        self.assertEqual({}, dict(alice.lnworker.channels))
+        self.assertIs(True, allowances.is_allowed(self.OTHER_NODE))
+        # bob allowed: his channel is accepted and spends his allowance, not the other one
+        calls.clear()
+        allowances.set(bob_id, True)
+        bpeer = await self._alice_connects_to_bob(alice)
+        inc = await self._accepted(alice, bpeer)
+        self.assertEqual(['take', 'finish'], [c[0] for c in calls])
+        self.assertIsNotNone(calls[0][2])
+        self.assertEqual(('finish', bob_id, calls[0][2], True), calls[1])
+        self.assertIs(False, allowances.is_allowed(bob_id))
+        self.assertIs(True, allowances.is_allowed(self.OTHER_NODE))
+        self.assertIs(False, inc.constraints.is_initiator)
+        self.assertIs(False, inc.has_onchain_backup())
+        self.assertTrue(alice.lnworker.has_recoverable_channels())  # unchanged by the acceptance
+        await self.mine_blocks(inc.funding_txn_minimum_depth() + 1)
+        await self.wait_until(lambda: inc.is_open())
+        in_id = inc.channel_id
+        # alice's OWN channel, then she loses her db and restores from the seed: only her own channel is found and
+        # its balance comes back on-chain (the probe's experiment)
+        own = await self.fund_and_open_channel(alice, anchors=True)
+        self.assertTrue(own.has_onchain_backup())
+        own_id = own.channel_id
+        alice_balance_sat = own.balance(LOCAL) // 1000
+        await self.stop_wallet(alice)
+        alice = self.create_deterministic_wallet(self.alice_instance)
+        await self.sync()
+        self.assertEqual({}, dict(alice.lnworker.channels))
+        onchain_balance_before = sum(alice.get_balance())
+        await self.wait_until(lambda: own_id in alice.lnworker.channel_backups)
+        self.assertEqual([own_id], list(alice.lnworker.channel_backups))
+        self.assertNotIn(in_id, alice.lnworker.channel_backups)
+        cb = alice.lnworker.channel_backups[own_id]
+        await self.wait_until(lambda: cb.get_state() == ChannelState.FUNDED)
+        bob_host, bob_port = self.bob_instance.config.LIGHTNING_LISTEN.rsplit(':', 1)
+        electrum.trampoline._TRAMPOLINE_NODES_UNITTESTS = {
+            'bob': LNPeerAddr(host=bob_host, port=int(bob_port), pubkey=bob_id),
+        }
+        self.addCleanup(lambda: electrum.trampoline._TRAMPOLINE_NODES_UNITTESTS.clear())
+        await alice.lnworker.request_force_close(own_id)
+        await self.claim_to_remote_from_their_ctx(alice, own)
+        await self.assert_balance_recovered(alice, cb, balance_before=onchain_balance_before,
+                                            chan_balance_sat=alice_balance_sat)
+
+    async def test_a_late_refusal_keeps_the_allowance_and_one_channel_spends_it(self):  # К2
+        # alice takes channels only up to a limit below FUNDING_SAT, which bob opens: refused AFTER the rule
+        alice = self._alice_with_the_rule(LIGHTNING_MAX_FUNDING_SAT=self.FUNDING_SAT - 1)
+        allowances = alice.lnworker.incoming_channel_allowances
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        calls = self._record_allowances(alice)
+        await self._fund_bob()
+        allowances.set(bob_id, True)
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._bob_opens_until(bpeer, self._finished_or_dropped(alice, calls))
+        entry = calls[0][2]
+        self.assertIsNotNone(entry)
+        self.assertEqual([('take', bob_id, entry), ('finish', bob_id, entry, False)], calls)
+        self.assertIs(True, allowances.is_allowed(bob_id))
+        self.assertEqual({}, dict(alice.lnworker.channels))
+        # within the limit: accepted, the allowance spent
+        alice.config.LIGHTNING_MAX_FUNDING_SAT = 2 * self.FUNDING_SAT
+        calls.clear()
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._accepted(alice, bpeer)
+        self.assertEqual(['take', 'finish'], [c[0] for c in calls])
+        self.assertIs(True, calls[1][3])
+        self.assertIs(False, allowances.is_allowed(bob_id))
+        # a second channel of the same node: refused by the rule
+        calls.clear()
+        await self.mine_blocks(1)  # the change of bob's first funding tx confirmed
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._refused(alice, bpeer, calls, expected_calls=[('take', bob_id, None)], funding_sat=1_000_000)
+        self.assertEqual(1, len(alice.lnworker.channels))
+
+    async def test_a_revoked_allowance_lets_nothing_in(self):  # К3
+        alice = self._alice_with_the_rule()
+        allowances = alice.lnworker.incoming_channel_allowances
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        calls = self._record_allowances(alice)
+        await self._fund_bob()
+        allowances.set(bob_id, True)
+        allowances.set(bob_id, False)  # Connect with the check off (cell Я1 measures that the window does this)
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._refused(alice, bpeer, calls, expected_calls=[('take', bob_id, None)])
+        self.assertEqual({}, dict(alice.lnworker.channels))
+
+    async def test_zeroconf_and_the_rule_off_take_no_allowance(self):  # К4
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        alice = self._alice_with_the_rule(
+            OPEN_ZEROCONF_CHANNELS=True,
+            ZEROCONF_TRUSTED_NODE=f"{bob_id.hex()}@{self.bob_instance.config.LIGHTNING_LISTEN}")
+        allowances = alice.lnworker.incoming_channel_allowances
+        calls = self._record_allowances(alice)
+        self.bob.lnworker.lnpeermgr.features |= LnFeatures.OPTION_ZEROCONF_OPT  # as in TestLNWallet (zeroconf)
+        await self._fund_bob()
+        allowances.set(bob_id, True)
+        # the trusted node's zeroconf channel: accepted as before, the allowance neither taken nor spent
+        bpeer = await self._alice_connects_to_bob(alice)
+        inc = await self._accepted(alice, bpeer, zeroconf=True)
+        self.assertIs(True, inc.is_zeroconf())
+        self.assertEqual([], calls)
+        self.assertIs(True, allowances.is_allowed(bob_id))
+        # the rule off (recoverable channels off): an ordinary channel accepted, no allowance taken, it stays (F10)
+        alice.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = False
+        self.assertFalse(alice.lnworker.has_recoverable_channels())
+        await self.mine_blocks(1)
+        bpeer = self.bob.lnworker.lnpeermgr.get_peer_by_pubkey(alice.lnworker.node_keypair.pubkey)
+        inc2 = await self._accepted(alice, bpeer, funding_sat=1_000_000)
+        self.assertIs(False, inc2.is_zeroconf())
+        self.assertEqual([], calls)
+        self.assertIs(True, allowances.is_allowed(bob_id))
+
+    async def test_a_connection_dropped_mid_acceptance_frees_the_allowance(self):  # К5 (F8)
+        alice = self._alice_with_the_rule()
+        allowances = alice.lnworker.incoming_channel_allowances
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        calls = self._record_allowances(alice)
+        await self._fund_bob()
+        allowances.set(bob_id, True)
+        bpeer = await self._alice_connects_to_bob(alice)
+        # bob's funding_created never leaves: alice waits for it inside the acceptance, holding the allowance
+        send_message = Peer.send_message
+
+        def holding_send_message(peer, message_name, **kwargs):
+            if peer is bpeer and message_name == 'funding_created':
+                return
+            return send_message(peer, message_name, **kwargs)
+        # the task of alice's acceptance (recorded by a pass-through around the body the wrapper awaits): the wait
+        # also ends when it is over, so a missing finish goes red on the assertion, not on the wait's timeout (review
+        # B, N5). Not alice's connection being gone, as in К2 and К7: the cell drops it itself, and the peer is gone at
+        # once, before the cancelled acceptance runs its exception handler
+        acceptances = []
+        on_open_channel_body = Peer._on_open_channel
+
+        async def recording_body(peer, payload, taken_list):
+            if peer.lnworker is alice.lnworker:
+                acceptances.append(asyncio.current_task())
+            return await on_open_channel_body(peer, payload, taken_list)
+        taken = []
+
+        def taken_then_drop():
+            if len(calls) == 1 and not taken:
+                taken.append(allowances.is_allowed(bob_id))  # False while the acceptance holds it
+                alice.lnworker.lnpeermgr.get_peer_by_pubkey(bob_id).close_and_cleanup()
+            return len(calls) == 2 or bool(taken and acceptances and acceptances[0].done())
+        with mock.patch.object(Peer, 'send_message', holding_send_message), \
+                mock.patch.object(Peer, '_on_open_channel', recording_body):
+            await self._bob_opens_until(bpeer, taken_then_drop)
+        self.assertEqual(1, len(acceptances))
+        entry = calls[0][2]
+        self.assertIsNotNone(entry)
+        self.assertEqual([False], taken)
+        self.assertEqual([('take', bob_id, entry), ('finish', bob_id, entry, False)], calls)
+        self.assertIs(True, allowances.is_allowed(bob_id))
+        self.assertEqual({}, dict(alice.lnworker.channels))
+
+    async def test_a_public_channel_through_an_allowance_is_refused(self):  # К6 (E7)
+        alice = self._alice_with_the_rule()
+        allowances = alice.lnworker.incoming_channel_allowances
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        calls = self._record_allowances(alice)
+        await self._fund_bob()
+        allowances.set(bob_id, True)
+        self.bob.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS = True  # electrum opens public channels only then
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._refused(alice, bpeer, calls, expected_calls=[], public=True)
+        self.assertEqual({}, dict(alice.lnworker.channels))
+        self.assertIs(True, allowances.is_allowed(bob_id))
+        self.bob.config.EXPERIMENTAL_LN_FORWARD_PAYMENTS = False
+        bpeer = await self._alice_connects_to_bob(alice)
+        inc = await self._accepted(alice, bpeer)
+        self.assertIs(False, inc.is_public())
+        self.assertEqual(['take', 'finish'], [c[0] for c in calls])
+        self.assertIs(False, allowances.is_allowed(bob_id))
+
+    async def test_a_channel_that_could_not_be_stored_frees_the_allowance(self):  # К7 (re-check: add_new_channel)
+        alice = self._alice_with_the_rule()
+        allowances = alice.lnworker.incoming_channel_allowances
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        calls = self._record_allowances(alice)
+        await self._fund_bob()
+        allowances.set(bob_id, True)
+        save_channel = alice.lnworker.save_channel
+        failed = []
+
+        def failing_save_channel(chan):
+            # only the first save of the stored channel add_new_channel just made fails (the temporary channel of the
+            # acceptance, saved before, has a plain dict as its storage; the rollback's own save goes through)
+            if chan.node_id == bob_id and not chan.constraints.is_initiator and type(chan.storage) is not dict \
+                    and not failed:
+                failed.append(chan.channel_id)
+                raise Exception('disk full')
+            return save_channel(chan)
+        alice.lnworker.save_channel = failing_save_channel
+        bpeer = await self._alice_connects_to_bob(alice)
+        await self._bob_opens_until(bpeer, self._finished_or_dropped(alice, calls))
+        entry = calls[0][2]
+        self.assertIsNotNone(entry)
+        self.assertEqual(1, len(failed))
+        self.assertEqual([('take', bob_id, entry), ('finish', bob_id, entry, False)], calls)
+        self.assertIs(True, allowances.is_allowed(bob_id))
+        self.assertEqual([], [c for c in alice.lnworker.channels.values() if not c.is_redeemed()])
+
+    async def test_an_accepted_channel_reaches_the_channel_list_once(self):  # К8 (review B, N2)
+        # the real acceptance (the core saves a temporary channel object with the channel's id, then stores the
+        # channel) seen by the real channel list model of the Qt GUI over alice's wallet: one row, one count change,
+        # one signal with the channel's key, its backup restores this channel
+        try:
+            from PyQt6 import sip
+            from PyQt6.QtCore import QCoreApplication
+        except ImportError:
+            raise unittest.SkipTest('the channel list model needs PyQt6')
+        import locale
+        from electrum.gui.qml.qechannellistmodel import QEChannelListModel
+        from electrum.lnutil import ImportedChannelBackupStorage
+        from .qml.qt_util import delete_qobject
+        if QCoreApplication.instance() is None:
+            saved_locale = locale.setlocale(locale.LC_ALL)
+            app = QCoreApplication([])
+            locale.setlocale(locale.LC_ALL, saved_locale)  # changed by QCoreApplication
+            self.addCleanup(sip.delete, app)
+        alice = self._alice_with_the_rule()
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        await self._fund_bob()
+        alice.lnworker.incoming_channel_allowances.set(bob_id, True)
+        model = QEChannelListModel(alice)
+        self.addCleanup(delete_qobject, model)  # before the app's cleanup (last added, first run)
+        self.assertEqual(0, model.rowCount(None))
+        signals, counts = [], []
+        model.incomingChannelOpened.connect(lambda cid, backup, key: signals.append((cid, backup, key)))
+        model.countChanged.connect(lambda: counts.append(model.count))
+        bpeer = await self._alice_connects_to_bob(alice)
+        inc = await self._accepted(alice, bpeer)  # the channel is stored: its events are scheduled already
+        for _ in range(40):  # the events of the acceptance reach the model (a pace, not an assertion: no wait on the
+            await asyncio.sleep(0.05)  # model's own output, so a model that shows nothing goes red on the assertions)
+            QCoreApplication.processEvents()
+        cid = inc.channel_id.hex()
+        self.assertEqual(1, model.rowCount(None))
+        self.assertEqual([1], counts)
+        self.assertEqual([(cid, 'incoming_channel_backup:' + cid)], [(s[0], s[2]) for s in signals])
+        restored = ImportedChannelBackupStorage.from_encrypted_str(signals[0][1], password=alice.get_fingerprint())
+        self.assertEqual(cid, restored.channel_id().hex())
+
+
+class TestIncomingChannelAllowances(unittest.TestCase):
+    """Platurum (BR-52, plan v2 R1): the allowances alone, no wallet (cells Л1-Л4)."""
+    X = bytes.fromhex('02' + '11' * 32)
+    Y = bytes.fromhex('03' + '22' * 32)
+
+    def test_one_take_at_a_time(self):  # Л1: two open_channel at once from one node
+        a = lnworker.IncomingChannelAllowances()
+        a.set(self.X, True)
+        self.assertIsNotNone(a.take(self.X))
+        self.assertIsNone(a.take(self.X))
+        self.assertIs(False, a.is_allowed(self.X))
+
+    def test_a_new_decision_during_an_acceptance_wins(self):  # Л2
+        a = lnworker.IncomingChannelAllowances()
+        a.set(self.X, True)
+        entry = a.take(self.X)
+        a.set(self.X, False)  # revoked meanwhile: the failing acceptance does not bring it back
+        a.finish(self.X, entry, accepted=False)
+        self.assertIs(False, a.is_allowed(self.X))
+        a.set(self.X, True)
+        entry = a.take(self.X)
+        a.set(self.X, True)  # allowed anew meanwhile: the accepted channel spends only the old one
+        a.finish(self.X, entry, accepted=True)
+        self.assertIs(True, a.is_allowed(self.X))
+
+    def test_finish(self):  # Л3: a failure frees, an accepted channel spends, a finish under another id touches nothing
+        a = lnworker.IncomingChannelAllowances()
+        a.set(self.X, True)
+        entry = a.take(self.X)
+        a.finish(self.X, entry, accepted=False)
+        self.assertIs(True, a.is_allowed(self.X))
+        entry = a.take(self.X)
+        a.finish(self.Y, entry, accepted=True)
+        self.assertIs(False, a.is_allowed(self.X))  # still taken
+        a.finish(self.X, entry, accepted=True)
+        self.assertIsNone(a.take(self.X))
+        self.assertIs(False, a.is_allowed(self.X))
+
+    def test_another_nodes_allowance_lets_nobody_else_in(self):  # Л4 (E1)
+        a = lnworker.IncomingChannelAllowances()
+        a.set(self.X, True)
+        self.assertIsNone(a.take(self.Y))
+        self.assertIsNotNone(a.take(self.X))

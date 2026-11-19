@@ -10,6 +10,9 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   its texts, the core's shared future never cancelled, nothing written into a destroyed opener, the line of an earlier
   text dropped or cleared (also by a new tap on the same text); a host or port the core's LNPeerAddr refuses and spaces
   around the node text (round 1 of the fixes). The waits in these cells are hang guards (processEvents until a state), never assertions.
+  Track incoming-channels (BR-52, cells Я1-Я3): the stand-in worker holds the core's real allowances recording every
+  set(); Connect with the check allows the node (its id as bytes, before the opener goes busy) and says so in the
+  result line, Connect without it takes the allowance back, the refused connects allow nothing.
 - TestConnectGate: connectStrValid for no wallet, no text, ids, connect strings, bad hex, trampoline mode; the slot's
   refusals call nothing.
 - TestOpenStillWorks: the positive control of the opening path the connect guards sit on (edit E5); the opening gets
@@ -23,10 +26,15 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   subprocess): the pale part stands right after the typed text, plain text, cut at the right padding, hidden while
   the keyboard composes, with the cursor elsewhere, drawn pale, without the focus or without a completion; Enter emits accepted
   and the typed text never changes.
+- TestRecoverableChannelsOfTheWallet (track incoming-channels, fix round 1: review A Н2, review B N7): the real QEWallet
+  over real wallets without network; lightningHasRecoverableChannels, the condition of the check and of the Channels
+  tab's text, holds exactly while the core refuses incoming channels from nodes not allowed (deterministic node id,
+  not listening, the setting on).
 
 Linters (they read product sources as text): TestChannelWindowLinters — the Connect block of the dialog, its gate and
-the Open button's, the search's Enter and completion bindings, the hint without the capacity, the Channels tab's node
-id row and its two texts about incoming channels.
+the Open button's, the check "Allow this node to open a channel to me" and the argument Connect passes (BR-52), the
+search's Enter and completion bindings, the hint without the capacity, the Channels tab's node id row and its two
+texts about incoming channels.
 """
 import asyncio
 import concurrent.futures
@@ -48,13 +56,17 @@ from PyQt6.QtCore import QCoreApplication, QUrl
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
 from electrum import SimpleConfig
+from electrum.bip32 import BIP32Node
 from electrum.lntransport import ConnStringFormatError
 from electrum.lnutil import IncompatibleLightningFeatures
-from electrum.lnworker import ErrorAddingPeer
+from electrum.lnworker import ErrorAddingPeer, IncomingChannelAllowances
 from electrum.gui.qml.qechannelopener import QEChannelOpener
 from electrum.gui.qml.qepeersuggestion import NodeEntry, search, completion_of
 from electrum.gui.qml.qetypes import QEAmount
+from electrum.gui.qml.qewallet import QEWallet
+from electrum.mnemonic import Mnemonic
 
+from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
 from .qt_util import create_qcoreapplication, delete_qobject
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -67,6 +79,7 @@ OTHER = '03' + '22' * 32 + '@5.9.0.2:9736'
 OWN = bytes.fromhex('03' + '44' * 32)  # the wallet's own node id in the stand-in
 
 CONNECTED = 'Connected to Kestrel. No channel was opened.'
+CONNECTED_ALLOWED = 'Connected to Kestrel. It can now open a channel to you.'  # brief BR-52, acceptance 2
 NO_ANSWER = 'The node did not answer.'
 
 
@@ -102,6 +115,19 @@ class FakePeerMgr:
         if self.exc is not None:
             raise self.exc
         return self.peer
+
+
+class RecordingAllowances(IncomingChannelAllowances):
+    """the core's real allowances (BR-52) recording every set(): (node id, allowed, the opener busy at that moment)"""
+
+    def __init__(self, opener_of):
+        super().__init__()
+        self.calls = []
+        self._opener_of = opener_of
+
+    def set(self, node_id, allowed):
+        self.calls.append((node_id, allowed, self._opener_of().connecting))
+        super().set(node_id, allowed)
 
 
 class _OpenerCase(unittest.TestCase):
@@ -143,7 +169,8 @@ class _OpenerCase(unittest.TestCase):
             lnpeermgr=None,
             channel_db=types.SimpleNamespace(get_node_info_for_node_id=lambda node_id: self.info),
             has_conflicting_backup_with=lambda node_id: False,
-            open_channel=self._open_channel)
+            open_channel=self._open_channel,
+            incoming_channel_allowances=RecordingAllowances(lambda: self.opener))
         self.wallet = types.SimpleNamespace(
             wallet=types.SimpleNamespace(config=self.config, lnworker=self.lnworker,
                                          get_spendable_coins=lambda *a, **kw: [],
@@ -410,6 +437,43 @@ class TestConnect(_OpenerCase):
                 self.assertEqual('', self.opener.connectResult)
         self.assertEqual([], self.on_loop(lambda: list(mgr.calls)))
         self.assertEqual([], self.connecting_changes)
+
+    def test_connect_with_the_allowance(self):  # BR-52 plan v2, cell Я1
+        allowances = self.lnworker.incoming_channel_allowances
+        self.use(FakePeerMgr(peer=self.peer(init=True)))
+        self.opener.connectPeer(True)
+        self.settle(lambda: not self.opener.connecting, 'the connect to end')
+        # the node's own id (bytes, as Peer.pubkey), written before the opener went busy, i.e. before the coroutine
+        self.assertEqual([(PK, True, False)], allowances.calls)
+        self.assertIs(True, allowances.is_allowed(PK))
+        self.assertEqual(CONNECTED_ALLOWED, self.opener.connectResult)
+        # unchecked + Connect takes it back (Ф4)
+        self.opener.connectPeer(False)
+        self.settle(lambda: not self.opener.connecting, 'the connect to end')
+        self.assertEqual([(PK, True, False), (PK, False, False)], allowances.calls)
+        self.assertIs(False, allowances.is_allowed(PK))
+        self.assertEqual(CONNECTED, self.opener.connectResult)
+
+    def test_connect_without_an_argument_allows_nothing(self):  # BR-52 plan v2, cell Я2
+        allowances = self.lnworker.incoming_channel_allowances
+        allowances.set(PK, True)  # allowed earlier
+        allowances.calls.clear()
+        self.connect_and_finish(FakePeerMgr(peer=self.peer(init=True)))
+        self.assertEqual([(PK, False, False)], allowances.calls)
+        self.assertIs(False, allowances.is_allowed(PK))
+        self.assertEqual(CONNECTED, self.opener.connectResult)
+
+    def test_refused_connects_allow_nothing(self):  # BR-52 plan v2, cell Я3: the format and own-node refusals
+        allowances = self.lnworker.incoming_channel_allowances
+        mgr = FakePeerMgr(peer=self.peer(init=True))
+        self.lnworker.lnpeermgr = mgr
+        for text in (OWN.hex() + '@127.0.0.1:9735', PK.hex() + '@host:abc'):
+            with self.subTest(text=text):
+                self.opener.connectStr = text
+                self.opener.connectPeer(True)
+        self.assertEqual([], allowances.calls)
+        self.assertIs(False, allowances.is_allowed(PK))
+        self.assertEqual([], self.on_loop(lambda: list(mgr.calls)))
 
     def test_destroyed_while_connecting(self):  # C15 (edit E2)
         mgr = self.use(FakePeerMgr(peer=self.peer(init=True), gated=True))
@@ -935,7 +999,18 @@ class TestChannelWindowLinters(unittest.TestCase):
                                        '                    visible: Config.useGossip\n                    spacing: m3.space8')
         self.assertIn('enabled: channelopener.connectStrValid && !channelopener.connecting && !channelopener.opening\n',
                       block)
-        self.assertIn('onClicked: channelopener.connectPeer()\n', block)
+        self.assertIn('onClicked: channelopener.connectPeer(allowIncoming.visible && allowIncoming.checked)\n', block)
+        # BR-52 (plan v2 R3): the check under the Connect row, before the result line, off by default, shown while
+        # the core refuses incoming channels
+        check = self._block_after(block, 'M3CheckRow {')
+        self.assertLess(block.index('BusyIndicator {'), block.index('M3CheckRow {'))
+        self.assertLess(block.index('M3CheckRow {'), block.index('M3Text {'))
+        for line in ('id: allowIncoming',
+                     'visible: Daemon.currentWallet.lightningHasRecoverableChannels',
+                     "text: qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me')",
+                     'checked: false'):
+            with self.subTest(line=line):
+                self.assertTrue(any(x.strip() == line for x in check.split('\n')), line)
         self.assertIn("? qsTranslate('OpenChannelDialog', 'Connecting…')\n", block)
         self.assertIn(": qsTranslate('OpenChannelDialog', 'Connect')\n", block)
         self.assertIn('visible: channelopener.connecting\n', block)  # the spinner
@@ -973,12 +1048,58 @@ class TestChannelWindowLinters(unittest.TestCase):
         for line in ("label: qsTranslate('WalletDetails', 'Lightning Node ID')",
                      "text: root._lightning ? Daemon.currentWallet.lightningNodePubkey : ''",
                      'visible: root._lightning', 'monospace: true', 'shareable: true', 'customShare: true',
-                     'var help = Daemon.currentWallet.lightningHasDeterministicNodeId && Config.useRecoverableChannels',
-                     "? qsTranslate('Channels', 'Other nodes cannot open a channel to you until \"%1\" is turned off "
-                     "in Settings.')",
-                     ".arg(qsTranslate('Preferences', 'Create recoverable channels'))",
+                     'var help = Daemon.currentWallet.lightningHasRecoverableChannels',
+                     "? qsTranslate('Channels', 'Other nodes can open a channel to you only after you connect to them "
+                     "with \"%1\" checked (Open channel → Connect).')",
+                     ".arg(qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me'))",
                      ": qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your "
                      "seed: save a backup of your wallet after it opens.')",
                      'text_help: help'):
             with self.subTest(line=line):
                 self.assertTrue(any(x.strip() == line for x in row.split('\n')), line)
+
+
+class TestRecoverableChannelsOfTheWallet(ElectrumTestCase):
+    """QEWallet.lightningHasRecoverableChannels, the condition of the check "Allow this node to open a channel to me"
+    and of the Channels tab's text (review A Н2, review B N7): true exactly while the core refuses incoming channels
+    from nodes not allowed — a deterministic node id, not listening (lightning_listen), "Create recoverable channels"
+    on. Real wallets without network, made from fresh random keys; the expected values are that rule, by hand."""
+    TESTNET = True
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
+    def _qewallet(self, text: str):
+        wallet = restore_wallet_from_text__for_unittest(
+            text, path=None, config=SimpleConfig({'electrum_path': self.electrum_path}))['wallet']
+        qewallet = QEWallet(wallet)
+        self.addCleanup(delete_qobject, qewallet)
+        self.addCleanup(qewallet.unregister_callbacks)
+        return wallet, qewallet
+
+    async def test_true_exactly_while_the_core_refuses_incoming_channels(self):
+        wallet, qewallet = self._qewallet(Mnemonic('en').make_seed(seed_type='segwit'))
+        self.assertIs(True, wallet.lnworker.has_deterministic_node_id())
+        self.assertIs(True, qewallet.lightningHasRecoverableChannels)
+        wallet.config.LIGHTNING_LISTEN = '127.0.0.1:9735'  # the core accepts every incoming channel then
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+        wallet.config.LIGHTNING_LISTEN = None
+        wallet.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = False
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+        wallet.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = True
+        self.assertIs(True, qewallet.lightningHasRecoverableChannels)
+
+    async def test_false_without_a_deterministic_node_id_or_lightning(self):
+        # an imported master key: lightning gets a random node key (wallet.init_lightning, "bip39 seeds and imported
+        # zprv")
+        wallet, qewallet = self._qewallet(BIP32Node.from_rootseed(os.urandom(32), xtype='p2wpkh').to_xprv())
+        wallet.init_lightning(password=None)
+        self.assertIs(False, wallet.lnworker.has_deterministic_node_id())
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+        # imported addresses: no lightning
+        address = wallet.get_receiving_addresses()[0]
+        wallet, qewallet = self._qewallet(address)
+        self.assertIsNone(wallet.lnworker)
+        self.assertIs(False, qewallet.lightningHasRecoverableChannels)

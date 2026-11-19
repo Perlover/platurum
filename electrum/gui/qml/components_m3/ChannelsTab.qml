@@ -142,8 +142,10 @@ Item {
                         amount: root._lightning ? Daemon.currentWallet.lightningCanReceive : null
                     }
                     // Platurum (BR-39): the wallet's own node id, to give to a node or a service that opens a
-                    // channel to you; the share window says whether other nodes can (the core refuses incoming
-                    // channels while channels are recoverable: deterministic node id and the setting on)
+                    // channel to you; the share window says how other nodes can (while the core's
+                    // has_recoverable_channels() holds: deterministic node id, not listening, the setting on, it
+                    // accepts an incoming channel only from a node connected with "Allow this node to open a channel
+                    // to me", BR-52)
                     M3DetailRow {
                         visible: root._lightning
                         label: qsTranslate('WalletDetails', 'Lightning Node ID')
@@ -152,9 +154,9 @@ Item {
                         shareable: true
                         customShare: true
                         onShareClicked: {
-                            var help = Daemon.currentWallet.lightningHasDeterministicNodeId && Config.useRecoverableChannels
-                                ? qsTranslate('Channels', 'Other nodes cannot open a channel to you until "%1" is turned off in Settings.')
-                                    .arg(qsTranslate('Preferences', 'Create recoverable channels'))
+                            var help = Daemon.currentWallet.lightningHasRecoverableChannels
+                                ? qsTranslate('Channels', 'Other nodes can open a channel to you only after you connect to them with "%1" checked (Open channel → Connect).')
+                                    .arg(qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me'))
                                 : qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.')
                             var dialog = app.genericShareDialog.createObject(app, {
                                 title: qsTranslate('WalletDetails', 'Lightning Node ID'),

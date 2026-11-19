@@ -106,6 +106,17 @@ class TestWholeSatDisplay(_ConfigCase):
         self.assertEqual('        123456 ', config.format_amount(123456, whitespaces=True))
         self.assertEqual('     1234.567', config.format_amount(Decimal('1234.567'), whitespaces=True, precision=3)[-13:])
 
+    def test_dp0_column_with_msat_precision_whole_and_fraction_align(self):
+        # review A I-7, review B M2: at msat precision 3 the column is 18 wide (14 + the point + 3 decimals); a whole
+        # amount ends in four spaces where the point and the decimals stand ("123456.   " -> "123456    ", plan v2
+        # check §1), a fraction keeps its point, and both are as wide
+        config = self._config({'decimal_point': 0})
+        whole = config.format_amount(123456, whitespaces=True, precision=3)
+        fraction = config.format_amount(Decimal('1234.567'), whitespaces=True, precision=3)
+        self.assertEqual('        123456    ', whole)
+        self.assertEqual('          1234.567', fraction)
+        self.assertEqual(len(fraction), len(whole))
+
     def test_dp0_real_fractions_keep_their_point(self):
         config = self._config({'decimal_point': 0})
         self.assertEqual('1234.567', config.format_amount(Decimal('1234.567'), precision=3))

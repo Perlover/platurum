@@ -429,7 +429,7 @@ Item {
                             Layout.fillWidth: true
                             compact: true
                             textFormat: Text.PlainText
-                            text: qsTranslate('Preferences', 'Usually not needed: Android runs the background map updates at about the interval set above. If they stop arriving, let Platurum run in the background without battery restrictions.')
+                            text: qsTranslate('Preferences', 'Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions.')
                         }
                         M3Button {
                             Layout.alignment: Qt.AlignRight

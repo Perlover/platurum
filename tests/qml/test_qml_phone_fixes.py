@@ -9,17 +9,27 @@ Behaviour (real objects; expected values are literals from the brief or the plan
 - TestNodeDetailsWithoutCapacity (C9): the dialog's own _nodeDetails (QJSEngine) leaves an empty capacity out.
 - TestChannelFundingNote (C5a, C5c, BR-30): a real wallet (testnet WIF, no network): empty -> "receive some first";
   an incoming unconfirmed tx -> "once it is confirmed"; the same tx confirmed -> no note; confirmedBalance agrees at each
-  step; unmatured coins count as funds for the note as for the buttons; the property's notify signal is
-  balanceChanged and a QML binding to it follows the wallet.
+  step; unmatured coins count as funds for the note as for the buttons; confirmed funds with an incoming unconfirmed
+  payment -> no note; the property's notify signal is balanceChanged and a QML binding to it follows the wallet.
+- TestNoBatteryQuestionAfterTheWarnings (BR-26, fix round 1): main.qml's own showStartupWarnings() in a QJSEngine over
+  stand-ins: after the wallet's warnings no request to the OS and no other dialog.
+- TestMaterial3QmlCompiles (fix round 1): every components_m3 QML file compiles to Ready in a real QQmlEngine
+  (subprocess).
+- TestEditingTextInARealField (C8 in QML, fix round 1): a real TextField with the amount fields' validator accepts
+  the editing text at dp 0 (subprocess).
 
 Linters (they read product sources as text): TestPhoneFixesLinters — the Open Channel bindings and notes (C5b), no
-battery question in Material 3 and the Settings text (C6), the permission in the buildozer spec (C7).
+battery question in Material 3 (every file of components_m3/**; the one request to the OS is the onClicked of
+Settings' "Allow") and the Settings text (C6), the permission in the buildozer spec (C7).
 """
 import asyncio
 import gc
+import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import types
 import unittest
@@ -216,6 +226,19 @@ class TestChannelFundingNote(ElectrumTestCase):  # C5a, C5c
         self.assertEqual(5000, qewallet.confirmedBalance.satsInt)
         self.assertEqual('', qewallet.channelFundingNote)
 
+    async def test_confirmed_funds_and_an_incoming_payment_have_no_note(self):
+        # confirmed 100 000 and an incoming 50 000 unconfirmed at the same time: the buttons are enabled, so no note
+        # (review A, I-2: with the unconfirmed check first the note would say "once it is confirmed" above an
+        # enabled button)
+        wallet, qewallet = self._qewallet()
+        txid = receive_incoming_tx(wallet, 'cc', [(wallet.get_addresses()[0], 100_000)])
+        self._confirm(wallet, txid)
+        receive_incoming_tx(wallet, 'dd', [(wallet.get_addresses()[0], 50_000)])
+        self.assertEqual(100_000, qewallet.confirmedBalance.satsInt)
+        self.assertEqual(50_000, qewallet.unconfirmedBalance.satsInt)
+        self.assertEqual('', qewallet.channelFundingNote)
+        self.assertEqual('', QEWallet.funding_note_for(100_000, 50_000))
+
     async def test_the_note_notifies_with_the_balance(self):
         from PyQt6.QtQml import QQmlComponent, QQmlEngine
         wallet, qewallet = self._qewallet()
@@ -240,6 +263,166 @@ class TestChannelFundingNote(ElectrumTestCase):  # C5a, C5c
         self.assertEqual('', obj.property('t'))
 
 
+class TestNoBatteryQuestionAfterTheWarnings(unittest.TestCase):  # BR-26, review B gap 1 / review A I-3
+    """main.qml's own showStartupWarnings() (cut from the file, run in a QJSEngine) over stand-ins for Daemon, Network,
+    Config and app, with Android restricting the app in the background and the battery question never asked — the
+    state in which upstream asks after the wallet's warnings. Expected: the warnings' dialogs one after another and
+    nothing else: no request to the OS, no other dialog. A call the stand-ins do not provide raises in the engine,
+    which fails the cell too. (Reviewer B's startup_warnings_probe.py, round 1.)"""
+
+    STANDS = r'''
+var calls = [];
+var Qt = { resolvedUrl: function (u) { return u } };
+var Network = { backgroundRestricted: true, requestUnrestrictedBackground: function () { calls.push('os-request') } };
+var Config = { gossipBackgroundSyncBatteryAsked: false };
+var closedHandlers = [];
+var app = {
+    askUnrestrictedBackground: function () { calls.push('battery-question') },
+    messageDialog: { createObject: function (parent, props) {
+        calls.push('dialog:' + props.title);
+        return { accepted: { connect: function () {} }, closed: { connect: function (f) { closedHandlers.push(f) } },
+                 open: function () {} };
+    } }
+};
+var Daemon = { currentWallet: { startupWarnings: WARNINGS, acknowledgeWarning: function () {} } };
+'''
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
+    def _calls_after_the_warnings(self, warnings: str) -> str:
+        from PyQt6.QtQml import QJSEngine
+        src = _read('electrum', 'gui', 'qml', 'components_m3', 'main.qml')
+        start = src.index('    function showStartupWarnings() {')
+        end = src.index('\n    }\n', start) + len('\n    }\n')
+        engine = QJSEngine()
+        # every dialog is closed by the user in turn (its closed handler shows the next one)
+        result = engine.evaluate(
+            '(function () {\n' + self.STANDS.replace('WARNINGS', warnings) + src[start:end]
+            + '\nshowStartupWarnings();\nwhile (closedHandlers.length) closedHandlers.shift()();\n'
+            + 'return calls.join(",");\n})()')
+        self.assertFalse(result.isError(), result.toString())
+        return result.toString()
+
+    def test_only_the_warnings_and_no_battery_question(self):
+        for warnings, expected in (
+                ('[]', ''),
+                ("[{title: 'w1', message: 'm1', key: 'k1'}]", 'dialog:w1'),
+                ("[{title: 'w1', message: 'm1', key: 'k1'}, {title: 'w2', message: 'm2', key: 'k2'}]",
+                 'dialog:w1,dialog:w2')):
+            with self.subTest(warnings=warnings):
+                self.assertEqual(expected, self._calls_after_the_warnings(warnings))
+
+
+def _qml_subprocess(script: str, *args: str) -> dict:
+    """Runs `script` in a fresh interpreter (QGuiApplication, offscreen, the Material style as the app sets it), the
+    tree's root as the working directory; returns the JSON it prints on its last 'JSON ' line."""
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+    proc = subprocess.run([sys.executable, '-c', script, *args], capture_output=True, text=True, env=env, cwd=ROOT,
+                          timeout=180)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if proc.returncode != 0 or not lines:
+        raise AssertionError(f'subprocess failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-2000:]}')
+    return json.loads(lines[-1][5:])
+
+
+_COMPILE_SCRIPT = r'''
+import json, os, re, sys
+sys.path.insert(0, os.getcwd())
+from PyQt6.QtCore import QCoreApplication, QUrl
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+app = QGuiApplication(sys.argv[:1])
+import electrum.gui.qml.qeapp as qeapp
+# the types of org.electrum 1.0, registered as the app registers them (qeapp.py)
+src = open(qeapp.__file__, encoding='utf-8').read()
+registered = 0
+for cls, name in re.findall(r"^\s*qmlRegisterType\((\w+), 'org\.electrum', 1, 0, '(\w+)'\)", src, re.M):
+    qmlRegisterType(getattr(qeapp, cls), 'org.electrum', 1, 0, name)
+    registered += 1
+engine = QQmlEngine()
+out = {'registered': registered, 'files': {}}
+root = sys.argv[1]
+for dirpath, dirnames, filenames in os.walk(root):
+    dirnames.sort()
+    for name in sorted(filenames):
+        if not name.endswith('.qml'):
+            continue
+        path = os.path.join(dirpath, name)
+        c = QQmlComponent(engine, QUrl.fromLocalFile(os.path.abspath(path)))
+        while c.status() == QQmlComponent.Status.Loading:
+            QCoreApplication.processEvents()
+        out['files'][os.path.relpath(path, root).replace(os.sep, '/')] = (
+            [c.status().name] + [e.toString() for e in c.errors()][:3])
+print('JSON ' + json.dumps(out))
+'''
+
+
+class TestMaterial3QmlCompiles(unittest.TestCase):  # review A I-1, review B gap 2
+    """Every QML file of components_m3 (its subdirectories included) compiles to Ready in a real QQmlEngine, with the
+    types of org.electrum 1.0 registered as the app registers them. QML ships as source and is compiled when a screen
+    opens: a syntax error, an unknown type or a property a type does not have would otherwise ship unseen. The files
+    this track edited are named, so that the walk cannot lose them."""
+    EDITED = ('BalanceDetailsPage.qml', 'ChannelsTab.qml', 'OpenChannelDialog.qml', 'SettingsTab.qml', 'main.qml',
+              'StartupError.qml')
+
+    def test_every_file_compiles(self):
+        out = _qml_subprocess(_COMPILE_SCRIPT, M3)
+        self.assertGreater(out['registered'], 20)
+        for name in self.EDITED:
+            self.assertIn(name, out['files'])
+        self.assertIn('wizard/WCCreateSeed.qml', out['files'])
+        for name, status in out['files'].items():
+            with self.subTest(name=name):
+                self.assertEqual(['Ready'], status)
+
+
+_FIELD_SCRIPT = r'''
+import atexit, json, os, shutil, sys, tempfile
+sys.path.insert(0, os.getcwd())
+from PyQt6.QtCore import QUrl
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine
+app = QGuiApplication(sys.argv[:1])
+from electrum import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+base = tempfile.mkdtemp(prefix='electrum-unittest-phone-fixes-')
+atexit.register(shutil.rmtree, base, True)
+out = []
+for i, (dp, sats) in enumerate(json.loads(sys.argv[1])):
+    config = SimpleConfig({'electrum_path': os.path.join(base, str(i))})
+    config.set_key('decimal_point', dp, save=True)
+    QEConfig.instance = None
+    qeconfig = QEConfig(config)
+    engine = QQmlEngine()
+    engine.rootContext().setContextProperty('Config', qeconfig)
+    c = QQmlComponent(engine)
+    c.setData(("import QtQuick\nimport QtQuick.Controls\nTextField {\n"
+               "    validator: RegularExpressionValidator { regularExpression: Config.btcAmountRegex }\n"
+               "    text: Config.formatSatsForEditing(%d)\n}\n" % sats).encode(), QUrl())
+    obj = c.create()
+    if obj is None:
+        print('JSON ' + json.dumps({'error': c.errorString()}))
+        sys.exit(0)
+    out.append([dp, sats, obj.property('text'), obj.property('acceptableInput')])
+print('JSON ' + json.dumps({'rows': out}))
+'''
+
+
+class TestEditingTextInARealField(unittest.TestCase):  # C8 in QML, review B gap 3
+    """A real QML TextField with the validator of the amount fields (M3AmountField: RegularExpressionValidator over
+    Config.btcAmountRegex) and the editing text the dialogs put into it (Config.formatSatsForEditing): at dp 0 the
+    text has no trailing point and the field accepts it (acceptableInput); mBTC as before (plan v2 C8)."""
+
+    def test_the_field_accepts_its_own_editing_text(self):
+        out = _qml_subprocess(_FIELD_SCRIPT, json.dumps([[0, 123456], [5, 123456], [5, 100000]]))
+        self.assertNotIn('error', out)
+        self.assertEqual([[0, 123456, '123456', True], [5, 123456, '1.23456', True], [5, 100000, '1.', True]],
+                         out['rows'])
+
+
 class TestPhoneFixesLinters(unittest.TestCase):
     """linter: reads product sources as text (QML, the buildozer spec)."""
 
@@ -262,22 +445,44 @@ class TestPhoneFixesLinters(unittest.TestCase):
         self.assertIn('channelFundingNote', block)
         self.assertIn('Layout.maximumWidth: m3.maxContentWidth', block)
         self.assertIn('Layout.alignment: Qt.AlignHCenter', block)
-        for text in (tab, details, dlg):
-            for m in re.finditer(r'M3InfoText \{[^}]*channelFundingNote[^}]*\}', text):
-                self.assertIn('textFormat: Text.PlainText', m.group(0))
+        for name, text in (('ChannelsTab', tab), ('BalanceDetailsPage', details), ('OpenChannelDialog', dlg)):
+            # exactly one note block per file, else (a '}' inside the block) the check below would run on nothing
+            matches = list(re.finditer(r'M3InfoText \{[^}]*channelFundingNote[^}]*\}', text))
+            self.assertEqual(1, len(matches), name)
+            self.assertIn('textFormat: Text.PlainText', matches[0].group(0), name)
+            # shown exactly while there is a reason (the fixer's own mutation of round 1: the inverse hid the reason
+            # and left an empty box above an enabled button, and no cell saw it)
+            self.assertIn("\n visible: text !== ''\n",
+                          '\n'.join(' ' + x.strip() for x in matches[0].group(0).split('\n')) + '\n', name)
 
     def test_no_battery_question_in_material3(self):  # C6
-        for name in sorted(os.listdir(M3)):
-            if name.endswith('.qml'):
-                text = _read('electrum', 'gui', 'qml', 'components_m3', name)
-                with self.subTest(name=name):
-                    self.assertNotIn('askUnrestrictedBackground', text)
-                    self.assertNotIn('gossipBackgroundSyncBatteryAsked', text)
-        settings = _read('electrum', 'gui', 'qml', 'components_m3', 'SettingsTab.qml')
-        self.assertIn("qsTranslate('Preferences', 'Usually not needed: Android runs the background map updates at "
-                      "about the interval set above. If they stop arriving, let Platurum run in the background "
-                      "without battery restrictions.')", settings)
-        self.assertEqual(1, settings.count('onClicked: Network.requestUnrestrictedBackground()'))
+        # every QML file of components_m3, its subdirectories included (wizard/, controls/: the owner saw the question
+        # while creating a wallet)
+        files = {}
+        for dirpath, dirnames, filenames in os.walk(M3):
+            dirnames.sort()
+            for name in sorted(filenames):
+                if name.endswith('.qml'):
+                    with open(os.path.join(dirpath, name), encoding='utf-8') as f:
+                        files[os.path.relpath(os.path.join(dirpath, name), M3).replace(os.sep, '/')] = f.read()
+        self.assertIn('wizard/WCCreateSeed.qml', files)
+        self.assertIn('controls/M3InfoText.qml', files)
+        for name, text in files.items():
+            with self.subTest(name=name):
+                self.assertNotIn('askUnrestrictedBackground', text)
+                self.assertNotIn('gossipBackgroundSyncBatteryAsked', text)
+        settings = files['SettingsTab.qml']
+        self.assertIn("qsTranslate('Preferences', 'Usually not needed. If the background map updates stop arriving even "
+                      "on Wi-Fi, let Platurum run in the background without battery restrictions.')", settings)
+        # the one request to the OS in components_m3/**: the onClicked of Settings' "Allow" button
+        calls = [name for name, text in files.items() for _m in re.finditer('requestUnrestrictedBackground', text)]
+        self.assertEqual(['SettingsTab.qml'], calls)
+        buttons = [m.group(0) for m in re.finditer(r'^( *)M3Button \{.*?\n\1\}', settings, re.M | re.S)
+                   if 'requestUnrestrictedBackground' in m.group(0)]
+        self.assertEqual(1, len(buttons))
+        self.assertIn('\nonClicked: Network.requestUnrestrictedBackground()\n',
+                      '\n'.join(x.strip() for x in buttons[0].split('\n')) + '\n')
+        self.assertIn("text: qsTranslate('Preferences', 'Allow')", buttons[0])
 
     def test_the_permission_is_declared(self):  # C7
         spec = _read('contrib', 'android', 'buildozer_qml.spec')

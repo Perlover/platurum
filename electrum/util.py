@@ -70,7 +70,7 @@ import aiorpcx
 import certifi
 import dns.asyncresolver
 
-from .i18n import _
+from .i18n import _, ngettext
 from .logging import get_logger, Logger
 from . import platform
 
@@ -972,27 +972,27 @@ def delta_time_str(distance_in_time: timedelta, *, include_seconds: bool = False
     distance_in_minutes = int(round(distance_in_seconds / 60))
     if distance_in_minutes == 0:
         if include_seconds:
-            return _("{} seconds").format(distance_in_seconds)
+            return ngettext("{} second", "{} seconds", distance_in_seconds).format(distance_in_seconds)
         else:
             return _("less than a minute")
     elif distance_in_minutes < 45:
-        return _("about {} minutes").format(distance_in_minutes)
+        return ngettext("about {} minute", "about {} minutes", distance_in_minutes).format(distance_in_minutes)
     elif distance_in_minutes < 90:
         return _("about 1 hour")
     elif distance_in_minutes < 1440:
-        return _("about {} hours").format(round(distance_in_minutes / 60.0))
+        return ngettext("about {} hour", "about {} hours", hours := round(distance_in_minutes / 60.0)).format(hours)
     elif distance_in_minutes < 2880:
         return _("about 1 day")
     elif distance_in_minutes < 43220:
-        return _("about {} days").format(round(distance_in_minutes / 1440))
+        return ngettext("about {} day", "about {} days", days := round(distance_in_minutes / 1440)).format(days)
     elif distance_in_minutes < 86400:
         return _("about 1 month")
     elif distance_in_minutes < 525600:
-        return _("about {} months").format(round(distance_in_minutes / 43200))
+        return ngettext("about {} month", "about {} months", months := round(distance_in_minutes / 43200)).format(months)
     elif distance_in_minutes < 1051200:
         return _("about 1 year")
     else:
-        return _("over {} years").format(round(distance_in_minutes / 525600))
+        return ngettext("over {} year", "over {} years", years := round(distance_in_minutes / 525600)).format(years)
 
 
 mainnet_block_explorers = {

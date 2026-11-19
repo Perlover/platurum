@@ -410,7 +410,7 @@ class TestUtil(ElectrumTestCase):
         # past
         self.assertEqual("less than a minute ago",
                          util.age(from_date=now.timestamp()-1, since_date=now))
-        self.assertEqual("1 seconds ago",
+        self.assertEqual("1 second ago",
                          util.age(from_date=now.timestamp()-1, since_date=now, include_seconds=True))
         self.assertEqual("25 seconds ago",
                          util.age(from_date=now.timestamp()-25, since_date=now, include_seconds=True))
@@ -441,7 +441,7 @@ class TestUtil(ElectrumTestCase):
         # future
         self.assertEqual("in less than a minute",
                          util.age(from_date=now.timestamp()+1, since_date=now))
-        self.assertEqual("in 1 seconds",
+        self.assertEqual("in 1 second",
                          util.age(from_date=now.timestamp()+1, since_date=now, include_seconds=True))
         self.assertEqual("in 25 seconds",
                          util.age(from_date=now.timestamp()+25, since_date=now, include_seconds=True))

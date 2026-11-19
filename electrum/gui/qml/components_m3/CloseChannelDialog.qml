@@ -203,7 +203,7 @@ M3FullScreenDialog {
 
         onChannelCloseSuccess: {
             if (_closing_method == 'local_force') {
-                showCloseMessage(qsTranslate('CloseChannelDialog', 'Channel closed. You may need to wait at least %1 blocks, because of CSV delays').arg(channeldetails.toSelfDelay))
+                showCloseMessage(qsTranslate('CloseChannelDialog', 'Channel closed. You may need to wait at least %1 block, because of CSV delays', 'Channel closed. You may need to wait at least %1 blocks, because of CSV delays', channeldetails.toSelfDelay).arg(channeldetails.toSelfDelay))
             } else if (_closing_method == 'remote_force') {
                 showCloseMessage(qsTranslate('CloseChannelDialog', 'Request sent'))
             } else if (_closing_method == 'cooperative') {

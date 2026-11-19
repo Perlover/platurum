@@ -1,6 +1,6 @@
 import textwrap
 
-from electrum.i18n import _
+from electrum.i18n import _, ngettext
 from electrum.submarine_swaps import MIN_FINAL_CLTV_DELTA_FOR_CLIENT
 
 
@@ -81,11 +81,17 @@ MSG_FORWARD_SWAP_FUNDING_MEMPOOL = (
     _('Your funding transaction has been broadcast.') + " " +
     _("Please remain online until the funding transaction is confirmed.") + "\n\n" +
     _('The swap will be finalized once your transaction is confirmed.') + " " +
-    _("After the funding transaction is mined, the server will reveal the preimage needed to "
-      "fulfill the pending received lightning HTLCs. The HTLCs expire in {} blocks. "
-      "You will need to be online after the funding transaction is confirmed but before the HTLCs expire, "
-      "to claim your money. If you go offline for several days while the swap is pending, "
-      "you risk losing the swap amount!").format(MIN_FINAL_CLTV_DELTA_FOR_CLIENT)
+    ngettext("After the funding transaction is mined, the server will reveal the preimage needed to "
+             "fulfill the pending received lightning HTLCs. The HTLCs expire in {} block. "
+             "You will need to be online after the funding transaction is confirmed but before the HTLCs expire, "
+             "to claim your money. If you go offline for several days while the swap is pending, "
+             "you risk losing the swap amount!",
+             "After the funding transaction is mined, the server will reveal the preimage needed to "
+             "fulfill the pending received lightning HTLCs. The HTLCs expire in {} blocks. "
+             "You will need to be online after the funding transaction is confirmed but before the HTLCs expire, "
+             "to claim your money. If you go offline for several days while the swap is pending, "
+             "you risk losing the swap amount!",
+             MIN_FINAL_CLTV_DELTA_FOR_CLIENT).format(MIN_FINAL_CLTV_DELTA_FOR_CLIENT)
 )
 
 MSG_REVERSE_SWAP_FUNDING_MEMPOOL = (

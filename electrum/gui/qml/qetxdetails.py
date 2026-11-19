@@ -2,7 +2,7 @@ from typing import Optional
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
-from electrum.i18n import _
+from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
 from electrum.bitcoin import DummyAddress
 from electrum.util import format_time, TxMinedInfo
@@ -520,7 +520,9 @@ class QETxDetails(QObject, QtEventListener):
             question = _("Are you sure you want to remove this transaction?")
             if num_child_txs > 0:
                 question = (
-                    _("Are you sure you want to remove this transaction and {} child transactions?")
+                    ngettext("Are you sure you want to remove this transaction and {} child transaction?",
+                             "Are you sure you want to remove this transaction and {} child transactions?",
+                             num_child_txs)
                     .format(num_child_txs))
             self.confirmRemoveLocalTx.emit(question)
             return

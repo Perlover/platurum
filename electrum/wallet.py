@@ -51,7 +51,7 @@ from . import util, keystore, transaction, bitcoin, coinchooser, bip32, descript
 from . import constants
 from . import crandom
 from . import crypto
-from .i18n import _
+from .i18n import _, ngettext
 from .bip32 import BIP32Node, convert_bip32_intpath_to_strpath, convert_bip32_strpath_to_intpath
 from .logging import get_logger, Logger
 from .util import (
@@ -1018,7 +1018,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 label = self.get_label_for_txid(tx_hash)
                 if tx_mined_status.height() > 0:
                     if tx_mined_status.conf:
-                        status = _("{} confirmations").format(tx_mined_status.conf)
+                        status = ngettext("{} confirmation", "{} confirmations", tx_mined_status.conf).format(tx_mined_status.conf)
                     else:
                         status = _('Not verified')
                 elif tx_mined_status.height() in (TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED):
@@ -1042,7 +1042,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                     if tx_mined_status.height() == TX_HEIGHT_FUTURE:
                         num_blocks_remainining = tx_mined_status.wanted_height - self.adb.get_local_height()
                         num_blocks_remainining = max(0, num_blocks_remainining)
-                        status = _('Local (future: {})').format(_('in {} blocks').format(num_blocks_remainining))
+                        status = _('Local (future: {})').format(
+                            ngettext('in {} block', 'in {} blocks', num_blocks_remainining).format(num_blocks_remainining))
                     can_broadcast = self.network is not None
                     can_bump = (is_any_input_ismine or is_swap) and self.can_rbf_tx(tx)
             else:
@@ -1831,7 +1832,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         if height == TX_HEIGHT_FUTURE:
             num_blocks_remainining = tx_mined_info.wanted_height - self.adb.get_local_height()
             num_blocks_remainining = max(0, num_blocks_remainining)
-            return 2, _('in {} blocks').format(num_blocks_remainining)
+            return 2, ngettext('in {} block', 'in {} blocks', num_blocks_remainining).format(num_blocks_remainining)
         if conf == 0:
             tx = self.db.get_transaction(tx_hash)
             if not tx:
@@ -3923,7 +3924,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         notifications = []
         if len(txns) > 20:
             # skip the delta calculation if there are many txs, otherwise it may block the UI for seconds
-            notifications.append(_('{} new transactions').format(len(txns)))
+            notifications.append(ngettext('{} new transaction', '{} new transactions', len(txns)).format(len(txns)))
         elif len(txns) >= 3:
             # Combine the transactions if there are at least three
             total_amount = 0
@@ -3938,7 +3939,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 else:
                     total_credit += tx_wallet_delta.delta
                 total_amount += tx_wallet_delta.delta
-            message = _('{} new transactions:').format(len(txns))
+            message = ngettext('{} new transaction:', '{} new transactions:', len(txns)).format(len(txns))
             if total_debit:
                 message += '\n' + _('Total amount sent {}').format(self.config.format_amount_and_units(total_debit))
             if total_credit:

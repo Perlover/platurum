@@ -196,6 +196,8 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         echo "classic_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components/.*\.qml$" || true)"
         echo "classic_plugin_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/plugins/(trustedcoin|psbt_nostr)/qml/" || true)"
         echo "m3_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components_m3/.*\.qml$" || true)"
+        echo "fork_catalogs $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/[a-z]{2}_[A-Z]{2}/LC_MESSAGES/platurum\.mo$" || true)"
+        echo "fork_catalog_ru $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum\.mo$" || true)"
         echo "### apksigner"
         "$BT/apksigner" verify --print-certs "/apk/$1"
         echo "### keytool"
@@ -224,6 +226,10 @@ grep -q "^uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIM
 [ "$(count classic_qml)" = 0 ] || die "classic QML packaged: $(count classic_qml) files"
 [ "$(count classic_plugin_qml)" = 0 ] || die "classic plugin QML packaged: $(count classic_plugin_qml) files"
 [ "$(count m3_qml)" -gt 0 ] || die "no Material 3 QML packaged"
+# the fork's own translation catalog (BR-51): one compiled file per language file in contrib/platurum/locale/po
+FORK_PO_COUNT=$(find "$CLONE/contrib/platurum/locale/po" -maxdepth 1 -name '*.po' | wc -l)
+[ "$(count fork_catalog_ru)" = 1 ] || die "electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum.mo missing from the APK"
+[ "$(count fork_catalogs)" = "$FORK_PO_COUNT" ] || die "fork catalogs in the APK: $(count fork_catalogs), language files: $FORK_PO_COUNT"
 
 # ---------- store ----------
 step "store APK in $OUT_DIR"

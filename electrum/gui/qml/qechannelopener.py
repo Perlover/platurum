@@ -14,7 +14,7 @@ from electrum.gui import messages
 from electrum.gui.common_qt.util import ignore_if_destroyed
 from electrum.util import bfh, get_asyncio_loop
 from electrum.lnutil import MIN_FUNDING_SAT
-from electrum.lntransport import extract_nodeid, split_host_port, ConnStringFormatError
+from electrum.lntransport import extract_nodeid, split_host_port, ConnStringFormatError, LNPeerAddr
 from electrum.bitcoin import DummyAddress
 from electrum.lnworker import hardcoded_trampoline_nodes, ErrorAddingPeer
 from electrum.lnpeer import LN_P2P_NETWORK_TIMEOUT
@@ -363,12 +363,13 @@ class QEChannelOpener(QObject, AuthMixin):
                 connect_str_valid = True
             else:
                 # using gossip: connect_str is anything extract_nodeid() can parse
+                node_text = self._node_text()
                 try:
-                    self._node_pubkey, _rest = extract_nodeid(self._connect_str)
+                    self._node_pubkey, _rest = extract_nodeid(node_text)
                 except ConnStringFormatError:
                     pass
                 else:
-                    self._connect_str_resolved = self._connect_str
+                    self._connect_str_resolved = node_text
                     connect_str_valid = True
 
         self.setWarning('')
@@ -416,16 +417,21 @@ class QEChannelOpener(QObject, AuthMixin):
     # it connects. Nothing in the core is cancelled: the coroutine runs to its end even when the window closes, and
     # its result is dropped then (ignore_if_destroyed, and Qt drops a queued signal of a deleted receiver).
 
+    def _node_text(self) -> str:
+        """gossip mode: the node field's text without the spaces around it (a paste from the web often brings one),
+        the one text the gate, Connect and the opening read; the field itself keeps what was typed (round 1, P4)"""
+        return (self._connect_str or '').strip()
+
     @pyqtProperty(bool, notify=connectStrChanged)
     def connectStrValid(self):
         """gossip mode and the current text is a node id or a connect string (as Paste and Scan check it), whatever
         the amount; False without exception for no wallet, no text or trampoline mode"""
-        if not self._wallet or not self._connect_str:
+        if not self._wallet or not self._node_text():
             return False
         if not self._wallet.wallet.config.LIGHTNING_USE_GOSSIP:
             return False
         try:
-            extract_nodeid(self._connect_str)
+            extract_nodeid(self._node_text())
         except ConnStringFormatError:
             return False
         return True
@@ -479,7 +485,7 @@ class QEChannelOpener(QObject, AuthMixin):
             info = None
         if info is not None and info.alias:
             return info.alias
-        return node_id.hex()[:16] + '…'
+        return node_id.hex()[:16]  # no '…': it would end the sentence with '….' (round 1, P2)
 
     @pyqtSlot()
     def connectPeer(self):
@@ -489,13 +495,16 @@ class QEChannelOpener(QObject, AuthMixin):
         lnworker = self._wallet.wallet.lnworker
         if not lnworker:
             return
-        target = self._connect_str
-        # (2) the format errors the core does not translate: the dialog's own line, the core is not called
+        target = self._node_text()
+        # (2) the format errors the core does not translate: the dialog's own line, the core is not called. A host or
+        # port split_host_port takes but the core's LNPeerAddr does not (port 0 or above 65535, a space in the host)
+        # would come back as its untranslated ValueError (round 1, P1)
         try:
             node_id, rest = extract_nodeid(target)
             if rest is not None:
-                split_host_port(rest)
-        except ConnStringFormatError:
+                host, port = split_host_port(rest)
+                LNPeerAddr(host, int(port), node_id)
+        except (ConnStringFormatError, ValueError):
             self._set_connect_line('', _('Invalid node-id or connect string', context='OpenChannelDialog'))
             return
         # amendment A1: the wallet's own node id; without a host the core would first fail on its address
@@ -551,13 +560,15 @@ class QEChannelOpener(QObject, AuthMixin):
             if init.exception() is not None:
                 return False, self._msg_could_not_connect(init.exception())
             if init.result() is not True:
+                # unreachable from today's core (Peer.maybe_set_initialized sets only True); kept as the core's own
+                # Peer.is_initialized checks the same
                 return False, self._msg_no_answer()
         return True, _('Connected to {}. No channel was opened.').format(self._node_name(lnworker, peer.pubkey))
 
     def _on_connect_done(self, target: str, ok: bool, text: str):
         self._connect_future = None
         self._set_connecting(False)
-        if target != self._connect_str:
+        if target != self._node_text():
             return  # the node was changed meanwhile: the result is not about the current text
         self._set_connect_line(text if ok else '', '' if ok else text)
 

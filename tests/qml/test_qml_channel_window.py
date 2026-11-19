@@ -8,16 +8,20 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   time (repeated taps, Connect beside the channel opening, both ways), the busy state ends on every exit (including a
   future cancelled by the core, a coroutine that raises, a future already done when scheduled), the result line and
   its texts, the core's shared future never cancelled, nothing written into a destroyed opener, the line of an earlier
-  text dropped or cleared. The waits in these cells are hang guards (processEvents until a state), never assertions.
+  text dropped or cleared (also by a new tap on the same text); a host or port the core's LNPeerAddr refuses and spaces
+  around the node text (round 1 of the fixes). The waits in these cells are hang guards (processEvents until a state), never assertions.
 - TestConnectGate: connectStrValid for no wallet, no text, ids, connect strings, bad hex, trampoline mode; the slot's
   refusals call nothing.
-- TestOpenStillWorks: the positive control of the opening path the connect guards sit on (edit E5).
+- TestOpenStillWorks: the positive control of the opening path the connect guards sit on (edit E5); the opening gets
+  the node text without the spaces around it.
+- TestBindings: a QML binding in a real QQmlEngine follows the gate and the busy states of the Connect button's
+  `enabled:` expression (their change notifications).
 - TestSearchOrderAndCompletion: search() puts the names starting with the typed text first, then the others, under one
   limit; completion_of() (case, leading spaces, a trailing space, a lowercase mapping that changes the length,
   right-to-left text); the opener's searchCompletion.
 - TestCompletionInTheField: the real M3TextField with the real Material 3 theme in a real window (offscreen, in a
   subprocess): the pale part stands right after the typed text, plain text, cut at the right padding, hidden while
-  the keyboard composes, with the cursor elsewhere, without the focus or without a completion; Enter emits accepted
+  the keyboard composes, with the cursor elsewhere, drawn pale, without the focus or without a completion; Enter emits accepted
   and the typed text never changes.
 
 Linters (they read product sources as text): TestChannelWindowLinters — the Connect block of the dialog, its gate and
@@ -40,7 +44,8 @@ import unittest
 from unittest import mock
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication
+from PyQt6.QtCore import QCoreApplication, QUrl
+from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
 from electrum import SimpleConfig
 from electrum.lntransport import ConnStringFormatError
@@ -261,7 +266,45 @@ class TestConnect(_OpenerCase):
         self.info = None
         self.opener.connectStr = ''
         self.connect_and_finish(FakePeerMgr(peer=self.peer(init=True)))
-        self.assertEqual('Connected to 0211111111111111…. No channel was opened.', self.opener.connectResult)
+        # round 1 (P2): the start of the id without an ellipsis, so that no '….' ends the sentence
+        self.assertEqual('Connected to 0211111111111111. No channel was opened.', self.opener.connectResult)
+
+    def test_the_old_line_goes_when_connect_is_tapped_again(self):  # round 1 (N1/T2 of the reviews, reviewer A's cell)
+        self.connect_and_finish(FakePeerMgr(peer=self.peer(init=True)))
+        self.assertEqual(CONNECTED, self.opener.connectResult)
+        mgr = FakePeerMgr(peer=self.peer(init=True), gated=True)
+        self.lnworker.lnpeermgr = mgr  # the same text: the setter does not clear the line
+        self.opener.connectPeer()
+        self.assertTrue(self.opener.connecting)
+        self.assertEqual(('', ''), (self.opener.connectResult, self.opener.connectError))
+        self.release(mgr)
+        self.settle(lambda: not self.opener.connecting, 'the connect to end')
+
+    def test_a_host_or_port_the_core_cannot_take(self):  # round 1 (P1)
+        # split_host_port takes them, the core's LNPeerAddr does not (its error is not translated): the dialog's own
+        # line, the core is not called, the button never turns busy
+        mgr = FakePeerMgr(peer=self.peer(init=True))
+        self.lnworker.lnpeermgr = mgr
+        for text in (PK.hex() + '@203.0.113.1:99999', PK.hex() + '@203.0.113.1:0'):
+            with self.subTest(text=text):
+                self.opener.connectStr = text
+                self.assertIs(True, self.opener.connectStrValid)
+                self.opener.connectPeer()
+                self.assertEqual('Invalid node-id or connect string', self.opener.connectError)
+                self.assertEqual('', self.opener.connectResult)
+        self.assertEqual([], self.on_loop(lambda: list(mgr.calls)))
+        self.assertEqual([], self.connecting_changes)
+
+    def test_spaces_around_the_node_text(self):  # round 1 (P4): a paste from the web brings them
+        mgr = FakePeerMgr(peer=self.peer(init=True))
+        self.lnworker.lnpeermgr = mgr
+        self.opener.connectStr = '  ' + TARGET + ' '
+        self.assertIs(True, self.opener.connectStrValid)
+        self.opener.connectPeer()
+        self.settle(lambda: not self.opener.connecting, 'the connect to end')
+        self.assertEqual([TARGET], mgr.calls)
+        self.assertEqual(('Connected to Kestrel. No channel was opened.', ''),
+                         (self.opener.connectResult, self.opener.connectError))
 
     def test_the_handshake_ends_later(self):
         mgr = FakePeerMgr(peer=self.peer())
@@ -554,6 +597,66 @@ class TestOpenStillWorks(_OpenerCase):  # edit E5: the guards leave the opening 
         self.settle(lambda: not self.opener.connecting and len(mgr.calls) == 1, 'the connect to end')
         self.assertEqual([TARGET], mgr.calls)
 
+    def test_the_opening_gets_the_node_text_without_spaces(self):  # round 1 (P4)
+        self.use(FakePeerMgr(peer=self.peer(init=True)))
+        self.opener.connectStr = ' ' + TARGET + '  '
+        self.opener.amount = QEAmount(amount_sat=300_000)
+        self.assertIs(True, self.opener.valid)
+        with mock.patch(MOD + '.QETxFinalizer', _FakeFinalizer):
+            self.opener.openChannel()
+        self.opener._finalizer.accept(_FakeTx())  # what the finalizer calls once the transaction is signed
+        self.opener.authProceed()
+        self.settle(lambda: len(self.open_calls) == 1, 'open_channel to be called')
+        self.assertEqual(TARGET, self.open_calls[0]['connect_str'])
+        self.open_release.set()
+        self.settle(lambda: not self.opener.opening, 'the opening to end')
+
+
+class TestBindings(_OpenerCase):  # round 1 (N2): what a QML binding sees, i.e. the change notifications
+
+    def test_the_connect_buttons_binding(self):
+        engine = QQmlEngine()
+        engine.rootContext().setContextProperty('channelopener', self.opener)
+        c = QQmlComponent(engine)
+        # the gate alone, and the whole expression of the Connect button's `enabled:`
+        c.setData(b'import QtQml\nQtObject {\n property bool valid: channelopener.connectStrValid\n'
+                  b' property bool enabled: channelopener.connectStrValid && !channelopener.connecting'
+                  b' && !channelopener.opening\n}', QUrl())
+        obj = c.create()
+        self.assertIsNotNone(obj, c.errorString())
+        try:
+            self.assertEqual((False, False), (obj.property('valid'), obj.property('enabled')))
+            self.lnworker.lnpeermgr = FakePeerMgr(peer=self.peer(init=True))
+            self.opener.connectStr = TARGET
+            self.assertEqual((True, True), (obj.property('valid'), obj.property('enabled')))
+            self.opener.connectStr = 'not a node'
+            self.assertEqual((False, False), (obj.property('valid'), obj.property('enabled')))
+            self.opener.connectStr = TARGET
+            self.assertEqual((True, True), (obj.property('valid'), obj.property('enabled')))
+            # while a channel opens, and once it ended
+            self._start_opening()
+            self.assertEqual((True, False), (obj.property('valid'), obj.property('enabled')))
+            self.open_release.set()
+            self.settle(lambda: not self.opener.opening, 'the opening to end')
+            self.assertEqual((True, True), (obj.property('valid'), obj.property('enabled')))
+            # while it connects, and once it ended
+            mgr = FakePeerMgr(peer=self.peer(init=True), gated=True)
+            self.lnworker.lnpeermgr = mgr
+            self.opener.connectPeer()
+            self.assertEqual((True, False), (obj.property('valid'), obj.property('enabled')))
+            self.release(mgr)
+            self.settle(lambda: not self.opener.connecting, 'the connect to end')
+            self.assertEqual((True, True), (obj.property('valid'), obj.property('enabled')))
+        finally:
+            delete_qobject(obj)
+            delete_qobject(c)
+            delete_qobject(engine)
+
+    def _start_opening(self):
+        self.opener.do_open_channel(_FakeTx(), TARGET, 'pw')
+        self.opener.authProceed()
+        self.settle(lambda: len(self.open_calls) == 1, 'open_channel to be called')
+
 
 class TestConnectGate(_OpenerCase):  # edit E4
 
@@ -622,6 +725,8 @@ class TestSearchOrderAndCompletion(unittest.TestCase):
                 ('İstanbul', 'i̇s', 'tanbul'), ('İstanbul', 'i', ''),
                 # right to left: a hint after the typed text would stand on the wrong side
                 ('שלום עולם', 'של', ''), ('Kestrel ש', 'kes', ''),
+                # round 1 (T1a): the typed part right to left, the rest left to right
+                ('שלום ACINQ', 'שלום ', ''),
         ):
             with self.subTest(alias=alias, typed=typed):
                 self.assertEqual(rest, completion_of(alias, typed))
@@ -699,6 +804,8 @@ def state():
             'right_edge': hint.property('x') + hint.property('width'),
             'field_inner_right': field.property('width') - field.property('rightPadding'),
             'text': hint.property('text'),
+            'opacity': hint.property('opacity'), 'color': hint.property('color').name(),
+            'field_color': field.property('color').name(),
             'plain': QMetaObject.invokeMethod(w, 'isPlain', Qt.ConnectionType.DirectConnection,
                                               Q_RETURN_ARG('QVariant'), Q_ARG('QVariant', hint)),
             'field_text': field.property('text')}
@@ -771,6 +878,10 @@ class TestCompletionInTheField(unittest.TestCase):
         self.assertEqual('NQ', s['text'])
         self.assertIs(True, s['plain'])
         self.assertEqual('ACI', s['field_text'])
+        # round 1 (N3): pale, a hint and not the field's text: drawn at the opacity of the plan, in a colour other
+        # than the typed text's
+        self.assertAlmostEqual(0.6, s['opacity'])
+        self.assertNotEqual(s['field_color'], s['color'])
 
     def test_hidden_while_composing_and_with_the_cursor_elsewhere(self):
         self.assertEqual([False, 'n'], self.out['composing'])

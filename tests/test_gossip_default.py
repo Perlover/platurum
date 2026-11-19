@@ -498,7 +498,9 @@ class TestLinters(ElectrumTestCase):
         expression reads a node's alias (`.alias` of channelopener.suggestion or of a search result `modelData`) or
         the helper _nodeDetails() sits directly in an M3Text or an M3ListItem (whose headline/supporting are M3Text,
         PlainText) — the enclosing element found by walking back to the first unmatched `{`; and no M3InfoText (rich
-        text) reads anything of channelopener's suggestion or search, or a search result."""
+        text) reads anything of channelopener's suggestion or search, or a search result. Track channel-window (edit
+        E6): the line under Connect names the node too, so no M3InfoText reads channelopener.connect*, and the one
+        displaying binding of channelopener.connectResult / connectError sits directly in an M3Text."""
         dlg = _read(M3 + 'OpenChannelDialog.qml')
         self.assertIn('textFormat: Text.PlainText', _read(M3 + 'controls/M3Text.qml'))
         item = _read(M3 + 'controls/M3ListItem.qml')

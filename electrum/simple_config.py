@@ -909,7 +909,7 @@ Warning: setting this to too low will result in lots of payment failures."""),
     GUI_QML_PAYMENT_AUTHENTICATION = ConfigVar('qml_payment_authentication', default=False, type_=bool)
     GUI_QML_UI_STYLE = ConfigVar('qml_ui_style', default='material3', type_=str)  # 'material3' or 'classic' (anything else: classic)
     GUI_QML_M3_THEME = ConfigVar('qml_m3_theme', default='system', type_=str)  # 'system', 'light' or 'dark'
-    GUI_QML_M3_TEXT_SCALE = ConfigVar('qml_m3_text_scale', default=100, type_=int)  # percent: 100, 125, 150, 175 or 200
+    GUI_QML_M3_TEXT_SCALE = ConfigVar('qml_m3_text_scale', default=100, type_=int)  # percent: 100, 125 or 150 (175, 200 of v12 read as 150)
 
     BTC_AMOUNTS_DECIMAL_POINT = ConfigVar('decimal_point', default=DECIMAL_POINT_DEFAULT, type_=int)
     BTC_AMOUNTS_FORCE_NZEROS_AFTER_DECIMAL_POINT = ConfigVar(

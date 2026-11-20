@@ -332,11 +332,11 @@ msgstr "Jenis dompet tidak didukung"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Node lokal"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Jarak jauh"
+msgstr "Node jarak jauh"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

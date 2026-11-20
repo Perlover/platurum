@@ -332,11 +332,11 @@ msgstr ""
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "ローカルノード"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "リモート"
+msgstr "リモートノード"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

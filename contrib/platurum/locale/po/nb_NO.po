@@ -342,11 +342,11 @@ msgstr "Lommeboktypen støttes ikke"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Lokal node"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Ekstern"
+msgstr "Ekstern node"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

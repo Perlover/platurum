@@ -344,11 +344,11 @@ msgstr "Неподдерживаемый тип кошелька"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Локальный узел"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Удалённо"
+msgstr "Удалённый узел"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

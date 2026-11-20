@@ -342,11 +342,11 @@ msgstr "Tipo de carteira não suportado"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Nó local"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Remoto"
+msgstr "Nó remoto"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

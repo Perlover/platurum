@@ -26,6 +26,7 @@ cs_CZ		The fee for this transaction seems unusually high.	flip	.track/evidence/m
 cs_CZ		The input amounts could not be verified as the previous transactions are missing.\nThe amount of money being spent CANNOT be verified.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ		Transaction is final	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ		Your transaction is paying a fee that is so low that the bitcoin node cannot fit it into its mempool. The mempool is already full of hundreds of megabytes of transactions that all pay higher fees. Try to increase the fee.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+cs_CZ	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 cs_CZ	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ	CpfpBumpFeeDialog|	Fee for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 cs_CZ	Preferences|	Spend unconfirmed	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -46,6 +47,7 @@ de_DE		high fee ratio	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	AddressDetails|	Frozen	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	Addresses|	receive addresses	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	BalanceDetails|	Frozen	flip	.track/evidence/money-flips.tsv (judge FLIP)
+de_DE	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 de_DE	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	ChannelDetails|	Delete channel	flip	.track/evidence/money-flips.tsv (judge FLIP)
 de_DE	CpfpBumpFeeDialog|	Fee rate for child	flip	.track/evidence/money-flips.tsv (judge FLIP)
@@ -69,6 +71,7 @@ es_ES		This wallet contains old (v0) channel backups that can only be used to re
 es_ES		Unconfirmed parent	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 es_ES	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 es_ES	CpfpBumpFeeDialog|	Fee for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+fa_IR	ChannelDetails|	Channel Backup	ru-review	light-batch fix round 1: Channel Backup named another thing (fr chain / TV channel, fa support, th TV-channel loanword)
 fa_IR	CpfpBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fa_IR	RbfBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fr_FR		All outputs are non-change is_mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -81,6 +84,7 @@ fr_FR		If you request a force-close, your node will pretend that it has lost its
 fr_FR		Open channel	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fr_FR		Spend only confirmed coins	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fr_FR	BalanceDetails|	Open Channel	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+fr_FR	ChannelDetails|	Channel Backup	ru-review	light-batch fix round 1: Channel Backup named another thing (fr chain / TV channel, fa support, th TV-channel loanword)
 fr_FR	Channels|	Do you want to create your first channel?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fr_FR	Channels|	Open Channel	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 fr_FR	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -95,6 +99,7 @@ hu_HU		Password must have less than 64 characters.	flip	.track/evidence/money-fl
 hu_HU		Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 hu_HU		The fee could not be verified. Signing non-segwit inputs is risky:\nif this transaction was maliciously modified before you sign,\nyou might end up paying a higher mining fee than displayed.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 hu_HU		This summary covers only on-chain transactions (no lightning!). Capital gains are computed by attaching an acquisition price to each UTXO in the wallet, and uses the order of blockchain events (not FIFO).	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+hu_HU	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 hu_HU	InvoiceDialog|	Payment hash	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 hu_HU	TxDetails|	Mempool depth	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 hu_HU	WalletMainView|	Transaction created and partially signed by this wallet. Present this QR code to the next co-signer	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -155,6 +160,7 @@ it_IT		high fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT		{} from tip	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	Addresses|	change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	Addresses|	receive addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+it_IT	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 it_IT	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 it_IT	CpfpBumpFeeDialog|	Fee rate for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -194,6 +200,7 @@ ja_JP		Try to raise your transaction fee, or use a server with a lower relay fee
 ja_JP		Unconfirmed	flip	round 1, review A-3: Unconfirmed shown as Not verified
 ja_JP		Unconfirmed parent	flip	round 1, review A-3: Unconfirmed shown as Not verified
 ja_JP	BalanceDetails|	Unconfirmed	flip	round 1, review A-3: Unconfirmed shown as Not verified
+ja_JP	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 ja_JP	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	Preferences|	<b>%1%</b> of payment	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	Preferences|	Add thousands separators to bitcoin amounts	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -206,6 +213,7 @@ lv_LV		If enabled, at most 100 satoshis might be lost due to this, per transacti
 lv_LV		Max lightning fees to pay	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 lv_LV		Set the value of the change output so that it has similar precision to the other outputs.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 lv_LV		The input amounts could not be verified as the previous transactions are missing.\nThe amount of money being spent CANNOT be verified.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+lv_LV	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 lv_LV	SwapDialog|	Mining fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 lv_LV	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nb_NO		Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -215,6 +223,7 @@ nl_NL		The fee could not be verified!	flip	.track/evidence/money-flips.tsv (judg
 nl_NL		The new fee rate needs to be higher than the old fee rate.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL		This summary covers only on-chain transactions (no lightning!). Capital gains are computed by attaching an acquisition price to each UTXO in the wallet, and uses the order of blockchain events (not FIFO).	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL		high fee ratio	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+nl_NL	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 nl_NL	CloseChannelDialog|	Request sent	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL	CpfpBumpFeeDialog|	Child tx fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 nl_NL	NostrSwapServersDialog|	Max Reverse	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -438,6 +447,7 @@ ru_RU	BIP39RecoveryDialog|	No existing accounts found.	ru-review	.track/evidence
 ru_RU	BalanceDetails|	Frozen	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	BalanceDetails|	On-chain (frozen)	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	BalanceDetails|	Your wallet is not connected to an Electrum server. The displayed balance may be outdated.	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
+ru_RU	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 ru_RU	ChannelDetails|	Backup	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	ChannelDetails|	Channel Backup	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	ChannelOpenProgressDialog|	Problem opening channel	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
@@ -551,7 +561,9 @@ ru_RU	main|	Payment failed	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix
 sk_SK		Current rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 sk_SK		Electrum cannot pair with your {}.\n\nBefore you request bitcoins to be sent to addresses in this wallet, ensure you can pair with your device, or that you have its seed (and passphrase, if any).  Otherwise all bitcoins you receive will be unspendable.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 sk_SK		Fixed rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+sk_SK	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 sl_SI		Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+sv_SE	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 th_TH		  (No FX rate available)	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		A previous attempt to pay this invoice did not clear	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		All outputs are non-change is_mine	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -591,6 +603,7 @@ th_TH	BalanceDetails|	On-chain	flip	.track/evidence/money-flips.tsv (judge FLIP/
 th_TH	BalanceDetails|	Unmatured	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	BalanceSummary|	Lightning	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	BalanceSummary|	On-chain	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+th_TH	ChannelDetails|	Channel Backup	ru-review	light-batch fix round 1: Channel Backup named another thing (fr chain / TV channel, fa support, th TV-channel loanword)
 th_TH	ChannelDetails|	Current feerate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ChannelDetails|	Local balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ChannelDetails|	Unfreeze	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -622,6 +635,7 @@ tr_TR		The fee for this transaction seems unusually high.	flip	.track/evidence/m
 tr_TR		Transaction is final	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	AddressDetails|	Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	BalanceSummary|	Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+tr_TR	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 tr_TR	ChannelDetails|	Capacity	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -648,6 +662,7 @@ uk_UA		Set the value of the change output so that it has similar precision to th
 uk_UA		The fee for this transaction seems unusually high.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 uk_UA		Zeros after decimal point	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 uk_UA		[p] - print stored payment order	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+uk_UA	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 uk_UA	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 uk_UA	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 uk_UA	FeeMethodComboBox|	ETA	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -668,6 +683,7 @@ zh_CN		New transaction: {}	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUB
 zh_CN		No amount	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		Paid	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN		Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+zh_CN	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 zh_CN	FeeMethodComboBox|	Manual	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN	LightningPaymentDetails|	Paid	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 zh_CN	LnurlWithdrawRequestDialog|	Too little incoming liquidity to satisfy this withdrawal request.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)

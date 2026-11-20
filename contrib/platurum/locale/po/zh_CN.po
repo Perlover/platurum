@@ -332,11 +332,11 @@ msgstr ""
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "本地节点"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "远程"
+msgstr "远端节点"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

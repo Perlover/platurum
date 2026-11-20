@@ -344,11 +344,11 @@ msgstr "Nepodporovaný typ peňaženky"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Miestny uzol"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Vzdialene"
+msgstr "Vzdialený uzol"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

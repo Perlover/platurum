@@ -344,11 +344,11 @@ msgstr "Непідтримуваний тип гаманця"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Локальний вузол"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Віддалений"
+msgstr "Віддалений вузол"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

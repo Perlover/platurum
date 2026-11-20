@@ -340,11 +340,11 @@ msgstr "Loại ví không được hỗ trợ"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Nút cục bộ"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Từ xa"
+msgstr "Nút từ xa"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

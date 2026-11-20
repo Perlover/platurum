@@ -336,11 +336,11 @@ msgstr ""
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Místní uzel"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Vzdálený"
+msgstr "Vzdálený uzel"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

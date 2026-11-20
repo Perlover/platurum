@@ -342,11 +342,11 @@ msgstr "Nesubtenata tipo de monujo"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Loka nodo"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Fora"
+msgstr "Fora nodo"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

@@ -342,11 +342,11 @@ msgstr "Դրամապանակի չաջակցվող տեսակ"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Տեղային հանգույց"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Հեռավոր"
+msgstr "Հեռավոր հանգույց"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

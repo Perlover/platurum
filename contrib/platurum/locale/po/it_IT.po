@@ -334,11 +334,11 @@ msgstr ""
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Nodo locale"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Remoto"
+msgstr "Nodo remoto"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

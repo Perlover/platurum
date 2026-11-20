@@ -340,11 +340,11 @@ msgstr "不支援的錢包類型"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "本地節點"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "遠端"
+msgstr "遠端節點"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

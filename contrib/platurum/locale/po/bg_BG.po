@@ -342,11 +342,11 @@ msgstr "Неподдържан тип портфейл"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Локален възел"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Отдалечено"
+msgstr "Отдалечен възел"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

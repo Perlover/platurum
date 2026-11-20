@@ -342,11 +342,11 @@ msgstr "Μη υποστηριζόμενος τύπος πορτοφολιού"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Τοπικός κόμβος"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Απομακρυσμένη"
+msgstr "Απομακρυσμένος κόμβος"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

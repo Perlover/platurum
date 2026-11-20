@@ -342,11 +342,11 @@ msgstr "Колдоого алынбаган капчык түрү"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Жергиликтүү түйүн"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Алыскы"
+msgstr "Алыскы түйүн"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

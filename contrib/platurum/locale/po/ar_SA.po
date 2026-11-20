@@ -348,11 +348,11 @@ msgstr "نوع محفظة غير مدعوم"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "العقدة المحلية"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "بعيدة"
+msgstr "العقدة البعيدة"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

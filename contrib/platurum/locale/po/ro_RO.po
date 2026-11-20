@@ -344,11 +344,11 @@ msgstr "Tip de portofel neacceptat"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Nod local"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "La distanță"
+msgstr "Nod la distanță"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

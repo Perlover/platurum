@@ -342,11 +342,11 @@ msgstr "ஆதரிக்கப்படாத வாலட் வகை"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "உள்ளூர் நோட்"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "தொலைநிலை"
+msgstr "தொலை நோட்"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

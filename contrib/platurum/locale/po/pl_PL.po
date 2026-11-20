@@ -344,11 +344,11 @@ msgstr "Nieobsługiwany typ portfela"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Węzeł lokalny"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Zdalna"
+msgstr "Węzeł zdalny"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

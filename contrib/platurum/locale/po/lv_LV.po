@@ -344,11 +344,11 @@ msgstr "Neatbalstīts maciņa tips"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Vietējais mezgls"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Attālais"
+msgstr "Attālais mezgls"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

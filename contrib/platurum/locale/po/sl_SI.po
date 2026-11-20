@@ -346,11 +346,11 @@ msgstr "Nepodprta vrsta denarnice"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Lokalno vozlišče"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Oddaljeno"
+msgstr "Oddaljeno vozlišče"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

@@ -9,8 +9,11 @@ catalog compiled the same way (tests/i18n_fixtures.py); the expected texts are l
 - TestChannelDetailsStrings (BR-62, BR-66): the initiator "Local" / "Remote" and the type of a backup channel are
   translated, in the context of the Channel details page ("ChannelDetails"; the QML page's own keys are "ChannelDetails|").
 - TestNetworkServerLine (BR-62): the server line while connecting is one translated phrase with the server in it.
-- TestNewStringsInEveryLanguage (BR-62, BR-66): the two new keys of the fork catalog are translated in each of the 34
-  languages of the committed catalog (through the real loader).
+- TestNewStringsInEveryLanguage (BR-62, BR-66, fix round 1 F4): the new keys of the fork catalog — the connecting
+  phrase and the initiator «Local» / «Remote» of Channel details — are translated in each of the 34 languages of the
+  committed catalog (through the real loader); in Russian the initiator is a noun naming who opened the channel.
+- TestChannelBackupTitle (fix round 1): the French title / type of a backup channel names the channel, not a chain or
+  a TV channel (the committed fork entry of the page's key, through the real loader).
 """
 from types import SimpleNamespace
 
@@ -147,13 +150,29 @@ class TestNewStringsInEveryLanguage(LoaderStateMixin):
         for lang in LANGS:
             self.install_shipped_fork(lang)
             line = i18n._('{} (connecting…)').format('srv')
+            local = i18n._('Local', context='ChannelDetails')
             remote = i18n._('Remote', context='ChannelDetails')
             if line == 'srv (connecting…)' or 'srv' not in line:
                 untranslated.append((lang, 'connecting', line))
+            if local == 'Local':
+                untranslated.append((lang, 'Local', local))
             if remote == 'Remote':
                 untranslated.append((lang, 'Remote', remote))
         self.assertEqual(untranslated, [])
         # the Russian texts (the cold reviewer reads them a second time)
         self.install_shipped_fork('ru_RU')
         self.assertEqual(i18n._('{} (connecting…)').format('srv'), 'srv (подключение…)')
-        self.assertEqual(i18n._('Remote', context='ChannelDetails'), 'Удалённо')
+        self.assertEqual(i18n._('Local', context='ChannelDetails'), 'Локальный узел')
+        self.assertEqual(i18n._('Remote', context='ChannelDetails'), 'Удалённый узел')
+        # the tx status «Local» (no context) keeps its own wording
+        self.assertEqual(i18n._('Local'), 'Локально')
+
+
+class TestChannelBackupTitle(LoaderStateMixin):
+
+    def test_french_names_the_channel(self):
+        self.install_shipped_fork('fr_FR')
+        # the page title (QML key "ChannelDetails|") and the type row (Python context "ChannelDetails") ask the same
+        # key forms
+        self.assertEqual(i18n._('Channel Backup', context='ChannelDetails|'), 'Sauvegarde du canal')
+        self.assertEqual(i18n._('Channel Backup', context='ChannelDetails'), 'Sauvegarde du canal')

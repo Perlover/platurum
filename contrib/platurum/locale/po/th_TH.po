@@ -338,11 +338,11 @@ msgstr ""
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "โหนดในเครื่อง"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "ระยะไกล"
+msgstr "โหนดปลายทาง"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"
@@ -6953,7 +6953,7 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
-msgstr ""
+msgstr "ข้อมูลสำรองของช่อง"
 
 msgctxt "ChannelDetailsPage|"
 msgid "More options"

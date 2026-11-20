@@ -342,11 +342,11 @@ msgstr "Plånbokstypen stöds inte"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Lokal nod"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Fjärr"
+msgstr "Fjärrnod"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

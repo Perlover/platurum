@@ -342,11 +342,11 @@ msgstr "نوع کیف پول پشتیبانی نمی‌شود"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "گرهٔ محلی"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "راه دور"
+msgstr "گرهٔ مقابل"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"
@@ -6971,7 +6971,7 @@ msgstr "کانال Lightning"
 
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
-msgstr ""
+msgstr "پشتیبان کانال"
 
 msgctxt "ChannelDetailsPage|"
 msgid "More options"

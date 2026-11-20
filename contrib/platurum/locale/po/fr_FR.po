@@ -336,11 +336,11 @@ msgstr "Type de portefeuille non pris en charge"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Nœud local"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Distant"
+msgstr "Nœud distant"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"
@@ -6949,7 +6949,7 @@ msgstr "Canal Lightning"
 
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
-msgstr ""
+msgstr "Sauvegarde du canal"
 
 msgctxt "ChannelDetailsPage|"
 msgid "More options"

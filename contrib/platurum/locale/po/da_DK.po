@@ -342,11 +342,11 @@ msgstr "Tegnebogstypen understøttes ikke"
 
 msgctxt "ChannelDetails"
 msgid "Local"
-msgstr ""
+msgstr "Lokal node"
 
 msgctxt "ChannelDetails"
 msgid "Remote"
-msgstr "Fjern"
+msgstr "Ekstern node"
 
 msgctxt "ChannelDetails"
 msgid "Channel Backup"

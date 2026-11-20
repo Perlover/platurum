@@ -328,7 +328,19 @@ Item {
                 ListView {
                     id: recentList
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(count, root.recentCount) * m3.listItemTwoLineHeight
+                    // Platurum (BR-70): as high as the first rows together (a row whose state takes two lines is
+                    // higher); a row not created yet counts with the one-line height until it is
+                    property real _rowsHeight: Math.min(count, root.recentCount) * m3.listItemTwoLineHeight
+                    function _measureRows() {
+                        var h = 0
+                        for (var i = 0; i < Math.min(count, root.recentCount); i++) {
+                            var row = itemAtIndex(i)
+                            h += row ? row.height : m3.listItemTwoLineHeight
+                        }
+                        _rowsHeight = h
+                    }
+                    onCountChanged: Qt.callLater(_measureRows)
+                    Layout.preferredHeight: _rowsHeight
                     interactive: false
                     clip: true
                     cacheBuffer: 0
@@ -336,6 +348,8 @@ Item {
                     delegate: M3HistoryDelegate {
                         width: ListView.view.width
                         visible: index < root.recentCount
+                        onHeightChanged: Qt.callLater(recentList._measureRows)
+                        Component.onCompleted: Qt.callLater(recentList._measureRows)
                     }
                 }
             }

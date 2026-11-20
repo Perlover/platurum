@@ -676,7 +676,8 @@ class TestThemeTextScale(unittest.TestCase):
                 self.assertEqual(out['navigationBarHeight'], nav)
                 self.assertEqual(out['listItemTwoLineHeight'], row)
                 self.assertEqual(out['controls']['navBar']['h'], nav)
-                self.assertEqual(out['controls']['history']['h'], row)
+                # (the row's minimum: its state «On-chain · date» does not fit one line here and wraps, BR-70)
+                self.assertGreaterEqual(out['controls']['history']['h'], row)
 
 
 def _overlap(a, b):
@@ -827,12 +828,13 @@ class TestLayoutsAtTwice(unittest.TestCase):
 
     def test_heights_at_100_are_unchanged(self):
         # at 100 % and the phone at 1.0 the app looks as before: chip 32, segmented 40, button 40 (+ insets 4/4),
-        # history row 72, navigation bar 80, top bar 64
+        # navigation bar 80, top bar 64; the history row of this scene 88: its state «On-chain · 2026-11-20 12:34» does
+        # not fit beside the amount at 100 % and wraps onto two lines (BR-70; 88: the three-line list item of M3)
         c = scene(100, 1.0)['controls']
         self.assertEqual(c['chip']['h'], 32)
         self.assertEqual(c['segmented']['h'], 40)
         self.assertEqual(c['button']['h'], 40)
-        self.assertEqual(c['history']['h'], 72)
+        self.assertEqual(c['history']['h'], 88)
         self.assertEqual(c['navBar']['h'], 80)
         self.assertEqual(c['topBar']['barHeight'], 64)
 

@@ -11,7 +11,10 @@ scale at 100 %, never read back from the code under test):
   is not a step (175 and 200 included) is refused and the config keeps its value (brief, acceptance 2; BR-74).
 - TestDroppedSteps (BR-74): a stored 175 or 200 (v12) reads as 150 and stays stored as it was; picking a step then
   writes it: 150 (no change signal: the value read stays 150), 125 or 100 (one change signal); a value next to the
-  dropped steps, or a dropped step as a float or a text, still reads as 100.
+  dropped steps, or a dropped step as a float or a text, still reads as 100; a pick over a hand-edited value that is
+  not the int step (the same step as a float, a text, a list) writes the int step without an exception (review C-1, C-3).
+- TestTextSizeSelectRow (review C-3): the real M3SelectRow and M3OptionsDialog over the real QEConfig with a stored
+  200 — the row shows "150 %", the dialog has "150 %" checked, opening it writes nothing.
 - TestSystemFontScale: QEAppController.systemFontScale, called on a stand-in object — 1.0 off Android; on Android the
   fontScale of the activity's Configuration (jnius replaced by a stand-in), 1.0 when it cannot be read or is not a
   positive finite number (brief, acceptance 1).
@@ -191,7 +194,9 @@ class TestTextScaleSetter(QETestCase):
 
 class TestDroppedSteps(QETestCase):
     """BR-74: the steps 175 and 200 of v12 are dropped; such a stored value reads as 150 and is not rewritten until the
-    user picks a step (QEConfig over a real SimpleConfig; the disk read back by a new SimpleConfig, as the next start)."""
+    user picks a step (QEConfig over a real SimpleConfig; the disk read back by a new SimpleConfig, as the next start).
+    Fix round 1 (review C-1, C-3): a pick over a hand-edited value that is not the int step (the same step as a float,
+    a text, a list) writes the int step, without an exception."""
 
     @classmethod
     def setUpClass(cls):
@@ -254,6 +259,32 @@ class TestDroppedSteps(QETestCase):
         for stored in (174, 176, 199, 201, 250, 175.0, 200.0, '200', '175'):
             self._q_over_stored(stored)
             self.assertEqual(self.q.m3TextScale, 100, f'stored {stored!r}')
+
+    @qt_test
+    def test_picking_a_step_over_the_same_step_stored_as_a_float_writes_the_int(self):
+        # review C-3: a stored 150.0 equals 150 in Python but is not the step (it reads as 100); the pick is written as
+        # the int, read back as the step, and the change of the value read is signalled once
+        for stored, picked, on_disk in ((150.0, 150, '150'), (125.0, 125, '125')):
+            self._q_over_stored(stored)
+            receiver = QEventReceiver(self.q.m3TextScaleChanged)
+            self.q.m3TextScale = picked
+            self.assertEqual(repr(self._on_disk()), on_disk, f'{stored!r} -> {picked}')   # repr: 150.0 == 150
+            self.assertEqual(self.q.m3TextScale, picked, f'{stored!r} -> {picked}')
+            self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 1, f'{stored!r} -> {picked}')
+
+    @qt_test
+    def test_a_pick_over_a_stored_text_or_list_replaces_it(self):
+        # review C-1: a hand-edited text or list reads as 100; a pick replaces it with the int step, no exception (the
+        # ConfigVar's getter, whose int() raises on such a value, must not run on the write); a signal only when the
+        # value read changes (100 -> 100: none)
+        for stored, picked, on_disk, signals in (('abc', 100, '100', 0), ('abc', 125, '125', 1), ([150], 150, '150', 1)):
+            self._q_over_stored(stored)
+            receiver = QEventReceiver(self.q.m3TextScaleChanged)
+            self.q.m3TextScale = picked
+            self.assertEqual(repr(self._on_disk()), on_disk, f'{stored!r} -> {picked}')
+            self.assertEqual(self.q.m3TextScale, picked, f'{stored!r} -> {picked}')
+            self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), signals,
+                             f'{stored!r} -> {picked}')
 
 
 class TestSystemFontScale(unittest.TestCase):
@@ -1375,6 +1406,117 @@ class TestPhoneFontReread(unittest.TestCase):
         out = run_reread(phone=1.0, stored=200, setting=125)
         self.assertEqual(out['size'], 21)
         self.assertEqual(out['sizeAfterSetting'], 18)   # 14 x 1.25 = 17.5, rounded to 18
+
+
+_SELECT_ROW_SCRIPT = r"""
+import json, os, sys, time
+sys.path.insert(0, sys.argv[3])
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtSlot
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+class Dummy(QObject): pass
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+args = json.loads(sys.argv[2]); m3dir = sys.argv[1]
+app = QGuiApplication(sys.argv[:1])
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+sc = SimpleConfig({'electrum_path': args['path']})
+sc.set_key('qml_m3_text_scale', args['stored'], save=True)   # left by an earlier version of the app
+config = QEConfig(sc)
+engine = QQmlEngine(); ctx = engine.rootContext()
+ac = AppController()
+ctx.setContextProperty('Config', config); ctx.setContextProperty('AppController', ac)
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport "%s"\nimport "%s"\n' % (QUrl.fromLocalFile(m3dir).toString(),
+       QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())) + '''
+ApplicationWindow {
+  id: app
+  width: 360; height: 800; visible: true
+  property int statusBarHeight: 0
+  property int navigationBarHeight: 0
+  property var activeDialogs: []
+  property alias keyboardFreeZone: freeZone
+  property QtObject m3: M3Theme {}
+  Item { id: freeZone; anchors.fill: parent }
+  Column {
+    width: 360
+    M3SelectRow {
+      id: row
+      width: 360
+      headline: qsTr('Text size')
+      model: [
+        { text: qsTr('As on the phone'), value: 100 },
+        { text: qsTr('%1 %').arg(125), value: 125 },
+        { text: qsTr('%1 %').arg(150), value: 150 }
+      ]
+      currentValue: Config.m3TextScale
+      onSelected: (value) => { Config.m3TextScale = value }
+    }
+  }
+  function supporting() { return row.supporting }
+  function openDialog() { row.clicked() }
+  function radios() {
+    var d = activeDialogs.length ? activeDialogs[activeDialogs.length - 1] : null
+    if (!d || !d.contentItem || !d.contentItem.contentItem) return '[]'
+    var kids = d.contentItem.contentItem.children, r = []
+    for (var k = 0; k < kids.length; k++) if (String(kids[k]).indexOf('RadioDelegate') >= 0) r.push(kids[k])
+    r.sort(function(a, b) { return a.y - b.y })
+    var out = []
+    for (var k = 0; k < r.length; k++) out.push([r[k].text, r[k].checked])
+    return JSON.stringify(out)
+  }
+}'''
+def spin(ms):
+    t0 = time.monotonic()
+    while (time.monotonic() - t0) * 1000 < ms:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10); time.sleep(0.005)
+c = QQmlComponent(engine); c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'selectrow.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()})); sys.exit(0)
+spin(200)
+out = {'supporting': w.supporting()}
+w.openDialog()
+t0 = time.monotonic()
+while len(json.loads(w.radios())) < 3 and time.monotonic() - t0 < 10:
+    spin(50)
+spin(200)
+out['radios'] = json.loads(w.radios())
+out['diskAfterOpen'] = SimpleConfig({'electrum_path': args['path']}).get('qml_m3_text_scale')
+print('JSON ' + json.dumps(out))
+"""
+
+
+class TestTextSizeSelectRow(unittest.TestCase):
+    """Fix round 1 (review C-3, BR-74 acceptance 2): the real M3SelectRow and its real M3OptionsDialog over the real
+    QEConfig with a stored 200 of v12 (subprocess, offscreen Qt). The row's model and bindings are a copy of the
+    "Text size" row of SettingsTab.qml (that text is pinned by the linter test_the_settings_row_after_theme); measured
+    here: the int the real QEConfig gives is matched by the row and the dialog to the step 150."""
+
+    def test_a_stored_200_shows_150_percent_in_the_row_and_checked_in_the_dialog(self):
+        d = tempfile.mkdtemp(prefix='electrum-unittest-base-')
+        try:
+            args = {'path': os.path.join(d, 'electrum'), 'stored': 200}
+            env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+            p = subprocess.run([sys.executable, '-c', _SELECT_ROW_SCRIPT, M3, json.dumps(args), ROOT],
+                               capture_output=True, text=True, env=env, timeout=120)
+        finally:
+            shutil.rmtree(d)
+        lines = [x for x in p.stdout.splitlines() if x.startswith('JSON ')]
+        if p.returncode != 0 or not lines:
+            raise AssertionError(f'exit {p.returncode}: {p.stdout[-1500:]} {p.stderr[-2500:]}')
+        out = json.loads(lines[-1][5:])
+        if 'error' in out:
+            raise AssertionError(out['error'])
+        self.assertEqual(out['supporting'], '150 %')
+        self.assertEqual(out['radios'], [['As on the phone', False], ['125 %', False], ['150 %', True]])
+        self.assertEqual(out['diskAfterOpen'], 200)   # opening the row's dialog writes nothing
 
 
 class TestTextScaleLinters(unittest.TestCase):

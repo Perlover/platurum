@@ -154,6 +154,8 @@ QtObject {
     }
     // The "Text size" setting in percent: one of textScaleSteps; anything else (a missing Config.m3TextScale in a test
     // stub, a value the config should never give) reads as 100.
+    // 175 and 200 are kept only so that the layout stress cells can feed them through their Config stubs: the real
+    // QEConfig never gives more than 150 (BR-74).
     readonly property var textScaleSteps: [100, 125, 150, 175, 200]
     readonly property int textScaleSetting: typeof Config !== 'undefined' && Config !== null
         && typeof Config.m3TextScale === 'number' && textScaleSteps.indexOf(Config.m3TextScale) >= 0

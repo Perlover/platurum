@@ -363,9 +363,12 @@ class QEConfig(AuthMixin, QObject):
         old = self.m3TextScale
         stored = self.config.get(self.config.cv.GUI_QML_M3_TEXT_SCALE.key())
         # a choice is stored unless exactly this step is stored already (a key not set yet, a dropped 200 that reads
-        # as 150, a hand-edited value that reads as 100 get the chosen step); the signal is for a change of the value read
+        # as 150, a hand-edited value that reads as 100 get the chosen step); the signal is for a change of the value read.
+        # Written through cv...set(), not by assigning config.GUI_QML_M3_TEXT_SCALE: the assignment first runs the
+        # ConfigVar's getter on the OLD value (SimpleConfig.__setattr__ -> hasattr), whose int() raises on a
+        # hand-edited text or list; set() type-checks the new int and saves it the same way, without reading the old one
         if type(stored) is not int or stored != text_scale:
-            self.config.GUI_QML_M3_TEXT_SCALE = text_scale
+            self.config.cv.GUI_QML_M3_TEXT_SCALE.set(text_scale)
         if text_scale != old:
             self.m3TextScaleChanged.emit()
 

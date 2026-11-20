@@ -9,8 +9,9 @@ import org.electrum 1.0
 // property `model`, as the classic delegate does.
 // repeats: components/controls/HistoryItemDelegate.qml:45-49 (details), :60-82 (state of the tx),
 // :86-133 (label, amount, date, fiat), :149-160 (refresh on unit / fx changes) @ 4f36c4489.
-// Fixed height (one line of label, one line of state; m3.listItemTwoLineHeight, 72 at 100 %, more with a large text
-// size) so that a non-interactive view of N rows has a known height. The value has the sign: '+' added before an incoming amount (the core formats an
+// Height: one line of label, one line of state (m3.listItemTwoLineHeight, 72 at 100 %, more with a large text size);
+// a state that does not fit its line takes two (BR-70, below). A non-interactive view of N rows sums their heights
+// (HomeTab's recent rows). The value has the sign: '+' added before an incoming amount (the core formats an
 // outgoing one with '-').
 M3ListItem {
     id: root
@@ -36,9 +37,30 @@ M3ListItem {
     property string _valueText
     property string _fiatText
 
-    implicitHeight: m3.listItemTwoLineHeight
-    height: m3.listItemTwoLineHeight
-    supportingMaxLines: 1
+    // Platurum (BR-70): a state wider than its place beside the amount (a long status, «On-chain · date» of an older
+    // row, a fee rate in brackets) wraps onto as many lines as it needs, and the row grows by those lines (88 at 100 %
+    // with two; at least the three-line height of a list item); a state that fits keeps the row as before. The amount
+    // is never narrowed for it. The lines are counted by stateProbe (the state's font and width, no line limit), not by
+    // the shown text's lineCount, which follows the height it sets.
+    readonly property int _stateLines: Math.max(1, stateProbe.lineCount)
+    implicitHeight: _stateLines > 1
+        ? Math.max(88, m3.textStyle('bodyLarge').line + _stateLines * m3.textStyle('bodyMedium').line + 2 * m3.space8)
+        : m3.listItemTwoLineHeight
+    height: implicitHeight
+    supportingMaxLines: _stateLines
+
+    M3Text {
+        id: stateProbe
+        visible: false
+        role: 'bodyMedium'
+        wrapMode: Text.Wrap
+        lineHeightMode: Text.ProportionalHeight
+        lineHeight: 1.0
+        // the width of the state's column: the row less its paddings, the avatar, the amounts and the two gaps
+        width: Math.max(0, root.availableWidth - 40 - m3.space16
+                        - (root.trailingItem ? root.trailingItem.width + m3.space16 : 0))
+        text: root.supporting
+    }
 
     headline: txLabel !== '' ? txLabel : qsTranslate('HistoryItemDelegate', '<no label>')
     // unconfirmed and local rows: the status string of the model alone (it is long, and says on-chain).

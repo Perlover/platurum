@@ -118,7 +118,7 @@ Item {
                         amountText: root.formattedTotalBalance
                         amountRole: 'amountHero'
                         unitRole: 'titleLarge'
-                        minimumPixelSize: 24
+                        minimumPixelSize: m3.scaled(24)
                         color: m3.primaryContainerOn
                         unitColor: m3.primaryContainerOn
                         spacing: m3.space8
@@ -143,11 +143,33 @@ Item {
                             color: m3.primaryContainerOn
                         }
                         M3Text {
+                            id: balanceStateLabel
                             Layout.fillWidth: true
                             role: 'headlineSmall'
                             color: m3.primaryContainerOn
                             wrapMode: Text.Wrap
                             text: root._balanceStateText
+                            // with a large text size a word wider than the card ("Disconnected") would be broken in
+                            // the middle: the size goes down until the longest word fits, not below the 100 % size
+                            font.pixelSize: {
+                                var full = _style.size
+                                var widest = 0
+                                if (stateMetrics.font.pixelSize === full) {
+                                    var words = text.split(/\s+/)
+                                    for (var i = 0; i < words.length; i++)
+                                        widest = Math.max(widest, stateMetrics.advanceWidth(words[i]))
+                                }
+                                if (widest <= width || width <= 0)
+                                    return full
+                                return Math.max(Math.min(full, m3.typeScale['headlineSmall'].size),
+                                                Math.floor(full * width / widest))
+                            }
+                            FontMetrics {
+                                id: stateMetrics
+                                font.pixelSize: balanceStateLabel._style.size
+                                font.weight: balanceStateLabel._style.weight
+                                font.letterSpacing: balanceStateLabel._style.tracking
+                            }
                         }
                     }
 
@@ -300,7 +322,7 @@ Item {
                 ListView {
                     id: recentList
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(count, root.recentCount) * 72
+                    Layout.preferredHeight: Math.min(count, root.recentCount) * m3.listItemTwoLineHeight
                     interactive: false
                     clip: true
                     cacheBuffer: 0
@@ -388,7 +410,7 @@ Item {
                 amountText: part.amountText
                 amountRole: 'titleMedium'
                 unitRole: 'bodySmall'
-                minimumPixelSize: 12
+                minimumPixelSize: m3.scaled(12)
                 color: m3.surfaceOn
                 unitColor: m3.surfaceVariantOn
                 spacing: m3.space4

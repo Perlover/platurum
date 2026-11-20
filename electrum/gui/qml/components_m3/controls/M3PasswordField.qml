@@ -30,7 +30,9 @@ ColumnLayout {
         echoMode: TextInput.Password
         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase
         Layout.fillWidth: true
-        Layout.minimumWidth: fontMetrics.advanceWidth('X') * 16
+        // 16 characters wide at the 100 % text size (a minimum that grew with the text would push the field out of a
+        // narrow dialog with a large text size)
+        Layout.minimumWidth: fontMetrics.advanceWidth('X') * 16 / m3.textScale
         Material.containerStyle: Material.Outlined
         Material.accent: root.errorText !== '' ? m3.error : m3.primary
         font.pixelSize: m3.textStyle('bodyLarge').size

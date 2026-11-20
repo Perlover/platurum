@@ -35,7 +35,7 @@ ApplicationWindow
     Material.theme: Material.Dark
     Material.primary: Material.Indigo
     Material.accent: Material.LightBlue
-    font.pixelSize: 15  // M3: repeats components/Constants.qml fontSizeMedium
+    font.pixelSize: m3theme.scaled(15)  // M3: repeats components/Constants.qml fontSizeMedium; follows the text scale
 
     // M3: Material 3 theme (color roles, type scale, shapes)
     property QtObject m3: m3theme

@@ -61,8 +61,11 @@ QtObject {
     property Connections _appStateWatch: Connections {
         target: Application
         function onStateChanged() {
-            if (Application.state === Qt.ApplicationActive)
+            if (Application.state === Qt.ApplicationActive) {
                 theme._requestSystemBars()
+                // the phone's font size is changed in the phone's settings, while the app is in the background
+                theme.systemFontScale = theme._readSystemFontScale()
+            }
         }
     }
     Component.onCompleted: {
@@ -138,7 +141,32 @@ QtObject {
         return Qt.tint(base, Qt.rgba(on.r, on.g, on.b, opacity))
     }
 
-    // --- type scale: size / line height in px, weight, letter spacing in px ---
+    // --- text scale: only text follows it; icons, paddings and touch targets stay in dp ---
+    // The phone's font size (Android: Settings -> Display -> Font size, Configuration.fontScale; 1.0 off Android and
+    // where AppController or its slot is missing, e.g. in test stubs). Re-read when the app becomes active.
+    property real systemFontScale: _readSystemFontScale()
+    function _readSystemFontScale() {
+        if (typeof AppController === 'undefined' || AppController === null
+                || typeof AppController.systemFontScale !== 'function')
+            return 1.0
+        var s = Number(AppController.systemFontScale())
+        return isFinite(s) && s > 0 ? s : 1.0
+    }
+    // The "Text size" setting in percent: one of textScaleSteps; anything else (a missing Config.m3TextScale in a test
+    // stub, a value the config should never give) reads as 100.
+    readonly property var textScaleSteps: [100, 125, 150, 175, 200]
+    readonly property int textScaleSetting: typeof Config !== 'undefined' && Config !== null
+        && typeof Config.m3TextScale === 'number' && textScaleSteps.indexOf(Config.m3TextScale) >= 0
+        ? Config.m3TextScale : 100
+    // one multiplier for every text size: the phone's font size times the setting (linear, no cap)
+    readonly property real textScale: systemFontScale * textScaleSetting / 100
+
+    // a text size or a text line height given in px at 100 %, scaled (rounded to whole px)
+    function scaled(px) {
+        return Math.round(px * textScale)
+    }
+
+    // --- type scale at 100 %: size / line height in px, weight, letter spacing in px (textStyle() scales it) ---
     readonly property var typeScale: ({
         'displayMedium':  { size: 45, line: 52, weight: Font.Normal, tracking: 0 },
         'amountHero':     { size: 40, line: 48, weight: Font.Medium, tracking: -0.5 },
@@ -155,8 +183,20 @@ QtObject {
         'labelSmall':     { size: 11, line: 16, weight: Font.Medium, tracking: 0.5 }
     })
 
+    // the type scale times textScale: size and line height rounded to whole px, letter spacing scaled with them
+    readonly property var _scaledTypeScale: {
+        var k = textScale
+        var r = {}
+        for (var role in typeScale) {
+            var t = typeScale[role]
+            r[role] = { size: Math.round(t.size * k), line: Math.round(t.line * k), weight: t.weight,
+                        tracking: t.tracking * k }
+        }
+        return r
+    }
+
     function textStyle(role) {
-        return role in typeScale ? typeScale[role] : typeScale['bodyMedium']
+        return role in _scaledTypeScale ? _scaledTypeScale[role] : _scaledTypeScale['bodyMedium']
     }
 
     // --- shapes ---
@@ -175,8 +215,14 @@ QtObject {
     readonly property int space24: 24
     readonly property int space32: 32
 
+    // a list item with a one-line headline (bodyLarge) and a one-line supporting text (bodyMedium), as a history row
+    // (M3HistoryDelegate): 72 at 100 %, higher when the two lines and 8 above and below them need it
+    readonly property int listItemTwoLineHeight: Math.max(72,
+        textStyle('bodyLarge').line + textStyle('bodyMedium').line + 2 * space8)
+    // the minimum height of a top app bar; a bar grows with its title text (M3TopAppBar, the wizard's bar)
     readonly property int topAppBarHeight: 64
-    readonly property int navigationBarHeight: 80
+    // the navigation bar: 12 above the 32 high indicator, 4 to the label, 16 below its line (80 at 100 %)
+    readonly property int navigationBarHeight: 12 + 32 + 4 + textStyle('labelMedium').line + 16
     readonly property int maxContentWidth: 640
 
     // screen margin: 16 on compact screens, 24 from 600 dp up

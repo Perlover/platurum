@@ -1,3 +1,4 @@
+import math
 import re
 import queue
 import time
@@ -614,6 +615,19 @@ class QEAppController(BaseCrashReporter, QObject):
             jpythonActivity.setSecureWindow(secure)
             self._secureWindow = secure
             self.secureWindowChanged.emit()
+
+    @pyqtSlot(result=float)
+    def systemFontScale(self) -> float:
+        """The font size of the phone (Android: Settings -> Display -> Font size, Configuration.fontScale), 1.0 for the
+        normal size; 1.0 off Android or when it cannot be read. M3Theme multiplies every text size by it."""
+        if not self.isAndroid():
+            return 1.0
+        try:
+            scale = float(jpythonActivity.getResources().getConfiguration().fontScale)
+        except Exception as e:
+            self.logger.warning(f'systemFontScale: cannot read the font scale: {e!r}')
+            return 1.0
+        return scale if math.isfinite(scale) and scale > 0 else 1.0
 
     @pyqtSlot(result=bool)
     def enforcesEdgeToEdge(self) -> bool:

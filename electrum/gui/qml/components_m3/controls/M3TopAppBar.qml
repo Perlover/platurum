@@ -30,19 +30,20 @@ ToolBar {
     topPadding: app.statusBarHeight
     leftPadding: 4
     rightPadding: 4
-    // the bar is 64 high below the status bar; the implicit height of the row (48) would make it
-    // only max(64, 48 + statusBarHeight) high
-    contentHeight: m3.topAppBarHeight
+    // the bar is 64 high below the status bar (the implicit height of the row (48) would make it
+    // only max(64, 48 + statusBarHeight) high), higher when its title text needs it (a large text size)
+    readonly property real barHeight: Math.max(m3.topAppBarHeight, titleColumn.implicitHeight + 2 * m3.space8)
+    contentHeight: barHeight
 
     background: Rectangle {
-        implicitHeight: m3.topAppBarHeight
+        implicitHeight: root.barHeight
         color: m3.surface
     }
 
     RowLayout {
         anchors.left: parent.left
         anchors.right: parent.right
-        height: m3.topAppBarHeight
+        height: root.barHeight
         spacing: 0
 
         M3IconButton {
@@ -61,6 +62,7 @@ ToolBar {
         }
 
         ColumnLayout {
+            id: titleColumn
             Layout.fillWidth: true
             Layout.leftMargin: root.showBack ? 4 : 12
             spacing: 0
@@ -68,7 +70,8 @@ ToolBar {
             // with action buttons a title too long for titleLarge takes titleMedium and, still too long,
             // wraps into two lines (a page without actions keeps one titleLarge line, as before).
             // Decided by the DECLARED actions, as if all of them were shown: an action that appears later
-            // (Delete and View for a selected row of Requests/Invoices) does not make the title jump 22 <-> 16
+            // (Delete and View for a selected row of Requests/Invoices) does not make the title jump 22 <-> 16.
+            // With a text size above 100 % a page without actions does the same (one titleLarge line holds little)
             M3Text {
                 id: titleText
                 readonly property real _declaredActionsWidth: {
@@ -77,7 +80,7 @@ ToolBar {
                         w += root.actions[i].implicitWidth
                     return w
                 }
-                readonly property bool _compact: root.actions.length > 0
+                readonly property bool _compact: (root.actions.length > 0 || m3.textScale > 1)
                     && titleMetrics.advanceWidth > width + actionsRow.implicitWidth - _declaredActionsWidth
                 Layout.fillWidth: true
                 role: _compact ? 'titleMedium' : 'titleLarge'
@@ -85,7 +88,7 @@ ToolBar {
                 elide: Text.ElideRight
                 wrapMode: _compact && !root.subtitle ? Text.WordWrap : Text.NoWrap
                 maximumLineCount: _compact && !root.subtitle ? 2 : 1
-                lineHeight: _compact ? 20 : _style.line
+                lineHeight: _compact ? m3.scaled(20) : _style.line
             }
             TextMetrics {
                 id: titleMetrics

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
-// Material 3 chip (assist/filter): height 32, radius 8, 1 px outlineVariant border, leading icon 18.
+// Material 3 chip (assist/filter): height 32 (higher with a large text size), radius 8, 1 px outlineVariant border, leading icon 18.
 // checkable chips fill with secondaryContainer when checked. tone: '' | 'error' | 'tertiary' fills
 // the container of that role without a border (status chips such as "Disconnected", "Testnet").
 AbstractButton {
@@ -23,7 +23,8 @@ AbstractButton {
         : checked ? m3.secondaryContainerOn
         : m3.surfaceVariantOn
 
-    implicitHeight: 32
+    // 6 above and below the 20 high label line at 100 %; the label line grows with the text size
+    implicitHeight: Math.max(32, row.implicitHeight + 2 * 6)
     implicitWidth: row.implicitWidth + leftPadding + rightPadding
     leftPadding: iconSource != '' ? 8 : 16
     rightPadding: 16

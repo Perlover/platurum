@@ -19,6 +19,28 @@ Rectangle {
     Material.accent: m3.primary
     Material.foreground: m3.surfaceOn
 
+    // One size for all the labels: the scaled labelMedium, or smaller when the widest label (in bold, as when
+    // selected) is wider than its item (4 on each side) with a large text size or a long translation; never below the
+    // 100 % size; a label still too wide ends with "…"
+    readonly property real _labelWidth: width / Math.max(1, model.length) - 2 * m3.space4
+    readonly property int labelPixelSize: {
+        var full = m3.textStyle('labelMedium').size
+        var widest = 0
+        if (labelMetrics.font.pixelSize === full) {  // (read, so that a new size re-evaluates the widths)
+            for (var i = 0; i < model.length; i++)
+                widest = Math.max(widest, labelMetrics.advanceWidth(model[i].text))
+        }
+        if (widest <= _labelWidth || _labelWidth <= 0)
+            return full
+        return Math.max(Math.min(full, m3.typeScale['labelMedium'].size), Math.floor(full * _labelWidth / widest))
+    }
+    FontMetrics {
+        id: labelMetrics
+        font.pixelSize: m3.textStyle('labelMedium').size
+        font.weight: Font.Bold
+        font.letterSpacing: m3.textStyle('labelMedium').tracking
+    }
+
     Row {
         anchors.fill: parent
 
@@ -66,6 +88,11 @@ Rectangle {
 
                         M3Text {
                             anchors.horizontalCenter: parent.horizontalCenter
+                            // the width of the item (4 on each side), centered, in the common size of the labels
+                            width: item.width - 2 * m3.space4
+                            font.pixelSize: root.labelPixelSize
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                             role: 'labelMedium'
                             text: item.modelData.text
                             font.weight: item.selected ? Font.Bold : Font.Medium

@@ -337,6 +337,26 @@ class QEConfig(AuthMixin, QObject):
             self.config.GUI_QML_M3_THEME = m3_theme
             self.m3ThemeChanged.emit()
 
+    # the "Text size" setting of the Material 3 GUI, in percent, on top of the phone's font size (M3Theme.textScale)
+    M3_TEXT_SCALES = (100, 125, 150, 175, 200)
+
+    m3TextScaleChanged = pyqtSignal()
+    @pyqtProperty(int, notify=m3TextScaleChanged)
+    def m3TextScale(self):
+        # read as stored, not through the ConfigVar: its int() would raise on a hand-edited text value and turn
+        # 125.5 into 125; anything that is not one of the steps reads as 100
+        value = self.config.get(self.config.cv.GUI_QML_M3_TEXT_SCALE.key())
+        return value if type(value) is int and value in self.M3_TEXT_SCALES else 100
+
+    @m3TextScale.setter
+    def m3TextScale(self, text_scale):
+        if text_scale not in self.M3_TEXT_SCALES:
+            self._logger.warning(f'm3TextScale: not one of {self.M3_TEXT_SCALES}: {text_scale!r}, ignored')
+            return
+        if text_scale != self.m3TextScale or not self.config.is_set(self.config.cv.GUI_QML_M3_TEXT_SCALE):
+            self.config.GUI_QML_M3_TEXT_SCALE = text_scale
+            self.m3TextScaleChanged.emit()
+
     userKnowsPressAndHoldChanged = pyqtSignal()
     @pyqtProperty(bool, notify=userKnowsPressAndHoldChanged)
     def userKnowsPressAndHold(self):

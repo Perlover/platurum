@@ -29,6 +29,7 @@ M3Dialog {
         ScrollIndicator.vertical: ScrollIndicator {}
 
         delegate: RadioDelegate {
+            id: option
             required property var modelData
             width: ListView.view.width
             leftPadding: m3.space24
@@ -36,7 +37,17 @@ M3Dialog {
             text: dialog._text(modelData)
             checked: dialog._value(modelData) === dialog.currentValue
             font.pixelSize: m3.textStyle('bodyLarge').size
+            // Platurum (BR-72): a swipe up or down that starts on a row scrolls the list, it never chooses the row nor
+            // closes the dialog (M3SwipeGuard: not checkable, so the row does not show itself chosen; Qt still emits
+            // clicked after such a swipe, so onClicked checks it too)
+            checkable: !swipeGuard.swiped
+            M3SwipeGuard {
+                id: swipeGuard
+                button: option
+            }
             onClicked: {
+                if (swipeGuard.swiped)
+                    return
                 dialog.selected(dialog._value(modelData))
                 dialog.doAccept()
             }

@@ -334,6 +334,18 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Místní uzel"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Vzdálený uzel"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -499,6 +511,10 @@ msgstr "Trasa nenalezena: mapa sítě Lightning se stále stahuje ({}%). Zkuste 
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Trasa nenalezena: mapa sítě Lightning se stále stahuje. Zkuste to znovu za několik minut."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (připojování…)"
 
 msgid "Could not resolve address"
 msgstr ""

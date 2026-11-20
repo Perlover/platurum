@@ -340,6 +340,18 @@ msgstr "Feil nøkkeltype"
 msgid "Unsupported wallet type"
 msgstr "Lommeboktypen støttes ikke"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Lokal node"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Ekstern node"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Fant ingen rute: kartet over Lightning-nettverket lastes fortsatt ned ({
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Fant ingen rute: kartet over Lightning-nettverket lastes fortsatt ned. Prøv igjen om noen minutter."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (kobler til…)"
 
 msgid "Could not resolve address"
 msgstr "Kunne ikke slå opp adressen"

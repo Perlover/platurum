@@ -56,6 +56,8 @@ M3Page {
     readonly property bool _amountValid: !_invoice_amount.isMax && !_invoice_amount.isEmpty
     property bool _editmode: false
     readonly property bool _wide: root.width >= 600
+    // Platurum (BR-68): the lines an address may take above 100 %: more than any address needs (x4, 360 dp)
+    readonly property int _addressMaxLines: 100
     // LN_EXPIRY_NEVER of invoices.py (100 years)
     readonly property real _lnExpiryNever: 100 * 365 * 24 * 60 * 60
 
@@ -488,7 +490,9 @@ M3Page {
                         visible: invoice.invoiceType == Invoice.OnchainInvoice
                         headline: qsTranslate('InvoiceDialog', 'Address')
                         supporting: invoice.address
-                        supportingMaxLines: 3
+                        // Platurum (BR-68): with a large text size the whole address, on as many lines as it needs
+                        // (three lines cut it with "…" at x2.6); at 100 % three, as before
+                        supportingMaxLines: m3.textScale > 1 ? root._addressMaxLines : 3
                         onClicked: root.share(qsTranslate('InvoiceDialog', 'Address'), invoice.address)
                         trailing: shareIcon
                     }
@@ -561,7 +565,7 @@ M3Page {
                         visible: invoice.address
                         headline: qsTranslate('InvoiceDialog', 'Fallback address')
                         supporting: invoice.address
-                        supportingMaxLines: 3
+                        supportingMaxLines: m3.textScale > 1 ? root._addressMaxLines : 3  // (BR-68, as Address)
                         onClicked: root.share(qsTranslate('InvoiceDialog', 'Address'), invoice.address)
                         trailing: shareIcon
                     }

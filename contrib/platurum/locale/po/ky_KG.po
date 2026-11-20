@@ -340,6 +340,18 @@ msgstr "Ачкычтын түрү туура эмес"
 msgid "Unsupported wallet type"
 msgstr "Колдоого алынбаган капчык түрү"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Жергиликтүү түйүн"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Алыскы түйүн"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Маршрут табылган жок: Lightning тармагынын �
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Маршрут табылган жок: Lightning тармагынын картасы дагы эле жүктөлүүдө. Бир нече мүнөттөн кийин кайра аракет кылыңыз."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (туташууда…)"
 
 msgid "Could not resolve address"
 msgstr "Даректи аныктоо мүмкүн болгон жок"

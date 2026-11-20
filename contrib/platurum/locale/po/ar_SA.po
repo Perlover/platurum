@@ -346,6 +346,18 @@ msgstr "نوع مفتاح خاطئ"
 msgid "Unsupported wallet type"
 msgstr "نوع محفظة غير مدعوم"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "العقدة المحلية"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "العقدة البعيدة"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -514,6 +526,10 @@ msgstr "لم يُعثر على مسار: لا تزال خريطة شبكة Light
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "لم يُعثر على مسار: لا تزال خريطة شبكة Lightning قيد التنزيل. حاول مرة أخرى بعد بضع دقائق."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (جارٍ الاتصال…)"
 
 msgid "Could not resolve address"
 msgstr "تعذّر تحليل العنوان"

@@ -334,6 +334,18 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr "Type de portefeuille non pris en charge"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Nœud local"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Nœud distant"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -498,6 +510,10 @@ msgstr "Aucune route trouvée : la carte du réseau Lightning est encore en cour
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Aucune route trouvée : la carte du réseau Lightning est encore en cours de téléchargement. Réessayez dans quelques minutes."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (connexion…)"
 
 msgid "Could not resolve address"
 msgstr "Impossible de résoudre l'adresse"
@@ -6933,7 +6949,7 @@ msgstr "Canal Lightning"
 
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
-msgstr ""
+msgstr "Sauvegarde du canal"
 
 msgctxt "ChannelDetailsPage|"
 msgid "More options"

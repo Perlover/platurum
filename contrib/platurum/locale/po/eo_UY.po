@@ -340,6 +340,18 @@ msgstr "Malĝusta tipo de ŝlosilo"
 msgid "Unsupported wallet type"
 msgstr "Nesubtenata tipo de monujo"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Loka nodo"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Fora nodo"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Neniu vojo trovita: la mapo de la Lightning-reto ankoraŭ elŝutiĝas ({
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Neniu vojo trovita: la mapo de la Lightning-reto ankoraŭ elŝutiĝas. Provu denove post kelkaj minutoj."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (konektiĝante…)"
 
 msgid "Could not resolve address"
 msgstr "Ne eblis solvi la adreson"

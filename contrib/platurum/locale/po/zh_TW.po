@@ -338,6 +338,18 @@ msgstr "金鑰類型錯誤"
 msgid "Unsupported wallet type"
 msgstr "不支援的錢包類型"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "本地節點"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "遠端節點"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -501,6 +513,10 @@ msgstr "找不到路由：Lightning 網路地圖仍在下載中（{}%）。請�
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "找不到路由：Lightning 網路地圖仍在下載中。請過幾分鐘再試。"
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{}（正在連線…）"
 
 msgid "Could not resolve address"
 msgstr "無法解析位址"

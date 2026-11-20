@@ -344,6 +344,18 @@ msgstr "Napačna vrsta ključa"
 msgid "Unsupported wallet type"
 msgstr "Nepodprta vrsta denarnice"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Lokalno vozlišče"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Oddaljeno vozlišče"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -510,6 +522,10 @@ msgstr "Pot ni najdena: zemljevid omrežja Lightning se še prenaša ({}%). Posk
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Pot ni najdena: zemljevid omrežja Lightning se še prenaša. Poskusite znova čez nekaj minut."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (povezovanje…)"
 
 msgid "Could not resolve address"
 msgstr "Naslova ni bilo mogoče razrešiti"

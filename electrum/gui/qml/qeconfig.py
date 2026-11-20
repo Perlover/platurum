@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression
 
 from electrum.bitcoin import TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
-from electrum.i18n import set_language, get_gui_lang_names
+from electrum.i18n import set_language, get_gui_lang_names, get_native_lang_names
 from electrum import logging as electrum_logging
 from electrum.logging import get_logger
 from electrum.util import base_unit_name_to_decimal_point
@@ -65,7 +65,8 @@ class QEConfig(AuthMixin, QObject):
     languagesChanged = pyqtSignal()
     @pyqtProperty('QVariantList', notify=languagesChanged)
     def languagesAvailable(self):
-        langs = get_gui_lang_names()
+        # Platurum (BR-63): each language in its own language, no completion percent (the desktop list is unchanged)
+        langs = get_native_lang_names()
         langs_list = list(map(lambda x: {'value': x[0], 'text': x[1]}, langs.items()))
         return langs_list
 

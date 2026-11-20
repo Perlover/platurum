@@ -137,7 +137,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if self._channel.is_backup():
             return ''
         assert isinstance(self._channel, Channel)
-        return 'Local' if self._channel.constraints.is_initiator else 'Remote'
+        # Platurum (BR-66): translated, in the context of the row's label (ChannelDetails 'Initiator')
+        return _('Local', context='ChannelDetails') if self._channel.constraints.is_initiator \
+            else _('Remote', context='ChannelDetails')
 
     @pyqtProperty('QVariantMap', notify=channelChanged)
     def fundingOutpoint(self) -> dict:
@@ -197,7 +199,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
     @pyqtProperty(str, notify=channelChanged)
     def channelType(self) -> str:
-        return self._channel.storage['channel_type'].name_minimal if 'channel_type' in self._channel.storage else 'Channel Backup'
+        # Platurum (BR-62): the type of a backup channel translated (the page's own context, ChannelDetails)
+        return self._channel.storage['channel_type'].name_minimal if 'channel_type' in self._channel.storage \
+            else _('Channel Backup', context='ChannelDetails')
 
     @pyqtProperty(bool, notify=channelChanged)
     def isOpen(self) -> bool:

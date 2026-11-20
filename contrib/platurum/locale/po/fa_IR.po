@@ -340,6 +340,18 @@ msgstr "نوع کلید نادرست است"
 msgid "Unsupported wallet type"
 msgstr "نوع کیف پول پشتیبانی نمی‌شود"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "گرهٔ محلی"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "گرهٔ مقابل"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "مسیری پیدا نشد: نقشهٔ شبکهٔ Lightning هنوز د�
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "مسیری پیدا نشد: نقشهٔ شبکهٔ Lightning هنوز در حال دانلود است. چند دقیقهٔ دیگر دوباره تلاش کنید."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (در حال اتصال…)"
 
 msgid "Could not resolve address"
 msgstr "شناسایی آدرس ممکن نشد"
@@ -6955,7 +6971,7 @@ msgstr "کانال Lightning"
 
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
-msgstr ""
+msgstr "پشتیبان کانال"
 
 msgctxt "ChannelDetailsPage|"
 msgid "More options"

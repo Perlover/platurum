@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 2923\n"
+"X-Platurum-SourceStringCount: 2927\n"
 
 #: electrum/base_crash_reporter.py:70
 msgid "Something went wrong while executing Electrum."
@@ -432,28 +432,43 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:233
+#: electrum/gui/qml/qechanneldetails.py:141
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:142
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:204
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:237
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
 
-#: electrum/gui/qml/qechanneldetails.py:236
+#: electrum/gui/qml/qechanneldetails.py:240
 msgid "During that time, funds will not be recoverable from your seed, and may be lost if you lose your device."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:237
+#: electrum/gui/qml/qechanneldetails.py:241
 msgid "To prevent that, please save this channel backup."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:238
+#: electrum/gui/qml/qechanneldetails.py:242
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:287
+#: electrum/gui/qml/qechanneldetails.py:291
 msgid "Close Lightning channel?"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:315
+#: electrum/gui/qml/qechanneldetails.py:319
 msgid "Could not close channel: "
 msgstr ""
 
@@ -649,6 +664,11 @@ msgstr ""
 
 #: electrum/gui/qml/qenetwork.py:168
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
+msgstr ""
+
+#: electrum/gui/qml/qenetwork.py:483
+#, python-brace-format
+msgid "{} (connecting…)"
 msgstr ""
 
 #: electrum/gui/qml/qepiresolver.py:77
@@ -5803,7 +5823,7 @@ msgstr ""
 msgid "Show address on {}"
 msgstr ""
 
-#: electrum/i18n.py:210
+#: electrum/i18n.py:210 electrum/i18n.py:300
 msgid "Default"
 msgstr ""
 
@@ -12357,12 +12377,12 @@ msgctxt "AddressDelegate|"
 msgid "tx"
 msgid_plural "tx"
 
-#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:55
+#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:74
 msgctxt "BtcField|"
 msgid "Amount"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:113
+#: electrum/gui/qml/components_m3/controls/M3AmountField.qml:137
 msgctxt "FiatField|"
 msgid "Amount"
 msgstr ""

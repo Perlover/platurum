@@ -101,12 +101,12 @@ if TYPE_CHECKING:
 
 _logger = get_logger(__name__)
 
-TX_STATUS = [
-    _('Unconfirmed'),
-    _('Unconfirmed parent'),
-    _('Not Verified'),
-    _('Local'),
-]
+def _tx_status_text(status: int) -> str:  # Platurum (BR-66): translated when shown, not at import (language set later)
+    return (_('Unconfirmed'),
+            _('Unconfirmed parent'),
+            _('Not Verified'),
+            _('Local'),
+            )[status]
 
 
 async def _append_utxos_to_inputs(
@@ -1860,7 +1860,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         else:
             status = 3 + min(conf, 6)
         time_str = format_time(timestamp) if timestamp else _("unknown")
-        status_str = TX_STATUS[status] if status < 4 else time_str
+        status_str = _tx_status_text(status) if status < 4 else time_str
         if extra:
             status_str += ' [%s]' % (', '.join(extra))
         return status, status_str

@@ -59,12 +59,15 @@ ItemDelegate {
             spacing: 0
 
             M3Text {
+                id: headlineText
                 Layout.fillWidth: true
                 role: 'bodyLarge'
-                text: root.headline
+                text: root._headlineShown
                 elide: Text.ElideRight
                 wrapMode: root.headlineMaxLines > 1 ? Text.Wrap : Text.NoWrap
                 maximumLineCount: root.headlineMaxLines
+                onWidthChanged: root._fitHeadlineLater()
+                onFontChanged: root._fitHeadlineLater()
             }
             M3Text {
                 id: supportingText
@@ -88,6 +91,56 @@ ItemDelegate {
             visible: active
             sourceComponent: root.trailing
         }
+    }
+
+    // Platurum (BR-60): a headline of more than one line that does not fit its lines ends with "…". Qt drops that "…"
+    // of a wrapped text cut by maximumLineCount when the font has a letter spacing (the tracking of the type scale):
+    // such a headline is shortened here instead, to the longest beginning that fits its lines with "…" after it,
+    // measured by headlineProbe (the font and the width of the headline, no line limit). A headline that fits is shown
+    // as it is.
+    property string _headlineShown: headline
+    onHeadlineChanged: _fitHeadlineLater()
+    onHeadlineMaxLinesChanged: _fitHeadlineLater()
+    Component.onCompleted: _fitHeadline()
+
+    function _fitHeadlineLater() {
+        Qt.callLater(root._fitHeadline)
+    }
+
+    function _fitHeadline() {
+        var full = root.headline
+        var lines = root.headlineMaxLines
+        if (lines <= 1 || full === '' || headlineText.width <= 0) {
+            root._headlineShown = full
+            return
+        }
+        headlineProbe.text = full
+        if (headlineProbe.lineCount <= lines) {
+            root._headlineShown = full
+            return
+        }
+        var chars = Array.from(full)  // by code points: a pair of surrogates is never cut
+        var shortened = function(n) { return chars.slice(0, n).join('').replace(/\s+$/, '') + '…' }
+        var lo = 0
+        var hi = chars.length - 1
+        while (lo < hi) {  // the largest n whose shortened text fits
+            var mid = Math.ceil((lo + hi) / 2)
+            headlineProbe.text = shortened(mid)
+            if (headlineProbe.lineCount <= lines)
+                lo = mid
+            else
+                hi = mid - 1
+        }
+        root._headlineShown = shortened(lo)
+    }
+
+    Text {
+        id: headlineProbe
+        visible: false
+        width: headlineText.width
+        font: headlineText.font
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
     }
 
     TextMetrics {

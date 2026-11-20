@@ -417,14 +417,17 @@ class TestPhoneFixesLinters(unittest.TestCase):
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
         self.assertIn('enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0'
                       ' && !channelopener.connecting\n', dlg)  # BR-39: not while Connect runs
-        # the note is a direct child of the outer ColumnLayout (8 spaces), after the Flickable, before the bar
-        note = dlg.index('\n        M3InfoText {\n')
-        self.assertLess(dlg.index('\n        Flickable {\n'), note)
+        # the note's box is a direct child of the outer ColumnLayout (8 spaces), after the scrolled Flickable, before
+        # the bar (track light-batch, BR-61: the note scrolls inside a box of its own when it is taller than its share)
+        note = dlg.index('\n        Flickable {\n            id: fundingNoteBox\n')
+        self.assertLess(dlg.index('\n        Flickable {\n            id: flickable\n'), note)
         self.assertLess(note, dlg.index('\n        TxDialogButtonBar {\n'))
         block = dlg[note:dlg.index('\n        }\n', note)]
         self.assertIn('channelFundingNote', block)
         self.assertIn('Layout.maximumWidth: m3.maxContentWidth', block)
         self.assertIn('Layout.alignment: Qt.AlignHCenter', block)
+        self.assertIn("\n            visible: fundingNote.text !== '' && !root._searching\n", block)
+        self.assertEqual(1, block.count('M3InfoText {'))
         for name, text in (('ChannelsTab', tab), ('BalanceDetailsPage', details), ('OpenChannelDialog', dlg)):
             # exactly one note block per file, else (a '}' inside the block) the check below would run on nothing
             matches = list(re.finditer(r'M3InfoText \{[^}]*channelFundingNote[^}]*\}', text))
@@ -433,9 +436,10 @@ class TestPhoneFixesLinters(unittest.TestCase):
             # shown exactly while there is a reason (the fixer's own mutation of round 1: the inverse hid the reason
             # and left an empty box above an enabled button, and no cell saw it); in the dialog it also steps aside
             # while the node search is typed into (track keyboard-fields, BR-44, brief acceptance 1)
-            visible = "\n visible: text !== '' && !root._searching\n" if name == 'OpenChannelDialog' else "\n visible: text !== ''\n"
-            self.assertIn(visible,
-                          '\n'.join(' ' + x.strip() for x in matches[0].group(0).split('\n')) + '\n', name)
+            # (in the dialog the visibility is the note box's, checked above)
+            if name != 'OpenChannelDialog':
+                self.assertIn("\n visible: text !== ''\n",
+                              '\n'.join(' ' + x.strip() for x in matches[0].group(0).split('\n')) + '\n', name)
 
     def test_no_battery_question_in_material3(self):  # C6
         # every QML file of components_m3, its subdirectories included (wizard/, controls/: the owner saw the question

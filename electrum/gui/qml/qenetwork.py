@@ -479,7 +479,8 @@ class QENetwork(QObject, QtEventListener):
     def serverWithStatus(self):
         server = self._server
         if not self.network.is_connected():  # connecting or disconnected
-            return f'{server} (connecting...)'
+            # Platurum (BR-62): one translatable phrase with the server as its placeholder
+            return _('{} (connecting…)').format(server)
         return server
 
     @pyqtProperty(str, notify=statusChanged)

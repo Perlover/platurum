@@ -338,6 +338,18 @@ msgstr "Sai loại khoá"
 msgid "Unsupported wallet type"
 msgstr "Loại ví không được hỗ trợ"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr "Nút cục bộ"
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Nút từ xa"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -501,6 +513,10 @@ msgstr "Không tìm thấy đường đi: bản đồ mạng Lightning vẫn đa
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Không tìm thấy đường đi: bản đồ mạng Lightning vẫn đang tải xuống. Hãy thử lại sau vài phút."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (đang kết nối…)"
 
 msgid "Could not resolve address"
 msgstr "Không thể phân giải địa chỉ"

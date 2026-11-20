@@ -18,6 +18,8 @@ the tab's summary column (x 16, 360 - 2 x 16 = 328 wide; the rows have 16 px mar
   produced: at x2.6 the Russian titles are laid out on exactly two lines, broken at their space. Before the
   connection's title rule a title kept the rest of the row beside the amount and broke in the middle of a word (the
   emulator, x2.6: 'Можно отправит' / 'ь').
+- TestChannelsRowsAt100 (fix round 3: reviewer A's closing cell for mutation C1): at 100 % the rows draw exactly as the
+  row before the track (kept in this file as the reference, a RowLayout of the title and the amount).
 """
 from .test_qml_amounts_never_cut import AMOUNTS, FIAT, SCALES, _MEASURE, _WholeTexts, _component, _fiat_shown, scene
 import unittest
@@ -98,6 +100,110 @@ class TestChannelsRowTitles(unittest.TestCase):
                         self.assertGreater(c['width'], 296 + 0.5, (b['split'], c))
                     if name in exact.get((setting, phone), {}):
                         self.assertEqual(b['split'], exact[(setting, phone)][name], b)
+
+
+
+# ChannelsAmountRow before the track (ChannelsTab.qml of b7a433f1f, lines 279-307, renamed): the reference of
+# TestChannelsRowsAt100 (a second implementation of the row at 100 %)
+_ROW_BEFORE = r"""
+    component ChannelsAmountRowBefore: RowLayout {
+        id: amountRow
+        property string title
+        property var amount
+
+        Layout.fillWidth: true
+        Layout.leftMargin: m3.space16
+        Layout.rightMargin: m3.space16
+        Layout.topMargin: m3.space12
+        Layout.bottomMargin: m3.space12
+        spacing: m3.space16
+
+        M3Text {
+            Layout.fillWidth: true
+            role: 'bodyLarge'
+            wrapMode: Text.Wrap
+            text: amountRow.title
+        }
+        Loader {
+            Layout.alignment: Qt.AlignRight
+            active: amountRow.amount !== null && amountRow.amount !== undefined
+            sourceComponent: M3Amount {
+                amount: amountRow.amount
+                role: 'titleMedium'
+                unitRole: 'bodyMedium'
+                fiatRole: 'bodySmall'
+            }
+        }
+    }
+"""
+
+
+def _scene_at_100():
+    rows = (('send', 'You can send'), ('receive', 'You can receive'), ('sendRu', 'Можно отправить'),
+            ('receiveRu', 'Можно получить'))
+    def group(prefix, component):
+        return r"""
+        M3ListGroup {
+            Layout.fillWidth: true
+""" + '\n'.join("            %s { id: %s%s; title: '%s'; amount: app.amt }" % (component, prefix, name, title)
+                for name, title in rows) + r"""
+        }
+"""
+    measures = ', '.join("%s%s: rel(%s%s)" % (p, n, p, n) for p in ('now', 'before') for n, _t in rows)
+    return r"""
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 3000
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    font.pixelSize: m3.scaled(15)
+    readonly property var amt: ({ satsInt: 150000000, msatsInt: 0, isEmpty: false, isMax: false })
+""" + _component('ChannelsTab.qml', 'ChannelsAmountRow') + _ROW_BEFORE + r"""
+    ColumnLayout {
+        x: 16
+        width: 328
+        spacing: 16
+""" + group('now', 'ChannelsAmountRow') + group('before', 'ChannelsAmountRowBefore') + r"""
+    }
+""" + _MEASURE + r"""
+    function rel(row) {
+        var p = row.mapToItem(app.contentItem, 0, 0)
+        var b = boxes(row)
+        for (var i = 0; i < b.length; i++)
+            b[i].y -= p.y
+        return { x: p.x, w: row.width, h: row.height, texts: b }
+    }
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, rows: { """ + measures + r""" } })
+    }
+}
+"""
+
+
+class TestChannelsRowsAt100(unittest.TestCase):
+    """linter (reviewer A's closing cell for mutation C1, round 2, moved here): at 100 % (the phone at 1.0 and at 0.85)
+    the Channels amount rows — ChannelsAmountRow cut out of ChannelsTab.qml as text — are drawn exactly as the row
+    before the track (the RowLayout above, in the same scene): every text at the same x, y, width, height, font size and
+    line count, the row as high (brief acceptance 1: at 1.0 the app looks exactly as before); English and Russian titles,
+    a short and a long amount with fiat. The rule «the amount goes below its title» is for a text size above 100 % only:
+    without its condition the Russian title beside the long amount sends the amount below at 100 %."""
+
+    def test_the_rows_are_drawn_as_before(self):
+        """linter"""
+        qml = _scene_at_100()
+        keys = ('text', 'x', 'y', 'w', 'h', 'pixelSize', 'lines', 'truncated')
+        for amount, unit in (('150000', 'sat'), ('100000000.123', 'sat')):
+            for phone in (1.0, 0.85):
+                rows = scene('channels-at-100', qml, 100, phone, amount, unit)['rows']
+                for name, _title in (('send', 0), ('receive', 0), ('sendRu', 0), ('receiveRu', 0)):
+                    with self.subTest(amount=amount, phone=phone, row=name):
+                        now, before = rows['now' + name], rows['before' + name]
+                        self.assertEqual([{k: b[k] for k in keys} for b in now['texts']],
+                                         [{k: b[k] for k in keys} for b in before['texts']])
+                        self.assertEqual((now['x'], now['w'], now['h']), (before['x'], before['w'], before['h']))
+                        self.assertEqual(len(now['texts']), 4, now)   # title, amount, unit, fiat
 
 
 if __name__ == '__main__':

@@ -1,0 +1,198 @@
+"""Platurum, track text-size (BR-55), fix round 3 (reviewer A, D-1): the amount input M3AmountField with the "Max"
+switch after its unit (InvoicePage: an invoice or address without an amount; OpenChannelDialog) at a large text size.
+
+Behaviour: the real control (controls/M3AmountField.qml) with a real Switch as its trailing item, offscreen Qt with the
+app's Material style, Roboto and the fixed font PT Mono (the stubs and the measure of test_qml_amounts_never_cut.py), in
+the content column of a 360 dp phone (x 16, 360 - 2 x 16 = 328 wide), the window font as main.qml sets it
+(m3.scaled(15)), '1500000' typed.
+- TestAmountFieldKeepsEightDigits: above 100 % (125 %, 150 %, 200 % with the phone at 1.0 and 200 % with the phone at
+  1.3), with the switch 'Max' and 'Максимум' and the units 'sat' and 'BTC', the text area of the field (its width less
+  its paddings) holds at least 8 digits of its font: PT Mono draws every glyph 0.6 em wide, the field's font is
+  bodyLarge (16 px at 100 %, rounded after scaling), so 8 digits are 8 x 0.6 x round(16 x scale) px. The field, its
+  unit and the switch stay inside the column. The state is produced: at 200 % the switch is below the field. Before
+  the cure the field had no lower bound: 'Максимум' at 200 % left it narrower than its own paddings.
+- TestAmountFieldAt100: at 100 % (the phone at 1.0 and at 0.85) the row is drawn exactly as the row before the cure — a
+  RowLayout of the same field, the unit and a Row of the trailing items, built in the same scene from the control's
+  source of f23f242a9 (a second implementation): the field, the unit and the switch at the same x, y, width and height,
+  for 'Max', 'Максимум', no trailing item and a hidden one.
+"""
+import unittest
+
+from .test_qml_amounts_never_cut import _MEASURE, scene
+
+# (a scene is cached by its name and arguments, not by its text: the name carries the switch's label)
+
+TYPED = '1500000'
+SWITCHES = ('Max', 'Максимум')
+UNITS = ('sat', 'BTC')
+
+# the bitcoin row of M3AmountField before the cure (controls/M3AmountField.qml of f23f242a9, lines 38-95, without the
+# input logic that does not change the geometry): the reference of TestAmountFieldAt100
+_ROW_BEFORE = r'''
+    component RowBefore: RowLayout {
+        id: before
+        property list<Item> trailing
+        readonly property alias field: amount
+        readonly property alias unit: unitText
+        spacing: m3.space8
+        TextField {
+            id: amount
+            Layout.fillWidth: true
+            Layout.maximumWidth: 320
+            Material.containerStyle: Material.Outlined
+            font.pixelSize: m3.textStyle('bodyLarge').size
+            color: m3.surfaceOn
+            font.family: FixedFont
+            placeholderText: 'Amount'
+            inputMethodHints: Qt.ImhDigitsOnly
+            text: app.typed
+        }
+        M3Text {
+            id: unitText
+            role: 'bodyLarge'
+            color: m3.surfaceVariantOn
+            text: Config.baseUnit
+        }
+        Row {
+            Layout.fillWidth: implicitWidth <= 0
+            Layout.alignment: Qt.AlignVCenter
+            spacing: m3.space8
+            children: before.trailing
+        }
+    }
+'''
+
+
+def _scene(switch):
+    return r'''
+import QtQuick.Controls.Material
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 2400
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    font.pixelSize: m3.scaled(15)   // as main.qml
+    readonly property string typed: '%(typed)s'
+''' % {'typed': TYPED} + _ROW_BEFORE + r'''
+    // each control in a column of its own, 328 wide (a layout gives all its items the width of the widest minimum: the
+    // reference row with a long switch at a large size would widen the controls beside it)
+    Column {
+        x: 16
+        width: 328
+        spacing: 24
+        ColumnLayout { width: parent.width
+            M3AmountField { id: withSwitch; Layout.fillWidth: true; text: app.typed
+                trailing: [ Switch { id: sw; text: '%(switch)s' } ] } }
+        ColumnLayout { width: parent.width
+            M3AmountField { id: noTrailing; Layout.fillWidth: true; text: app.typed } }
+        ColumnLayout { width: parent.width
+            M3AmountField { id: hiddenTrailing; Layout.fillWidth: true; text: app.typed
+                trailing: [ Switch { visible: false; text: '%(switch)s' } ] } }
+        ColumnLayout { width: parent.width
+            RowBefore { id: refSwitch; Layout.fillWidth: true; trailing: [ Switch { id: refSw; text: '%(switch)s' } ] } }
+        ColumnLayout { width: parent.width
+            RowBefore { id: refNoTrailing; Layout.fillWidth: true } }
+        ColumnLayout { width: parent.width
+            RowBefore { id: refHiddenTrailing; Layout.fillWidth: true
+                trailing: [ Switch { visible: false; text: '%(switch)s' } ] } }
+    }
+''' % {'switch': switch} + _MEASURE + r'''
+    function g(it) {
+        var p = it.mapToItem(app.contentItem, 0, 0)
+        return { x: p.x, y: p.y, w: it.width, h: it.height }
+    }
+    // the unit label of a row (a Text child with the unit's text; boxes() would also take the TextField, which has no
+    // fontInfo): its painted box in window coordinates
+    function unitBox(row) {
+        var kids = row.children
+        for (var i = 0; i < kids.length; i++) {
+            var t = kids[i]
+            if (t.text === Config.baseUnit && t.lineCount !== undefined) {
+                var p = t.mapToItem(app.contentItem, 0, 0)
+                return { x: p.x + t.leftPadding, y: p.y, w: t.contentWidth, pixelSize: t.fontInfo.pixelSize }
+            }
+        }
+        return null
+    }
+    function field(control) {
+        var f = control.btcfield
+        var r = g(f)
+        r.inner = f.width - f.leftPadding - f.rightPadding
+        r.unit = unitBox(f.parent)
+        return r
+    }
+    function ref(row) {
+        var r = g(row.field)
+        r.inner = row.field.width - row.field.leftPadding - row.field.rightPadding
+        r.unit = unitBox(row)
+        return r
+    }
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale,
+            withSwitch: field(withSwitch), sw: g(sw), noTrailing: field(noTrailing), hiddenTrailing: field(hiddenTrailing),
+            refSwitch: ref(refSwitch), refSw: g(refSw), refNoTrailing: ref(refNoTrailing),
+            refHiddenTrailing: ref(refHiddenTrailing) })
+    }
+}
+'''
+
+
+class TestAmountFieldKeepsEightDigits(unittest.TestCase):
+
+    def test_the_field_holds_eight_digits(self):
+        for switch in SWITCHES:
+            for unit in UNITS:
+                for setting, phone in ((125, 1.0), (150, 1.0), (200, 1.0), (200, 1.3)):
+                    out = scene('amount-field-' + switch, _scene(switch), setting, phone, TYPED, unit)
+                    f, sw = out['withSwitch'], out['sw']
+                    eight = 8 * 0.6 * round(16 * setting / 100 * phone)
+                    with self.subTest(switch=switch, unit=unit, setting=setting, phone=phone):
+                        self.assertGreaterEqual(f['inner'], eight - 0.5, out)
+                        # the field, its unit and the switch inside the column 16..344
+                        self.assertGreaterEqual(f['x'], 16 - 0.5, f)
+                        self.assertLessEqual(f['x'] + f['w'], 344 + 0.5, f)
+                        self.assertIsNotNone(f['unit'], f)
+                        self.assertLessEqual(f['unit']['x'] + f['unit']['w'], 344 + 0.5, f)
+                        self.assertGreaterEqual(sw['x'], 16 - 0.5, sw)
+                        self.assertLessEqual(sw['x'] + sw['w'], 344 + 0.5, sw)
+
+    def test_at_200_the_switch_is_below_the_field(self):
+        for switch in SWITCHES:
+            for setting, phone in ((200, 1.0), (200, 1.3)):
+                out = scene('amount-field-' + switch, _scene(switch), setting, phone, TYPED, 'sat')
+                f, sw = out['withSwitch'], out['sw']
+                with self.subTest(switch=switch, setting=setting, phone=phone):
+                    self.assertGreaterEqual(sw['y'], f['y'] + f['h'] - 0.5, out)
+                    self.assertEqual(sw['x'], 16, sw)
+
+
+class TestAmountFieldAt100(unittest.TestCase):
+
+    def test_the_row_is_drawn_as_before(self):
+        geometry = ('x', 'y', 'w', 'h', 'inner')
+        for switch in SWITCHES:
+            for unit in UNITS:
+                for phone in (1.0, 0.85):
+                    out = scene('amount-field-' + switch, _scene(switch), 100, phone, TYPED, unit)
+                    with self.subTest(switch=switch, unit=unit, phone=phone):
+                        # the reference rows stand 3 controls lower: compare against the first reference's top
+                        dy = out['refSwitch']['y'] - out['withSwitch']['y']
+                        for name, refname in (('withSwitch', 'refSwitch'), ('noTrailing', 'refNoTrailing'),
+                                              ('hiddenTrailing', 'refHiddenTrailing')):
+                            got, want = out[name], out[refname]
+                            self.assertEqual({k: got[k] for k in geometry if k != 'y'},
+                                             {k: want[k] for k in geometry if k != 'y'}, (name, got, want))
+                            self.assertEqual((got['unit']['x'], got['unit']['w'], got['unit']['pixelSize']),
+                                             (want['unit']['x'], want['unit']['w'], want['unit']['pixelSize']), name)
+                            self.assertAlmostEqual(got['unit']['y'] - got['y'], want['unit']['y'] - want['y'], 3, name)
+                        self.assertEqual((out['sw']['x'], out['sw']['w'], out['sw']['h']),
+                                         (out['refSw']['x'], out['refSw']['w'], out['refSw']['h']))
+                        self.assertAlmostEqual(out['sw']['y'] - out['withSwitch']['y'],
+                                               out['refSw']['y'] - out['refSwitch']['y'], 3)
+                        self.assertGreater(dy, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -430,7 +430,11 @@ Item {
     }
 
     // an amount and its unit: the font of the amount shrinks to fit the width, down to minimumPixelSize;
-    // when even that does not fit, the unit goes to the next line (and the digits wrap, never elide)
+    // when even that does not fit, the unit goes to the next line (and the digits wrap, never elide).
+    // Above 100 % (BR-55, the rule of M3AmountText): beside the unit the digits shrink only down to their role's size at
+    // 100 % and never below the unit's size; then the unit goes below (never larger than the digits) and the digits alone
+    // keep at least their 100 % size, wrapping only between groups of digits; an amount of one group is fitted down to
+    // minimumPixelSize and broken inside only when even that does not fit. At 100 % and below: as before.
     component HomeFitAmount: Flow {
         id: fit
         property string amountText
@@ -442,9 +446,41 @@ Item {
 
         readonly property var _style: m3.textStyle(amountRole)
         readonly property real _available: width - unitLabel.implicitWidth - spacing
-        readonly property int _pixelSize: metrics.advanceWidth > 0 && _available > 0
+        readonly property int _pixelSize: _large ? _largeSize
+            : metrics.advanceWidth > 0 && _available > 0
             ? Math.max(minimumPixelSize, Math.min(_style.size, Math.floor(_style.size * _available / metrics.advanceWidth)))
             : _style.size
+
+        // above 100 %: the floors of the digits (whole px; never above the full size) — minimumPixelSize, the role's
+        // size at 100 %, and beside the unit also the unit's size
+        readonly property bool _large: m3.textScale > 1
+        // the width these rules size it for: its parent's (it fills it in both places), never its own — a hidden one
+        // (offline, the card shows the network state) is out of its layout and takes its implicit width, the width of
+        // what it holds, which they would size from that width again: an endless relayout (the emulator: the app hung)
+        readonly property real _w: parent ? parent.width : 0
+        readonly property int _min: Math.min(_style.size, minimumPixelSize)
+        readonly property int _pref: Math.min(_style.size, Math.max(minimumPixelSize, m3.typeScale[amountRole].size))
+        readonly property int _besideFloor: Math.min(_style.size, Math.max(_pref, m3.textStyle(unitRole).size))
+        // one-line widths (whole px) of the amount at the floors and of the unit at its size (the hidden texts below)
+        readonly property real _unitWidth: Math.ceil(unitProbe.implicitWidth)
+        readonly property bool _unitBelow: _large && Math.ceil(besideProbe.implicitWidth) + spacing + _unitWidth > _w + 0.5
+        readonly property real _amountSpace: _unitBelow ? _w : _w - spacing - _unitWidth
+        readonly property bool _oneLine: !_unitBelow || Math.ceil(prefProbe.implicitWidth) <= _w + 0.5
+        readonly property var _groups: amountText.trim().split(/\s+/)
+        readonly property string _longestGroup: {
+            var longest = ''
+            for (var i = 0; i < _groups.length; i++)
+                if (_groups[i].length > longest.length)
+                    longest = _groups[i]
+            return longest
+        }
+        readonly property bool _wrapGroups: _groups.length > 1 && Math.ceil(groupProbe.implicitWidth) <= _w + 0.5
+        readonly property bool _wraps: _large && !_oneLine && (_wrapGroups || Math.ceil(minProbe.implicitWidth) > _w + 0.5)
+        // one line: the size Qt's HorizontalFit finds down to the floor (fitter); wrapped: between groups at the 100 %
+        // size, an amount of one group at minimumPixelSize
+        readonly property int _fitFloor: !_unitBelow ? _besideFloor : _oneLine ? _pref : _min
+        readonly property int _largeSize: _wraps ? (_wrapGroups ? _pref : _min)
+            : fitter.fontInfo.pixelSize > 0 ? fitter.fontInfo.pixelSize : _style.size
 
         TextMetrics {
             id: metrics
@@ -456,22 +492,46 @@ Item {
 
         M3Text {
             id: amountLabel
-            width: Math.min(implicitWidth, fit.width)
+            // (the unit below: the whole line, so the unit starts the next one)
+            width: fit._unitBelow ? fit._w : Math.min(implicitWidth, fit.width)
             role: fit.amountRole
             font.pixelSize: fit._pixelSize
             lineHeight: Math.round(fit._style.line * fit._pixelSize / fit._style.size)
-            wrapMode: Text.WrapAnywhere
+            wrapMode: fit._large ? Text.Wrap : Text.WrapAnywhere
             color: fit.color
             text: fit.amountText
         }
         M3Text {
             id: unitLabel
-            height: Math.max(implicitHeight, amountLabel.lineHeight)
+            height: fit._unitBelow ? implicitHeight : Math.max(implicitHeight, amountLabel.lineHeight)
             verticalAlignment: Text.AlignBottom
-            bottomPadding: Math.round(amountLabel.lineHeight * 0.12)
+            bottomPadding: fit._unitBelow ? 0 : Math.round(amountLabel.lineHeight * 0.12)
             role: fit.unitRole
+            // below the amount: never larger than the digits (its line in proportion); _largeSize, the digits' size above
+            // 100 % (the unit is below only then): _pixelSize at 100 % reads this label's width, a binding loop otherwise
+            font.pixelSize: fit._unitBelow ? Math.min(_style.size, fit._largeSize) : _style.size
+            lineHeight: Math.round(_style.line * font.pixelSize / _style.size)
             color: fit.unitColor
             text: Config.baseUnit
+        }
+
+        // not shown (above 100 % only, else empty): the amount at the floors, its longest group at the 100 % size, the
+        // unit at its size, the amount fitted to its line
+        Item {
+            visible: false
+            M3Text { id: besideProbe; role: fit.amountRole; font.pixelSize: fit._besideFloor; text: fit._large ? fit.amountText : '' }
+            M3Text { id: prefProbe; role: fit.amountRole; font.pixelSize: fit._pref; text: fit._large ? fit.amountText : '' }
+            M3Text { id: minProbe; role: fit.amountRole; font.pixelSize: fit._min; text: fit._large ? fit.amountText : '' }
+            M3Text { id: groupProbe; role: fit.amountRole; font.pixelSize: fit._pref; text: fit._large && fit._groups.length > 1 ? fit._longestGroup : '' }
+            M3Text { id: unitProbe; role: fit.unitRole; text: fit._large ? Config.baseUnit : '' }
+            M3Text {
+                id: fitter
+                width: fit._amountSpace
+                role: fit.amountRole
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: fit._fitFloor
+                text: fit._large && !fit._wraps ? fit.amountText : ''
+            }
         }
     }
 

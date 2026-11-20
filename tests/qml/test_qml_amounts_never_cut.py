@@ -31,6 +31,10 @@ InvoicePage / ConfirmTxDialog) and TestInvoiceHeroFallback (R-3: InvoicePage's f
 The connection after the track translations: TestInvoiceAmountLabel (the label above InvoicePage's amount wraps inside
 the column instead of running past both edges; at 100 % it stands where it stood) — its own scene, the label cut out
 of the product file as text.
+Fix round 3 (reviewer A, N-1), linter as well: TestHomeBalanceDigits (the balance on HomeTab, on the pages scene: the
+digits not smaller than at 100 % nor than their unit) and TestHomeBalanceAt100 (at 100 % HomeFitAmount, cut out of the
+product file, draws as the component before the round, kept in this file as the reference), TestHomeBalanceHidden
+(hidden while offline, the balance settles — no endless relayout — and shown later draws as one shown from the start).
 """
 import json
 import os
@@ -49,7 +53,7 @@ SCALES = ((200, 1.0), (200, 1.3), (200, 2.0))
 
 _SCRIPT = r'''
 import json, os, sys, time
-from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QRegularExpression, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QGuiApplication, QFont, QFontDatabase
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
 from PyQt6.QtQuick import QQuickWindow  # (the created window is a QQuickWindow: grabWindow)
@@ -76,6 +80,15 @@ class Config(QObject):
     def formatMilliSats(self, v, with_unit=True): return args['amount']
     @pyqtProperty(int, notify=m3TextScaleChanged)
     def m3TextScale(self): return args['setting']
+    # what M3AmountField reads (fix round 3): the amount regexes, the conversions
+    @pyqtProperty('QRegularExpression', constant=True)
+    def btcAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtProperty('QRegularExpression', constant=True)
+    def btcAmountRegexMsat(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtSlot(str, result='QVariantMap')
+    def unitsToSats(self, t): return AMOUNT
+    @pyqtSlot('QVariant', result=str)
+    def satsToUnits(self, v): return args['amount']
 
 class AppController(QObject):
     @pyqtSlot(result=float)
@@ -101,6 +114,10 @@ class Fx(QObject):
     def fiatValueHistoric(self, v, t): return args['fiat']
     @pyqtSlot(int, result=bool)
     def isRecent(self, t): return True
+    @pyqtProperty('QRegularExpression', constant=True)
+    def fiatAmountRegex(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
+    @pyqtSlot(str, result='QVariantMap')
+    def satoshiValue(self, t): return AMOUNT
 
 class Wallet(QObject):  # what the Lightning rows read of Daemon.currentWallet
     @pyqtProperty('QVariantMap', constant=True)
@@ -347,7 +364,7 @@ ApplicationWindow {
 '''
 
 
-def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR'):
+def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR', timeout=180):
     scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
         scene.write(qml)
@@ -355,7 +372,7 @@ def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         args = {'setting': setting, 'system': system, 'amount': amount, 'unit': unit, 'fiat': fiat, 'ccy': ccy, 'ink': ink}
         proc = subprocess.run([sys.executable, '-c', _SCRIPT, M3, json.dumps(args), scene.name],
-                              capture_output=True, text=True, env=env, timeout=180)
+                              capture_output=True, text=True, env=env, timeout=timeout)
     finally:
         os.unlink(scene.name)
     lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
@@ -370,10 +387,10 @@ def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR
 _RUNS = {}
 
 
-def scene(name, qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR'):
+def scene(name, qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR', timeout=180):
     key = (name, setting, system, amount, unit, ink, fiat, ccy)
     if key not in _RUNS:
-        _RUNS[key] = run_scene(qml, setting, system, amount, unit, ink, fiat, ccy)
+        _RUNS[key] = run_scene(qml, setting, system, amount, unit, ink, fiat, ccy, timeout)
     return _RUNS[key]
 
 
@@ -947,6 +964,229 @@ class TestInvoiceHeroFallback(unittest.TestCase):
                         self.assertGreaterEqual(b['x'], 16 - 0.5, b)
                         self.assertLessEqual(b['x'] + b['w'], 344 + 0.5, b)
 
+
+# --- fix round 3 (reviewer A, N-1): the balance on HomeTab ------------------------------------------------------------
+
+class TestHomeBalanceDigits(unittest.TestCase):
+    """linter: N-1 — the balance on HomeTab (HomeFitAmount: the total in amountHero, 40 px at 100 %, its unit
+    titleLarge; each part in titleMedium, 16 px at 100 %, its unit bodySmall, down to labelMedium, 12 px), blocks cut out
+    of the product file as text (the pages scene: the card's content 280 wide, a part's 112 = (280 - 8) / 2 - 2 x 12):
+    at x2, x2.6 and x4 the digits are drawn not smaller than their unit and not smaller than at 100 % — the total and the
+    parts at least at their role's size at 100 %. Except '100000000.123' in a part: one group wider than the part at
+    16 px (Roboto Medium: 12 digits of 0.56 em and a point of 0.27 em, 112 px at 16 px, plus titleMedium's letter
+    spacing of 0.15 px x the scale per character), so it is fitted down to minimumPixelSize, 12 px — what it has at
+    100 % already, where the unit beside it leaves it less. A grouped amount wraps between its groups
+    (TestPageAmountBreaks). The short amounts in sat (6 to 9 digits) fit beside their unit only below the unit's size at
+    one scale or another: the state where «not smaller than the unit» sends the unit below (fix round 3's own mutation:
+    the beside floor without the unit's size survived the longer amounts)."""
+
+    FLOORS = {'1.50000000': (40, 16), '1500000000': (40, 16), '0.001 500 001 23': (40, 16), '100000000.123': (40, 12),
+              '150000': (40, 16), '1500000': (40, 16), '15000000': (40, 16), '150000000': (40, 16)}
+
+    def test_the_digits_are_not_smaller_than_at_100_nor_than_the_unit(self):
+        """linter"""
+        qml = _pages_scene()
+        for amount, unit in (('1.50000000', 'BTC'), ('1500000000', 'sat'), ('0.001 500 001 23', 'BTC'),
+                             ('100000000.123', 'sat'), ('150000', 'sat'), ('1500000', 'sat'), ('15000000', 'sat'),
+                             ('150000000', 'sat')):
+            for setting, phone in SCALES:
+                controls = scene('pages', qml, setting, phone, amount, unit)['controls']
+                for name, floor, count in (('home', self.FLOORS[amount][0], 1), ('homeParts', self.FLOORS[amount][1], 2)):
+                    with self.subTest(amount=amount, setting=setting, phone=phone, block=name):
+                        ds = [b for b in controls[name] if b['text'] == amount]
+                        us = [b for b in controls[name] if b['text'] == unit]
+                        self.assertEqual((len(ds), len(us)), (count, count), controls[name])
+                        for d, u in zip(ds, us):
+                            self.assertGreaterEqual(d['pixelSize'], floor, d)
+                            self.assertGreaterEqual(d['pixelSize'], u['pixelSize'], (d, u))
+                            self.assertFalse(d['truncated'], d)
+
+
+# HomeFitAmount before fix round 3 (HomeTab.qml of f23f242a9, lines 434-476, renamed): the reference of
+# TestHomeBalanceAt100 (a second implementation of the balance at 100 %)
+_HOME_FIT_BEFORE = r'''
+    component HomeFitAmountBefore: Flow {
+        id: fit
+        property string amountText
+        property string amountRole
+        property string unitRole
+        property int minimumPixelSize
+        property color color
+        property color unitColor
+
+        readonly property var _style: m3.textStyle(amountRole)
+        readonly property real _available: width - unitLabel.implicitWidth - spacing
+        readonly property int _pixelSize: metrics.advanceWidth > 0 && _available > 0
+            ? Math.max(minimumPixelSize, Math.min(_style.size, Math.floor(_style.size * _available / metrics.advanceWidth)))
+            : _style.size
+
+        TextMetrics {
+            id: metrics
+            font.pixelSize: fit._style.size
+            font.weight: fit._style.weight
+            font.letterSpacing: fit._style.tracking
+            text: fit.amountText
+        }
+
+        M3Text {
+            id: amountLabel
+            width: Math.min(implicitWidth, fit.width)
+            role: fit.amountRole
+            font.pixelSize: fit._pixelSize
+            lineHeight: Math.round(fit._style.line * fit._pixelSize / fit._style.size)
+            wrapMode: Text.WrapAnywhere
+            color: fit.color
+            text: fit.amountText
+        }
+        M3Text {
+            id: unitLabel
+            height: Math.max(implicitHeight, amountLabel.lineHeight)
+            verticalAlignment: Text.AlignBottom
+            bottomPadding: Math.round(amountLabel.lineHeight * 0.12)
+            role: fit.unitRole
+            color: fit.unitColor
+            text: Config.baseUnit
+        }
+    }
+'''
+
+
+def _home_at_100_scene():
+    def pair(prefix, component):
+        return r'''
+        Column { id: %(p)sTotalBox; width: 280
+            %(c)s { width: parent.width; amountText: Config.formatSats(app.amt); amountRole: 'amountHero'
+                unitRole: 'titleLarge'; minimumPixelSize: m3.typeScale['headlineSmall'].size; spacing: m3.space8 } }
+        Column { id: %(p)sPartBox; width: 112
+            %(c)s { width: parent.width; amountText: Config.formatSats(app.amt); amountRole: 'titleMedium'
+                unitRole: 'bodySmall'; minimumPixelSize: m3.typeScale['labelMedium'].size; spacing: m3.space4 } }
+''' % {'p': prefix, 'c': component}
+    return r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 1600
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    readonly property var amt: ({ satsInt: 150000000, msatsInt: 0, isEmpty: false, isMax: false })
+''' + _component('HomeTab.qml', 'HomeFitAmount') + _HOME_FIT_BEFORE + r'''
+    Column {
+        x: 40
+        width: 280
+        spacing: 24
+''' + pair('now', 'HomeFitAmount') + pair('before', 'HomeFitAmountBefore') + r'''
+    }
+''' + _MEASURE + r'''
+    function rel(box) {
+        var p = box.mapToItem(app.contentItem, 0, 0)
+        var b = boxes(box)
+        for (var i = 0; i < b.length; i++)
+            b[i].y -= p.y
+        return { h: box.height, texts: b }
+    }
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, nowTotal: rel(nowTotalBox), nowPart: rel(nowPartBox),
+                                beforeTotal: rel(beforeTotalBox), beforePart: rel(beforePartBox) })
+    }
+}
+'''
+
+
+class TestHomeBalanceAt100(unittest.TestCase):
+    """linter: at 100 % (the phone at 1.0 and at 0.85) the balance of HomeTab — HomeFitAmount cut out of the product file
+    as text — is drawn exactly as HomeFitAmount before fix round 3 (the reference above, in the same scene): every text
+    at the same x, y, width, height, font size and line count, the block as high (brief acceptance 1: at 1.0 the app
+    looks exactly as before), for a short, a long, a grouped amount and one of one group, the total and a part."""
+
+    def test_the_balance_is_drawn_as_before(self):
+        """linter"""
+        qml = _home_at_100_scene()
+        keys = ('text', 'x', 'y', 'w', 'h', 'pixelSize', 'lines', 'truncated')
+        for amount, unit in (('1.50000000', 'BTC'), ('100000000.123', 'sat'), ('0.001 500 001 23', 'BTC'),
+                             ('1500000000', 'sat'), ('0', 'sat')):
+            for phone in (1.0, 0.85):
+                out = scene('home-at-100', qml, 100, phone, amount, unit)
+                for block in ('Total', 'Part'):
+                    with self.subTest(amount=amount, phone=phone, block=block):
+                        now, before = out['now' + block], out['before' + block]
+                        self.assertEqual([{k: b[k] for k in keys} for b in now['texts']],
+                                         [{k: b[k] for k in keys} for b in before['texts']])
+                        self.assertEqual(now['h'], before['h'])
+                        self.assertEqual(len(now['texts']), 2, now)
+
+
+
+def _home_hidden_scene():
+    def fit(ident, extra):
+        return ("HomeFitAmount { id: %s; Layout.fillWidth: true; %s amountText: Config.formatSats(app.amt); "
+                "amountRole: 'amountHero'; unitRole: 'titleLarge'; minimumPixelSize: m3.typeScale['headlineSmall'].size; "
+                "spacing: m3.space8 }" % (ident, extra))
+    return r"""
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 1600
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    readonly property var amt: ({ satsInt: 150000000, msatsInt: 0, isEmpty: false, isMax: false })
+    // connected a moment after the start (HomeTab: visible: root._showBalance)
+    property bool connected: false
+    Timer { interval: 150; running: true; onTriggered: app.connected = true }
+""" + _component('HomeTab.qml', 'HomeFitAmount') + r"""
+    // the balance card's content on a 360 dp phone (280 wide): offline the total is hidden, out of its layout; one
+    // shown once connected; one shown from the start
+    ColumnLayout { id: hiddenBox; x: 40; width: 280; spacing: 0
+        """ + fit('hidden', 'visible: false;') + r"""
+        M3Text { id: below; role: 'bodyLarge'; text: 'below' } }
+    ColumnLayout { id: laterBox; x: 40; y: 500; width: 280
+        """ + fit('later', 'visible: app.connected;') + r""" }
+    ColumnLayout { id: shownBox; x: 40; y: 1000; width: 280
+        """ + fit('shown', '') + r""" }
+""" + _MEASURE + r"""
+    function rel(box) {
+        var p = box.mapToItem(app.contentItem, 0, 0)
+        var b = boxes(box)
+        for (var i = 0; i < b.length; i++)
+            b[i].y -= p.y
+        return b
+    }
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, connected: app.connected, belowY: below.y,
+                                later: rel(laterBox), shown: rel(shownBox) })
+    }
+}
+"""
+
+
+class TestHomeBalanceHidden(unittest.TestCase):
+    """linter: the balance of HomeTab while it is hidden (offline: the card shows the network state instead, HomeTab:
+    visible: root._showBalance) — HomeFitAmount cut out of the product file as text — at x2, x2.6 and x4. A hidden item
+    is out of its layout and takes its implicit width (the width of what it holds): fix round 3's first version sized
+    the amount from that width and so the width from the amount again, an endless relayout (on the emulator the app
+    hung after unlocking the wallet at 200 %). The scene settles and returns its measure (a hang guard: a scene that
+    never settles fails here, not by the harness's timeout); the hidden balance takes no room in its column; shown a
+    moment later (connected), it is drawn exactly as a balance shown from the start: every text at the same x, y,
+    width, height, font size and line count."""
+
+    def test_the_hidden_balance_settles_and_shows_as_from_the_start(self):
+        """linter"""
+        qml = _home_hidden_scene()
+        keys = ('text', 'x', 'y', 'w', 'h', 'pixelSize', 'lines', 'truncated')
+        for amount, unit in (('1.50000000', 'BTC'), ('0.001 500 001 23', 'BTC')):
+            for setting, phone in SCALES:
+                with self.subTest(amount=amount, setting=setting, phone=phone):
+                    try:
+                        out = scene('home-hidden', qml, setting, phone, amount, unit, timeout=60)
+                    except subprocess.TimeoutExpired:
+                        out = None
+                    self.assertIsNotNone(out, 'the scene with the hidden balance never settled: an endless relayout')
+                    self.assertTrue(out['connected'], out)
+                    self.assertEqual(out['belowY'], 0, out)
+                    self.assertEqual([{k: b[k] for k in keys} for b in out['later']],
+                                     [{k: b[k] for k in keys} for b in out['shown']])
+                    self.assertEqual(sorted(b['text'] for b in out['later']), sorted([amount, unit]))
 
 # --- the connection after the track translations: the label above the amount of InvoicePage --------------------------
 

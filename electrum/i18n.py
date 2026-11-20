@@ -246,6 +246,62 @@ languages = {
 }
 assert '' in languages
 
+# Platurum (BR-63): the name of each language in that language, as a language picker shows it (the mobile GUI's list,
+# electrum/gui/qml/qeconfig.py); the keys are those of `languages`, the stored code stays the same
+NATIVE_LANGUAGE_NAMES = {
+    'ar_SA': 'العربية',
+    'bg_BG': 'Български',
+    'cs_CZ': 'Čeština',
+    'da_DK': 'Dansk',
+    'de_DE': 'Deutsch',
+    'el_GR': 'Ελληνικά',
+    'eo_UY': 'Esperanto',
+    'en_UK': 'English',
+    'es_ES': 'Español',
+    'fa_IR': 'فارسی',
+    'fr_FR': 'Français',
+    'hu_HU': 'Magyar',
+    'hy_AM': 'Հայերեն',
+    'id_ID': 'Bahasa Indonesia',
+    'it_IT': 'Italiano',
+    'ja_JP': '日本語',
+    'ky_KG': 'Кыргызча',
+    'lv_LV': 'Latviešu',
+    'nb_NO': 'Norsk bokmål',
+    'nl_NL': 'Nederlands',
+    'pl_PL': 'Polski',
+    'pt_BR': 'Português (Brasil)',
+    'pt_PT': 'Português (Portugal)',
+    'ro_RO': 'Română',
+    'ru_RU': 'Русский',
+    'sk_SK': 'Slovenčina',
+    'sl_SI': 'Slovenščina',
+    'sv_SE': 'Svenska',
+    'ta_IN': 'தமிழ்',
+    'th_TH': 'ไทย',
+    'tr_TR': 'Türkçe',
+    'uk_UA': 'Українська',
+    'vi_VN': 'Tiếng Việt',
+    'zh_CN': '简体中文',
+    'zh_TW': '繁體中文',
+}
+
+
+def get_native_lang_names() -> dict[str, str]:
+    """Platurum (BR-63): lang_code -> the language's own name, no completion percent: "Default" first (translated now,
+    when the list is asked for, not when this module was imported), then English, then the others by their own names
+    (accents ignored, so "Čeština" sorts with C; the scripts other than Latin follow the Latin ones)."""
+    import unicodedata
+
+    def sort_key(code):
+        name = NATIVE_LANGUAGE_NAMES[code]
+        folded = ''.join(c for c in unicodedata.normalize('NFKD', name) if not unicodedata.combining(c))
+        return folded.casefold(), code
+    out = {'': _('Default'), 'en_UK': NATIVE_LANGUAGE_NAMES['en_UK']}
+    for code in sorted((c for c in languages if c not in ('', 'en_UK')), key=sort_key):
+        out[code] = NATIVE_LANGUAGE_NAMES[code]
+    return out
+
 
 def get_gui_lang_names(*, show_completion_percent: bool = True) -> dict[str, str]:
     """Returns a  lang_code -> lang_name  mapping, sorted.

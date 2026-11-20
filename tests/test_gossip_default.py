@@ -505,7 +505,14 @@ class TestLinters(ElectrumTestCase):
         dlg = _read(M3 + 'OpenChannelDialog.qml')
         self.assertIn('textFormat: Text.PlainText', _read(M3 + 'controls/M3Text.qml'))
         item = _read(M3 + 'controls/M3ListItem.qml')
-        self.assertNotIn('textFormat', item)
+        # track light-batch (BR-60): the one textFormat of the file is the invisible measuring probe's, plain text;
+        # the shown texts (M3Text, PlainText) set none
+        probe = re.search(r'\n    Text \{\n        id: headlineProbe\n.*?\n    \}\n', item, re.S)
+        self.assertIsNotNone(probe)
+        self.assertIn('visible: false', probe.group(0))
+        self.assertEqual(1, item.count('textFormat'))
+        self.assertIn('textFormat: Text.PlainText', probe.group(0))
+        self.assertNotIn('textFormat', item.replace(probe.group(0), '\n'))
         self.assertEqual(2, item.count('M3Text {'))
         lines = dlg.split('\n')
         shown = [n for n, line in enumerate(lines)

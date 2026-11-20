@@ -4,13 +4,15 @@ contrib/platurum/locale/i18n_tool.py and the REAL loader electrum/i18n.py, on sm
 W1 check warnings (D8): one synthetic offender per kind, a clean text without warnings; a line break at an edge is
    an error (msgfmt -c).
 W2 extraction: the brace advice by how the string is used (N1); a qsTr() disambiguation without a count is warned
-   at extraction (D7).
+   at extraction (D7); a call the template cannot see (a context or text that is not a literal) is named by
+   file:line (round 1, B-F1).
 W3 import (D1'): refuses row by row for every reason; writes the accepted entries without fuzzy and references.
 W4 revert / override: a money key is reverted only onto a checked text (E22 a); revert drops the overrides row.
 W5 money-record (E25): canaries required and all caught; OK rows carry the sheet's sha.
 W6 update.sh --check bits on a fixture tree: 1 (lag, line moves ignored, a reference in a new file), 2 / 4 by the
-   registry's history (E26 b), 8 (unclassified translated key), 16 (fork over Electrum vs overrides.tsv, the X / X|
-   pair, the recorded commit), 64 (a catalog of another commit, E27); record-commit refuses a dirty state.
+   registry's history (E26 b), 2 for a shown text judged FLIP (round 1, A-1), 8 (unclassified translated key), 16
+   (fork over Electrum vs overrides.tsv, the X / X| pair, the recorded commit), 32 (a translation lost since the
+   recorded state, round 1, B-F3), 64 (a catalog of another commit, E27); record-commit refuses a dirty state.
 W7 pins (D5, E8, F9): a pin is reported with Electrum's CURRENT text; an identity is not a pin; a copy of
    Electrum's text is warned; a pin's row stays in newly-admitted.tsv.
 W8 (linters) the committed catalog: language files without #: references; every plural entry translated in every
@@ -91,18 +93,22 @@ class TestCheckWarnings(unittest.TestCase):  # W1
 
 
 class TestFormKeepsTheCount(unittest.TestCase):  # W1 (msgfmt -c, found by the track's msgfmt run on 34 files)
+    """msgfmt -c refuses a form without the count in a qt-format entry only; a python-brace-format entry may say "one
+    block" in words in a form that serves a single n, as the app accepts (round 1, B-F2)"""
 
-    def test_a_single_number_form_without_the_count_is_an_error(self):
+    def test_a_single_number_form_without_the_count_is_an_error_for_qt_format_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, 'ar_SA.po')
             with open(path, 'w', encoding='utf-8') as f:
-                f.write(po_text([dict(id='{} block', plural='{} blocks',
-                                      strs=['{} كتلة', 'كتلة واحدة', '{} كتلتان', '{} كتل', '{} كتلة', '{} كتلة']),
-                                 dict(id='{} day', plural='{} days',
+                f.write(po_text([dict(id='{} block', plural='{} blocks', flags=['python-brace-format'],
+                                      strs=['{} كتلة', 'كتلة واحدة', 'كتلتان', '{} كتل', '{} كتلةً', '{} كتلة']),
+                                 dict(id='%1 block', plural='%1 blocks', flags=['qt-format'],
+                                      strs=['%1 كتلة', 'كتلة واحدة', '%1 كتلتان', '%1 كتل', '%1 كتلةً', '%1 كتلة']),
+                                 dict(id='{} day', plural='{} days', flags=['python-brace-format'],
                                       strs=['{} يوم', '{} يوم', '{} يومان', '{} أيام', '{} يومًا', '{} يوم'])],
                                 TOOL.PLURAL_FORMS['ar_SA'], 'ar_SA'))
             errors, _w = TOOL.check_language_file(RULES, 'ar_SA', path)
-        self.assertEqual(["ar_SA: '{} block': form [1] 'كتلة واحدة': the form lacks a placeholder of the plural text "
+        self.assertEqual(["ar_SA: '%1 block': form [1] 'كتلة واحدة': the form lacks a placeholder of the plural text "
                           "(msgfmt -c refuses the file; keep the count)"], errors)
 
 
@@ -142,6 +148,24 @@ class TestExtraction(unittest.TestCase):  # W2
         self.assertIn('electrum/gui/qml/components_m3/D.qml:1', stats['warnings'][0])
         self.assertIn("'D|proxy'", stats['warnings'][0])
         self.assertIn(('D|proxy', 'enabled'), entries)
+
+    def test_a_call_the_template_cannot_see_is_named(self):  # round 1, B-F1 / A-6: never only a counter
+        with tempfile.TemporaryDirectory() as tmp:
+            make_tree(tmp, {'electrum/gui/qml/components_m3/N.qml':
+                            "Text { text: qsTr('Plain') }\n"
+                            "Text { text: qsTranslate(root.context, 'Hidden (%1)').arg(n) }\n"
+                            "Text { text: qsTr(label) }\n",
+                            'electrum/n.py': 'from electrum.i18n import _\nx = _("Hi", context=ctx)\n'})
+            entries, stats = TOOL.build_template(tmp, RULES)
+        self.assertEqual(['electrum/n.py:2: _() with a context that is not a string literal: filed under no context '
+                          '(the app falls back to it); write the context as a literal',
+                          'electrum/gui/qml/components_m3/N.qml:2: qsTranslate() with a context that is not a string '
+                          'literal: the call is not in the template (never translated, counted or checked); write the '
+                          'context as a literal',
+                          'electrum/gui/qml/components_m3/N.qml:3: qsTr() with a text that is not a string literal: the '
+                          'call is not in the template (never translated, counted or checked); write the text as a '
+                          'literal'], stats['warnings'])
+        self.assertEqual([(None, 'Hi'), ('N|', 'Plain')], sorted(entries, key=lambda k: k[0] or ''))
 
 
 # ---- a fixture tree of the whole workflow
@@ -244,6 +268,20 @@ class TestImport(FixtureTree):  # W3
                                          [{'t': tok('Pay|', '%1 coin'), 'strs': ['una moneda', '%1 monedas']}]))
         self.assertEqual(['form [0]: the form lacks a placeholder of the plural text (msgfmt -c refuses the file; keep '
                           'the count)'], [w for _x, w in _r[1]])
+
+    def test_a_python_form_for_one_n_may_say_it_in_words(self):  # round 1, B-F2: msgfmt -c checks qt-format only
+        make_tree(self.root, {'electrum/blocks.py': 'from electrum.i18n import ngettext\n'
+                                                    'x = ngettext("{} block", "{} blocks", n).format(n)\n'})
+        quiet(TOOL.cmd_extract, self.root, RULES)
+        quiet(TOOL.cmd_merge, self.root)
+        self.classify_all()
+        _r, out, code = quiet(TOOL.cmd_import, self.root, RULES, self.up, 'es_ES',
+                              self.sheet('s.jsonl', {'lang': 'es_ES'},
+                                         [{'t': tok(None, '{} block'), 'strs': ['un bloque', '{} bloques']},
+                                          {'t': tok('Pay|', '%1 coin'), 'strs': ['una moneda', '%1 monedas']}]))
+        self.assertEqual(([(None, '{} block')], ['form [0]: the form lacks a placeholder of the plural text (msgfmt -c '
+                                                 'refuses the file; keep the count)']),
+                         (_r[0], [w for _x, w in _r[1]]))
 
     def test_wrong_language_sheet_is_refused_whole(self):
         self.classify_all()
@@ -394,6 +432,23 @@ class TestCheckBits(FixtureTree):  # W6
         self.assertEqual(2, code & 2, out)  # the fork's text unchecked
         self.assertIn("MONEY (bit 2): ru_RU: (None, 'Amount sent'): the fork text", out)
 
+    def test_a_flip_verdict_of_the_shown_text_blocks(self):  # round 1, review A-1 (its mutation M2)
+        """the judge found Electrum's text wrong (FLIP) and the fix was never imported: the shown text has a verdict,
+        it is not a new or unchecked one -> bit 2 (blocks), not 4; a later OK for the same text lifts it"""
+        self.classify_all()
+        row = {'msgid': 'Amount sent', 'variant': 'both', 'sha': sha('Отправленная сумма'), 'source': 'electrum',
+               'verdict': 'FLIP', 'referent': 'amount', 'back': 'Received amount'}
+        TOOL.write_tsv(TOOL.registry_path(self.root, 'ru_RU'), TOOL.REGISTRY_COLUMNS,
+                       [dict(row, msgctxt=k) for k in (None, 'Pay|')], 't')
+        code, out = self.bits()
+        self.assertEqual(2, code & 6, out)
+        self.assertIn("MONEY (bit 2): ru_RU: (None, 'Amount sent'): the electrum text shown judged FLIP", out)
+        TOOL.write_tsv(TOOL.registry_path(self.root, 'ru_RU'), TOOL.REGISTRY_COLUMNS,
+                       [dict(row, msgctxt=k) for k in (None, 'Pay|')]
+                       + [dict(row, msgctxt=k, verdict='OK', back='Sent amount') for k in (None, 'Pay|')], 't')
+        code, out = self.bits()
+        self.assertEqual(0, code & 6, out)
+
     def test_removed_fork_money_entry_is_bit_2_by_history(self):  # E26 b
         self.classify_all()
         quiet(TOOL.cmd_override, self.root, 'ru_RU', 'flip', 'test', [tok(None, 'Amount sent')])
@@ -470,6 +525,61 @@ class TestCheckBits(FixtureTree):  # W6
         self.assertIsNone(code, out)
         with open(TOOL.commit_path(self.root), encoding='utf-8') as f:
             self.assertEqual(COMMIT_A, f.read().strip())
+
+    def test_a_lost_translation_is_bit_32(self):  # round 1, review B-F3 (its mutation M1)
+        """record-commit writes what each language shows translated; a translation erased later (past import and
+        revert) is bit 32 at the recorded commit and refuses a new record; at another commit it is a board item"""
+        self.classify_all()
+        TOOL.write_tsv(TOOL.registry_path(self.root, 'ru_RU'), TOOL.REGISTRY_COLUMNS,
+                       [{'msgctxt': k, 'msgid': 'Amount sent', 'variant': 'both', 'sha': sha('Отправленная сумма'),
+                         'source': 'electrum', 'verdict': 'OK', 'referent': 'amount', 'back': 'Sent amount'}
+                        for k in (None, 'Pay|')], 't')
+        quiet(TOOL.cmd_import, self.root, RULES, self.up, 'ru_RU',
+              self.sheet('s.jsonl', {'lang': 'ru_RU'},
+                         [{'t': tok('Pay|', '%1 coin'), 'strs': ['%1 монета', '%1 монеты', '%1 монет']}]))
+        _r, out, code = quiet(TOOL.cmd_record_commit, self.root, RULES, self.up, COMMIT_A)
+        self.assertIsNone(code, out)
+        self.assertEqual({'ru_RU'}, TOOL.read_translated(self.root)[tok('Pay|', '%1 coin')])
+        code, out = self.bits()
+        self.assertEqual(0, code, out)
+        po = os.path.join(self.root, 'contrib', 'platurum', 'locale', 'po', 'ru_RU.po')
+        with open(po, encoding='utf-8') as f:
+            text = f.read()
+        with open(po, 'w', encoding='utf-8') as f:
+            f.write(text.replace('msgstr[0] "%1 монета"\nmsgstr[1] "%1 монеты"\nmsgstr[2] "%1 монет"',
+                                 'msgstr[0] ""\nmsgstr[1] ""\nmsgstr[2] ""'))  # erased past import and revert
+        code, out = self.bits()
+        self.assertEqual(32, code, out)
+        self.assertIn("LOST (bit 32): ru_RU: ('Pay|', '%1 coin'): translated at the recorded state, shown in English now",
+                      out)
+        _r, out, code = quiet(TOOL.cmd_record_commit, self.root, RULES, self.up, COMMIT_A)
+        self.assertEqual((1, True), (code, 'record-commit: the check gives bits 32;' in out), out)
+        with open(TOOL.commit_path(self.root), 'w', encoding='utf-8') as f:
+            f.write(COMMIT_B + '\n')
+        code, out = self.bits()
+        self.assertEqual(0, code & 32, out)
+        self.assertIn("board item: ru_RU: ('Pay|', '%1 coin'): translated at the recorded state, shown in English now at "
+                      "another Electrum commit", out)
+
+    def test_a_star_row_claims_every_language(self):  # round 1: closes the hole of the round's own mutation
+        """a row "*" of translated-keys.tsv (the shipped file is all "*") claims every selectable language: the key
+        translated only in ru_RU here is a loss in de_DE, and the row is written back as "*" """
+        self.classify_all()
+        TOOL.write_tsv(TOOL.registry_path(self.root, 'ru_RU'), TOOL.REGISTRY_COLUMNS,
+                       [{'msgctxt': k, 'msgid': 'Amount sent', 'variant': 'both', 'sha': sha('Отправленная сумма'),
+                         'source': 'electrum', 'verdict': 'OK', 'referent': 'amount', 'back': 'Sent amount'}
+                        for k in (None, 'Pay|')], 't')
+        quiet(TOOL.cmd_import, self.root, RULES, self.up, 'ru_RU',
+              self.sheet('s.jsonl', {'lang': 'ru_RU'},
+                         [{'t': tok('Pay|', '%1 coin'), 'strs': ['%1 монета', '%1 монеты', '%1 монет']}]))
+        TOOL.write_translated(self.root, TOOL.load_template(self.root), {('Pay|', '%1 coin'): set(TOOL.PLURAL_FORMS)})
+        with open(TOOL.translated_path(self.root), encoding='utf-8') as f:
+            self.assertEqual(['token\tlangs', tok('Pay|', '%1 coin') + '\t*'],
+                             [ln.rstrip('\n') for ln in f if not ln.startswith('#')])
+        code, out = self.bits()
+        self.assertEqual(32, code, out)
+        self.assertIn("LOST (bit 32): de_DE: ('Pay|', '%1 coin')", out)
+        self.assertNotIn("LOST (bit 32): ru_RU:", out)
 
     def test_record_commit_refuses_an_unclassified_key(self):  # d6 small item: bit 8 refuses too
         self.classify_all()

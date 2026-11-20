@@ -651,3 +651,7 @@ InvoiceDialog|	Payment sent.	both	245b6f6c1a52c4824040495cca26bbd908bb25f10b33ca
 	Show Lightning amounts with msat precision	both	2c6176bb66d47a5f774274a5e770b3999bf929b1b6896a8bb0572d1f0ff0cbff	fork	OK	unit	Show Lightning amounts with msat precision
 	OpenAlias record, used to receive coins and to sign payment requests.	both	265785bfb723f39c77cfb1084088811f0630c55fb5cdca60867dd1f5e4c8a44a	fork	OK	other	OpenAlias record. Used for receiving coins and for signing payment requests.
 	Add thousand separators to bitcoin amounts	both	5a5082e462ac95e927ad71fc98e2e7ec151f146c5cb1c5b2d4a01ab89d116728	fork	OK	amount	Add digit-group separators to bitcoin amounts
+	Unconfirmed	both	4d308e52d1bed1bb53e567deae9c1365525ffa1da8babda921c892c937bec898	fork	OK	status	Unconfirmed
+History|	Mempool	both	5e5f763407d9f07a74daff06779d1d7ab266d7a6a34b0217357d3dfa10a141b2	fork	OK	status	Memory pool
+	Unconfirmed parent	both	1acf4dc6b7a6e85a8d65e6c9311d70bb937ceb6ba10763b77376c095abafcdb7	fork	OK	status	Unconfirmed parent transaction
+BalanceDetails|	Unconfirmed	both	4d308e52d1bed1bb53e567deae9c1365525ffa1da8babda921c892c937bec898	fork	OK	balance	Unconfirmed

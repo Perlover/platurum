@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 2918\n"
+"X-Platurum-SourceStringCount: 2920\n"
 
 #: electrum/base_crash_reporter.py:70
 msgid "Something went wrong while executing Electrum."
@@ -11994,6 +11994,18 @@ msgstr ""
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:608
 msgctxt "TxDetails|"
 msgid "Cancel transaction created."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/TxIoSection.qml:37
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Inputs (%1)"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/TxIoSection.qml:59
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Outputs (%1)"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:31

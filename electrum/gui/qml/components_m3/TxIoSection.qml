@@ -11,8 +11,11 @@ import "controls"
 // CpfpBumpFeeDialog.qml:165-214, RbfCancelDialog.qml:106-155, ConfirmTxDialog.qml:223-276 and
 // components/controls/ToggleLabel.qml:5-17 (collapsed by default, a tap toggles): while collapsed or hidden
 // (`shown` false: TxDetails `!error`, the dialogs `valid`) the Repeater has no model, as in the classic files.
-// `context` is the classic file the caller replaces: the headings "Inputs (%1)" / "Outputs (%1)" keep its
-// translation context.
+// The headings "Inputs (%1)" / "Outputs (%1)" are translated under this file's own context (qsTr: TxIoSection), a
+// literal the catalog's extractor sees; the count in brackets is a badge, not a grammatical number, so they are not
+// plural calls. `context` (the classic file the caller replaces) no longer selects a translation context: a variable
+// context kept the headings out of the fork's catalog (English in most languages); it stays only because the five
+// callers still set it.
 ColumnLayout {
     id: root
 
@@ -31,7 +34,7 @@ ColumnLayout {
 
     ToggleRow {
         id: inputsToggle
-        headline: qsTranslate(root.context, 'Inputs (%1)').arg(root.inputs.length)
+        headline: qsTr('Inputs (%1)').arg(root.inputs.length)
     }
 
     M3ListGroup {
@@ -53,7 +56,7 @@ ColumnLayout {
 
     ToggleRow {
         id: outputsToggle
-        headline: qsTranslate(root.context, 'Outputs (%1)').arg(root.outputs.length)
+        headline: qsTr('Outputs (%1)').arg(root.outputs.length)
     }
 
     M3ListGroup {

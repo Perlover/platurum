@@ -182,6 +182,15 @@ class TestPluralPython(LoaderStateMixin):  # C3
         got = [ngettext('{} channel', '{} channels', n).format(n) for n in (0, 1, 2, 3)]
         self.assertEqual(['لا قنوات', 'قناة واحدة', 'قناتان', '3 قنوات'], got)
 
+    def test_arabic_python_entries_say_one_and_two_in_words(self):  # round 1, review B-F2
+        """the shipped ar_SA catalog: a Python entry says one and two in words (the dual), keeps the number from 3 on:
+        plural 3..10, accusative singular 11..99, singular 100+ (written by hand from Arabic grammar)"""
+        self.install_shipped_fork('ar_SA')
+        self.assertEqual(['تأكيد واحد', 'تأكيدان', '3 تأكيدات', '11 تأكيدًا', '100 تأكيد'],
+                         [ngettext('{} confirmation', '{} confirmations', n).format(n) for n in (1, 2, 3, 11, 100)])
+        self.assertEqual(['بعد كتلة واحدة', 'بعد كتلتين', 'بعد 5 كتل'],
+                         [ngettext('in {} block', 'in {} blocks', n).format(n) for n in (1, 2, 5)])
+
     def test_russian_form_without_the_number_is_refused(self):  # E4: form 0 serves 1, 21, 31...
         self.install(fork=[dict(id='{} confirmation', plural='{} confirmations',
                                 strs=['одно подтверждение', '{} подтверждения', '{} подтверждений'])])

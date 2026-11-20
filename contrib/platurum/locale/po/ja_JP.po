@@ -837,7 +837,7 @@ msgid "Unmatured"
 msgstr ""
 
 msgid "Unconfirmed"
-msgstr ""
+msgstr "未承認"
 
 msgid "On-chain"
 msgstr ""
@@ -6250,7 +6250,7 @@ msgid "Not yet available"
 msgstr ""
 
 msgid "Unconfirmed parent"
-msgstr ""
+msgstr "未承認の親取引"
 
 msgid "Not Verified"
 msgstr ""
@@ -6800,7 +6800,7 @@ msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Unconfirmed"
-msgstr ""
+msgstr "未承認"
 
 msgctxt "BalanceDetails|"
 msgid "Unmatured"
@@ -8954,6 +8954,16 @@ msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr ""
 
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Inputs (%1)"
+msgstr "インプット (%1)"
+
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Outputs (%1)"
+msgstr "アウトプット (%1)"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr ""
@@ -8980,7 +8990,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "HW"
-msgstr "HW"
+msgstr "ハードウェア"
 
 msgctxt "WalletDetails|"
 msgid "Lightning"
@@ -9283,7 +9293,7 @@ msgstr ""
 
 msgctxt "History|"
 msgid "Mempool"
-msgstr "Mempool"
+msgstr "メモリープール"
 
 msgctxt "History|"
 msgid "Today"

@@ -9023,6 +9023,16 @@ msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr "Transação de cancelamento criada."
 
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Inputs (%1)"
+msgstr "Entradas (%1)"
+
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Outputs (%1)"
+msgstr "Saídas (%1)"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Detalhes da carteira"

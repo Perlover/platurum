@@ -9023,6 +9023,16 @@ msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr "تراکنش لغو ایجاد شد."
 
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Inputs (%1)"
+msgstr "ورودی‌ها (%1)"
+
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Outputs (%1)"
+msgstr "خروجی‌ها (%1)"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "جزئیات کیف پول"
@@ -9077,7 +9087,7 @@ msgstr ""
 
 msgctxt "WalletDetails|"
 msgid "2FA"
-msgstr "2FA"
+msgstr "احراز هویت دومرحله‌ای"
 
 msgctxt "WalletDetails|"
 msgid "disabled (can sign without server)"

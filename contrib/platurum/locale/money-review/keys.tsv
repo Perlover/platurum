@@ -1308,6 +1308,8 @@ TxDetails|	Transaction fee updated.	1	regex		MONEY_RE: fee
 TxDetails|	You still need to sign and broadcast this transaction.	1	agent	status	payment not yet sent
 TxDetails|	CPFP fee bump transaction created.	1	regex		MONEY_RE: fee
 TxDetails|	Cancel transaction created.	1	agent	action	payment cancel transaction created
+TxIoSection|	Inputs (%1)	0	implementer		count of transaction inputs in a heading badge: no amount, unit or direction
+TxIoSection|	Outputs (%1)	0	implementer		count of transaction outputs in a heading badge: no amount, unit or direction
 WalletDetails|	Wallet details	0	agent		page title
 WalletDetailsPage|	More options	1	regex		MONEY_RE: More
 WalletDetails|	Enable Lightning for this wallet?	0	agent		wallet feature question

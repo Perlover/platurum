@@ -247,7 +247,7 @@ msgid "Auto-connect"
 msgstr ""
 
 msgid "Manual server selection"
-msgstr "Выбор сервера вручную"
+msgstr "Ручной выбор сервера"
 
 msgid "Connect only to a single server"
 msgstr "Подключаться только к одному серверу"
@@ -397,7 +397,7 @@ msgstr "Неверный ID узла или строка подключения"
 
 #, python-brace-format
 msgid "Connected to {}. It can now open a channel to you."
-msgstr "Подключено к {}. Теперь этот узел может открыть канал к вам."
+msgstr "Подключено к {}. Теперь этот узел может открыть канал с вами."
 
 #, python-brace-format
 msgid "Connected to {}. No channel was opened."
@@ -4460,7 +4460,7 @@ msgid "The server returned an error."
 msgstr ""
 
 msgid "Disconnected"
-msgstr "Отключено"
+msgstr "Не подключено"
 
 msgid "Connecting"
 msgstr ""
@@ -4734,7 +4734,7 @@ msgid "Import pairing from the Digital Bitbox desktop app"
 msgstr "Импортировать сопряжение из настольного приложения Digital Bitbox"
 
 msgid "Mobile pairing options"
-msgstr ""
+msgstr "Параметры сопряжения с мобильным устройством"
 
 msgid "Are you sure you want to erase the Digital Bitbox?"
 msgstr ""
@@ -5944,7 +5944,7 @@ msgstr ""
 "При локальной маршрутизации Platurum загружает карту сети Lightning: первая загрузка занимает десятки мегабайт и несколько минут, затем — только небольшие обновления. При трамплинной маршрутизации открывать каналы можно только с трамплинными узлами."
 
 msgid "Update the network graph in the background"
-msgstr "Обновлять карту сети в фоновом режиме"
+msgstr "Обновлять карту сети Lightning в фоне"
 
 msgid ""
 "If you do not use trampoline routing, payments are routed using the graph of the Lightning Network that is stored on this device. While the app is not in use, the graph gets outdated, and payments made right after opening the app take longer or fail.\n"
@@ -6643,7 +6643,7 @@ msgstr "Лицензия"
 
 msgctxt "About|"
 msgid "MIT License"
-msgstr "Лицензия MIT"
+msgstr "MIT"
 
 msgctxt "About|"
 msgid "Author"
@@ -6875,7 +6875,7 @@ msgstr ""
 
 msgctxt "BalanceDetails|"
 msgid "Unmatured"
-msgstr "Не созрело"
+msgstr "Ещё не созрело"
 
 msgctxt "BalanceDetails|"
 msgid "Frozen Lightning"
@@ -6935,7 +6935,7 @@ msgstr "Новая комиссия"
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Options"
-msgstr ""
+msgstr "Параметры"
 
 msgctxt "RbfBumpFeeDialog|"
 msgid "Ok"
@@ -7193,15 +7193,15 @@ msgstr "ID узла Lightning"
 #, qt-format
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Другие узлы смогут открыть канал к вам, только после того как вы подключитесь к ним с отмеченным флажком «%1» (Открыть канал → Подключиться)."
+msgstr "Другие узлы смогут открыть канал с вами, только после того как вы подключитесь к ним с отмеченным флажком «%1» (Открыть канал → Подключиться)."
 
 msgctxt "OpenChannelDialog|"
 msgid "Allow this node to open a channel to me"
-msgstr "Разрешить этому узлу открыть канал ко мне"
+msgstr "Разрешить этому узлу открыть канал со мной"
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Канал, который откроет к вам другой узел, нельзя восстановить из сид-фразы: после его открытия сохраните резервную копию кошелька."
+msgstr "Канал, который другой узел откроет с вами, нельзя восстановить из сид-фразы: после его открытия сохраните резервную копию кошелька."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -7301,7 +7301,7 @@ msgstr "Дополнительная комиссия"
 
 msgctxt "ConfirmTxDialog|"
 msgid "Options"
-msgstr ""
+msgstr "Параметры"
 
 msgctxt "ConfirmTxDialog|"
 msgid "Use multiple change addresses"
@@ -8515,7 +8515,7 @@ msgstr "Исторические курсы"
 
 msgctxt "Preferences|"
 msgid "Exchange rate provider"
-msgstr ""
+msgstr "Источник курса"
 
 msgctxt "Preferences|"
 msgid "Security"
@@ -8660,7 +8660,7 @@ msgstr ""
 
 msgctxt "SettingsTab|"
 msgid "Disconnected"
-msgstr "Отключено"
+msgstr "Не подключено"
 
 msgctxt "main|"
 msgid "About"
@@ -8894,9 +8894,9 @@ msgstr "Вы можете повысить её комиссию, чтобы у�
 msgctxt "TxDetails|"
 msgid "This transaction is local to your wallet and locked for the next %1 block."
 msgid_plural "This transaction is local to your wallet and locked for the next %1 blocks."
-msgstr[0] "Эта транзакция есть только в вашем кошельке и заблокирована на ближайший %1 блок."
-msgstr[1] "Эта транзакция есть только в вашем кошельке и заблокирована на ближайшие %1 блока."
-msgstr[2] "Эта транзакция есть только в вашем кошельке и заблокирована на ближайшие %1 блоков."
+msgstr[0] "Эта транзакция есть только в вашем кошельке и заблокирована ещё на %1 блок."
+msgstr[1] "Эта транзакция есть только в вашем кошельке и заблокирована ещё на %1 блока."
+msgstr[2] "Эта транзакция есть только в вашем кошельке и заблокирована ещё на %1 блоков."
 
 msgctxt "TxDetails|"
 msgid "This transaction is local to your wallet. It has not been published yet."
@@ -9050,6 +9050,16 @@ msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr "Транзакция отмены создана."
 
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Inputs (%1)"
+msgstr "Входы (%1)"
+
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Outputs (%1)"
+msgstr "Выходы (%1)"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr "Сведения о кошельке"
@@ -9088,7 +9098,7 @@ msgstr "Сид-фраза"
 
 msgctxt "WalletDetails|"
 msgid "Name"
-msgstr ""
+msgstr "Название"
 
 msgctxt "WalletDetailsPage|"
 msgid "Edit"
@@ -9697,9 +9707,9 @@ msgstr "Сид-фраза соподписанта"
 msgctxt "WCCreateSeed|"
 msgid "Please save this %1 word on paper (order is important)."
 msgid_plural "Please save these %1 words on paper (order is important)."
-msgstr[0] "Пожалуйста, сохраните это %1 слово на бумаге (порядок важен)."
-msgstr[1] "Пожалуйста, сохраните эти %1 слова на бумаге (порядок важен)."
-msgstr[2] "Пожалуйста, сохраните эти %1 слов на бумаге (порядок важен)."
+msgstr[0] "Пожалуйста, сохраните на бумаге %1 слово (порядок важен)."
+msgstr[1] "Пожалуйста, сохраните на бумаге %1 слова (порядок важен)."
+msgstr[2] "Пожалуйста, сохраните на бумаге %1 слов (порядок важен)."
 
 msgctxt "WCCreateSeed|"
 msgid "This seed will allow you to recover your wallet in case of computer failure."

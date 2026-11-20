@@ -659,3 +659,8 @@ RbfCancelDialog|	Old fee rate	both	24db224951384d0bd0ad0389f6b62d2aeafc4c84de9a3
 TxDetails|	Bump fee...	both	eaee61a727d3d582adeebed96c8967a7be25fd9ce89a7cbe0d4d515f334c311c	fork	OK	action	Increase the fee...
 	Confirm the transaction output on your {} device	both	caf71ff83be8cd3e336718d0c7855a8cc5572651bb189c462acec3a3dacf1a9f	fork	OK	action	Confirm the transaction output on your {} device
 TxDetails|	Cancel transaction created.	both	cd32e35b8cf7c010bec4b66c4f43936e6c504f7fdb6580100878e306968a4143	fork	OK	status	Cancellation transaction created.
+FeePicker|	Rate	both	4a30c50819f447a468a5f27b372a36c8c2dbe5e7a3d1298564dafb842e36de3f	fork	OK	rate	Fee per vbyte
+M3ChannelDelegate|	Trampoline	both	4afe9257ae545107c56b6d74f0840594079f40a8e7b28b193b2d7422ac8ef391	fork	OK	label	Trampoline
+FeeMethodComboBox|	Feerate	both	4a30c50819f447a468a5f27b372a36c8c2dbe5e7a3d1298564dafb842e36de3f	fork	OK	rate	Fee per vbyte
+FeePicker|	Fee rate	both	4a30c50819f447a468a5f27b372a36c8c2dbe5e7a3d1298564dafb842e36de3f	fork	OK	rate	Fee per vbyte
+	Feerate	both	4a30c50819f447a468a5f27b372a36c8c2dbe5e7a3d1298564dafb842e36de3f	fork	OK	rate	Fee per vbyte

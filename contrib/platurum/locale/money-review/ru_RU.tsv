@@ -637,3 +637,12 @@ ChannelDetails|	Close channel	both	b032cd755181dbe4c985dc316205dd6e85ee6562d998a
 ChannelDetails|	Close channel	fork-only	454ecd6857402b6eff359b26188cdc72619d6b643de857911acf3a16881577c5	fork	OK	action	Closing of the channel
 CloseChannelDialog|	Close channel	fork-only	454ecd6857402b6eff359b26188cdc72619d6b643de857911acf3a16881577c5	fork	OK	action	Closing of the channel
 CloseChannelDialog|	Close channel	both	b032cd755181dbe4c985dc316205dd6e85ee6562d998a96f1734073408a08214	electrum	OK	action	Close channel
+Channels|	Other nodes can open a channel to you only after you connect to them with "%1" checked (Open channel → Connect).	both	c10354696bd40a4f5e9eb26a43cdb41dc71dd2441a23d45a771674e9f3fd8af1	fork	OK	action	Other nodes will be able to open a channel with you only after you connect to them with the "%1" checkbox checked (Open channel → Connect).
+	Connected to {}. It can now open a channel to you.	both	12b8c9202113303cc5f905001e43a312cc72a31f8d85b2bb924d4c22488afa44	fork	OK	status	Connected to {}. Now this node can open a channel with you.
+BalanceDetails|	Unmatured	both	e84d667308351e000706684efc7303ef95be6cd0ea907b5b5d2005f40b30b94c	fork	OK	balance	Not matured yet
+ConfirmTxDialog|	Options	both	75160b86a8958a52ada38a754097b39ee9a7af28200c1d2d000a3eb08a275293	fork	OK	label	Settings
+Channels|	A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.	both	bf708a17b0007ab4e37ffed1e200980b6e86c29e91d2ab4d68af46e92468d5aa	fork	OK	other	A channel that another node opens with you cannot be restored from the seed phrase: after it is opened, save a backup of the wallet.
+RbfBumpFeeDialog|	Options	both	75160b86a8958a52ada38a754097b39ee9a7af28200c1d2d000a3eb08a275293	fork	OK	label	Settings
+Preferences|	Exchange rate provider	both	c1284de522be48ecd0e96ad0abf6b31a239a23530f0bb23581902390938e6cb7	fork	OK	rate	Exchange rate source
+TxDetails|	This transaction is local to your wallet and locked for the next %1 block.	both	6271701fdd016265eb8bcd7ca61086947b29f56f3a51ae4f29eea5fe23437fcb	fork	OK	status	This transaction exists only in your wallet and is locked for %1 more block. / This transaction exists only in your wallet and is locked for %1 more blocks. / This transaction exists only in your wallet and is locked for %1 more blocks.
+OpenChannelDialog|	Allow this node to open a channel to me	both	12990e253e9f9b18df9ac082254544bf2e0c4032eb56b0b483c139e0f494df0f	fork	OK	action	Allow this node to open a channel with me

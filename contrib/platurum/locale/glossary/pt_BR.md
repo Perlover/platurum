@@ -58,7 +58,7 @@ usual term of Brazilian wallet apps.
 | amount | quantidade | catalog's label; "valor" in "valor da troca/do swap", "valor do troco" |
 | change (output) | troco | catalog |
 | fee | taxa | |
-| fee rate | taxa | catalog label; in sentences "taxa" too ("taxa combinada") |
+| fee rate | taxa por vbyte | a label of the RATE (sat/vB) says "por vbyte" ("Taxa por vbyte", "Taxa antiga por vbyte"): a bare "Taxa" is the fee AMOUNT (round 1, review A-4); in a sentence where the unit is written next to it, "taxa" may stand ("taxa combinada") |
 | mining fee | taxa de mineração | catalog |
 | fee estimates | estimativas de taxa | catalog |
 | Fixed (fee method) | Fixa / FIXA | catalog "Taxa fixa" |

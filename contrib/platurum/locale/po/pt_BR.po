@@ -50,7 +50,7 @@ msgid "FIXED"
 msgstr "FIXA"
 
 msgid "Feerate"
-msgstr ""
+msgstr "Taxa por vbyte"
 
 msgid "ETA"
 msgstr ""
@@ -7792,7 +7792,7 @@ msgstr "atualizado em segundo plano %1"
 
 msgctxt "NetworkOverview|"
 msgid "Trampoline"
-msgstr "Trampoline"
+msgstr "Trampolim"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
@@ -8973,6 +8973,16 @@ msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr "Transação de cancelamento criada."
 
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Inputs (%1)"
+msgstr "Entradas (%1)"
+
+#, qt-format
+msgctxt "TxIoSection|"
+msgid "Outputs (%1)"
+msgstr "Saídas (%1)"
+
 msgctxt "WalletDetails|"
 msgid "Wallet details"
 msgstr ""
@@ -9241,7 +9251,7 @@ msgstr ""
 
 msgctxt "M3ChannelDelegate|"
 msgid "Trampoline"
-msgstr "Trampoline"
+msgstr "Trampolim"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -9257,7 +9267,7 @@ msgstr ""
 
 msgctxt "FeePicker|"
 msgid "Fee rate"
-msgstr ""
+msgstr "Taxa por vbyte"
 
 msgctxt "FeeMethodComboBox|"
 msgid "ETA"
@@ -9269,7 +9279,7 @@ msgstr "Mempool"
 
 msgctxt "FeeMethodComboBox|"
 msgid "Feerate"
-msgstr ""
+msgstr "Taxa por vbyte"
 
 msgctxt "FeeMethodComboBox|"
 msgid "Manual"
@@ -9277,7 +9287,7 @@ msgstr "Manual"
 
 msgctxt "FeePicker|"
 msgid "Rate"
-msgstr "Taxa"
+msgstr "Taxa por vbyte"
 
 msgctxt "FeePicker|"
 msgid "Total"

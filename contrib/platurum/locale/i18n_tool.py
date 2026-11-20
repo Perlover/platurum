@@ -47,16 +47,21 @@ CHECK BITS (all --check, i.e. update.sh --check; nothing is written, the tree ma
   1   the template or a language file lags behind the code (line numbers of #: are not compared, the referenced
       files are), the fork catalogs have errors, or a refused Electrum translation would be shown -> blocks a merge
   2   a money text the fork decides (or Electrum's after a fork entry was removed) is shown without an OK row of the
-      money check (money-review/<lang>.tsv) -> blocks
+      money check (money-review/<lang>.tsv), or any shown money text whose last verdict there is FLIP / DOUBT -> blocks
   4   a money text from Electrum (a new key, or a submodule bump) is shown without an OK row -> does not block: a
       board item, re-check the money texts
   8   a key of the slice is shown translated but has no row in money-review/keys.tsv -> blocks (classify it)
   16  fork entries over an accepted Electrum translation differ from overrides.tsv at the recorded Electrum commit
       (money-review/electrum-commit; at another commit they are listed as a board item), or fork entries "X" and
       "X|" disagree -> blocks
+  32  a key the recorded state shows translated in a language (money-review/translated-keys.tsv, written by
+      record-commit) is shown in English there now: a lost translation -> blocks at the recorded Electrum commit
+      (at another commit it is listed as a board item)
   64  (alone) refused: --upstream DIR is not the catalog of the tree's submodule commit (DIR/COMMIT)
 record-commit --upstream DIR --upstream-commit SHA
-                         writes money-review/electrum-commit = SHA, refused unless the check gives none of 2, 4, 8, 16
+                         writes money-review/electrum-commit = SHA and money-review/translated-keys.tsv (the keys of
+                         the slice and the languages that show them translated), refused unless the check gives none
+                         of 2, 4, 8, 16, 32
 
 extract/merge/check(fork)/compile use the standard library only (they run in the APK build container); stats, export,
 import, classify and the Electrum part of check import electrum (they run in the test image).
@@ -377,10 +382,19 @@ def _formatted_calls(tree):
     return out
 
 
+NONLITERAL_WARNING = ('{where}: {word}() with a {what} that is not a string literal: the call is not in the template '
+                      '(never translated, counted or checked); write the {what} as a literal')
+NONLITERAL_PY_CONTEXT_WARNING = ('{where}: {word}() with a context that is not a string literal: filed under no context '
+                                 '(the app falls back to it); write the context as a literal')
+
+
 def extract_python(root):
-    """[(ctx, msgid, msgid_plural, file, line, formatted)], stats; formatted: the call is followed by .format()"""
+    """[(ctx, msgid, msgid_plural, file, line, formatted)], stats, warnings; formatted: the call is followed by
+    .format(); a call whose context= is not a literal is named in warnings (its text would be filed under no context).
+    A call whose TEXT is a variable (Electrum's _(name) of a string extracted where it is written) is only counted."""
     out = []
     stats = Counter()
+    warnings = []
     for path in sorted(glob.glob(os.path.join(root, PY_GLOB), recursive=True)):
         rel = os.path.relpath(path, root).replace(os.sep, '/')
         if rel.startswith(PY_EXCLUDE):
@@ -417,13 +431,15 @@ def extract_python(root):
                         ctx = kw.value.value
                     else:
                         stats['nonliteral_context'] += 1
+                        warnings.append(NONLITERAL_PY_CONTEXT_WARNING.format(where=f'{rel}:{node.lineno}',
+                                                                             word=node.func.id))
             msgid = vals['s'].value
             if msgid == '':
                 continue
             out.append((ctx, msgid, vals['p'].value if 'p' in vals else None, rel, vals['s'].lineno,
                         id(node) in formatted))
             stats['calls'] += 1
-    return out, stats
+    return out, stats, warnings
 
 
 _JS_ESC = {'n': '\n', 't': '\t', '"': '"', "'": "'", '\\': '\\', 'r': '\r', 'b': '\b', 'f': '\f', 'v': '\v', '0': '\0'}
@@ -500,9 +516,10 @@ DISAMBIGUATION_WARNING = ('{where}: {word}() with a disambiguation and no count:
 
 
 def extract_qml_file(path, rel):
-    """[(ctx, msgid, msgid_plural, file, line, None)], stats; a numerus call (a count argument) must carry the English
-    plural as its literal disambiguation, else ExtractError; a call with a disambiguation and no count is listed in
-    stats['warnings'] (the runtime would not find its translation)"""
+    """[(ctx, msgid, msgid_plural, file, line, None)], stats, warnings; a numerus call (a count argument) must carry the
+    English plural as its literal disambiguation, else ExtractError; a call with a disambiguation and no count is
+    warned (the runtime would not find its translation); a call whose context or text is not a string literal is
+    warned by file:line (it never reaches the template)"""
     with open(path, encoding='utf-8') as f:
         s = f.read()
     ctx_default = os.path.splitext(os.path.basename(path))[0]
@@ -549,12 +566,15 @@ def extract_qml_file(path, rel):
                 j = _skip_ws(s, j)
                 if ctx is None:
                     stats['nonliteral'] += 1
+                    warnings.append(NONLITERAL_WARNING.format(where=f'{rel}:{lineno(start)}', word=word,
+                                                              what='context'))
                     continue
                 if j < n and s[j] == ',':
                     j += 1
             text, j = _read_strexpr(s, j)
             if text is None:
                 stats['nonliteral'] += 1
+                warnings.append(NONLITERAL_WARNING.format(where=f'{rel}:{lineno(start)}', word=word, what='text'))
                 continue
             disamb = ''
             numerus = False
@@ -618,8 +638,9 @@ def _brace_advice(ways):
 def build_template(root, rules):
     """OrderedDict key -> Entry, plus stats (stats['warnings']: extraction warnings). Python first (files sorted),
     then QML."""
-    py, pst = extract_python(root)
-    qml, qst, warnings = extract_qml(root)
+    py, pst, pwarnings = extract_python(root)
+    qml, qst, qwarnings = extract_qml(root)
+    warnings = pwarnings + qwarnings
     entries = OrderedDict()
     ways = {}
     for ctx, msgid, plural, rel, line, formatted in py + qml:
@@ -867,9 +888,11 @@ _WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
 
 
 EDGE_NEWLINE_ERROR = 'a line break at the start or the end differs from the source (msgfmt -c refuses the file)'
-# the app accepts a form for exactly one n without its only placeholder (electrum/i18n_rules.py), but the APK build
-# checks the fork's files with msgfmt -c, which refuses any form of a qt-format / python-brace-format entry that lacks
-# a placeholder; so the fork's own files keep the count in every form
+# the app accepts a form for exactly one n without its only placeholder (electrum/i18n_rules.py); the APK build checks
+# the fork's files with msgfmt -c, which refuses a form without a placeholder in a qt-format entry ("the translator
+# cannot omit a %n", gettext format-qt.c) but checks a python-brace-format entry's forms that serve a single n
+# non-strictly, as the app does (gettext msgl-check.c); so a qt-format entry of the fork keeps the count in every form,
+# and a Python entry may say "one block" / "two blocks" in words where its language does (round 1 of the track, B-F2)
 FORM_PLACEHOLDER_ERROR = 'the form lacks a placeholder of the plural text (msgfmt -c refuses the file; keep the count)'
 
 
@@ -978,7 +1001,7 @@ def check_language_file(rules, lang, path, template=None):
                     if edge_newlines_differ(e.id_plural, form):
                         errors.append(f'{where}: form [{i}] {form!r}: {EDGE_NEWLINE_ERROR}')
                         continue
-                    if rules.placeholder_count(form) < rules.placeholder_count(e.id_plural):
+                    if 'qt-format' in e.flags and rules.placeholder_count(form) < rules.placeholder_count(e.id_plural):
                         errors.append(f'{where}: form [{i}] {form!r}: {FORM_PLACEHOLDER_ERROR}')
                         continue
                     if form.count('\n') != e.id_plural.count('\n'):
@@ -1442,6 +1465,18 @@ def commit_path(root):
     return os.path.join(money_dir(root), 'electrum-commit')
 
 
+def translated_path(root):
+    return os.path.join(money_dir(root), 'translated-keys.tsv')
+
+
+TRANSLATED_COMMENT = (
+    'The keys of the slice mobile + shared and the languages that showed each of them translated at the recorded '
+    'Electrum commit (money-review/electrum-commit): token = 8 hex of sha256 of "msgctxt\\x04msgid" (as the sheets), '
+    'langs = * for all selectable languages, else the list. Written by record-commit only (round 1 of the track, '
+    'review B-F3). check: such a key shown in English now in such a language -> bit 32 at that commit (a translation '
+    'was lost), a board item at another commit.')
+
+
 def _untsv(s):
     out, i = [], 0
     while i < len(s):
@@ -1568,6 +1603,82 @@ def require_upstream_commit(upstream, tree_commit):
         sys.exit(64)
 
 
+def read_translated(root):
+    """{token: set of languages} of the recorded state, or None when nothing was recorded"""
+    if not os.path.exists(translated_path(root)):
+        return None
+    out = {}
+    with open(translated_path(root), encoding='utf-8') as f:
+        for ln in f:
+            if ln.startswith('#') or not ln.strip() or ln.startswith('token\t'):
+                continue
+            tok, langs = ln.rstrip('\n').split('\t')
+            out[tok] = set(PLURAL_FORMS) if langs == '*' else set(langs.split())
+    return out
+
+
+def shown_translated(loader, e):
+    """the current language of the loader shows e translated (every form of a plural entry)"""
+    return loader.plural_translated(e) if e.is_plural else loader.served(e) is not None
+
+
+def translated_state(root, upstream, template):
+    """{key: set of languages that show it translated} for the keys of the slice"""
+    out = OrderedDict()
+    loader = RealLoader(root, upstream)
+    try:
+        for lang in PLURAL_FORMS:
+            loader.set(lang)
+            for k, e in template.items():
+                if in_slice(e) and shown_translated(loader, e):
+                    out.setdefault(k, set()).add(lang)
+    finally:
+        loader.close()
+    return out
+
+
+def write_translated(root, template, state):
+    tmap = {k: t for t, k in token_map(template).items()}
+    rows = []
+    for k, langs in state.items():
+        rows.append(f'{tmap[k]}\t{"*" if langs == set(PLURAL_FORMS) else " ".join(sorted(langs))}')
+    with open(translated_path(root), 'w', encoding='utf-8') as f:
+        f.write(''.join(f'# {ln}\n' for ln in _wrap(TRANSLATED_COMMENT)))
+        f.write('token\tlangs\n' + ''.join(r + '\n' for r in sorted(rows)))
+
+
+def _wrap(text, width=116):
+    out, cur = [], ''
+    for w in text.split():
+        if cur and len(cur) + 1 + len(w) > width:
+            out.append(cur)
+            cur = w
+        else:
+            cur = f'{cur} {w}' if cur else w
+    return out + ([cur] if cur else [])
+
+
+def lost_translations(root, upstream, template):
+    """[(lang, key)]: a key the recorded state shows translated in lang that the app shows in English now (keys gone
+    from the template are not judged: their text changed or went)"""
+    recorded = read_translated(root)
+    if not recorded:
+        return []
+    tmap = token_map(template)
+    keys = [(tmap[t], langs) for t, langs in recorded.items() if t in tmap]
+    out = []
+    loader = RealLoader(root, upstream)
+    try:
+        for lang in PLURAL_FORMS:
+            loader.set(lang)
+            for k, langs in keys:
+                if lang in langs and not shown_translated(loader, template[k]):
+                    out.append((lang, k))
+    finally:
+        loader.close()
+    return out
+
+
 def recorded_commit(root):
     if not os.path.exists(commit_path(root)):
         return None
@@ -1634,27 +1745,33 @@ def served_with_source(loader, lang, entries):
 
 
 def money_drift(root, upstream, template, keys, langs=None):
-    """D4-4 / D6' (E26 b): served texts of money keys without an OK row of their sha.
-    -> [(lang, key, source, bit)]: bit 2 when the text comes from the fork, or from Electrum while the key's last OK
-    row was a fork text (a fork entry was removed); bit 4 when the text comes from Electrum and the key has no OK row
-    or its last OK row was Electrum's (a new key, or Electrum changed its text)"""
+    """D4-4 / D6' (E26 b): served texts of money keys whose sha has no OK verdict.
+    -> [(lang, key, source, bit, why)]: the LAST verdict recorded for the served sha decides (rows are appended in
+    order): OK -> nothing; FLIP or DOUBT -> bit 2 whatever the source (the judge found this very text wrong and the fix
+    is missing; round 1 of the track, review A-1); no verdict -> bit 2 when the text comes from the fork, or from
+    Electrum while the key's last OK row was a fork text (a fork entry was removed); bit 4 when the text comes from
+    Electrum and the key has no OK row or its last OK row was Electrum's (a new key, or Electrum changed its text)"""
     out = []
     loader = RealLoader(root, upstream)
     try:
         for lang in langs or PLURAL_FORMS:
-            ok = {}
+            verdict = {}
             last = {}
             for r in read_registry(root, lang):
+                k = (r['msgctxt'], r['msgid'])
+                verdict[(k, r['sha'])] = r['verdict']
                 if r['verdict'] == 'OK':
-                    k = (r['msgctxt'], r['msgid'])
-                    ok.setdefault(k, set()).add(r['sha'])
                     last[k] = r['source']
             money = [template[k] for k, row in keys.items() if row['money'] == '1' and k in template]
             for key, (text, source) in served_with_source(loader, lang, money).items():
-                if text_sha(text) in ok.get(key, ()):
+                v = verdict.get((key, text_sha(text)))
+                if v == 'OK':
+                    continue
+                if v in ('FLIP', 'DOUBT'):
+                    out.append((lang, key, source, 2, f'judged {v}'))
                     continue
                 bit = 2 if source == 'fork' or last.get(key) == 'fork' else 4
-                out.append((lang, key, source, bit))
+                out.append((lang, key, source, bit, 'has no OK row of the money check'))
     finally:
         loader.close()
     return out
@@ -1743,13 +1860,16 @@ def po_lag(root, fresh):
 CHECK_BITS = OrderedDict([
     (1, 'the template or a language file lags behind the code, or the fork catalogs have errors, or an Electrum '
         'translation the format rule refuses would be shown (blocks a merge; the coordinator runs update.sh)'),
-    (2, 'a money text the fork decides is shown without an OK row of the money check (blocks)'),
+    (2, 'a money text the fork decides, or one the money check judged FLIP / DOUBT, is shown without an OK verdict '
+        '(blocks)'),
     (4, 'a money text from Electrum (a new key or a submodule bump) is shown without an OK row (does not block: a '
         'board item, re-check the money texts)'),
     (8, 'a key of the slice is shown translated but has no money classification in money-review/keys.tsv (blocks; '
         'the coordinator classifies it at the merge)'),
     (16, 'catalog state: fork entries over an accepted Electrum translation differ from overrides.tsv at the recorded '
          'Electrum commit, or fork entries "X" and "X|" disagree (blocks)'),
+    (32, 'a key the recorded state shows translated (money-review/translated-keys.tsv) is shown in English now: a lost '
+         'translation (blocks at the recorded Electrum commit; at another commit it is a board item)'),
 ])
 
 
@@ -1777,13 +1897,21 @@ def cmd_check_all(root, rules, upstream, tree_commit):
     template = committed if committed else fresh
     keys = read_keys(root)
     overrides = read_overrides(root)
-    for lang, key, source, bit in money_drift(root, upstream, template, keys):
-        print(f'check: MONEY (bit {bit}): {lang}: {key!r}: the {source} text shown has no OK row of the money check')
+    for lang, key, source, bit, why in money_drift(root, upstream, template, keys):
+        print(f'check: MONEY (bit {bit}): {lang}: {key!r}: the {source} text shown {why}')
         bits |= bit
     for key, lang in unclassified_translated(root, upstream, template, keys, overrides):
         print(f'check: UNCLASSIFIED (bit 8): {key!r} is shown translated ({lang}) and has no row in keys.tsv')
         bits |= 8
     bits |= report_overrides(root, upstream, template, overrides, tree_commit)
+    same_commit = recorded_commit(root) in (None, tree_commit)
+    for lang, key in lost_translations(root, upstream, template):
+        if same_commit:
+            print(f'check: LOST (bit 32): {lang}: {key!r}: translated at the recorded state, shown in English now')
+            bits |= 32
+        else:
+            print(f'check: board item: {lang}: {key!r}: translated at the recorded state, shown in English now at another '
+                  f'Electrum commit: translate it')
     print(f'check: bits {bits}' + ''.join(f'\n  {b}: {CHECK_BITS[b]}' for b in CHECK_BITS if bits & b))
     return bits
 
@@ -2039,7 +2167,8 @@ def cmd_import(root, rules, upstream, lang, sheet, refused_path=None):
                     why = f'form [{i}] is empty'
                 elif edge_newlines_differ(src, s):
                     why = f'form [{i}]: {EDGE_NEWLINE_ERROR}'
-                elif t.is_plural and rules.placeholder_count(s) < rules.placeholder_count(src):
+                elif (t.is_plural and 'qt-format' in t.flags
+                      and rules.placeholder_count(s) < rules.placeholder_count(src)):
                     why = f'form [{i}]: {FORM_PLACEHOLDER_ERROR}'
                 else:
                     why = rules.why_rejected(src, s, may_omit_single_placeholder=t.is_plural and i in single)
@@ -2192,14 +2321,18 @@ def cmd_money_record(root, lang, verdicts, canaries):
 
 
 def cmd_record_commit(root, rules, upstream, tree_commit):
-    """writes money-review/electrum-commit: refused unless the catalog is clean at that commit (no bit 2, 4, 8, 16)"""
+    """writes money-review/electrum-commit and money-review/translated-keys.tsv (what every language shows translated
+    now): refused unless the catalog is clean at that commit (no bit 2, 4, 8, 16, 32)"""
     bits = cmd_check_all(root, rules, upstream, tree_commit)
-    if bits & (2 | 4 | 8 | 16):
+    if bits & (2 | 4 | 8 | 16 | 32):
         die(f'record-commit: the check gives bits {bits}; nothing recorded')
     os.makedirs(money_dir(root), exist_ok=True)
+    template = load_template(root)
+    write_translated(root, template, translated_state(root, upstream, template))
     with open(commit_path(root), 'w', encoding='utf-8') as f:
         f.write(tree_commit + '\n')
-    print(f'record-commit: {tree_commit} -> {os.path.relpath(commit_path(root), root)}')
+    print(f'record-commit: {tree_commit} -> {os.path.relpath(commit_path(root), root)}, the translated keys -> '
+          f'{os.path.relpath(translated_path(root), root)}')
 
 
 def money_lint(root):

@@ -191,6 +191,9 @@ ja_JP		Password must have less than 64 characters.	flip	.track/evidence/money-fl
 ja_JP		Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		Show Lightning amounts with msat precision	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP		Try to raise your transaction fee, or use a server with a lower relay fee.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ja_JP		Unconfirmed	flip	round 1, review A-3: Unconfirmed shown as Not verified
+ja_JP		Unconfirmed parent	flip	round 1, review A-3: Unconfirmed shown as Not verified
+ja_JP	BalanceDetails|	Unconfirmed	flip	round 1, review A-3: Unconfirmed shown as Not verified
 ja_JP	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	Preferences|	<b>%1%</b> of payment	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ja_JP	Preferences|	Add thousands separators to bitcoin amounts	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -225,6 +228,7 @@ pt_BR		Claim transaction	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		Confirm the transaction output on your {} device	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		Could not close channel: 	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		Download historical rates	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+pt_BR		Feerate	flip	round 1, review A-4: fee rate shown as fee
 pt_BR		If enabled, at most 100 satoshis might be lost due to this, per transaction.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		Your claiming transaction will be broadcast when the funding transaction is confirmed.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR		high fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -235,6 +239,8 @@ pt_BR	CpfpBumpFeeDialog|	Child tx fee	flip	.track/evidence/money-flips.tsv (judg
 pt_BR	CpfpBumpFeeDialog|	Fee rate for child	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR	CpfpBumpFeeDialog|	The proposed fee is computed using your fee/vkB settings, applied to the total size of both child and parent transactions. After you broadcast a CPFP transaction, it is normal to see a new unconfirmed transaction in your history.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR	CpfpBumpFeeDialog|	Total fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+pt_BR	FeeMethodComboBox|	Feerate	flip	round 1, review A-4: fee rate shown as fee
+pt_BR	FeePicker|	Fee rate	flip	round 1, review A-4: fee rate shown as fee
 pt_BR	RbfBumpFeeDialog|	Old fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR	RbfCancelDialog|	Old fee rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 pt_BR	TxDetails|	Bump fee...	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -353,6 +359,7 @@ ru_RU		Make sure you have imported the correct wallet description file on the de
 ru_RU		Make sure you install it with python3	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		Missing amount	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		Missing report URL.	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
+ru_RU		Mobile pairing options	ru-review	.track/evidence/round1-ru-decisions.tsv (round 1, review B-F8)
 ru_RU		No path found	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		Note that your coins are not locked in this service.  You may withdraw your funds at any time and at no cost, without the remote server, by using the 'restore wallet' option with your wallet seed.	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
@@ -437,6 +444,7 @@ ru_RU	ChannelOpenProgressDialog|	Problem opening channel	ru-review	.track/eviden
 ru_RU	ChooseSeed|	Create a new seed	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	ChooseSeed|	I already have a seed	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
+ru_RU	ConfirmTxDialog|	Options	ru-review	.track/evidence/round1-ru-decisions.tsv (round 1, review B-F8)
 ru_RU	ConfirmTxDialog|	Use multiple change addresses	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	CpfpBumpFeeDialog|	Bump Fee	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	CpfpBumpFeeDialog|	Fee for child	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
@@ -468,10 +476,12 @@ ru_RU	OpenWalletDialog|	Please enter password	ru-review	.track/evidence/ru-r2-de
 ru_RU	PasswordDialog|	Ok	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	Preferences|	Add thousands separators to bitcoin amounts	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	Preferences|	Base unit	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
+ru_RU	Preferences|	Exchange rate provider	ru-review	.track/evidence/round1-ru-decisions.tsv (round 1, review B-F8)
 ru_RU	ProxyConfigDialog|	Ok	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	PsbtReceiveDialog|	A transaction was received from your cosigner.	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	RbfBumpFeeDialog|	Bump Fee	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	RbfBumpFeeDialog|	Ok	ru-review	.track/evidence/ru-r2-decisions.tsv (R2 accepted)
+ru_RU	RbfBumpFeeDialog|	Options	ru-review	.track/evidence/round1-ru-decisions.tsv (round 1, review B-F8)
 ru_RU	RbfCancelDialog|	Ok	ru-review	.track/evidence/ru-r2-decisions.tsv (R2 accepted)
 ru_RU	ReceiveDetailsDialog|	Amount too low	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	ReceiveDialog|	Onchain address	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
@@ -528,6 +538,7 @@ ru_RU	WCWalletType|	What kind of wallet do you want to create?	ru-review	.track/
 ru_RU	WalletDetails|	If you forget your password, you'll need to restore from seed. Please make sure you have your seed stored safely	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	WalletDetails|	Lightning Node ID	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	WalletDetails|	Master Public Key	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
+ru_RU	WalletDetails|	Name	ru-review	.track/evidence/round1-ru-decisions.tsv (round 1, review B-F8)
 ru_RU	WalletDetails|	Password changed	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	WalletDetails|	Tap to show seed	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	WalletMainView|	Insufficient balance to pay over Lightning. Pay on-chain instead?	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)

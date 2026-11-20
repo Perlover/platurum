@@ -46,7 +46,8 @@ M3Dialog {
     // keyboard is open the navigation bar is under it and the margin is smaller, the height is short then)
     // Platurum (BR-68): when the text scrolls (a large text size, a long text), the dialog is a little shorter than the
     // free zone allows, so that its scrolled text shows whole lines only (no line cut through at the bottom edge); a
-    // text that fits is laid out as before
+    // text that fits is laid out as before. It is never taller than the free zone: when not even one whole line fits
+    // (the keyboard open at a large text size), it takes the free height, as before
     readonly property real _freeHeight: parent
         ? parent.height - 2 * (app.keyboardFreeZone.state != 'visible'
             ? m3.space24 + Math.max(app.statusBarHeight, app.navigationBarHeight)
@@ -57,7 +58,8 @@ M3Dialog {
     readonly property real _textLine: message.lineCount > 0 ? message.contentHeight / message.lineCount : 1
     readonly property real _aroundText: implicitHeight - flick.implicitHeight  // header, buttons, paddings
     height: !_scrolls ? Math.min(implicitHeight, _freeHeight)
-        : _aroundText + Math.max(_textLine, Math.floor((_freeHeight - _aroundText) / _textLine) * _textLine)
+        : Math.min(_freeHeight,
+                   _aroundText + Math.max(_textLine, Math.floor((_freeHeight - _aroundText) / _textLine) * _textLine))
 
     // the header of M3DialogBase, with the glyph chosen above (_iconName) instead of `iconSource` as given
     header: ColumnLayout {

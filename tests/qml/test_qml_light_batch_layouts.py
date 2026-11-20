@@ -14,6 +14,8 @@ effective text scale x1 (100 % with the phone at 1.0), x2 (200 % x 1.0), x2.6 (2
   before.
 - TestQuestionDialog (BR-68 3): the real MessageDialog with a long text that scrolls shows whole lines only and keeps
   its scroll indicator (also after Qt hides it when the text stops moving); a short text is laid out as before.
+- TestQuestionDialogKeyboardOpen (BR-68 3, fix round 1 F1): the same dialog while the keyboard is open never grows past
+  the free zone above it: «Да» / «Нет» stay above the keyboard even where not one line of the text fits.
 - TestOpenChannelNote (BR-61, linter): the pinned note never leaves the scrolled part less than half of the column; at
   100 % the base's geometry.
 - TestOpenChannelContentWidth (BR-61, linter): at x2 / x2.6 / x4 in Russian nothing of the window's content runs past
@@ -462,6 +464,69 @@ class TestQuestionDialog(unittest.TestCase):
         self.assertEqual(out['flickHeight'], out['textHeight'])
         self.assertEqual(out['indicator'], False)
         self.assertEqual(out['indicatorAfterStop'], False)
+
+
+# the same dialog while the keyboard is open: the free zone is the part of the window above the keyboard
+_QUESTION_KEYBOARD = r"""
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    property int statusBarHeight: 24
+    property int navigationBarHeight: 48
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item {
+        parent: app.contentItem; width: parent.width; height: %ZONE%; property string state: 'visible'
+    }
+    MessageDialog { id: dialog; text: %TEXT%; yesno: true; Component.onCompleted: open() }
+%MEASURE%
+    function measure() {
+        var ci = dialog.contentItem
+        var flick = ci.contentHeight !== undefined ? ci : ci.children[0]
+        var message = flick.contentItem.children[0]
+        return JSON.stringify({ opened: dialog.opened, dialogY: dialog.y, dialogHeight: dialog.height,
+                                flickHeight: flick.height, textHeight: message.implicitHeight,
+                                lineCount: message.lineCount, interactive: flick.interactive,
+                                items: _items(dialog.footer, []) })
+    }
+}
+"""
+
+
+class TestQuestionDialogKeyboardOpen(unittest.TestCase):
+    """the real MessageDialog (yesno) with the long first-channel text while the keyboard is open: the free zone above
+    the keyboard is short, the dialog and its «Да» / «Нет» stay inside it at every large scale (x4 included, where not
+    even one line of the text fits); where whole lines fit, whole lines"""
+
+    def test_the_dialog_and_its_buttons_stay_above_the_keyboard(self):
+        for zone in (360, 420):
+            # the dialog's height limit with the keyboard open: the zone less a margin of space8 (8) + the status bar
+            # (24 in the scene) above and below
+            free = zone - 2 * (8 + 24)
+            for name, (setting, phone) in LARGE.items():
+                with self.subTest(zone=zone, scale=name):
+                    out = run(_QUESTION_KEYBOARD.replace('%TEXT%', json.dumps(LONG_QUESTION, ensure_ascii=False))
+                              .replace('%ZONE%', str(zone)), setting, phone)
+                    self.assertTrue(out['opened'], out)
+                    self.assertEqual(out['interactive'], True)  # the state: the text is longer than its box
+                    self.assertLessEqual(out['dialogHeight'], free, out)
+                    self.assertGreaterEqual(out['dialogY'], 0, out)
+                    self.assertLessEqual(out['dialogY'] + out['dialogHeight'], zone, out)
+                    buttons = [i for i in out['items'] if i['label'] in ('Да', 'Нет')]
+                    self.assertEqual(sorted({i['label'] for i in buttons}), ['Да', 'Нет'])
+                    for b in buttons:
+                        self.assertGreaterEqual(b['y'], 0, b)
+                        self.assertLessEqual(b['y'] + b['h'], zone, b)
+                    if name == 'x4':
+                        # not one line of the text fits under the x4 title and buttons: the free height, as the base
+                        # gave it (379ef542a, the same scene: 296 / 356)
+                        self.assertEqual(out['dialogHeight'], free)
+                    else:
+                        lines = out['flickHeight'] / (out['textHeight'] / out['lineCount'])
+                        self.assertGreaterEqual(round(lines), 1, out)
+                        self.assertAlmostEqual(lines, round(lines), delta=0.02, msg=out)  # whole lines
 
 
 # --------------------------------------------------------------------------- BR-61: the pinned note of the window

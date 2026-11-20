@@ -121,3 +121,4 @@ Rules of this language (follow STYLE.md first):
 | Discard | 破棄 | |
 | Keep | 維持 | |
 | Copied! | コピーしました！ | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | 文字サイズ / スマートフォンと同じ / %1% | no space before %: "125%" (CLDR) |

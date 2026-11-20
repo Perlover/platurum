@@ -6,7 +6,7 @@ import QtQuick
 // skipped, each sector displaced outwards by innerOffset, the legend line and label outside it).
 // Differences: the colors of the sectors come from the caller (Material 3 roles, BalanceDetailsPage); the legend
 // lines and labels are drawn in `legendColor` (m3.surfaceVariantOn instead of white, readable in both themes) with
-// the labelMedium size of the type scale; the chart repaints when the theme or its size changes.
+// the labelMedium size of the type scale; the chart repaints when the theme, its size or the text size changes.
 Canvas {
     id: piechart
 
@@ -16,11 +16,14 @@ Canvas {
     property int legendOffset: 8
     property bool showLegend: true
     property color legendColor: m3.surfaceVariantOn
+    // the size of the legend labels (follows the text scale); a canvas does not repaint by itself when it changes
+    readonly property int legendPixelSize: m3.textStyle('labelMedium').size
 
     onSlicesChanged: piechart.requestPaint()
     onLegendColorChanged: piechart.requestPaint()
     onWidthChanged: piechart.requestPaint()
     onHeightChanged: piechart.requestPaint()
+    onLegendPixelSizeChanged: piechart.requestPaint()
 
     onPaint: {
         var startR = -Math.PI/2
@@ -29,7 +32,7 @@ Canvas {
         ctx.reset()
 
         var gap = m3.space8
-        ctx.font = "" + m3.textStyle('labelMedium').size + "px '" + app.font.family + "', sans-serif"
+        ctx.font = "" + piechart.legendPixelSize + "px '" + app.font.family + "', sans-serif"
         ctx.strokeStyle = piechart.legendColor
         ctx.lineWidth = 2
         var pcx = width/2

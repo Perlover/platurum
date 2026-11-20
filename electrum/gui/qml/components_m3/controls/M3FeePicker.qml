@@ -43,11 +43,14 @@ Item {
         width: parent.width
         spacing: m3.space8
 
-        // fee and fee rate
-        RowLayout {
+        // fee and fee rate; with a text size above 100 % an amount wider than half the row goes below its label
+        GridLayout {
+            id: feeRow
             Layout.fillWidth: true
             visible: root.showTxInfo
-            spacing: m3.space8
+            columns: m3.textScale > 1 && feeAmount.oneLineWidth > rootLayout.width / 2 ? 1 : 2
+            columnSpacing: m3.space8
+            rowSpacing: 0
             M3Text {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
@@ -57,17 +60,24 @@ Item {
                 text: root.feeLabel
             }
             M3Amount {
+                id: feeAmount
                 Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                Layout.fillWidth: false
+                Layout.preferredWidth: Math.min(oneLineWidth, rootLayout.width)
                 visible: root.finalizer.valid
                 amount: root.finalizer.fee
                 fiatRole: 'bodySmall'
             }
         }
 
-        RowLayout {
+        // the fee rate and its unit, as the fee above: below the label when wider than half the row (a text size above
+        // 100 %), never over the label nor out of the row (M3AmountText)
+        GridLayout {
             Layout.fillWidth: true
             visible: root.showTxInfo
-            spacing: m3.space8
+            columns: m3.textScale > 1 && feeRate.implicitWidth > rootLayout.width / 2 ? 1 : 2
+            columnSpacing: m3.space8
+            rowSpacing: 0
             M3Text {
                 Layout.fillWidth: true
                 role: 'bodyMedium'
@@ -75,15 +85,18 @@ Item {
                 wrapMode: Text.Wrap
                 text: root.feeRateLabel
             }
-            M3Text {
+            M3AmountText {
                 id: feeRate
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                Layout.fillWidth: false
+                Layout.preferredWidth: Math.min(implicitWidth, rootLayout.width)
+                horizontalAlignment: Qt.AlignRight
+                fit: true
                 role: 'bodyLarge'
-                text: root.finalizer.valid ? root.finalizer.feeRate : ''
-            }
-            M3Text {
-                role: 'bodyLarge'
-                color: m3.surfaceVariantOn
-                text: root.finalizer.valid ? UI_UNIT_NAME.FEERATE_SAT_PER_VBYTE : ''
+                spacing: m3.space8
+                amountText: root.finalizer.valid ? root.finalizer.feeRate : ''
+                unitText: root.finalizer.valid ? UI_UNIT_NAME.FEERATE_SAT_PER_VBYTE : ''
+                showUnit: true
             }
         }
 
@@ -98,11 +111,15 @@ Item {
         }
 
         // target of the slider
-        RowLayout {
+        // (with a text size above 100 % a target wider than half the row goes below its label; it wraps, never wider
+        // than the row)
+        GridLayout {
             Layout.fillWidth: true
             Layout.topMargin: root.showTxInfo ? m3.space8 : 0
             visible: root.showPicker && !root.manualFeeEntry
-            spacing: m3.space8
+            columns: m3.textScale > 1 && targetValue.implicitWidth > rootLayout.width / 2 ? 1 : 2
+            columnSpacing: m3.space8
+            rowSpacing: 0
             M3Text {
                 Layout.fillWidth: true
                 role: 'bodyMedium'
@@ -111,8 +128,12 @@ Item {
                 text: root.targetLabel
             }
             M3Text {
+                id: targetValue
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                Layout.maximumWidth: rootLayout.width
                 role: 'labelLarge'
                 color: m3.primary
+                wrapMode: Text.Wrap
                 text: root.finalizer.target
             }
         }

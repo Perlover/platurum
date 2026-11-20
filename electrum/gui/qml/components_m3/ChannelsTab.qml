@@ -276,27 +276,41 @@ Item {
         ScrollIndicator.vertical: ScrollIndicator { }
     }
 
-    // a title and an amount (with fiat, as the classic FormattedAmount) in one row
-    component ChannelsAmountRow: RowLayout {
+    // a title and an amount (with fiat, as the classic FormattedAmount) in one row; with a text size above 100 % an
+    // amount wider than half the row, or one that does not fit on one line beside the whole title, goes below its title
+    // (the title then has the whole row and wraps between its words), and the amount never takes more than the row
+    // (M3Amount shrinks and wraps inside it: never cut, BR-55)
+    component ChannelsAmountRow: GridLayout {
         id: amountRow
         property string title
         property var amount
+        // the row's width, from its parent (not from this row: that one grows with what it holds)
+        readonly property real _width: parent ? parent.width - Layout.leftMargin - Layout.rightMargin : 0
+        readonly property real _amountWidth: amountLoader.item ? amountLoader.item.oneLineWidth : 0
+        // the title on one line (a Text's implicit width does not depend on its wrapping)
+        readonly property real _titleWidth: titleText.implicitWidth
 
         Layout.fillWidth: true
         Layout.leftMargin: m3.space16
         Layout.rightMargin: m3.space16
         Layout.topMargin: m3.space12
         Layout.bottomMargin: m3.space12
-        spacing: m3.space16
+        columns: m3.textScale > 1 && (_amountWidth > _width / 2 || _titleWidth + columnSpacing + _amountWidth > _width)
+            ? 1 : 2
+        columnSpacing: m3.space16
+        rowSpacing: 0
 
         M3Text {
+            id: titleText
             Layout.fillWidth: true
             role: 'bodyLarge'
             wrapMode: Text.Wrap
             text: amountRow.title
         }
         Loader {
+            id: amountLoader
             Layout.alignment: Qt.AlignRight
+            Layout.preferredWidth: Math.min(amountRow._amountWidth, amountRow._width)
             active: amountRow.amount !== null && amountRow.amount !== undefined
             sourceComponent: M3Amount {
                 amount: amountRow.amount

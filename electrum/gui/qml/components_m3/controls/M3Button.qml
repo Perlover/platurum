@@ -30,7 +30,10 @@ Button {
     bottomInset: size === 56 ? 0 : 4
     leftPadding: variant === 'text' ? 12 : 24
     rightPadding: variant === 'text' ? 12 : 24
-    implicitHeight: size + topInset + bottomInset
+    topPadding: topInset + m3.space8
+    bottomPadding: bottomInset + m3.space8
+    // `size` high, higher when the label grows with a large text size
+    implicitHeight: Math.max(size + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
     font.pixelSize: m3.textStyle('labelLarge').size
     font.weight: m3.textStyle('labelLarge').weight
     font.letterSpacing: m3.textStyle('labelLarge').tracking

@@ -8423,6 +8423,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Gelap"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Ukuran teks"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Seperti di ponsel"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1%"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

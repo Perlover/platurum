@@ -9,8 +9,8 @@ import org.electrum 1.0
 // property `model`, as the classic delegate does.
 // repeats: components/controls/HistoryItemDelegate.qml:45-49 (details), :60-82 (state of the tx),
 // :86-133 (label, amount, date, fiat), :149-160 (refresh on unit / fx changes) @ 4f36c4489.
-// Fixed height (one line of label, one line of state) so that a non-interactive view of N rows has a
-// known height. The value has the sign: '+' added before an incoming amount (the core formats an
+// Fixed height (one line of label, one line of state; m3.listItemTwoLineHeight, 72 at 100 %, more with a large text
+// size) so that a non-interactive view of N rows has a known height. The value has the sign: '+' added before an incoming amount (the core formats an
 // outgoing one with '-').
 M3ListItem {
     id: root
@@ -36,8 +36,8 @@ M3ListItem {
     property string _valueText
     property string _fiatText
 
-    implicitHeight: 72
-    height: 72
+    implicitHeight: m3.listItemTwoLineHeight
+    height: m3.listItemTwoLineHeight
     supportingMaxLines: 1
 
     headline: txLabel !== '' ? txLabel : qsTranslate('HistoryItemDelegate', '<no label>')
@@ -78,22 +78,47 @@ M3ListItem {
         }
     }
 
+    // The amounts take at most half of the width beside the avatar (40) and its two gaps, so that the label and the
+    // state keep the other half with a large text size; an amount wider than that shrinks to fit, never below its
+    // 100 % size, and is never elided (with 100 % text an amount is never narrowed: the limit is at least its width).
+    readonly property real _trailingMaxWidth: (availableWidth - 40 - 2 * m3.space16) / 2
     trailing: Component {
         ColumnLayout {
             spacing: 0
-            M3Text {
-                Layout.alignment: Qt.AlignRight
+            M3HistoryAmount {
                 role: 'titleMedium'
                 color: root._incoming ? m3.success : m3.surfaceOn
                 text: root._valueText
             }
-            M3Text {
-                Layout.alignment: Qt.AlignRight
+            M3HistoryAmount {
                 visible: text !== ''
                 role: 'bodySmall'
                 color: m3.surfaceVariantOn
                 text: root._fiatText
             }
+        }
+    }
+
+    component M3HistoryAmount: M3Text {
+        id: amount
+        Layout.alignment: Qt.AlignRight
+        // (the implicit width stays the width of the whole text at the full size while the text is fitted; whole px,
+        // as the layout sized the amount before the text size)
+        Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), Math.max(Math.ceil(baseMetrics.advanceWidth) + 1,
+                                                                           root._trailingMaxWidth))
+        // fitted (narrower than its text at the full size): drawn at the right edge; else from the left of its own
+        // width, as a label in the column (at 100 % exactly where it was before the text size)
+        horizontalAlignment: implicitWidth > width + 0.5 ? Text.AlignRight : Text.AlignLeft
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.min(m3.typeScale[role].size, font.pixelSize)
+        TextMetrics {
+            id: baseMetrics
+            font.family: amount.font.family
+            font.pixelSize: m3.typeScale[amount.role].size
+            font.weight: m3.typeScale[amount.role].weight
+            // the letter spacing as drawn: fitting the text makes the letters smaller, not the spacing
+            font.letterSpacing: amount.font.letterSpacing
+            text: amount.text
         }
     }
 

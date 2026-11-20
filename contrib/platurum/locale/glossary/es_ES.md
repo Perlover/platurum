@@ -156,3 +156,4 @@ erróneo, el término habitual de las apps de carteras en España (se indica en 
 | billing | facturación | |
 | legacy (p2pkh) | legacy (p2pkh) | nombre técnico del tipo de script |
 | native / wrapped segwit | segwit nativo / segwit envuelto | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Tamaño del texto / Como en el teléfono / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

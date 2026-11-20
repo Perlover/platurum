@@ -11,13 +11,49 @@ Rectangle {
     property var currentValue
     signal activated(var value)
 
-    implicitHeight: 40
+    // 10 above and below the 20 high label line at 100 %; the label line grows with the text size
+    implicitHeight: Math.max(40, m3.textStyle('labelLarge').line + 2 * 10)
     implicitWidth: 320
     radius: height / 2
     color: 'transparent'
     border.width: 1
     border.color: m3.outline
     clip: true
+
+    // One size for all the labels: the scaled labelLarge, or smaller when a label with the check mark is wider than its
+    // segment (8 on each side) with a large text size or a long translation; never below the 100 % size; a label still
+    // too wide ends with "…". As in M3NavigationBar, the size is solved for the letters alone (a smaller size keeps
+    // the role's letter spacing), with 1 px to spare.
+    readonly property real _labelWidth: (width - 2) / Math.max(1, model.length) - 2 * m3.space8
+        - checkMetrics.advanceWidth - m3.space8
+    readonly property int labelPixelSize: {
+        var full = m3.textStyle('labelLarge').size
+        var spacing = m3.textStyle('labelLarge').tracking
+        var size = full
+        if (labelMetrics.font.pixelSize === full && _labelWidth > 0) {  // (read, so that a new size re-evaluates)
+            for (var i = 0; i < model.length; i++) {
+                var text = model[i].text
+                var w = labelMetrics.advanceWidth(text)
+                if (w <= _labelWidth)
+                    continue
+                var letters = w - text.length * spacing
+                if (letters > 0)
+                    size = Math.min(size, Math.floor(full * (_labelWidth - 1 - text.length * spacing) / letters))
+            }
+        }
+        return Math.max(Math.min(full, m3.typeScale['labelLarge'].size), size)
+    }
+    FontMetrics {
+        id: labelMetrics
+        font.pixelSize: m3.textStyle('labelLarge').size
+        font.weight: m3.textStyle('labelLarge').weight
+        font.letterSpacing: m3.textStyle('labelLarge').tracking
+    }
+    TextMetrics {
+        id: checkMetrics
+        font: labelMetrics.font
+        text: '✓'
+    }
 
     Row {
         anchors.fill: parent
@@ -91,12 +127,19 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: 8
                         M3Text {
+                            id: checkMark
                             visible: segment.selected
                             role: 'labelLarge'
+                            font.pixelSize: root.labelPixelSize
                             text: '✓'
                             color: m3.secondaryContainerOn
                         }
                         M3Text {
+                            // at most the width of the segment (8 on each side), in the common size of the labels: a
+                            // label still too wide ends with "…" inside its segment, not drawn over the next one
+                            width: Math.min(implicitWidth, segment.width - 2 * m3.space8
+                                - (checkMark.visible ? checkMark.implicitWidth + parent.spacing : 0))
+                            font.pixelSize: root.labelPixelSize
                             role: 'labelLarge'
                             text: segment.modelData.text
                             elide: Text.ElideRight

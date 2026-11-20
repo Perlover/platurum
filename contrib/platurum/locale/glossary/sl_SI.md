@@ -163,3 +163,4 @@ one of Slovenian wallet and phone apps.
 | unmatured | nedozorelo | coinbase not yet spendable |
 | biometric authentication | biometrična avtentikacija | |
 | mine / swap / accounting / reserve / billing (tx tags) | lastno / zamenjava / računovodstvo / rezerva / obračun | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Velikost besedila / Kot v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

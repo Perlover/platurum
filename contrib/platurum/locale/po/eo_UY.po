@@ -8456,6 +8456,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Malhela"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Grandeco de teksto"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Kiel en la telefono"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1%"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr "Lingvo"

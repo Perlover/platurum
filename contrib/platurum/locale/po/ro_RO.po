@@ -8481,6 +8481,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Întunecată"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Dimensiunea textului"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Ca pe telefon"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1 %"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

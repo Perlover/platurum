@@ -7,6 +7,10 @@ import org.electrum 1.0
 // Amount in the base unit with its unit, and optionally the fiat value below or beside.
 // amount: a QEAmount (as the classic FormattedAmount). Fiat follows the same rules as the classic
 // controls/FormattedAmount.qml: historic rate when `historic` and `timestamp`, else a recent rate.
+// Never cut (BR-55): its one-line width (oneLineWidth) is its preferred and maximum width in a layout; given less, the
+// fiat value goes below, the unit below the amount, and the digits wrap (M3AmountText) — never elided or drawn outside.
+// A fiat value wider than its place is shown as an amount whose unit is the currency code (fiatLines): the code goes
+// below whole, the digits fit or wrap between groups as the amount's do.
 GridLayout {
     id: root
 
@@ -20,41 +24,64 @@ GridLayout {
     property string fiatRole: 'bodyMedium'
     property bool historic: Daemon.fx.historicRates
     property int timestamp: 0
+    // the amount's font shrinks to fit the width given, down to its 100 % size, before the unit goes below (M3AmountText)
+    property bool fit: true
 
-    columns: fiatBelow ? 1 : 2
+    // the width of the amount, its unit and the fiat value (beside it unless fiatBelow) on one line, at the full size
+    // (whole px per text, as a layout sizes them)
+    readonly property real oneLineWidth: !_fiatShown ? amountText.implicitWidth
+        : fiatBelow ? Math.max(amountText.implicitWidth, Math.ceil(fiatLabel.implicitWidth))
+        : amountText.implicitWidth + columnSpacing + Math.ceil(fiatLabel.implicitWidth)
+    readonly property bool _fiatShown: root.showFiat && Daemon.fx.enabled && fiatLabel.text !== ''
+    // the fiat value on one line fits its place (beside the amount it fits by oneLineWidth; below, the whole width)
+    readonly property bool _fiatOneLine: Math.ceil(fiatLabel.implicitWidth) <= width + 0.5
+
+    columns: fiatBelow || width < oneLineWidth - 0.5 ? 1 : 2
     columnSpacing: m3.space8
     rowSpacing: 0
+    Layout.fillWidth: true
+    Layout.preferredWidth: oneLineWidth
+    Layout.maximumWidth: oneLineWidth
 
-    RowLayout {
+    M3AmountText {
+        id: amountText
+        role: root.role
+        unitRole: root.unitRole
+        color: root.color
+        unitColor: root.unitColor
         spacing: m3.space4
-        M3Text {
-            role: root.role
-            color: root.color
-            text: root.amount.msatsInt != 0 ? Config.formatMilliSats(root.amount) : Config.formatSats(root.amount)
-        }
-        M3Text {
-            role: root.unitRole
-            color: root.unitColor
-            text: Config.baseUnit
-        }
+        fit: root.fit
+        amountText: root.amount.msatsInt != 0 ? Config.formatMilliSats(root.amount) : Config.formatSats(root.amount)
     }
 
     M3Text {
         id: fiatLabel
-        visible: root.showFiat && Daemon.fx.enabled && text !== ''
+        // its own width, as before (shown only when it fits its place)
+        Layout.fillWidth: root.width < root.oneLineWidth - 0.5
+        Layout.maximumWidth: Math.ceil(implicitWidth)
+        visible: root._fiatShown && root._fiatOneLine
         role: root.fiatRole
         color: m3.surfaceVariantOn
+    }
+    // the fiat value wider than its place: the value fitted or wrapped between groups, the currency code below whole
+    M3AmountText {
+        id: fiatLines
+        visible: root._fiatShown && !root._fiatOneLine
+        role: root.fiatRole
+        color: m3.surfaceVariantOn
+        unitColor: m3.surfaceVariantOn
+        spacing: m3.space4
+        fit: root.fit
+        unitText: Daemon.fx.fiatCurrency
     }
 
     function _setFiatValue() {
         if (!root.showFiat)
             return
-        if (root.historic && root.timestamp)
-            fiatLabel.text = Daemon.fx.fiatValueHistoric(root.amount, root.timestamp) + ' ' + Daemon.fx.fiatCurrency
-        else
-            fiatLabel.text = Daemon.fx.isRecent(root.timestamp)
-                ? Daemon.fx.fiatValue(root.amount) + ' ' + Daemon.fx.fiatCurrency
-                : ''
+        var value = root.historic && root.timestamp ? Daemon.fx.fiatValueHistoric(root.amount, root.timestamp)
+            : Daemon.fx.isRecent(root.timestamp) ? Daemon.fx.fiatValue(root.amount) : null
+        fiatLines.amountText = value === null ? '' : value
+        fiatLabel.text = value === null ? '' : value + ' ' + Daemon.fx.fiatCurrency
     }
 
     onAmountChanged: _setFiatValue()

@@ -35,6 +35,9 @@ ItemDelegate {
             : (_change ? m3.tertiaryContainerOn : m3.secondaryContainerOn)
 
     width: ListView.view ? ListView.view.width : implicitWidth
+    // the width of the texts beside the avatar (taken from the row, not from the texts' column: that one grows with
+    // what it holds)
+    readonly property real _textWidth: availableWidth - avatar.width - m3.space16
     implicitHeight: Math.max(72, layout.implicitHeight + 2 * m3.space8)
     leftPadding: m3.space16
     rightPadding: m3.space16
@@ -58,13 +61,17 @@ ItemDelegate {
         spacing: m3.space16
 
         Rectangle {
+            id: avatar
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 40
-            implicitHeight: 40
-            radius: 20
+            // 40; with a text size above 100 % larger when the index needs it (4 on each side) — at 100 % it stays 40
+            // for any index, as before the text size
+            implicitWidth: m3.textScale > 1 ? Math.max(40, indexText.implicitWidth + 2 * m3.space4) : 40
+            implicitHeight: implicitWidth
+            radius: width / 2
             color: delegate._avatarColor
 
             M3Text {
+                id: indexText
                 anchors.centerIn: parent
                 role: 'labelMedium'
                 color: delegate._avatarContent
@@ -108,9 +115,16 @@ ItemDelegate {
                 text: model.address
             }
 
-            RowLayout {
+            // the label, then the balance and the count on its right; with a text size above 100 % they go below the
+            // label when they would take more than half the width (the label would be squeezed to a few letters), and
+            // the count goes below the balance when the two do not fit one line
+            GridLayout {
+                id: labelGrid
                 Layout.fillWidth: true
-                spacing: m3.space8
+                readonly property real _amountsOneLine: balanceText.implicitWidth + m3.space8 + txText.implicitWidth
+                columns: m3.textScale > 1 && _amountsOneLine > delegate._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space8
+                rowSpacing: 0
 
                 M3Text {
                     Layout.fillWidth: true
@@ -124,21 +138,37 @@ ItemDelegate {
                     lineHeight: 1.0
                     text: model.label != '' ? model.label : qsTranslate('AddressDelegate', '<no label>')
                 }
-                M3Text {
-                    Layout.alignment: Qt.AlignTop
-                    visible: delegate._hasBalance
-                    role: 'labelLarge'
-                    text: Config.formatSats(model.balance, false) + ' ' + Config.baseUnit
-                }
-                M3Text {
-                    Layout.alignment: Qt.AlignTop
-                    visible: delegate._used
-                    role: 'bodySmall'
-                    color: m3.surfaceVariantOn
-                    // Platurum (BR-23): the word takes the form of the count (ru 1 транзакция / 2 транзакции /
-                    // 5 транзакций); the old text 'tx' stays both forms' English, so Electrum's one-form translations
-                    // of it are still found (the legacy step of electrum/i18n.py ngettext)
-                    text: model.numtx + ' ' + qsTranslate('AddressDelegate', 'tx', 'tx', model.numtx)
+                GridLayout {
+                    Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                    visible: delegate._hasBalance || delegate._used
+                    columns: labelGrid.columns === 1 && labelGrid._amountsOneLine > delegate._textWidth ? 1 : 2
+                    columnSpacing: m3.space8
+                    rowSpacing: 0
+                    // never cut: it shrinks to fit the row, down to its 100 % size, then wraps (M3AmountText)
+                    M3AmountText {
+                        id: balanceText
+                        Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: Math.min(implicitWidth, delegate._textWidth)
+                        visible: delegate._hasBalance
+                        horizontalAlignment: Qt.AlignRight
+                        fit: true
+                        role: 'labelLarge'
+                        color: m3.surfaceOn
+                        unitText: ''
+                        amountText: Config.formatSats(model.balance, false) + ' ' + Config.baseUnit
+                    }
+                    M3Text {
+                        id: txText
+                        Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                        visible: delegate._used
+                        role: 'bodySmall'
+                        color: m3.surfaceVariantOn
+                        // Platurum (BR-23): the word takes the form of the count (ru 1 транзакция / 2 транзакции /
+                        // 5 транзакций); the old text 'tx' stays both forms' English, so Electrum's one-form translations
+                        // of it are still found (the legacy step of electrum/i18n.py ngettext)
+                        text: model.numtx + ' ' + qsTranslate('AddressDelegate', 'tx', 'tx', model.numtx)
+                    }
                 }
             }
         }

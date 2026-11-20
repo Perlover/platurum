@@ -142,6 +142,20 @@ Item {
                     onSelected: (value) => { Config.m3Theme = value }
                 }
 
+                // the size of all text, on top of the phone's font size (M3Theme.textScale); applies at once
+                M3SelectRow {
+                    headline: qsTr('Text size')
+                    model: [
+                        { text: qsTr('As on the phone'), value: 100 },
+                        { text: qsTr('%1 %').arg(125), value: 125 },
+                        { text: qsTr('%1 %').arg(150), value: 150 },
+                        { text: qsTr('%1 %').arg(175), value: 175 },
+                        { text: qsTr('%1 %').arg(200), value: 200 }
+                    ]
+                    currentValue: Config.m3TextScale
+                    onSelected: (value) => { Config.m3TextScale = value }
+                }
+
                 M3SelectRow {
                     headline: qsTranslate('Preferences', 'Language')
                     model: Config.languagesAvailable

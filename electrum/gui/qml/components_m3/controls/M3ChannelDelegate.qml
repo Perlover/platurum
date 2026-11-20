@@ -38,6 +38,10 @@ ItemDelegate {
                 : 'transparent'
     }
 
+    // the width of the texts beside the avatar (from the row, not from the texts' column: that one grows with what it
+    // holds)
+    readonly property real _textWidth: availableWidth - 40 - m3.space16
+
     contentItem: RowLayout {
         id: layout
         spacing: m3.space16
@@ -92,9 +96,14 @@ ItemDelegate {
                 }
             }
 
-            RowLayout {
+            // with a text size above 100 % a capacity wider than half the row goes below the channel id; it shrinks
+            // to fit, down to its 100 % size, and is never cut (M3AmountText)
+            GridLayout {
+                id: cidRow
                 Layout.fillWidth: true
-                spacing: m3.space8
+                columns: m3.textScale > 1 && capacityText.implicitWidth > root._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space8
+                rowSpacing: 0
 
                 M3Text {
                     Layout.fillWidth: true
@@ -106,17 +115,18 @@ ItemDelegate {
                         : model.short_cid
                 }
 
-                M3Text {
+                M3AmountText {
+                    id: capacityText
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(implicitWidth, root._textWidth)
+                    horizontalAlignment: Qt.AlignRight
+                    fit: true
                     role: 'bodyMedium'
-                    font.family: FixedFont
-                    text: Config.formatSats(model.capacity)
+                    fontFamily: FixedFont
+                    spacing: m3.space8
+                    amountText: Config.formatSats(model.capacity)
                     color: root._mainColor
-                }
-
-                M3Text {
-                    role: 'bodyMedium'
-                    text: Config.baseUnit
-                    color: m3.surfaceVariantOn
                 }
             }
 

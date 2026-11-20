@@ -68,17 +68,30 @@ M3Page {
                 border.width: row.ring ? 2 : 0
                 border.color: row.swatch
             }
-            M3Text {
+            // with a text size above 100 % an amount wider than half the row goes below its label
+            GridLayout {
+                id: rowGrid
+                // (the width from the row, not from this grid: that one grows with what it holds)
+                readonly property real _width: rowLayout.width - 16 - rowLayout.spacing
                 Layout.fillWidth: true
-                role: 'bodyLarge'
-                elide: Text.ElideRight
-                text: row.label
-            }
-            M3Amount {
-                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-                amount: row.amount
-                role: 'bodyLarge'
-                fiatBelow: true
+                columns: m3.textScale > 1 && rowAmount.oneLineWidth > rowGrid._width / 2 ? 1 : 2
+                columnSpacing: m3.space16
+                rowSpacing: 0
+                M3Text {
+                    Layout.fillWidth: true
+                    role: 'bodyLarge'
+                    elide: Text.ElideRight
+                    text: row.label
+                }
+                M3Amount {
+                    id: rowAmount
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(oneLineWidth, rowGrid._width)
+                    amount: row.amount
+                    role: 'bodyLarge'
+                    fiatBelow: true
+                }
             }
         }
     }
@@ -205,19 +218,28 @@ M3Page {
                     Item {
                         Layout.fillWidth: true
                         implicitHeight: Math.max(56, sendRow.implicitHeight + 2 * m3.space8)
-                        RowLayout {
+                        // with a text size above 100 % an amount wider than half the row goes below its label
+                        GridLayout {
                             id: sendRow
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.leftMargin: m3.space16
                             anchors.rightMargin: m3.space16
                             anchors.verticalCenter: parent.verticalCenter
+                            columns: m3.textScale > 1 && sendRowAmount.oneLineWidth > width / 2 ? 1 : 2
+                            columnSpacing: 5
+                            rowSpacing: 0
                             M3Text {
                                 Layout.fillWidth: true
                                 role: 'bodyLarge'
+                                wrapMode: Text.Wrap
                                 text: qsTranslate('BalanceDetails', 'Can send')
                             }
                             M3Amount {
+                                id: sendRowAmount
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                Layout.fillWidth: false
+                                Layout.preferredWidth: Math.min(oneLineWidth, sendRow.width)
                                 amount: Daemon.currentWallet.lightningCanSend
                             }
                         }
@@ -225,19 +247,28 @@ M3Page {
                     Item {
                         Layout.fillWidth: true
                         implicitHeight: Math.max(56, receiveRow.implicitHeight + 2 * m3.space8)
-                        RowLayout {
+                        // with a text size above 100 % an amount wider than half the row goes below its label
+                        GridLayout {
                             id: receiveRow
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.leftMargin: m3.space16
                             anchors.rightMargin: m3.space16
                             anchors.verticalCenter: parent.verticalCenter
+                            columns: m3.textScale > 1 && receiveRowAmount.oneLineWidth > width / 2 ? 1 : 2
+                            columnSpacing: 5
+                            rowSpacing: 0
                             M3Text {
                                 Layout.fillWidth: true
                                 role: 'bodyLarge'
+                                wrapMode: Text.Wrap
                                 text: qsTranslate('BalanceDetails', 'Can receive')
                             }
                             M3Amount {
+                                id: receiveRowAmount
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                Layout.fillWidth: false
+                                Layout.preferredWidth: Math.min(oneLineWidth, receiveRow.width)
                                 amount: Daemon.currentWallet.lightningCanReceive
                             }
                         }

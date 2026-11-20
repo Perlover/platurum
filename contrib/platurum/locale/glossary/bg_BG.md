@@ -155,3 +155,4 @@
 | in the background | във фонов режим | |
 | OTP secret | таен OTP ключ | TrustedCoin |
 | Watch only (tag) / watch-only | Само за наблюдение / само за наблюдение | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Размер на текста / Като на телефона / %1% | no space before %: "125%" (CLDR) |

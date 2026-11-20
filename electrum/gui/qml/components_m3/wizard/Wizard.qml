@@ -183,7 +183,8 @@ M3FullScreenDialog {
 
             RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: m3.topAppBarHeight
+                // higher than 64 when the title and subtitle need it (a large text size)
+                Layout.preferredHeight: Math.max(m3.topAppBarHeight, wizardTitleColumn.implicitHeight + 2 * m3.space8)
                 Layout.leftMargin: 4
                 Layout.rightMargin: m3.space16
                 spacing: 0
@@ -206,6 +207,7 @@ M3FullScreenDialog {
                 }
 
                 ColumnLayout {
+                    id: wizardTitleColumn
                     Layout.fillWidth: true
                     Layout.leftMargin: navButton.visible ? 4 : 12
                     spacing: 0
@@ -302,14 +304,17 @@ M3FullScreenDialog {
     // bottom bar: the main button at the right of the content column, above the navigation bar strip
     footer: Rectangle {
         color: m3.surface
-        implicitHeight: 72 + navStrip.height
+        // 72, higher when the buttons grow with a large text size
+        readonly property real barHeight: Math.max(72, footerRow.implicitHeight + 2 * m3.space8)
+        implicitHeight: barHeight + navStrip.height
 
         RowLayout {
+            id: footerRow
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, m3.maxContentWidth + 2 * m3.screenMargin(parent.width))
                 - 2 * m3.screenMargin(parent.width)
-            height: 72
+            height: parent.barHeight
             spacing: m3.space8
 
             M3Button {

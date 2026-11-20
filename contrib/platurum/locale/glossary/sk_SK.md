@@ -160,3 +160,4 @@ Slovak wallet apps.
 | Discard / Keep / Disable | Zahodiť / Ponechať / Vypnúť | |
 | address tags mine / accounting / reserve / billing | moja / účtovná / rezervná / fakturačná | agree with "adresa" |
 | legacy / wrapped / native segwit | starší / zabalený / natívny segwit | script types |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Veľkosť textu / Ako v telefóne / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

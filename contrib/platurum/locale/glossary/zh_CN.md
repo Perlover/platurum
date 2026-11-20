@@ -120,3 +120,4 @@ Rules of this language (follow STYLE.md first):
 | two-factor / OTP secret | 双因子认证 / OTP 密钥 | |
 | Google Authenticator code | Google 身份验证器验证码 | |
 | about {} minutes/hours/days | 大约 {} 分钟 / 大约 {} 小时 / 大约 {} 天 | no 内: it is glued to 「{} 前」 / 「在 {} 内」 |
+| Text size / As on the phone / %1 % (Settings › Appearance) | 文字大小 / 与手机相同 / %1% | no space before %: "125%" (CLDR) |

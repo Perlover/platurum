@@ -170,3 +170,4 @@ Greek wallet apps.
 | present (QR to a device) | Δείξτε | |
 | signing device | συσκευή υπογραφής | |
 | tags mine / reserve / billing | δική σας / αποθεματική / τιμολόγηση | tx input/output tags |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Μέγεθος κειμένου / Όπως στο τηλέφωνο / %1% | no space before %: "125%" (CLDR) |

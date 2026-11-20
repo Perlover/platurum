@@ -38,13 +38,13 @@ M3FullScreenDialog {
 
     function updateAmountText() {
         if (finalizer.valid) {
-            btcValue.text = Config.formatSats(finalizer.effectiveAmount, false)
-            fiatValue.text = Daemon.fx.enabled
+            btcRow.amountText = Config.formatSats(finalizer.effectiveAmount, false)
+            fiatRow.amountText = Daemon.fx.enabled
                 ? Daemon.fx.fiatValue(finalizer.effectiveAmount, false)
                 : ''
         } else {
-            btcValue.text = Config.formatSats(finalizer.amount, false)
-            fiatValue.text = Daemon.fx.enabled
+            btcRow.amountText = Config.formatSats(finalizer.amount, false)
+            fiatRow.amountText = Daemon.fx.enabled
                 ? Daemon.fx.fiatValue(finalizer.amount, false)
                 : ''
         }
@@ -86,36 +86,92 @@ M3FullScreenDialog {
                         text: qsTranslate('ConfirmTxDialog', 'Amount to send')
                     }
 
+                    // the amount's font shrinks to fit the line, down to its size at 100 % and not below the unit's
+                    // size; an amount that does not fit even then (a large text size) is shown by btcLines: the unit
+                    // below, the digits fitted or wrapped between groups — never cut
                     Row {
+                        id: btcRow
                         Layout.alignment: Qt.AlignHCenter
+                        visible: oneLine
                         spacing: m3.space8
+                        property string amountText
+                        readonly property int fullSize: m3.textStyle('headlineSmall').size
+                        readonly property int minSize: Math.min(fullSize, m3.typeScale['headlineSmall'].size)
+                        readonly property int besideSize: Math.min(fullSize,
+                            Math.max(minSize, m3.textStyle('titleMedium').size))
+                        readonly property bool oneLine: btcMetrics.advanceWidth * besideSize / fullSize
+                            + spacing + btcUnit.implicitWidth <= content.width
+                        TextMetrics {
+                            id: btcMetrics
+                            font.family: btcValue.font.family
+                            font.weight: Font.Medium
+                            font.pixelSize: btcRow.fullSize
+                            text: btcRow.amountText
+                        }
                         M3Text {
                             id: btcValue
                             role: 'headlineSmall'
                             font.weight: Font.Medium
+                            font.pixelSize: Math.max(btcRow.minSize, Math.min(btcRow.fullSize, Math.floor(btcRow.fullSize
+                                * (content.width - btcUnit.implicitWidth - btcRow.spacing)
+                                / Math.max(1, btcMetrics.advanceWidth))))
+                            // the line of a smaller font is smaller in proportion: its baseline stays on the unit's
+                            lineHeight: Math.round(m3.textStyle('headlineSmall').line * font.pixelSize / btcRow.fullSize)
+                            text: btcRow.amountText
                         }
                         M3Text {
+                            id: btcUnit
                             anchors.baseline: btcValue.baseline
                             role: 'titleMedium'
                             color: m3.surfaceVariantOn
                             text: Config.baseUnit
                         }
                     }
-
-                    Row {
+                    M3AmountText {
+                        id: btcLines
                         Layout.alignment: Qt.AlignHCenter
-                        visible: Daemon.fx.enabled
+                        visible: !btcRow.oneLine
+                        stacked: true
+                        horizontalAlignment: Qt.AlignHCenter
+                        fit: true
+                        role: 'headlineSmall'
+                        fontWeight: Font.Medium
+                        unitRole: 'titleMedium'
+                        spacing: m3.space8
+                        amountText: btcRow.amountText
+                    }
+
+                    // the fiat value; wider than the column, its digits wrap (fiatLines)
+                    Row {
+                        id: fiatRow
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: Daemon.fx.enabled && oneLine
                         spacing: m3.space4
+                        property string amountText
+                        readonly property bool oneLine: fiatValue.implicitWidth + spacing + fiatCurrency.implicitWidth
+                            <= content.width
                         M3Text {
                             id: fiatValue
                             role: 'bodyMedium'
                             color: m3.surfaceVariantOn
+                            text: fiatRow.amountText
                         }
                         M3Text {
+                            id: fiatCurrency
                             role: 'bodyMedium'
                             color: m3.surfaceVariantOn
                             text: Daemon.fx.fiatCurrency
                         }
+                    }
+                    M3AmountText {
+                        id: fiatLines
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: Daemon.fx.enabled && !fiatRow.oneLine
+                        horizontalAlignment: Qt.AlignHCenter
+                        role: 'bodyMedium'
+                        color: m3.surfaceVariantOn
+                        amountText: fiatRow.amountText
+                        unitText: Daemon.fx.fiatCurrency
                     }
 
                     Component.onCompleted: updateAmountText()
@@ -147,6 +203,7 @@ M3FullScreenDialog {
                         finalizer: dialog.finalizer
 
                         M3Text {
+                            id: extraFeeLabel
                             Layout.fillWidth: true
                             visible: !finalizer.extraFee.isEmpty
                             role: 'bodyMedium'
@@ -155,8 +212,13 @@ M3FullScreenDialog {
                             text: qsTranslate('ConfirmTxDialog', 'Extra fee')
                         }
 
+                        // beside its label: the room the label leaves, at least half the row (the amount fits it, or
+                        // shrinks and wraps inside it, M3Amount)
                         M3Amount {
                             Layout.alignment: Qt.AlignRight
+                            Layout.fillWidth: false
+                            Layout.preferredWidth: Math.min(oneLineWidth, Math.max(feepicker.width / 2,
+                                feepicker.width - m3.space8 - extraFeeLabel.implicitWidth))
                             visible: !finalizer.extraFee.isEmpty
                             amount: finalizer.extraFee
                             fiatRole: 'bodySmall'

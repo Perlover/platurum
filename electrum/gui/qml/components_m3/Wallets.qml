@@ -128,11 +128,17 @@ M3Page {
 
                             leading: Component {
                                 Rectangle {
-                                    implicitWidth: 40
-                                    implicitHeight: 40
-                                    radius: 20
+                                    // 40; with a text size above 100 % larger when the letter needs it (4 on each side
+                                    // of its width and of its size), as the index avatar of M3AddressDelegate
+                                    implicitWidth: m3.textScale > 1
+                                        ? Math.max(40, walletLetter.implicitWidth + 2 * m3.space4,
+                                                   walletLetter.font.pixelSize + 2 * m3.space4)
+                                        : 40
+                                    implicitHeight: implicitWidth
+                                    radius: width / 2
                                     color: walletRow.isActive ? m3.primaryContainer : m3.surfaceContainerHighest
                                     M3Text {
+                                        id: walletLetter
                                         anchors.centerIn: parent
                                         role: 'titleMedium'
                                         color: walletRow.isActive ? m3.primaryContainerOn : m3.surfaceVariantOn

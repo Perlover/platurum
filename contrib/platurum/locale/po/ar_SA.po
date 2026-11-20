@@ -8551,6 +8551,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "داكن"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "حجم النص"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "كما في الهاتف"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1٪"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

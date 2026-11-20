@@ -163,3 +163,4 @@ French wallet apps.
 | share (SLIP39) | part | |
 | billing | facturation | |
 | password strength: Weak / Medium / Strong / Very Strong | Faible / Moyen / Fort / Très fort | agrees with "mot de passe" |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Taille du texte / Comme sur le téléphone / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

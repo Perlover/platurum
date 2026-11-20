@@ -147,3 +147,4 @@ Rules of this language (follow STYLE.md first):
 | password strength | ความแข็งแกร่ง | |
 | accounting / billing (tx output tag) | การบัญชี / การเรียกเก็บเงิน | |
 | legacy / native / wrapped SegWit | แบบดั้งเดิม / SegWit แบบเนทีฟ / SegWit แบบห่อหุ้ม | script types |
+| Text size / As on the phone / %1 % (Settings › Appearance) | ขนาดข้อความ / ตามโทรศัพท์ / %1% | no space before %: "125%" (CLDR) |

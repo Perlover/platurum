@@ -171,3 +171,4 @@ Terms follow Electrum's existing Latvian catalog wherever it has them.
 | fingerprint | pirkstu nospiedums | catalog |
 | Billing (2FA) | norēķini | |
 | <no label> | <nav etiķetes> | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Teksta lielums / Kā tālrunī / %1% | no space before %: "125%" (CLDR) |

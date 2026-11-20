@@ -8506,6 +8506,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Temna"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Velikost besedila"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Kot v telefonu"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1 %"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr "Jezik"

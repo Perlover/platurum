@@ -8434,6 +8434,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Sombre"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Taille du texte"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Comme sur le téléphone"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1 %"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

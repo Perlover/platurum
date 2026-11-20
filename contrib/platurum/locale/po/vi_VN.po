@@ -8431,6 +8431,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Tối"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Cỡ chữ"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Theo điện thoại"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1%"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

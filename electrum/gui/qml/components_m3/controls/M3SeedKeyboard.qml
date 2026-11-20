@@ -15,6 +15,9 @@ import QtQuick.Controls.Material
 // Added: the "delete word" key (fixing a word in the middle needs every later word
 // deleted, as the field keeps the cursor at the end); the suggestions keep their height while empty, so the keys
 // do not jump; key height `keyHeight` (48, the page sets 40 on a low screen).
+// Text size (BR-55): the strip of suggestions is as high as a chip with 8 above and below (48 at 100 %, more with a
+// large text size); a key's text shrinks to fit its key, down to its 100 % size, then ends with "…" — never over the
+// next key.
 Rectangle {
     id: root
 
@@ -58,7 +61,7 @@ Rectangle {
         // suggestions
         Flickable {
             Layout.fillWidth: true
-            Layout.preferredHeight: 48
+            Layout.preferredHeight: Math.max(48, chipProbe.implicitHeight + 2 * m3.space8)
             flickableDirection: Flickable.HorizontalFlick
             boundsBehavior: Flickable.StopAtBounds
             contentWidth: suggestionsRow.width
@@ -141,6 +144,9 @@ Rectangle {
         }
     }
 
+    // the height of a suggestion chip (not shown), so that the strip keeps it while empty
+    M3Chip { id: chipProbe; visible: false; text: 'x' }
+
     // one key: a letter (`key`), or an icon and an optional `label` (special keys on secondaryContainer)
     component SeedKey: AbstractButton {
         id: k
@@ -192,6 +198,7 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: m3.space4
                 M3Icon {
+                    id: keyIcon
                     anchors.verticalCenter: parent.verticalCenter
                     visible: k.icon.source != ''
                     size: 20
@@ -199,8 +206,15 @@ Rectangle {
                     color: m3.secondaryContainerOn
                 }
                 M3Text {
+                    // the room in the key: 4 on each side, beside the icon
+                    readonly property real _room: k.width - 2 * m3.space4
+                        - (keyIcon.visible ? keyIcon.width + parent.spacing : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     visible: text !== ''
+                    width: Math.min(implicitWidth, _room)
+                    fontSizeMode: implicitWidth > _room ? Text.HorizontalFit : Text.FixedSize
+                    minimumPixelSize: Math.min(font.pixelSize, m3.typeScale[role].size)
+                    elide: Text.ElideRight
                     role: k.label !== '' ? 'labelLarge' : 'titleMedium'
                     color: k.special ? m3.secondaryContainerOn : m3.surfaceOn
                     text: k.label !== '' ? k.label : (k.icon.source != '' ? '' : k.key.trim())

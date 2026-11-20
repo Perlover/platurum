@@ -146,7 +146,7 @@ WizardComponent {
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhDigitsOnly
                 validator: IntValidator {bottom: 0; top: 999999;}
                 field.font.family: FixedFont
-                field.font.pixelSize: 22
+                field.font.pixelSize: m3.scaled(22)
                 field.horizontalAlignment: TextInput.AlignHCenter
                 onTextChanged: {
                     if (text.length >= 6) {

@@ -153,3 +153,4 @@ lipsește sau este greșit, termenul obișnuit al aplicațiilor-portofel române
 | mine (tx input/output tag) | proprie | adresa proprie |
 | legacy / wrapped / native segwit | clasic / segwit încapsulat / segwit nativ | |
 | password strength Weak/Medium/Strong | Slabă / Medie / Puternică | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Dimensiunea textului / Ca pe telefon / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

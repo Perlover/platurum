@@ -56,9 +56,11 @@ M3DialogBase {
             Layout.preferredHeight: app.statusBarHeight
         }
 
+        // 64, or higher when the title (8 above and below it) or the action button needs it: a large text size
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: m3.topAppBarHeight
+            Layout.preferredHeight: Math.max(m3.topAppBarHeight, headerTitle.implicitHeight + 2 * m3.space8,
+                                             headerAction.visible ? headerAction.implicitHeight : 0)
             Layout.leftMargin: 4
             Layout.rightMargin: m3.space8
             spacing: 0
@@ -72,6 +74,7 @@ M3DialogBase {
             }
 
             M3Text {
+                id: headerTitle
                 Layout.fillWidth: true
                 Layout.leftMargin: dialog.allowClose ? 4 : 12
                 role: 'titleLarge'
@@ -86,6 +89,7 @@ M3DialogBase {
             }
 
             M3Button {
+                id: headerAction
                 visible: dialog.actionText !== ''
                 Layout.alignment: Qt.AlignVCenter
                 variant: 'text'

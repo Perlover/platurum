@@ -264,7 +264,10 @@ M3FullScreenDialog {
                     visible: Config.useGossip && !Network.gossipMapLoading
                     spacing: m3.space8
 
-                    RowLayout {
+                    // a Flow, not a RowLayout: with a large text size the two buttons together are wider than the
+                    // column (x2 on a 360 dp phone); a RowLayout cannot shrink them and widened the whole column (search
+                    // field, results) past the screen; the Flow puts "Another node" on the next line instead
+                    Flow {
                         Layout.fillWidth: true
                         spacing: m3.space8
                         M3Button {
@@ -280,11 +283,17 @@ M3FullScreenDialog {
                             enabled: !Network.gossipMapLoading && !channelopener.suggesting
                             onClicked: channelopener.suggestAnother()
                         }
-                        BusyIndicator {
+                        // centred on the buttons' height, as in the row before
+                        Item {
                             visible: channelopener.suggesting
-                            running: visible
-                            Layout.preferredWidth: 32
-                            Layout.preferredHeight: 32
+                            width: 32
+                            height: 48
+                            BusyIndicator {
+                                anchors.centerIn: parent
+                                running: parent.visible
+                                width: 32
+                                height: 32
+                            }
                         }
                     }
 

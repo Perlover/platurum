@@ -126,3 +126,4 @@ usual term of Brazilian wallet apps.
 | unmetered network | rede ilimitada | Android pt-BR term |
 | in the background | em segundo plano | |
 | pairing code | código de pareamento | catalog "pareamento" |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Tamanho do texto / Como no celular / %1% | no space before %: "125%" (CLDR) |

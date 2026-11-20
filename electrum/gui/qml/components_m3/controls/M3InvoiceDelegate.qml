@@ -58,6 +58,10 @@ ItemDelegate {
                     : 'transparent'
     }
 
+    // the width of the texts beside the avatar (from the row, not from the texts' column: that one grows with what it
+    // holds)
+    readonly property real _textWidth: availableWidth - 40 - m3.space16
+
     contentItem: RowLayout {
         id: layout
         spacing: m3.space16
@@ -104,9 +108,14 @@ ItemDelegate {
             Layout.alignment: Qt.AlignVCenter
             spacing: 2
 
-            RowLayout {
+            // with a text size above 100 % an amount wider than half the row goes below the message; it shrinks to
+            // fit, down to its 100 % size, and is never cut (M3AmountText)
+            GridLayout {
+                id: messageRow
                 Layout.fillWidth: true
-                spacing: m3.space8
+                columns: m3.textScale > 1 && amount.implicitWidth > root._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space8
+                rowSpacing: 0
 
                 // InvoiceDelegate.qml:61-72: up to two lines, the address (no message) in a smaller font
                 M3Text {
@@ -122,55 +131,67 @@ ItemDelegate {
                     maximumLineCount: 2
                 }
 
-                M3Text {
+                M3AmountText {
                     id: amount
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(implicitWidth, root._textWidth)
+                    horizontalAlignment: Qt.AlignRight
+                    fit: true
                     role: 'titleMedium'
-                    font.family: FixedFont
-                    text: model.amount.isEmpty
+                    fontFamily: FixedFont
+                    color: m3.surfaceOn
+                    unitRole: 'bodyMedium'
+                    spacing: m3.space8
+                    unitText: model.amount.isEmpty || model.amount.isMax ? '' : Config.baseUnit
+                    amountText: model.amount.isEmpty
                         ? ''
                         : model.amount.isMax
                             ? 'MAX'
                             : Config.formatSats(model.amount)
                 }
-
-                M3Text {
-                    visible: text !== ''
-                    role: 'bodyMedium'
-                    color: m3.surfaceVariantOn
-                    text: model.amount.isEmpty || model.amount.isMax ? '' : Config.baseUnit
-                }
             }
 
-            RowLayout {
+            // the fiat value as the amount above: below the status when it is wider than half the row (text size
+            // above 100 %), never cut
+            GridLayout {
+                id: statusRow
                 Layout.fillWidth: true
-                spacing: m3.space4
+                columns: m3.textScale > 1 && fiatValue.visible && fiatValue.implicitWidth > root._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space4
+                rowSpacing: 0
 
-                M3Icon {
-                    visible: root._statusIcon != ''
-                    size: 16
-                    source: root._statusIcon
-                    color: root._statusColor
-                }
-                M3Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    role: 'bodyMedium'
-                    color: root._status == 1 ? m3.error : m3.surfaceVariantOn
-                    elide: Text.ElideRight
-                    text: model.status_str
+                    spacing: m3.space4
+                    M3Icon {
+                        visible: root._statusIcon != ''
+                        size: 16
+                        source: root._statusIcon
+                        color: root._statusColor
+                    }
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'bodyMedium'
+                        color: root._status == 1 ? m3.error : m3.surfaceVariantOn
+                        elide: Text.ElideRight
+                        text: model.status_str
+                    }
                 }
-                M3Text {
+                M3AmountText {
                     id: fiatValue
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(implicitWidth, root._textWidth)
                     visible: Daemon.fx.enabled && !model.amount.isMax
+                    horizontalAlignment: Qt.AlignRight
+                    fit: true
                     role: 'bodySmall'
-                    font.family: FixedFont
+                    fontFamily: FixedFont
                     color: m3.surfaceVariantOn
-                    text: model.amount.isEmpty ? '' : Daemon.fx.fiatValue(model.amount, false)
-                }
-                M3Text {
-                    visible: Daemon.fx.enabled && !model.amount.isMax
-                    role: 'bodySmall'
-                    color: m3.surfaceVariantOn
-                    text: model.amount.isEmpty ? '' : Daemon.fx.fiatCurrency
+                    amountText: model.amount.isEmpty ? '' : Daemon.fx.fiatValue(model.amount, false)
+                    unitText: model.amount.isEmpty ? '' : Daemon.fx.fiatCurrency
+                    showUnit: true
                 }
             }
         }
@@ -179,16 +200,16 @@ ItemDelegate {
     Connections {
         target: Config
         function onBaseUnitChanged() {
-            amount.text = model.amount.isEmpty ? '' : Config.formatSats(model.amount)
+            amount.amountText = model.amount.isEmpty ? '' : Config.formatSats(model.amount)
         }
         function onThousandsSeparatorChanged() {
-            amount.text = model.amount.isEmpty ? '' : Config.formatSats(model.amount)
+            amount.amountText = model.amount.isEmpty ? '' : Config.formatSats(model.amount)
         }
     }
     Connections {
         target: Daemon.fx
         function onQuotesUpdated() {
-            fiatValue.text = model.amount.isEmpty ? '' : Daemon.fx.fiatValue(model.amount, false)
+            fiatValue.amountText = model.amount.isEmpty ? '' : Daemon.fx.fiatValue(model.amount, false)
         }
     }
 }

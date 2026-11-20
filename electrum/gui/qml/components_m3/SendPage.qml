@@ -102,11 +102,16 @@ M3Page {
                     }
                 }
 
-                RowLayout {
+                // Platurum (BR-68): a Flow, not a RowLayout: with a large text size the two buttons together are wider
+                // than the column (x2 on a 360 dp phone); a RowLayout cannot shrink them and widened the whole column
+                // (the Recipient field too) past the screen; the Flow puts "Scan" on the next line instead
+                Flow {
                     Layout.fillWidth: true
                     spacing: m3.space8
 
                     M3Button {
+                        // whole pixels, as the RowLayout before laid them out; never wider than the column
+                        width: Math.min(Math.ceil(implicitWidth), parent.width)
                         variant: 'tonal'
                         enabled: !root.busy
                         icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
@@ -123,6 +128,7 @@ M3Page {
                         }
                     }
                     M3Button {
+                        width: Math.min(Math.ceil(implicitWidth), parent.width)
                         variant: 'tonal'
                         enabled: !root.busy
                         icon.source: Qt.resolvedUrl('../../icons/m3/qr_code_scanner.png')
@@ -134,7 +140,6 @@ M3Page {
                             })
                         }
                     }
-                    Item { Layout.fillWidth: true }
                 }
 
                 M3Text {

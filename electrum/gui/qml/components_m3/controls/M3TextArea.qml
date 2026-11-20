@@ -24,6 +24,10 @@ Flickable {
     property alias textArea: edit
     property string errorText
     readonly property bool anyActiveFocus: activeFocus || edit.activeFocus
+    // Platurum (BR-68): the height the box needs to show its hint whole (0 while the hint is hidden): a caller that
+    // fixes the box's height can make room for a hint that wraps onto more lines (a large text size, a long translation)
+    readonly property real placeholderHeight: placeholder.visible
+        ? placeholder.y + placeholder.implicitHeight + rootpane.topPadding + rootpane.bottomPadding : 0
 
     implicitHeight: 120
     contentWidth: rootpane.width
@@ -79,6 +83,7 @@ Flickable {
             // first line of the text goes: the Material placeholder of a TextArea without its container sits
             // above that line and, on focus, shrinks into a floating label for a border this box does not have
             Text {
+                id: placeholder
                 x: edit.leftPadding
                 y: edit.topPadding
                 width: edit.width - edit.leftPadding - edit.rightPadding

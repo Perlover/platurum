@@ -76,6 +76,7 @@ M3FullScreenDialog {
     }
 
     ColumnLayout {
+        id: dialogColumn
         anchors.fill: parent
         spacing: 0
 
@@ -133,7 +134,10 @@ M3FullScreenDialog {
                     M3TextArea {
                         id: nodeUri
                         Layout.fillWidth: true
-                        Layout.minimumHeight: nodeUriFontMetrics.lineSpacing * 4 + 2 * m3.space16
+                        // Platurum (BR-68): and tall enough for the whole hint (it wraps onto a fifth line at x2 in
+                        // Russian); at 100 % the four lines, as before
+                        Layout.minimumHeight: Math.max(nodeUriFontMetrics.lineSpacing * 4 + 2 * m3.space16,
+                                                       nodeUri.placeholderHeight)
                         font.family: FixedFont
                         wrapMode: Text.Wrap
                         placeholderText: qsTranslate('OpenChannelDialog', 'Paste or scan node uri/pubkey')
@@ -210,6 +214,10 @@ M3FullScreenDialog {
                         spacing: m3.space8
                         M3Button {
                             id: connectButton
+                            // Platurum (BR-61): never wider than the content column (x4 in Russian: «Подключиться» is
+                            // wider; a RowLayout cannot shrink the button and widened the whole column past the screen);
+                            // a label too long for it ends with "…" inside the button
+                            Layout.maximumWidth: content.width - (connectBusy.visible ? connectBusy.width + m3.space8 : 0)
                             variant: 'outlined'
                             text: channelopener.connecting
                                 ? qsTranslate('OpenChannelDialog', 'Connecting…')
@@ -218,6 +226,7 @@ M3FullScreenDialog {
                             onClicked: channelopener.connectPeer(allowIncoming.visible && allowIncoming.checked)
                         }
                         BusyIndicator {
+                            id: connectBusy
                             visible: channelopener.connecting
                             running: visible
                             Layout.preferredWidth: 32
@@ -273,6 +282,7 @@ M3FullScreenDialog {
                         M3Button {
                             variant: 'tonal'
                             text: qsTranslate('OpenChannelDialog', 'Suggest a node')
+                            width: Math.min(implicitWidth, content.width)  // (BR-61: as Connect)
                             enabled: !Network.gossipMapLoading && !channelopener.suggesting
                             onClicked: channelopener.suggestPeer()
                         }
@@ -280,6 +290,7 @@ M3FullScreenDialog {
                             variant: 'text'
                             visible: channelopener.suggestion.alias !== undefined
                             text: qsTranslate('OpenChannelDialog', 'Another node')
+                            width: Math.min(implicitWidth, content.width)  // (BR-61: as Connect)
                             enabled: !Network.gossipMapLoading && !channelopener.suggesting
                             onClicked: channelopener.suggestAnother()
                         }
@@ -443,6 +454,10 @@ M3FullScreenDialog {
                     trailing: [
                         Switch {
                             id: is_max
+                            // Platurum (BR-61): never wider than the content column (x4 in Russian «Максимум» is 376
+                            // wide and widened the amount field and with it the whole column past the screen); a label
+                            // too long for it ends with "…"
+                            width: Math.min(implicitWidth, content.width)
                             text: qsTranslate('OpenChannelDialog', 'Max')
                             // the classic reacts to user changes only (activeFocus); onToggled is that
                             onToggled: {
@@ -469,7 +484,15 @@ M3FullScreenDialog {
         // Platurum (BR-30, plan v3): why "Open Channel..." waits ('' once there are confirmed funds), above the bar and
         // outside the scrolled content, so it is in view with the disabled button however long the content is; as
         // wide as the content and the button (centred, at most m3.maxContentWidth)
-        M3InfoText {
+        // Platurum (BR-61): in a box of its own that never takes the scrolled content's room with a large text size:
+        // at most as high as leaves the content half of the window (with the bar), at least one line of the note; a
+        // longer note scrolls inside the box. A note that fits is shown as before.
+        Flickable {
+            id: fundingNoteBox
+            readonly property real _margins: m3.space8 * 2
+            readonly property real _minHeight: m3.textStyle('bodyMedium').line + 2 * m3.space12
+            readonly property real _maxHeight: Math.max(_minHeight,
+                                                        dialogColumn.height / 2 - buttonBar.height - _margins)
             Layout.fillWidth: true
             Layout.maximumWidth: m3.maxContentWidth
             Layout.alignment: Qt.AlignHCenter
@@ -477,13 +500,36 @@ M3FullScreenDialog {
             Layout.rightMargin: m3.screenMargin(root.width)
             Layout.topMargin: m3.space8
             Layout.bottomMargin: m3.space8
-            compact: true
-            textFormat: Text.PlainText
-            text: Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''
-            visible: text !== '' && !root._searching
+            Layout.preferredHeight: Math.min(fundingNote.implicitHeight, _maxHeight)
+            contentHeight: fundingNote.implicitHeight
+            clip: true
+            interactive: height < contentHeight
+            boundsBehavior: Flickable.StopAtBounds
+            visible: fundingNote.text !== '' && !root._searching
+
+            M3InfoText {
+                id: fundingNote
+                width: fundingNoteBox.width
+                compact: true
+                textFormat: Text.PlainText
+                text: Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''
+            }
+
+            // shown all the time the note scrolls; Qt writes `active` itself when the box stops moving (false), which
+            // also drops a binding: the handlers put the value back
+            ScrollIndicator.vertical: ScrollIndicator {
+                id: fundingNoteIndicator
+                active: fundingNoteBox.interactive
+                onActiveChanged: {
+                    if (active !== fundingNoteBox.interactive && !fundingNoteBox.moving)
+                        active = fundingNoteBox.interactive
+                }
+            }
+            onInteractiveChanged: fundingNoteIndicator.active = interactive
         }
 
         TxDialogButtonBar {
+            id: buttonBar
             Layout.fillWidth: true
             visible: !root._searching
             text: qsTranslate('OpenChannelDialog', 'Open Channel...')

@@ -43,10 +43,7 @@ M3FullScreenDialog {
     // Platurum: the supporting text of a node row: id prefix, channels (BR-47: no capacity, the map of the network
     // does not carry it); the marks on a line of their own
     function _nodeDetails(node) {
-        // two strings, not a '%n' plural: the app's translator hands Qt gettext's text and ignores the number
-        var channels = node.channels === 1
-            ? qsTranslate('OpenChannelDialog', '1 channel')
-            : qsTranslate('OpenChannelDialog', '%1 channels').arg(node.channels)
+        var channels = qsTranslate('OpenChannelDialog', '%1 channel', '%1 channels', node.channels).arg(node.channels)
         var line = [node.nodeIdPrefix + '…', channels].join(' · ')
         var marks = []
         if (node.channelOpen)
@@ -560,7 +557,8 @@ M3FullScreenDialog {
         }
         onChannelOpenSuccess: (cid, has_onchain_backup, min_depth, tx_complete) => {
             var message = qsTranslate('OpenChannelDialog', 'Channel established.') + ' '
-                    + qsTranslate('OpenChannelDialog', 'This channel will be usable after %1 confirmations').arg(min_depth)
+                    + qsTranslate('OpenChannelDialog', 'This channel will be usable after %1 confirmation',
+                                  'This channel will be usable after %1 confirmations', min_depth).arg(min_depth)
             if (!tx_complete) {
                 message = message + '\n\n' + qsTranslate('OpenChannelDialog', 'Please sign and broadcast the funding transaction.')
                 channelopener.wallet.historyModel.initModel(true) // local tx doesn't trigger model update

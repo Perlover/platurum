@@ -112,7 +112,7 @@ hu_HU		Input {} has a non_witness_utxo with the wrong hash	A bemenetben hibás e
 hu_HU		Your wallet file is: {}.	A pénztárca fájl: {}	0	0
 hu_HU		{} shares from group {}	{} rész a(z) {}. csoportból	0	0
 hu_HU		{} of {} shares needed from group {}	{}. rész szükséges (össz.: {}), a(z) {}. csoportból	0	0
-id_ID		The recipient will receive {} less.	Penerima akan mendapatkan kurang dari {}	1	1
+id_ID		The recipient will receive {} less.	Penerima akan mendapatkan kurang dari {}	1	0
 id_ID		Select file to save your {}	Pilih file untuk menyimpan {} Anda	0	0
 id_ID		Please insert your {}	Silakan masukkan {} Anda	0	0
 id_ID		Please enter your passphrase on the {} device	Silakan masukkan passphrase Anda pada perangkat {}	0	0
@@ -172,7 +172,7 @@ pl_PL		Confirm wallet address on your {} device	Potwierdź adres portfela na two
 pl_PL		Confirm the new label on your {} device	Potwierdź nową etykietę na twoim urządzeniu {}	0	0
 pl_PL		Error connecting to {} server	Błąd połączenia z serwerem {}	0	0
 pl_PL		Complete the initialization process on your {} device	Dokończ proces inicjalizacji na swoim urządzeniu {}	0	0
-pt_BR		Amount must be between {} and {} sat.	Quantidade deve estar entre {} e {}	1	1
+pt_BR		Amount must be between {} and {} sat.	Quantidade deve estar entre {} e {}	1	0
 pt_BR		Open {} file	Abrir arquivo {}	0	0
 pt_BR		An unnamed {}	Um {} não nomeado	0	0
 pt_BR		Encryption and decryption are currently not supported for {}	Criptografia e descriptografia não são compatíveis com {} no momento	0	0
@@ -263,3 +263,17 @@ zh_CN		Encryption and decryption are not implemented by {}	加密和解密未被
 zh_CN		Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	过期的{}固件存在于标有{}的设备。请从{}下载最新的固件	0	0
 zh_CN		Looks like your device is in bootloader mode. Try reconnecting it.\nIf you haven't installed a firmware on it yet, you can download it from {}	看上去您的设备处于引导模式。请尝试将其重连。\n如果您还未为其安装固件，您可以从 {} 处下载它	0	0
 zh_CN		in {}	在 {} 内	0	0
+id_ID		ETA	EWT	0	1
+id_ID	FeeMethodComboBox|	ETA	EWT	0	1
+pt_BR	TxInput|	swap	trocar	1	1
+pt_BR	TxOutput|	swap	trocar	1	1
+th_TH		Mempool	สระน้ำความทรงจำ 	0	1
+th_TH	BalanceDetails|	Lightning	สายฟ้า	0	1
+th_TH	BalanceDetails|	On-chain	บน-โซ๋	0	1
+th_TH	BalanceSummary|	On-chain	บน-โซ๋	0	1
+th_TH	BalanceSummary|	Lightning	สายฟ้า	0	1
+th_TH	ReceiveDetailsDialog|	Lightning	สายฟ้า	0	1
+th_TH	FeeMethodComboBox|	Mempool	สระน้ำความทรงจำ 	0	1
+th_TH	History|	Mempool	สระน้ำความทรงจำ 	0	1
+tr_TR		ETA	ETA, Hesaplanan Varış Zamanı :	0	1
+tr_TR	FeeMethodComboBox|	ETA	ETA, Hesaplanan Varış Zamanı :	0	1

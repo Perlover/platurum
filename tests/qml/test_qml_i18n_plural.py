@@ -5,6 +5,10 @@ C4 (behaviour): Qt's numerus call qsTranslate(ctx, singular, plural, n).arg(n) /
    the shipped compiler, against an Electrum-only legacy entry, and in English without a catalog; a call with a
    context falls back to the entry without one; qsTr in a QML file takes the file's name as its context.
 C9q (behaviour): the converted gui/qml Python sites in Russian.
+C4f (behaviour, round 1 of track translations, review B-F4): the shipped catalogs of the languages with more than two
+   forms give the right form for 1, 2, 5, 21 through the app's translator.
+C4t (behaviour, round 1, review B-F1): the real TxIoSection.qml, created in a QML engine with the app's translator over
+   the shipped ru_RU catalog, shows its headings translated.
 C4l (linter — reads NetworkPage.qml / M3AddressDelegate.qml as text): their converted count lines, cut out and evaluated
    with the translator.
 C7 (linter — reads product source as text): every numerus call in the shipped QML passes the count as its last argument
@@ -13,8 +17,11 @@ C7 (linter — reads product source as text): every numerus call in the shipped 
 Expected values are literals written by hand.
 """
 
+import json
 import os
 import re
+import subprocess
+import sys
 import types
 import unittest
 
@@ -56,7 +63,55 @@ class TestQmlPlural(TranslatorMixin):  # C4
     def test_russian_numerus_call(self):
         self.install_shipped_fork('ru_RU')
         got = [self.js(f"qsTranslate('NetworkOverview', '%1 peer', '%1 peers', {n}).arg({n})") for n in (1, 2, 5, 11, 21)]
-        self.assertEqual(['1 пир', '2 пира', '5 пиров', '11 пиров', '21 пир'], got)
+        self.assertEqual(['1 узел на связи', '2 узла на связи', '5 узлов на связи', '11 узлов на связи', '21 узел на связи'],
+                         got)
+
+    def test_russian_channel_window_counts(self):  # track translations, D10 (BR-23): acceptance 3
+        self.install_shipped_fork('ru_RU')
+        got = [self.js(f"qsTranslate('OpenChannelDialog', '%1 channel', '%1 channels', {n}).arg({n})")
+               for n in (1, 2, 5, 11, 21)]
+        self.assertEqual(['1 канал', '2 канала', '5 каналов', '11 каналов', '21 канал'], got)
+        got = [self.js(f"qsTranslate('OpenChannelDialog', 'This channel will be usable after %1 confirmation', "
+                       f"'This channel will be usable after %1 confirmations', {n}).arg({n})") for n in (1, 2, 5)]
+        self.assertEqual(['Этим каналом можно будет пользоваться после 1 подтверждения',
+                          'Этим каналом можно будет пользоваться после 2 подтверждений',
+                          'Этим каналом можно будет пользоваться после 5 подтверждений'], got)
+        got = [self.js(f"qsTranslate('Channels', 'You have %1 open channel', 'You have %1 open channels', {n}).arg({n})")
+               for n in (1, 2, 5)]
+        self.assertEqual(['У вас 1 открытый канал', 'У вас 2 открытых канала', 'У вас 5 открытых каналов'], got)
+
+    def test_forms_of_eight_languages_from_the_shipped_catalogs(self):  # round 1, review B-F4
+        """the forms the shipped catalogs give for 1, 2, 5, 21 in the languages with more than two forms (ar: six),
+        through the app's translator; each row written by hand from the language's grammar"""
+        want = {
+            'uk_UA': ['1 канал', '2 канали', '5 каналів', '21 канал'],
+            'pl_PL': ['1 kanał', '2 kanały', '5 kanałów', '21 kanałów'],
+            'cs_CZ': ['1 kanál', '2 kanály', '5 kanálů', '21 kanálů'],
+            'sk_SK': ['1 kanál', '2 kanály', '5 kanálov', '21 kanálov'],
+            'sl_SI': ['1 kanal', '2 kanala', '5 kanalov', '21 kanalov'],
+            'lv_LV': ['1 kanāls', '2 kanāli', '5 kanāli', '21 kanāls'],
+            'ro_RO': ['1 canal', '2 canale', '5 canale', '21 de canale'],
+            'ar_SA': ['1 قناة', '2 قناتان', '5 قنوات', '21 قناةً'],  # dual for 2, plural 3-10, accusative 11-99
+        }
+        for lang, forms in want.items():
+            with self.subTest(lang=lang):
+                self.install_shipped_fork(lang)
+                got = [self.js(f"qsTranslate('OpenChannelDialog', '%1 channel', '%1 channels', {n}).arg({n})")
+                       for n in (1, 2, 5, 21)]
+                self.assertEqual(forms, got)
+
+    def test_russian_node_rows_of_the_open_channel_window(self):  # D10: the dialog's own _nodeDetails, in Russian
+        """linter (takes _nodeDetails out of OpenChannelDialog.qml as text) + behaviour of the app's translator"""
+        self.install_shipped_fork('ru_RU')
+        with open(os.path.join(M3, 'OpenChannelDialog.qml'), encoding='utf-8') as f:
+            src = f.read()
+        start = src.index('    function _nodeDetails(node) {')
+        end = src.index('\n    }\n', start) + len('\n    }\n')
+        fn = self.engine.evaluate('(function () {\n' + src[start:end] + '\nreturn _nodeDetails; })()')
+        self.assertTrue(fn.isCallable(), fn.toString())
+        got = [fn.call([self.engine.toScriptValue(dict(nodeIdPrefix='03ab', channels=n, channelOpen=False,
+                                                       otherDevice=False))]).toString() for n in (1, 2, 5)]
+        self.assertEqual(['03ab… · 1 канал', '03ab… · 2 канала', '03ab… · 5 каналов'], got)
 
     def test_russian_numerus_call_under_the_history_delegate_context(self):
         self.install_shipped_fork('ru_RU')
@@ -137,7 +192,7 @@ class TestQmlPlural(TranslatorMixin):  # C4
         self.engine.globalObject().setProperty('Network', self.engine.toScriptValue(
             {'gossipInfo': {'peers': 21, 'unknown_channels': 3, 'db_nodes': 12, 'db_channels': 1}}))
         got = self.js('[' + lines + '].join("|")')
-        self.assertEqual('21 пир|3 канала ждут загрузки|12 узлов, 1 канал', got)
+        self.assertEqual('21 узел на связи|3 канала ждут загрузки|12 узлов, 1 канал', got)
 
     def test_live_network_page_separator_is_translated(self):  # F6
         """linter (reads NetworkPage.qml as text): the separator of nodes and channels is a translatable '%1, %2'
@@ -147,6 +202,80 @@ class TestQmlPlural(TranslatorMixin):  # C4
         self.engine.globalObject().setProperty('Network', self.engine.toScriptValue(
             {'gossipInfo': {'peers': 21, 'unknown_channels': 3, 'db_nodes': 12, 'db_channels': 1}}))
         self.assertEqual('21 peers|3 channels to fetch|12 nodes، 1 channel', self.js('[' + lines + '].join("|")'))
+
+
+_TXIO_SCRIPT = r'''
+import importlib.util, json, os, sys, tempfile
+sys.path.insert(0, os.getcwd())
+from PyQt6.QtCore import QObject, QUrl, QMetaObject, Qt, Q_RETURN_ARG, pyqtProperty
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+
+class Dummy(QObject):  # M3Theme imports org.electrum
+    pass
+
+class Config(QObject):
+    @pyqtProperty(str, constant=True)
+    def m3Theme(self):
+        return 'light'
+
+app = QGuiApplication(sys.argv[:1])
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+from electrum import i18n
+from electrum.gui.common_qt.i18n import ElectrumTranslator
+spec = importlib.util.spec_from_file_location('tool', os.path.join('contrib', 'platurum', 'locale', 'i18n_tool.py'))
+tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tool)
+lang, m3dir = sys.argv[1], sys.argv[2]
+tmp = tempfile.mkdtemp(prefix='txio-')
+fork, empty = os.path.join(tmp, 'fork'), os.path.join(tmp, 'empty')
+os.makedirs(empty)
+tool.compile_po(os.path.join('contrib', 'platurum', 'locale', 'po', f'{lang}.po'),
+                os.path.join(fork, lang, 'LC_MESSAGES', 'platurum.mo'))
+i18n.FORK_LOCALE_DIR, i18n.LOCALE_DIR = fork, empty  # the shipped fork catalog alone
+i18n.set_language(lang)
+translator = ElectrumTranslator()
+engine = QQmlEngine()
+config = Config()
+engine.rootContext().setContextProperty('Config', config)
+engine.rootContext().setContextProperty('FixedFont', 'monospace')
+qml = ('import QtQuick\nimport QtQuick.Window\nimport "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + 'Window {\n width: 400\n height: 600\n property QtObject m3: M3Theme {}\n'
+       + ' TxIoSection { id: io; width: 380; context: "ConfirmTxDialog"; inputs: [{}, {}]; outputs: [{}, {}, {}, {}, {}] }\n'
+       + ' function headlines() { var out = []; for (var i = 0; i < io.children.length; i++)'
+       + ' if (io.children[i].headline !== undefined) out.push(io.children[i].headline); return out }\n}\n')
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+# installed after the compile: the QML type loader's thread calls the translator, and a Python translator called from
+# there while setData() holds the interpreter would deadlock; the headings are translated when they are created
+app.installTranslator(translator)
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.exit(0)
+got = QMetaObject.invokeMethod(w, 'headlines', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'))
+got = got.toVariant() if hasattr(got, 'toVariant') else got
+print('JSON ' + json.dumps({'headlines': got}, ensure_ascii=False))
+'''
+
+
+class TestTxIoSectionHeadings(unittest.TestCase):  # round 1, review B-F1 / A-6
+    """The real TxIoSection.qml (the inputs / outputs of the send confirmation, the transaction details, bump fee,
+    CPFP, cancel), created in a QML engine with the app's translator over the shipped catalog: its headings come
+    translated whatever context the caller passes (a variable context used to keep them out of the catalog)."""
+
+    def _headlines(self, lang):
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        proc = subprocess.run([sys.executable, '-c', _TXIO_SCRIPT, lang, M3], capture_output=True, text=True,
+                              env=env, cwd=ROOT, timeout=180)
+        lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+        if proc.returncode != 0 or not lines:
+            raise AssertionError(f'subprocess failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-2000:]}')
+        return json.loads(lines[-1][5:])
+
+    def test_russian_headings(self):
+        self.assertEqual({'headlines': ['Входы (2)', 'Выходы (5)']}, self._headlines('ru_RU'))
 
 
 class TestQmlPythonSitesInRussian(LoaderStateMixin):  # C9q
@@ -160,7 +289,7 @@ class TestQmlPythonSitesInRussian(LoaderStateMixin):  # C9q
             lnworker = types.SimpleNamespace(channels=chans, is_trampoline_peer=lambda node_id: False)
             return QEWallet.trampolineOnWarning(types.SimpleNamespace(wallet=types.SimpleNamespace(lnworker=lnworker)))
         self.assertTrue(warning(1).startswith('1 канал этого кошелька открыт с узлом, который не является '
-                                              'trampoline-узлом.'), warning(1))
+                                              'трамплинным.'), warning(1))
         self.assertTrue(warning(3).startswith('3 канала этого кошелька открыты с узлами'), warning(3))
         self.assertTrue(warning(5).startswith('5 каналов этого кошелька открыты с узлами'), warning(5))
 
@@ -240,7 +369,7 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
                        if os.path.isdir(os.path.join(plugins, p, 'qml_m3'))]
         calls = numerus_calls(dirs)
         print(f'C7: numerus calls in shipped QML: {len(calls)}')
-        self.assertEqual(11, len(calls))
+        self.assertEqual(14, len(calls))
         for rel, line, args, arg, before in calls:
             with self.subTest(at=f'{rel}:{line}'):
                 if any(re.search(r'%L?[1-9n]', t) for t in args[-3:-1]):
@@ -257,6 +386,9 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
         'electrum/gui/qml/components_m3/wizard/WCCreateSeed.qml': ["(order is important).')"],
         'electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml': ["qsTr('%1 conf.')"],
         'electrum/gui/qml/components_m3/controls/M3AddressDelegate.qml': ["qsTranslate('AddressDelegate', 'tx')"],
+        'electrum/gui/qml/components_m3/OpenChannelDialog.qml': ["'1 channel')", "'%1 channels')",
+                                                                "after %1 confirmations')"],
+        'electrum/gui/qml/components_m3/ChannelsTab.qml': ["'You have %1 open channels')"],
         'electrum/gui/qml/qewallet.py': ["_('1 channel of this wallet", "_('{} channels of this wallet"],
         'electrum/gui/qml/qechanneldetails.py': ["_('If you force-close this channel"],
         'electrum/gui/qml/qetxdetails.py': ['_("Are you sure you want to remove this transaction and {}'],

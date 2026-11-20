@@ -1,0 +1,1581 @@
+# The money classification of every key of the slice mobile + shared and of every key overrides.tsv lists
+# (plan D4-0): money=1 keys go through the money check (back translation + judge; money-review/<lang>.tsv).
+# by=regex: MONEY_RE of i18n_tool.py matched the English; by=agent: a reader decided; by=coordinator: a
+# key classified at a merge; by=implementer: by the translations track itself. import refuses a key without a row here. Escapes: \t \n \\.
+msgctxt	msgid	money	by	referent	reason
+	Something went wrong while executing Electrum.	0	agent		crash report text
+	Sorry!	0	agent		crash report text
+	To help us diagnose and fix the problem, you can send us a bug report that contains useful debug information:	1	regex		MONEY_RE: send
+	Please briefly describe what led to the error (optional):	0	agent		crash report text
+	Do you want to send this report?	1	regex		MONEY_RE: send
+	Do not enter sensitive/private information here. The report will be visible on the public issue tracker.	0	agent		crash report text
+	Missing report URL.	0	agent		crash report text
+	Thanks for reporting this issue!	0	agent		crash report text
+	Unexpected password hash version	0	agent		password hash error
+	You are most likely using an outdated version of Electrum. Please update.	0	agent		version update notice
+	Unsupported password hash version	0	agent		password hash error
+	  (No FX rate available)	1	regex		MONEY_RE: rate
+	No data	1	agent	amount	placeholder for fiat amount
+	FIXED	1	agent	fee	fee method name
+	Feerate	1	regex		MONEY_RE: Feerate
+	ETA	1	agent	fee	fee method name
+	Mempool	1	agent	fee	fee method name
+	Low fee	1	regex		MONEY_RE: fee
+	In the next block	1	agent	fee	fee confirmation target
+	Within one day	1	agent	fee	fee confirmation target
+	Within one week	1	agent	fee	fee confirmation target
+	Within {} block	1	agent	fee	fee confirmation target
+	Target	1	agent	fee	fee target label in tooltip
+	Current rate	1	regex		MONEY_RE: rate
+	Fixed rate	1	regex		MONEY_RE: rate
+	Estimate	1	agent	fee	fee estimate label
+	{} from tip	1	agent	fee	mempool depth fee target
+	&Undo	0	agent		text edit menu
+	&Redo	0	agent		text edit menu
+	Cu&t	0	agent		text edit menu
+	&Copy	0	agent		text edit menu
+	&Paste	0	agent		text edit menu
+	Select All	0	agent		text edit menu
+	Copy &Link Location	0	agent		text edit menu
+	Cannot draw QR code	0	agent		QR drawing error
+	Not enough space available.	0	agent		QR drawing error
+	Your node will negotiate the transaction fee with the remote node. This method of closing the channel usually results in the lowest fees.	1	regex		MONEY_RE: fee
+	If you request a force-close, your node will pretend that it has lost its data and ask the remote node to broadcast their latest state. Doing so from time to time helps make sure that nodes are honest, because your node can punish them if they broadcast a revoked state.	1	agent	action	force-close channel, punishing revoked state
+	The channel you created is not recoverable from seed.\nTo prevent fund losses, please save this backup on another device.\nIt may be imported in another Electrum wallet with the same seed.	1	regex		MONEY_RE: fund
+	Electrum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	1	regex		MONEY_RE: funds
+	Warning: Third-party plugins have access to your wallet!	0	agent		plugin warning
+	Installing this plugin will grant third-party software access to your wallet. You must trust the plugin not to be malicious.	0	agent		plugin warning
+	You should at minimum check who the author of the plugin is, and be careful of imposters.	1	regex		MONEY_RE: minimum
+	Third-party plugins are not endorsed by Electrum.	0	agent		plugin warning
+	Electrum will not be responsible in case of theft, loss of funds or privacy that might result from third-party plugins.	1	regex		MONEY_RE: funds
+	To install this plugin, please enter your plugin authorization password	0	agent		plugin password prompt
+	Another instance of this wallet (same seed) has an open channel with the same remote node. If you create this channel, you will not be able to use both wallets at the same time.\n\nAre you sure?	1	agent	action	creating a funded channel warning
+	Channel backups can be imported in another instance of the same wallet.	0	agent		channel backup info
+	In the Electrum mobile app, use the 'Send' button to scan this QR code.	1	regex		MONEY_RE: Send
+	Please note that channel backups cannot be used to restore your channels.	0	agent		channel backup info
+	If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, so that your funds will be sent on-chain.	1	regex		MONEY_RE: funds
+	This summary covers only on-chain transactions (no lightning!). Capital gains are computed by attaching an acquisition price to each UTXO in the wallet, and uses the order of blockchain events (not FIFO).	1	regex		MONEY_RE: price
+	This channel is with a non-trampoline node; it cannot be used if trampoline is enabled.\nIf you want to keep using this channel, you need to disable trampoline routing in your preferences.	0	agent		trampoline routing setting
+	When you freeze an address, the funds in that address will not be used for sending bitcoins.	1	regex		MONEY_RE: freeze
+	When you freeze a coin, it will not be used for sending bitcoins.	1	regex		MONEY_RE: freeze
+	Your funding transaction has been broadcast.	1	agent	status	funding transaction status
+	Please remain online until the funding transaction is confirmed.	1	agent	status	funding transaction confirmation
+	The swap will be finalized once your transaction is confirmed.	1	regex		MONEY_RE: swap
+	After the funding transaction is mined, the server will reveal the preimage needed to fulfill the pending received lightning HTLCs. The HTLCs expire in {} block. You will need to be online after the funding transaction is confirmed but before the HTLCs expire, to claim your money. If you go offline for several days while the swap is pending, you risk losing the swap amount!	1	regex		MONEY_RE: received
+	The funding transaction has been detected.	1	agent	status	funding transaction status
+	Your claiming transaction will be broadcast when the funding transaction is confirmed.	1	agent	action	claiming funds transaction
+	If you go offline before broadcasting the claiming transaction and let the swap time out, you will not get back the already pre-paid mining fees.	1	regex		MONEY_RE: swap
+	You will need to come back online after the commitment transaction is confirmed, in order to broadcast second-stage htlc transactions.	1	agent	action	htlc transactions to recover funds
+	If you remain offline for more than {} blocks, your channel counterparty will be able to sweep those funds.	1	regex		MONEY_RE: more
+	You will need to come back online after the funding transaction is confirmed, in order to settle the swap.	1	regex		MONEY_RE: swap
+	If you remain offline for more than {} blocks, your channel will be force closed and you might lose the funds you sent in the swap.	1	regex		MONEY_RE: more
+	If you remain offline for more than {} blocks, the swap will be cancelled and you will lose the prepaid mining fees.	1	regex		MONEY_RE: more
+	You do not have enough on-chain funds to protect your Lightning channels.	1	regex		MONEY_RE: funds
+	You should have at least {} on-chain in order to be able to sweep channel outputs.	1	regex		MONEY_RE: at least
+	Auto-connect	0	agent		server setting
+	Manual server selection	0	agent		server setting
+	Connect only to a single server	0	agent		server setting
+	Electrum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses.	1	regex		MONEY_RE: receive
+	In addition to your history server, Electrum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations.	1	regex		MONEY_RE: fee
+	Electrum will always use a history server that is on the longest blockchain. If your current server is unresponsive or lagging, Electrum will switch to another server.	0	agent		server setting help
+	Electrum will stay with the server you selected. It will warn you if your server is lagging.	0	agent		server setting help
+	Electrum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.	0	agent		server setting help
+	Submarine Payments use a reverse submarine swap to do on-chain transactions directly from your lightning balance.	1	regex		MONEY_RE: Payments
+	Submarine Payments happen in two stages. In the first stage, your wallet sends a lightning payment to the submarine swap provider. The swap provider will lock funds to a funding output in an on-chain transaction (the funding transaction).	1	regex		MONEY_RE: Payments
+	Once the funding transaction has one confirmation, your wallet will broadcast a claim transaction as the second stage of the payment. This claim transaction spends the funding output to the payee's address.	1	regex		MONEY_RE: payment
+	Warning:	0	agent		generic warning
+	The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead.	1	regex		MONEY_RE: Payments
+	This transaction requires a higher fee, or it will not be propagated by your current server.	1	regex		MONEY_RE: fee
+	Try to raise your transaction fee, or use a server with a lower relay fee.	1	regex		MONEY_RE: fee
+	Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses.	1	regex		MONEY_RE: receive
+	In addition to your history server, Platurum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations.	1	regex		MONEY_RE: fee
+	Platurum will always use a history server that is on the longest blockchain. If your current server is unresponsive or lagging, Platurum will switch to another server.	0	agent		server setting help
+	Platurum will stay with the server you selected. It will warn you if your server is lagging.	0	agent		server setting help
+	Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.	0	agent		server setting help
+	Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	1	regex		MONEY_RE: funds
+	In Platurum, use the 'Send' button to scan this QR code.	1	regex		MONEY_RE: Send
+	Could not collect the log	0	agent		log export
+	Collecting the log...	0	agent		log export
+	The log is empty	0	agent		log export
+	Platurum log	0	agent		log export
+	Saved to Downloads	0	agent		log export
+	Could not save the log	0	agent		log export
+	Sending crash reports is turned off in Platurum.	1	regex		MONEY_RE: Sending
+	Confirm your identity	0	agent		biometric prompt
+	Not a master key	0	agent		key validation error
+	Wrong key type	0	agent		key validation error
+	Unsupported wallet type	0	agent		wallet type error
+	If you force-close this channel, the funds you have in it will not be available for {} block.	1	regex		MONEY_RE: funds
+	During that time, funds will not be recoverable from your seed, and may be lost if you lose your device.	1	regex		MONEY_RE: funds
+	To prevent that, please save this channel backup.	0	agent		channel backup advice
+	It may be imported in another wallet with the same seed.	0	agent		channel backup advice
+	Close Lightning channel?	1	agent	action	close channel with funds
+	Could not close channel: 	1	agent	action	close channel failure
+	No node in the network map meets the conditions yet. You can paste the address of a node.	0	agent		node map selection
+	The map of the Lightning Network is still loading.	0	agent		network map loading
+	Could not read the map of the Lightning Network. Try again.	0	agent		network map error
+	Minimum required amount: {}	1	regex		MONEY_RE: Minimum
+	Amount is above maximum channel size: {}	1	regex		MONEY_RE: Amount
+	The node did not answer.	0	agent		node connection
+	This is your own node.	0	agent		node connection
+	Could not connect: {}	0	agent		connection error
+OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
+	Connected to {}. It can now open a channel to you.	1	agent	direction	incoming channel may be opened
+	Connected to {}. No channel was opened.	1	agent	status	incoming channel not opened
+	Open Lightning channel?	1	agent	action	open funded channel
+	Could not connect to channel peer	0	agent		peer connection error
+	File not found	0	agent		file error
+	Could not read/write file	0	agent		file error
+	Could not open wallet: {}	0	agent		wallet open error
+	There are still channels that are not fully closed	1	agent	status	channels with funds not closed
+	There are still unpaid requests. Really delete?	1	regex		MONEY_RE: unpaid
+	There are still coins present in this wallet. Really delete?	1	agent	balance	coins remain in wallet
+	Really delete this wallet?	0	agent		wallet delete confirm
+	Problem deleting wallet	0	agent		wallet delete error
+	Error renaming wallet:\n	0	agent		wallet rename error
+	This invoice has expired	1	regex		MONEY_RE: invoice
+	This invoice was already paid	1	regex		MONEY_RE: invoice
+	Payment in progress...	1	regex		MONEY_RE: Payment
+	broadcasting	1	agent	status	payment broadcast status
+	broadcast successfully	1	agent	status	payment broadcast status
+	waiting for confirmation	1	agent	status	payment confirmation status
+	Invoice has unknown status	1	regex		MONEY_RE: Invoice
+	Payment failed: 	1	regex		MONEY_RE: Payment
+	Enter the amount you want to send	1	regex		MONEY_RE: amount
+	Paid!	1	regex		MONEY_RE: Paid
+	Cannot pay less than the amount specified in the invoice	1	regex		MONEY_RE: pay
+	Connecting to Lightning peers...	0	agent		peer connection progress
+	Connecting to Lightning peer...	0	agent		peer connection progress
+	Insufficient balance	1	regex		MONEY_RE: Insufficient
+	Unknown invoice	1	regex		MONEY_RE: invoice
+	Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found.	1	regex		MONEY_RE: invoice
+	Detected valid Lightning invoice, but there are no open channels	1	regex		MONEY_RE: invoice
+	The map of the Lightning Network is loading.	0	agent		network map loading
+	The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	1	regex		MONEY_RE: payments
+	The map of the Lightning Network is still downloading. Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	1	regex		MONEY_RE: payments
+	No route found: the map of the Lightning Network is still loading. Try again in a moment.	1	agent	status	payment failed, no route
+	No route found: the map of the Lightning Network is still downloading ({}%). Try again in a few minutes.	1	agent	status	payment failed, no route
+	No route found: the map of the Lightning Network is still downloading. Try again in a few minutes.	1	agent	status	payment failed, no route
+	Could not resolve address	0	agent		address resolution error
+	Could not resolve LNURL	0	agent		LNURL resolution error
+	Could not resolve	0	agent		resolution error
+	Failed to create payment request for withdrawal: {}	1	regex		MONEY_RE: payment
+	Move the slider to set the amount and direction of the swap.	1	regex		MONEY_RE: amount
+	Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	1	regex		MONEY_RE: funds
+	Initializing...	0	agent		generic progress
+	Error	0	agent		generic error
+	Could not connect to a Nostr relay.	0	agent		relay connection error
+	Please check your relays and network connection	0	agent		relay connection advice
+	Could not find a swap provider.	1	regex		MONEY_RE: swap
+	No swap provider selected.	1	regex		MONEY_RE: swap
+	Select one of the available swap providers.	1	regex		MONEY_RE: swap
+	Performing swap...	1	regex		MONEY_RE: swap
+	Success!	1	agent	status	swap result status
+	Swap failed!	1	regex		MONEY_RE: Swap
+	Swap cancelled	1	regex		MONEY_RE: Swap
+	Swap was already funded, refusing to cancel	1	regex		MONEY_RE: Swap
+	Timeout	1	agent	status	swap failure reason
+	You are offline.	0	agent		offline notice
+	Confirm Lightning swap?	1	regex		MONEY_RE: swap
+	Invalid transaction	0	agent		transaction parse error
+	removed	1	agent	status	transaction status in details
+	Transaction not found	0	agent		transaction lookup error
+	Are you sure you want to remove this transaction?	1	agent	action	remove transaction affects balance
+	Are you sure you want to remove this transaction and {} child transaction?	1	agent	action	remove transactions affects balance
+	Warning	0	agent		generic warning
+	No dynamic fee estimates available	1	regex		MONEY_RE: fee
+	Could not spend max: a security reserve of {} was kept for your Lightning channels.	1	regex		MONEY_RE: spend
+	Base transaction has been mined	1	agent	action	fee bump base mined
+	Base transaction disappeared	1	agent	action	fee bump base gone
+	Cannot determine dynamic fees, not connected	1	regex		MONEY_RE: fees
+	The new fee rate needs to be higher than the old fee rate.	1	regex		MONEY_RE: fee
+	Transaction is missing info from network	0	agent		missing network data error
+	Can't CPFP: unknown fee for parent transaction.	1	regex		MONEY_RE: fee
+	No fee	1	regex		MONEY_RE: fee
+	Max fee exceeded	1	regex		MONEY_RE: Max
+	Combined feerate should be greater than the parent tx feerate	1	regex		MONEY_RE: feerate
+	Network error	0	agent		generic network error
+	Not enough funds	1	regex		MONEY_RE: funds
+	Sweep transaction	1	agent	action	sweep funds
+	Amount	1	regex		MONEY_RE: Amount
+	Synchronizing...	0	agent		sync progress
+	A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed.	1	regex		MONEY_RE: bitcoin
+	A channel is funded from regular (on-chain) bitcoin: receive some first.	1	regex		MONEY_RE: bitcoin
+	{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on.	1	regex		MONEY_RE: send
+	Turn trampoline routing on?	0	agent		routing setting
+	Sign and send on-chain transaction?	1	regex		MONEY_RE: send
+	Sign on-chain transaction?	1	agent	action	sign spending transaction
+	Transaction could not be saved.	0	agent		save error
+	It conflicts with current history.	0	agent		save error reason
+	Pay lightning invoice?	1	regex		MONEY_RE: Pay
+	No address available.	0	agent		address availability
+	All your addresses are used in pending requests.	1	agent	status	pending payment requests
+	To see the list, press and hold the Receive button.	1	regex		MONEY_RE: Receive
+	Error creating payment request	1	regex		MONEY_RE: payment
+	Sign message?	0	agent		message signing
+	Weak	0	agent		password strength
+	Medium	0	agent		password strength
+	Strong	0	agent		password strength
+	Very Strong	0	agent		password strength
+	Network	0	agent		network section
+	Balance	1	regex		MONEY_RE: Balance
+	Unconfirmed	1	agent	balance	unconfirmed balance label
+	Please wait...	0	agent		generic wait
+	Channels	0	agent		tab name
+	Pay to	1	regex		MONEY_RE: Pay
+	Date	0	agent		date column
+	Description	0	agent		description column
+	Unknown	1	agent	status	invoice status
+	History	0	agent		tab name
+	Send	1	regex		MONEY_RE: Send
+	Receive	1	regex		MONEY_RE: Receive
+	Offline	0	agent		connection status
+	Connected	0	agent		connection status
+	Not connected	0	agent		connection status
+	Signing transaction...	0	agent		signing progress
+	Expires	1	agent	status	invoice expiry label
+	Success	1	agent	status	swap result status
+	This is a watching-only wallet	0	agent		wallet type notice
+	Expired	1	agent	status	invoice or swap expired
+	Funding transaction	1	agent	label	swap funding transaction label
+	Amount too low	1	regex		MONEY_RE: Amount
+	Enter Passphrase	0	agent		passphrase prompt
+	Settings	0	agent		settings
+	Payment Request	1	regex		MONEY_RE: Payment
+	The recipient will receive {} less.	1	regex		MONEY_RE: receive
+	Expiry	1	agent	label	payment request expiry field
+	Amount too small to be received onchain	1	regex		MONEY_RE: Amount
+	BIP39 checksum failed	0	agent		seed validation
+	Unknown BIP39 wordlist	0	agent		seed validation
+	Amount must be between {} and {} sat.	1	regex		MONEY_RE: Amount
+	No amount	1	regex		MONEY_RE: amount
+	Invalid Amount	1	regex		MONEY_RE: Amount
+	Payment sent.	1	regex		MONEY_RE: Payment
+	unknown	1	agent	fee	unknown fee value
+	initialized	0	agent		device state
+	wiped	0	agent		device state
+	An unnamed {}	0	agent		device name
+	[h] - displays this help text	0	agent		cli help
+	[i] - display transaction history	0	agent		cli help
+	[o] - enter payment order	1	regex		MONEY_RE: payment
+	[p] - print stored payment order	1	regex		MONEY_RE: payment
+	[s] - send stored payment order	1	regex		MONEY_RE: send
+	[r] - show own receipt addresses	0	agent		cli help
+	[c] - display contacts	0	agent		cli help
+	[b] - print server banner	0	agent		cli help
+	[q] - quit	0	agent		cli help
+	Invalid Bitcoin address	1	regex		MONEY_RE: Bitcoin
+	Invalid Fee	1	regex		MONEY_RE: Fee
+	Addresses	0	agent		tab name
+	Coins	1	agent	label	coins tab
+	Contacts	0	agent		tab name
+	Banner	0	agent		tab name
+	Clipboard	0	agent		clipboard
+	Quit	0	agent		quit
+	[Clear]	0	agent		clear form button
+	[Onchain]	1	agent	action	create on-chain payment request
+	[Lightning]	1	agent	action	create Lightning payment request
+	[Paste]	0	agent		paste button
+	[Save]	0	agent		save button
+	[Pay]	1	regex		MONEY_RE: Pay
+	No more unused address	1	regex		MONEY_RE: more
+	Lightning is disabled on this wallet	0	agent		feature disabled notice
+	Could not parse clipboard text	0	agent		clipboard parse error
+	Invalid Bitcoin Address	1	regex		MONEY_RE: Bitcoin
+	Address not in wallet.	0	agent		address error
+	Missing libraries for {}.	0	agent		library error
+	Library version for '{}' is incompatible.	0	agent		library error
+	Make sure you install it with python3	0	agent		install advice
+	Only OP_RETURN scripts, with one constant push, are supported.	0	agent		script type limitation
+	Only OP_RETURN scripts are supported.	0	agent		script type limitation
+	Amount for OP_RETURN output must be zero.	1	regex		MONEY_RE: Amount
+	The firmware of your hardware device is too old. If possible, you should upgrade it. You can ignore this error and try to continue, however things are likely to break.	0	agent		firmware warning
+	Ignore and continue?	0	agent		generic confirm
+	Please check your {} device	0	agent		device prompt
+	Outdated device firmware	0	agent		firmware warning
+	Show address on {}	0	agent		show address on device
+	Default	0	agent		default language
+	Network request timed out.	0	agent		network timeout
+	The server returned an unexpected transaction ID when broadcasting the transaction.	0	agent		broadcast server error
+	Consider trying to connect to a different server, or updating Electrum.	0	agent		server advice
+	The server returned an error when broadcasting the transaction.	0	agent		broadcast server error
+	Unknown error when broadcasting the transaction.	0	agent		broadcast error
+	Server returned unexpected transaction ID.	0	agent		server error
+	Your transaction is paying a fee that is so low that the bitcoin node cannot fit it into its mempool. The mempool is already full of hundreds of megabytes of transactions that all pay higher fees. Try to increase the fee.	1	regex		MONEY_RE: fee
+	Your transaction is trying to replace another one in the mempool but it does not meet the rules to do so. Try to increase the fee.	1	regex		MONEY_RE: fee
+	You might have a local transaction in your wallet that this transaction builds on top. You need to either broadcast or remove the local tx.	0	agent		local transaction advice
+	Transaction uses non-standard version.	0	agent		transaction rejection reason
+	The transaction was rejected because it is too large (in bytes).	0	agent		transaction rejection reason
+	Some of the outputs pay to a non-standard script.	1	regex		MONEY_RE: pay
+	Transaction could not be broadcast due to dust outputs.\nSome of the outputs are too small in value, probably lower than 1000 satoshis.\nCheck the units, make sure you haven't confused e.g. mBTC and BTC.	1	regex		MONEY_RE: dust
+	The transaction was rejected because it contains multiple OP_RETURN outputs.	0	agent		transaction rejection reason
+	Unknown error	0	agent		generic error
+	Unpaid	1	regex		MONEY_RE: Unpaid
+	Paid	1	regex		MONEY_RE: Paid
+	In progress	1	agent	status	invoice status
+	Broadcasting	1	agent	status	invoice status
+	Broadcast successfully	1	agent	status	invoice status
+	Failed	1	agent	status	invoice status
+	Computing route...	1	agent	status	invoice status
+	Never	0	agent		expiry duration option
+	10 minutes	0	agent		expiry duration option
+	1 hour	0	agent		expiry duration option
+	1 day	0	agent		expiry duration option
+	1 week	0	agent		expiry duration option
+	Cannot read wallet file	0	agent		wallet file error
+	Malformed wallet file	0	agent		wallet file error
+	This seed cannot be shown as words. Keep the seed phrase the wallet was restored from.	0	agent		seed notice
+	[DO NOT TRUST THIS MESSAGE]:	0	agent		untrusted message prefix
+	Destination node	0	agent		routing node label
+	No path found	1	agent	status	payment failed, no path
+	Fee budget exceeded	1	regex		MONEY_RE: Fee
+	Address unknown for node:	0	agent		node address error
+	Don't know any addresses for node:	0	agent		node address error
+	.onion address, but no proxy configured	0	agent		proxy error
+	Hostname does not resolve (getaddrinfo failed)	0	agent		DNS error
+	Outdated channel backups	0	agent		channel backup notice
+	This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum.	1	regex		MONEY_RE: funds
+	Please import new backups, exported by the wallet these channels belong to.	0	agent		channel backup notice
+	The Lightning channels of this wallet cannot be recovered from seed.	0	agent		channel backup notice
+	Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels.	0	agent		channel backup notice
+	Please export new channel backups and store them in a safe place.	0	agent		channel backup notice
+	Unusable channel backups	0	agent		channel backup notice
+	This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum.	0	agent		channel backup notice
+	If you have lost access to that wallet, please open an issue on GitHub.	0	agent		support advice
+	Forwarding	1	agent	direction	forwarded payment history label
+	Open channel	1	agent	label	history label beside channel amount
+	Close channel	1	agent	label	history label beside channel amount
+	Requested channel capacity is over maximum.	1	regex		MONEY_RE: capacity
+	add peer timed out	0	agent		peer timeout
+	open_channel timed out	1	agent	action	channel opening timeout
+	This invoice has been paid already	1	regex		MONEY_RE: invoice
+	A payment was already initiated for this invoice	1	regex		MONEY_RE: payment
+	A previous attempt to pay this invoice did not clear	1	regex		MONEY_RE: pay
+	Missing amount	1	regex		MONEY_RE: amount
+	Invoice wants us to risk locking funds for unreasonably long.	1	regex		MONEY_RE: Invoice
+	You already have a newer version of this backup in your wallet.	0	agent		backup import notice
+	The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub.	0	agent		backup import notice
+	Please enable gossip	0	agent		gossip setting
+	The server returned an error.	0	agent		server error
+	Disconnected	0	agent		connection status
+	Connecting	0	agent		connection status
+	Connected to {0} node.	0	agent		connected node count
+	Error parsing LNURL	0	agent		parse error
+	Error parsing URI	0	agent		parse error
+	Openalias address invalid	0	agent		address validation
+	Error parsing Lightning invoice	1	regex		MONEY_RE: invoice
+	Invoice requires unknown or incompatible Lightning feature	1	regex		MONEY_RE: Invoice
+	Nothing to plot.	0	agent		plot empty
+	This file can be edited with Regedit	0	agent		system setup
+	The file must have root permissions	0	agent		system setup
+	To set it you can also use the Auto-Setup or run the following terminal command	0	agent		system setup
+	Handler not found for {}	0	agent		device handler error
+	A library is probably missing.	0	agent		library error
+	Electrum cannot pair with your {}.\n\nBefore you request bitcoins to be sent to addresses in this wallet, ensure you can pair with your device, or that you have its seed (and passphrase, if any).  Otherwise all bitcoins you receive will be unspendable.	1	regex		MONEY_RE: bitcoins
+	Please insert your {}	0	agent		device prompt
+	Verify the cable is connected and that no other application is using it.	0	agent		device prompt
+	Try to connect again?	0	agent		device prompt
+	Could not automatically pair with device for given keystore.	0	agent		device pairing
+	Please select which {} device to use:	0	agent		device selection
+	Or click cancel to skip this keystore instead.	0	agent		device selection
+	Failed to register multisig\naccount configuration on BitBox02	0	agent		multisig registration error
+	Missing previous tx.	0	agent		device signing error
+	Invalid input script type: {} is not supported by the BitBox02	0	agent		device limitation
+	Received unsupported output type during transaction signing: {} is not supported by the BitBox02	1	regex		MONEY_RE: Received
+	The BitBox02 does not support signing messages for this address type: {}	0	agent		device limitation
+	Message encryption, decryption and signing are currently not supported for {}	0	agent		device limitation
+	The {} only supports message signing on mainnet.	0	agent		device limitation
+	Showing address ...	0	agent		device progress
+	Invalid xpub magic. Make sure your {} device is set to the correct chain.	0	agent		device chain error
+	You might have to unplug and plug it in again.	0	agent		device advice
+	Encryption and decryption are currently not supported for {}	0	agent		device limitation
+	Error showing address	0	agent		device error
+	Make sure you have imported the correct wallet description file on the device for this multisig wallet.	0	agent		multisig device advice
+	This function is only available for standard wallets when using {}.	0	agent		device limitation
+	This device does not reveal xpubs corresponding to non-hardened paths	0	agent		device limitation
+	Device communication error. Please unplug and replug your Digital Bitbox.	0	agent		device error
+	Enter the password used when the backup was created:	0	agent		password prompt
+	Password must have at least 4 characters.	1	regex		MONEY_RE: at least
+	Enter password:	0	agent		password prompt
+	Password must have less than 64 characters.	1	regex		MONEY_RE: less
+	An uninitialized Digital Bitbox is detected.	0	agent		device state
+	Enter a new password below.	0	agent		password prompt
+	REMEMBER THE PASSWORD!	0	agent		password warning
+	You cannot access your coins or a backup without the password.	0	agent		password warning
+	A backup is saved automatically when generating a new wallet.	0	agent		backup notice
+	Enter your Digital Bitbox password:	0	agent		password prompt
+	Incorrect password entered.	0	agent		password error
+	Unexpected error occurred.	0	agent		generic error
+	The Digital Bitbox is already seeded. Choose an option:	0	agent		device setup
+	Create a wallet using the current seed	0	agent		device setup
+	Erase the Digital Bitbox	0	agent		device setup
+	Full 2FA enabled. This is not supported yet.	0	agent		device setup
+	Choose how to initialize your Digital Bitbox:	0	agent		device setup
+	Generate a new random wallet	0	agent		device setup
+	Load a wallet from the micro SD card	0	agent		device setup
+	Do not pair	0	agent		device pairing
+	Import pairing from the Digital Bitbox desktop app	0	agent		device pairing
+	Mobile pairing options	0	agent		device pairing
+	Are you sure you want to erase the Digital Bitbox?	0	agent		device erase confirm
+	To continue, touch the Digital Bitbox's light for 3 seconds.	0	agent		device prompt
+	To cancel, briefly touch the light or wait for the timeout.	0	agent		device prompt
+	Choose a backup file:	0	agent		backup file prompt
+	Loading backup...	0	agent		backup progress
+	Could not sign message.	0	agent		message signing error
+	Signing message ...	0	agent		message signing progress
+	To continue, touch the Digital Bitbox's blinking light for 3 seconds.	0	agent		device prompt
+	To cancel, briefly touch the blinking light or wait for the timeout.	0	agent		device prompt
+	Could not sign message	0	agent		message signing error
+	Signing large transaction. Please be patient ...	0	agent		signing progress
+	(Touch {} of {})	0	agent		device touch counter
+	This function is only available after pairing your {} with a mobile device.	0	agent		device limitation
+	This function is only available for p2pkh keystores when using {}.	0	agent		device limitation
+	Encryption and decryption are not implemented by {}	0	agent		device limitation
+	Please confirm signing the message with your Jade device...	0	agent		message signing prompt
+	Preparing to sign transaction ...	0	agent		signing progress
+	Please confirm the transaction details on your Jade device...	1	agent	action	confirm transaction amounts on device
+	Please confirm the multisig wallet details on your Jade device...	0	agent		multisig details prompt
+	Outdated {} firmware for device labelled {}. Please update using a Blockstream Green companion app	0	agent		firmware warning
+	The address generated by {} does not match!	0	agent		address mismatch
+	Confirm the transaction output on your {} device	1	agent	action	confirm output amount on device
+	Confirm internal entropy on your {} device to begin	0	agent		device setup
+	Write down the seed word shown on your {}	0	agent		seed word prompt
+	Confirm on your {} that you want to wipe it clean	0	agent		device wipe prompt
+	Confirm on your {} device the message to sign	0	agent		message signing prompt
+	Confirm the total amount spent and the transaction fee on your {} device	1	regex		MONEY_RE: total
+	Confirm wallet address on your {} device	0	agent		address confirm prompt
+	Check your {} device to continue	0	agent		device prompt
+	Enter a new PIN for your {}:	0	agent		PIN prompt
+	Re-enter the new PIN for your {}.\n\nNOTE: the positions of the numbers have changed!	0	agent		PIN prompt
+	Enter your current {} PIN:	0	agent		PIN prompt
+	The PIN cannot be longer than 9 characters.	0	agent		PIN length error
+	Enter a passphrase to generate this wallet.  Each time you use this wallet your {} will prompt you for the passphrase.  If you forget the passphrase you cannot access the bitcoins in the wallet.	1	regex		MONEY_RE: bitcoins
+	Enter the passphrase to unlock this wallet:	0	agent		passphrase prompt
+	Too long passphrase ({} > 50 chars).	0	agent		passphrase length error
+	Step {}/24.  Enter seed word as explained on your {}:	0	agent		seed word prompt
+	Confirm on your {} device to disable passphrases	0	agent		device setting prompt
+	Confirm on your {} device to enable passphrases	0	agent		device setting prompt
+	Confirm the new label on your {} device	0	agent		device label prompt
+	Confirm on your {} device to change your home screen	1	regex		MONEY_RE: change
+	Confirm on your {} device to disable PIN protection	0	agent		device setting prompt
+	Confirm on your {} device to change your PIN	1	regex		MONEY_RE: change
+	Confirm on your {} device to set a PIN	0	agent		device setting prompt
+	Missing previous tx for legacy input.	0	agent		device signing error
+	Outdated {} firmware for device labelled {}. Please download the updated firmware from {}	0	agent		firmware warning
+	The device was disconnected.	0	agent		device disconnected
+	Your device firmware is too old	0	agent		firmware warning
+	Language	0	agent		language setting
+	Error connecting to {} server	0	agent		server connection error
+	LabelSync Plugin	0	agent		plugin name
+	Labels uploaded	0	agent		label sync status
+	Labels downloaded	0	agent		label sync status
+	Firmware version too old. Please update at	0	agent		firmware warning
+	Firmware version (or "Bitcoin" app) too old for Segwit support. Please update at	1	regex		MONEY_RE: Bitcoin
+	Your Ledger is locked. Please unlock it.	0	agent		device locked
+	Communication with Ledger failed. Open the Bitcoin app and try again.	1	regex		MONEY_RE: Bitcoin
+	Your device might not have support for this functionality.	0	agent		device limitation
+	Preparing transaction inputs...	0	agent		signing progress
+	Confirm Transaction on your Ledger device...	1	agent	action	confirm transaction amounts on device
+	Cancelled by user	0	agent		cancelled by user
+	Unsupported derivation path: {}	0	agent		derivation path error
+	Coinbase not supported	0	agent		device limitation
+	Input {} has a non_witness_utxo with the wrong hash	0	agent		input data error
+	Cannot have witness v1+ in p2sh	0	agent		script type error
+	Unable to sign this transaction	0	agent		signing error
+	Unable to deserialize the transaction:	0	agent		transaction parse error
+	Choose on your {} device where to enter your passphrase	0	agent		passphrase prompt
+	You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n\nSo please enter the words carefully!	1	regex		MONEY_RE: change
+	Complete the initialization process on your {} device	0	agent		device setup
+	Please enter your passphrase on the {} device	0	agent		passphrase prompt
+	Enter 6-digit pairing code:	0	agent		pairing code prompt
+	The PIN cannot be longer than {} characters.	0	agent		PIN length error
+	Enter passphrase on device?	0	agent		passphrase prompt
+	Please enter your Google Authenticator code:	0	agent		2FA code prompt
+	Error connecting to server	0	agent		server connection error
+	Invalid one-time password.	0	agent		2FA error
+	This wallet was restored from seed, and it contains two master private keys.	0	agent		2FA wallet notice
+	Therefore, two-factor authentication is disabled.	0	agent		2FA wallet notice
+	No auth code	0	agent		2FA error
+	Service Error	0	agent		service error
+	Two-factor authentication is a service provided by TrustedCoin.  It uses a multi-signature wallet, where you own 2 of 3 keys.  The third key is stored on a remote server that signs transactions on your behalf.  To use this service, you will need a smartphone with Google Authenticator installed.	0	agent		2FA service description
+	A small fee will be charged on each transaction that uses the remote server.  You may check and modify your billing preferences once the installation is complete.	1	regex		MONEY_RE: fee
+	Note that your coins are not locked in this service.  You may withdraw your funds at any time and at no cost, without the remote server, by using the 'restore wallet' option with your wallet seed.	1	regex		MONEY_RE: withdraw
+	The next step will generate the seed of your wallet.  This seed will NOT be saved in your computer, and it must be stored on paper.  To be safe from malware, you may want to do this on an offline computer, and move your wallet later to an online computer.	0	agent		seed generation notice
+	Two-factor authentication is a service provided by TrustedCoin. To use it, you must have a separate device with Google Authenticator.	0	agent		2FA service description
+	This service uses a multi-signature wallet, where you own 2 of 3 keys.  The third key is stored on a remote server that signs transactions on your behalf. A small fee will be charged on each transaction that uses the remote server.	1	regex		MONEY_RE: fee
+	Enter the seed for your 2-factor wallet:	0	agent		seed prompt
+	The QR detection library is not available.	0	agent		QR library missing
+	Select server automatically	0	agent		server setting
+	If auto-connect is enabled, Electrum will always use a server that is on the longest blockchain. If it is disabled, you have to choose a server you want to use. Electrum will warn you if your server is lagging.	0	agent		server setting help
+	Only connect to one server (full trust)	0	agent		server setting
+	This is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.\n\nBy default, Electrum tries to maintain connections to ~10 servers. One of these nodes gets selected to be the history server and will learn the wallet addresses. All the other nodes are *only* used for block header notifications. \n\nGetting block headers from multiple sources is useful to detect lagging servers, chain splits, and forks. Chain split detection is security-critical for determining number of confirmations.	0	agent		server setting help
+	Merge duplicate outputs	1	agent	action	merge payment outputs setting
+	Merge transaction outputs that pay to the same address into a single output that pays the sum of the original amounts.	1	regex		MONEY_RE: pay
+	Spend only confirmed coins	1	regex		MONEY_RE: Spend
+	Spend only confirmed inputs.	1	regex		MONEY_RE: Spend
+	Enable output value rounding	1	regex		MONEY_RE: value
+	Set the value of the change output so that it has similar precision to the other outputs.	1	regex		MONEY_RE: value
+	This might improve your privacy somewhat.	0	agent		privacy note
+	If enabled, at most 100 satoshis might be lost due to this, per transaction.	1	regex		MONEY_RE: satoshis
+	Send change to Lightning	1	regex		MONEY_RE: Send
+	When possible, send transaction change to your Lightning balance using a swap. Swap fees apply. Otherwise, change stays on-chain.	1	regex		MONEY_RE: send
+	Submarine Payments	1	regex		MONEY_RE: Payments
+	Send onchain payments directly from your Lightning balance with a submarine swap. This allows you to do onchain transactions even if your entire wallet balance is inside Lightning channels.	1	regex		MONEY_RE: Send
+	Avoid spending from used addresses	1	agent	action	coin spending setting
+	Automatically freeze coins received to already used addresses.\nThis can eliminate a serious privacy issue where a malicious user can track your spends by sending small payments\nto a previously-paid address of yours that would then be included with unrelated inputs in your future payments.	1	regex		MONEY_RE: freeze
+	Allows partial updates to be written to disk for the wallet DB.\nIf disabled, the full wallet file is written to disk for every change. Experimental.	1	regex		MONEY_RE: change
+	Download historical rates	1	agent	rate	historical exchange rates
+	Show Capital Gains	1	agent	amount	capital gains amounts
+	Show Fiat balances	1	agent	balance	fiat balances
+	By default the client does not listen on any port for incoming BOLT-08 transports.\nSet this to an interface:port combination, such as 'localhost:9735', to open a port and start listening.\n\nNote: if you open multiple lightning wallets, they will all try to bind the same port, conflict, and only the first will succeed.	1	regex		MONEY_RE: incoming
+	Use trampoline routing	0	agent		routing setting
+	Lightning payments require finding a path through the Lightning Network. You may use trampoline routing, or local routing (gossip).\n\nWith local routing, Platurum downloads the map of the Lightning Network: the first download takes tens of megabytes and a few minutes, then only small updates. If you use trampoline, you can only open channels with trampoline nodes.	1	regex		MONEY_RE: payments
+	Update the network graph in the background	0	agent		network graph setting
+	If you do not use trampoline routing, payments are routed using the graph of the Lightning Network that is stored on this device. While the app is not in use, the graph gets outdated, and payments made right after opening the app take longer or fail.\n\nWith this option, the app updates the graph every few hours while it is not in use. This uses some data and battery.	1	regex		MONEY_RE: payments
+	Only on unmetered networks (Wi-Fi)	0	agent		network graph setting
+	Only while charging	0	agent		network graph setting
+	Create recoverable channels	0	agent		channel recovery setting
+	Add extra data to your channel funding transactions, so that a static backup can be recovered from your seed.\n\nNote that static backups only allow you to request a force-close with the remote node. This assumes that the remote node is still online, did not lose its data, and accepts to force close the channel.\n\nIf this is enabled, other nodes cannot open a channel to you. Channel recovery data is encrypted, so that only your wallet can decrypt it. However, blockchain analysis will be able to tell that the transaction was probably created by Electrum.	0	agent		channel recovery help
+	Max lightning fees to pay	1	regex		MONEY_RE: Max
+	When sending lightning payments, this value is an upper bound for the fees we allow paying, proportional to the payment amount. The fees are paid in addition to the payment amount, by the sender.\n\nWarning: setting this to too low will result in lots of payment failures.	1	regex		MONEY_RE: sending
+	Max lightning fees to pay for small payments	1	regex		MONEY_RE: Max
+	Color theme	0	agent		appearance setting
+	Download missing data	0	agent		data download setting
+	Download parent transactions from the network.\nAllows filling in missing fee and input details.	1	regex		MONEY_RE: fee
+	For CoinJoin; strip privates	0	agent		PSBT export option
+	For hardware device; include xpubs	0	agent		PSBT export option
+	Show inputs and outputs	0	agent		transaction view option
+	Edit fees manually	1	regex		MONEY_RE: fees
+	Edit Locktime	0	agent		locktime option
+	Prevent screenshots	0	agent		privacy setting
+	Signals Windows to disallow recordings and screenshots of the application window. There is no guarantee Windows will respect this signal.	0	agent		screenshot setting description
+	Zeros after decimal point	1	agent	unit	decimal places of displayed amounts
+	Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	1	agent	unit	how amounts are displayed
+	Show Lightning amounts with msat precision	1	regex		MONEY_RE: amounts
+	Add thousand separators to bitcoin amounts	1	regex		MONEY_RE: bitcoin
+	Online Block Explorer	0	agent		block explorer setting
+	Choose which online block explorer to use for functions that open a web browser	0	agent		block explorer setting
+	Video Device	0	agent		camera setting
+	For scanning QR codes.	0	agent		camera setting
+	QR scanning requires Qt Multimedia and zxing-cpp.	0	agent		QR dependency note
+	OpenAlias record, used to receive coins and to sign payment requests.	1	regex		MONEY_RE: receive
+	The following alias providers are available:	0	agent		alias providers list
+	Automatically check for software updates	0	agent		update setting
+	Write logs to file	0	agent		logging setting
+	Debug logs can be persisted to disk. These are useful for troubleshooting.	0	agent		logging setting
+	Old log files get deleted on startup, with only the newest few being kept.	0	agent		logging setting
+	Secret key of the labels that replace private data in the logs the user shares.	0	agent		logging setting
+	Old log files get deleted on startup. This value limits the max total size of the old log files kept, and also separately the max size of the current log file. Hence, the max disk usage will be twice this value.	1	regex		MONEY_RE: value
+	Select which language is used in the GUI (after restart).	0	agent		language setting
+	Nostr relays	0	agent		network setting
+	Nostr relays are used to send and receive submarine swap offers.	1	regex		MONEY_RE: send
+	These relays are also used for some plugins, e.g. Nostr Wallet Connect or Nostr Cosigner	0	agent		network setting
+	Amount that must be kept on-chain in order to sweep anchor output channels	1	regex		MONEY_RE: Amount
+	Do not set this below dust limit	1	regex		MONEY_RE: dust
+	Too short.	0	agent		seed share error
+	Invalid length.	0	agent		seed share error
+	Invalid mnemonic checksum.	0	agent		seed share error
+	Invalid mnemonic group threshold.	0	agent		seed share error
+	Invalid mnemonic padding.	0	agent		seed share error
+	No valid shares.	0	agent		seed share error
+	Share #{} is not part of the current set.	0	agent		seed share error
+	Share #{} is a duplicate of share #{}.	0	agent		seed share error
+	Completed {} of {} groups needed	0	agent		seed share progress
+	Some shares are invalid.	0	agent		seed share error
+	The set is complete!	0	agent		seed share progress
+	{} shares from group {}	0	agent		seed share progress
+	{} of {} shares needed from group {}	0	agent		seed share progress
+	Invalid mnemonic word	0	agent		seed word error
+	Cannot read wallet file. (not an Electrum wallet file?)	0	agent		file error
+	The swap server errored or is unreachable.	1	regex		MONEY_RE: swap
+	Fetching swap providers...	1	regex		MONEY_RE: swap
+	Change stays on-chain	1	regex		MONEY_RE: Change
+	Sending change to Lightning balance	1	regex		MONEY_RE: Sending
+	Swap fees:	1	regex		MONEY_RE: Swap
+	change amount is larger than your Lightning receive capacity	1	regex		MONEY_RE: change
+	amount below the swap provider's minimum value of {}	1	regex		MONEY_RE: amount
+	amount exceeds the swap provider's maximum value of {}	1	regex		MONEY_RE: amount
+	the configured swap provider is not available	1	regex		MONEY_RE: swap
+	select a swap provider if you want to send it to Lightning	1	regex		MONEY_RE: swap
+	Total swap costs are insane.	1	regex		MONEY_RE: Total
+	Mining fee prepayment requested by the swap provider is insane.	1	regex		MONEY_RE: fee
+	Swap amount outside of providers limits	1	regex		MONEY_RE: Swap
+	min	1	regex		MONEY_RE: min
+	max	1	regex		MONEY_RE: max
+	Mining fee requested by swap-server larger than what was announced in their offer.	1	regex		MONEY_RE: fee
+	Claim transaction	1	agent	action	swap claim of funds
+	waiting for funding tx confirmation	1	agent	status	swap funding status
+	Refund transaction	1	regex		MONEY_RE: Refund
+	Swap transport failed.	1	regex		MONEY_RE: Swap
+	Insufficient funds	1	regex		MONEY_RE: Insufficient
+	The fee for the transaction is higher than the funds gained from it.	1	regex		MONEY_RE: fee
+	Dynamic fee estimates not available	1	regex		MONEY_RE: fee
+	Incorrect password	0	agent		password error
+	Transaction is unrelated to this wallet.	0	agent		generic transaction error
+	Transaction has an invalid signature.	0	agent		signature error
+	Failed to import from file.	0	agent		file error
+	Failed to export to file.	0	agent		file error
+	No Data	1	agent	amount	shown instead of fiat value
+	{} ago	0	agent		time phrase
+	in {}	0	agent		time phrase
+	{} second	0	agent		time unit
+	less than a minute	1	regex		MONEY_RE: less
+	about {} minute	0	agent		time unit
+	about 1 hour	0	agent		time unit
+	about {} hour	0	agent		time unit
+	about 1 day	0	agent		time unit
+	about {} day	0	agent		time unit
+	about 1 month	0	agent		time unit
+	about {} month	0	agent		time unit
+	about 1 year	0	agent		time unit
+	over {} year	0	agent		time unit
+	Invalid JSON code.	0	agent		generic error
+	Not yet available	0	agent		short channel id missing
+	Unconfirmed parent	1	agent	status	transaction confirmation status
+	Not Verified	1	agent	status	transaction status
+	Local	1	agent	status	transaction status (not broadcast)
+	Unsupported script-type ({}) for sweeping.	1	agent	action	sweeping funds error
+	No inputs found.	1	agent	action	sweep finds no coins
+	Not enough funds on address.	1	regex		MONEY_RE: funds
+	Cannot bump fee	1	regex		MONEY_RE: fee
+	Cannot cancel transaction	1	agent	action	cancel payment via double-spend
+	Cannot create child transaction	1	agent	action	CPFP fee bump error
+	Wallet file corruption detected. Please restore your wallet from seed, and compare the addresses in both files	0	agent		wallet file error
+	Preserve payment	1	regex		MONEY_RE: payment
+	Decrease payment	1	regex		MONEY_RE: payment
+	Invalid bitcoin address: {}	1	regex		MONEY_RE: bitcoin
+	Address not in wallet: {}	0	agent		address error
+	{} confirmation	1	agent	status	transaction confirmation status
+	Not verified	1	agent	status	transaction status
+	Local (future: {})	1	agent	status	transaction status
+	in {} block	1	agent	status	transaction status blocks
+	Signed	1	agent	status	transaction status
+	Unsigned	1	agent	status	transaction status
+	Partially signed	1	agent	status	transaction status
+	Invalid invoice format	1	regex		MONEY_RE: invoice
+	Transaction is final	1	agent	action	fee bump not possible
+	All outputs are non-change is_mine	1	regex		MONEY_RE: change
+	Could not figure out which outputs to keep	1	agent	action	fee bump outputs error
+	Could not find suitable outputs	1	agent	action	fee bump outputs error
+	Could not find suitable output	1	agent	action	fee bump output error
+	Could not find coins for output	1	agent	action	coins for output missing
+	The output value remaining after fee is too low.	1	regex		MONEY_RE: value
+	Invalid Bitcoin address.	1	regex		MONEY_RE: Bitcoin
+	This is a watching-only wallet.	0	agent		wallet type
+	Cannot sign messages with this type of address:	0	agent		message signing
+	Signing with an address actually means signing with the corresponding private key, and verifying with the corresponding public key. The address you have entered does not have a unique public key, so these operations cannot be performed.	0	agent		message signing
+	The operation is undefined. Not just in Electrum, but in general.	0	agent		message signing
+	Decrypting messages is currently not implemented for multisig wallets.	0	agent		message decryption
+	Pubkey unrelated to wallet.	0	agent		key error
+	Invalid Public key	0	agent		key error
+	The fee could not be verified!	1	regex		MONEY_RE: fee
+	Some inputs use non-default sighash flags, which might affect the fee.	1	regex		MONEY_RE: fee
+	The input amounts could not be verified as the previous transactions are missing.\nThe amount of money being spent CANNOT be verified.	1	regex		MONEY_RE: amounts
+	The fee could not be verified. Signing non-segwit inputs is risky:\nif this transaction was maliciously modified before you sign,\nyou might end up paying a higher mining fee than displayed.	1	regex		MONEY_RE: fee
+	If you received this transaction from an untrusted device, do not accept to sign it more than once,\notherwise you could end up paying a different fee.	1	regex		MONEY_RE: received
+	Input {} is using an unknown sighash.	1	agent	status	sighash risk to funds
+	Input {} is marked SIGHASH_NONE.	1	agent	status	sighash: outputs can be changed
+	Input {} is marked SIGHASH_SINGLE.	1	agent	status	sighash risk to funds
+	Input {} is marked SIGHASH_ANYONECANPAY.	1	agent	status	sighash risk to funds
+	Fatal	0	agent		severity word
+	Danger! This transaction uses non-default sighash flags!	1	agent	status	sighash danger to funds
+	below relay fee	1	regex		MONEY_RE: fee
+	The fee for this transaction seems unusually high.	1	regex		MONEY_RE: fee
+	({}% of amount)	1	regex		MONEY_RE: amount
+	high fee ratio	1	regex		MONEY_RE: fee
+	(feerate: {})	1	regex		MONEY_RE: feerate
+	high fee rate	1	regex		MONEY_RE: fee
+	This request has expired	1	agent	status	payment request expired
+	This request cannot be paid on-chain	1	regex		MONEY_RE: paid
+	This request does not have a Lightning invoice.	1	regex		MONEY_RE: invoice
+	This address has already been used. For better privacy, do not reuse it for new payments.	1	regex		MONEY_RE: payments
+	You must have an open Lightning channel to receive payments.	1	regex		MONEY_RE: receive
+	You must be online to receive Lightning payments.	1	regex		MONEY_RE: receive
+	Cannot receive this payment. Request at least {} to purchase a Lightning channel from your service provider.	1	regex		MONEY_RE: receive
+	You do not have enough capacity to receive with Lightning.	1	regex		MONEY_RE: capacity
+	You may have enough capacity if you rebalance your channels.	1	regex		MONEY_RE: capacity
+	You may have enough capacity if you swap some of your funds.	1	regex		MONEY_RE: capacity
+	({} are frozen)	1	regex		MONEY_RE: frozen
+	{} new transaction	1	agent	label	new incoming/outgoing transactions notice
+	{} new transaction:	1	agent	label	precedes sent/received totals
+	Total amount sent {}	1	regex		MONEY_RE: Total
+	Total amount received {}	1	regex		MONEY_RE: Total
+	Total balance change: {}	1	regex		MONEY_RE: Total
+	sent {}	1	regex		MONEY_RE: sent
+	received {}	1	regex		MONEY_RE: received
+	New transaction: {}	1	agent	amount	followed by sent/received amount
+	invalid address	0	agent		address error
+	address already in wallet	0	agent		address error
+	Cannot delete last remaining address from wallet	0	agent		address error
+	Unknown wallet type: {}	0	agent		wallet type error
+	Unable to tell wallet type. Is this even a wallet file?	0	agent		wallet file error
+	This wallet file was created for a different network/chain.\nCurrent chain: {}	0	agent		network mismatch error
+	Duplicate master keys	0	agent		key error
+	Heterogenous master keys	0	agent		key error
+	File already exists at path: {}	0	agent		file error
+	Importing individual private keys of type '{}' is not supported.	0	agent		key import error
+	Wrong key type {}	0	agent		key error
+	Multisig wallet needs to have homogeneous xpub types.	0	agent		multisig key error
+About|	About Platurum	0	agent		about page
+About|	Version	0	agent		about page
+About|	Protocol version	0	agent		about page
+About|	Qt Version	0	agent		about page
+About|	PyQt Version	0	agent		about page
+About|	License	0	agent		about page
+About|	MIT License	0	agent		about page
+About|	Author	0	agent		about page
+About|	Homepage	0	agent		about page
+About|	Based on Electrum	0	agent		about page
+About|	Electrum developers	0	agent		about page
+AddressDetails|	Address details	0	agent		page title
+AddressDetailsPage|	More options	1	regex		MONEY_RE: More
+AddressDetails|	Are you sure you want to delete this address from the wallet?	0	agent		address deletion
+AddressDetails|	Frozen	1	regex		MONEY_RE: Frozen
+AddressDetails|	Address	0	agent		address label
+AddressDetails|	Balance	1	regex		MONEY_RE: Balance
+AddressDetails|	Transactions	0	agent		transaction count
+AddressDetails|	show...	0	agent		show history button
+AddressDetails|	Label	0	agent		text label field
+AddressDetailsPage|	Edit	0	agent		generic button
+AddressDetailsPage|	Save	0	agent		generic button
+AddressDetailsPage|	Cancel	0	agent		generic button
+AddressDetails|	Technical Properties	0	agent		section header
+AddressDetails|	Script type	0	agent		technical property
+AddressDetails|	Derivation path	0	agent		technical property
+AddressDetails|	Public keys	0	agent		technical property
+AddressDetails|	Public key	0	agent		technical property
+AddressDetails|	Private key	0	agent		key display
+AddressDetails|	Tap to show private key	0	agent		key display
+AddressDetails|	Unfreeze address	1	regex		MONEY_RE: Unfreeze
+AddressDetails|	Freeze address	1	regex		MONEY_RE: Freeze
+AddressDetails|	Sign/Verify	0	agent		message signing
+AddressDetails|	Delete	0	agent		delete address button
+AddressHistoryPage|	Address history	0	agent		page title
+AddressHistory|	Transaction history for address:	0	agent		page header
+WalletMainView|	Addresses/Coins	1	agent	label	coins = funds (UTXOs) page
+Addresses|	Addresses	0	agent		filter option
+Addresses|	Coins	1	agent	label	coins (UTXOs) with amounts
+Addresses|	Both	0	agent		filter option
+Addresses|	Show Used	0	agent		filter option
+Addresses|	search	0	agent		search field
+Addresses|	Freeze	1	regex		MONEY_RE: Freeze
+Addresses|	Unfreeze	1	regex		MONEY_RE: Unfreeze
+Addresses|	receive addresses	1	regex		MONEY_RE: receive
+Addresses|	change addresses	1	regex		MONEY_RE: change
+Addresses|	imported addresses	0	agent		address group
+Addresses|	addresses	0	agent		address group
+BIP39RecoveryDialog|	Detect BIP39 accounts	0	agent		account recovery
+BIP39RecoveryDialog|	Scanning for accounts...	0	agent		account recovery
+BIP39RecoveryDialog|	Choose an account to restore.	0	agent		account recovery
+BIP39RecoveryDialog|	No existing accounts found.	0	agent		account recovery
+BIP39RecoveryDialog|	Recovery failed	0	agent		account recovery
+BIP39RecoveryDialog|	Recovery cancelled	0	agent		account recovery
+BIP39RecoveryDialog|	script type	0	agent		technical property
+BIP39RecoveryDialog|	derivation path	0	agent		technical property
+Wizard|	Cancel	0	agent		generic button
+BalanceDetails|	Wallet balance	1	regex		MONEY_RE: balance
+BalanceDetails|	Your wallet is not synchronized. The displayed balance may be inaccurate.	1	regex		MONEY_RE: balance
+BalanceDetails|	Your wallet is not connected to an Electrum server. The displayed balance may be outdated.	1	regex		MONEY_RE: balance
+BalanceDetails|	Lightning	1	agent	label	balance part label
+BalanceDetails|	On-chain	1	agent	label	balance part label
+BalanceDetails|	On-chain (frozen)	1	regex		MONEY_RE: frozen
+BalanceDetails|	Unconfirmed	1	agent	label	unconfirmed balance label
+BalanceDetails|	Unmatured	1	agent	label	unmatured balance label
+BalanceDetails|	Frozen Lightning	1	regex		MONEY_RE: Frozen
+BalanceDetails|	Total	1	regex		MONEY_RE: Total
+BalanceDetails|	Frozen	1	regex		MONEY_RE: Frozen
+BalanceDetails|	Lightning Liquidity	1	regex		MONEY_RE: Liquidity
+BalanceDetails|	Can send	1	regex		MONEY_RE: send
+BalanceDetails|	Can receive	1	regex		MONEY_RE: receive
+BalanceDetails|	Lightning swap	1	regex		MONEY_RE: swap
+BalanceDetails|	Open Channel	1	agent	action	opening channel commits funds
+RbfBumpFeeDialog|	Bump Fee	1	regex		MONEY_RE: Fee
+RbfBumpFeeDialog|	Move the slider to increase your transaction's fee. This will improve its position in the mempool	1	regex		MONEY_RE: fee
+RbfBumpFeeDialog|	Method	1	agent	action	fee bump method
+RbfBumpFeeDialog|	Old fee	1	regex		MONEY_RE: fee
+RbfBumpFeeDialog|	Old fee rate	1	regex		MONEY_RE: fee
+RbfBumpFeeDialog|	New fee	1	regex		MONEY_RE: fee
+RbfBumpFeeDialog|	Options	1	agent	label	fee bump options
+RbfBumpFeeDialog|	Ok	0	agent		generic button
+RbfCancelDialog|	Cancel Transaction	1	agent	action	cancel payment via double-spend
+RbfCancelDialog|	Cancel an unconfirmed transaction by double-spending its inputs back to your wallet with a higher fee.	1	regex		MONEY_RE: fee
+RbfCancelDialog|	Old fee	1	regex		MONEY_RE: fee
+RbfCancelDialog|	Old fee rate	1	regex		MONEY_RE: fee
+RbfCancelDialog|	New fee	1	regex		MONEY_RE: fee
+RbfCancelDialog|	Ok	0	agent		generic button
+ChannelDetails|	Lightning Channel	0	agent		page title
+ChannelDetails|	Channel Backup	0	agent		page title
+ChannelDetailsPage|	More options	1	regex		MONEY_RE: More
+ChannelDetails|	Channel Backup for %1	0	agent		page title
+ChannelDetails|	Are you sure?	0	agent		confirmation question
+ChannelDetails|	This will purge associated transactions from your wallet history.	0	agent		history purge note
+ChannelDetails|	Node name	0	agent		node name
+ChannelDetails|	State	0	agent		channel state
+ChannelDetails|	Capacity and ratio	1	regex		MONEY_RE: Capacity
+ChannelDetails|	Capacity	1	regex		MONEY_RE: Capacity
+ChannelDetails|	Local balance	1	regex		MONEY_RE: balance
+ChannelDetails|	n/a (channel not open)	1	agent	label	replaces balance/can send amount
+ChannelDetails|	Can send	1	regex		MONEY_RE: send
+ChannelDetails|	n/a (frozen)	1	regex		MONEY_RE: frozen
+ChannelDetails|	Can receive	1	regex		MONEY_RE: receive
+ChannelDetails|	Technical properties	0	agent		section header
+ChannelDetails|	Short channel ID	0	agent		technical property
+ChannelDetails|	Local SCID alias	0	agent		technical property
+ChannelDetails|	Remote SCID alias	0	agent		technical property
+ChannelDetails|	Initiator	0	agent		technical property
+ChannelDetails|	Channel type	0	agent		technical property
+ChannelDetails|	Current feerate	1	regex		MONEY_RE: feerate
+ChannelDetails|	Backup type	0	agent		technical property
+ChannelDetails|	imported	0	agent		backup type value
+ChannelDetails|	on-chain	0	agent		backup type value
+ChannelDetails|	Remote node ID	0	agent		technical property
+ChannelDetails|	Channel node ID	0	agent		technical property
+ChannelDetails|	Funding Outpoint	0	agent		technical property
+TxDetails|	On-chain Transaction	0	agent		page title
+ChannelDetails|	Closing transaction	0	agent		transaction id label
+ChannelDetails|	Channel close transaction	0	agent		transaction id label
+ChannelDetails|	Backup	0	agent		backup button
+ChannelDetails|	Close channel	1	agent	action	close channel with funds
+ChannelDetails|	Delete channel	1	agent	action	delete channel
+ChannelDetails|	Unfreeze	1	regex		MONEY_RE: Unfreeze
+ChannelDetails|	Freeze	1	regex		MONEY_RE: Freeze
+ChannelDetails|	Cannot unfreeze channel	1	regex		MONEY_RE: unfreeze
+ChannelDetails|	Non-Trampoline channels cannot be used for sending while in trampoline mode.	1	regex		MONEY_RE: sending
+ChannelDetails|	Disable trampoline mode to enable sending from this channel.	1	regex		MONEY_RE: sending
+ChannelOpenProgressDialog|	Opening Channel...	1	agent	action	opening channel commits funds
+ChannelOpenProgressDialog|	Success!	0	agent		generic success
+ChannelOpenProgressDialog|	Problem opening channel	1	agent	action	channel opening failure
+ChannelOpenProgressDialog|	Ok	0	agent		generic button
+ChannelOpenProgressDialog|	Save Channel Backup	0	agent		backup action
+ChannelOpenProgressDialog|	The channel you created is not recoverable from seed.	0	agent		backup note
+ChannelOpenProgressDialog|	To prevent fund losses, please save this backup on another device.	1	regex		MONEY_RE: fund
+ChannelOpenProgressDialog|	It may be imported in another Electrum wallet with the same seed.	0	agent		backup note
+Channels|	Do you want to create your first channel?	1	agent	action	open first channel
+ChannelsTab|	This wallet has no Lightning	0	agent		feature disabled
+ChannelsTab|	Lightning can be enabled in Wallet details.	0	agent		feature hint
+WalletMainView|	Wallet details	0	agent		page title
+Channels|	You have %1 open channel	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
+Channels|	You can send	1	regex		MONEY_RE: send
+Channels|	You can receive	1	regex		MONEY_RE: receive
+WalletDetails|	Lightning Node ID	0	agent		node id
+Channels|	Other nodes can open a channel to you only after you connect to them with "%1" checked (Open channel → Connect).	1	agent	direction	incoming channel direction
+OpenChannelDialog|	Allow this node to open a channel to me	1	agent	direction	incoming channel direction
+Channels|	A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.	1	agent	direction	incoming channel direction
+Channels|	Swap	1	regex		MONEY_RE: Swap
+Channels|	Open Channel	1	agent	action	opening channel commits funds
+Channels|	Lightning Channels	0	agent		section header
+Channels|	No Lightning channels yet in this wallet	0	agent		empty list
+Channels|	Channel backups	0	agent		section header
+CloseChannelDialog|	Close Channel	1	agent	action	close channel with funds
+CloseChannelDialog|	Channel name	0	agent		channel name
+CloseChannelDialog|	Short channel ID	0	agent		technical property
+CloseChannelDialog|	Remote node ID	0	agent		technical property
+CloseChannelDialog|	Choose closing method	1	agent	action	channel closing method
+CloseChannelDialog|	Cooperative close	1	agent	action	channel close method
+CloseChannelDialog|	Request Force-close	1	agent	action	channel force close
+CloseChannelDialog|	Local Force-close	1	agent	action	channel force close
+CloseChannelDialog|	Closing...	1	agent	action	channel closing in progress
+CloseChannelDialog|	Close channel	1	agent	action	close channel with funds
+CloseChannelDialog|	Save channel backup and force close	1	agent	action	force close channel
+CloseChannelDialog|	Channel closed. You may need to wait at least %1 block, because of CSV delays	1	regex		MONEY_RE: at least
+CloseChannelDialog|	Request sent	1	regex		MONEY_RE: sent
+CloseChannelDialog|	Channel closed	1	agent	status	channel closed status
+ConfirmTxDialog|	Transaction Fee	1	regex		MONEY_RE: Fee
+ConfirmTxDialog|	Amount to send	1	regex		MONEY_RE: Amount
+ConfirmTxDialog|	Fee	1	regex		MONEY_RE: Fee
+ConfirmTxDialog|	Extra fee	1	regex		MONEY_RE: fee
+ConfirmTxDialog|	Options	1	agent	label	payment confirm options
+ConfirmTxDialog|	Use multiple change addresses	1	regex		MONEY_RE: change
+ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	1	regex		MONEY_RE: change
+ConfirmTxDialog|	This may result in higher transaction fees.	1	regex		MONEY_RE: fees
+ConfirmTxDialog|	Finalize...	1	agent	action	finalize outgoing transaction
+ConfirmTxDialog|	Pay...	1	regex		MONEY_RE: Pay
+CpfpBumpFeeDialog|	Bump Fee	1	regex		MONEY_RE: Fee
+CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee.	1	regex		MONEY_RE: fee
+CpfpBumpFeeDialog|	CPFP - Child Pays For Parent	1	agent	fee	child pays parent fee
+CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction.	1	regex		MONEY_RE: fee
+CpfpBumpFeeDialog|	The proposed fee is computed using your fee/vkB settings, applied to the total size of both child and parent transactions. After you broadcast a CPFP transaction, it is normal to see a new unconfirmed transaction in your history.	1	regex		MONEY_RE: fee
+CpfpBumpFeeDialog|	Child tx fee	1	regex		MONEY_RE: fee
+CpfpBumpFeeDialog|	Target total	1	regex		MONEY_RE: total
+CpfpBumpFeeDialog|	Fee for child	1	regex		MONEY_RE: Fee
+CpfpBumpFeeDialog|	Fee rate for child	1	regex		MONEY_RE: Fee
+CpfpBumpFeeDialog|	Total	1	regex		MONEY_RE: Total
+CpfpBumpFeeDialog|	Total size	1	regex		MONEY_RE: Total
+CpfpBumpFeeDialog|	Total fee	1	regex		MONEY_RE: Total
+CpfpBumpFeeDialog|	Total fee rate	1	regex		MONEY_RE: Total
+CpfpBumpFeeDialog|	Ok	0	agent		generic button
+ExceptionDialog|	Sorry!	0	agent		crash dialog
+ExceptionDialog|	Something went wrong while executing Platurum.	0	agent		crash dialog
+ExceptionDialog|	Sending crash reports is turned off in this build: nothing leaves your device.	1	regex		MONEY_RE: Sending
+ExceptionDialog|	Show report contents	0	agent		crash dialog
+ExceptionDialog|	Close	0	agent		generic button
+ExportTxDialog|	Share Transaction	0	agent		share dialog
+ExportTxDialog|	Copy	0	agent		generic button
+ExportTxDialog|	Copied!	0	agent		copy feedback
+ExportTxDialog|	Share	0	agent		generic button
+HelpDialog|	Close	0	agent		generic button
+History|	No transactions in this wallet yet	0	agent		empty history
+BalanceSummary|	Balance	1	regex		MONEY_RE: Balance
+BalanceSummary|	On-chain	1	agent	label	balance/history row label
+BalanceSummary|	Lightning	1	agent	label	balance/history row label
+WalletMainView|	Receive	1	regex		MONEY_RE: Receive
+WalletMainView|	Send	1	regex		MONEY_RE: Send
+HomeTab|	Server is lagging	0	agent		server status
+NetworkOverview|	Chain tips:	0	agent		network status
+NetworkOverview|	Proxy	0	agent		network setting
+NetworkOverview|	Gossip	0	agent		network status
+HomeTab|	Recent	0	agent		history filter
+HomeTab|	All	0	agent		history filter
+HomeTab|	Receive your first funds: tap Receive.	1	regex		MONEY_RE: Receive
+ImportAddressesKeysDialog|	Import additional addresses	0	agent		address import
+ImportAddressesKeysDialog|	Import additional keys	0	agent		key import
+ImportAddressesKeysDialog|	Enter, paste or scan additional addresses	0	agent		address import
+ImportAddressesKeysDialog|	Enter, paste or scan additional private keys	0	agent		key import
+ImportAddressesKeysDialog|	You can add multiple, each on a separate line.	0	agent		input hint
+ImportAddressesKeysDialog|	Paste	0	agent		generic button
+ImportAddressesKeysDialog|	Scan	0	agent		generic button
+ImportAddressesKeysDialog|	Scan another address	0	agent		address import
+ImportAddressesKeysDialog|	Scan another private key	0	agent		key import
+ImportAddressesKeysDialog|	Import	0	agent		generic button
+InvoiceDialog|	On-chain Invoice	1	regex		MONEY_RE: Invoice
+InvoiceDialog|	Lightning Invoice	1	regex		MONEY_RE: Invoice
+InvoiceDialog|	Amount to send	1	regex		MONEY_RE: Amount
+InvoiceDialog|	All on-chain funds	1	regex		MONEY_RE: funds
+InvoiceDialog|	not specified	1	agent	amount	invoice amount not specified
+InvoiceDialog|	Max	1	regex		MONEY_RE: Max
+InvoiceDialog|	Address	0	agent		address label
+InvoicePage|	Expired	1	agent	status	invoice expired
+InvoicePage|	Expires	1	agent	status	invoice expiry
+InvoiceDialog|	Technical properties	0	agent		section header
+InvoiceDialog|	Recipient Pubkey	0	agent		technical property
+InvoiceDialog|	Node public key	0	agent		technical property
+InvoiceDialog|	Payment hash	1	regex		MONEY_RE: Payment
+InvoiceDialog|	Routing hints	0	agent		technical property
+InvoiceDialog|	Fallback address	0	agent		technical property
+InvoicePage|	Done	1	agent	status	pay button after invoice paid
+InvoiceDialog|	Pay...	1	regex		MONEY_RE: Pay
+InvoiceDialog|	Save	0	agent		generic button
+InvoicePage|	Hide	0	agent		generic button
+ScanDialog|	Cancel	0	agent		generic button
+InvoiceDialog|	Payment sent.	1	regex		MONEY_RE: Payment
+Invoices|	Saved Invoices	1	regex		MONEY_RE: Invoices
+Invoices|	View	0	agent		generic button
+Invoices|	Delete	0	agent		generic button
+Invoices|	To access this list from the main screen, press and hold the Send button	1	regex		MONEY_RE: Send
+LightningPaymentDetails|	Lightning payment details	1	regex		MONEY_RE: payment
+LightningPaymentDetails|	Paid	1	regex		MONEY_RE: Paid
+LightningPaymentDetails|	Amount received	1	regex		MONEY_RE: Amount
+LightningPaymentDetails|	Amount sent	1	regex		MONEY_RE: Amount
+LightningPaymentDetails|	Date	0	agent		date label
+LightningPaymentDetails|	Transaction fee	1	regex		MONEY_RE: fee
+LightningPaymentDetails|	Label	0	agent		text label field
+LightningPaymentPage|	Edit	0	agent		generic button
+LightningPaymentPage|	Save	0	agent		generic button
+LightningPaymentPage|	Cancel	0	agent		generic button
+LightningPaymentDetails|	Technical properties	0	agent		section header
+LightningPaymentDetails|	Payment hash	1	regex		MONEY_RE: Payment
+LightningPaymentDetails|	Preimage	0	agent		technical property
+LnurlPayRequestDialog|	LNURL Payment request	1	regex		MONEY_RE: Payment
+LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	1	regex		MONEY_RE: Amount
+LnurlPayRequestDialog|	Provider	0	agent		service name
+LnurlPayRequestDialog|	Description	0	agent		description label
+LnurlPayRequestDialog|	Message	0	agent		message label
+LnurlPayRequestDialog|	Enter an (optional) message for the receiver	1	agent	direction	message to payment receiver
+LnurlPayRequestDialog|	%1 character remaining	0	agent		character counter
+LnurlPayRequestDialog|	Pay...	1	regex		MONEY_RE: Pay
+LnurlWithdrawRequestDialog|	LNURL Withdraw request	1	regex		MONEY_RE: Withdraw
+LnurlWithdrawRequestDialog|	Too little incoming liquidity to satisfy this withdrawal request.	1	regex		MONEY_RE: incoming
+LnurlWithdrawRequestDialog|	Can receive: %1	1	regex		MONEY_RE: receive
+LnurlWithdrawRequestDialog|	Minimum withdrawal amount: %1	1	regex		MONEY_RE: Minimum
+LnurlWithdrawRequestDialog|	Do a submarine swap in the 'Channels' tab to get more incoming liquidity.	1	regex		MONEY_RE: swap
+LnurlWithdrawRequestDialog|	Amount must be between %1 and %2 %3	1	regex		MONEY_RE: Amount
+LnurlWithdrawRequestDialog|	The maximum withdrawable amount (%1) is larger than what your channels can receive (%2).	1	regex		MONEY_RE: maximum
+LnurlWithdrawRequestDialog|	You may need to do a submarine swap to increase your incoming liquidity.	1	regex		MONEY_RE: swap
+LnurlWithdrawRequestDialog|	Provider	0	agent		service name
+LnurlWithdrawRequestDialog|	Description	0	agent		description label
+LnurlWithdrawRequestDialog|	Withdraw...	1	regex		MONEY_RE: Withdraw
+LoadingWalletDialog|	Loading Wallet	0	agent		loading dialog
+MessageDialog|	Question	0	agent		dialog title
+MessageDialog|	Message	0	agent		dialog title
+MessageDialog|	Ok	0	agent		generic button
+MessageDialog|	Yes	0	agent		generic button
+MessageDialog|	No	0	agent		generic button
+NetworkOverview|	Network	0	agent		network page
+NetworkOverview|	On-chain	0	agent		network section header
+NetworkOverview|	Status	0	agent		network status
+NetworkOverview|	Server	0	agent		server label
+NetworkOverview|	Local Height:	0	agent		block height
+NetworkOverview|	Server Height:	0	agent		block height
+NetworkOverview|	Mempool fees	1	regex		MONEY_RE: fees
+NetworkPage|	No fee data	1	regex		MONEY_RE: fee
+NetworkOverview|	%1 around depth %2	1	agent	rate	fee rate at mempool depth
+NetworkOverview|	Lightning	0	agent		network section header
+NetworkOverview|	network map %1%	0	agent		gossip progress
+NetworkOverview|	%1 peer	0	agent		peer count
+NetworkOverview|	%1 channel to fetch	0	agent		gossip progress
+NetworkOverview|	%1, %2	0	agent		format joiner
+NetworkOverview|	%1 node	0	agent		node count
+NetworkOverview|	%1 channel	0	agent		channel count
+NetworkOverview|	updated in the background %1	0	agent		gossip progress
+NetworkOverview|	Trampoline	0	agent		network setting
+NetworkOverview|	enabled	0	agent		setting state
+NetworkOverview|	Channel peers:	0	agent		peer count
+NetworkOverview|	disabled	0	agent		setting state
+NetworkOverview|	Proxy server:	0	agent		network setting
+NetworkOverview|	Proxy type:	0	agent		network setting
+WalletMainView|	Settings	0	agent		page title
+NetworkOverview|	Server Settings	0	agent		network setting
+NetworkOverview|	Proxy Settings	0	agent		network setting
+NetworkOverview|	Nostr Settings	0	agent		network setting
+NewWalletWizard|	New Wallet	0	agent		wizard title
+NewWalletWizard|	Error	0	agent		generic error
+NostrConfigDialog|	Nostr relays	0	agent		network setting
+NostrConfigDialog|	Nostr relays are used to send and receive submarine swap offers.	1	regex		MONEY_RE: send
+NostrConfigDialog|	For multisig wallets, nostr is also used to relay transactions to your co-signers.	0	agent		network setting note
+NostrConfigDialog|	Connections to nostr are only made when required, and ephemerally.	0	agent		network setting note
+NostrConfigDialog|	Enter the list of Nostr relays	0	agent		network setting
+NostrConfigDialog|	Paste	0	agent		generic button
+NostrConfigDialog|	Ok	0	agent		generic button
+NostrSwapServersDialog|	Select Swap Provider	1	regex		MONEY_RE: Swap
+NostrSwapServersDialog|	Pubkey	0	agent		technical property
+NostrSwapServersDialog|	Fee	1	regex		MONEY_RE: Fee
+NostrSwapServersDialog|	Last seen	0	agent		date label
+NostrSwapServersDialog|	Max Forward	1	regex		MONEY_RE: Max
+NostrSwapServersDialog|	Max Reverse	1	regex		MONEY_RE: Max
+NostrSwapServersDialog|	No swap providers found	1	regex		MONEY_RE: swap
+OpenChannelDialog|	Open Lightning Channel	1	agent	action	opening channel commits funds
+OpenChannelDialog|	%1 channel	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
+OpenChannelDialog|	channel open	0	agent		node mark
+OpenChannelDialog|	channel on another device	0	agent		node mark
+OpenChannelDialog|	Your channels cannot be recovered from seed, because they were created with an old version of Electrum.	0	agent		backup warning
+OpenChannelDialog|	This means that you must save a backup of your wallet every time you create a new channel.	0	agent		backup warning
+OpenChannelDialog|	If you want this wallet to have recoverable channels, you must close your existing channels and restore this wallet from seed.	1	agent	action	advises closing channels with funds
+OpenChannelDialog|	Your channels cannot be recovered from seed.	0	agent		backup warning
+OpenChannelDialog|	If you want to have recoverable channels, you must create a new wallet with an Electrum seed	0	agent		backup warning
+OpenChannelDialog|	You currently have recoverable channels setting disabled.	0	agent		backup setting
+OpenChannelDialog|	This means your channels cannot be recovered from seed.	0	agent		backup warning
+OpenChannelDialog|	Paste or scan node uri/pubkey	0	agent		node input hint
+OpenChannelDialog|	Paste	0	agent		generic button
+OpenChannelDialog|	Invalid node-id or connect string	0	agent		node input error
+OpenChannelDialog|	Scan QR code	0	agent		scan button
+OpenChannelDialog|	Scan a node-id or a connect string	0	agent		scan hint
+OpenChannelDialog|	Connecting…	0	agent		connection progress
+OpenChannelDialog|	Connect	0	agent		connect button
+OpenChannelDialog|	Meanwhile you can paste the address of a node.	0	agent		node input hint
+OpenChannelDialog|	Suggest a node	0	agent		node suggestion
+OpenChannelDialog|	Another node	0	agent		node choice
+OpenChannelDialog|	Search a node by name	0	agent		node search
+OpenChannelDialog|	Choose the suggested node	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
+OpenChannelDialog|	Node names are chosen by their owners and are not verified: check the node id.	0	agent		node name warning
+OpenChannelDialog|	No node found	0	agent		node search empty
+OpenChannelDialog|	Trampoline node	0	agent		node type
+OpenChannelDialog|	Max	1	regex		MONEY_RE: Max
+OpenChannelDialog|	Open Channel...	1	agent	action	opening channel commits funds
+OpenChannelDialog|	Channel capacity	1	regex		MONEY_RE: capacity
+OpenChannelDialog|	Open Channel	1	agent	action	opening channel commits funds
+OpenChannelDialog|	Error	0	agent		generic error
+OpenChannelDialog|	Channel established.	1	agent	status	channel open result
+OpenChannelDialog|	This channel will be usable after %1 confirmation	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
+OpenChannelDialog|	Please sign and broadcast the funding transaction.	1	agent	action	broadcast funding transaction
+OpenWalletDialog|	Open Wallet	0	agent		open wallet
+OpenWalletDialog|	Please enter password	0	agent		password prompt
+OpenWalletDialog|	Wallet <b>%1</b> requires password to unlock	0	agent		password prompt
+OpenWalletDialog|	Password	0	agent		password field
+OpenWalletDialog|	Invalid Password	0	agent		password error
+OpenWalletDialog|	Unlock	0	agent		unlock button
+OtpDialog|	Trustedcoin	0	agent		service name
+OtpDialog|	Enter Authenticator code	0	agent		2FA prompt
+OtpDialog|	Cancel	0	agent		generic button
+PasswordDialog|	Enter Password	0	agent		password prompt
+PasswordDialog|	Password	0	agent		password field
+PasswordDialog|	Password (again)	0	agent		password field
+PasswordDialog|	Strength	0	agent		password strength
+PasswordDialog|	Ok	0	agent		generic button
+PasswordDialog|	Cancel	0	agent		generic button
+SendDialog|	Cannot import Channel Backup, Lightning not enabled.	0	agent		backup import error
+SendDialog|	Import Channel Backup?	0	agent		backup import
+SendDialog|	Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup	1	regex		MONEY_RE: Invoice
+SendDialog|	Scan an Invoice, an Address, an LNURL or a PSBT	1	regex		MONEY_RE: Invoice
+WalletMainView|	Insufficient balance to pay over Lightning. Pay on-chain instead?	1	regex		MONEY_RE: Insufficient
+WalletMainView|	Warning: Some data (prev txs / "full utxos") was left out of the QR code as it would not fit.	0	agent		QR size warning
+WalletMainView|	This might cause issues if signing offline.	0	agent		QR size warning
+WalletMainView|	As a workaround, copy to clipboard or use the Share option instead.	0	agent		QR size workaround
+WalletMainView|	Sweep transaction	1	agent	action	sweep funds
+WalletMainView|	Total sweep amount	1	regex		MONEY_RE: Total
+WalletMainView|	Sweep...	1	agent	action	sweep funds
+WalletMainView|	Sweep	1	agent	action	sweep funds
+WalletMainView|	Confirm Sweep	1	agent	action	sweep funds
+WalletMainView|	Current wallet is watch-only. You might not be able to spend from these addresses.\n\nAre you sure?	1	regex		MONEY_RE: spend
+WalletMainView|	Error	0	agent		generic error
+WalletMainView|	Cannot save invoice	1	regex		MONEY_RE: invoice
+WalletMainView|	Payment failed	1	regex		MONEY_RE: Payment
+WalletMainView|	You do not have enough on-chain funds to protect your Lightning channels.	1	regex		MONEY_RE: funds
+WalletMainView|	You should have at least %1 on-chain in order to be able to sweep channel outputs.	1	regex		MONEY_RE: at least
+WalletMainView|	Do you want to perform a swap?	1	regex		MONEY_RE: swap
+WalletMainView|	Confirm Payment	1	regex		MONEY_RE: Payment
+WalletMainView|	Transaction created. Present this QR code to one of the co-cigners or signing devices	1	agent	status	outgoing transaction status
+WalletMainView|	Transaction created. Present this QR code to the signing device	1	agent	status	outgoing transaction status
+WalletMainView|	Transaction created and partially signed by this wallet. Present this QR code to the next co-signer	1	agent	status	outgoing transaction status
+WalletMainView|	Transaction created but not signed by this wallet yet. Sign the transaction and present this QR code to the next co-signer	1	agent	status	outgoing transaction status
+WalletMainView|	Could not sign tx	0	agent		signing error
+ProxyConfigDialog|	Proxy settings	0	agent		network setting
+ProxyConfigDialog|	Ok	0	agent		generic button
+ReceiveDialog|	Receive Payment	1	regex		MONEY_RE: Receive
+ReceiveDialog|	Amount	1	regex		MONEY_RE: Amount
+ReceiveDialog|	unspecified	1	agent	amount	value of Amount row when empty
+ReceiveDialog|	Message	0	agent		request message field label
+RequestExpiryComboBox|	Never	1	agent	status	payment request expiry: never
+GenericShareDialog|	Copy	0	agent		generic copy button
+ReceiveDialog|	Copied!	0	agent		copy confirmation toast
+GenericShareDialog|	Share	0	agent		generic share button
+ReceiveDialog|	Payment Request	1	regex		MONEY_RE: Payment
+ReceiveDialog|	Onchain address	0	agent		share title for an address
+ReceiveDetailsDialog|	Create Invoice	1	regex		MONEY_RE: Invoice
+RequestExpiryComboBox|	10 minutes	1	agent	status	payment request expiry choice
+RequestExpiryComboBox|	1 hour	1	agent	status	payment request expiry choice
+RequestExpiryComboBox|	1 day	1	agent	status	payment request expiry choice
+RequestExpiryComboBox|	1 week	1	agent	status	payment request expiry choice
+ReceiveDetailsDialog|	Message	0	agent		request description field label
+ReceiveDetailsDialog|	Description of payment request	1	regex		MONEY_RE: payment
+ReceiveDetailsDialog|	Expires after	1	agent	status	payment request expiry selector
+ReceiveDetailsDialog|	Lightning	1	agent	action	button creates Lightning payment request
+ReceiveDetailsDialog|	Confirm just-in-time channel	1	agent	action	buying channel, fees deducted from payment
+ReceiveDetailsDialog|	Receiving this payment will purchase a Lightning channel from your service provider.	1	regex		MONEY_RE: Receiving
+ReceiveDetailsDialog|	Fees will be deducted from the payment.	1	regex		MONEY_RE: Fees
+ReceiveDetailsDialog|	Do you want to continue?	0	agent		generic confirmation question
+ReceiveDetailsDialog|	Amount too low	1	regex		MONEY_RE: Amount
+ReceiveDetailsDialog|	You don't have channels with enough inbound liquidity to receive this payment.	1	regex		MONEY_RE: inbound
+ReceiveDetailsDialog|	Request at least %1 to open a channel just-in-time.	1	regex		MONEY_RE: at least
+ReceiveDetailsDialog|	Onchain	1	agent	action	button creates on-chain payment request
+ReceiveRequests|	Pending payment requests	1	regex		MONEY_RE: payment
+ReceiveRequests|	View	0	agent		generic view action
+ReceiveRequests|	Delete	0	agent		generic delete action
+ReceiveRequests|	To access this list from the main screen, press and hold the Receive button	1	regex		MONEY_RE: Receive
+ScanDialog|	Scan a QR code.	0	agent		QR scan prompt
+ScanDialog|	Scan QR code	0	agent		QR scan title
+SendDialog|	Recipient	1	agent	direction	payee field on send screen
+SendDialog|	Paste	0	agent		generic paste button
+SendDialog|	Clipboard is empty	0	agent		clipboard error
+SendPage|	Scan	0	agent		scan button
+SendPage|	Checking the recipient...	0	agent		progress text, no money
+ServerConnectWizard|	Next	0	agent		navigation button
+ServerConfigDialog|	Server settings	0	agent		server settings title
+ServerConfigDialog|	Ok	0	agent		generic ok button
+ServerConnectWizard|	Network configuration	0	agent		network settings title
+Preferences|	Failed to enable biometric authentication: 	0	agent		biometric error
+SettingsTab|	Appearance	0	agent		appearance section
+SettingsTab|	Theme	0	agent		theme setting
+SettingsTab|	System	0	agent		theme option
+SettingsTab|	Light	0	agent		theme option
+SettingsTab|	Dark	0	agent		theme option
+Preferences|	Language	0	agent		language setting
+Preferences|	Increase brightness when displaying QR codes	0	agent		display setting
+SettingsTab|	Amounts	1	regex		MONEY_RE: Amounts
+Preferences|	Base unit	1	agent	unit	BTC/sat display unit setting
+Preferences|	Add thousands separators to bitcoin amounts	1	regex		MONEY_RE: bitcoin
+Preferences|	Fiat Currency	1	agent	unit	fiat currency setting
+SettingsTab|	Currency	1	agent	unit	fiat currency selector
+Preferences|	Historic rates	1	agent	rate	historic exchange rates toggle
+Preferences|	Exchange rate provider	1	regex		MONEY_RE: rate
+Preferences|	Security	0	agent		security section
+Preferences|	Request authentication for payments	1	regex		MONEY_RE: payments
+Preferences|	Biometric authentication	0	agent		biometric setting
+Preferences|	Unavailable	0	agent		biometric unavailable
+Preferences|	Cannot activate biometric authentication because you have wallets with different passwords.	0	agent		biometric password message
+Preferences|	To use biometric authentication you first need to change all wallet passwords to the same password.	1	regex		MONEY_RE: change
+Preferences|	Protect secrets from screenshots	0	agent		screenshot protection setting
+Preferences|	Wallet behavior	0	agent		settings section header
+Preferences|	Spend unconfirmed	1	regex		MONEY_RE: Spend
+Preferences|	Lightning	0	agent		settings section header
+Preferences|	<b>%1%</b> of payment	1	regex		MONEY_RE: payment
+Preferences|	Trampoline routing	0	agent		routing mode setting
+Preferences|	Are you sure?	0	agent		generic confirmation
+Preferences|	Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background.	1	regex		MONEY_RE: payment
+Preferences|	Update the network graph in the background	0	agent		graph sync setting
+Preferences|	Update every	0	agent		graph sync interval
+Preferences|	1 hour	0	agent		graph sync interval option
+Preferences|	2 hours	0	agent		graph sync interval option
+Preferences|	4 hours	0	agent		graph sync interval option
+Preferences|	8 hours	0	agent		graph sync interval option
+Preferences|	Only on unmetered networks (Wi-Fi)	0	agent		network condition setting
+Preferences|	Only while charging	0	agent		battery condition setting
+Preferences|	Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions.	0	agent		background battery hint
+Preferences|	Allow	0	agent		permission button
+Preferences|	Create recoverable channels	0	agent		channel backup setting
+Preferences|	This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups.	1	regex		MONEY_RE: funds
+Preferences|	Advanced	0	agent		advanced section
+Preferences|	Synchronize labels	0	agent		label sync setting
+Preferences|	Nostr Cosigner	0	agent		plugin setting
+Preferences|	Enable debug logs (for developers)	0	agent		debug log setting
+Preferences|	Write a log file, to send it to the developers if something goes wrong	1	regex		MONEY_RE: send
+Preferences|	Share log file	0	agent		log sharing
+Preferences|	The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers.	1	regex		MONEY_RE: payments
+SettingsTab|	More	1	regex		MONEY_RE: More
+SettingsTab|	Network	0	agent		network section
+SettingsTab|	Disconnected	0	agent		connection status
+main|	About	0	agent		about menu
+SettingsTab|	Connected	0	agent		connection status
+Preferences|	Please restart Platurum to activate the new GUI settings	0	agent		restart notice
+main|	Close Platurum	0	agent		close app
+main|	On next start	0	agent		restart option
+main|	Cancel	0	agent		generic cancel
+GenericShareDialog|	Copied!	0	agent		copy confirmation toast
+SignVerifyMessageDialog|	Sign/Verify Message	0	agent		message signing title
+SignVerifyMessageDialog|	Address	0	agent		address field for signing
+SignVerifyMessageDialog|	Paste	0	agent		generic paste
+SignVerifyMessageDialog|	Message	0	agent		message field
+SignVerifyMessageDialog|	Share	0	agent		generic share
+SignVerifyMessageDialog|	Signature	0	agent		signature field
+SignVerifyMessageDialog|	Valid!	0	agent		signature check result
+SignVerifyMessageDialog|	Invalid!	0	agent		signature check result
+SignVerifyMessageDialog|	Message signature	0	agent		share title signature
+SignVerifyMessageDialog|	Sign	0	agent		sign message button
+SignVerifyMessageDialog|	Verify	0	agent		verify message button
+SignVerifyMessageDialog|	Error	0	agent		generic error
+StartupError|	Platurum could not start its interface.	0	agent		startup error
+StartupError|	Do not uninstall the app: that would delete your wallets from this device. Check for an update at platurum.app.	0	agent		startup error advice
+StartupError|	Close	0	agent		generic close
+SwapDialog|	Lightning Swap	1	regex		MONEY_RE: Swap
+SwapDialog|	You send	1	regex		MONEY_RE: send
+SwapDialog|	You receive	1	regex		MONEY_RE: receive
+SwapDialog|	Server fee	1	regex		MONEY_RE: fee
+SwapDialog|	Mining fee	1	regex		MONEY_RE: fee
+SwapDialog|	Add receiving capacity	1	regex		MONEY_RE: receiving
+SwapDialog|	Add sending capacity	1	regex		MONEY_RE: sending
+SwapDialog|	Choose swap provider	1	regex		MONEY_RE: swap
+SwapDialog|	Ok	1	agent	action	button executes the swap
+SwapDialog|	Cancel	1	agent	action	button cancels pending swap
+SwapDialog|	Success!	1	agent	status	swap succeeded, funding in mempool
+SweepDialog|	Sweep private keys	1	agent	action	sweep funds from keys
+SweepDialog|	Error: invalid private key(s)	0	agent		invalid key error
+SweepDialog|	Enter the list of private keys to sweep into this wallet	1	agent	action	sweep funds into wallet
+SweepDialog|	This will create a transaction sending all funds associated with the private keys to the current wallet	1	regex		MONEY_RE: sending
+SweepDialog|	WIF keys are typed in Electrum, based on script type.	0	agent		key format hint
+SweepDialog|	A few examples	0	agent		examples heading
+SweepDialog|	Paste	0	agent		generic paste
+SweepDialog|	Scan QR code	0	agent		QR scan
+SweepDialog|	Scan a private key	0	agent		scan key prompt
+SweepDialog|	Sweep...	1	agent	action	sweep funds button
+TermsOfUseWizard|	Next	0	agent		navigation button
+TxDetailsPage|	More options	1	regex		MONEY_RE: More
+TxDetails|	This transaction is fully signed, but can only be broadcast after %1 block.	1	agent	status	transaction not yet broadcastable
+TxDetails|	This transaction is fully signed, but has not been broadcast yet.	1	agent	status	transaction not broadcast yet
+TxDetails|	This transaction should be signed. Present this QR code to the signing device	0	agent		signing instruction
+TxDetails|	Note: this wallet can sign, but has not signed this transaction yet	0	agent		signing state note
+TxDetails|	Transaction is partially signed by this wallet. Present this QR code to the next co-signer	0	agent		cosigner signing instruction
+TxDetails|	Confirm signing transaction despite warnings?	0	agent		signing warning confirmation
+TxDetails|	Transaction is unrelated to this wallet.	0	agent		transaction not ours
+TxDetails|	This transaction has been replaced or removed and is no longer valid	1	agent	status	payment replaced, no longer valid
+TxDetails|	This transaction is still unconfirmed.	1	agent	status	payment unconfirmed status
+TxDetails|	You can bump its fee to speed up its confirmation, or cancel this transaction.	1	regex		MONEY_RE: fee
+TxDetails|	You can bump its fee to speed up its confirmation.	1	regex		MONEY_RE: fee
+TxDetails|	This transaction is local to your wallet and locked for the next %1 block.	1	agent	status	local transaction locked, unsent
+TxDetails|	This transaction is local to your wallet. It has not been published yet.	1	agent	status	transaction not published status
+TxDetails|	This transaction is not fully signed and can be signed by this wallet.	0	agent		signing state
+TxDetails|	This transaction is not fully signed.	0	agent		signing state
+TxDetails|	Present this transaction to the signing wallet.	0	agent		signing instruction
+TxDetails|	Present this transaction to the next cosigner.	0	agent		cosigner instruction
+TxDetails|	Amount received onchain	1	regex		MONEY_RE: Amount
+TxDetails|	Amount sent onchain	1	regex		MONEY_RE: Amount
+TxDetails|	Amount received in channels	1	regex		MONEY_RE: Amount
+TxDetails|	Amount withdrawn from channels	1	regex		MONEY_RE: Amount
+TxDetails|	Transaction fee	1	regex		MONEY_RE: fee
+TxDetails|	Transaction fee rate	1	regex		MONEY_RE: fee
+TxDetails|	Status	1	agent	status	transaction status row near fees
+TxDetails|	Mempool depth	1	agent	label	mempool position, fee-related row
+TxDetails|	Date	0	agent		date row
+TxDetails|	Label	0	agent		user label row
+TxDetailsPage|	Edit	0	agent		edit label
+TxDetailsPage|	Save	0	agent		save label
+TxDetailsPage|	Cancel	0	agent		cancel label edit
+TxDetails|	Technical properties	0	agent		section header
+TxDetails|	Mined at	0	agent		block height/date
+TxDetails|	Transaction ID	0	agent		txid row
+TxDetails|	Sign...	0	agent		sign transaction button
+TxDetails|	Sign	0	agent		sign transaction button
+TxDetails|	Broadcast	1	agent	action	broadcast sends the payment
+TxDetails|	Bump fee...	1	regex		MONEY_RE: fee
+TxDetails|	Cancel Tx...	1	agent	action	cancel payment via double-spend
+TxDetails|	Share...	0	agent		share transaction
+TxDetails|	Save	0	agent		save transaction locally
+TxDetails|	Remove...	0	agent		remove local transaction
+TxDetails|	Transaction added to wallet history.	0	agent		history notice
+TxDetails|	Note: this is an offline transaction, if you want the network to see it, you need to broadcast it.	1	agent	status	offline payment not broadcast
+TxDetails|	Error	0	agent		generic error
+TxDetails|	Transaction was broadcast successfully	1	agent	status	payment broadcast succeeded
+TxDetails|	Broadcast of transaction failed	1	agent	status	payment broadcast failed
+TxDetails|	Transaction fee updated.	1	regex		MONEY_RE: fee
+TxDetails|	You still need to sign and broadcast this transaction.	1	agent	status	payment not yet sent
+TxDetails|	CPFP fee bump transaction created.	1	regex		MONEY_RE: fee
+TxDetails|	Cancel transaction created.	1	agent	action	payment cancel transaction created
+TxIoSection|	Inputs (%1)	0	implementer		count of transaction inputs in a heading badge: no amount, unit or direction
+TxIoSection|	Outputs (%1)	0	implementer		count of transaction outputs in a heading badge: no amount, unit or direction
+WalletDetails|	Wallet details	0	agent		page title
+WalletDetailsPage|	More options	1	regex		MONEY_RE: More
+WalletDetails|	Enable Lightning for this wallet?	0	agent		wallet feature question
+WalletDetails|	HD	0	agent		wallet type tag
+WalletDetails|	Watch only	0	agent		wallet type tag
+WalletDetails|	Encrypted	0	agent		wallet type tag
+WalletDetails|	HW	0	agent		wallet type tag
+WalletDetails|	Lightning	0	agent		wallet feature tag
+WalletDetails|	Seed	0	agent		seed tag/section
+WalletDetails|	Name	0	agent		wallet name
+WalletDetailsPage|	Edit	0	agent		edit name
+WalletDetailsPage|	Save	0	agent		save name
+WalletDetailsPage|	Cancel	0	agent		cancel edit
+WalletDetails|	2FA	0	agent		2FA row
+WalletDetails|	disabled (can sign without server)	0	agent		2FA state
+WalletDetails|	enabled	0	agent		2FA state
+WalletDetails|	Remaining TX	1	agent	label	prepaid 2FA transactions remaining
+WalletDetails|	unknown	0	agent		unknown value placeholder
+WalletDetails|	Tap to show seed	0	agent		seed reveal
+WalletDetailsPage|	Hide seed	0	agent		seed hide
+WalletDetails|	Seed Extension	0	agent		seed passphrase
+WalletDetails|	Billing	1	agent	fee	2FA billing, sats per tx
+WalletDetails|	Keystore	0	agent		keystore section
+WalletDetails|	Keystore type	0	agent		keystore type
+WalletDetails|	Imported addresses	0	agent		keystore type value
+WalletDetails|	Imported keys	0	agent		keystore type value
+WalletDetails|	Derivation prefix	0	agent		derivation info
+WalletDetails|	BIP32 fingerprint	0	agent		key fingerprint
+WalletDetails|	Master Public Key	0	agent		xpub
+WalletDetails|	Enable Lightning	0	agent		enable feature
+WalletDetails|	Add addresses	0	agent		import addresses
+WalletDetails|	Add keys	0	agent		import keys
+WalletDetails|	Change Password	1	regex		MONEY_RE: Change
+WalletDetails|	Delete Wallet...	0	agent		delete wallet
+WalletDetails|	Enter new password	0	agent		password prompt
+WalletDetails|	If you forget your password, you'll need to restore from seed. Please make sure you have your seed stored safely	0	agent		password/seed warning
+WalletDetails|	Success	0	agent		generic success
+WalletDetails|	Error	0	agent		generic error
+WalletDetails|	Password changed	0	agent		password changed
+WalletDetails|	Password change failed	1	regex		MONEY_RE: change
+WalletDetails|	Warning	0	agent		generic warning
+WalletDetails|	The new password needs to match the password of any other existing wallet.	0	agent		password rule
+WalletDetails|	You need to use the password of any other existing wallet.	0	agent		password rule
+WalletDetails|	Using different wallet passwords is not supported.	0	agent		password rule
+WalletDetails|	Biometric Authentication	0	agent		biometric title
+WalletDetails|	Biometric authentication disabled. You can enable it again in the settings.	0	agent		biometric notice
+WalletDetails|	Failed to update biometric authentication to new password: 	0	agent		biometric error
+WalletMainView|	Channels	0	agent		tab title
+WalletMainView|	History	0	agent		tab title
+WalletMainView|	Lightning	0	agent		wallet type subtitle
+WalletMainView|	On-chain only	0	agent		wallet type subtitle
+WalletMainView|	watch-only	0	agent		wallet type subtitle
+WalletMainView|	Wallet	0	agent		tab title
+Wallets|	Wallets	0	agent		wallet list title
+Wallets|	search	0	agent		search field
+Wallets|	Active	0	agent		wallet load state
+Wallets|	Not loaded	0	agent		wallet load state
+Wallets|	Create Wallet	0	agent		create wallet
+Wallets|	Wallet unlock required	0	agent		unlock notice
+Wallets|	You have to unlock any existing wallet first before creating a new wallet.	0	agent		unlock notice
+Wallets|	Current	0	agent		current wallet marker
+AddressDelegate|	<no label>	1	agent	label	address label beside its balance
+AddressDelegate|	tx	0	agent		transaction count
+BtcField|	Amount	1	regex		MONEY_RE: Amount
+FiatField|	Amount	1	regex		MONEY_RE: Amount
+M3Banner|	Details	0	agent		details link
+M3ChannelDelegate|	Trampoline	1	agent	label	channel tag beside capacity figure
+M3DetailRow|	Share	0	agent		generic share
+FeePicker|	Target	1	agent	fee	fee picker target label
+FeePicker|	Mining fee	1	regex		MONEY_RE: fee
+FeePicker|	Fee rate	1	regex		MONEY_RE: Fee
+FeeMethodComboBox|	ETA	1	agent	fee	fee estimation method
+FeeMethodComboBox|	Mempool	1	agent	fee	fee estimation method
+FeeMethodComboBox|	Feerate	1	regex		MONEY_RE: Feerate
+FeeMethodComboBox|	Manual	1	agent	fee	manual fee method
+FeePicker|	Rate	1	regex		MONEY_RE: Rate
+FeePicker|	Total	1	regex		MONEY_RE: Total
+M3FullScreenDialog|	Close	0	agent		generic close
+HistoryItemDelegate|	<no label>	1	agent	label	history row headline beside amount
+M3HistoryDelegate|	%1 conf.	1	agent	status	confirmations in history row
+History|	Local	1	agent	status	history section of unsent txs
+History|	Mempool	1	agent	status	history section of unconfirmed txs
+History|	Today	0	agent		date section
+History|	Yesterday	0	agent		date section
+History|	Earlier this week	0	agent		date section
+History|	Last week	0	agent		date section
+History|	Earlier this month	0	agent		date section
+History|	Last month	0	agent		date section
+History|	Older	0	agent		date section
+M3OptionsDialog|	Cancel	0	agent		generic cancel
+M3PasswordField|	Show password	0	agent		password visibility
+M3PasswordField|	Hide password	0	agent		password visibility
+PasswordStrengthIndicator|	Weak	0	agent		password strength
+PasswordStrengthIndicator|	Medium	0	agent		password strength
+PasswordStrengthIndicator|	Strong	0	agent		password strength
+PasswordStrengthIndicator|	Very Strong	0	agent		password strength
+ProxyConfig|	SOCKS5/TOR	0	agent		proxy type
+ProxyConfig|	SOCKS4	0	agent		proxy type
+ProxyConfig|	Enable Proxy	0	agent		proxy setting
+ProxyConfig|	Address	0	agent		proxy host
+ProxyConfig|	Port	0	agent		proxy port
+ProxyConfig|	Authentication	0	agent		proxy auth
+ProxyConfig|	Username	0	agent		proxy auth
+ProxyConfig|	Password	0	agent		proxy auth
+ProxyConfig|	Detect Tor proxy	0	agent		proxy detection
+QRImage|	Data too big for QR	0	agent		QR error
+M3SeedKeyboard|	word	0	agent		seed word
+ServerConnectModeComboBox|	Auto-connect	0	agent		server mode
+ServerConnectModeComboBox|	Manual server selection	0	agent		server mode
+ServerConnectModeComboBox|	Connect only to a single server	0	agent		server mode
+ServerConfig|	Connection mode	0	agent		server mode
+ServerConfig|	Server	0	agent		server field
+M3ServerConfig|	Invalid server address	0	agent		server error
+ServerConfig|	Servers	0	agent		server list
+ServerConfig|	Connected @%1	0	agent		connection status
+ServerConfig|	Connected	0	agent		connection status
+ServerConfig|	Other known servers	0	agent		server list
+M3TopAppBar|	Back	0	agent		navigation
+M3TopAppBar|	More options	1	regex		MONEY_RE: More
+TxInput|	mine	1	agent	label	input ownership tag beside amount
+TxInput|	swap	1	regex		MONEY_RE: swap
+TxInput|	accounting	1	agent	label	input tag beside amount
+TxInput|	unknown amount	1	regex		MONEY_RE: amount
+TxInput|	address unknown	0	agent		address placeholder
+TxOutput|	reserve	1	regex		MONEY_RE: reserve
+TxOutput|	accounting	1	agent	label	output tag beside amount
+TxOutput|	mine	1	agent	label	output ownership tag beside amount
+TxOutput|	swap	1	regex		MONEY_RE: swap
+TxOutput|	billing	1	agent	fee	output paying 2FA billing fee
+TxOutput|	Tx Output	0	agent		share title for output address
+main|	Screen unavailable	0	agent		screen error
+main|	This screen could not be opened (details in the log).	0	agent		screen error
+main|	Invoices	1	regex		MONEY_RE: Invoices
+main|	Requests	1	agent	direction	menu of payment requests (receive)
+WalletMainView|	Verify Message	0	agent		message verification
+WalletMainView|	Sign/Verify Message	0	agent		message signing
+WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
+main|	Network	0	agent		network menu
+main|	Error	0	agent		generic error
+main|	Close Platurum?	0	agent		close app question
+Channels|	Another node opened a channel to you. This channel cannot be recovered from your seed.	1	agent	direction	incoming channel funds not recoverable
+main|	Payment succeeded	1	regex		MONEY_RE: Payment
+main|	Payment failed	1	regex		MONEY_RE: Payment
+main|	Invalid Password	0	agent		password error
+WCHaveSeed|	Here is your master public key. Please share it with your cosigners	0	agent		xpub sharing
+WCHaveSeed|	Master public key	0	agent		xpub
+WCHaveSeed|	Cosigner #%1 of %2	0	agent		cosigner index
+WCConfirmExt|	Please enter your custom word(s) a second time:	0	agent		seed extension
+WCConfirmExt|	Enter your custom word(s) here	0	agent		seed extension
+WCConfirmSeed|	Your seed is important!	0	agent		seed warning
+WCConfirmSeed|	If you lose your seed, your money will be permanently lost.	1	agent	balance	warns funds lost with seed
+WCConfirmSeed|	To make sure that you have properly saved your seed, please retype it here.	0	agent		seed confirmation
+WCConfirmSeed|	Confirm your seed (re-enter)	0	agent		seed confirmation
+WCConfirmSeed|	Enter your seed	0	agent		seed entry
+WCConfirmSeed|	Word %1 does not match	0	agent		seed word error
+WCCosignerKeystore|	Add cosigner #%1 of %2 to your multi-sig wallet	0	agent		multisig setup
+WCCosignerKeystore|	Cosigner key	0	agent		cosigner key
+WCCosignerKeystore|	Cosigner seed	0	agent		cosigner seed
+WCCreateSeed|	Please save this %1 word on paper (order is important).	0	agent		seed backup instruction
+WCCreateSeed|	This seed will allow you to recover your wallet in case of computer failure.	0	agent		seed explanation
+WCCreateSeed|	WARNING	0	agent		warning heading
+WCCreateSeed|	Never disclose your seed.	0	agent		seed warning
+WCCreateSeed|	Never type it on a website.	0	agent		seed warning
+WCCreateSeed|	Do not store it electronically.	0	agent		seed warning
+WCCreateSeed|	Your wallet generation seed is:	0	agent		seed display
+WCEnterExt|	Error: duplicate master public key	0	agent		xpub error
+WCEnterExt|	You may extend your seed with custom words.	0	agent		seed extension
+WCEnterExt|	Your seed extension must be saved together with your seed.	0	agent		seed extension
+WCEnterExt|	Note that this is NOT your encryption password.	0	agent		seed extension
+WCEnterExt|	Do not enable it unless you know what it does!	0	agent		seed extension warning
+WCEnterExt|	Extend seed with custom words	0	agent		seed extension
+WCEnterExt|	Enter your custom word(s)	0	agent		seed extension
+WCHaveMasterKey|	Error: invalid master key	0	agent		master key error
+WCHaveMasterKey|	Error: duplicate master public key	0	agent		xpub error
+WCHaveMasterKey|	Error: master public key types do not match	0	agent		xpub error
+WCHaveMasterKey|	Please enter the master public key (xpub) of your cosigner.	0	agent		xpub entry
+WCHaveMasterKey|	Enter their master private key (xprv) if you want to be able to sign for them.	0	agent		xprv entry
+WCHaveMasterKey|	Please enter your master private key (xprv).	0	agent		xprv entry
+WCHaveMasterKey|	You can also enter a public key (xpub) here, but be aware you will then create a watch-only wallet if all cosigners are added using public keys	0	agent		watch-only note
+WCHaveMasterKey|	Scan a cosigner master public key	0	agent		scan xpub
+WCHaveMasterKey|	Scan a master key	0	agent		scan master key
+WCHaveSeed|	Electrum seeds are the default seed type.	0	agent		seed type
+WCHaveSeed|	If you are restoring from a seed previously created by Electrum, choose this option	0	agent		seed type
+WCHaveSeed|	BIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets.	1	regex		MONEY_RE: funds
+WCHaveSeed|	BIP39 seeds do not include a version number, which compromises compatibility with future software.	0	agent		seed type
+WCHaveSeed|	SLIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets.	1	regex		MONEY_RE: funds
+WCHaveSeed|	Error: duplicate master public key	0	agent		xpub error
+WCHaveSeed|	Error: master public key types do not match	0	agent		xpub error
+WCHaveSeed|	Seed Type	0	agent		seed type
+WCHaveSeed|	Enter cosigner seed	0	agent		seed entry
+WCHaveSeed|	Enter your seed	0	agent		seed entry
+WCHaveSeed|	Not an Electrum seed. If it comes from another wallet, choose BIP39.	0	agent		seed type error
+WCImport|	Enter a list of Bitcoin addresses (this will create a watching-only wallet), or a list of private keys.	1	regex		MONEY_RE: Bitcoin
+WCImport|	Scan another address	0	agent		scan address
+WCImport|	Scan another private key	0	agent		scan key
+WCImport|	Scan a private key or an address	0	agent		scan key or address
+WCKeystoreType|	Do you want to create a new seed, restore using an existing seed, or restore from master key?	0	agent		keystore choice
+WCKeystoreType|	Create a new seed	0	agent		keystore choice
+WCKeystoreType|	I already have a seed	0	agent		keystore choice
+WCKeystoreType|	Use a master key	0	agent		keystore choice
+WCKeystoreType|	Use a hardware device	0	agent		keystore choice
+WCMultisig|	Choose the number of participants, and the number of signatures needed to unlock funds in your wallet.	1	regex		MONEY_RE: funds
+WCMultisig|	Number of cosigners: %1	0	agent		multisig count
+WCMultisig|	Number of signatures: %1	0	agent		multisig count
+WCProxyConfig|	Proxy	0	agent		proxy title
+WCScriptAndDerivation|	Invalid derivation path	0	agent		derivation error
+WCScriptAndDerivation|	Error: duplicate master public key	0	agent		xpub error
+WCScriptAndDerivation|	Error: master public key types do not match	0	agent		xpub error
+WCScriptAndDerivation|	Choose the type of addresses in your wallet.	0	agent		address type choice
+WCScriptAndDerivation|	Detect Existing Accounts	0	agent		account detection
+WCScriptAndDerivation|	legacy (p2pkh)	0	agent		script type
+WCScriptAndDerivation|	wrapped segwit (p2wpkh-p2sh)	0	agent		script type
+WCScriptAndDerivation|	native segwit (p2wpkh)	0	agent		script type
+WCScriptAndDerivation|	legacy multisig (p2sh)	0	agent		script type
+WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	0	agent		script type
+WCScriptAndDerivation|	native segwit multisig (p2wsh)	0	agent		script type
+WCScriptAndDerivation|	You can override the suggested derivation path.	0	agent		derivation hint
+WCScriptAndDerivation|	If you are not sure what this is, leave this field unchanged.	0	agent		derivation hint
+WCScriptAndDerivation|	Derivation path	0	agent		derivation path
+WCServerConfig|	Server	0	agent		server title
+WCTermsOfUseRequest|	Terms of Use	0	agent		terms title
+WCWalletName|	Wallet name	0	agent		wallet name
+WCWalletPassword|	Enter a password to secure access to your wallet	0	agent		password prompt
+WCWalletPassword|	Enter your existing wallet password	0	agent		password prompt
+WCWalletPassword|	Enter password	0	agent		password prompt
+WCWalletPassword|	Enter password (again)	0	agent		password prompt
+WCWalletPassword|	Passwords don't match	0	agent		password error
+WCWalletPassword|	Password too short	0	agent		password error
+WCWalletPassword|	Strength	0	agent		password strength
+WCWalletPassword|	Use the password of any existing wallet.	0	agent		password rule
+WCWalletPassword|	Creating new wallets with different passwords is not supported.	0	agent		password rule
+WCWalletPassword|	Password does not match any existing wallets password.	0	agent		password error
+WCWalletType|	What kind of wallet do you want to create?	0	agent		wallet type question
+WCWalletType|	Standard Wallet	0	agent		wallet type
+WCWalletType|	Wallet with two-factor authentication	0	agent		wallet type
+WCWalletType|	Multi-signature wallet	0	agent		wallet type
+WCWalletType|	Import Bitcoin addresses or private keys	1	regex		MONEY_RE: Bitcoin
+WCWelcome|	Network Configuration	0	agent		network title
+WCWelcome|	Optional settings to customize your network connection	0	agent		network hint
+WCWelcome|	Configure Proxy	0	agent		proxy option
+WCWelcome|	Select Server	0	agent		server option
+WCWelcome|	If you are unsure what this is, leave them unchecked and Platurum will automatically select servers.	0	agent		server hint
+Wizard|	Back	0	agent		navigation
+Wizard|	Next	0	agent		navigation
+Wizard|	Finish	0	agent		navigation
+PsbtReceiveDialog|	PSBT received	1	regex		MONEY_RE: received
+PsbtReceiveDialog|	A transaction was received from your cosigner.	1	regex		MONEY_RE: received
+PsbtReceiveDialog|	Do you want to open it now?	0	agent		open received PSBT question
+PsbtReceiveDialog|	Open	0	agent		open PSBT
+PsbtReceiveDialog|	Discard	0	agent		discard PSBT
+PsbtReceiveDialog|	Save to Wallet	0	agent		save PSBT to history
+main|	Nostr	0	agent		plugin name
+main|	PSBT sent successfully	1	regex		MONEY_RE: sent
+main|	Sending PSBT to co-signer failed:\n%1	1	regex		MONEY_RE: Sending
+ChooseSeed|	Do you want to create a new seed, or restore a wallet using an existing seed?	0	agent		seed choice
+ChooseSeed|	Create a new seed	0	agent		seed choice
+ChooseSeed|	I already have a seed	0	agent		seed choice
+KeepDisable|	Restore 2FA wallet	0	agent		2FA restore
+KeepDisable|	Keep	0	agent		2FA keep option
+KeepDisable|	Disable	0	agent		2FA disable option
+ShowConfirmOTP|	Authenticator secret	0	agent		OTP secret
+ShowConfirmOTP|	This wallet is already registered with TrustedCoin. 	0	agent		2FA registration
+ShowConfirmOTP|	To finalize wallet creation, please enter your Google Authenticator Code. 	0	agent		2FA code prompt
+ShowConfirmOTP|	Copied!	0	agent		copy toast
+ShowConfirmOTP|	Enter or scan into authenticator app. Then authenticate below	0	agent		OTP instruction
+ShowConfirmOTP|	If you still have your OTP secret, then authenticate below	0	agent		OTP instruction
+ShowConfirmOTP|	Otherwise, you can request your OTP secret from the server, by pressing the button below	0	agent		OTP instruction
+ShowConfirmOTP|	Request OTP secret	0	agent		OTP request
+Terms|	Terms and conditions	0	agent		terms title

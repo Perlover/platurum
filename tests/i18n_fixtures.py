@@ -29,13 +29,14 @@ AR_PLURAL = 'nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%
 
 
 def po_text(entries, plural_forms=RU_PLURAL, lang='ru_RU'):
-    """entries: dicts with id, str (singular) or plural + strs (list), optional ctx, fuzzy"""
+    """entries: dicts with id, str (singular) or plural + strs (list), optional ctx, fuzzy, flags (a list such as
+    ['qt-format'])"""
     q = TOOL._quote
     out = ['msgid ""', 'msgstr ""', q(f'Language: {lang}\n'), q('Content-Type: text/plain; charset=UTF-8\n'),
            q(f'Plural-Forms: {plural_forms}\n'), '']
     for e in entries:
-        if e.get('fuzzy'):
-            out.append('#, fuzzy')
+        if e.get('fuzzy') or e.get('flags'):
+            out.append('#, ' + ', '.join((['fuzzy'] if e.get('fuzzy') else []) + list(e.get('flags', ()))))
         if e.get('obsolete'):
             p = '#~ '
         else:

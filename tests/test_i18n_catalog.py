@@ -166,7 +166,8 @@ class TestPluralPython(LoaderStateMixin):  # C3
         self.install_shipped_fork('ru_RU')
         got = [ngettext('%1 peer', '%1 peers', n, context='NetworkOverview').replace('%1', str(n))
                for n in (1, 3, 5, 11, 21)]
-        self.assertEqual(['1 пир', '3 пира', '5 пиров', '11 пиров', '21 пир'], got)
+        self.assertEqual(['1 узел на связи', '3 узла на связи', '5 узлов на связи', '11 узлов на связи', '21 узел на связи'],
+                         got)
 
     def test_arabic_six_forms(self):
         self.install('ar_SA', fork=[dict(id='{} channel', plural='{} channels',
@@ -216,6 +217,17 @@ class TestPluralPython(LoaderStateMixin):  # C3
         self.install(electrum=[dict(id='{} block', plural='{} blocks', strs=['{} блок', '{} блока', '{} блоков'])])
         self.assertEqual(['1 блок', '3 блока', '5 блоков', '21 блок'],
                          [ngettext('{} block', '{} blocks', n).format(n) for n in (1, 3, 5, 21)])
+
+    def test_form_is_chosen_by_the_formula_of_the_catalog_holding_the_entry(self):  # I1 (review-A round 1)
+        crowdin_cs = 'nplurals=4; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 3;'  # Electrum's cs_CZ header @553395f
+        i18n.FORK_LOCALE_DIR = self.compile_dir('platurum', 'cs_CZ', po_text([dict(id='Other', str='Jiné')],
+                                                                             TOOL.PLURAL_FORMS['cs_CZ'], 'cs_CZ'))
+        i18n.LOCALE_DIR = self.compile_dir('electrum', 'cs_CZ', po_text([dict(
+            id='{} block', plural='{} blocks', strs=['{} blok', '{} bloky', '{} bloku', '{} bloků'])], crowdin_cs,
+            'cs_CZ'))
+        i18n.set_language('cs_CZ')
+        self.assertEqual(['1 blok', '3 bloky', '5 bloků'],
+                         [ngettext('{} block', '{} blocks', n).format(n) for n in (1, 3, 5)])
 
     def test_plural_entry_of_the_fork_beats_the_legacy_one(self):
         self.install(fork=[dict(id='{} block', plural='{} blocks', strs=['{} блок', '{} блока', '{} блоков'])],

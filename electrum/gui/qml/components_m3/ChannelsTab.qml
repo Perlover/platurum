@@ -126,7 +126,8 @@ Item {
                     wrapMode: Text.Wrap
                     role: 'titleMedium'
                     text: root._lightning
-                        ? qsTranslate('Channels', 'You have %1 open channels').arg(Daemon.currentWallet.channelModel.numOpenChannels)
+                        ? qsTranslate('Channels', 'You have %1 open channel', 'You have %1 open channels',
+                                      Daemon.currentWallet.channelModel.numOpenChannels).arg(Daemon.currentWallet.channelModel.numOpenChannels)
                         : ''
                 }
 

@@ -1,0 +1,639 @@
+# The money check of one language (plan D4): a row per checked served text of a money key, appended in
+# order (the history decides check bits 2/4). variant both = served with both catalogs, fork-only =
+# served by the fork catalog alone; sha = sha256 of the served text as the export sheet carried it
+# (plural: forms joined by NUL); verdict OK|FLIP|DOUBT from the judge; back = the blind back
+# translation. Written by i18n_tool.py money-record only. Escapes: \t \n \\.
+msgctxt	msgid	variant	sha	source	verdict	referent	back
+WalletMainView|	Sweep	both	86a9631546cd1d149f79236af5a7e35c7bd4e402e570c22a001e6e66c104dcd0	fork	OK	action	Scan
+SendDialog|	Scan an Invoice, an Address, an LNURL or a PSBT	both	8e35ab53a20d282deb5f6ebc003ccf9507e4f7cc888da04f78b9d106c0762009	fork	OK	action	Scan invoice, address, LNURL or PSBT
+TxDetails|	Amount received in channels	both	86a113d1ceb653e5feb0c9ae18982bbd24ba6e511d17a3bf59aa4fc28c13f710	fork	OK	amount	Amount received into the channel
+RbfCancelDialog|	Cancel an unconfirmed transaction by double-spending its inputs back to your wallet with a higher fee.	both	22a9558f349fea59976cacc6bacb31c113e0d88974196a4873108bdfb6650321	fork	OK	action	Cancel an unconfirmed transaction by spending its inputs again back to your wallet with a higher fee.
+LightningPaymentDetails|	Amount received	both	467e3f69e4069bc05c3dd9a42e01831bcd8f2badd2b7fe7af77e66d0a062d443	fork	OK	amount	Amount received
+Addresses|	Coins	both	c2a9c961180d608ee3396049d91da3c14f6664d2ea244099f0f9813f5998e67c	fork	OK	label	Coin
+	Preserve payment	both	5874ec5d7f09826bc4500aeb0df347d0b4cfeb89e8bb4217a355cdccfee0bd6d	fork	OK	action	Keep the payment unchanged
+	ETA	both	4703fd70dfd5441577b0be522094545b55d246405cf1183a6d9a43d2731d0cd7	fork	OK	label	ETA
+	Try to raise your transaction fee, or use a server with a lower relay fee.	both	10a70d1a51674d90887e74ee9d2b22aaa017965dfd253cf21537677be9a706d1	fork	OK	fee	Try increasing the transaction fee or using a server with a lower relay (forwarding) fee.
+main|	Payment failed	both	39d4ec59abcdaaf0da9f76119c2309d080b18ae2b60e5368986c7765a3bb05d1	fork	OK	status	Payment failed
+RequestExpiryComboBox|	1 week	both	8e2d041d9de398aecfbf9b7836129ff0aefa6e618b1099926d58ffc8f1236191	electrum	OK	other	1 week
+WalletMainView|	Payment failed	both	39d4ec59abcdaaf0da9f76119c2309d080b18ae2b60e5368986c7765a3bb05d1	fork	OK	status	Payment failed
+	No inputs found.	both	eefca41a7af967c6286d156f08def73c18c65ef2623cd9d4d94a69fc8f6493a4	fork	OK	status	No inputs found.
+	Can't CPFP: unknown fee for parent transaction.	both	cb5693460316fb52976fbfbe1fb86bed4d72ca8c35c120bdc8b8c0d4da9b67d7	fork	OK	fee	Cannot CPFP: the fee of the parent transaction is unknown.
+	Requested channel capacity is over maximum.	both	4084d6d709d23d92263743fff30edde1196e73bcec13977d61189fa50c40629d	fork	OK	capacity	The requested channel capacity exceeds the maximum.
+	max	both	851df19a3555dae08b54f20cd94d0aca3e1dd40cdac39da838f7f88272632cba	fork	OK	amount	maximum
+	high fee rate	both	996b68c79d4dc7b87daf62e31206128881dc9b66cdd272643fa4fb048a0e4a3d	fork	OK	rate	high fee level
+	Amount must be between {} and {} sat.	both	22601f1b797cbc98d1d50b30f79a1c1b4855f99c99dc736b7f9124654fedbf29	fork	OK	amount	The amount must be between {} and {} sat.
+	received {}	both	f34c5eb61896d006b0958ca37881de93c2d50ba96135b397eb831aa7994bf2c4	fork	OK	amount	received {}
+SwapDialog|	You receive	both	a06798fde42f133255bab12599d9056bd96a15e018c04a59a65fe395f5d2b3ed	fork	OK	amount	You receive
+WalletMainView|	Current wallet is watch-only. You might not be able to spend from these addresses.\n\nAre you sure?	both	bf370c5ed915282e6e1cd78135551e07d089552cd59f9ab2327a066edd6dfdd1	fork	OK	other	The current wallet is a watch-only wallet. You may not be able to spend from these addresses.\n\nAre you sure?
+	If you remain offline for more than {} blocks, your channel counterparty will be able to sweep those funds.	both	c1966e285e20f8415d17a800038559d34033a35fbcad3a13e26a1df92bb0c260	fork	OK	other	If you are offline for more than {} blocks, your channel partner will be able to sweep that amount.
+	Your transaction is paying a fee that is so low that the bitcoin node cannot fit it into its mempool. The mempool is already full of hundreds of megabytes of transactions that all pay higher fees. Try to increase the fee.	both	999a8b46bb295b44269c67754178062d455e4dd884a2070eefe7414858696ae6	fork	OK	fee	Your transaction pays a fee so low that the bitcoin node cannot put it into the mempool. The mempool is already full with hundreds of megabytes of transactions that all pay higher fees. Try increasing the fee.
+Preferences|	This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups.	both	5ac7436eb22b5adceb8ad73c961ae69dfd11666d09b05db6111ede59b7b22502	fork	OK	other	This option allows you to recover Lightning funds if you lose your device, or if you uninstall this app while Lightning channels are still active. Do not turn it off unless you know how to restore channels from a backup.
+	Are you sure you want to remove this transaction and {} child transaction?	both	6ef31b56f41083363999f7b5f6b598ea248527c069350a0ad443261c5e0eca19	fork	OK	action	Are you sure you want to delete this transaction and {} child transactions?
+LnurlPayRequestDialog|	LNURL Payment request	both	e7788783dd33820d5f0f59f918cfdd34c3b425be6ac1042a446b0a276f2a02fe	fork	OK	label	LNURL payment request
+	There are still unpaid requests. Really delete?	both	b3d7e16fa5e7e40c7676e5605e9c7b266ccd6d3f6de12c5b594c5f81d418a20d	fork	OK	status	There are still requests that have not been paid. Really delete?
+	Confirm the total amount spent and the transaction fee on your {} device	both	c5bdb8ba95668f112a8d6d0865b8911b3c70b0cf8e5b2d230f7f96e4664de4ae	fork	OK	amount	Confirm the total amount spent and the transaction fee on your {} device
+	To help us diagnose and fix the problem, you can send us a bug report that contains useful debug information:	both	2bf972db68ae51eed901493a8d71cd245aefacc344a13b3b7df93c3a1f417c01	fork	OK	other	To help us diagnose and fix the problem, you can send us an error report containing useful debugging information:
+	Total balance change: {}	both	f19d543e8753690f65383a341de5766cddbe6aec6ac5e4d01e624584181a8220	fork	OK	balance	Total balance change: {}
+	Cannot determine dynamic fees, not connected	both	a77b704d7c68d7413e14af19ec53e13cd56737375c223720cf71a5c4c7b4dfa5	fork	OK	fee	Cannot determine dynamic fees, not connected
+ChannelDetails|	Freeze	both	7c8c32f9407744a27a659b32809e34d0f28fe42f99b73a3757c2f03e4f12e102	fork	OK	action	Freeze
+TxOutput|	reserve	both	cee4acee181f4109a1a8de6bfc72fb68630418a3cb13725ca5e9ac2c4efcb3f4	fork	OK	label	reserve
+TxDetails|	Transaction was broadcast successfully	both	ad243b8ceba7a736b1df74aae853830b32d5ea3ad73d7576f15132cf46d043d3	fork	OK	status	Transaction broadcast successfully
+CpfpBumpFeeDialog|	Bump Fee	both	ff55424485677e9e070e0f583a8a44c79175585f7f25834933999ee4b69e0f60	electrum	OK	action	Increase TX fee
+	Swap transport failed.	both	8766b8fca67b9b74cb5630e594a812d4fd4b77febdd926a0a12e5e733ba627c8	fork	OK	status	Transmitting swap data failed.
+	This summary covers only on-chain transactions (no lightning!). Capital gains are computed by attaching an acquisition price to each UTXO in the wallet, and uses the order of blockchain events (not FIFO).	both	63a734d37c0bd4ca3ca0a09605d5a43b422162c9ffe5a97df480aa447523267b	fork	OK	other	This summary only includes on-chain transactions (no Lightning!). Capital gains are calculated by assigning a purchase price to each UTXO in the wallet and based on the order of events on the blockchain (not FIFO).
+	Could not spend max: a security reserve of {} was kept for your Lightning channels.	both	7ab99df883098213de2648923571a850bc4953a0742dfaf0baf6698620924638	fork	OK	amount	Cannot spend the maximum: a safety reserve of {} has been held back for your Lightning channels.
+RequestExpiryComboBox|	Never	both	abe5860981ab0f4bb817150e3b9d2518d23be8d1ec28e2d1ebfd9d6edf7ce21d	fork	OK	other	Never
+SettingsTab|	Currency	both	a5166972fb5a982972c071414ab4cd124c35602c972242789d3008091318d68c	fork	OK	unit	Currency
+	If you go offline before broadcasting the claiming transaction and let the swap time out, you will not get back the already pre-paid mining fees.	both	6cb478e2324e80cd307b0ec8b138b80d78d31780b58745e9fdb6d32382e1d644	fork	OK	fee	If you go offline before broadcasting the claim (receive-back) transaction and let the swap time out, you will not get back the mining fee paid in advance.
+RequestExpiryComboBox|	1 hour	both	d06edd9a88f1b9aad9af7bc5ae97e1d6d4a3c5ccc60fc45e63f33ac8480d6aea	fork	OK	other	1 hour
+SweepDialog|	This will create a transaction sending all funds associated with the private keys to the current wallet	both	fbdabe6a0640e06724def82afcc29c1e516f2fc3ab4f17bf9b67995eeb57d85e	fork	OK	action	This operation will create a transaction sending all funds tied to the private keys to the current wallet
+TxDetails|	This transaction has been replaced or removed and is no longer valid	both	46143d1e9928601adbed1a90dacc670beec0cc54a5d9e7d741f816b42a75a164	fork	OK	status	This transaction has been replaced or deleted and is no longer valid
+OpenChannelDialog|	Please sign and broadcast the funding transaction.	both	61c9e92b4bbd8eca1eba7e5108574987b0e4d90268de819dac3c32f575a394ab	fork	OK	action	Please sign and broadcast the funding transaction.
+CpfpBumpFeeDialog|	CPFP - Child Pays For Parent	both	787bcda8f7ca1e51e326c58548aa72ea60aee7553b631a49c2255ac87042c136	fork	OK	fee	CPFP - Child TX pays for parent TX
+OpenChannelDialog|	If you want this wallet to have recoverable channels, you must close your existing channels and restore this wallet from seed.	both	f3b7cad735ecbc1453e94579013ebee388455d09df7e55547dac1d1ca26c8bca	fork	OK	other	If you want this wallet to have recoverable channels, you must close the existing channels and restore this wallet from seed.
+	Not verified	both	6608c8f339fc6670105ee92762bbfc739ef563b9e87430fbb41759e2d325f23b	fork	OK	status	Not verified
+BalanceDetails|	Lightning	both	41e68f2cdb3806bb899cb2f3c3d80a2171f37c85b60e8e486742234e4e5f5738	fork	OK	label	Lightning
+	Swap failed!	both	1bf8a02c61c94f8e535952f9558a878cf6873aeee95431c063afae4dc92d4cde	fork	OK	status	Swap failed!
+PsbtReceiveDialog|	PSBT received	both	eb6af154928c7c875484d4da79248c3d86b3c904a141a7e1ecdd97abb5d0bea3	fork	OK	status	PSBT received
+SwapDialog|	Lightning Swap	both	8b651f5ab896b832e85e01211cffd6f8c3a0f73763ffe0524a8567eba7cf849c	fork	OK	label	Lightning swap
+	If you request a force-close, your node will pretend that it has lost its data and ask the remote node to broadcast their latest state. Doing so from time to time helps make sure that nodes are honest, because your node can punish them if they broadcast a revoked state.	both	568d562abdb565de18b564c1dc9506bc8617c6eec100f9c7e54b289a0193582a	fork	OK	other	If you request a force close, your node will pretend that it has lost data and ask the remote node to broadcast their latest state. Doing so occasionally helps keep nodes honest, because your node can punish them if they broadcast a revoked state.
+	Edit fees manually	both	cfb87dd30d61f4a38fd4af429c5340725cc0860e715dfb30a53899a42a55b4f1	fork	OK	fee	Edit fee manually
+FeePicker|	Total	both	13fdbadf15c17c8bb9c14b46dce0901d1fb82c5f4e0abe718f6eeebf5073aadb	fork	OK	amount	Total
+	Invalid Amount	both	527410544f9436ab19e33f1d3234ffade6466fda7880a7de5d10321abbc317f2	electrum	OK	amount	Invalid amount
+	Pay lightning invoice?	both	f08245c0671c78fad5e49e4660cf65441e8619ba3b27610f63513cc0c5b30d47	fork	OK	action	Pay Lightning invoice?
+	in {} block	both	22cb28171ae3be7517cb9fc7fa37638862e0f2167afe543f354d6587ec7b2b90	fork	OK	other	after {} blocks
+	In Platurum, use the 'Send' button to scan this QR code.	both	1e0c7bcd1281b3b8e61081b80d772b5f94e5f709f5e289addc182a78f048075d	fork	OK	action	In Platurum, use the 'Send' button to scan this QR code.
+	Select one of the available swap providers.	both	3466d45f0a73f0a5a2d20c5c0bb47e358d7fb1c93d85d80615eed93df4ee7512	fork	OK	other	Choose one of the available swap providers.
+NetworkPage|	No fee data	both	628d4ec1b50d61258b0f4d9398a9a2958c6be109d15f3941b13b3a97625f2a3d	fork	OK	fee	No fee data
+	Decrease payment	both	a52698b2ae00aac8886e8b0e2a8d711c30803d25793a8db9136cffdb96d49e22	fork	OK	action	Reduce the payment
+LnurlWithdrawRequestDialog|	The maximum withdrawable amount (%1) is larger than what your channels can receive (%2).	both	b7f51f03ff5928ec31296450ce72db55bd1d829a55e4499e57779ca07b790376	fork	OK	amount	The maximum amount that can be withdrawn (%1) is greater than the amount your channels can receive (%2).
+	In the Electrum mobile app, use the 'Send' button to scan this QR code.	both	ed1c1246b3d5de1f51d109153904d4e52fd1f0ce26610a08d238fc5dc7a8297d	fork	OK	action	In the Electrum app on the phone, use the 'Send' button to scan this QR code.
+AddressDetailsPage|	More options	both	b29e3c6b335b6a35c28d74695e5ef66dbbff0c2bb545132615065afa7909798a	fork	OK	label	Other options
+Invoices|	To access this list from the main screen, press and hold the Send button	both	66cd6d9c7d46ee00531a22646a84a786407362275a74f8e1352b8e89b5aa963f	fork	OK	other	To open this list from the main screen, press and hold the Send button
+InvoiceDialog|	Amount to send	both	de811848de3e6105c2d8c5fadec248e364570b4db0068961c921740a7ecb2fe5	fork	OK	amount	Send amount
+ChannelDetails|	Close channel	both	465ed708a4d6fc475610302650762a2c048eefe526f945b1d62a24614117dbe5	fork	OK	action	Close channel
+LnurlWithdrawRequestDialog|	Amount must be between %1 and %2 %3	both	7efa40b385048d1423ebeef55c3f4ad75a8ee49e5ac60143f4bdc975c9b86bdf	fork	OK	amount	The amount must be between %1 and %2 %3
+	Transaction could not be broadcast due to dust outputs.\nSome of the outputs are too small in value, probably lower than 1000 satoshis.\nCheck the units, make sure you haven't confused e.g. mBTC and BTC.	both	371b80cfe570efa6406d4a3a69b826207716522b196e5093b1613cf1b4c9d72a	fork	OK	unit	Cannot broadcast the transaction because it has dust outputs.\nSome outputs have values that are too small, possibly lower than 1000 satoshi.\nCheck the units, make sure you are not confusing, for example, mBTC and BTC.
+InvoiceDialog|	Pay...	both	4b8abc9d3d0f40ead08bde2636b429fd6a2b1c3d0db5992d779af206752b8807	fork	OK	action	Pay...
+	Input {} is marked SIGHASH_SINGLE.	both	faab91ff61d333aaff5b9fd41b410388a225d5ef3c057d33f6d3270c25562247	fork	OK	other	Input {} is marked SIGHASH_SINGLE.
+	waiting for funding tx confirmation	both	d5cc0e6ffe5e6fd0bbfac0fc066cd0a0db032e29671987a0ab01446656c14eac	fork	OK	status	waiting for confirmation of the funding transaction
+	Within {} block	both	19f0864c6413c46cc86df998c9aec28fb3d4be1862e7bc451118732b916a6202	fork	OK	other	Within {} blocks
+	Base transaction disappeared	both	fa8c3432fc21a462791b9d1e865d6d715e81d37fd918d1662e0aae17efe5b9c1	fork	OK	status	The original transaction has disappeared
+InvoiceDialog|	Payment hash	both	3c6d5bb3a8a75f2369370e4a13aff46cf0769d092dad5af1665c5067e9fec8d9	fork	OK	label	Payment hash
+	Forwarding	both	24107a257e7b7838fcd36d30df78ec30194f0b8e2f8173faeb637fff92f48ca9	fork	OK	label	Forwarding
+	Computing route...	both	b1188808e1757a966ece09218ab5aed1efd2959251fe4ab512af2aa9dcbd1dae	fork	OK	status	Calculating route...
+	There are still coins present in this wallet. Really delete?	both	81d599a5e5ba2b3a8c431736b579d1b34e024c84ace950c16a2f3f87a340a75c	fork	OK	balance	This wallet still has coins. Really delete?
+	Communication with Ledger failed. Open the Bitcoin app and try again.	both	2af0ccc99dfc8dc1a6dd3ecab880fd2a8b7a96e340e8f8b38d58945ba41b01aa	fork	OK	other	Communication with Ledger failed. Open the Bitcoin app and try again.
+	Change stays on-chain	both	4f9a99c00bbb47e39d26625c9946f11052aa4a316dfb57b98fa83ec84f452e25	fork	OK	other	Change stays on-chain
+	Another instance of this wallet (same seed) has an open channel with the same remote node. If you create this channel, you will not be able to use both wallets at the same time.\n\nAre you sure?	both	7ff94230347e7725b5c04092e292a66d83a3a409bd79cca7b6ea44ce610ac4d7	fork	OK	other	Another instance of this wallet (same seed) has an open channel with the same remote node. If you create this channel, you will not be able to use both wallets at the same time.\n\nAre you sure?
+ChannelDetails|	Non-Trampoline channels cannot be used for sending while in trampoline mode.	both	e0e6332c9073ab5220c53303cbb8a61dc3be97ab04e8e8084290d49880644b8e	fork	OK	other	Cannot use non-Trampoline channels to send while in trampoline mode.
+	Within one week	both	b4fc1f7dd55801f443fdc7d7c1c657fc7c7dd8bff60d7b904394eb87cd4c895e	fork	OK	other	Within one week
+TxOutput|	billing	both	8e454c444369c103189aac32362143b769caa033895891733257eed34a142160	fork	OK	label	charge a fee (or: calculate fee)
+	Signed	both	f582c6c5cb044fd584c8b1d20cb24929d68c584114108ce52ba9318dd5ca90d8	fork	OK	status	Signed
+	Invoice wants us to risk locking funds for unreasonably long.	both	1b39dadf1d20d1d066837d377340f127f67b3069ed0cabe0911460850062bc79	fork	OK	other	The invoice requires us to accept the risk of funds being locked for an unreasonably long time.
+ConfirmTxDialog|	Pay...	both	4b8abc9d3d0f40ead08bde2636b429fd6a2b1c3d0db5992d779af206752b8807	fork	OK	action	Pay...
+	No Data	both	fe1268b715e19c833ac21bed93eb05324a6ef7568da9a4a7e9c279f957838aaa	fork	OK	status	No data
+CloseChannelDialog|	Channel closed. You may need to wait at least %1 block, because of CSV delays	both	d329da94eee3e15097bdf70d5217bc9734b9e8b2be61df0f5eefab51ff5e51d9	fork	OK	status	Channel closed. You may need to wait at least %1 blocks because of the CSV delay
+main|	Sending PSBT to co-signer failed:\n%1	both	839a6e058ca37b22bbc21fd3eb0269f76e8caef34db37651a658277844d74ba2	fork	OK	status	Sending the PSBT to the co-signer failed:\n%1
+	Please confirm the transaction details on your Jade device...	both	193c3d759ae2c81d346d385cc97f759ed7186621003f02ec4513d3ac69a9e174	fork	OK	other	Please confirm the transaction details on your Jade device...
+	Send onchain payments directly from your Lightning balance with a submarine swap. This allows you to do onchain transactions even if your entire wallet balance is inside Lightning channels.	both	8db820f5d539efca49982b46f28f88ecfced9cc6c39b2733565e6ba6e528a1d7	fork	OK	balance	Send on-chain payments directly from the Lightning balance using a submarine swap. This feature lets you make on-chain transactions even when the wallet's entire balance is in Lightning channels.
+Channels|	Open Channel	both	d4e99f7d0efa5b10d198586cb5acca86514cf56b5058f23a21eb2b5122aedbf6	fork	OK	action	Open channel
+	Do not set this below dust limit	both	d832f55016aa8fef43965a0cf0c39e7eb2e4a2d72aeca2f6fab920771914c4d4	fork	OK	amount	Do not set this value below the dust threshold
+FeePicker|	Fee rate	both	d1507fa7accb1687b467166a9918f01ce3744fc0f4448cf3c7b5468b5c83971f	fork	OK	rate	Fee level
+	Not Verified	both	6608c8f339fc6670105ee92762bbfc739ef563b9e87430fbb41759e2d325f23b	fork	OK	status	Not verified
+Addresses|	Freeze	both	7c8c32f9407744a27a659b32809e34d0f28fe42f99b73a3757c2f03e4f12e102	fork	OK	action	Freeze
+CloseChannelDialog|	Local Force-close	both	9054a6a7082fae47e086a3efd74b89e7cac0f5e98cccc27b2a657ab20ce54703	fork	OK	action	Local force close
+TxDetails|	Amount withdrawn from channels	both	96e73f54503e984f04cc8619bd9cc6983ebd1e49ec45013931e38c526c614d15	fork	OK	amount	Amount withdrawn from the channel
+CpfpBumpFeeDialog|	Total fee rate	both	bc429ddd010f85ab340fdfbc81169795ae5074452e6a540a409dd1297e20421e	fork	OK	rate	Total fee level
+TxDetails|	This transaction is local to your wallet and locked for the next %1 block.	both	74fa8668e518079997bc806655bcad8b46ace15093894ca8348f48021fad1637	fork	OK	status	This transaction is a local transaction in your wallet and is locked for the next %1 blocks.
+	Target	both	f55c0a2f52e40257df641d615d2ff28af5eb0e49fde8ebf7d308b27973107a63	fork	OK	label	Target
+ReceiveDetailsDialog|	Expires after	both	c8cc2e5105854dcc5a1e075732cc5e1c05a707db82853bcf7a5ed598a3341fd0	fork	OK	label	Expires after
+ExceptionDialog|	Sending crash reports is turned off in this build: nothing leaves your device.	both	9f9d3a3b04179fe4b46edbc67a417a3c5e04b23b05d87ca9c10c61a120d8547a	fork	OK	other	Crash report sending has been disabled in this build: nothing leaves your device.
+	Estimate	both	3789364169025802fcf93c6633fa133223d5bf3bab27925e0c9483e8c3c6915c	fork	OK	label	Estimate
+	The swap will be finalized once your transaction is confirmed.	both	ac2b994d22bef772b2bba0035f449553ab063516761c1f2fee9662b20adf5a20	fork	OK	status	The swap will complete when your transaction is confirmed.
+WalletMainView|	Send	both	0564dcf32a8e1bc6fe24f3f94b5641c8904c1c9047bd8633baca042dc361686d	electrum	OK	action	Send
+TxOutput|	accounting	both	945a14aea1a23fb8f9909d56f0da1bf32ab5b1cf151536bba755d37bdbe9ee94	fork	OK	label	accounting
+	Not enough funds on address.	both	edb0ce10005e6bc33e067ccdb1b4b8ced8dad979c45b59ae733e6c3b33dbbe14	fork	OK	balance	The address does not have enough funds.
+	Confirm Lightning swap?	both	80b08aa6ad1fb844e9bb1c80e936559c17d2e23a17d7ce82953ea85a54f18abd	fork	OK	action	Confirm Lightning swap?
+	Unpaid	both	cd8396f77d34ba83fd3c0550aa2ade66807aa702d2a0cd53f4d9da2a65fc295c	fork	OK	status	Unpaid
+	In addition to your history server, Electrum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations.	both	f7b70055ed57465844024c9b11c10e4ab71a972d1c09025ebc1f65265e645e3a	fork	OK	other	Besides the history server, Electrum will try to maintain connections with about 10 other servers to download block headers and find the longest blockchain. These servers are only used to announce block headers and estimate fees; they do not know your wallet addresses. Getting block headers from multiple sources helps detect lagging servers and forks. Fork detection is very important for security in determining the number of confirmations.
+	Max lightning fees to pay	both	9cdb0f7016822039c970774b8d3c52e5c2909f1769606b9553cfc176d225db67	fork	OK	fee	Maximum Lightning fee to pay
+TxDetails|	Amount received onchain	both	01aaf1f26ca993620ad6c59f71665f5462e72c14c7e5bd7b40d31eb14bbfdb42	fork	OK	amount	Amount received on-chain
+	Pay to	both	9feea427e0aaabe7fe989831ebd6be93cf3cf4ed2a5ad9c692a97dab62e7deb5	electrum	OK	label	Pay to.
+	If you received this transaction from an untrusted device, do not accept to sign it more than once,\notherwise you could end up paying a different fee.	both	297e5a770888e97c370ecbff999bb65303e16bb96930d55deda827709d4434ea	fork	OK	fee	If you received this transaction from an untrusted device, do not agree to sign it more than once,\notherwise you may have to pay a different fee.
+CloseChannelDialog|	Channel closed	both	c773f45576293ae68760f826706243dddb9bace46b9a56eda1f23e61c9b12af0	fork	OK	status	Channel closed
+	Enter the amount you want to send	both	73bef95363b05feae96c0315476c88ae927bf0ee1bf27eae9bc7c7883acfbfff	fork	OK	amount	Enter the amount you want to send
+	Invalid invoice format	both	f53dc87af462c067a2a7730b13130c7f0ac85b2d052df1fafdaa694eede9f0c0	fork	OK	other	Invalid invoice format
+main|	Payment succeeded	both	6c091ee2a950f47d3c3e195610f6b5c962bf9936198d5c59d27e1f1f22cd2760	fork	OK	status	Payment successful
+AddressDetails|	Balance	both	91ebb7a57a0582451ae1bef5301dbc8745a1ccf6e8ddf1ef42a15e542a134675	electrum	FLIP	balance	Status
+	removed	both	b219ffcd5882b044ca4e8be96908d45525ac1122ae45a07236eb1f55854ec869	fork	OK	status	deleted
+BalanceDetails|	Frozen	both	05d0045b2be73bf984d178fe059f7af304edba68c426deed669ce71def79a02f	fork	OK	balance	Frozen
+	You may have enough capacity if you rebalance your channels.	both	7b271f3e4734a5a167e7914cb4241fdcd5984078892c4bf9f09e24526ae2e33c	fork	OK	capacity	You may have enough capacity if you rebalance your channels.
+	Partially signed	both	cd781978dc6803dc32b483ac390a4c892e597886449638ca73ad41cd1e43ca83	fork	OK	status	Partially signed
+TxInput|	accounting	both	945a14aea1a23fb8f9909d56f0da1bf32ab5b1cf151536bba755d37bdbe9ee94	fork	OK	label	accounting
+SettingsTab|	Amounts	both	4cbdc55bad92c29d5256e4dde9a04a1babd589053173f418cd17c458943072c3	fork	OK	amount	Amount
+ReceiveDetailsDialog|	Confirm just-in-time channel	both	74f2365d33ba50c7a99d516260d8ec918aae2c5a9b2fcc0f66b2342267427b44	fork	OK	action	Confirm just-in-time channel
+	Failed to create payment request for withdrawal: {}	both	f9387b48cf1aa82d23416e700aa83f9bb4dc8d3e41aed231f507adc6a716db13	fork	OK	status	Cannot create a payment request to withdraw funds: {}
+FeePicker|	Rate	both	d1507fa7accb1687b467166a9918f01ce3744fc0f4448cf3c7b5468b5c83971f	fork	OK	rate	Fee level
+	Spend only confirmed coins	both	81c18c894333832a49c3520f5e63918851d143595f9e73b67ea20e0291f5b065	fork	OK	other	Spend only confirmed coins
+	Received unsupported output type during transaction signing: {} is not supported by the BitBox02	both	43c576ef8be220304a34f9bf05290d77d250e463906636b79d1fee26740ca1c9	fork	OK	other	Received an unsupported output type while signing the transaction: BitBox02 does not support {}
+	You must be online to receive Lightning payments.	both	d013dd556c44197ba3212a1a24f2711475941d8d63e7519e6588e06ae35513ce	fork	OK	direction	You must be online to receive Lightning payments.
+TxDetails|	Mempool depth	both	271257df7b238d25b1ba42bc9418dacc424a73b919859b4cade5286940a43be4	fork	OK	label	Mempool depth
+	No dynamic fee estimates available	both	60c4d23799cc1987e7aef0b2e505440bf81b12b1eb2935d49079de7cbb111381	fork	OK	fee	No dynamic fee estimates
+BalanceDetails|	Frozen Lightning	both	08f91c63147f7552aab4afa68d6cf6742e31fc4dcc601c8ad468877b7887293d	fork	OK	balance	Lightning frozen
+	Submarine Payments	both	28f2c8f0d417884f54236dc01f11cbc8d9f8fe83d33b8bec4a056ef5126005a8	fork	OK	label	Submarine payment
+AddressDetails|	Freeze address	both	4bc1fe1da2056ad0724cedc6347e10c55c2e11f5abdf86e75addb0e94aedaef3	fork	OK	action	Freeze address
+	Send	both	0564dcf32a8e1bc6fe24f3f94b5641c8904c1c9047bd8633baca042dc361686d	electrum	OK	action	Send
+	(feerate: {})	both	81970719a7c78b5bba3057338e8fa9e88fc9d7f7b6a5036fe738137ebbf847d8	fork	OK	rate	(fee level: {})
+	Not enough funds	both	3dbdf22b7b4738d13c5408bdce9a76ab3cbfb834389c8ad9b31dc0c36bba2d1b	electrum	OK	balance	Insufficient funds
+	Avoid spending from used addresses	both	63deda132a2dddafd01b1e4d9d5b9e1d4140b61c7efe80d6fa06cce8a4220b57	fork	OK	other	Avoid spending from used addresses
+LnurlWithdrawRequestDialog|	Too little incoming liquidity to satisfy this withdrawal request.	both	bd17bb3f118f64ec2a8143899bdea90b3e9eb308bdd8cca318ba9054d9267146	fork	OK	capacity	Incoming liquidity is too low to fulfil this withdrawal request.
+Addresses|	Unfreeze	both	c31c3035728f9703fb4e3fc2b0590773472852d49ebe6cc35bb2b64216e52d2b	fork	OK	action	Unfreeze
+LnurlPayRequestDialog|	Amount must be between %1 and %2 %3	both	7efa40b385048d1423ebeef55c3f4ad75a8ee49e5ac60143f4bdc975c9b86bdf	fork	OK	amount	The amount must be between %1 and %2 %3
+BalanceDetails|	Lightning Liquidity	both	e720caafc27c6e8d51bd5a7de2d6f2c58f35d9058138f323c7c8a64148578a72	fork	OK	capacity	Lightning liquidity
+	Swapping lightning funds for onchain funds will increase your capacity to receive lightning payments.	both	bd250d3c5447e05acc0c5318941b956086d1cd0ff68088d47288a66b1ae71dec	fork	OK	capacity	Swapping Lightning funds for on-chain funds will increase your ability to receive Lightning payments.
+WalletMainView|	Transaction created. Present this QR code to the signing device	both	50e973ebc1f6e5a33cd7f1abd4c7f34d5b62e9516d82e26128d825a26e3bda86	fork	OK	other	Transaction created. Show this QR code to the signing device
+AddressDelegate|	<no label>	both	c2ac99f374a9fc52e29ceedabae1169178fef3ba28b1a74aa86f6789b3aa96fa	fork	OK	label	<no label>
+WalletMainView|	Insufficient balance to pay over Lightning. Pay on-chain instead?	both	9082a82f0dae809dea4c7e82c66353b0789d0140f7c252716764ade832dbf70d	fork	OK	balance	Not enough balance to pay via Lightning. Pay on-chain instead?
+	Current rate	both	814b7eb70238b85144cbb1bb3afa9557cbac2bd55cc8d59b354c0ff5bb345bf3	fork	OK	rate	Current fee level
+	Max lightning fees to pay for small payments	both	1cf37d1f3b9208d9e3c06138e18fe3efb18a745ec11a4b88c4ea8f6e40f658dc	fork	OK	fee	Maximum Lightning fee to pay for small payments
+	high fee ratio	both	077b2d35a549af599c5e40d50e6f14d45d74aad30e74d8e02176bd919e7e5ed9	fork	OK	fee	high fee rate (ratio)
+ChannelOpenProgressDialog|	Problem opening channel	both	2bbe4d4b1f3178a5e770c5f0b8e20dc516e36d592c6168d0307a914b0cbe1367	fork	OK	status	Error opening channel
+NostrConfigDialog|	Nostr relays are used to send and receive submarine swap offers.	both	40d62d55e2211658a308ba4d5c70721d90af62fe95690fbeb390ffa63c3e2754	fork	OK	other	Nostr relays are used to send and receive submarine swap offers.
+	To see the list, press and hold the Receive button.	both	cccc20ea6fd39e3848a389866f9f88fdd308759c403c86131b00c3684954f01d	fork	OK	other	To see the list, press and hold the Receive button.
+CloseChannelDialog|	Request sent	both	5b054ebb2fa7c5279b1610c70a7662a36220226865b561008378772fbb463dc4	fork	OK	status	Request sent
+	Invalid Bitcoin address	both	1729d297ce4e4fb2c6aeb4de5a34a39fad35fd1b5c6b5cfea3fed4b9caa6f5b7	fork	OK	other	Invalid Bitcoin address
+TxDetails|	Transaction fee	both	dab18dafa580ef320cf065617168a50c731fd403add9b6bf1de6b1b5b81ba161	fork	OK	fee	Transaction fee
+TxDetails|	You can bump its fee to speed up its confirmation.	both	5e7ec4510f7b66e7fc1d6e93faabc303033ecbe2b5d6ee055a7ed46315ebbdc1	fork	OK	fee	You can increase the fee so the transaction gets confirmed faster.
+	You should at minimum check who the author of the plugin is, and be careful of imposters.	both	f08165bdd0318427be775209a7c666c56a27a1b11b87ceb073ab285de537d14f	fork	OK	other	At the least, you should check who the author of the plugin is and beware of impersonators.
+	Total amount sent {}	both	1f17e3468d7acc75aefc7104438f46bf99ad53b82c14a8f7b22e464a977e3930	fork	OK	amount	Total amount sent {}
+PsbtReceiveDialog|	A transaction was received from your cosigner.	both	4d3e2637a0f1404a58eb8d4888bae18a94dfa47f4c4bd66c46a9ba079c875a28	fork	OK	status	Received a transaction from your co-signer.
+ReceiveDetailsDialog|	You don't have channels with enough inbound liquidity to receive this payment.	both	4cdd2958ae03d4b19256442c99a129ae72ae6fbb37dc84640d27a005dc9c53ec	fork	OK	capacity	You have no channel with enough incoming liquidity to receive this payment.
+	You should have at least {} on-chain in order to be able to sweep channel outputs.	both	3ef8528b37f3cef8bd0fe837729adda9e84b8fb1a0fddaf7711d876f93625ade	fork	OK	amount	You should have at least {} on-chain to be able to sweep the channel outputs.
+LightningPaymentDetails|	Payment hash	both	3c6d5bb3a8a75f2369370e4a13aff46cf0769d092dad5af1665c5067e9fec8d9	fork	OK	label	Payment hash
+	When sending lightning payments, this value is an upper bound for the fees we allow paying, proportional to the payment amount. The fees are paid in addition to the payment amount, by the sender.\n\nWarning: setting this to too low will result in lots of payment failures.	both	78eb91983eb5d64d709cf482b754497c564f8b82bb7db8abe1201c9615ad4f81	fork	OK	fee	When sending Lightning payments, this value is the upper limit of the fee we allow paying, proportional to the payment amount. The fee is paid by the sender, added on top of the payment amount.\n\nWarning: setting this value too low will cause many payments to fail.
+	Could not close channel: 	both	6e975771edd5eb292e3bf98f7e1a0c9f3d4cc91e1455a5c229bdb76b070b4c52	fork	OK	status	Cannot close channel: 
+TxDetails|	Note: this is an offline transaction, if you want the network to see it, you need to broadcast it.	both	126d1b83d6cc8d424f7d5126118f9890c9524ba10a085d8cfa5c26ae1b47f6ea	fork	OK	other	Note: this is an offline transaction; if you want the network to see the transaction, you need to broadcast it.
+CpfpBumpFeeDialog|	Fee rate for child	both	44ce693438b17a508980c980e099eeb328acbe15dbc07fa6e189811c9c68983d	fork	OK	rate	Fee level for the child transaction
+	Fetching swap providers...	both	a3a4606ae252a64aaca4414279bd53f412d1195c703160681c7c1325a3ede305	fork	OK	status	Loading swap provider list...
+	No more unused address	both	b104e6540cd1c38dd1d01c5b9a3123a5db5ce1d00aefb7aea5cb61b81c4647ad	fork	OK	status	No more unused addresses
+BalanceDetails|	Total	both	13fdbadf15c17c8bb9c14b46dce0901d1fb82c5f4e0abe718f6eeebf5073aadb	fork	OK	balance	Total
+ReceiveDialog|	unspecified	both	d2ea92f08d37bd450b02b9f0df18aa602cd91b3f23217c5d183e425865580a02	fork	OK	amount	not specified
+	Swap fees:	both	3f1fc3d76f3d7ee528142c4c9f25f07b4ea7288fd3027367d9742d84a2f2f5da	fork	OK	fee	Swap fee:
+LnurlWithdrawRequestDialog|	Withdraw...	both	fde3f0169f222076e49f68794751c04fcb1eb9e3296657a5f710dcc0aae9e026	fork	OK	action	Withdraw...
+	Timeout	both	3a2c21911c1adc66dd3cb3160679f9dfddf9454a4f22d886f8d5a2631b6076d5	fork	OK	status	Timed out
+	No data	both	fe1268b715e19c833ac21bed93eb05324a6ef7568da9a4a7e9c279f957838aaa	fork	OK	status	No data
+	open_channel timed out	both	e96fbcb17f2269c0bf7de938200a52b7652ddf52bd670ccc5998051df4225bcb	fork	OK	status	open_channel timed out
+CloseChannelDialog|	Closing...	both	fa0b25203076889e8b6048628b76ab0b176d8abddcf5a41857e19a8966a716a8	fork	OK	status	Closing...
+OpenChannelDialog|	Channel capacity	both	522cf573164c9facd8783e53edf3b46f4f5255a68a10e5a1bbe4e4cd70d6b7d3	fork	OK	capacity	Channel capacity
+SwapDialog|	Choose swap provider	both	5b9f83a5207f9f14010f8deab867dec4fa000a76dd280736225117109e7e526e	fork	OK	action	Choose swap provider
+	Submarine Payments happen in two stages. In the first stage, your wallet sends a lightning payment to the submarine swap provider. The swap provider will lock funds to a funding output in an on-chain transaction (the funding transaction).	both	b8b1083e9006e9abb24a6b2ef38ca0d3dbd6eb0db7bc87adfabbfc7f71f95028	fork	OK	other	A Submarine payment takes place in two stages. In the first stage, your wallet sends a Lightning payment to the submarine swap provider. The swap provider will lock funds into a funding output in an on-chain transaction (the funding transaction).
+	A small fee will be charged on each transaction that uses the remote server.  You may check and modify your billing preferences once the installation is complete.	both	4b856890375ff7c2290ef794318f35233ddcf3dbfda58680880e18e4a4306b99	fork	OK	fee	Each transaction using the remote server will be charged a small fee.  You can check and change payment options after setup is finished.
+History|	Mempool	both	f2845b922706d4d53df1b39690003204eb798ee689ad1e0bf40a7a0d72ab084d	fork	OK	label	Mempool
+	Sign on-chain transaction?	both	355fbfa81e880d7e1a197b77f9c9065ced5fb2a02e55bfb02a7e26a82e96d7a0	fork	OK	action	Sign on-chain transaction?
+	Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	both	2fe2fd214a2514512bf67eea087b330c8467d6a526cb4adcd025b007a1520e5d	electrum	FLIP	unit	Zeros displayed after the decimal point. (ambiguous Vietnamese: could also read 'Numbers not displayed after the decimal point.')
+BalanceSummary|	Lightning	both	41e68f2cdb3806bb899cb2f3c3d80a2171f37c85b60e8e486742234e4e5f5738	fork	OK	label	Lightning
+BalanceDetails|	Lightning swap	both	8b651f5ab896b832e85e01211cffd6f8c3a0f73763ffe0524a8567eba7cf849c	fork	OK	label	Lightning swap
+NetworkOverview|	Mempool fees	both	3d3ad5104c0d73f882ad8f563abfbfb2657641bc76c88cea3bee2ccf7507e629	fork	OK	fee	Mempool fee
+	Payment sent.	both	b231f5115b40a0e837e8a7dde99e0bd748b2d53bc677d05b8f2c3cf6c49b8fe1	electrum	OK	status	Funds sent.
+	unknown	both	b7d44c1fe85d4b51757718bb80782465c0491c60a1e4f2e6c5b301f771a244c9	fork	OK	status	unknown
+	In progress	both	e84898db736f9ec3480a491872188853c6b39c7a2a9170cf37f5ae05183b54f5	fork	OK	status	Processing
+AddressDetails|	Unfreeze address	both	66d0d5c11639ca81635f4e5f15ecc9a01297ddb3d2006be834875fb11d8040a4	fork	OK	action	Unfreeze address
+InvoiceDialog|	not specified	both	d2ea92f08d37bd450b02b9f0df18aa602cd91b3f23217c5d183e425865580a02	fork	OK	amount	not specified
+	The fee could not be verified!	both	b913e39a12d5a55fc01c4f7bf7f041e6c016c687ed45fe7fcf9abd8b9213432a	fork	OK	fee	Cannot verify the fee!
+	min	both	b883a0d2722560276759095c3c1d9e10bdbf712fc75e5e1df8fe25d33db3c092	fork	OK	amount	minimum
+	Max fee exceeded	both	32fef765c1a7ca8c03e88213dd4143b5c82d58b52bf04cc27d0fd5ce18a29e79	fork	OK	fee	Exceeds the maximum fee
+	Amount for OP_RETURN output must be zero.	both	013e766a51e3456cbffc67df2dcac93267d3ef22715d190e26723758e30d96f8	fork	OK	amount	The amount of an OP_RETURN output must be zero.
+BalanceDetails|	Open Channel	both	d4e99f7d0efa5b10d198586cb5acca86514cf56b5058f23a21eb2b5122aedbf6	fork	OK	action	Open channel
+	Input {} is marked SIGHASH_NONE.	both	8e5759259fe42098da2ad05822a0fde82a1c483a54b5880f2f09d90fbca1b76c	fork	OK	other	Input {} is marked SIGHASH_NONE.
+	[p] - print stored payment order	both	01118597b72a5dbad79c385de4a5ebcbdef40f29143d3a21e63c2b76ad5740a1	fork	OK	action	[p] - print saved payment order
+RbfCancelDialog|	Cancel Transaction	both	3aa23eca66073c21a443d3c1710130bbd54a7dc61a074297f09babd8ee4dccef	fork	OK	action	Cancel transaction
+	Payment Request	both	ec7f1b843ebef56fdd39f93d4fe776b97463e3bf7f38fc6b8f846cbc362f2cd4	fork	OK	label	Payment request
+InvoicePage|	Done	both	a6f4543a3e45eb1772fed1b872b12153e05f3de294e91e98363ee0b220c5c739	fork	OK	action	Done
+	Unknown invoice	both	a1d5bafd9c59f02146bd1d49013c4eb1f22efc7566a3722940c75d58d9dd20e9	fork	OK	status	Unknown invoice
+WalletDetailsPage|	More options	both	a0b4bb6ee558682c0bd304e11a7cf4d3524de2132ef947573f1cfc87116c783c	fork	OK	label	More options
+ChannelDetailsPage|	More options	both	a0b4bb6ee558682c0bd304e11a7cf4d3524de2132ef947573f1cfc87116c783c	fork	OK	label	More options
+	OpenAlias record, used to receive coins and to sign payment requests.	both	f4fa3b2874a8b66882f21eb0f293b787cfd3d43b35c2c8a0ab72fb8e5b4e9ab4	fork	OK	other	OpenAlias record, used to receive coins and sign payment requests.
+	[Lightning]	both	6732f2faeeb622bd4e302dc128ef67e176a36d01d041afc17c4706a97629fb37	fork	OK	label	[Lightning]
+Channels|	Other nodes can open a channel to you only after you connect to them with "%1" checked (Open channel → Connect).	both	c11c23ff23bc3b7d0bcb93dece3047f540f87c2c2f7fd534cf478f8840e2fec5	fork	OK	other	Other nodes can only open channels to you after you connect to them and tick the box "%1" (Open channel → Connect).
+	Electrum will not be responsible in case of theft, loss of funds or privacy that might result from third-party plugins.	both	e17c5b4b06a84c2c717ec0ee687e33dc00b57bdf1a48b88ade8010fccac498c5	fork	OK	other	Electrum will not be responsible in the event of theft, loss of funds or loss of privacy that may arise from third-party plugins.
+	Enter a passphrase to generate this wallet.  Each time you use this wallet your {} will prompt you for the passphrase.  If you forget the passphrase you cannot access the bitcoins in the wallet.	both	e6a895dba5f3012190b02d0cc97cc9c9260e806765fcb12b3e416eb10f12066c	fork	OK	other	Enter a passphrase to create this wallet.  Each time you use this wallet, your {} will ask you to enter the passphrase.  If you forget the passphrase, you will not be able to access the bitcoins in the wallet.
+	Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found.	both	7c80621cc4cdebddf82ecfe30e067cea7ac3d31c24a3e866022bfbc9a4510c94	fork	OK	status	A valid Lightning invoice was detected, but the wallet does not have Lightning enabled and no fallback address was found.
+	Could not find coins for output	both	012d0596dfff1ede6e7aa4f99599f713ff07d8e2e5c09a3783e7207febfa6614	fork	OK	status	No coin found for output
+WalletMainView|	You should have at least %1 on-chain in order to be able to sweep channel outputs.	both	c48e411452cd8c4d08bd549dbc37fe1085138053ee65d11677a27cd1d325311b	fork	OK	amount	You should have at least %1 on-chain to be able to sweep the channel outputs.
+OpenChannelDialog|	Open Channel...	both	4ba0e7145ea3f9174c40a90ab64a014d81e0ee99c1ef56e365a410300ff787b2	fork	OK	action	Open channel...
+	Insufficient balance	both	cbaefc43a883942b1890cc724a8e87838b8e24b3aa3c39d5b9bc1d9c93151df4	fork	OK	balance	Insufficient balance
+	Amount too low	both	1f6735fa9edf2f311333aa3aa2306b5eede3973a4d251d5125d0302e18b30b74	fork	OK	amount	Amount too low
+Addresses|	receive addresses	both	64f6e8b140215cb4f28bf5ef9139db683c7d5f1dc85ae0baf3e1e9ab79cfb173	fork	OK	label	receiving address
+TxDetails|	Cancel Tx...	both	d94e9bafb580acc685fc60e5d56e6955704610b786fbfcce77235dbcfddf3d0f	fork	OK	action	Cancel TX...
+RequestExpiryComboBox|	10 minutes	both	ed33fe6a261bc3896db373af07aa4bdcd0899a7afab071362769547062c45e1c	fork	OK	other	10 minutes
+	This request cannot be paid on-chain	both	04fe988b2bb8b5ff65b68b707366c843639239d645a559b300080f902c7225d8	fork	OK	status	This request cannot be paid on-chain
+	No route found: the map of the Lightning Network is still downloading. Try again in a few minutes.	both	248b8c5fc02533062c3cc4bd3ed07fe715d62c0325c558f9547760674d33d172	fork	OK	status	No route found: the Lightning network map is still downloading. Try again in a few minutes.
+	Confirm on your {} device to change your PIN	both	71738478b5fffd67d3da45228d670d36df6dd2bab7af2445f31084509948ec24	fork	OK	other	Confirm on your {} device to change the PIN
+WalletDetails|	Remaining TX	both	bb94fd56babf3761687faef8d3475b8081f125b249fcfb1299d988e26fbaeb24	fork	OK	label	Number of TXs remaining
+	Amount too small to be received onchain	both	b990e9b21d2c7795de9959468bad2aa60a4b057586241b2aa0f98b5fcaa51c65	fork	OK	amount	Amount too small to receive on-chain
+	This request does not have a Lightning invoice.	both	9a9142441eba6d80f1a46fd40c39e1397edb1a954d95cba1d80e109867e6d310	fork	OK	status	This request has no Lightning invoice.
+	Funding transaction	both	7cd585981ed338a4bf40276a1b66965bea14faf87a5271ed5b8b716c153dc677	fork	OK	label	Funding transaction
+	Merge transaction outputs that pay to the same address into a single output that pays the sum of the original amounts.	both	dc0a13c53311ab7ae05e25541f05cdf75d2c106e1062d21d63fe85ab64a65745	fork	OK	amount	Merge transaction outputs paying to the same address into a single output paying the sum of the original amounts.
+	Within one day	both	177696a788a08c95f91631e551216cf5aa2cd9b1b74e2fe52a0d39424fdd40a8	fork	OK	other	Within one day
+CpfpBumpFeeDialog|	Total fee	both	eb35456a2fb44db2fc64f48287512610864a870cde615264569b21b6ac92531a	fork	OK	fee	Total fee
+	New transaction: {}	both	8e8af8d3ae7249e3da620bc5ada79e7e9eb66a806e9a9ce2acaa76c9255d1106	fork	OK	label	New transaction: {}
+	Invalid bitcoin address: {}	both	2d617d0aefcde65495b37f09c6065ceb4df50719002d8fccdb7305a39f08f88d	fork	OK	status	Invalid bitcoin address: {}
+ReceiveRequests|	To access this list from the main screen, press and hold the Receive button	both	f88cf5498f8555871f69a560c3afd87c11bea569a027987de3779952926fec7c	fork	OK	other	To open this list from the main screen, press and hold the Receive button
+	Swap amount outside of providers limits	both	eb049412b584f8fb128a345fd9a678664a0a79069a579d27cd15fd1cef22caf6	fork	OK	amount	The swap amount is outside the provider's limits
+	Could not find a swap provider.	both	e5cfb5e4303ecfee214e1ef7d9ef49a57b9f8a3efe248e9cb0178450491ea90e	fork	OK	status	No swap provider found.
+	You do not have enough capacity to receive with Lightning.	both	fc699984b1794297970cf1ddd9495ba609518871e8ca89d7d578fd213891c441	fork	OK	capacity	You do not have enough capacity to receive via Lightning.
+	Are you sure you want to remove this transaction?	both	b742c7d03c463ca08e5bd2de76ca2483cfb4839a7f6e64e26f6122fc8f544b01	fork	OK	action	Are you sure you want to delete this transaction?
+	Download historical rates	both	0c99d92cb4019248940d3e616cf1a3561e892aa0a09bf755952fbceeaa581cbe	fork	OK	rate	Download historical rates
+	Old log files get deleted on startup. This value limits the max total size of the old log files kept, and also separately the max size of the current log file. Hence, the max disk usage will be twice this value.	both	dc5db3deaf65419787cec825a70e466538a9bc80d94262f98b03beb92d542ff2	fork	OK	other	Old log files are deleted at startup. This value limits the maximum total size of old log files kept, and separately the maximum size of the current log file. Therefore, the maximum disk usage will be double this value.
+main|	Invoices	both	3e23e4a0ecd36b7a64ba5209e69856feeae051babd7c9867df35ba54125b8efb	fork	OK	label	Invoice
+	Amount	both	15390d7ec04075b9339dcb050ff3a3a3a23497cc9a22857763c86ea01d4dbbae	electrum	OK	amount	amount
+	{} new transaction:	both	ebca583fcf23192bbca7e0d840dde6472e169ac95a7b8039b1bd161524f7a3e6	fork	OK	label	{} new transactions:
+CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction.	both	be1fd7ddc9fb3cf1e40624e9351441d3d21b50195f89e875164f2aa33f286256	fork	OK	fee	CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The purpose is for miners to confirm the parent transaction in order to receive the fee attached to the child transaction.
+HomeTab|	Receive your first funds: tap Receive.	both	744d3af3a55a9abcec7b1826bfe6b909d7c54f19146da6519dfe469071a73373	fork	OK	action	Receive your first funds: tap Receive.
+InvoiceDialog|	Max	both	96cb00b2b629fed46035b6d31451a16e5ace0a275670f81eb47964aec5dda469	fork	OK	amount	Maximum
+	Mempool	both	f2845b922706d4d53df1b39690003204eb798ee689ad1e0bf40a7a0d72ab084d	fork	OK	label	Mempool
+	Failed	both	710b8dc0a898001db62518cca2052b9065ea55150b109e34ace8cc2c0b0686c7	fork	OK	status	Failed
+	By default the client does not listen on any port for incoming BOLT-08 transports.\nSet this to an interface:port combination, such as 'localhost:9735', to open a port and start listening.\n\nNote: if you open multiple lightning wallets, they will all try to bind the same port, conflict, and only the first will succeed.	both	97bbaa1d174588a401482593efd78ccdc2c0ca97249f1b8931d2c37994026a32	fork	OK	other	By default, the app does not listen on any port for incoming BOLT-08 connections.\nSet this value to an interface:port combination, such as 'localhost:9735', to open a port and start listening.\n\nNote: if you open several Lightning wallets, all of them will try to use the same port, a conflict occurs and only the first wallet succeeds.
+AddressDetails|	Frozen	both	05d0045b2be73bf984d178fe059f7af304edba68c426deed669ce71def79a02f	fork	OK	status	Frozen
+	Cannot pay less than the amount specified in the invoice	both	6f1a3ca49e02c4e00ea5ed17548fe50c8910dbf22c7d3f51034da303d1cac94d	fork	OK	amount	Cannot pay less than the amount stated in the invoice
+ConfirmTxDialog|	Use multiple change addresses	both	52e427e91d1d89805b1e49b0f46a1ff1b80c4c7a34c60f259e7f9210a41081a6	fork	OK	other	Use multiple change addresses
+ReceiveDetailsDialog|	Create Invoice	both	84b15474f871eead92c22df29046f3e015abe591f3bbfed1469f3cec79507986	fork	OK	action	Create invoice
+	Close channel	both	465ed708a4d6fc475610302650762a2c048eefe526f945b1d62a24614117dbe5	fork	OK	action	Close channel
+CpfpBumpFeeDialog|	Target total	both	aa1f2f8d8ce8d0d6c58ab231a0b007a9ad9d786ec4f82854046d4d881bbdb7cd	fork	OK	label	General target
+TxDetails|	Cancel transaction created.	both	3647a83508708d0446b9ca19f7dca5bf53d68de04dc103ce4453b4fe7d95b0ce	fork	OK	status	Cancellation transaction created.
+SwapDialog|	Cancel	both	8eac528d907699a3fe7444a0e47ba451943c88ae4420a3f0ac720c6f7787eaed	electrum	OK	action	Cancel
+BalanceDetails|	Can send	both	02f0ea75aef8e3940c913c1c0ae9116ef1465ea58222aaf4d5c552c00b06c893	fork	OK	capacity	Can send
+	No swap provider selected.	both	8622d40ba1b0c7b2e8d1aabc6cb51a75cb5179e0e27320dc26f975f67d901cdc	fork	OK	status	No swap provider selected.
+	This transaction requires a higher fee, or it will not be propagated by your current server.	both	46984032d4521afe14f19a045831e90a219f3d34d1fc60bc8b9ccd044d006bcf	fork	OK	fee	This transaction needs a higher fee, otherwise your current server will not propagate it.
+	Firmware version (or "Bitcoin" app) too old for Segwit support. Please update at	both	eceacafebc97e3a181f74af5ac6e2c3cda23c0f6bfb72b5ff6432470b49d8ddd	fork	OK	other	The firmware version (or the "Bitcoin" app) is too old to support Segwit. Please update at
+	After the funding transaction is mined, the server will reveal the preimage needed to fulfill the pending received lightning HTLCs. The HTLCs expire in {} block. You will need to be online after the funding transaction is confirmed but before the HTLCs expire, to claim your money. If you go offline for several days while the swap is pending, you risk losing the swap amount!	both	6a6d86468176c01acd5fd900641b6761054876353f8ed31323eadda8c893f53a	fork	OK	amount	After the funding transaction is mined, the server will reveal the preimage needed to complete the pending incoming Lightning HTLCs. The HTLCs will expire after {} blocks. You need to be online after the funding transaction is confirmed but before the HTLCs expire to receive your funds. If you are offline for many days while the swap is pending, you risk losing the swap amount!
+	Invalid Bitcoin Address	both	a321ca253f8b426ddb2c8423c4950cc430a6e7d85c6b25692f3392bf875b4343	electrum	OK	status	Invalid Bitcoin address.
+RbfBumpFeeDialog|	Options	both	dc06ba8f9932a61baf4a39b036289a7dded20e3cfe738adeaf7de4e5d77eef77	fork	OK	label	Options
+TxDetails|	Amount sent onchain	both	bfb121552fd1c7c95e1abf57eae6759c901961a2b6ac99a1a9c51048698803c1	fork	OK	amount	Amount sent on-chain
+LnurlPayRequestDialog|	Pay...	both	4b8abc9d3d0f40ead08bde2636b429fd6a2b1c3d0db5992d779af206752b8807	fork	OK	action	Pay...
+	Do you want to send this report?	both	0410b99fc143f693ea8067c2ea2aeb1f3ede2d3f79212ce3e7aac410d727d293	fork	OK	action	Do you want to send this report?
+	Performing swap...	both	195f72718be620c0356b1ecf428326a7e66faac47d1f1adf23cf96c94da4fac1	fork	OK	status	Performing swap...
+	Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses.	both	fe1db66fa07d86e4beac3367bcbe705357938a00eb75d36c0e9abc93ea939863	fork	OK	other	Platurum connects to a single server to receive your transaction history. This server will know your wallet addresses.
+	The fee for this transaction seems unusually high.	both	025618c08ea218c8a2d8a6ef686c9680c04407251f762e8532951e9ba8ddd9fb	fork	OK	fee	The fee of this transaction seems unusually high.
+	This invoice was already paid	both	d21f3705f008caa47b704e384727f5501693526da97f58285da73d750fcf1115	fork	OK	status	This invoice has already been paid
+	({} are frozen)	both	260b1eeaa8b258ca40e53187a1837babbf7e42f6d01767b28ffc8b9f458d2888	fork	OK	balance	({} is frozen)
+M3HistoryDelegate|	%1 conf.	both	2c3fa64764fa6bd38008a29dc33eb038be400b8bac330b1840c7e8c8198f898e	fork	OK	status	%1 confirmations
+	Add thousand separators to bitcoin amounts	both	fee3ccab4382b1011f48a1fec3868ae11e84ae7a7f70352dce7753b7ad7ee12e	fork	OK	amount	Add thousands separators to bitcoin amounts
+	Invalid Fee	both	46843999487099c5f0605cca0c03c1b9a9648e346723f3d95a2e3aff6e099a5a	fork	OK	fee	Invalid fee
+TxDetails|	This transaction is local to your wallet. It has not been published yet.	both	f43b56dac688c7a6daaa88912fd931e31b935188592619ee38b7664b108f7b8a	fork	OK	status	This transaction exists only locally in your wallet. The transaction has not been broadcast.
+WalletDetails|	Change Password	both	4598a6662fd17d03b67f25a1759835fef74019230178ed70136c79678d88eb36	electrum	OK	action	Change password
+	[Onchain]	both	c53133b2e43763806064eaa9d588d9066d710e477f494000e07ed38cdbc82d00	fork	OK	label	[On-chain]
+	Total swap costs are insane.	both	edc7c0f31e69dfa4e5665fa2aa998ab7a004bf46f8caab2b4e6a32d081148ad5	fork	OK	fee	The total swap cost is unreasonably high.
+ChannelDetails|	n/a (channel not open)	both	6016e5947e83b06a87fce90a7fbbfda0a032039a2f902be78fd12ad0a1d53061	fork	OK	status	none (channel not open)
+	You will be asked to enter 24 words regardless of your seed's actual length.  If you enter a word incorrectly or misspell it, you cannot change it or go back - you will need to start again from the beginning.\n\nSo please enter the words carefully!	both	70f2f86e1623bf4903c792a43544b7475af64fab68dfc72fbcd9522668229481	fork	OK	other	You will be asked to enter 24 words regardless of the actual length of the seed.  If you enter a word incorrectly or misspell a word, you cannot fix it or go back - you will have to start again from the beginning.\n\nSo please enter the words very carefully!
+ConfirmTxDialog|	Fee	both	bb12503529b32e08d00606e63f0924e8febd0d1da35a0dabc2f08a312c3153d8	electrum	OK	fee	Fee
+ConfirmTxDialog|	Extra fee	both	a141d20bf1c45cf456ff0a28276386e50802d59a4e11125d813602d3e7ebc25f	fork	OK	fee	Additional fee
+RbfBumpFeeDialog|	New fee	both	7eaef5b399f60a2e3235c068fdcce7fa9f36eeb7c1ff2995a4f7d998ef43e798	fork	OK	fee	New fee
+InvoiceDialog|	On-chain Invoice	both	b17fcd4a9380aa2739a0fc50eba632260a5341373cdc1ac6eec9bf44796d192e	fork	OK	label	On-chain invoice
+CpfpBumpFeeDialog|	Child tx fee	both	7028c034ff7a69a24dfcaa6cd162cc76e8801f8b226522ba5cb93938737f19ee	fork	OK	fee	Child transaction fee
+TxDetails|	Bump fee...	both	815bac53b0ba34a8da369fd01b3b5a62e84ee34ad8e9c0d9a994258750876922	fork	OK	action	Increase fee...
+	[o] - enter payment order	both	0b71a783f1b11dfeac987ecd1f3e7f6314bc99761e362cb455bd5fa632e900ff	fork	OK	action	[o] - import (enter) payment order
+RbfCancelDialog|	Old fee	both	4e1e8ee254138e138c1b069b8555b2ac7cfa74b8517b21869ecc42a7bcbd532c	fork	OK	fee	Old fee
+	Allows partial updates to be written to disk for the wallet DB.\nIf disabled, the full wallet file is written to disk for every change. Experimental.	both	316ce3a2354007e8a1f70075275a8a6144069947917c4e20225ef57612a4e1b4	fork	OK	other	Allow writing partial updates of the wallet database to disk.\nIf disabled, the whole wallet file will be written to disk after every change. Experimental.
+	Invoice requires unknown or incompatible Lightning feature	both	7b992bccff949aee186ddfaf21f0cf58dca4e82b5eb33a7f9b09022bee3c6040	fork	OK	status	The invoice requires unknown or incompatible Lightning features
+	Paid!	both	4d5256ace8aa8be0cde6d42b2790a096709ee3629f578278b462cd4cb5e8d778	fork	OK	status	Paid!
+ReceiveDetailsDialog|	Receiving this payment will purchase a Lightning channel from your service provider.	both	d62030b0ad9236bfc857441876f91b6d3eb024981bd2393a30af56188c174ec8	fork	OK	other	Receiving this payment will buy a Lightning channel from your service provider.
+WalletMainView|	Sweep key(s)	both	188f4fc118efea8904dcbd73422abce3ed2bfa3c44db5c79827ec560459b1574	fork	OK	action	Sweep (scan) keys
+Preferences|	Historic rates	both	0b11095e9d582a79d36e5b7ea90ca1409aefdac28957afcf7781971b4d243c0f	fork	OK	rate	Historical rates
+M3ChannelDelegate|	Trampoline	both	f8317de19498bc3ddad5efbc371e3eb82e71c212e58db811a2f148a3b53cab98	fork	OK	label	Trampoline
+	Show Lightning amounts with msat precision	both	5c533859a63e3a1497fadad289ac9f5ec6f1920775ba741bdb5a68332e778225	fork	OK	unit	Show Lightning amounts with msat precision
+BalanceDetails|	Wallet balance	both	b6366feb146e5df515efd69bf14f646601dbcca6fe2f401b58c685b56fff63e8	fork	OK	balance	Wallet balance
+	A previous attempt to pay this invoice did not clear	both	308650c5631072fb4977d6bbb19c4bf6add613b19902d5c0469a13931aaa6ea0	fork	OK	status	A previous attempt to pay this invoice was not completed
+	The output value remaining after fee is too low.	both	733cea164d175cfab3bf3b679522a7bc9e50226f8e6f720965b156c4bc377934	fork	OK	amount	The output value remaining after subtracting the fee is too low.
+	Combined feerate should be greater than the parent tx feerate	both	58d332dfe88362c47611356e853772bbc56a3169ad01bac8903220042fb1deb8	fork	OK	rate	The combined fee level must be greater than the fee level of the parent transaction
+	Insufficient funds	both	987c5f3a922358ea5b302287152e0cc0fdf6684ee4c987506c1a6f9a3b59430c	fork	OK	balance	Not enough funds
+	Swap cancelled	both	614178f13a9c59ea4695b3bef8a93502d31110f2ba1b686febb0a8956f5893a9	fork	OK	status	Swap cancelled
+RbfBumpFeeDialog|	Move the slider to increase your transaction's fee. This will improve its position in the mempool	both	055a3bb08019812f514c0785a7c609a1aca5cf98b82a165b40aa4d169e2bc440	fork	OK	fee	Drag the slider to increase your transaction fee. This will improve the transaction's position in the mempool
+	Spend only confirmed inputs.	both	a5a9314d9176052be2a675461971c12138bf77c11cd5b80bd059d0fff28f1d3f	fork	OK	other	Spend only confirmed inputs.
+ChannelDetails|	Cannot unfreeze channel	both	9a88944bace44b147bcd8ba92ba8aba377c7b631f11458e74caef244d75082cd	fork	OK	action	Cannot unfreeze channel
+	Balance	both	91ebb7a57a0582451ae1bef5301dbc8745a1ccf6e8ddf1ef42a15e542a134675	electrum	FLIP	balance	Status
+	You must have an open Lightning channel to receive payments.	both	4212e0a09a20f43917af0936e4bccccac0e0f7f5d79a3cd773c6851500337916	fork	OK	other	You must have an open Lightning channel to receive payments.
+WalletMainView|	Addresses/Coins	both	a9425825aedf8339fdb7548dacbf1379baa2f957ef6aefb8f40f402d8bec974f	fork	OK	label	Address/Coin
+	Success	both	310313b64942b0a30f2f21676078f3b55f8198ad69ff2f1ff231f1b01760d105	fork	OK	status	Success
+	You do not have enough on-chain funds to protect your Lightning channels.	both	84bdc8c62d52a87b3140d582dcdb3bff49d468e12f53fc2b75110c4b54ddf6ba	fork	OK	balance	You do not have enough on-chain funds to protect your Lightning channels.
+ChannelDetails|	Capacity and ratio	both	9b8b355dc47cecf4061074dd6ce6e972cc29921e6f3092d5a50774baaf5dc4bd	fork	OK	capacity	Capacity and ratio
+RbfBumpFeeDialog|	Old fee rate	both	a3a1b6387975dec025abaa9b4ad4574b5949f414a5c74a4f639a06d0ff9baff4	fork	OK	rate	Old fee level
+	Fixed rate	both	9f9ffc0e1fa53a8c145a61982e8eb865e98e347527cee2d0abc5152772f665ff	fork	OK	rate	Fixed fee level
+ConfirmTxDialog|	Finalize...	both	86e4ad53ab320b41d26a16d0a76634f92f51e31bc7b81643a1ebc8e443541bb0	fork	OK	action	Finalize...
+	During that time, funds will not be recoverable from your seed, and may be lost if you lose your device.	both	53cba3c7020113d3e324964d154b3657c75474f8106873dfd53f9ed71489268a	fork	OK	other	During that time, the funds will not be recoverable from your seed and may be lost if you lose the device.
+SwapDialog|	Mining fee	both	7b5e05ffefab5cbf123280b18aae140849256d6797f3695fbc252b2b40261e24	fork	OK	fee	Mining fee
+WalletDetails|	Password change failed	both	51a6ecbb77697ec1cd70f6077395c94acce9373cbc2a312422b7d57b1100ca67	fork	OK	status	Changing the password failed
+	The map of the Lightning Network is still downloading. Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	both	cc246685705a4cd378f42a1910c4caec611d032ceb0ddde883e95ddd1c2e9228	fork	OK	other	The Lightning network map is still downloading. Until it finishes, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.
+	({}% of amount)	both	6b9bfad8c7ab45da5f42bfc6e1146e358911a03e710518605b2247e1ea4c6683	fork	OK	fee	({}% of the amount)
+BalanceSummary|	On-chain	both	8596d4a93b3d33a1144c0c4642297669be4e4dea557e7b801d41818504d665c6	fork	OK	label	On-chain
+	Close Lightning channel?	both	d00f29fb0476e551ff5d1c667c839fc7f1608a86191c19495ad935afcbbac0de	fork	OK	action	Close Lightning channel?
+OpenChannelDialog|	Max	both	96cb00b2b629fed46035b6d31451a16e5ace0a275670f81eb47964aec5dda469	fork	OK	amount	Maximum
+SwapDialog|	Server fee	both	aaf25f0ffed448fa6142cd34b7f49623701f9b1129d473d21b43f0f94221803d	fork	OK	fee	Server fee
+	Sign and send on-chain transaction?	both	b77ebc5d4e20727e132d0daeb1720455cf5377204684b4827b0b04a3cdbd46e2	fork	OK	action	Sign and send on-chain transaction?
+	Your transaction is trying to replace another one in the mempool but it does not meet the rules to do so. Try to increase the fee.	both	fd7b1b6a7ee04755a1d96c1d2ce3cb622c4b89bdbc10195e8205b21970ad2cfd	fork	OK	fee	Your transaction is trying to replace another transaction in the mempool but does not meet the rules for doing so. Try increasing the fee.
+TxDetails|	Broadcast	both	ba87f637a7350ac9c220952eda9702009030275dd0ea45bdbd86c49c00b7775d	electrum	OK	action	Broadcast
+	The swap server errored or is unreachable.	both	c7b67a12d22f60dde05a529894eed28b9465836891be070738b38bc05ca3dd33	fork	OK	status	The swap server encountered an error or cannot be reached.
+	No path found	both	95cc403be2453e28e0cdae3b61127afcc3a55d934a776a5f4d80b2911d1e33cb	fork	OK	status	No route found
+	There are still channels that are not fully closed	both	422770d6309dcfbf942c75a8eb52ce297c83104fd9e9b8d2268fb7807ab925d0	fork	OK	status	There are still channels that have not been fully closed
+	Password must have at least 4 characters.	both	60d76404993469452b2784b936bfa550c35b1b62e63816643502f3f01599faf6	fork	OK	other	The password must have at least 4 characters.
+SweepDialog|	Sweep...	both	7828d3f18d7610f828f523a43d4655f4d4e6df94769efc92dc6c42b7f8879b6c	fork	OK	action	Scan (sweep)...
+NostrSwapServersDialog|	Fee	both	bb12503529b32e08d00606e63f0924e8febd0d1da35a0dabc2f08a312c3153d8	electrum	OK	fee	Fee
+	Lightning payments require finding a path through the Lightning Network. You may use trampoline routing, or local routing (gossip).\n\nWith local routing, Platurum downloads the map of the Lightning Network: the first download takes tens of megabytes and a few minutes, then only small updates. If you use trampoline, you can only open channels with trampoline nodes.	both	9c23bdbe89594206fcfbacf38b659c1597293cfc41e8579677756e4dc7a47636	fork	OK	other	Lightning payments need to find a route through the Lightning network. You can use trampoline routing or local routing (gossip).\n\nWith local routing, Platurum downloads the Lightning network map: the first download takes tens of megabytes and a few minutes, after that only small updates. If you use trampoline, you can only open channels with trampoline nodes.
+	Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	both	80e395babecd4154dd8d96c27162652ebc5950adf66a65177dff0c4d8175a151	fork	OK	other	Platurum uses static channel backups. If you lose the wallet file, you will need to ask the remote peer node to force close the channel to get your funds back. This assumes that the remote peer node is reachable and has not lost its own data.
+LnurlWithdrawRequestDialog|	Can receive: %1	both	0fcf29008204d23320d6dccd5dccf865d5461cfd7c5d6ffd211b5c590adfb083	fork	OK	capacity	Can receive: %1
+RbfBumpFeeDialog|	Bump Fee	both	ff55424485677e9e070e0f583a8a44c79175585f7f25834933999ee4b69e0f60	electrum	OK	action	Increase TX fee
+WalletMainView|	Confirm Sweep	both	be5791a134719d69ecdb370aa62e3d001a59199a5af156ef3a97cb01c1c267e1	fork	OK	action	Confirm sweep (scan)
+	Broadcast successfully	both	030c0377fde9df20c70a8c4ea9038c64690cd05e27d50d48ef0df5bf3eba676e	fork	OK	status	Broadcast successfully
+	Submarine Payments use a reverse submarine swap to do on-chain transactions directly from your lightning balance.	both	a87a2b083e8817d7432ce84ea4773741191250aadc607980697dc05881ab7c96	fork	OK	balance	Submarine payment uses a reverse submarine swap to make an on-chain transaction directly from your Lightning balance.
+WalletDetails|	Billing	both	6a0e8f672c2943a788926922ddd615a5424f8c91e94914f11d295e71b4a0896c	fork	OK	label	Charge a fee (or: Calculate fee)
+TxInput|	swap	both	2446d89e50dfef661202f87f0aa9d5dab561c13f5c2ff1d8f611d1ba58f8f720	fork	OK	label	swap
+	When you freeze an address, the funds in that address will not be used for sending bitcoins.	both	ae6687d33dbaccc477e38e9deed30b87e39e49d54f38973dd6131869e573c484	fork	OK	other	When you freeze an address, the funds in that address will not be used to send bitcoin.
+	A channel is funded from regular (on-chain) bitcoin: receive some first.	both	e17ba70152db97112051f1c59960e674752143f621817c16f8c090a0d726b91e	fork	OK	other	Channels are funded with regular (on-chain) bitcoin: receive some first.
+WCConfirmSeed|	If you lose your seed, your money will be permanently lost.	both	71669152f7b7bdbb37ae04a79109bb0d166e7a9bfaca37c83095aeea74d09d3f	fork	OK	other	If you lose the seed, your funds will be lost forever.
+	Could not find suitable outputs	both	2c440754977838629dac3776fb1e7cbbeb751ef6ac4b1e41a0ab9000bf2e01e0	fork	OK	status	No suitable outputs found
+Preferences|	Base unit	both	6af0c374d07408624beff00ddfb5c4322929a60ba83fc4606f698415d25aff2c	electrum	OK	unit	Unit of measure
+	Cannot create child transaction	both	c2c3d2fffc351d67a07ee6944e3391685b56797707367dcb247a74235ec41d2b	fork	OK	status	Cannot create child transaction
+	Broadcasting	both	72390b981e7614719bb0222517a4d46c99a25fc35f92260f0257beb481d0da1b	fork	OK	status	Broadcasting
+	Swap was already funded, refusing to cancel	both	8133c9b0b6d68b8b639fe54003a31c4cedd397e940b7b0375905e8e439d2ddbc	fork	OK	status	The swap has already been funded, refusing to cancel
+NostrSwapServersDialog|	Max Reverse	both	516623f7914d9829f26d711eaac4f859fc36970b4caf4d37929eb0bcb9ece394	fork	OK	amount	Reverse maximum
+	Paid	both	b2b127bdbd67e924c09c448a7a9d5ae07508a636fb2b783a26d820503aa7196a	fork	OK	status	Paid
+TxDetails|	Broadcast of transaction failed	both	5b1cdd42ea0a675d4c45f71bfb00cb14e28b8d02049f78ef6f299e1c353a7178	fork	OK	status	Broadcasting the transaction failed
+	Send change to Lightning	both	eecdc7ce353071f8f757cb341fe0da6b642d8cd883a394b3fcaa89894b7f7bde	fork	OK	action	Send change to Lightning
+ChannelDetails|	Delete channel	both	221292ad85bf85d90470d4604c0da2d60edc4c38113e37f2dbca09822bd1893d	fork	OK	action	Delete channel
+LnurlWithdrawRequestDialog|	You may need to do a submarine swap to increase your incoming liquidity.	both	896a41e39381c23a8e750c71e020507ad20c4603092ca747193bf2f3d5b85ad0	fork	OK	capacity	You may need to perform a submarine swap to increase incoming liquidity.
+CpfpBumpFeeDialog|	The proposed fee is computed using your fee/vkB settings, applied to the total size of both child and parent transactions. After you broadcast a CPFP transaction, it is normal to see a new unconfirmed transaction in your history.	both	a5ffaf3c2fc9c48ed073afa1ce2add720c018db4b14698477c4d08cf902746cd	fork	OK	fee	The suggested fee is calculated according to your fee/vkB setting, applied to the total size of both the child transaction and the parent transaction. After you broadcast the CPFP transaction, it is normal to see a new unconfirmed transaction in the history.
+	In addition to your history server, Platurum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations.	both	25580db460ea61590955b3712d78739bdf0fd51da13da8b34719c90d5d4975c7	fork	OK	other	Besides the history server, Platurum will try to maintain connections with about 10 other servers to download block headers and find the longest blockchain. These servers are only used to announce block headers and estimate fees; they do not know your wallet addresses. Getting block headers from multiple sources helps detect lagging servers and forks. Fork detection is very important for security in determining the number of confirmations.
+	The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.	both	d3cb9f88f1524fa1ea78c37be0a345713e8a0252a026778b6f4c9bc33feb5107	fork	OK	other	The Lightning network map is still downloading ({}%). Until it finishes, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended.
+	Unknown	both	068b1940ac03d33ee78e33c3dd89caba9f9bb7144c54df47f2c18edd2d7f3eaf	fork	OK	status	Unknown
+Preferences|	Add thousands separators to bitcoin amounts	both	48aef2c46b4a9fc7f649c1cf6230eec4765c02df3fdacc6219da339dc400157e	fork	OK	amount	Add thousands separators for bitcoin amounts
+	Confirm Transaction on your Ledger device...	both	719e41267ebc2dcd7911b2b765411c4b929493c598ee1ceb6ad7909d8b257a47	fork	OK	other	Confirm the transaction on your Ledger device...
+SettingsTab|	More	both	bda82bf0c5f3deeb90d0567e8207e22378356445550be1c20ff2b4a5a394b569	fork	OK	label	Other
+	If you do not use trampoline routing, payments are routed using the graph of the Lightning Network that is stored on this device. While the app is not in use, the graph gets outdated, and payments made right after opening the app take longer or fail.\n\nWith this option, the app updates the graph every few hours while it is not in use. This uses some data and battery.	both	3b861b3e66cb064155e9d7ebb3d2e0d38c9da51a6527dc2128699d71e5fbd08c	fork	OK	other	If you do not use trampoline routing, payments are routed using the Lightning network graph stored on this device. When the app is not in use, the graph becomes outdated, and payments made right after opening the app will take longer or fail.\n\nWith this option, the app updates the graph every few hours while it is not in use. This costs a little data and battery.
+TxDetails|	You can bump its fee to speed up its confirmation, or cancel this transaction.	both	bc7693e564188a282f54e8bd45bdc5e0e449e1fd724ee74db539d80fab309b79	fork	OK	fee	You can increase the fee so the transaction gets confirmed faster, or cancel this transaction.
+NetworkOverview|	%1 around depth %2	both	5971364666dc5dbe36d654c70c1c599032f2ea03c35fe40125da9e4eb3a05c0e	fork	OK	fee	%1 at a depth of about %2
+TxInput|	unknown amount	both	c6b03696fc6d036e33c94507c362d29405b1540b6b981617f75aa96244b9ec5d	fork	OK	amount	unknown amount
+	Unsupported script-type ({}) for sweeping.	both	e8372171a92428bf341ff18eaa923229cef9283439bca1a18885e7b42b548bf7	fork	OK	status	Script type ({}) is not supported for sweeping.
+RbfCancelDialog|	Old fee rate	both	a3a1b6387975dec025abaa9b4ad4574b5949f414a5c74a4f639a06d0ff9baff4	fork	OK	rate	Old fee level
+ReceiveDialog|	Receive Payment	both	0f50611834a5e4009bb2882cd9bc7a04daa5309e8c6fde3cda1fe6b4ed0aff4c	fork	OK	action	Receive payment
+	Fee budget exceeded	both	3e57c9a59cff628995873e7734bce754e1f9ad2e397f4d31719a2c4b81c8f896	fork	OK	fee	Fee budget exceeded
+	When possible, send transaction change to your Lightning balance using a swap. Swap fees apply. Otherwise, change stays on-chain.	both	7266370157a08d8643c3662afcccad4ea57886e9a6d47da21716d4a4f693c242	fork	OK	fee	When possible, send the transaction's change into the Lightning balance using a swap. A swap fee is charged. Otherwise, the change stays on-chain.
+FeeMethodComboBox|	Feerate	both	d1507fa7accb1687b467166a9918f01ce3744fc0f4448cf3c7b5468b5c83971f	fork	OK	rate	Fee level
+TxOutput|	swap	both	2446d89e50dfef661202f87f0aa9d5dab561c13f5c2ff1d8f611d1ba58f8f720	fork	OK	label	swap
+FeeMethodComboBox|	ETA	both	4703fd70dfd5441577b0be522094545b55d246405cf1183a6d9a43d2731d0cd7	fork	OK	label	ETA
+CloseChannelDialog|	Save channel backup and force close	both	838aa867ad08fba704d74d357e17c66d338826a6dc4a043ca5a755afb4a646ed	fork	OK	action	Save channel backup and force close
+SwapDialog|	You send	both	f4d85de289ec0c756270d41e95f573924abeb3d90191f56ba523571359c3580e	fork	OK	amount	You send
+LightningPaymentDetails|	Lightning payment details	both	573f8a397e4580d37b1ded6c4b7760182fcf1819e1bee6e43f40531142858af1	fork	OK	label	Lightning payment details
+WCHaveSeed|	BIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets.	both	e0b4bb3b3100e30d69aeb32700a861f2da8a273b271dee85b1876a2b8dd081c7	fork	OK	other	BIP39 seeds can be imported into Platurum so that users can access funds locked in other wallets.
+LightningPaymentDetails|	Amount sent	both	685fac7452fb9502002b3c46e519b7270d4df4bba706e01da397f971c0c4b2a2	fork	OK	amount	Amount sent
+ChannelDetails|	Unfreeze	both	c31c3035728f9703fb4e3fc2b0590773472852d49ebe6cc35bb2b64216e52d2b	fork	OK	action	Unfreeze
+OpenChannelDialog|	Open Lightning Channel	both	eefb133c915d2cf0d4135bb6088f79840450fa6abb1104cdf702cd22ad818f43	fork	OK	action	Open Lightning channel
+LnurlWithdrawRequestDialog|	LNURL Withdraw request	both	2eb584f24d4996c81c598d53fcb4209684bc07719a25b1d5f46f741705dd7ea0	fork	OK	label	LNURL withdrawal request
+WalletMainView|	Confirm Payment	both	5c1f6ca7e708511103e8ce1795b0a1d240540de377de625702813000922c70cd	fork	OK	action	Confirm payment
+	All outputs are non-change is_mine	both	ae5a0510f416ce51fb911e8be50abe01c998a86e1787b87ae04602dff4c21b6e	fork	OK	other	All outputs are non-change but belong to the wallet (is_mine)
+History|	Local	both	ff880c5d1ad2996b62001eab31403926968b54a0041143e94af56e0d1662dff0	fork	OK	status	Local
+	Base transaction has been mined	both	9d5d84e410e77dd8acc61f39b556d9465361413cc5a03d25334ab3c8b05ea0f4	fork	OK	status	The original transaction has been mined
+	Error creating payment request	both	4fb86b7e93d43993ca42cbea93317d29a0f2bbe23b4e83e81591a7f67c4232ad	fork	OK	status	Error creating payment request
+	Electrum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	both	af3c45f1430b334029ae869842133e1b75756ee32513678a5b1e31c94e0ddca0	fork	OK	other	Electrum uses static channel backups. If you lose the wallet file, you will need to ask the remote peer node to force close the channel to get your funds back. This assumes that the remote peer node is reachable and has not lost its own data.
+WalletMainView|	Sweep transaction	both	257807c948df99c2278fdd1971e25939f4a96af5908a5b55fbea81ecdaea9bbe	fork	OK	label	Sweep transaction
+BalanceDetails|	On-chain	both	8596d4a93b3d33a1144c0c4642297669be4e4dea557e7b801d41818504d665c6	fork	OK	label	On-chain
+NostrSwapServersDialog|	Select Swap Provider	both	5b9f83a5207f9f14010f8deab867dec4fa000a76dd280736225117109e7e526e	fork	OK	action	Choose swap provider
+	No amount	both	e8620a19ec57789cf570d5127e17511831f5f68cef29f1d6e4e61d3e6e869f02	fork	OK	amount	No amount
+Preferences|	To use biometric authentication you first need to change all wallet passwords to the same password.	both	29e04b4d52645de3b772513893644531b06962be5be0d2bbb99854fa58fd96f9	fork	OK	other	To use biometric authentication, you first need to change the passwords of all wallets to the same password.
+InvoiceDialog|	Lightning Invoice	both	0620b6ce88de04e5f453949979431cb4aa91e4b1e816da7a5d340f86095231b7	fork	OK	label	Lightning invoice
+Addresses|	change addresses	both	5c8e3d9417239fd5abb9be5c91663f5f4cb5d17e35d8aeebd8c60ddcc59fe537	fork	OK	label	change address
+	This request has expired	both	16cfe979ae122e1d1526b1b67f47e21bc76f90d0fee72af6846a7bc9ed5bfe1f	fork	OK	status	This request has expired
+	[s] - send stored payment order	both	4282095080255ee43f83321b82c5398462a5cf70deeefecd5f58970de21585a9	fork	OK	action	[s] - send saved payment order
+	Mining fee requested by swap-server larger than what was announced in their offer.	both	be3d442451d8f2f5985c27f2e04a8dfd8a8f176cea6f7d95b6d74ee9499cbff0	fork	OK	fee	The mining fee requested by the swap server is greater than the level announced in their offer.
+	Unconfirmed parent	both	03121f044610292f6e3a80e601997493ecff0c865dce51be3a956837d7aec33a	fork	OK	status	Unconfirmed parent transaction
+BalanceDetails|	Your wallet is not synchronized. The displayed balance may be inaccurate.	both	df3d7270470999f0d83cb8af2277dabd7b9cb788624b52edc86eb8787a4f5a79	fork	OK	balance	Your wallet is not yet synchronized. The displayed balance may be inaccurate.
+CloseChannelDialog|	Request Force-close	both	7caa1245337d37063f7f3a8ca5afd4cae3ff8bf959bf8ee42278f11ae21bf8aa	fork	OK	action	Request force close
+LnurlWithdrawRequestDialog|	Do a submarine swap in the 'Channels' tab to get more incoming liquidity.	both	286e1ea405a0a51f1395fc65e31e06c67b276c5b4100ff2f3e87ee97e0374b15	fork	OK	capacity	Perform a submarine swap in the 'Channels' tab to get more incoming liquidity.
+ChannelDetails|	Current feerate	both	814b7eb70238b85144cbb1bb3afa9557cbac2bd55cc8d59b354c0ff5bb345bf3	fork	OK	rate	Current fee level
+	Total amount received {}	both	f625743e04678d36590404147066c72a10b371b8a7140e1b2a32490124bc50b4	fork	OK	amount	Total amount received {}
+	Could not figure out which outputs to keep	both	1a863fe7b93073ca18807af71f5e6e85b3229008f5a545b07af98e86eaae5183	fork	OK	status	Cannot determine which outputs should be kept
+SweepDialog|	Enter the list of private keys to sweep into this wallet	both	560c2422b8f7ffeaa4bfa8a766d5ed9f71f622c66c2e4d756ff05a92903e9d12	fork	OK	action	Enter a list of private keys to sweep into this wallet
+	The fee could not be verified. Signing non-segwit inputs is risky:\nif this transaction was maliciously modified before you sign,\nyou might end up paying a higher mining fee than displayed.	both	920a64699d8d9ef26e2362daa676eb2692815be11b88275cc1185c46bcab21ad	fork	OK	fee	Cannot verify the fee. Signing non-segwit inputs is risky:\nif this transaction was maliciously modified before you sign it,\nyou may have to pay a higher mining fee than shown.
+	Amount that must be kept on-chain in order to sweep anchor output channels	both	028c597950c5015673d7367e22565de1b953c53845f9b3910ff164c58c34a27d	fork	OK	amount	Amount that must be kept on-chain to be able to sweep channels with anchor outputs
+TxDetails|	Transaction fee rate	both	b732baf66e7a1c64ef86fd07fb3d51ec7bb46efae09575dff72258cf1f9e50aa	fork	OK	rate	Transaction fee level
+TxDetails|	Status	both	cb31de8160c9d623e949623ae1bd55794b10b2d3f0cc27423bc5964196e3cd2a	fork	OK	status	State
+	Expires	both	a45e2ce1eb776e136fb10d5977c2d81367a522522be0405034891ad98791d8d8	fork	OK	label	Expiry (expires)
+	{} confirmation	both	a517c92c3a3bdc1d16d611aea3a6e3d771f6561c455029c7560840d742a3e6a9	fork	OK	status	{} confirmations
+WalletMainView|	Cannot save invoice	both	3c84e68e577d263488530d74e36b38ad63d39e7822b20db17eb8c734e08626c6	fork	OK	status	Cannot save invoice
+WCImport|	Enter a list of Bitcoin addresses (this will create a watching-only wallet), or a list of private keys.	both	415f1f9fe5aa452da67ada71cc40d46ad346b3998e4eadf0ef1d8faba0886cb1	fork	OK	other	Enter a list of Bitcoin addresses (will create a watch-only wallet), or a list of private keys.
+main|	Requests	both	2ff978a27218aff015dab6e7b9764fa0a6f0ae5bd8b877f1abd9068c15da8206	fork	OK	label	Request
+	Amount is above maximum channel size: {}	both	efcb04c0b0303a19e9f107c246fcb4dba047fd011b03108567cd47f7b2e643eb	fork	OK	amount	The amount exceeds the maximum channel size: {}
+	Your funding transaction has been broadcast.	both	370e4e06cfae961b18b981d08af3066be14a92439222e85b572ef426e4130563	fork	OK	status	Your funding transaction has been broadcast.
+Channels|	You can receive	both	9155cdd5e6c9b9334c5a9535399198569c8bb680a5f7e837fa793323bd5d2c7e	fork	OK	capacity	You can receive
+ReceiveRequests|	Pending payment requests	both	13d651302a1f6f4e91172c08330a2c754118e0836202806139de82d0965c644f	fork	OK	label	Pending payment request
+	The channel you created is not recoverable from seed.\nTo prevent fund losses, please save this backup on another device.\nIt may be imported in another Electrum wallet with the same seed.	both	5840a5d1c4ebf0a4ee65835c1faafb2f268ebb6a35d104539b7f0a677582189a	fork	OK	other	The channel you created cannot be recovered from seed.\nTo avoid losing funds, please save this backup on another device.\nThe backup can be imported into another Electrum wallet that has the same seed.
+	If you remain offline for more than {} blocks, your channel will be force closed and you might lose the funds you sent in the swap.	both	e00f9ff6d9393de177a3d2d9915fbdbd21eb61960f576f9dc0dd6a35ee7617ee	fork	OK	amount	If you are offline for more than {} blocks, your channel will be force closed and you may lose the amount you sent in the swap.
+RequestExpiryComboBox|	1 day	both	c27b29af1990b0eea0167e31855669e51605f936c7fbbdaf620f12f08846885e	fork	OK	other	1 day
+CpfpBumpFeeDialog|	Fee for child	both	36c3f12ba994560813dad5e67c3f8b071226eaf13f01d4a595ca8814c1d2aa07	fork	OK	fee	Fee for the child transaction
+	Automatically freeze coins received to already used addresses.\nThis can eliminate a serious privacy issue where a malicious user can track your spends by sending small payments\nto a previously-paid address of yours that would then be included with unrelated inputs in your future payments.	both	219e64426a26c593a9c29bce156abfd9160c9d7f3a7b55bd3851450bdc227738	fork	OK	other	Automatically freeze coins received at used addresses.\nThis can eliminate a serious privacy problem, where bad actors can track your spending by sending small payments\nto an address that has previously received your funds, and these are then merged with unrelated inputs in your later payments.
+	Invalid Bitcoin address.	both	a321ca253f8b426ddb2c8423c4950cc430a6e7d85c6b25692f3392bf875b4343	fork	OK	status	Invalid Bitcoin address.
+	select a swap provider if you want to send it to Lightning	both	e0b1a4b9bbfb7e4fd1b25784de84841ef990dbc730f08282ade50aa9c9c7ca45	fork	OK	other	choose a swap provider if you want to send to Lightning
+	Please remain online until the funding transaction is confirmed.	both	848813ad4095dd38ae7f3f5d32f4e47e4ca007bd2140445df878304fdc0cf5af	fork	OK	other	Please stay online until the funding transaction is confirmed.
+TxDetails|	This transaction is fully signed, but can only be broadcast after %1 block.	both	43feb186e955be1677a0a10e7e01be452ebf987b862d8f8666352b3ac4b78a3f	fork	OK	status	This transaction is fully signed, but can only be broadcast after %1 blocks.
+LnurlPayRequestDialog|	Enter an (optional) message for the receiver	both	347bd8337c96df3caf00a06ceea8c10b1a8e3b12b733fbe8f848370b07318591	fork	OK	label	Enter a message (optional) for the recipient
+	Feerate	both	d1507fa7accb1687b467166a9918f01ce3744fc0f4448cf3c7b5468b5c83971f	fork	OK	rate	Fee level
+ReceiveDetailsDialog|	Fees will be deducted from the payment.	both	d6447ab1a1b7ce0b9e188fbafafed08eb93ba1f0c17afba61bb1481c0e48e45f	fork	OK	fee	The fee will be deducted from the payment.
+	Local	both	ff880c5d1ad2996b62001eab31403926968b54a0041143e94af56e0d1662dff0	fork	OK	status	Local
+WalletMainView|	You do not have enough on-chain funds to protect your Lightning channels.	both	84bdc8c62d52a87b3140d582dcdb3bff49d468e12f53fc2b75110c4b54ddf6ba	fork	OK	balance	You do not have enough on-chain funds to protect your Lightning channels.
+Preferences|	Request authentication for payments	both	3ad7930c3e62c136ee21ee0d5e3f54c1f9eaa1ec79bc8716e4e3c41574c15012	fork	OK	other	Require authentication when paying
+RbfCancelDialog|	New fee	both	7eaef5b399f60a2e3235c068fdcce7fa9f36eeb7c1ff2995a4f7d998ef43e798	fork	OK	fee	New fee
+	Input {} is using an unknown sighash.	both	224b89947e4d4cbdd6cf793887a844eb7513c19dbff2648f0a8618a4e32c3cff	fork	OK	other	Input {} is using an unknown sighash.
+NostrSwapServersDialog|	Max Forward	both	cf4bbd6cabd7035ec0aa2546f57c950b2c6e710175116f9a31c286bad760c443	fork	OK	amount	Forward maximum
+RbfBumpFeeDialog|	Method	both	2d29dd8247612e4e82b6e0f3c7bb2fbfd1095952e0ba37a08e891412d3adc622	fork	OK	label	Method
+	Dynamic fee estimates not available	both	60c4d23799cc1987e7aef0b2e505440bf81b12b1eb2935d49079de7cbb111381	fork	OK	fee	No dynamic fee estimates
+	Cannot cancel transaction	both	b28e4ea2e66d6f4dbc70ad38d8f3ee4f20b65e4e429c6f7a07c0875b06dd9805	fork	OK	status	Cannot cancel transaction
+	Show Fiat balances	both	a4b5f99c282eb32ad1f81a82eeeeaaddb9b479be5935df19a8a8305f8b6be496	fork	OK	balance	Show fiat balance
+FeePicker|	Mining fee	both	7b5e05ffefab5cbf123280b18aae140849256d6797f3695fbc252b2b40261e24	fork	OK	fee	Mining fee
+	You will need to come back online after the funding transaction is confirmed, in order to settle the swap.	both	0af19804571bbb543ddc198a5b93fa3bde2216de1bed600586161abff860980e	fork	OK	other	You will need to come back online after the funding transaction is confirmed to complete the swap.
+main|	PSBT sent successfully	both	635077fc4ca0331af9bcc4c185ead73351053fbaae8ff56ff76b33596b66ba8b	fork	OK	status	PSBT sent successfully
+	Expired	both	bd2b6fce26339d263abbda0b5df4ec4c6d6736e6e06cecaf43b069694e7c45a9	electrum	OK	status	Expired
+Channels|	Swap	both	f07525010f64ae2a852ddd17c076d1b0916222ce3bb722ac832f7128947018aa	fork	OK	action	Swap
+	In the next block	both	d510746702d501fc30144176c388c594626ff898361fc772ed582d7781e20e04	fork	OK	other	In the next block
+WalletMainView|	Total sweep amount	both	c9659b177788acb7087d16ae6a215e92c7c02e1905c55cfb0ebbe19663a2ff00	fork	OK	amount	Total amount swept
+	This service uses a multi-signature wallet, where you own 2 of 3 keys.  The third key is stored on a remote server that signs transactions on your behalf. A small fee will be charged on each transaction that uses the remote server.	both	bd3667e5add7461160d5b6ae2f422b71f92a45c8887392bcd6bdab39fd06edb5	fork	OK	fee	This service uses a multisignature wallet, in which you own 2 of 3 keys.  The third key is stored on a remote server, which signs transactions on your behalf. Each transaction using the remote server will be charged a small fee.
+SweepDialog|	Sweep private keys	both	aae04490bd0fa962c0a23572d6be94d55c37fb682998f62d41f27a2c944b49ce	fork	OK	action	Sweep private keys
+WalletMainView|	Transaction created but not signed by this wallet yet. Sign the transaction and present this QR code to the next co-signer	both	f40f2b56d2b3203837392f270a15dcee4fe9ca148422f54d06dbe64306a92194	fork	OK	other	Transaction created but this wallet has not signed it. Sign the transaction and show this QR code to the next co-signer
+	  (No FX rate available)	both	5a1f0a76c9e081c173e5774ab2398be94137811304d1cce5f2940453abf23b47	electrum	FLIP	rate	  (No FX evaluation available)
+Preferences|	The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers.	both	6840ebc28464d9502eb15c5bbe4721e217ce51bfccefd0436666d4b50af5484d	fork	OK	other	The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node IDs, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced with labels that cannot be turned back into them: the same value gets the same label, including in logs you share later. On Android 10 and above, a copy is saved in the Downloads folder. Send this file only to the developers.
+	Sending change to Lightning balance	both	f855d54aef0598799e4cad0e64d6ce0fb1ea10cfd89db3755c9bdb9e2960603c	fork	OK	balance	Sending change to the Lightning balance
+	Refund transaction	both	b22b60ad9127ac466d5c37053e3a749f3eb05b104f941b27b3d068154d38a6bc	fork	OK	label	Refund transaction
+M3TopAppBar|	More options	both	a0b4bb6ee558682c0bd304e11a7cf4d3524de2132ef947573f1cfc87116c783c	fork	OK	label	More options
+OpenChannelDialog|	Allow this node to open a channel to me	both	a11d3a80a6507d5d5e04e5fec2093d0327290b9586e65f17a461644cc077ac41	fork	OK	action	Allow this node to open channels to me
+BalanceDetails|	Your wallet is not connected to an Electrum server. The displayed balance may be outdated.	both	1ae84c7b0438b79ba2ca16eb1c9c3dc024489225bfb6902915822c12d89aca1e	fork	OK	balance	Your wallet is not connected to an Electrum server. The displayed balance may be outdated.
+CloseChannelDialog|	Close Channel	both	465ed708a4d6fc475610302650762a2c048eefe526f945b1d62a24614117dbe5	fork	OK	action	Close channel
+	Minimum required amount: {}	both	27304923421febe869a254fd38afe311ac178b5c1c6075d56a232d584c5b640e	fork	OK	amount	Minimum amount required: {}
+	Your claiming transaction will be broadcast when the funding transaction is confirmed.	both	73457bd6f71c268d1cb7d2cc83f18bd594d8f922d47357cdbd046c6aa3cecce1	fork	OK	status	Your claim (receive-back) transaction will be broadcast when the funding transaction is confirmed.
+	Confirm the transaction output on your {} device	both	de42c056c4ac89adee5ae5520a988545c8ea0b82c0279f9d098f9a15b23084ab	fork	OK	other	Confirm the transaction outputs on your {} device
+	Error parsing Lightning invoice	both	98a6956f5bcaaca91b1786e2bee99c9dd9f76abe36ee3f6ba58acad4fb090627	fork	OK	status	Error parsing Lightning invoice
+Preferences|	Write a log file, to send it to the developers if something goes wrong	both	82745ce8dcb0b412138fb5d1f3988087619d9d339dd0e624e20e9b3f568ef3b5	fork	OK	other	Write log files to send to the developers if there is a problem
+ChannelDetails|	Local balance	both	c4782883bea17891bbec5f037d7834aaf86402d9dc5a553b5f8068335183b6f8	fork	OK	balance	Local balance
+WalletMainView|	Do you want to perform a swap?	both	fa941c3e451b7253361d0e83c340d8f6c63767dea25bf23eee446ac953ae65f2	fork	OK	action	Do you want to perform the swap?
+	broadcasting	both	c136022212b3e9955f96661475bf9a92ce07efe7e3e1beeaae99524e082dfcd7	fork	OK	status	broadcasting
+	You will need to come back online after the commitment transaction is confirmed, in order to broadcast second-stage htlc transactions.	both	a872a307599879d27862861294b9bceca396441fe130de9616d7766233d6d3d7	fork	OK	other	You will need to come back online after the commitment transaction is confirmed to broadcast the second-stage HTLC transactions.
+	Claim transaction	both	b0b89c03eb5c4b83d52c344a2fcb9979b27307202f4f8da4282d5e01382a70e3	fork	OK	label	Claim (receive-back) transaction
+	Receive	both	8518f253125090834639033a6dfa44703cc957665723e151a21188a5ab05f18b	electrum	OK	action	Receive
+OpenChannelDialog|	Open Channel	both	d4e99f7d0efa5b10d198586cb5acca86514cf56b5058f23a21eb2b5122aedbf6	fork	OK	action	Open channel
+	{} new transaction	both	9629ba3488c4ba1e029b4f31258de8a723836226ad746066c3d2b6da1b61dd21	fork	OK	label	{} new transactions
+SwapDialog|	Add receiving capacity	both	ceed4dc1695602e736d787080087a909b719e56158314f9c06d7f80aaff87b5d	fork	OK	capacity	Add receiving capacity
+	Transaction is final	both	3baf9955778557446d019e2244787d190134c6ae874e577e3cdf998dbda3e289	fork	OK	status	Transaction is final
+	Show Capital Gains	both	0364be24e15f1961e6a9b958d8ee8423ca190598c57c51afb9235ba6b48b8b3d	fork	OK	other	Show capital gains
+ChannelOpenProgressDialog|	To prevent fund losses, please save this backup on another device.	both	877f8ee101d706649375ef5f7b49bf6ad5962601a3b3dbe4768015da4c61c651	fork	OK	other	To avoid losing funds, please save this backup on another device.
+	Set the value of the change output so that it has similar precision to the other outputs.	both	f3435e33bc2111fdf0ca2c8f1acdae20c8dda3d4442e0179822cccfcac3e59b3	fork	OK	amount	Set the value of the change output so that it has a precision similar to the other outputs.
+	The input amounts could not be verified as the previous transactions are missing.\nThe amount of money being spent CANNOT be verified.	both	24d75c62615e2621192992bc1511fa66e1bf8036c6af31300106cb645a5134d3	fork	OK	amount	Cannot verify input amounts because the previous transactions are missing.\nThe amount being spent CANNOT be verified.
+SendDialog|	Recipient	both	06ff82ee0686141c22a15db6efdc25150437c5fc48f9ff199a99e1f7a283a250	fork	OK	label	Recipient
+CloseChannelDialog|	Choose closing method	both	108d60ab6716b5e9ba59c2bf9e32e635ab402d6120937333db19e3f18e97f397	fork	OK	action	Choose how to close the channel
+OpenChannelDialog|	Channel established.	both	27ed02b542445cc4dace608574cfd639fb7ae6e94ce6319e2ccecdcce670b664	fork	OK	status	Channel established.
+CloseChannelDialog|	Cooperative close	both	39e3f74bf3c6f88ea0750df5485a1a2186ec76b20da53ca1a05f03c8639dbef5	fork	OK	action	Cooperative close
+	If you force-close this channel, the funds you have in it will not be available for {} block.	both	360ab11d9498f2ce9fff6f840ddbc0164eff6f4650f8a2212b7c8a0c98b24b2f	fork	OK	other	If you force close this channel, the funds you have in the channel will be unusable for {} blocks.
+	Payment in progress...	both	3b2134092408c8c982b57964640e1ae84e3fe0b8cfc409610197eaaf7acf04cd	fork	OK	status	Paying...
+Preferences|	<b>%1%</b> of payment	both	56a37ef0d20cd92cf2d957627e31703fa1224808dc1d8a965b1894f41f248240	fork	OK	fee	<b>%1%</b> of the payment amount
+BalanceSummary|	Balance	both	91ebb7a57a0582451ae1bef5301dbc8745a1ccf6e8ddf1ef42a15e542a134675	electrum	FLIP	balance	Status
+	Note that your coins are not locked in this service.  You may withdraw your funds at any time and at no cost, without the remote server, by using the 'restore wallet' option with your wallet seed.	both	3f8e14386d70e456dbdd75cfc75f69ec10b75a8d5aac8afaee71a3cc708e60f8	fork	OK	other	Note that your coins are not locked in this service.  You can withdraw your funds at any time, free of charge and without the remote server, by using the 'restore wallet' option with the wallet's seed.
+WCHaveSeed|	SLIP39 seeds can be imported in Platurum, so that users can access funds locked in other wallets.	both	e25a1390881097af69ceea2f63252289fe1fcb3bacf4e2be06d521b12491d28c	fork	OK	other	SLIP39 seeds can be imported into Platurum so that users can access funds locked in other wallets.
+	amount below the swap provider's minimum value of {}	both	80ffa882d6adc5433a023078d5b56091c71095fde112f6734d9a89a3ceb2c4ab	fork	OK	amount	the amount is below the swap provider's minimum value {}
+	Detected valid Lightning invoice, but there are no open channels	both	b7652d280512610b6e9977ee545486f821476f5d2784d604d398a2679fe7b82e	fork	OK	status	A valid Lightning invoice was detected, but there is no open channel
+WalletMainView|	Transaction created and partially signed by this wallet. Present this QR code to the next co-signer	both	44108c7c34481880d1d6666af01f7317bbb2831818b5cf17e727723ad9355844	fork	OK	other	Transaction created and this wallet has partially signed it. Show this QR code to the next co-signer
+	less than a minute	both	635b6ff7d0c96a4fa32e868716222095c37c73aeef727c0c96a7f0303e3ba0cd	fork	OK	other	less than a minute
+	Unconfirmed	both	9e24064ac250a1d20981cb914572df9557ca5313fe01e8909d089c9cfbe7d5a1	fork	OK	status	Unconfirmed
+TxDetails|	Transaction fee updated.	both	4a2182b4170cdcf26a46bc4630c32dda17402d9bc70075dada0fceaaea14bfd4	fork	OK	fee	Transaction fee updated.
+	Some inputs use non-default sighash flags, which might affect the fee.	both	737b714b97784e8d0da79d01b91448ec42a57c7be7fefb0c3eca5b48a4120e41	fork	OK	fee	Some inputs use non-default sighash flags, which may affect the fee.
+	Confirm on your {} device to change your home screen	both	2183a0f077571d1c86a2f2e9f66e455f87d1341ad6b76c35f01d0eceb22c5017	fork	OK	other	Confirm on your {} device to change the home screen
+	Local (future: {})	both	bb522b1c10a5c86d5e93b5d81f3d9b0d9c4ddb471f06e3613080e8f7837a42d0	fork	OK	status	Local (future: {})
+	Enable output value rounding	both	cfd63169b4c40a4b305b861e0a615028dd143f9453c358b199bbd41a71d594f0	fork	OK	amount	Enable rounding of output values
+TxInput|	mine	both	4d4439ef9e944ebc1a3885288d9d18d9c641ee2254d7254493c1db5cfe1cddaa	fork	OK	label	mine
+NostrSwapServersDialog|	No swap providers found	both	fc8f50cad6c073f06a4b50b451b9f6b60f367813610de452624d438e73cac5f8	fork	OK	status	No swap provider found
+	Cannot bump fee	both	de1379994fc84e8260e909fde13cd6bf74055b90340b71862c6f6d390a8eb2e0	fork	OK	fee	Cannot increase fee
+	below relay fee	both	d5af953c4bf4ee181aff29a009876f786002d80f4bccf031c23e051c94ef038e	fork	OK	fee	lower than the relay (forwarding) fee
+	Payment failed: 	both	5e104a0cb0801c3aadc380f3886a3253122faec3339a5f46f48c9fc900bc0576	fork	OK	status	Payment failed: 
+	The new fee rate needs to be higher than the old fee rate.	both	fe3ed0c34076ba6fb4eb6049e1ae04e9637d68ff9542e157db129a4fa645480e	fork	OK	rate	The new fee level must be higher than the old fee level.
+ReceiveDetailsDialog|	Request at least %1 to open a channel just-in-time.	both	6bf5e8c7812ed87d22b05c57fd02c76a2f2c17e09c6ef4c65a53344e00e577da	fork	OK	amount	Request at least %1 to open a just-in-time channel.
+	Invoice has unknown status	both	4b2e2d41d1be879af519085711234a84eebc581e792cbdf48ba81ed82183bfe8	fork	OK	status	The invoice has an unknown status
+BalanceDetails|	Unmatured	both	c1c93a6dca099b1c60c07507fdf745424f171b1ffdeebc93d8343b9fa142150a	fork	OK	balance	Immature
+TxDetails|	You still need to sign and broadcast this transaction.	both	5fea905fcff5ba779c31e34718e4e8930d27adf4f77cafd02cd371a113b8e729	fork	OK	other	You still need to sign and broadcast this transaction.
+	Sweep transaction	both	257807c948df99c2278fdd1971e25939f4a96af5908a5b55fbea81ecdaea9bbe	fork	OK	label	Sweep transaction
+SendDialog|	Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup	both	074945b755ab03f0929d6e90fafb18e84f6d39e0ab18adb7ff344a3b6202e701	fork	OK	action	Scan invoice, address, LNURL, PSBT or channel backup
+ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	both	0ebe5408ef797b9cc425ce9804a9bd16b33645f101d9aa5869aa7ec72d879169	fork	OK	other	In some cases, use up to 3 change addresses to break up large coin amounts and hide the recipient's address.
+	A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed.	both	b2199c62d0a2638de8b3398328786b78fb1171d4cdc14b21eda4334535b11552	fork	OK	other	Channels are funded with regular (on-chain) bitcoin. The bitcoin you receive can be used once it is confirmed.
+	Connected to {}. It can now open a channel to you.	both	14203b5552fae8a7f8c3754f6907bfacdd00ee1533da2908d0b7486af840cf98	fork	OK	other	Connected to {}. That node can now open channels to you.
+	Merge duplicate outputs	both	9e0b6ebf16262ef94534af53d25b3b05bffd2bb4854db4930aceaae382cd31ca	fork	OK	other	Merge duplicate outputs
+LnurlWithdrawRequestDialog|	Minimum withdrawal amount: %1	both	117646a14a0ab3d599875f12e84f9573df9a7231a28cc06b90be2e3c260e02a6	fork	OK	amount	Minimum withdrawal amount: %1
+ConfirmTxDialog|	This may result in higher transaction fees.	both	8ba03037b25514a043a29449ed1cfbd7f4d5587c2011778285c39d851f4ef571	fork	OK	fee	This may make the transaction fee higher.
+	change amount is larger than your Lightning receive capacity	both	0cdab2225b7468b7af8f8622a0a1b3e96252bd060e1db35c83fc27b2f76db638	fork	OK	capacity	the change amount is greater than your Lightning receiving capacity
+	If you remain offline for more than {} blocks, the swap will be cancelled and you will lose the prepaid mining fees.	both	71a7dbb22b2f35e1e78478c4a8210325404b895a2d6fb2ad250f76e168acb1c3	fork	OK	fee	If you are offline for more than {} blocks, the swap will be cancelled and you will lose the mining fee paid in advance.
+BalanceDetails|	Can receive	both	7733b33efe57a834c7a2b3ec93ca84bb1206139cf6dad29a28c1293e74d07e9c	fork	OK	capacity	Can receive
+LightningPaymentDetails|	Transaction fee	both	dab18dafa580ef320cf065617168a50c731fd403add9b6bf1de6b1b5b81ba161	fork	OK	fee	Transaction fee
+	Success!	both	dc52fdcb108ff443c3322c1226fad7217fd7e7e885e94b04f67856e7de69c656	fork	OK	status	Success!
+Preferences|	Exchange rate provider	both	88db718068f02887cb63297d3547a8d16c1f9dc9e61b6a7a7fa99477ce90eb9f	fork	OK	rate	Exchange rate provider source
+	Missing amount	both	373139d752760e09060a2ca2f07046239e23d3c04dd7beacb80c8a8c538a4d4c	fork	OK	amount	Amount missing
+SwapDialog|	Ok	both	565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3	fork	OK	action	OK
+InvoicePage|	Expired	both	bd2b6fce26339d263abbda0b5df4ec4c6d6736e6e06cecaf43b069694e7c45a9	electrum	OK	status	Expired
+	Some of the outputs pay to a non-standard script.	both	c19cddf7d6ce31aa832ad5f6d6da1469490ee688101a778533e8e072ab2a7b52	fork	OK	other	Some outputs pay to non-standard scripts.
+	Mining fee prepayment requested by the swap provider is insane.	both	a96d54632e0e30a80547f103291c94437aea162d5c0459eda4b75f4060486cce	fork	OK	fee	The mining fee prepayment requested by the swap provider is unreasonably high.
+Channels|	Do you want to create your first channel?	both	90d2278d8b355c1442b82a4098e6650b0ab0c4a5e109e50180103a711a48b644	fork	OK	action	Do you want to create your first channel?
+WCMultisig|	Choose the number of participants, and the number of signatures needed to unlock funds in your wallet.	both	da1f47311f0037c34f1902e2bc49638f8e16b88fdb9415f4caf4e2ea339e8843	fork	OK	other	Choose the number of participants and the number of signatures required to unlock funds in your wallet.
+	[Pay]	both	f8fdb669a804368312ae7440eeb1c7fbc5fbb3dbd7ff35e2d0e53e49bc2477c2	fork	OK	action	[Payment]
+	Cannot receive this payment. Request at least {} to purchase a Lightning channel from your service provider.	both	c71f13f31097d5ec4f2ae9fce54daf916b1fcfa20eb0d9b7a050047617e24287	fork	OK	amount	Cannot receive this payment. Request at least {} to buy a Lightning channel from your service provider.
+BtcField|	Amount	both	15390d7ec04075b9339dcb050ff3a3a3a23497cc9a22857763c86ea01d4dbbae	electrum	OK	amount	amount
+	Electrum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses.	both	98b0de4ad8f097be474905151950913870041d7d5165488ba3d108218e13d740	fork	OK	other	Electrum connects to a single server to receive your transaction history. This server will know your wallet addresses.
+ConfirmTxDialog|	Options	both	dc06ba8f9932a61baf4a39b036289a7dded20e3cfe738adeaf7de4e5d77eef77	fork	OK	label	Options
+Invoices|	Saved Invoices	both	66141cb722aaf3abb28fa6555a8e4c35f9d6b6ceab0d9bf46766d1d7114c0331	fork	OK	label	Saved invoices
+ChannelDetails|	Disable trampoline mode to enable sending from this channel.	both	821ad4c1a42d5c23f19f72b9652d61bf3c8d4f70a052ed91ab175d6bd527388c	fork	OK	other	Turn off trampoline mode to be able to send from this channel.
+	FIXED	both	67d27d937a286d43991abf28560517ca276a8da49d4a27b135f703cdcb28c86d	fork	OK	label	FIXED
+	Zeros after decimal point	both	386668aef758a7e67ca60a73ffcd6917419b1849755669dadce6155ac5435bc9	fork	OK	unit	Number of zero digits after the decimal point
+RbfBumpFeeDialog|	Old fee	both	4e1e8ee254138e138c1b069b8555b2ac7cfa74b8517b21869ecc42a7bcbd532c	fork	OK	fee	Old fee
+ChannelDetails|	Capacity	both	32009349d22f7800b5bf22a83a727583d30c2a213a16c44e13d5344e6c3c3bbb	fork	OK	capacity	Capacity
+	No fee	both	60bf1823a281e4644dd3e41068553cec34906330f9ce678d0ff6b625c312070d	fork	OK	fee	No fee
+FeeMethodComboBox|	Manual	both	8c544b74093bd5cc2f96363e0d1c6f22e7b7ff23e335805ed1f5c1a94dbb0eb5	fork	OK	label	Manual
+	Sending crash reports is turned off in Platurum.	both	7bbafb54b0195027a1c87e9ff42f1cbd909a2255381754b8f456f2e6a10d8a33	fork	OK	other	Crash report sending has been disabled in Platurum.
+TxDetails|	CPFP fee bump transaction created.	both	b428eb83e24b5ae055ffe4f7ae681328d69f50ab3282e5a0b862eaa0d77b2c3c	fork	OK	status	CPFP fee-increase transaction created.
+	Password must have less than 64 characters.	both	7d9e38e502403fef0c60448eaaa4c118813d053de61af49f5e33a900301e4ea3	fork	OK	other	The password must have fewer than 64 characters.
+	waiting for confirmation	both	c16d49f412a677a83fd33d9d1c02ad015d01f25555e74c7932343b53ead3c27f	fork	OK	status	waiting for confirmation
+	Your node will negotiate the transaction fee with the remote node. This method of closing the channel usually results in the lowest fees.	both	74fcd130b8852dcb3fcf66c524954d675e133156c2e5ea7c70a8e0b09c9f7268	fork	OK	fee	Your node will negotiate the transaction fee with the remote node. This way of closing the channel usually has the lowest fee.
+ReceiveDialog|	Amount	both	15390d7ec04075b9339dcb050ff3a3a3a23497cc9a22857763c86ea01d4dbbae	electrum	OK	amount	amount
+	Input {} is marked SIGHASH_ANYONECANPAY.	both	677c87c73c9507608eb6e18b538d752a2cf4d0187b41788fa50ece6390c31e21	fork	OK	other	Input {} is marked SIGHASH_ANYONECANPAY.
+CpfpBumpFeeDialog|	A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee.	both	313adda401d843edff0c6db5983aeae72d391fd02975ca79c21b0bd6d0c88363	fork	OK	fee	CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee.
+	amount exceeds the swap provider's maximum value of {}	both	89746d1221a81a9adf3c5b31feca186998ea74e25f5c33840c7da1fedd4e4101	fork	OK	amount	the amount exceeds the swap provider's maximum value {}
+WalletMainView|	Sweep...	both	7828d3f18d7610f828f523a43d4655f4d4e6df94769efc92dc6c42b7f8879b6c	fork	OK	action	Scan (sweep)...
+	The funding transaction has been detected.	both	a2f9b5bd822323800250f55122cb15542de3dc87b22149e8204ecf6ff57873f3	fork	OK	status	Funding transaction detected.
+CpfpBumpFeeDialog|	Total	both	13fdbadf15c17c8bb9c14b46dce0901d1fb82c5f4e0abe718f6eeebf5073aadb	fork	OK	fee	Total
+BalanceDetails|	On-chain (frozen)	both	4d7461ac467d854d78b154b3da03a7321f3fb1287842aee66d7bd6f168246123	fork	OK	balance	On-chain (frozen)
+	Unsigned	both	defda32492b97791349c95b3b06c9db859ee205ea0d91412483e29122260a315	fork	OK	status	Unsigned
+Channels|	A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.	both	8635745bca3efa1899e0f87f3c67ddedf4ba5feb275d43386635cc7bd311eda2	fork	OK	other	Channels opened to you by other nodes cannot be recovered from your seed: save a wallet backup after the channel is opened.
+SwapDialog|	Success!	both	dc52fdcb108ff443c3322c1226fad7217fd7e7e885e94b04f67856e7de69c656	fork	OK	status	Success!
+	{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on.	both	6c3781c6fc4ca6bc0e962afd5650fb0d32ca58f0a402f179eb1fe05e88081f88	fork	OK	other	{} channels of this wallet are open with nodes that are not trampoline nodes. Those channels cannot send payments while trampoline routing is on.
+	You may have enough capacity if you swap some of your funds.	both	2a0147727bf629654c02c3a130f5a4b69e52cec75126ef3e4665894e19efb820	fork	OK	capacity	You may have enough capacity if you swap part of your funds.
+ConfirmTxDialog|	Amount to send	both	de811848de3e6105c2d8c5fadec248e364570b4db0068961c921740a7ecb2fe5	fork	OK	amount	Send amount
+ReceiveDetailsDialog|	Description of payment request	both	62b9f8ade630ba96387a78fbba64aa1452755555450bb073d1e4cc7982d97b33	fork	OK	label	Payment request description
+ChannelDetails|	Can send	both	02f0ea75aef8e3940c913c1c0ae9116ef1465ea58222aaf4d5c552c00b06c893	fork	OK	capacity	Can send
+	This invoice has expired	both	44d71c73b6cf1e4d81a0bc6ba7659a582bd1009a0e103f2fd21234e19ebd20e8	fork	OK	status	This invoice has expired
+	This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum.	both	c04a7fd8342f0053e0ff7d2a05cf1752326b6f5d1f226d533e7f97fdd0b4c0e7	fork	OK	other	This wallet contains old (v0) channel backups that can only be used to recover funds in channels in some cases. They were exported by an older version of Electrum.
+	Electrum cannot pair with your {}.\n\nBefore you request bitcoins to be sent to addresses in this wallet, ensure you can pair with your device, or that you have its seed (and passphrase, if any).  Otherwise all bitcoins you receive will be unspendable.	both	95d42bca81b023ec8cb9be0644beb7f112cb348ef338657eb88a44cde4a7382b	fork	OK	other	Electrum cannot pair with your {}.\n\nBefore requesting bitcoin to be sent to addresses in this wallet, make sure you can pair with the device, or that you have its seed (and passphrase, if any).  Otherwise, all bitcoin you receive will be unspendable.
+	When you freeze a coin, it will not be used for sending bitcoins.	both	0b2d39d8692e6c297b18a5db12d3372ad8febc976546b42625edb4c2a3be7db4	fork	OK	other	When you freeze a coin, it will not be used to send bitcoin.
+TxDetailsPage|	More options	both	a0b4bb6ee558682c0bd304e11a7cf4d3524de2132ef947573f1cfc87116c783c	fork	OK	label	More options
+ConfirmTxDialog|	Transaction Fee	both	dab18dafa580ef320cf065617168a50c731fd403add9b6bf1de6b1b5b81ba161	fork	OK	fee	Transaction fee
+	Open channel	both	d4e99f7d0efa5b10d198586cb5acca86514cf56b5058f23a21eb2b5122aedbf6	fork	OK	action	Open channel
+	the configured swap provider is not available	both	13dd49b7a642cb311cec16e310cf9f2483492c6c58993e7124c512b2c18fa3d7	fork	OK	status	the configured swap provider is currently unavailable
+ReceiveDialog|	Payment Request	both	ec7f1b843ebef56fdd39f93d4fe776b97463e3bf7f38fc6b8f846cbc362f2cd4	fork	OK	label	Payment request
+Preferences|	Fiat Currency	both	9bacd13c53909da7cfc69ff76dd9a73fb64540c89afda8b37c9a4d96e54ecfaf	fork	OK	unit	Fiat currency
+	Download parent transactions from the network.\nAllows filling in missing fee and input details.	both	5ea6281aee6e2eefcf4382545fdd96e1f3d64f51d59e5bffcad33acdf94ef272	fork	OK	fee	Download parent transactions from the network.\nAllows filling in missing fee and input information.
+	Danger! This transaction uses non-default sighash flags!	both	685940b1275422709cbb5736aea92b2eef469ac6a7ab0db748e26d50e06a5f4b	fork	OK	other	Danger! This transaction uses non-default sighash flags!
+CpfpBumpFeeDialog|	Total size	both	55893e7314479673aeefd5c5e89375888946fbe0be43f27ecd3b75ac5c33b97d	fork	OK	label	Total size
+	A payment was already initiated for this invoice	both	fd52b9a9e1e980025f9b610efa01cefc5441049a8c2815c76db134a26aa82bff	fork	OK	status	A payment has been initiated for this invoice
+Channels|	You can send	both	66fc5f64a944a2920ded25a007cbf9b61bf96dcec4b5adbf8f97021096845df8	fork	OK	capacity	You can send
+	Connected to {}. No channel was opened.	both	0c5d16c28930ba18f4b284f08b8c7b8a48e6f2d227110908797be822cd8da7b7	fork	OK	status	Connected to {}. No channel was opened.
+ReceiveDetailsDialog|	Lightning	both	41e68f2cdb3806bb899cb2f3c3d80a2171f37c85b60e8e486742234e4e5f5738	fork	OK	label	Lightning
+InvoiceDialog|	Payment sent.	both	b231f5115b40a0e837e8a7dde99e0bd748b2d53bc677d05b8f2c3cf6c49b8fe1	electrum	OK	status	Funds sent.
+BalanceDetails|	Unconfirmed	both	9e24064ac250a1d20981cb914572df9557ca5313fe01e8909d089c9cfbe7d5a1	fork	OK	balance	Unconfirmed
+	Once the funding transaction has one confirmation, your wallet will broadcast a claim transaction as the second stage of the payment. This claim transaction spends the funding output to the payee's address.	both	8007c1eadc2579c33bc2f926201cfdf2df1eccdda20aee9308188d048d23053a	fork	OK	other	When the funding transaction has one confirmation, your wallet will broadcast a claim (receive-back) transaction as the second stage of the payment. This claim transaction spends the funding output to the recipient's address.
+	Open Lightning channel?	both	f249a98b3dfbca7f189472a6b878823012db167f66c9236f6a4ca1e80a9b3455	fork	OK	action	Open Lightning channel?
+	If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, so that your funds will be sent on-chain.	both	ade6c540eed7b88102922d61d6cb89d90068860b6df93d00c1d9c4c766eb51d5	fork	OK	other	If you lose the wallet file, the only thing you can do with the backup is request that the channel be closed so that your funds are sent on-chain.
+ReceiveDetailsDialog|	Onchain	both	8596d4a93b3d33a1144c0c4642297669be4e4dea557e7b801d41818504d665c6	fork	OK	label	On-chain
+	Move the slider to set the amount and direction of the swap.	both	6fc03c88fb265f85b21099a4bc0301992912f9ec15bb68210f2367eabb14cb68	fork	OK	direction	Move the slider to set the amount and direction of the swap.
+ChannelOpenProgressDialog|	Opening Channel...	both	68f1587802036e916be783caf45a8cd0f13c1ed4bca78db00d89da4b256c49b8	fork	OK	status	Opening channel...
+	{} from tip	both	470a3139ee019897cdc2178faa130f9b3d3c541a8598f03c44cec5a3089f3841	fork	OK	other	{} away from the tip
+	broadcast successfully	both	b2cac616e543494dbc9fa9f6b9637109235725234d0755a699ccd452e7ecd1c0	fork	OK	status	broadcast successfully
+ChannelDetails|	Can receive	both	7733b33efe57a834c7a2b3ec93ca84bb1206139cf6dad29a28c1293e74d07e9c	fork	OK	capacity	Can receive
+	Coins	both	0241ccff2d40af7af8a4fc02272c47a30d15dbdfb36e3266d1296212574f328e	fork	OK	label	Coin
+ReceiveDetailsDialog|	Amount too low	both	1f6735fa9edf2f311333aa3aa2306b5eede3973a4d251d5125d0302e18b30b74	fork	OK	amount	Amount too low
+FiatField|	Amount	both	15390d7ec04075b9339dcb050ff3a3a3a23497cc9a22857763c86ea01d4dbbae	electrum	OK	amount	amount
+	No route found: the map of the Lightning Network is still loading. Try again in a moment.	both	d192a235c86a23cbf218eea65b318a0ac5640123c8912b2dd28555b2efd1992c	fork	OK	status	No route found: the Lightning network map is still loading. Try again in a moment.
+	Could not find suitable output	both	6029f47387e44e960697cd14e4ba458246c5ef52e8375b937f7c7c30140da13c	fork	OK	status	No suitable output found
+	Expiry	both	7242fa69669d5a3888a2046d98c80140beb373bfc3a2806255dd9dd99ff97cb1	fork	OK	label	Time limit (expiry)
+InvoicePage|	Expires	both	a45e2ce1eb776e136fb10d5977c2d81367a522522be0405034891ad98791d8d8	fork	OK	label	Expiry (expires)
+	No route found: the map of the Lightning Network is still downloading ({}%). Try again in a few minutes.	both	60e1bd975125b17c4176245fda54b773d45692217c8b14e3132c1b826ac1b770	fork	OK	status	No route found: the Lightning network map is still downloading ({}%). Try again in a few minutes.
+FeePicker|	Target	both	f55c0a2f52e40257df641d615d2ff28af5eb0e49fde8ebf7d308b27973107a63	fork	OK	label	Target
+Channels|	Another node opened a channel to you. This channel cannot be recovered from your seed.	both	ee13bf2bd4e9f889f9c6edc31615ebab114d1fa355e18b93ea0af2585da32297	fork	OK	other	Another node has opened a channel to you. This channel cannot be recovered from your seed.
+InvoiceDialog|	All on-chain funds	both	abfe7c82387749b987eb044f4001ac48bb55e5078de9ffe3db8156991e374d45	fork	OK	amount	All on-chain funds
+HistoryItemDelegate|	<no label>	both	c2ac99f374a9fc52e29ceedabae1169178fef3ba28b1a74aa86f6789b3aa96fa	fork	OK	label	<no label>
+CloseChannelDialog|	Close channel	both	465ed708a4d6fc475610302650762a2c048eefe526f945b1d62a24614117dbe5	fork	OK	action	Close channel
+	sent {}	both	fa3a1140b820d5e48dc38841d7287a6ba80ab15598935fc57b8cddbd10928442	fork	OK	amount	sent {}
+Preferences|	Spend unconfirmed	both	5af1dfe5f583c0afb84d4d0d7b308804cbf9daf993cfc3f00fb9946139394de0	fork	OK	other	Spend unconfirmed funds
+TxDetails|	This transaction is still unconfirmed.	both	e021fc1d3e870add206fd43545572132b392aefbf2edff3bbe69e27a3f19158d	fork	OK	status	This transaction is still not confirmed.
+	Low fee	both	27e5d3714626b150c2483e77f86fe69df99afbe558346fa5d67a30ca091327e6	fork	OK	fee	Low fee
+WalletMainView|	Transaction created. Present this QR code to one of the co-cigners or signing devices	both	a35d6922de26ac355cfec1ad31bb6209b98b4454e3bf03aaf95bd24683959a24	fork	OK	other	Transaction created. Show this QR code to one of the co-signers or the signing device
+ChannelDetails|	n/a (frozen)	both	c55ea4851c34907b8ddaab61680d5a60262216f7b45394c09d4d416ef330a2de	fork	OK	status	none (frozen)
+	The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead.	both	dc82e923d061409ca562c052468a04efdd42cf8e1a0fc86f711b45892df111e2	fork	OK	other	The recipient does not see the funding transaction. They only see a pending transaction in the mempool after your wallet broadcasts the claim (receive-back) transaction. Because confirming the funding transaction can take more than 30 minutes, avoid using Submarine Payment when the recipient needs to see the transaction within a limited time (for example: when paying at an online store). Instead, use a regular on-chain payment.
+	If enabled, at most 100 satoshis might be lost due to this, per transaction.	both	89193dabf4a6f5d0bdd3aaa1d6caac0393550b3dbdae55ff2b1e5951a6679f75	fork	OK	amount	If enabled, each transaction may lose up to 100 satoshi because of this.
+LightningPaymentDetails|	Paid	both	b2b127bdbd67e924c09c448a7a9d5ae07508a636fb2b783a26d820503aa7196a	fork	OK	status	Paid
+	Nostr relays are used to send and receive submarine swap offers.	both	40d62d55e2211658a308ba4d5c70721d90af62fe95690fbeb390ffa63c3e2754	fork	OK	other	Nostr relays are used to send and receive submarine swap offers.
+WCWalletType|	Import Bitcoin addresses or private keys	both	a9690fa1119b12b414d806f30595bfb1390630e351edac61d803fad7c717d844	fork	OK	action	Enter a Bitcoin address or private key
+	This invoice has been paid already	both	d9747daca85a3328e77922d7c172e1399f0e74fa36e3d13a4acbcf6cd6088665	fork	OK	status	This invoice has already been paid
+	The fee for the transaction is higher than the funds gained from it.	both	1039fffebe54c1494a58e0977bfc5ce2f6c768d752eb4f7342bcf1a1af27baee	fork	OK	fee	The transaction's fee is higher than the amount obtained from it.
+TxDetails|	This transaction is fully signed, but has not been broadcast yet.	both	dbfd4632d696bab198c11537fc2a0c790d89e418ba088f38eab1ebb233667a34	fork	OK	status	This transaction is fully signed but has not been broadcast yet.
+	All your addresses are used in pending requests.	both	1e8513b419cad3f9d92f2797b36b73d5125c705fb0c3dad4781e275a5200e61e	fork	OK	other	All your addresses are being used in pending requests.
+SwapDialog|	Add sending capacity	both	def124b9cb406c08276c4d4ff074a2467641d4007f512d202635809cc31ed648	fork	OK	capacity	Add sending capacity
+FeeMethodComboBox|	Mempool	both	f2845b922706d4d53df1b39690003204eb798ee689ad1e0bf40a7a0d72ab084d	fork	OK	label	Mempool
+WalletMainView|	Receive	both	8518f253125090834639033a6dfa44703cc957665723e151a21188a5ab05f18b	electrum	OK	action	Receive
+	This address has already been used. For better privacy, do not reuse it for new payments.	both	357c6b09a92976431e4cab461fb5707036dd71f4343ca89a17966ec7dfc1658b	fork	OK	other	This address has been used. For better privacy protection, do not reuse it for new payments.
+TxOutput|	mine	both	4d4439ef9e944ebc1a3885288d9d18d9c641ee2254d7254493c1db5cfe1cddaa	fork	OK	label	mine
+Preferences|	Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background.	both	e1321490a01755f1523832c36566457cf937f6d345504c883d4915d5fd18d974	fork	OK	other	Platurum will download the Lightning network map and find payment routes by itself. The first download costs a few tens of megabytes and a few minutes (Wi-Fi recommended); after that the map is updated in the background.
+AddressDetails|	Balance	both	4532aa2bd67603f7a0adbfe7a1243b8b36ae735e11ca765e1a630269e8594a56	fork	OK	balance	Balance
+	  (No FX rate available)	both	bbe3ed8cf1767dba6b9160433c2de9fd9a34f7cf01a894daf6435703fc08c917	fork	OK	rate	  (No FX rate)
+	Balance	both	4532aa2bd67603f7a0adbfe7a1243b8b36ae735e11ca765e1a630269e8594a56	fork	OK	balance	Balance
+	Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	both	d83fe4ef22b6008814822713c57b1a990223a552bcc99ae96ed857e97fe9a88e	fork	OK	amount	Number of zero digits shown after the decimal point. For example, if set to 2, "1." will be shown as "1.00"
+BalanceSummary|	Balance	both	4532aa2bd67603f7a0adbfe7a1243b8b36ae735e11ca765e1a630269e8594a56	fork	OK	balance	Balance

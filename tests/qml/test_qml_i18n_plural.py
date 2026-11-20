@@ -56,7 +56,35 @@ class TestQmlPlural(TranslatorMixin):  # C4
     def test_russian_numerus_call(self):
         self.install_shipped_fork('ru_RU')
         got = [self.js(f"qsTranslate('NetworkOverview', '%1 peer', '%1 peers', {n}).arg({n})") for n in (1, 2, 5, 11, 21)]
-        self.assertEqual(['1 пир', '2 пира', '5 пиров', '11 пиров', '21 пир'], got)
+        self.assertEqual(['1 узел на связи', '2 узла на связи', '5 узлов на связи', '11 узлов на связи', '21 узел на связи'],
+                         got)
+
+    def test_russian_channel_window_counts(self):  # track translations, D10 (BR-23): acceptance 3
+        self.install_shipped_fork('ru_RU')
+        got = [self.js(f"qsTranslate('OpenChannelDialog', '%1 channel', '%1 channels', {n}).arg({n})")
+               for n in (1, 2, 5, 11, 21)]
+        self.assertEqual(['1 канал', '2 канала', '5 каналов', '11 каналов', '21 канал'], got)
+        got = [self.js(f"qsTranslate('OpenChannelDialog', 'This channel will be usable after %1 confirmation', "
+                       f"'This channel will be usable after %1 confirmations', {n}).arg({n})") for n in (1, 2, 5)]
+        self.assertEqual(['Этим каналом можно будет пользоваться после 1 подтверждения',
+                          'Этим каналом можно будет пользоваться после 2 подтверждений',
+                          'Этим каналом можно будет пользоваться после 5 подтверждений'], got)
+        got = [self.js(f"qsTranslate('Channels', 'You have %1 open channel', 'You have %1 open channels', {n}).arg({n})")
+               for n in (1, 2, 5)]
+        self.assertEqual(['У вас 1 открытый канал', 'У вас 2 открытых канала', 'У вас 5 открытых каналов'], got)
+
+    def test_russian_node_rows_of_the_open_channel_window(self):  # D10: the dialog's own _nodeDetails, in Russian
+        """linter (takes _nodeDetails out of OpenChannelDialog.qml as text) + behaviour of the app's translator"""
+        self.install_shipped_fork('ru_RU')
+        with open(os.path.join(M3, 'OpenChannelDialog.qml'), encoding='utf-8') as f:
+            src = f.read()
+        start = src.index('    function _nodeDetails(node) {')
+        end = src.index('\n    }\n', start) + len('\n    }\n')
+        fn = self.engine.evaluate('(function () {\n' + src[start:end] + '\nreturn _nodeDetails; })()')
+        self.assertTrue(fn.isCallable(), fn.toString())
+        got = [fn.call([self.engine.toScriptValue(dict(nodeIdPrefix='03ab', channels=n, channelOpen=False,
+                                                       otherDevice=False))]).toString() for n in (1, 2, 5)]
+        self.assertEqual(['03ab… · 1 канал', '03ab… · 2 канала', '03ab… · 5 каналов'], got)
 
     def test_russian_numerus_call_under_the_history_delegate_context(self):
         self.install_shipped_fork('ru_RU')
@@ -137,7 +165,7 @@ class TestQmlPlural(TranslatorMixin):  # C4
         self.engine.globalObject().setProperty('Network', self.engine.toScriptValue(
             {'gossipInfo': {'peers': 21, 'unknown_channels': 3, 'db_nodes': 12, 'db_channels': 1}}))
         got = self.js('[' + lines + '].join("|")')
-        self.assertEqual('21 пир|3 канала ждут загрузки|12 узлов, 1 канал', got)
+        self.assertEqual('21 узел на связи|3 канала ждут загрузки|12 узлов, 1 канал', got)
 
     def test_live_network_page_separator_is_translated(self):  # F6
         """linter (reads NetworkPage.qml as text): the separator of nodes and channels is a translatable '%1, %2'
@@ -160,7 +188,7 @@ class TestQmlPythonSitesInRussian(LoaderStateMixin):  # C9q
             lnworker = types.SimpleNamespace(channels=chans, is_trampoline_peer=lambda node_id: False)
             return QEWallet.trampolineOnWarning(types.SimpleNamespace(wallet=types.SimpleNamespace(lnworker=lnworker)))
         self.assertTrue(warning(1).startswith('1 канал этого кошелька открыт с узлом, который не является '
-                                              'trampoline-узлом.'), warning(1))
+                                              'трамплинным.'), warning(1))
         self.assertTrue(warning(3).startswith('3 канала этого кошелька открыты с узлами'), warning(3))
         self.assertTrue(warning(5).startswith('5 каналов этого кошелька открыты с узлами'), warning(5))
 
@@ -240,7 +268,7 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
                        if os.path.isdir(os.path.join(plugins, p, 'qml_m3'))]
         calls = numerus_calls(dirs)
         print(f'C7: numerus calls in shipped QML: {len(calls)}')
-        self.assertEqual(11, len(calls))
+        self.assertEqual(14, len(calls))
         for rel, line, args, arg, before in calls:
             with self.subTest(at=f'{rel}:{line}'):
                 if any(re.search(r'%L?[1-9n]', t) for t in args[-3:-1]):
@@ -257,6 +285,9 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
         'electrum/gui/qml/components_m3/wizard/WCCreateSeed.qml': ["(order is important).')"],
         'electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml': ["qsTr('%1 conf.')"],
         'electrum/gui/qml/components_m3/controls/M3AddressDelegate.qml': ["qsTranslate('AddressDelegate', 'tx')"],
+        'electrum/gui/qml/components_m3/OpenChannelDialog.qml': ["'1 channel')", "'%1 channels')",
+                                                                "after %1 confirmations')"],
+        'electrum/gui/qml/components_m3/ChannelsTab.qml': ["'You have %1 open channels')"],
         'electrum/gui/qml/qewallet.py': ["_('1 channel of this wallet", "_('{} channels of this wallet"],
         'electrum/gui/qml/qechanneldetails.py': ["_('If you force-close this channel"],
         'electrum/gui/qml/qetxdetails.py': ['_("Are you sure you want to remove this transaction and {}'],

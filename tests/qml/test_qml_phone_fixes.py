@@ -126,6 +126,15 @@ class TestNodeDetailsWithoutCapacity(unittest.TestCase):  # C9 (P3)
         src = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
         start = src.index('    function _nodeDetails(node) {')
         end = src.index('\n    }\n', start) + len('\n    }\n')
+        # the count goes through the plural API (track translations, D10): the app's own translator answers it,
+        # in English (no catalog), as in the app; removed after the cell, so the order of the cells does not matter
+        from PyQt6.QtCore import QCoreApplication
+        from electrum import i18n
+        from electrum.gui.common_qt.i18n import ElectrumTranslator
+        i18n.set_language('en_UK')
+        translator = ElectrumTranslator()
+        self.assertTrue(QCoreApplication.installTranslator(translator))
+        self.addCleanup(QCoreApplication.removeTranslator, translator)
         engine = QJSEngine()
         engine.installExtensions(QJSEngine.Extension.TranslationExtension)
         fn = engine.evaluate('(function () {\n' + src[start:end] + '\nreturn _nodeDetails; })()')

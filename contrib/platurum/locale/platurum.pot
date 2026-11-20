@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 2915\n"
+"X-Platurum-SourceStringCount: 2918\n"
 
 #: electrum/base_crash_reporter.py:70
 msgid "Something went wrong while executing Electrum."
@@ -480,35 +480,40 @@ msgstr ""
 msgid "Amount is above maximum channel size: {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:459
+#: electrum/gui/qml/qechannelopener.py:460
 msgid "The node did not answer."
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:463
+#: electrum/gui/qml/qechannelopener.py:464
 msgid "This is your own node."
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:467
+#: electrum/gui/qml/qechannelopener.py:468
 #, python-brace-format
 msgid "Could not connect: {}"
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:508
+#: electrum/gui/qml/qechannelopener.py:511
 msgctxt "OpenChannelDialog"
 msgid "Invalid node-id or connect string"
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:566
+#: electrum/gui/qml/qechannelopener.py:575
+#, python-brace-format
+msgid "Connected to {}. It can now open a channel to you."
+msgstr ""
+
+#: electrum/gui/qml/qechannelopener.py:576
 #, python-brace-format
 msgid "Connected to {}. No channel was opened."
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:615
+#: electrum/gui/qml/qechannelopener.py:625
 msgid "Open Lightning channel?"
 msgstr ""
 
-#: electrum/gui/qml/qechannelopener.py:625
-#: electrum/gui/qml/qechannelopener.py:653
+#: electrum/gui/qml/qechannelopener.py:635
+#: electrum/gui/qml/qechannelopener.py:663
 msgid "Could not connect to channel peer"
 msgstr ""
 
@@ -549,7 +554,7 @@ msgstr ""
 msgid "Error renaming wallet:\n"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3210
+#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3267
 msgid "This invoice has expired"
 msgstr ""
 
@@ -855,61 +860,61 @@ msgstr ""
 msgid "Synchronizing..."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:474
+#: electrum/gui/qml/qewallet.py:480
 msgid "A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:475
+#: electrum/gui/qml/qewallet.py:481
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:524
+#: electrum/gui/qml/qewallet.py:530
 #, python-brace-format
 msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
 
-#: electrum/gui/qml/qewallet.py:528
+#: electrum/gui/qml/qewallet.py:534
 msgid "Turn trampoline routing on?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:562
+#: electrum/gui/qml/qewallet.py:568
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:568
+#: electrum/gui/qml/qewallet.py:574
 msgid "Sign on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:672 electrum/gui/qt/main_window.py:2967
+#: electrum/gui/qml/qewallet.py:678 electrum/gui/qt/main_window.py:2967
 msgid "Transaction could not be saved."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:672 electrum/gui/qt/main_window.py:2968
+#: electrum/gui/qml/qewallet.py:678 electrum/gui/qt/main_window.py:2968
 msgid "It conflicts with current history."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:685 electrum/gui/qt/send_tab.py:749
+#: electrum/gui/qml/qewallet.py:691 electrum/gui/qt/send_tab.py:749
 #: electrum/gui/text.py:673
 msgid "Pay lightning invoice?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:734
+#: electrum/gui/qml/qewallet.py:740
 msgid "No address available."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:735
+#: electrum/gui/qml/qewallet.py:741
 msgid "All your addresses are used in pending requests."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:736
+#: electrum/gui/qml/qewallet.py:742
 msgid "To see the list, press and hold the Receive button."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:745 electrum/gui/qt/receive_tab.py:320
+#: electrum/gui/qml/qewallet.py:751 electrum/gui/qt/receive_tab.py:320
 msgid "Error creating payment request"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:878
+#: electrum/gui/qml/qewallet.py:884
 msgid "Sign message?"
 msgstr ""
 
@@ -4704,7 +4709,7 @@ msgstr ""
 
 #: electrum/gui/qt/transaction_dialog.py:945
 #: electrum/gui/qt/wallet_info_dialog.py:139
-#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2674
+#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2731
 #: electrum/wallet.py:1839 electrum/wallet.py:1862
 msgid "unknown"
 msgstr ""
@@ -5958,95 +5963,95 @@ msgstr ""
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
-#: electrum/lnworker.py:1805 electrum/lnworker.py:1817
+#: electrum/lnworker.py:1862 electrum/lnworker.py:1874
 msgid "Outdated channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:1808
+#: electrum/lnworker.py:1865
 msgid "This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:1810 electrum/lnworker.py:1833
+#: electrum/lnworker.py:1867 electrum/lnworker.py:1890
 msgid "Please import new backups, exported by the wallet these channels belong to."
 msgstr ""
 
-#: electrum/lnworker.py:1820
+#: electrum/lnworker.py:1877
 msgid "The Lightning channels of this wallet cannot be recovered from seed."
 msgstr ""
 
-#: electrum/lnworker.py:1821
+#: electrum/lnworker.py:1878
 msgid "Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels."
 msgstr ""
 
-#: electrum/lnworker.py:1823
+#: electrum/lnworker.py:1880
 msgid "Please export new channel backups and store them in a safe place."
 msgstr ""
 
-#: electrum/lnworker.py:1828
+#: electrum/lnworker.py:1885
 msgid "Unusable channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:1831
+#: electrum/lnworker.py:1888
 msgid "This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:1834
+#: electrum/lnworker.py:1891
 msgid "If you have lost access to that wallet, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:2044
+#: electrum/lnworker.py:2101
 msgid "Forwarding"
 msgstr ""
 
-#: electrum/lnworker.py:2065
+#: electrum/lnworker.py:2122
 msgid "Open channel"
 msgstr ""
 
-#: electrum/lnworker.py:2084
+#: electrum/lnworker.py:2141
 msgid "Close channel"
 msgstr ""
 
-#: electrum/lnworker.py:2374
+#: electrum/lnworker.py:2431
 msgid "Requested channel capacity is over maximum."
 msgstr ""
 
-#: electrum/lnworker.py:2584
+#: electrum/lnworker.py:2641
 msgid "add peer timed out"
 msgstr ""
 
-#: electrum/lnworker.py:2596
+#: electrum/lnworker.py:2653
 msgid "open_channel timed out"
 msgstr ""
 
-#: electrum/lnworker.py:2649
+#: electrum/lnworker.py:2706
 msgid "This invoice has been paid already"
 msgstr ""
 
-#: electrum/lnworker.py:2651
+#: electrum/lnworker.py:2708
 msgid "A payment was already initiated for this invoice"
 msgstr ""
 
-#: electrum/lnworker.py:2653
+#: electrum/lnworker.py:2710
 msgid "A previous attempt to pay this invoice did not clear"
 msgstr ""
 
-#: electrum/lnworker.py:3218
+#: electrum/lnworker.py:3275
 msgid "Missing amount"
 msgstr ""
 
-#: electrum/lnworker.py:3222
+#: electrum/lnworker.py:3279
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:4793
+#: electrum/lnworker.py:4850
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:4811
+#: electrum/lnworker.py:4868
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:4890
+#: electrum/lnworker.py:4947
 msgid "Please enable gossip"
 msgstr ""
 
@@ -9585,6 +9590,7 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:123
+#: electrum/gui/qml/components_m3/main.qml:888
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Save Channel Backup"
 msgstr ""
@@ -9595,6 +9601,7 @@ msgid "The channel you created is not recoverable from seed."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:126
+#: electrum/gui/qml/components_m3/main.qml:891
 msgctxt "ChannelOpenProgressDialog|"
 msgid "To prevent fund losses, please save this backup on another device."
 msgstr ""
@@ -9628,65 +9635,65 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ChannelsTab.qml:129
 #, qt-format
 msgctxt "Channels|"
-msgid "You have %1 open channels"
-msgstr ""
+msgid "You have %1 open channel"
+msgid_plural "You have %1 open channels"
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:137
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:138
 msgctxt "Channels|"
 msgid "You can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:141
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:142
 msgctxt "Channels|"
 msgid "You can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:149
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:160
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:152
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:163
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:200
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:204
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:156
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:159
 #, qt-format
 msgctxt "Channels|"
-msgid "Other nodes cannot open a channel to you until \"%1\" is turned off in Settings."
+msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:157
-#: electrum/gui/qml/components_m3/SettingsTab.qml:444
-msgctxt "Preferences|"
-msgid "Create recoverable channels"
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:160
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:235
+msgctxt "OpenChannelDialog|"
+msgid "Allow this node to open a channel to me"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:158
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:161
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:182
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:185
 msgctxt "Channels|"
 msgid "Swap"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:197
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:200
 msgctxt "Channels|"
 msgid "Open Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:216
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:219
 msgctxt "Channels|"
 msgid "Lightning Channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:238
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:241
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:256
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:259
 msgctxt "Channels|"
 msgid "Channel backups"
 msgstr ""
@@ -10624,171 +10631,171 @@ msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:48
-msgctxt "OpenChannelDialog|"
-msgid "1 channel"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:49
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:46
 #, qt-format
 msgctxt "OpenChannelDialog|"
-msgid "%1 channels"
-msgstr ""
+msgid "%1 channel"
+msgid_plural "%1 channels"
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:53
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:50
 msgctxt "OpenChannelDialog|"
 msgid "channel open"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:55
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:52
 msgctxt "OpenChannelDialog|"
 msgid "channel on another device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:108
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:106
 msgctxt "OpenChannelDialog|"
 msgid "Your channels cannot be recovered from seed, because they were created with an old version of Electrum."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:109
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:114
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:107
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:112
 msgctxt "OpenChannelDialog|"
 msgid "This means that you must save a backup of your wallet every time you create a new channel."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:111
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:109
 msgctxt "OpenChannelDialog|"
 msgid "If you want this wallet to have recoverable channels, you must close your existing channels and restore this wallet from seed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:113
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:111
 msgctxt "OpenChannelDialog|"
 msgid "Your channels cannot be recovered from seed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:116
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:114
 msgctxt "OpenChannelDialog|"
 msgid "If you want to have recoverable channels, you must create a new wallet with an Electrum seed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:124
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:122
 msgctxt "OpenChannelDialog|"
 msgid "You currently have recoverable channels setting disabled."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:125
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:123
 msgctxt "OpenChannelDialog|"
 msgid "This means your channels cannot be recovered from seed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:141
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:139
 msgctxt "OpenChannelDialog|"
 msgid "Paste or scan node uri/pubkey"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:159
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:157
 msgctxt "OpenChannelDialog|"
 msgid "Paste"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:170
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:189
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:168
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:187
 msgctxt "OpenChannelDialog|"
 msgid "Invalid node-id or connect string"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:177
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:175
 msgctxt "OpenChannelDialog|"
 msgid "Scan QR code"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:181
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:179
 msgctxt "OpenChannelDialog|"
 msgid "Scan a node-id or a connect string"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:217
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:215
 msgctxt "OpenChannelDialog|"
 msgid "Connecting…"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:218
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:216
 msgctxt "OpenChannelDialog|"
 msgid "Connect"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:248
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:257
 msgctxt "OpenChannelDialog|"
 msgid "Meanwhile you can paste the address of a node."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:263
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:272
 msgctxt "OpenChannelDialog|"
 msgid "Suggest a node"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:270
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:279
 msgctxt "OpenChannelDialog|"
 msgid "Another node"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:312
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:321
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:331
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:338
+msgctxt "OpenChannelDialog|"
+msgid "Choose the suggested node"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:354
 msgctxt "OpenChannelDialog|"
 msgid "Node names are chosen by their owners and are not verified: check the node id."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:357
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:380
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:383
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:406
 msgctxt "OpenChannelDialog|"
 msgid "Trampoline node"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:414
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:437
 msgctxt "OpenChannelDialog|"
 msgid "Max"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:457
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:480
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:478
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:501
 msgctxt "OpenChannelDialog|"
 msgid "Channel capacity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:479
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:502
 msgctxt "OpenChannelDialog|"
 msgid "Open Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:499
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:522
 msgctxt "OpenChannelDialog|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:536
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:559
 msgctxt "OpenChannelDialog|"
 msgid "Channel established."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:537
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:560
 #, qt-format
 msgctxt "OpenChannelDialog|"
-msgid "This channel will be usable after %1 confirmations"
-msgstr ""
+msgid "This channel will be usable after %1 confirmation"
+msgid_plural "This channel will be usable after %1 confirmations"
 
-#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:539
+#: electrum/gui/qml/components_m3/OpenChannelDialog.qml:563
 msgctxt "OpenChannelDialog|"
 msgid "Please sign and broadcast the funding transaction."
 msgstr ""
@@ -11437,6 +11444,11 @@ msgstr ""
 #: electrum/gui/qml/components_m3/SettingsTab.qml:437
 msgctxt "Preferences|"
 msgid "Allow"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/SettingsTab.qml:444
+msgctxt "Preferences|"
+msgid "Create recoverable channels"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:452
@@ -12694,7 +12706,7 @@ msgid "Network"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/main.qml:648
-#: electrum/gui/qml/components_m3/main.qml:902
+#: electrum/gui/qml/components_m3/main.qml:924
 msgctxt "main|"
 msgid "Error"
 msgstr ""
@@ -12704,17 +12716,22 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:996
+#: electrum/gui/qml/components_m3/main.qml:890
+msgctxt "Channels|"
+msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/main.qml:1025
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:999
+#: electrum/gui/qml/components_m3/main.qml:1028
 msgctxt "main|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1056
+#: electrum/gui/qml/components_m3/main.qml:1085
 msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""

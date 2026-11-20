@@ -12,6 +12,9 @@ ItemDelegate {
     property string headline
     property string supporting
     property int supportingMaxLines: 2
+    // true: a supporting text cut by supportingMaxLines (more than one line) ends with "…", shortened as a headline
+    // (below); false (the default): the supporting text as before
+    property bool supportingEllipsis: false
     property int headlineMaxLines: 1  // > 1: a long headline wraps instead of being elided
     property Component leading
     property Component trailing
@@ -66,8 +69,8 @@ ItemDelegate {
                 elide: Text.ElideRight
                 wrapMode: root.headlineMaxLines > 1 ? Text.Wrap : Text.NoWrap
                 maximumLineCount: root.headlineMaxLines
-                onWidthChanged: root._fitHeadlineLater()
-                onFontChanged: root._fitHeadlineLater()
+                onWidthChanged: root._fitLater()
+                onFontChanged: root._fitLater()
             }
             M3Text {
                 id: supportingText
@@ -80,7 +83,9 @@ ItemDelegate {
                 elide: Text.ElideRight
                 lineHeightMode: Text.ProportionalHeight
                 lineHeight: 1.0
-                text: root.supporting
+                text: root.supportingEllipsis ? root._supportingShown : root.supporting
+                onWidthChanged: root._fitSupportingLater()
+                onFontChanged: root._fitSupportingLater()
             }
         }
 
@@ -97,41 +102,54 @@ ItemDelegate {
     // of a wrapped text cut by maximumLineCount when the font has a letter spacing (the tracking of the type scale):
     // such a headline is shortened here instead, to the longest beginning that fits its lines with "…" after it,
     // measured by headlineProbe (the font and the width of the headline, no line limit). A headline that fits is shown
-    // as it is.
+    // as it is. With supportingEllipsis (BR-70) the supporting text of more than one line is shortened the same way,
+    // measured by supportingProbe.
     property string _headlineShown: headline
-    onHeadlineChanged: _fitHeadlineLater()
-    onHeadlineMaxLinesChanged: _fitHeadlineLater()
-    Component.onCompleted: _fitHeadline()
+    property string _supportingShown: supporting
+    onHeadlineChanged: _fitLater()
+    onHeadlineMaxLinesChanged: _fitLater()
+    onSupportingChanged: _fitSupportingLater()
+    onSupportingMaxLinesChanged: _fitSupportingLater()
+    onSupportingEllipsisChanged: _fitSupportingLater()
+    Component.onCompleted: _fit()
 
-    function _fitHeadlineLater() {
-        Qt.callLater(root._fitHeadline)
+    function _fitLater() {
+        Qt.callLater(root._fit)
     }
 
-    function _fitHeadline() {
-        var full = root.headline
-        var lines = root.headlineMaxLines
-        if (lines <= 1 || full === '' || headlineText.width <= 0) {
-            root._headlineShown = full
-            return
+    function _fitSupportingLater() {
+        if (root.supportingEllipsis)
+            Qt.callLater(root._fit)
+    }
+
+    // (one function that calls no other method of the item: a call deferred past the release of a view's delegate runs
+    // in a context where calling a method of the item fails)
+    function _fit() {
+        // `full` as it is when it fits `lines` lines of `probe`, else the longest beginning of it that fits with "…"
+        var fitted = function(full, lines, width, probe) {
+            if (lines <= 1 || full === '' || width <= 0)
+                return full
+            probe.text = full
+            if (probe.lineCount <= lines)
+                return full
+            var chars = Array.from(full)  // by code points: a pair of surrogates is never cut
+            var shortened = function(n) { return chars.slice(0, n).join('').replace(/\s+$/, '') + '…' }
+            var lo = 0
+            var hi = chars.length - 1
+            while (lo < hi) {  // the largest n whose shortened text fits
+                var mid = Math.ceil((lo + hi) / 2)
+                probe.text = shortened(mid)
+                if (probe.lineCount <= lines)
+                    lo = mid
+                else
+                    hi = mid - 1
+            }
+            return shortened(lo)
         }
-        headlineProbe.text = full
-        if (headlineProbe.lineCount <= lines) {
-            root._headlineShown = full
-            return
-        }
-        var chars = Array.from(full)  // by code points: a pair of surrogates is never cut
-        var shortened = function(n) { return chars.slice(0, n).join('').replace(/\s+$/, '') + '…' }
-        var lo = 0
-        var hi = chars.length - 1
-        while (lo < hi) {  // the largest n whose shortened text fits
-            var mid = Math.ceil((lo + hi) / 2)
-            headlineProbe.text = shortened(mid)
-            if (headlineProbe.lineCount <= lines)
-                lo = mid
-            else
-                hi = mid - 1
-        }
-        root._headlineShown = shortened(lo)
+        root._headlineShown = fitted(root.headline, root.headlineMaxLines, headlineText.width, headlineProbe)
+        if (root.supportingEllipsis)
+            root._supportingShown = fitted(root.supporting, root.supportingMaxLines, supportingText.width,
+                                           supportingProbe)
     }
 
     Text {
@@ -139,6 +157,15 @@ ItemDelegate {
         visible: false
         width: headlineText.width
         font: headlineText.font
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+    }
+
+    Text {
+        id: supportingProbe
+        visible: false
+        width: supportingText.width
+        font: supportingText.font
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
     }

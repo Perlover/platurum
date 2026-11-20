@@ -10,9 +10,9 @@ import org.electrum 1.0
 // repeats: components/controls/HistoryItemDelegate.qml:45-49 (details), :60-82 (state of the tx),
 // :86-133 (label, amount, date, fiat), :149-160 (refresh on unit / fx changes) @ 4f36c4489.
 // Height: one line of label, one line of state (m3.listItemTwoLineHeight, 72 at 100 %, more with a large text size);
-// a state that does not fit its line takes two (BR-70, below). A non-interactive view of N rows sums their heights
-// (HomeTab's recent rows). The value has the sign: '+' added before an incoming amount (the core formats an
-// outgoing one with '-').
+// a state that does not fit its line takes more, at most three (BR-70, below). A non-interactive view of N rows sums
+// their heights (HomeTab's recent rows). The value has the sign: '+' added before an incoming amount (the core formats
+// an outgoing one with '-').
 M3ListItem {
     id: root
 
@@ -38,16 +38,21 @@ M3ListItem {
     property string _fiatText
 
     // Platurum (BR-70): a state wider than its place beside the amount (a long status, «On-chain · date» of an older
-    // row, a fee rate in brackets) wraps onto as many lines as it needs, and the row grows by those lines (88 at 100 %
-    // with two; at least the three-line height of a list item); a state that fits keeps the row as before. The amount
-    // is never narrowed for it. The lines are counted by stateProbe (the state's font and width, no line limit), not by
-    // the shown text's lineCount, which follows the height it sets.
-    readonly property int _stateLines: Math.max(1, stateProbe.lineCount)
+    // row, a fee rate in brackets) wraps onto the lines it needs, at word boundaries (inside a word only when the word
+    // alone is wider than the line: Text.Wrap), and the row grows by those lines (88 at 100 % with two; at least the
+    // three-line height of a list item); a state that fits keeps the row as before. At most _stateMaxLines lines (what
+    // the longest status needs at 100 % on a 360 dp phone): with a large text size a longer state ends with "…" on its
+    // last line (M3ListItem's supportingEllipsis), and the row stays lower than a phone's screen. The amount is never
+    // narrowed for it. The lines are counted by stateProbe (the state's font and width, no line limit), not by the
+    // shown text's lineCount, which follows the height it sets.
+    readonly property int _stateMaxLines: 3
+    readonly property int _stateLines: Math.min(_stateMaxLines, Math.max(1, stateProbe.lineCount))
     implicitHeight: _stateLines > 1
         ? Math.max(88, m3.textStyle('bodyLarge').line + _stateLines * m3.textStyle('bodyMedium').line + 2 * m3.space8)
         : m3.listItemTwoLineHeight
     height: implicitHeight
     supportingMaxLines: _stateLines
+    supportingEllipsis: true
 
     M3Text {
         id: stateProbe

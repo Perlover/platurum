@@ -340,6 +340,18 @@ msgstr "Fel nyckeltyp"
 msgid "Unsupported wallet type"
 msgstr "Plånbokstypen stöds inte"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Fjärr"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Ingen rutt hittades: kartan över Lightning-nätverket laddas fortfarand
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Ingen rutt hittades: kartan över Lightning-nätverket laddas fortfarande ner. Försök igen om några minuter."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (ansluter…)"
 
 msgid "Could not resolve address"
 msgstr "Det gick inte att slå upp adressen"

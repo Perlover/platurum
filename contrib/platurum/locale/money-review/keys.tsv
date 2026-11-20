@@ -105,6 +105,9 @@ msgctxt	msgid	money	by	referent	reason
 	Not a master key	0	agent		key validation error
 	Wrong key type	0	agent		key validation error
 	Unsupported wallet type	0	agent		wallet type error
+ChannelDetails	Local	0	implementer		channel initiator side (who opened the channel), not an amount
+ChannelDetails	Remote	0	implementer		channel initiator side (who opened the channel), not an amount
+ChannelDetails	Channel Backup	0	implementer		channel type name of a backup channel
 	If you force-close this channel, the funds you have in it will not be available for {} block.	1	regex		MONEY_RE: funds
 	During that time, funds will not be recoverable from your seed, and may be lost if you lose your device.	1	regex		MONEY_RE: funds
 	To prevent that, please save this channel backup.	0	agent		channel backup advice
@@ -156,6 +159,7 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	No route found: the map of the Lightning Network is still loading. Try again in a moment.	1	agent	status	payment failed, no route
 	No route found: the map of the Lightning Network is still downloading ({}%). Try again in a few minutes.	1	agent	status	payment failed, no route
 	No route found: the map of the Lightning Network is still downloading. Try again in a few minutes.	1	agent	status	payment failed, no route
+	{} (connecting…)	0	implementer		server address with its connection state
 	Could not resolve address	0	agent		address resolution error
 	Could not resolve LNURL	0	agent		LNURL resolution error
 	Could not resolve	0	agent		resolution error

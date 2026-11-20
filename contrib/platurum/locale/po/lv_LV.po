@@ -342,6 +342,18 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr "Neatbalstīts maciņa tips"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Attālais"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -507,6 +519,10 @@ msgstr "Maršruts nav atrasts: Lightning tīkla karte vēl tiek lejupielādēta 
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Maršruts nav atrasts: Lightning tīkla karte vēl tiek lejupielādēta. Mēģiniet vēlreiz pēc dažām minūtēm."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (savienojas…)"
 
 msgid "Could not resolve address"
 msgstr "Neizdevās atrisināt adresi"

@@ -340,6 +340,18 @@ msgstr "தவறான சாவி வகை"
 msgid "Unsupported wallet type"
 msgstr "ஆதரிக்கப்படாத வாலட் வகை"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "தொலைநிலை"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "வழித்தடம் கிடைக்கவில்லை: Lig
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "வழித்தடம் கிடைக்கவில்லை: Lightning நெட்வொர்க் வரைபடம் இன்னும் பதிவிறக்கப்படுகிறது. சில நிமிடங்களில் மீண்டும் முயலவும்."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (இணைக்கிறது…)"
 
 msgid "Could not resolve address"
 msgstr "முகவரியைக் கண்டறிய முடியவில்லை"

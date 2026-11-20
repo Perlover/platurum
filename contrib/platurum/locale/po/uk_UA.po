@@ -342,6 +342,18 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr "Непідтримуваний тип гаманця"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Віддалений"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -507,6 +519,10 @@ msgstr "Маршрут не знайдено: карта мережі Lightning 
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Маршрут не знайдено: карта мережі Lightning ще завантажується. Спробуйте ще раз за кілька хвилин."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (підключення…)"
 
 msgid "Could not resolve address"
 msgstr "Не вдалося розпізнати адресу"

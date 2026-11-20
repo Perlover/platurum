@@ -340,6 +340,18 @@ msgstr "Բանալու սխալ տեսակ"
 msgid "Unsupported wallet type"
 msgstr "Դրամապանակի չաջակցվող տեսակ"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Հեռավոր"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Երթուղի չի գտնվել: Lightning ցանցի քարտեզը դ
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Երթուղի չի գտնվել: Lightning ցանցի քարտեզը դեռ ներբեռնվում է։ Փորձեք մի քանի րոպեից։"
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (միացում…)"
 
 msgid "Could not resolve address"
 msgstr "Չհաջողվեց պարզել հասցեն"

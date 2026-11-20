@@ -340,6 +340,18 @@ msgstr "Λάθος τύπος κλειδιού"
 msgid "Unsupported wallet type"
 msgstr "Μη υποστηριζόμενος τύπος πορτοφολιού"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Απομακρυσμένη"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Δεν βρέθηκε διαδρομή: ο χάρτης του δικτ�
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Δεν βρέθηκε διαδρομή: ο χάρτης του δικτύου Lightning κατεβαίνει ακόμη. Δοκιμάστε ξανά σε λίγα λεπτά."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (σύνδεση…)"
 
 msgid "Could not resolve address"
 msgstr "Δεν ήταν δυνατή η επίλυση της διεύθυνσης"

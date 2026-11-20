@@ -340,6 +340,18 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr "Desteklenmeyen cüzdan türü"
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "Uzak"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -504,6 +516,10 @@ msgstr "Rota bulunamadı: Lightning Ağı haritası hâlâ indiriliyor (%{}). Bi
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "Rota bulunamadı: Lightning Ağı haritası hâlâ indiriliyor. Birkaç dakika sonra tekrar deneyin."
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (bağlanıyor…)"
 
 msgid "Could not resolve address"
 msgstr "Adres çözümlenemedi"

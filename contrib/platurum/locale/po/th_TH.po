@@ -336,6 +336,18 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+msgctxt "ChannelDetails"
+msgid "Local"
+msgstr ""
+
+msgctxt "ChannelDetails"
+msgid "Remote"
+msgstr "ระยะไกล"
+
+msgctxt "ChannelDetails"
+msgid "Channel Backup"
+msgstr ""
+
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
@@ -499,6 +511,10 @@ msgstr "ไม่พบเส้นทาง: แผนที่เครือ�
 
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr "ไม่พบเส้นทาง: แผนที่เครือข่าย Lightning ยังดาวน์โหลดอยู่ โปรดลองอีกครั้งในอีกไม่กี่นาที"
+
+#, python-brace-format
+msgid "{} (connecting…)"
+msgstr "{} (กำลังเชื่อมต่อ…)"
 
 msgid "Could not resolve address"
 msgstr ""

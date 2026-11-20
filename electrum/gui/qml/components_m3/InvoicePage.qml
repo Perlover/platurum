@@ -208,8 +208,15 @@ M3Page {
                                 readonly property int heroSize: m3.textStyle('amountHero').size
                                 // the lower limit: titleLarge at 100 % (never smaller than the app at 100 % shows it)
                                 readonly property int minSize: Math.min(heroSize, m3.typeScale['titleLarge'].size)
-                                // the amount fits beside its unit at the lower limit (else amountLines below shows it)
-                                readonly property bool oneLine: amountMetrics.advanceWidth * minSize / heroSize
+                                // above 100 % the digits keep their size at 100 % while the unit can go below or the
+                                // digits can wrap between groups instead (amountLines); at 100 % the lower limit
+                                readonly property int preferredSize: m3.textScale > 1
+                                    ? Math.min(heroSize, m3.typeScale['amountHero'].size) : minSize
+                                // beside the unit the digits are not smaller than the unit either
+                                readonly property int besideSize: Math.min(heroSize,
+                                    Math.max(preferredSize, m3.textStyle('titleLarge').size))
+                                // the amount fits beside its unit at besideSize (else amountLines below shows it)
+                                readonly property bool oneLine: amountMetrics.advanceWidth * besideSize / heroSize
                                     + spacing + unitLabel.implicitWidth <= content.width
 
                                 // long amounts get a smaller font, down to minSize, so that the row fits
@@ -236,6 +243,10 @@ M3Page {
                                     lineHeight: m3.textScale > 1 ? Math.round(m3.textStyle('amountHero').line
                                                                               * font.pixelSize / amountRow.heroSize)
                                                                  : m3.textStyle('amountHero').line
+                                    // (a centered text in a line taller than its font is drawn lower than the baseline
+                                    // the unit is anchored to — by half the difference, which grows with the digits;
+                                    // above 100 % drawn from the top of its line: on that baseline. At 100 % as before)
+                                    verticalAlignment: m3.textScale > 1 ? Text.AlignTop : Text.AlignVCenter
                                     text: amountRow.amountText
                                 }
                                 M3Text {
@@ -245,15 +256,17 @@ M3Page {
                                     text: Config.baseUnit
                                 }
                             }
-                            // an amount that does not fit beside its unit even at minSize (a large text size): the unit
-                            // goes below and the digits wrap, centered — never cut
+                            // an amount that does not fit beside its unit at besideSize (a large text size): the unit
+                            // goes below, the digits fit their line or wrap between groups, centered — never cut
                             M3AmountText {
                                 id: amountLines
                                 width: parent.width
                                 visible: !amountRow.oneLine
+                                stacked: true
                                 horizontalAlignment: Qt.AlignHCenter
                                 fit: true
                                 minimumPixelSize: amountRow.minSize
+                                preferredPixelSize: amountRow.preferredSize
                                 role: 'amountHero'
                                 unitRole: 'titleLarge'
                                 fontFamily: FixedFont

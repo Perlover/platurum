@@ -17,11 +17,17 @@ Behaviour (real QML files):
   the unit below, the digits wrapped — and that its font never goes below the 100 % size.
 - TestAmountTextAt100: at 100 % M3AmountText draws the amount and the unit exactly as a RowLayout of the two texts (the
   reference, built in the same scene) — the rows that took it look as before (brief acceptance 1).
+- Round 2: TestAmountBreaks (R-1: a wrapped amount breaks only between groups of digits or before its unit / currency
+  code; the currency code of a fiat value goes below whole), TestDigitsNotSmallerThanTheUnit (R-2 in the shared
+  control: the digits are never drawn smaller than their unit), TestRowIdentifierKeepsItsPlace (reviewer B: the row's
+  identifier keeps half the row or is whole beside an amount).
 
 Linter (reads product sources as text): TestAmountBlocksOfPages — the same check on the amount blocks of the pages
 (InvoicePage, ConfirmTxDialog with its "Extra fee", the fee row of M3FeePicker, HomeTab's balance and its parts,
 BalanceDetailsPage with its "Can send" / "Can receive", SwapDialog, ChannelDetailsPage): the pages need the whole app, so their blocks are cut out of the
-product files to build the scene; the emulator run of the report is the behaviour evidence for the pages.
+product files to build the scene; the emulator run of the report is the behaviour evidence for the pages. On the same
+scene: TestInvoiceHeroBaseline, and round 2's TestPageAmountBreaks (R-1), TestHeroDigitsOfPages (R-2: the main amount of
+InvoicePage / ConfirmTxDialog) and TestInvoiceHeroFallback (R-3: InvoicePage's fallback, inside the column).
 """
 import json
 import os
@@ -84,7 +90,7 @@ class Fx(QObject):
     @pyqtProperty(bool, constant=True)
     def historicRates(self): return False
     @pyqtProperty(str, constant=True)
-    def fiatCurrency(self): return 'EUR'
+    def fiatCurrency(self): return args.get('ccy', 'EUR')
     @pyqtSlot('QVariant', result=str)
     @pyqtSlot('QVariant', bool, result=str)
     def fiatValue(self, v, plain=True): return args['fiat']
@@ -206,10 +212,52 @@ _MEASURE = r'''
                     v = [Math.max(v[0], a.x), Math.min(v[1], a.x + q.width)]
                 }
             }
-            r.push({ text: t.text, x: x, w: cw, inner: inner, clip: v, truncated: t.truncated,
-                     pixelSize: t.fontInfo.pixelSize })
+            r.push({ text: t.text, x: x, y: p.y, h: t.height, w: cw, inner: inner, clip: v, truncated: t.truncated,
+                     pixelSize: t.fontInfo.pixelSize, lines: t.lineCount, split: null, cuts: [] })
+            if (t.lineCount > 1) {
+                r[r.length - 1].split = splitOf(t)
+                r[r.length - 1].cuts = cutsOf(t, r[r.length - 1].split)
+            }
         }
         return r
+    }
+    // the lines of a wrapped text as laid out: a TextEdit with the text's font, width and wrap mode; per character its
+    // line (a character on a lower line than the one before it starts a line)
+    TextEdit { id: splitProbe; visible: false; readOnly: true; textFormat: TextEdit.PlainText }
+    function splitOf(t) {
+        splitProbe.font = t.font
+        splitProbe.width = t.width - t.leftPadding - t.rightPadding
+        splitProbe.wrapMode = t.wrapMode === Text.WrapAnywhere ? TextEdit.WrapAnywhere
+            : t.wrapMode === Text.WordWrap ? TextEdit.WordWrap : t.wrapMode === Text.NoWrap ? TextEdit.NoWrap : TextEdit.Wrap
+        splitProbe.text = t.text
+        var lines = [], cur = '', lastY = null
+        for (var i = 0; i < t.text.length; i++) {
+            var y = splitProbe.positionToRectangle(i).y
+            if (lastY !== null && y > lastY + 0.5) {
+                lines.push(cur)
+                cur = ''
+            }
+            lastY = y
+            cur += t.text[i]
+        }
+        lines.push(cur)
+        return lines
+    }
+    // a line of a wrapped text that does not end at a space cuts a group: the group (the characters between the spaces
+    // around the cut) and its width on one line at the text's font
+    function cutsOf(t, lines) {
+        var cuts = [], at = 0
+        for (var k = 0; k + 1 < lines.length; k++) {
+            at += lines[k].length
+            if (lines[k].endsWith(' '))
+                continue
+            var a = t.text.lastIndexOf(' ', at - 1) + 1, b = t.text.indexOf(' ', at)
+            var group = t.text.substring(a, b < 0 ? t.text.length : b)
+            splitProbe.wrapMode = TextEdit.NoWrap
+            splitProbe.text = group
+            cuts.push({ group: group, width: splitProbe.contentWidth })
+        }
+        return cuts
     }
 '''
 
@@ -296,13 +344,13 @@ ApplicationWindow {
 '''
 
 
-def run_scene(qml, setting, system, amount, unit, ink=False):
+def run_scene(qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR'):
     scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
         scene.write(qml)
         scene.close()
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
-        args = {'setting': setting, 'system': system, 'amount': amount, 'unit': unit, 'fiat': FIAT, 'ink': ink}
+        args = {'setting': setting, 'system': system, 'amount': amount, 'unit': unit, 'fiat': fiat, 'ccy': ccy, 'ink': ink}
         proc = subprocess.run([sys.executable, '-c', _SCRIPT, M3, json.dumps(args), scene.name],
                               capture_output=True, text=True, env=env, timeout=180)
     finally:
@@ -319,10 +367,10 @@ def run_scene(qml, setting, system, amount, unit, ink=False):
 _RUNS = {}
 
 
-def scene(name, qml, setting, system, amount, unit, ink=False):
-    key = (name, setting, system, amount, unit, ink)
+def scene(name, qml, setting, system, amount, unit, ink=False, fiat=FIAT, ccy='EUR'):
+    key = (name, setting, system, amount, unit, ink, fiat, ccy)
     if key not in _RUNS:
-        _RUNS[key] = run_scene(qml, setting, system, amount, unit, ink)
+        _RUNS[key] = run_scene(qml, setting, system, amount, unit, ink, fiat, ccy)
     return _RUNS[key]
 
 
@@ -340,25 +388,31 @@ class _WholeTexts(unittest.TestCase):
             self.assertLessEqual(b['w'], b['inner'] + 0.5, (where, b))
 
 
+def _fiat_shown(boxes, value, code):
+    """the fiat value of an M3Amount as shown: the one text 'value code' while it fits its place on one line, else the
+    two texts 'value' and 'code' (the code below, as a unit — round 2, R-1); expected exactly, not guarded on"""
+    return [value + ' ' + code] if any(b['text'] == value + ' ' + code for b in boxes) else [value, code]
+
+
 class TestAmountRows(_WholeTexts):
 
     def test_every_amount_of_a_row_is_whole(self):
         for amount, unit in AMOUNTS:
             fiat = FIAT + ' EUR'
-            expected = {
-                'address': [amount + ' ' + unit],
-                'coin': [amount + ' ' + unit],
-                'invoice': [amount, unit, FIAT, 'EUR'],
-                'channel': [amount, unit],
-                'history': ['+' + amount, fiat],
-                'txInput': [amount, unit],
-                'txOutput': [amount, unit],
-                'txAmountRow': [amount, unit, fiat],
-                'hero': [amount, unit, fiat],
-                'beside': [amount, unit, fiat],
-            }
             for setting, phone in SCALES:
                 controls = scene('rows', _SCENE_ROWS, setting, phone, amount, unit)['controls']
+                expected = {
+                    'address': [amount + ' ' + unit],
+                    'coin': [amount + ' ' + unit],
+                    'invoice': [amount, unit, FIAT, 'EUR'],
+                    'channel': [amount, unit],
+                    'history': ['+' + amount, fiat],
+                    'txInput': [amount, unit],
+                    'txOutput': [amount, unit],
+                    'txAmountRow': [amount, unit] + _fiat_shown(controls['txAmountRow'], FIAT, 'EUR'),
+                    'hero': [amount, unit] + _fiat_shown(controls['hero'], FIAT, 'EUR'),
+                    'beside': [amount, unit] + _fiat_shown(controls['beside'], FIAT, 'EUR'),
+                }
                 self.assertEqual(sorted(controls), sorted(expected))
                 for name, texts in expected.items():
                     with self.subTest(amount=amount, setting=setting, phone=phone, control=name):
@@ -377,8 +431,10 @@ class TestAmountText(_WholeTexts):
 
     def test_the_lines_it_takes(self):
         # '100000000.123 sat'. The hero in 328 px (amountHero in PT Mono, 0.6 em a digit, letter spacing -0.5 x scale):
-        # even at x4 (the unit 'sat' in 88 px Roboto, about 121 px) the amount fits beside it at the 22 px lower limit
-        # (13 x 13.2 - 13 x 2 = 146, + 8 + 121 < 328): the unit stays beside, nothing wraps.
+        # beside its unit the digits are not fitted below the unit's size (titleLarge: 22 px at 100 %, 44 at x2): at
+        # 100 % they fit beside the unit at 22 px (13 x 13.2 - 13 x 0.5 = 165, + 8 + 'sat' < 328); at x2 at 44 px they
+        # do not (13 x 26.4 - 13 = 330 > 328): the unit goes below, and alone the digits fit at the 22 px floor (165 <
+        # 328): not wrapped; at x2.6 / x4 the unit is larger still — the same.
         # titleMedium, not fitted (Roboto Medium: a digit 0.56 em, '.' 0.28 em, 'sat' about 1.4 em, spacing 0.15 x
         # scale): at 100 % (16 px) the amount is about 114 px, + 4 + 'sat' 23 — one line in 250 and in 160; at x2
         # (32 px) about 229 + 4 + 46 > 250: the unit below in 250 (229 fits), and in 160 the digits wrap too; at x2.6
@@ -388,7 +444,7 @@ class TestAmountText(_WholeTexts):
         for (setting, phone), (medium, narrow) in expected.items():
             with self.subTest(setting=setting, phone=phone):
                 out = scene('text', _SCENE_AMOUNT_TEXT, setting, phone, '100000000.123', 'sat')
-                self.assertEqual((out['hero']['unitBelow'], out['hero']['wraps']), (False, False))
+                self.assertEqual((out['hero']['unitBelow'], out['hero']['wraps']), (setting * phone > 100, False))
                 self.assertEqual((out['medium']['unitBelow'], out['medium']['wraps']), medium)
                 self.assertEqual((out['narrow']['unitBelow'], out['narrow']['wraps']), narrow)
 
@@ -459,6 +515,171 @@ class TestAmountTextAt100(unittest.TestCase):
             with self.subTest(amount=amount):
                 out = scene('at100', _SCENE_AT_100, 100, 1.0, amount, unit)
                 self.assertEqual(out['control'], out['reference'])
+
+
+# --- round 2 (R-1, R-2): where a wrapped amount breaks, and its digits against its unit ------------------------------
+
+# the reviewer's amounts (review A, round 1): grouped digits, one long group, a grouped fraction; the fiat value grouped
+# (as the pages format it) and plain (as M3Amount formats it: Daemon.fx.fiatValue(amount) without separators)
+BREAK_RUNS = (('1 000 000', 'sat', '1 234 567.89'), ('1500000000', 'sat', '1 234 567.89'),
+              ('0.001 500 001 23', 'BTC', '1 234 567.89'), ('1 000 000', 'sat', '1234567.89'))
+CCY = 'USD'
+
+_SCENE_WIDTHS = r"""
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 6000
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    Column {
+        x: 16
+        spacing: 8
+        // a row's amount (titleMedium in the fixed font, its unit bodyMedium), fitted down to its 100 % size, in the
+        // widths a large text size can leave it, up to the whole content column
+        Repeater {
+            id: fitted
+            model: [80, 110, 160, 250, 328]
+            M3AmountText {
+                required property int modelData
+                width: modelData
+                fit: true
+                role: 'titleMedium'
+                fontFamily: FixedFont
+                unitRole: 'bodyMedium'
+                spacing: m3.space8
+                horizontalAlignment: Qt.AlignRight
+                amountText: Config.formatSats(0)
+            }
+        }
+        // a fiat value with its currency code as the unit, not fitted (as ConfirmTxDialog shows it), in the column
+        M3AmountText {
+            id: fiat
+            width: 328
+            role: 'bodyMedium'
+            horizontalAlignment: Qt.AlignHCenter
+            amountText: Daemon.fx.fiatValue(0)
+            unitText: Daemon.fx.fiatCurrency
+        }
+    }
+""" + _MEASURE + r"""
+    function measure() {
+        var out = { fiat: boxes(fiat) }
+        for (var i = 0; i < fitted.count; i++)
+            out['fitted' + fitted.itemAt(i).width] = boxes(fitted.itemAt(i))
+        return JSON.stringify({ textScale: m3.textScale, controls: out })
+    }
+}
+"""
+
+
+class _Breaks(unittest.TestCase):
+
+    def assert_breaks_between_groups(self, where, boxes, texts):
+        """every text of `texts` laid out on more than one line breaks between two groups of digits or before a unit /
+        currency code: every line but the last ends with a space — or cuts a group that alone is wider than the line
+        at the size the text is drawn (no break could keep it whole). Returns how many of them are wrapped."""
+        wrapped = 0
+        for b in boxes:
+            if b['text'] not in texts or b['lines'] < 2:
+                continue
+            wrapped += 1
+            split = b['split']
+            # the probe lays the text out as the text itself does: as many lines, the same characters
+            self.assertEqual((len(split), ''.join(split)), (b['lines'], b['text']), (where, b))
+            cut = [line for line in split[:-1] if not line.endswith(' ')]
+            self.assertEqual(len(cut), len(b['cuts']), (where, b))
+            for c in b['cuts']:
+                self.assertGreater(c['width'], b['inner'] + 0.5, (where, split, c))
+        return wrapped
+
+
+def _break_texts(amount, unit, fiat, ccy):
+    return {amount, unit, '+' + amount, amount + ' ' + unit, fiat, ccy, fiat + ' ' + ccy}
+
+
+class TestAmountBreaks(_Breaks):
+    """R-1: a wrapped amount breaks only between groups of digits or before its unit / currency code — at x2, x2.6 and
+    x4 on 360 dp, in M3AmountText at the widths a large text size leaves it and in every row and control of the app
+    that shows an amount (the rows scene above)."""
+
+    def test_a_wrapped_amount_breaks_between_groups(self):
+        for amount, unit, fiat in BREAK_RUNS:
+            for setting, phone in SCALES:
+                texts = _break_texts(amount, unit, fiat, CCY)
+                widths = scene('widths', _SCENE_WIDTHS, setting, phone, amount, unit, fiat=fiat, ccy=CCY)['controls']
+                rows = scene('rows', _SCENE_ROWS, setting, phone, amount, unit, fiat=fiat, ccy=CCY)['controls']
+                for name, boxes in list(widths.items()) + list(rows.items()):
+                    with self.subTest(amount=amount, fiat=fiat, setting=setting, phone=phone, control=name):
+                        self.assert_breaks_between_groups((name, setting, phone), boxes, texts)
+
+    def test_the_state_is_produced(self):
+        # x4 (200 % x 2.0), M3AmountText fitted down to titleMedium at 100 % (16 px, PT Mono: a character 0.6 em =
+        # 9.6 px, letter spacing 0.15 x 4 = 0.6 px): '0.001 500 001 23' is 16 x 10.2 = 163 px > 110 and > 80, and
+        # '1 000 000' is 9 x 10.2 = 92 px > 80 — those amounts are wrapped there, the check above is not vacuous
+        for amount, widths in (('0.001 500 001 23', ('fitted80', 'fitted110')), ('1 000 000', ('fitted80',))):
+            out = scene('widths', _SCENE_WIDTHS, 200, 2.0, amount, 'BTC', fiat='1 234 567.89', ccy=CCY)['controls']
+            for name in widths:
+                with self.subTest(amount=amount, control=name):
+                    lines = [b['lines'] for b in out[name] if b['text'] == amount]
+                    self.assertEqual(len(lines), 1)
+                    self.assertGreaterEqual(lines[0], 2)
+
+    def test_the_currency_code_goes_below_whole(self):
+        # the centered hero of TxDetails (M3Amount, its fiat value bodyMedium, x4 = 56 px Roboto) in the 328 px column:
+        # '1 234 567.89 USD' on one line is wider than 328 (nine digits alone 9 x 0.56 em x 56 = 283 px, three
+        # spaces, a point and 'USD' more than 45) — the value and its code are shown as two texts, the code below
+        out = scene('rows', _SCENE_ROWS, 200, 2.0, '1 000 000', 'sat', fiat='1 234 567.89', ccy=CCY)['controls']['hero']
+        value = [b for b in out if b['text'] == '1 234 567.89']
+        code = [b for b in out if b['text'] == CCY]
+        self.assertEqual((len(value), len(code)), (1, 1), out)
+        self.assertGreater(code[0]['y'], value[0]['y'] + 0.5)
+
+
+class TestDigitsNotSmallerThanTheUnit(unittest.TestCase):
+    """R-2 (in the shared control): the digits of an amount are never drawn smaller than its unit — fitting the digits
+    beside the unit stops at the unit's size, the unit goes below first (rows and controls of the rows scene, x2 / x2.6
+    / x4; the font size each text is drawn at)."""
+
+    PAIRS = {'invoice': (('A', 'U'), ('F', 'EUR')), 'channel': (('A', 'U'),), 'txInput': (('A', 'U'),),
+             'txOutput': (('A', 'U'),), 'txAmountRow': (('A', 'U'),), 'hero': (('A', 'U'),), 'beside': (('A', 'U'),)}
+
+    def test_the_digits_are_not_smaller_than_the_unit(self):
+        for amount, unit in AMOUNTS:
+            for setting, phone in SCALES:
+                controls = scene('rows', _SCENE_ROWS, setting, phone, amount, unit)['controls']
+                for name, pairs in self.PAIRS.items():
+                    for digits, code in pairs:
+                        d = {'A': amount, 'F': FIAT}[digits]
+                        u = {'U': unit}.get(code, code)
+                        with self.subTest(amount=amount, setting=setting, phone=phone, control=name, digits=d):
+                            ds = [b['pixelSize'] for b in controls[name] if b['text'] == d]
+                            us = [b['pixelSize'] for b in controls[name] if b['text'] == u]
+                            self.assertEqual((len(ds), len(us)), (1, 1), controls[name])
+                            self.assertGreaterEqual(ds[0], us[0])
+
+
+class TestRowIdentifierKeepsItsPlace(unittest.TestCase):
+    """Reviewer B, round 1: in a list row whose amount stays beside the row's identifier, the identifier keeps half the
+    row or is shown whole (brief acceptance 3; the round-0 class «the amount took the row, its label kept a sliver»).
+    Real delegates in the rows scene ('100000000.123' sat); 136 = half of the 272 px a list row leaves beside its 40 px
+    avatar and the 16 px gap (360 - 2 x 16 - 40 - 16); the input / output rows, with no avatar, are held to the same 136
+    (less than half of theirs)."""
+
+    IDENTIFIER = {'coin': lambda t: t.startswith('abab'), 'invoice': lambda t: t == 'Coffee with a friend',
+                  'channel': lambda t: t == 'Alice', 'txInput': lambda t: t == '123x4x1:0',
+                  'txOutput': lambda t: t == '123x4x1:0'}
+
+    def test_the_identifier_keeps_half_the_row_or_is_whole(self):
+        for setting, phone in SCALES:
+            controls = scene('rows', _SCENE_ROWS, setting, phone, '100000000.123', 'sat')['controls']
+            for name, match in self.IDENTIFIER.items():
+                ids = [b for b in controls[name] if match(b['text'])]
+                with self.subTest(setting=setting, phone=phone, control=name):
+                    self.assertEqual(len(ids), 1)
+                    b = ids[0]
+                    self.assertTrue(b['inner'] >= 136 - 0.5 or (not b['truncated'] and b['w'] <= b['inner'] + 0.5), b)
 
 
 # --- linter: the amount blocks of the pages, cut out of the product files -------------------------------------------
@@ -620,10 +841,12 @@ class TestInvoiceHeroBaseline(unittest.TestCase):
     def test_the_unit_stands_on_the_baseline_of_the_digits(self):
         """linter"""
         # digits and 'sat' / 'BTC' have no descenders: on one baseline their ink ends on the same row (within 3 px,
-        # the rounding of two fonts). Before this round, at x2.6 a fitted amount kept the line of its full size and the
-        # unit stood high above the digits (the emulator: 113 physical px)
+        # the rounding of two fonts). Before round 1, at x2.6 a fitted amount kept the line of its full size and the
+        # unit stood high above the digits (the emulator: 113 physical px). The amounts stay beside the unit and are
+        # fitted below their full size at x2 and x2.6 (6 digits of PT Mono at 0.6 x 80 / 104 px = 288 / 374 px are
+        # wider than 328 - 8 - the unit, and fit at or above the unit's 44 / 57 px)
         qml = _invoice_hero_scene()
-        for amount, unit in (('150000000', 'sat'), ('1.50000000', 'BTC')):
+        for amount, unit in (('150000', 'sat'), ('0.0015', 'BTC')):
             for setting, phone in ((100, 1.0), (200, 1.0), (200, 1.3)):
                 with self.subTest(amount=amount, setting=setting, phone=phone):
                     runs = scene('hero-ink', qml, setting, phone, amount, unit, ink=True)['ink']
@@ -641,25 +864,85 @@ class TestAmountBlocksOfPages(_WholeTexts):
         qml = _pages_scene()
         for amount, unit in AMOUNTS:
             fiat = FIAT + ' EUR'
-            expected = {
-                'invoicePage': [amount, unit, fiat],
-                'confirmTx': [amount, unit, FIAT, 'EUR'],
-                'extraFee': [amount, unit, fiat],
-                'feeRow': [amount, unit, fiat],
-                'home': [amount, unit, fiat],
-                'homeParts': [amount, unit, amount, unit],
-                'balanceRow': [amount, unit, fiat],
-                'swapRow': [amount, unit],
-                'channelRow': [amount, unit, fiat],
-                'canSend': [amount, unit, fiat],
-                'canReceive': [amount, unit, fiat],
-            }
             for setting, phone in SCALES:
                 controls = scene('pages', qml, setting, phone, amount, unit)['controls']
+                expected = {
+                    'invoicePage': [amount, unit, fiat],
+                    'confirmTx': [amount, unit, FIAT, 'EUR'],
+                    'home': [amount, unit, fiat],
+                    'homeParts': [amount, unit, amount, unit],
+                    'swapRow': [amount, unit],
+                }
+                for name in ('extraFee', 'feeRow', 'balanceRow', 'channelRow', 'canSend', 'canReceive'):  # M3Amount
+                    expected[name] = [amount, unit] + _fiat_shown(controls[name], FIAT, 'EUR')
                 for name, texts in expected.items():
                     with self.subTest(amount=amount, setting=setting, phone=phone, block=name):
                         self.assert_whole((name, setting, phone), controls[name], texts)
 
+
+
+class TestPageAmountBreaks(_Breaks):
+    """linter: R-1 on the amount blocks of the pages, cut out of the product files as text (the scene of
+    TestAmountBlocksOfPages)."""
+
+    def test_a_wrapped_amount_of_a_page_breaks_between_groups(self):
+        """linter"""
+        qml = _pages_scene()
+        for amount, unit, fiat in BREAK_RUNS:
+            for setting, phone in SCALES:
+                controls = scene('pages', qml, setting, phone, amount, unit, fiat=fiat, ccy=CCY)['controls']
+                for name, boxes in controls.items():
+                    with self.subTest(amount=amount, fiat=fiat, setting=setting, phone=phone, block=name):
+                        self.assert_breaks_between_groups((name, setting, phone), boxes,
+                                                          _break_texts(amount, unit, fiat, CCY))
+
+
+class TestHeroDigitsOfPages(unittest.TestCase):
+    """linter: R-2 — the main amount of InvoicePage (amountHero, 40 px at 100 %, its unit titleLarge) and of
+    ConfirmTxDialog (headlineSmall, 24 px at 100 %, its unit titleMedium), blocks cut out of the product files as text:
+    at x2, x2.6 and x4 the digits are drawn at least as large as at 100 % and not smaller than the unit."""
+
+    def test_the_digits_are_not_smaller_than_at_100_nor_than_the_unit(self):
+        """linter"""
+        qml = _pages_scene()
+        for amount, unit in (('1.50000000', 'BTC'), ('1500000000', 'sat'), ('0.001 500 001 23', 'BTC'),
+                             ('100000000.123', 'sat')):
+            for setting, phone in SCALES:
+                controls = scene('pages', qml, setting, phone, amount, unit)['controls']
+                for name, at100 in (('invoicePage', 40), ('confirmTx', 24)):
+                    with self.subTest(amount=amount, setting=setting, phone=phone, block=name):
+                        ds = [b['pixelSize'] for b in controls[name] if b['text'] == amount]
+                        us = [b['pixelSize'] for b in controls[name] if b['text'] == unit]
+                        self.assertEqual((len(ds), len(us)), (1, 1), controls[name])
+                        self.assertGreaterEqual(ds[0], at100)
+                        self.assertGreaterEqual(ds[0], us[0])
+
+
+class TestInvoiceHeroFallback(unittest.TestCase):
+    """linter: R-3 (reviewer A's cell): amounts that do not fit beside their unit on InvoicePage at x2.6 and x4 — the
+    page shows its fallback (the unit below the digits) and every text of the block stays inside the content column
+    (16..344 in the 360 dp window: 360 - 2 x 16), not elided; the digits' lines are no taller than the design's line of
+    amountHero for the size they are drawn at (48 / 40 of it): no empty band between the digits and the unit below them
+    (the emulator, fix round 2: a fitted text kept the height of its full size). The block is cut out of the product
+    file as text."""
+
+    def test_the_fallback_is_inside_the_column(self):
+        """linter"""
+        qml = _pages_scene()
+        # (the grouped amounts wrap between their groups at 40 px; '0.00150001', one group, is fitted on its line)
+        for amount, unit in (('0.001 500 001 23', 'BTC'), ('1 000 000 000.123', 'sat'), ('0.00150001', 'BTC')):
+            for setting, phone in ((200, 1.3), (200, 2.0)):
+                boxes = scene('pages', qml, setting, phone, amount, unit)['controls']['invoicePage']
+                with self.subTest(amount=amount, setting=setting, phone=phone):
+                    ds = [b for b in boxes if b['text'] == amount]
+                    us = [b for b in boxes if b['text'] == unit]
+                    self.assertEqual((len(ds), len(us)), (1, 1), boxes)
+                    self.assertGreater(us[0]['y'], ds[0]['y'] + 0.5)     # the fallback: the unit below the digits
+                    self.assertLessEqual(ds[0]['h'] / ds[0]['lines'], ds[0]['pixelSize'] * 48 / 40 + 1, ds[0])
+                    for b in boxes:
+                        self.assertFalse(b['truncated'], b)
+                        self.assertGreaterEqual(b['x'], 16 - 0.5, b)
+                        self.assertLessEqual(b['x'] + b['w'], 344 + 0.5, b)
 
 if __name__ == '__main__':
     unittest.main()

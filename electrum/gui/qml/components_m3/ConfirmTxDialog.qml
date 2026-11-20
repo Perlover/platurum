@@ -86,8 +86,9 @@ M3FullScreenDialog {
                         text: qsTranslate('ConfirmTxDialog', 'Amount to send')
                     }
 
-                    // the amount's font shrinks to fit the line, down to its size at 100 %; an amount that does not fit
-                    // even then (a large text size) is shown by btcLines: the unit below, the digits wrapped — never cut
+                    // the amount's font shrinks to fit the line, down to its size at 100 % and not below the unit's
+                    // size; an amount that does not fit even then (a large text size) is shown by btcLines: the unit
+                    // below, the digits fitted or wrapped between groups — never cut
                     Row {
                         id: btcRow
                         Layout.alignment: Qt.AlignHCenter
@@ -96,7 +97,9 @@ M3FullScreenDialog {
                         property string amountText
                         readonly property int fullSize: m3.textStyle('headlineSmall').size
                         readonly property int minSize: Math.min(fullSize, m3.typeScale['headlineSmall'].size)
-                        readonly property bool oneLine: btcMetrics.advanceWidth * minSize / fullSize
+                        readonly property int besideSize: Math.min(fullSize,
+                            Math.max(minSize, m3.textStyle('titleMedium').size))
+                        readonly property bool oneLine: btcMetrics.advanceWidth * besideSize / fullSize
                             + spacing + btcUnit.implicitWidth <= content.width
                         TextMetrics {
                             id: btcMetrics
@@ -128,6 +131,7 @@ M3FullScreenDialog {
                         id: btcLines
                         Layout.alignment: Qt.AlignHCenter
                         visible: !btcRow.oneLine
+                        stacked: true
                         horizontalAlignment: Qt.AlignHCenter
                         fit: true
                         role: 'headlineSmall'

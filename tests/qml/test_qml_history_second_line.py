@@ -560,6 +560,25 @@ class TestRowChangedAfterLoad(unittest.TestCase):
         self.assertEqual(larger['rows'][0]['height'], HEIGHT_AT_200[3])
 
 
+class TestOneLineStateChangedToAnotherOneLine(unittest.TestCase):
+    """Track weekday-switches (review B of max-and-history, I-4): a row whose state changes after load from one one-line
+    text to another one-line text (the line count, hence supportingMaxLines, stays the same) shows the NEW text — the
+    change that the core's dataChanged of a newly verified row makes («Ончейн · <date>» → «3 подтв. · <time>»)."""
+
+    def test_the_row_shows_the_new_state(self):
+        out = run(FIT_ROWS, 100, 1.0, steps=[{'state': [3, '14:44', 3, 'today']}, {'state': [3, '14:50', 4, 'today']}])
+        loaded = out['rows'][3]['state']
+        self.assertEqual(loaded['text'], 'Ончейн · Thu 12, 14:44')  # as loaded: FIT_ROWS[3], one line
+        self.assertEqual(loaded['lines'], 1)
+        for step, new in zip(out['steps'], ('3 подтв. · 14:44', '4 подтв. · 14:50')):
+            with self.subTest(state=new):
+                state = step['rows'][3]['state']
+                self.assertEqual(state['supporting'], new)  # the change reached the row
+                self.assertEqual(state['lines'], 1)  # still one line (the state is produced, not guarded on)
+                self.assertEqual(state['text'], new)  # and the row SHOWS it
+                self.assertEqual(step['rows'][3]['height'], ROW_HEIGHT)
+
+
 class TestStateRefittedAfterAWidthChange(unittest.TestCase):
 
     def test_a_cut_state_is_shortened_again_for_a_new_width(self):

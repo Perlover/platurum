@@ -327,8 +327,26 @@ M3Page {
                                     // disabled switch of M3SwitchRow, here muted by its own opacity (no row around it);
                                     // the style's disabled colours leave it almost invisible in the dark theme
                                     indicator.visible: amountMax.enabled
+                                    // Platurum (BR-69): a swipe up or down that starts on the switch scrolls, it
+                                    // never toggles (as the Max switch of OpenChannelDialog.qml)
+                                    property point _pressStart
+                                    property bool _swiped: false
+                                    checkable: !_swiped
+                                    onPressed: { _pressStart = Qt.point(pressX, pressY); _swiped = false }
+                                    onPressYChanged: {
+                                        var dy = Math.abs(pressY - _pressStart.y)
+                                        if (pressed && dy > Qt.styleHints.startDragDistance
+                                                && dy > Math.abs(pressX - _pressStart.x))
+                                            _swiped = true
+                                    }
+                                    onReleased: _swiped = false
+                                    onCanceled: _swiped = false
                                     // the classic reacts to user changes only (activeFocus); onToggled is that
                                     onToggled: {
+                                        if (_swiped) {  // (the knob was dragged sideways on the way: Qt toggles it anyway)
+                                            checked = !checked
+                                            return
+                                        }
                                         invoice.amountOverride.isMax = checked
                                         if (checked) {
                                             maxAmountMessage.text = ''

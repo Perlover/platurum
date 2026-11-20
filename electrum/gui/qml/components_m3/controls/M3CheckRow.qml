@@ -18,6 +18,13 @@ CheckDelegate {
 
     readonly property string _headline: headline !== '' ? headline : text
 
+    // Platurum (BR-72): a swipe up or down that starts on the row scrolls, it never changes the row (M3SwipeGuard)
+    checkable: !swipeGuard.swiped
+    M3SwipeGuard {
+        id: swipeGuard
+        button: root
+    }
+
     text: headline
     Layout.fillWidth: true
     implicitHeight: Math.max(supporting === '' ? 56 : 72, layout.implicitHeight + 2 * 8)

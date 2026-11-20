@@ -6,19 +6,34 @@ import QtQuick.Controls.Material
 // does not flip it) is meant to be BOUND to a backend property; userToggled(checked) is emitted
 // only on user action (tap on the switch or anywhere on the row), so the initial value writes
 // nothing. The handler writes the backend; the binding updates the row.
+// Platurum (BR-72): a swipe up or down that starts on the row or on its switch scrolls, it never toggles
+// (M3SwipeGuard: one guard for a press on the row, one for a press on the switch).
 M3ListItem {
     id: root
 
     signal userToggled(bool checked)
 
     checkable: false
-    onClicked: root.userToggled(!root.checked)
+    onClicked: {
+        if (!rowGuard.swiped)
+            root.userToggled(!root.checked)
+    }
+
+    M3SwipeGuard {
+        id: rowGuard
+        button: root
+    }
 
     trailing: Component {
         Switch {
             id: sw
             checked: root.checked
             enabled: root.enabled
+            checkable: !swGuard.swiped
+            M3SwipeGuard {
+                id: swGuard
+                button: sw
+            }
             // A disabled switch is drawn by disabledIndicator below instead of the style's indicator: the row already
             // shows its content at m3.disabledContentOpacity, and the style's own disabled colours (track onSurface at
             // 12 %, handle in surface) on top of that leave the switch almost invisible on a card, "on" looking like "off".
@@ -26,7 +41,8 @@ M3ListItem {
             onToggled: {
                 var value = sw.checked
                 sw.checked = Qt.binding(function() { return root.checked })
-                root.userToggled(value)
+                if (!swGuard.swiped)  // (swiped: the knob was dragged sideways on the way, Qt toggles it anyway)
+                    root.userToggled(value)
             }
 
             // Material 3 disabled switch in full-strength roles, muted by the row's opacity: "on" is a filled track in

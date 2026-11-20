@@ -323,8 +323,12 @@ M3FullScreenDialog {
                         riseToTop: true
                         label: qsTranslate('OpenChannelDialog', 'Search a node by name')
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-                        // Platurum (BR-57): the keyboard's action key is the search magnifier on every keyboard (the
-                        // owner's Samsung one showed it already); the Search key some keyboards send for it picks too
+                        // Platurum (BR-57): the keyboard's action key is the search magnifier, and Qt for Android hands
+                        // it to the field as Return, so it picks. Without this line Qt makes the action key Next while
+                        // a focusable item lies below the field (QQuickTextInput::inputMethodQuery, QTBUG-61652), and
+                        // its input connection then turns the key into Tab (QtInputConnection.sendKeyEvent): the focus
+                        // moves on, nothing is picked. The Search key some keyboards send (the owner's Samsung one
+                        // showed a magnifier) picks too: searchKeyAccepts
                         field.EnterKey.type: Qt.EnterKeySearch
                         searchKeyAccepts: true
                         // Platurum (BR-50, BR-53): the rest of the first result's name, pale after the shown text,

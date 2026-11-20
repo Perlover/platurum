@@ -13,6 +13,11 @@ Behaviour (real objects; the expected values are literals from the brief, never 
   options off (the default, for every other user of the field):
   no arrow, a click places the cursor, the Search key does nothing, the right padding of a plain field.
 - The shown text (displayText) carries a word the keyboard still composes, `text` does not (brief item 4).
+- Round 1 (review P1, N2, N4), the same field fed the input method events Qt for Android sends:
+  TestOfferedOnlyAtTheEndOfTheShownText — the hint, the arrow and the tap only while the cursor stands at the end of
+  the shown text (a word composed again with the cursor inside it, a cursor moved inside a composed word, a long
+  scrolled text); TestATapWithoutAVisibleHint — with the arrow shown and no hint drawn (it did not fit, or less than
+  its first visible character fits) a click places the cursor where Qt's own positionAt says and takes nothing.
 
 Linters (they read product sources as text): TestNodeSearchLinters — the dialog's search field wiring, which the
 behaviour cells cannot reach without the whole dialog (its ChannelOpener, Daemon, Network); the emulator run of the
@@ -277,6 +282,266 @@ class TestTakingTheCompletion(unittest.TestCase):
         self.assertEqual(plain_padding, off_padding)
         self.assertIs(False, plain_arrow)
         self.assertLess(plain_padding, 48)
+
+
+# round 1 (review P1, N2, N4): one field with the options on, fed the input method events Qt for Android sends
+_CURSOR_SCRIPT = r'''
+import json, os, sys, time
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QMetaObject, Qt, pyqtProperty, QPoint, Q_RETURN_ARG, Q_ARG
+from PyQt6.QtGui import QGuiApplication, QInputMethodEvent, QTextCharFormat, QFontMetricsF
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtTest import QTest
+
+class Dummy(QObject):  # M3Theme imports org.electrum
+    pass
+
+class Config(QObject):
+    @pyqtProperty(str, constant=True)
+    def m3Theme(self):
+        return 'light'
+
+app = QGuiApplication(sys.argv[:1])
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+m3dir = sys.argv[1]
+engine = QQmlEngine()
+config = Config()
+engine.rootContext().setContextProperty('Config', config)
+engine.rootContext().setContextProperty('FixedFont', 'monospace')
+
+def spin(ms):
+    t0 = time.monotonic()
+    while (time.monotonic() - t0) * 1000 < ms:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Window\nimport "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + 'Window {\n id: win\n width: 400\n height: 300\n visible: true\n'
+       + ' property QtObject m3: M3Theme {}\n property int taken: 0\n'
+       + ' M3TextField { id: tf; objectName: "tf"; y: 20; width: 300; label: "Search"; completion: "NQ";'
+       + ' completionAcceptable: true; onCompletionAccepted: win.taken++ }\n'
+       + ' function toScene(item, x, y) { return item.mapToItem(null, x, y) }\n'
+       + ' function posAt(item, x, y) { return item.positionAt(x, y) }\n'
+       + '}\n')
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.exit(0)
+w.requestActivate()
+spin(50)
+tf = w.findChild(QObject, 'tf')
+field = tf.property('field')
+hint = tf.findChild(QObject, 'completionHint')
+button = tf.findChild(QObject, 'completionButton')
+mid = field.property('height') / 2
+
+def click(x):  # a click on the field at x (the field's coordinates), on the text line
+    p = QMetaObject.invokeMethod(w, 'toScene', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'),
+                                 Q_ARG('QVariant', field), Q_ARG('QVariant', x), Q_ARG('QVariant', mid))
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(round(p.x()), round(p.y())))
+    spin(40)
+
+def qt_position(x):  # where the plain field puts the cursor for a click at x (Qt's own positionAt)
+    return QMetaObject.invokeMethod(w, 'posAt', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'),
+                                    Q_ARG('QVariant', field), Q_ARG('QVariant', x), Q_ARG('QVariant', mid))
+
+def typed(text, cursor):  # committed text, the focus, the cursor; no composed word
+    QGuiApplication.sendEvent(field, QInputMethodEvent('', []))
+    field.setProperty('text', text)
+    QMetaObject.invokeMethod(field, 'forceActiveFocus', Qt.ConnectionType.DirectConnection)
+    field.setProperty('cursorPosition', cursor)
+    spin(30)
+
+def composed_again(word, at):
+    # QAndroidInputContext::focusObjectStartComposing (Gboard composes the word under a cursor placed `at` characters
+    # into it): the word becomes the composed text with its cursor inside, the field's text loses the word
+    und = QTextCharFormat()
+    und.setFontUnderline(True)
+    ev = QInputMethodEvent(word, [QInputMethodEvent.Attribute(QInputMethodEvent.AttributeType.Cursor, at, 1),
+                                  QInputMethodEvent.Attribute(QInputMethodEvent.AttributeType.TextFormat, 0, len(word),
+                                                              und)])
+    ev.setCommitString('', -at, len(word))
+    QGuiApplication.sendEvent(field, ev)
+    spin(40)
+
+def composing(word, at):  # a word composed at the cursor, its own cursor `at` characters into it
+    QGuiApplication.sendEvent(field, QInputMethodEvent(word, [
+        QInputMethodEvent.Attribute(QInputMethodEvent.AttributeType.Cursor, at, 1)]))
+    spin(40)
+
+def fields():
+    return [field.property('text'), field.property('displayText'), field.property('cursorPosition'),
+            field.property('length')]
+
+def shown():
+    return [hint.property('visible'), button.property('visible')]
+
+def overflows():  # the shown text is wider than the field's room for it: the field scrolls it
+    return field.property('contentWidth') > (field.property('width') - field.property('leftPadding')
+                                             - field.property('rightPadding'))
+
+def cursor_x(i):  # the x of cursor position i of the committed text, in the field's coordinates
+    end = field.property('cursorPosition')
+    field.setProperty('cursorPosition', i)
+    x = field.property('cursorRectangle').x()
+    field.setProperty('cursorPosition', end)
+    spin(30)
+    return x
+
+out = {}
+# P1, scenario A: the only word composed again, the cursor between 'A' and 'C'
+typed('ACI', 3)
+between_c_and_i = cursor_x(2) + (cursor_x(3) - cursor_x(2)) / 4
+field.setProperty('cursorPosition', 1)
+spin(30)
+composed_again('ACI', 1)
+out['again'] = fields() + shown()
+click(between_c_and_i)
+out['again_tap'] = [w.property('taken'), field.property('preeditText')]
+# the last of several words composed again
+typed('foo ACI', 5)
+composed_again('ACI', 1)
+out['again_last_word'] = fields() + shown()
+# P1, scenario B: a word composed at the end, then its own cursor moved inside it and back
+typed('', 0)
+composing('ACI', 3)
+out['composing_end'] = fields() + shown()
+composing('ACI', 1)
+out['composing_inside'] = shown()
+composing('ACI', 3)
+out['composing_back'] = shown()
+# typed text longer than the field (scrolled): composing at its end, then its last word composed again
+typed('W' * 40, 40)
+composing('kes', 3)
+out['long_composing_end'] = [overflows(), len(field.property('displayText'))] + fields()[2:] + shown()
+typed('W' * 40 + ' kes', 42)
+composed_again('kes', 1)
+out['long_again'] = [overflows(), len(field.property('displayText'))] + fields()[2:] + shown()
+
+# N2: the typed text leaves the hint no room (not drawn), the arrow stays; a click places the cursor
+typed('W' * 40, 40)
+out['long_typed'] = [overflows()] + shown()
+taken = w.property('taken')
+expected = qt_position(60)
+click(60)
+out['long_typed_tap'] = [w.property('taken') - taken, field.property('cursorPosition'), expected]
+
+# N4: how much of the hint fits; Qt's metrics of the field's font, not the field's code
+fm = QFontMetricsF(field.property('font'))
+
+def room():  # from the cursor's right edge, where the hint starts, to the field's right padding
+    r = field.property('cursorRectangle')
+    return field.property('width') - field.property('rightPadding') - (r.x() + r.width())
+
+def typed_to_room(lo, hi):  # narrow letters typed until the hint's room is within [lo, hi]
+    for k in range(1, 400):
+        typed('i' * k, k)
+        if lo <= room() <= hi:
+            break
+    return room()
+
+def tap_typed():  # a click on the typed text: [taken by it, the cursor, where the plain field puts it]
+    taken = w.property('taken')
+    expected = qt_position(field.property('leftPadding') + 10)
+    click(field.property('leftPadding') + 10)
+    return [w.property('taken') - taken, field.property('cursorPosition'), expected]
+
+tf.setProperty('completion', 'NQ')
+w_n = fm.horizontalAdvance('N')
+r = typed_to_room(1, w_n - 1)  # less than its first letter
+out['sliver'] = [r, w_n] + shown() + tap_typed()
+r = typed_to_room(w_n + 1, fm.horizontalAdvance('NQ') - 1)  # its first letter whole, the second cut
+out['one_letter'] = [r, w_n] + shown()
+tf.setProperty('completion', ' NQ')  # the rest begins with a space: the space alone is no visible hint
+spin(30)
+w_space = fm.horizontalAdvance(' ')
+r = typed_to_room(w_space + 1, fm.horizontalAdvance(' N') - 1)
+out['space_only'] = [r, w_space, fm.horizontalAdvance(' N')] + shown()
+print('JSON ' + json.dumps(out))
+'''
+
+
+def _run_scene(script):
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+    proc = subprocess.run([sys.executable, '-c', script, M3], capture_output=True, text=True, env=env, cwd=ROOT,
+                          timeout=180)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if proc.returncode != 0 or not lines:
+        raise AssertionError(f'subprocess failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-3000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError(out['error'] + '\n' + proc.stderr[-3000:])
+    return out
+
+
+_cursor_out = {}
+
+
+def _cursor_scene():
+    if not _cursor_out:
+        _cursor_out.update(_run_scene(_CURSOR_SCRIPT))
+    return _cursor_out
+
+
+class TestOfferedOnlyAtTheEndOfTheShownText(unittest.TestCase):
+    """round 1, review P1 (brief items 1, 2 and 4): the hint and the arrow, and with them the tap, only while the cursor
+    stands at the end of the shown text, a word the keyboard composes included. The field's cursorPosition and length
+    leave that word out, so they alone read a cursor inside it as "at the end"."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _cursor_scene()
+
+    def test_a_word_composed_again_with_the_cursor_inside(self):
+        # [text, displayText, cursorPosition, length, hint, arrow]: the trap is produced (the text lost the word,
+        # cursorPosition == length) and neither the hint nor the arrow shows
+        self.assertEqual(['', 'ACI', 0, 0, False, False], self.out['again'])
+        # the click meant to put the cursor between 'C' and 'I' takes nothing; the word stays with the keyboard
+        self.assertEqual([0, 'ACI'], self.out['again_tap'])
+        self.assertEqual(['foo ', 'foo ACI', 4, 4, False, False], self.out['again_last_word'])
+
+    def test_the_cursor_moved_inside_a_composed_word(self):
+        self.assertEqual(['', 'ACI', 0, 0, True, True], self.out['composing_end'])  # at its end: offered (BR-53)
+        self.assertEqual([False, False], self.out['composing_inside'])
+        self.assertEqual([True, True], self.out['composing_back'])
+
+    def test_a_long_scrolled_text(self):
+        # [scrolled, len(displayText), cursorPosition, length, hint, arrow]; the lengths counted by hand:
+        # 40 typed + 3 composed; 40 + 1 space typed, the composed word of 3 taken out of the text
+        self.assertEqual([True, 43, 40, 40, False, True], self.out['long_composing_end'])  # no room for the hint
+        self.assertEqual([True, 44, 41, 41, False, False], self.out['long_again'])
+
+
+class TestATapWithoutAVisibleHint(unittest.TestCase):
+    """round 1, review N2 and N4 (brief item 1, last sentence): with the arrow shown but no hint drawn, a click places
+    the cursor as in a plain field (Qt's own positionAt says where) and takes nothing. The hint counts as drawn only
+    when its first visible character fits whole before the arrow's room."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _cursor_scene()
+
+    def test_the_hint_did_not_fit(self):  # N2
+        self.assertEqual([True, False, True], self.out['long_typed'])  # [scrolled, hint, arrow]
+        taken, cursor, expected = self.out['long_typed_tap']
+        self.assertEqual(0, taken)
+        self.assertNotEqual(40, expected)  # the click lands inside the text, not at its end
+        self.assertEqual(expected, cursor)
+
+    def test_a_sliver_of_the_hint_is_not_a_hint(self):  # N4
+        room, letter, hint, arrow, taken, cursor, expected = self.out['sliver']
+        self.assertTrue(1 <= room <= letter - 1, (room, letter))  # the state: part of 'N' would fit
+        self.assertEqual([False, True], [hint, arrow])
+        self.assertEqual(0, taken)
+        self.assertEqual(expected, cursor)
+        room, letter, hint, arrow = self.out['one_letter']
+        self.assertTrue(room >= letter + 1, (room, letter))  # 'N' fits whole
+        self.assertEqual([True, True], [hint, arrow])
+        room, space, space_letter, hint, arrow = self.out['space_only']
+        self.assertTrue(space + 1 <= room <= space_letter - 1, (room, space, space_letter))
+        self.assertEqual([False, True], [hint, arrow])
 
 
 class TestNoAccessibleAttachedType(unittest.TestCase):

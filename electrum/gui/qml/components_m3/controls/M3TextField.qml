@@ -25,9 +25,10 @@ ColumnLayout {
     property alias displayText: textField.displayText
     // Platurum (BR-50, BR-53): optional text drawn pale right after the shown text, a hint and not the field's text
     // (e.g. the rest of a name the search would take on Enter); '' (the default) draws nothing. Plain text; shown
-    // only while the field has the focus and the cursor is at the end; it stands after a word the keyboard is still
-    // composing (so the completion is meant for displayText), follows the field's own horizontal scroll and is cut
-    // at the field's right padding
+    // only while the field has the focus and the cursor is at the end of the shown text (completionOffered); it
+    // stands after a word the keyboard is still composing (so the completion is meant for displayText), follows the
+    // field's own horizontal scroll and is cut at the field's right padding, and is not drawn at all while less than
+    // its first visible character fits
     property string completion: ''
     // Platurum (BR-57): opt-in (default off) ways to take the completion on a phone, which has no Tab or right arrow
     // key: an arrow button inside the field at its right edge, shown while a completion is offered (the field keeps
@@ -39,9 +40,18 @@ ColumnLayout {
     // Platurum (BR-57): opt-in (default off): the Search key (Qt.Key_Search: a phone keyboard may send it from its
     // magnifier action key) emits accepted() as Return and Enter do
     property bool searchKeyAccepts: false
-    // a completion is offered: there is one, the field has the focus, the cursor is at the end
+    // a completion is offered: there is one, the field has the focus, the cursor is at the end of the shown text.
+    // cursorPosition and length leave out a word the keyboard still composes, so alone they take a cursor inside that
+    // word for "at the end" (Gboard composes the last word again when the cursor is put inside it, and the field's
+    // text loses that word: 0 == 0). While a word is composed, the position at the cursor's own point is asked the
+    // way the input method asks it (it counts the composed word; positionAt() folds that word into one position):
+    // the end of the shown text is displayText.length. Scrolling does not matter: both sides carry the same scroll
     readonly property bool completionOffered: root.completion !== '' && textField.activeFocus
         && textField.cursorPosition === textField.length
+        && (textField.preeditText === ''
+            || textField.inputMethodQuery(Qt.ImCursorPosition, Qt.point(textField.cursorRectangle.x,
+                   textField.cursorRectangle.y + textField.cursorRectangle.height / 2))
+               === textField.displayText.length)
     signal accepted()
     signal completionAccepted()
 
@@ -69,13 +79,21 @@ ColumnLayout {
             value: completionButton.width + m3.space4
         }
 
+        // the hint up to its first visible character (leading spaces included): the hint is drawn, and a tap on the
+        // field takes it, only while at least that much of it fits; a sliver of a letter is no visible hint
+        TextMetrics {
+            id: completionLead
+            font: textField.font
+            text: (root.completion.match(/^\s*(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|\S)/) || [root.completion])[0]
+        }
+
         Text {
             id: completionText
             objectName: 'completionHint'
             // the end of the typed text, where the cursor stands while this is shown: the field's coordinates, padding
             // and horizontal scroll included (cursorRectangle notifies on scrolling too)
             readonly property rect _end: textField.cursorRectangle
-            visible: root.completionOffered && x < textField.width - textField.rightPadding
+            visible: root.completionOffered && width > 0 && width >= completionLead.advanceWidth
             x: _end.x + _end.width
             y: _end.y
             width: Math.max(0, textField.width - textField.rightPadding - x)

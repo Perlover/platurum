@@ -1,5 +1,6 @@
+import functools
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Dict, Any
+from typing import TYPE_CHECKING, Dict, Any, Optional
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtCore import Qt, QAbstractListModel, QModelIndex, QLocale
@@ -10,12 +11,20 @@ from electrum.address_synchronizer import TX_HEIGHT_FUTURE, TX_HEIGHT_LOCAL
 from electrum.invoices import PR_PAID
 
 from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
+from electrum.gui.default_lang import get_default_language
 
 from .qetypes import QEAmount
 
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
+
+
+@functools.lru_cache(maxsize=None)
+def _default_language() -> str:
+    # (asked once: the app reads its default language at the start only; a phone language changed later shows after a
+    # restart, as the rest of the app's texts)
+    return get_default_language(gui_name='qml')
 
 
 class QETransactionListModel(QAbstractListModel, QtEventListener):
@@ -212,7 +221,8 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
                 item['date'] = status_str
         else:  # lightning or already mined (and SPV-ed) onchain txs
             item['section'] = self.get_section_by_timestamp(item['timestamp'])
-            item['date'] = self.format_date_by_section(item['section'], datetime.fromtimestamp(item['timestamp']))
+            item['date'] = self.format_date_by_section(item['section'], datetime.fromtimestamp(item['timestamp']),
+                                                       language=self._app_language())
 
         return item
 
@@ -243,8 +253,11 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
             return 'older'
 
     @staticmethod
-    def format_date_by_section(section: str, date: datetime):
-        # TODO: l10n
+    def format_date_by_section(section: str, date: datetime, *, language: Optional[str] = None):
+        # Platurum (BR-71): the weekday is the short name of the app's language (`language`, a code of
+        # electrum.i18n.languages; None: English, as before), from Qt's locale data: strftime's %a is the weekday of the
+        # process's C locale, English whatever language the app shows. Only the weekday changes: the digits, the order
+        # and the punctuation are strftime's as before (with English the text is exactly the old one).
         dfmt = {
             'today': '%H:%M',
             'yesterday': '%H:%M',
@@ -256,7 +269,22 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
         }
         if section not in dfmt:
             section = 'older'
-        return date.strftime(dfmt[section])
+        fmt = dfmt[section]
+        if fmt.startswith('%a'):  # the weekday's name, then the rest by strftime (an ASCII format, as before)
+            return QETransactionListModel._weekday_names(language)[date.isoweekday() - 1] + date.strftime(fmt[2:])
+        return date.strftime(fmt)
+
+    @staticmethod
+    @functools.lru_cache(maxsize=None)
+    def _weekday_names(language: Optional[str]) -> tuple:
+        """Platurum (BR-71): the short weekday names Monday..Sunday of a language of the app (English for None)"""
+        locale = QLocale(language) if language else QLocale(QLocale.Language.English)
+        return tuple(locale.dayName(d, QLocale.FormatType.ShortFormat) for d in range(1, 8))
+
+    def _app_language(self) -> str:
+        """Platurum (BR-71): the language the app shows: the one chosen in the settings, or for "Default" the one the
+        app detects at its start (run_electrum: the same choice, before the GUI loads)"""
+        return self.wallet.config.LOCALIZATION_LANGUAGE or _default_language()
 
     @staticmethod
     def _tx_mined_info_from_tx_item(tx_item: Dict[str, Any]) -> TxMinedInfo:
@@ -310,7 +338,8 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
         tx['confirmations'] = info.conf
         tx['timestamp'] = info.timestamp
         tx['section'] = self.get_section_by_timestamp(info.timestamp)
-        tx['date'] = self.format_date_by_section(tx['section'], datetime.fromtimestamp(info.timestamp))
+        tx['date'] = self.format_date_by_section(tx['section'], datetime.fromtimestamp(info.timestamp),
+                                                 language=self._app_language())
         index = self.index(i, 0)
         roles = [self._ROLE_RMAP[x] for x in ['section', 'height', 'confirmations', 'timestamp', 'date']]
         self.dataChanged.emit(index, index, roles)

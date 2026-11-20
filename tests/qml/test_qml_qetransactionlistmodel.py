@@ -6,8 +6,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import Qt
 
 from electrum import SimpleConfig
+from electrum.gui.qml import qetransactionlistmodel as qetlm
 from electrum.gui.qml.qetransactionlistmodel import QETransactionListModel
-from electrum.util import LightningHistoryItem
+from electrum.util import LightningHistoryItem, TxMinedInfo
 
 from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
 from .qt_util import create_qcoreapplication, delete_qobject, receive_incoming_tx
@@ -114,6 +115,114 @@ class TestQETransactionListModel(ElectrumTestCase):
 
         result = f('unknown_section', test_date)
         self.assertEqual(result, '2023-06-15 14:30')
+
+    def test_format_date_by_section_in_the_app_language(self):
+        # Platurum (BR-71): the weekday in the app's language, the rest as before. The names are the short weekday
+        # names of the Unicode CLDR (hand-written here; 2023-06-15 is a Thursday, 2023-06-12 a Monday)
+        f = QETransactionListModel.format_date_by_section
+        thu = datetime(2023, 6, 15, 14, 30, 45)
+        mon = datetime(2023, 6, 12, 9, 5, 0)
+        thursday = {
+            'en_UK': 'Thu', 'ru_RU': 'чт', 'uk_UA': 'чт', 'de_DE': 'Do.', 'fr_FR': 'jeu.', 'es_ES': 'jue',
+            'pl_PL': 'czw.', 'ja_JP': '木', 'zh_CN': '周四',
+        }
+        for lang, name in thursday.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(f('thisweek', thu, language=lang), name + ', 14:30')
+                self.assertEqual(f('lastweek', thu, language=lang), name + ' 15, 14:30')
+                self.assertEqual(f('thismonth', thu, language=lang), name + ' 15, 14:30')
+                self.assertEqual(f('lastmonth', thu, language=lang), name + ' 15, 14:30')
+                # the rows without a weekday are as before
+                self.assertEqual(f('today', thu, language=lang), '14:30')
+                self.assertEqual(f('yesterday', thu, language=lang), '14:30')
+                self.assertEqual(f('older', thu, language=lang), '2023-06-15 14:30')
+                self.assertEqual(f('unknown_section', thu, language=lang), '2023-06-15 14:30')
+        self.assertEqual(f('lastweek', mon, language='ru_RU'), 'пн 12, 09:05')
+        self.assertEqual(f('thisweek', mon, language='de_DE'), 'Mo., 09:05')
+        # digits as before (ASCII) also in the languages whose own digits differ
+        self.assertEqual(f('lastweek', thu, language='ar_SA'), 'الخميس 15, 14:30')
+        self.assertEqual(f('lastweek', thu, language='fa_IR'), 'پنجشنبه 15, 14:30')
+
+    def test_every_language_of_the_app_has_its_own_weekday(self):
+        # Platurum (BR-71): every language the app offers (electrum.i18n.languages) but English shows a weekday that is
+        # not the English one, followed by the old digits; English (and "no language") as before
+        from electrum.i18n import languages
+        f = QETransactionListModel.format_date_by_section
+        thu = datetime(2023, 6, 15, 14, 30, 45)
+        self.assertEqual(f('lastweek', thu), 'Thu 15, 14:30')
+        self.assertEqual(f('lastweek', thu, language=''), 'Thu 15, 14:30')
+        self.assertEqual(f('lastweek', thu, language='en_UK'), 'Thu 15, 14:30')
+        others = [code for code in languages if code not in ('', 'en_UK')]
+        self.assertEqual(len(others), 34)
+        for lang in others:
+            with self.subTest(lang=lang):
+                text = f('lastweek', thu, language=lang)
+                self.assertTrue(text.endswith(' 15, 14:30'), text)
+                name = text[:-len(' 15, 14:30')]
+                self.assertNotIn(name, ('', 'Thu'))  # (Vietnamese names the weekdays by number: «Thứ 5»)
+
+
+class TestQETransactionListModelDateLanguage(ElectrumTestCase):
+    """Platurum (BR-71): the history rows' dates follow the language the app shows (the model's two paths that
+    format a date: a row made from the history, and a row whose transaction was verified later)"""
+    TESTNET = True
+    THU = datetime(2023, 6, 15, 14, 30, 45)  # a Thursday
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.addClassCleanup(gc.collect)
+        create_qcoreapplication(cls)
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.wallet = restore_wallet_from_text__for_unittest(
+            'bitter grass shiver impose acquire brush forget axis eager alone wine silver',
+            path=None, config=self.config, gap_limit=4)['wallet']
+        self.addr_a = self.wallet.get_receiving_addresses()[0]
+        self.txid_x = receive_incoming_tx(self.wallet, '11', [(self.addr_a, 30_000)])  # unverified: no date yet
+        self.payment_hash = 'cd' * 32
+        lightning_history = {self.payment_hash: LightningHistoryItem(
+            type='payment', payment_hash=self.payment_hash, preimage=None, amount_msat=5_000_000, fee_msat=0,
+            group_id=None, timestamp=int(self.THU.timestamp()), label='', direction=None)}
+        for patcher in (
+                patch.object(self.wallet.lnworker, 'get_lightning_history', return_value=lightning_history),
+                # the section of the dates (it depends on today; measured apart in test_get_section_by_timestamp)
+                patch.object(QETransactionListModel, 'get_section_by_timestamp', return_value='lastweek')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _model(self):
+        model = QETransactionListModel(self.wallet)
+        self.addCleanup(delete_qobject, model)
+        return model
+
+    def _row(self, model, key):
+        return [item for item in model.tx_history if item['key'] == key][0]
+
+    def _dates(self, language):
+        """the date of the lightning row, and of the on-chain row after its transaction was verified"""
+        self.config.LOCALIZATION_LANGUAGE = language
+        model = self._model()
+        ln = self._row(model, self.payment_hash)['date']
+        model.on_tx_verified(self.txid_x, TxMinedInfo(_height=100, conf=3, timestamp=int(self.THU.timestamp())))
+        return ln, self._row(model, self.txid_x)['date']
+
+    async def test_the_chosen_language(self):
+        self.assertEqual(self._dates('ru_RU'), ('чт 15, 14:30', 'чт 15, 14:30'))
+        self.assertEqual(self._dates('fr_FR'), ('jeu. 15, 14:30', 'jeu. 15, 14:30'))
+
+    async def test_english_as_before(self):
+        self.assertEqual(self._dates('en_UK'), ('Thu 15, 14:30', 'Thu 15, 14:30'))
+
+    async def test_default_is_the_language_the_app_detected(self):
+        # "Default": the language run_electrum gave the app at its start (get_default_language of the qml GUI)
+        with patch('electrum.gui.qml.qetransactionlistmodel.get_default_language', return_value='de_DE') as detect:
+            qetlm._default_language.cache_clear()
+            self.addCleanup(qetlm._default_language.cache_clear)
+            self.assertEqual(self._dates(''), ('Do. 15, 14:30', 'Do. 15, 14:30'))
+        self.assertEqual([c.kwargs for c in detect.call_args_list], [{'gui_name': 'qml'}])
 
 
 class TestQETransactionListModelLabels(ElectrumTestCase):

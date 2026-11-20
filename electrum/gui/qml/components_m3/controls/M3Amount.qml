@@ -7,6 +7,8 @@ import org.electrum 1.0
 // Amount in the base unit with its unit, and optionally the fiat value below or beside.
 // amount: a QEAmount (as the classic FormattedAmount). Fiat follows the same rules as the classic
 // controls/FormattedAmount.qml: historic rate when `historic` and `timestamp`, else a recent rate.
+// Never cut (BR-55): its one-line width (oneLineWidth) is its preferred and maximum width in a layout; given less, the
+// fiat value goes below, the unit below the amount, and the digits wrap (M3AmountText) — never elided or drawn outside.
 GridLayout {
     id: root
 
@@ -20,30 +22,42 @@ GridLayout {
     property string fiatRole: 'bodyMedium'
     property bool historic: Daemon.fx.historicRates
     property int timestamp: 0
+    // the amount's font shrinks to fit the width given, down to its 100 % size, before the unit goes below (M3AmountText)
+    property bool fit: true
 
-    columns: fiatBelow ? 1 : 2
+    // the width of the amount, its unit and the fiat value (beside it unless fiatBelow) on one line, at the full size
+    // (whole px per text, as a layout sizes them)
+    readonly property real oneLineWidth: !fiatLabel.visible ? amountText.implicitWidth
+        : fiatBelow ? Math.max(amountText.implicitWidth, Math.ceil(fiatLabel.implicitWidth))
+        : amountText.implicitWidth + columnSpacing + Math.ceil(fiatLabel.implicitWidth)
+
+    columns: fiatBelow || width < oneLineWidth - 0.5 ? 1 : 2
     columnSpacing: m3.space8
     rowSpacing: 0
+    Layout.fillWidth: true
+    Layout.preferredWidth: oneLineWidth
+    Layout.maximumWidth: oneLineWidth
 
-    RowLayout {
+    M3AmountText {
+        id: amountText
+        role: root.role
+        unitRole: root.unitRole
+        color: root.color
+        unitColor: root.unitColor
         spacing: m3.space4
-        M3Text {
-            role: root.role
-            color: root.color
-            text: root.amount.msatsInt != 0 ? Config.formatMilliSats(root.amount) : Config.formatSats(root.amount)
-        }
-        M3Text {
-            role: root.unitRole
-            color: root.unitColor
-            text: Config.baseUnit
-        }
+        fit: root.fit
+        amountText: root.amount.msatsInt != 0 ? Config.formatMilliSats(root.amount) : Config.formatSats(root.amount)
     }
 
     M3Text {
         id: fiatLabel
+        // its own width, as before; narrower than that (given less than oneLineWidth) it wraps
+        Layout.fillWidth: root.width < root.oneLineWidth - 0.5
+        Layout.maximumWidth: Math.ceil(implicitWidth)
         visible: root.showFiat && Daemon.fx.enabled && text !== ''
         role: root.fiatRole
         color: m3.surfaceVariantOn
+        wrapMode: Text.WrapAnywhere
     }
 
     function _setFiatValue() {

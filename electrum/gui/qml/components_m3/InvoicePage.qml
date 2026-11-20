@@ -193,20 +193,26 @@ M3Page {
                         }
                         Item {
                             Layout.fillWidth: true
-                            implicitHeight: amountRow.implicitHeight
+                            implicitHeight: amountRow.visible ? amountRow.implicitHeight : amountLines.implicitHeight
                             visible: root._amountValid
 
                             Row {
                                 id: amountRow
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                visible: oneLine
                                 spacing: m3.space8
 
                                 readonly property string amountText: root._isLightning
                                     ? Config.formatMilliSats(root.invoice.amount, false)
                                     : Config.formatSats(root.invoice.amount, false)
                                 readonly property int heroSize: m3.textStyle('amountHero').size
+                                // the lower limit: titleLarge at 100 % (never smaller than the app at 100 % shows it)
+                                readonly property int minSize: Math.min(heroSize, m3.typeScale['titleLarge'].size)
+                                // the amount fits beside its unit at the lower limit (else amountLines below shows it)
+                                readonly property bool oneLine: amountMetrics.advanceWidth * minSize / heroSize
+                                    + spacing + unitLabel.implicitWidth <= content.width
 
-                                // long amounts get a smaller font, down to titleLarge, so that the row fits
+                                // long amounts get a smaller font, down to minSize, so that the row fits
                                 // (TextMetrics is not an Item: it has no parent, the row is named by id)
                                 TextMetrics {
                                     id: amountMetrics
@@ -220,10 +226,16 @@ M3Page {
                                     anchors.baseline: unitLabel.baseline
                                     role: 'amountHero'
                                     font.family: FixedFont
-                                    font.pixelSize: Math.max(m3.textStyle('titleLarge').size,
+                                    font.pixelSize: Math.max(amountRow.minSize,
                                         Math.min(amountRow.heroSize, Math.floor(amountRow.heroSize
                                             * (content.width - unitLabel.implicitWidth - amountRow.spacing)
                                             / Math.max(1, amountMetrics.advanceWidth))))
+                                    // above 100 % the line of a smaller font is smaller in proportion, so that its
+                                    // baseline stays on the unit's (a large text size shrinks the amount far below
+                                    // its line); at 100 % the line of the design, as before the text size
+                                    lineHeight: m3.textScale > 1 ? Math.round(m3.textStyle('amountHero').line
+                                                                              * font.pixelSize / amountRow.heroSize)
+                                                                 : m3.textStyle('amountHero').line
                                     text: amountRow.amountText
                                 }
                                 M3Text {
@@ -233,12 +245,28 @@ M3Page {
                                     text: Config.baseUnit
                                 }
                             }
+                            // an amount that does not fit beside its unit even at minSize (a large text size): the unit
+                            // goes below and the digits wrap, centered — never cut
+                            M3AmountText {
+                                id: amountLines
+                                width: parent.width
+                                visible: !amountRow.oneLine
+                                horizontalAlignment: Qt.AlignHCenter
+                                fit: true
+                                minimumPixelSize: amountRow.minSize
+                                role: 'amountHero'
+                                unitRole: 'titleLarge'
+                                fontFamily: FixedFont
+                                spacing: m3.space8
+                                amountText: amountRow.amountText
+                            }
                         }
                         M3Text {
                             id: fiatValue
                             Layout.fillWidth: true
                             visible: Daemon.fx.enabled && root._amountValid
                             horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
                             role: 'bodyLarge'
                             color: m3.surfaceVariantOn
                             property string value
@@ -461,6 +489,9 @@ M3Page {
                     InfoItem {
                         visible: root._isLightning && Daemon.currentWallet.isLightning
                         headline: qsTranslate('BalanceDetails', 'Can send')
+                        // the amount wraps, never ends with "…" (a large text size: the digits on two lines, the unit
+                        // on a third)
+                        supportingMaxLines: 4
                         // formatted as the classic FormattedAmount (BalanceDetails.qml:194-197)
                         supporting: (Daemon.currentWallet.lightningCanSend.msatsInt != 0
                                 ? Config.formatMilliSats(Daemon.currentWallet.lightningCanSend)

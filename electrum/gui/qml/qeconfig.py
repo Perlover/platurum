@@ -350,11 +350,15 @@ class QEConfig(AuthMixin, QObject):
 
     @m3TextScale.setter
     def m3TextScale(self, text_scale):
-        if text_scale not in self.M3_TEXT_SCALES:
+        # an int among the steps (125.0 or True from Python are refused here, not by the ConfigVar's type check)
+        if type(text_scale) is not int or text_scale not in self.M3_TEXT_SCALES:
             self._logger.warning(f'm3TextScale: not one of {self.M3_TEXT_SCALES}: {text_scale!r}, ignored')
             return
-        if text_scale != self.m3TextScale or not self.config.is_set(self.config.cv.GUI_QML_M3_TEXT_SCALE):
+        old = self.m3TextScale
+        # a choice is stored even when it equals what was read (100 for a key not set yet); the signal is for a change
+        if text_scale != old or not self.config.is_set(self.config.cv.GUI_QML_M3_TEXT_SCALE):
             self.config.GUI_QML_M3_TEXT_SCALE = text_scale
+        if text_scale != old:
             self.m3TextScaleChanged.emit()
 
     userKnowsPressAndHoldChanged = pyqtSignal()

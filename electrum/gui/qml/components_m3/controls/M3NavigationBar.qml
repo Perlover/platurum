@@ -19,20 +19,27 @@ Rectangle {
     Material.accent: m3.primary
     Material.foreground: m3.surfaceOn
 
-    // One size for all the labels: the scaled labelMedium, or smaller when the widest label (in bold, as when
-    // selected) is wider than its item (4 on each side) with a large text size or a long translation; never below the
-    // 100 % size; a label still too wide ends with "…"
+    // One size for all the labels: the scaled labelMedium, or smaller when a label (in bold, as when selected) is wider
+    // than its item (4 on each side) with a large text size or a long translation; never below the 100 % size; a label
+    // still too wide ends with "…". A smaller size makes the letters smaller, not the letter spacing (the label keeps
+    // the role's spacing), so the size is solved for the letters alone, with 1 px to spare.
     readonly property real _labelWidth: width / Math.max(1, model.length) - 2 * m3.space4
     readonly property int labelPixelSize: {
         var full = m3.textStyle('labelMedium').size
-        var widest = 0
-        if (labelMetrics.font.pixelSize === full) {  // (read, so that a new size re-evaluates the widths)
-            for (var i = 0; i < model.length; i++)
-                widest = Math.max(widest, labelMetrics.advanceWidth(model[i].text))
+        var spacing = m3.textStyle('labelMedium').tracking
+        var size = full
+        if (labelMetrics.font.pixelSize === full && _labelWidth > 0) {  // (read, so that a new size re-evaluates)
+            for (var i = 0; i < model.length; i++) {
+                var text = model[i].text
+                var w = labelMetrics.advanceWidth(text)
+                if (w <= _labelWidth)
+                    continue
+                var letters = w - text.length * spacing
+                if (letters > 0)
+                    size = Math.min(size, Math.floor(full * (_labelWidth - 1 - text.length * spacing) / letters))
+            }
         }
-        if (widest <= _labelWidth || _labelWidth <= 0)
-            return full
-        return Math.max(Math.min(full, m3.typeScale['labelMedium'].size), Math.floor(full * _labelWidth / widest))
+        return Math.max(Math.min(full, m3.typeScale['labelMedium'].size), size)
     }
     FontMetrics {
         id: labelMetrics
@@ -88,8 +95,9 @@ Rectangle {
 
                         M3Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            // the width of the item (4 on each side), centered, in the common size of the labels
-                            width: item.width - 2 * m3.space4
+                            // as wide as its text (centered as before the text size), at most the item's width (4 on
+                            // each side), in the common size of the labels
+                            width: Math.min(implicitWidth, item.width - 2 * m3.space4)
                             font.pixelSize: root.labelPixelSize
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignHCenter

@@ -238,14 +238,18 @@ M3FullScreenDialog {
         Layout.fillWidth: true
         implicitHeight: Math.max(56, swapRowLayout.implicitHeight + 2 * m3.space8)
 
-        RowLayout {
+        // with a text size above 100 % an amount wider than half the row goes below the label and the icon
+        GridLayout {
             id: swapRowLayout
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: m3.space16
             anchors.rightMargin: m3.space16
             anchors.verticalCenter: parent.verticalCenter
-            spacing: m3.space8
+            readonly property bool _stacked: m3.textScale > 1 && swapValue.implicitWidth > width / 2
+            columns: _stacked ? 2 : 3
+            columnSpacing: m3.space8
+            rowSpacing: 0
 
             M3Text {
                 Layout.fillWidth: true
@@ -259,30 +263,33 @@ M3FullScreenDialog {
                 source: swapRow.icon
                 color: swapRow.lightning ? m3.tertiary : m3.primary
             }
-            // the amount with the base unit; the extra (the server percentage) below it
+            // the amount with the base unit (it shrinks to fit, down to its 100 % size, and is never cut,
+            // M3AmountText); the extra (the server percentage) below it
             ColumnLayout {
-                Layout.alignment: Qt.AlignVCenter
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                Layout.columnSpan: swapRowLayout._stacked ? 2 : 1
+                Layout.fillWidth: false
                 spacing: 0
-                RowLayout {
+                M3AmountText {
+                    id: swapValue
                     Layout.alignment: Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(implicitWidth, swapRowLayout.width)
                     visible: swapRow.valueVisible
-                    spacing: m3.space4
-                    M3Text {
-                        role: 'titleMedium'
-                        font.family: FixedFont
-                        text: swapRow.value
-                    }
-                    M3Text {
-                        role: 'bodyMedium'
-                        color: m3.surfaceVariantOn
-                        text: Config.baseUnit
-                    }
+                    horizontalAlignment: Qt.AlignRight
+                    fit: true
+                    role: 'titleMedium'
+                    fontFamily: FixedFont
+                    unitRole: 'bodyMedium'
+                    amountText: swapRow.value
                 }
                 M3Text {
                     Layout.alignment: Qt.AlignRight
+                    Layout.maximumWidth: swapRowLayout.width
                     visible: swapRow.extra !== ''
                     role: 'bodyMedium'
                     color: m3.surfaceVariantOn
+                    wrapMode: Text.Wrap
                     text: swapRow.extra
                 }
             }

@@ -50,45 +50,56 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: m3.space4
 
-        RowLayout {
+        // with a text size above 100 % an amount wider than half the row goes below the outpoint; it shrinks to fit,
+        // down to its 100 % size, and is never cut (M3AmountText)
+        GridLayout {
+            id: outpointRow
             Layout.fillWidth: true
-            spacing: m3.space8
+            columns: m3.textScale > 1 && valueText.implicitWidth > layout.width / 2 ? 1 : 2
+            columnSpacing: m3.space8
+            rowSpacing: 0
 
-            M3Text {
-                role: 'labelLarge'
-                font.family: FixedFont
-                color: m3.surfaceVariantOn
-                text: '#' + root.idx
-            }
-            M3Text {
+            RowLayout {
                 Layout.fillWidth: true
-                role: 'bodyMedium'
-                font.family: FixedFont
-                elide: Text.ElideMiddle
-                color: outpointTap.enabled ? m3.primary : m3.surfaceVariantOn
-                text: root.model.short_id
-                TapHandler {
-                    id: outpointTap
-                    enabled: root.allowClick && Boolean(root.model.prevout_txid) // only set if we have tx
-                    onTapped: {
-                        app.pushPage(app.routes.txDetails, {
-                            txid: root.model.prevout_txid
-                        })
+                spacing: m3.space8
+                M3Text {
+                    role: 'labelLarge'
+                    font.family: FixedFont
+                    color: m3.surfaceVariantOn
+                    text: '#' + root.idx
+                }
+                M3Text {
+                    Layout.fillWidth: true
+                    role: 'bodyMedium'
+                    font.family: FixedFont
+                    elide: Text.ElideMiddle
+                    color: outpointTap.enabled ? m3.primary : m3.surfaceVariantOn
+                    text: root.model.short_id
+                    TapHandler {
+                        id: outpointTap
+                        enabled: root.allowClick && Boolean(root.model.prevout_txid) // only set if we have tx
+                        onTapped: {
+                            app.pushPage(app.routes.txDetails, {
+                                txid: root.model.prevout_txid
+                            })
+                        }
                     }
                 }
             }
-            M3Text {
+            M3AmountText {
+                id: valueText
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                Layout.fillWidth: false
+                Layout.preferredWidth: Math.min(implicitWidth, layout.width)
+                horizontalAlignment: Qt.AlignRight
+                fit: true
                 role: 'bodyMedium'
-                font.family: FixedFont
-                text: root.model.value != undefined
+                fontFamily: FixedFont
+                spacing: m3.space8
+                amountText: root.model.value != undefined
                     ? Config.formatSats(root.model.value)
                     : '<' + qsTranslate('TxInput', 'unknown amount') + '>'
-            }
-            M3Text {
-                visible: root.model.value != undefined
-                role: 'bodyMedium'
-                color: m3.surfaceVariantOn
-                text: Config.baseUnit
+                unitText: root.model.value != undefined ? Config.baseUnit : ''
             }
         }
 

@@ -20,21 +20,28 @@ Rectangle {
     border.color: m3.outline
     clip: true
 
-    // One size for all the labels: the scaled labelLarge, or smaller when the widest label with the check mark is wider
-    // than its segment (8 on each side) with a large text size or a long translation; never below the 100 % size; a
-    // label still too wide ends with "…"
+    // One size for all the labels: the scaled labelLarge, or smaller when a label with the check mark is wider than its
+    // segment (8 on each side) with a large text size or a long translation; never below the 100 % size; a label still
+    // too wide ends with "…". As in M3NavigationBar, the size is solved for the letters alone (a smaller size keeps
+    // the role's letter spacing), with 1 px to spare.
     readonly property real _labelWidth: (width - 2) / Math.max(1, model.length) - 2 * m3.space8
         - checkMetrics.advanceWidth - m3.space8
     readonly property int labelPixelSize: {
         var full = m3.textStyle('labelLarge').size
-        var widest = 0
-        if (labelMetrics.font.pixelSize === full) {  // (read, so that a new size re-evaluates the widths)
-            for (var i = 0; i < model.length; i++)
-                widest = Math.max(widest, labelMetrics.advanceWidth(model[i].text))
+        var spacing = m3.textStyle('labelLarge').tracking
+        var size = full
+        if (labelMetrics.font.pixelSize === full && _labelWidth > 0) {  // (read, so that a new size re-evaluates)
+            for (var i = 0; i < model.length; i++) {
+                var text = model[i].text
+                var w = labelMetrics.advanceWidth(text)
+                if (w <= _labelWidth)
+                    continue
+                var letters = w - text.length * spacing
+                if (letters > 0)
+                    size = Math.min(size, Math.floor(full * (_labelWidth - 1 - text.length * spacing) / letters))
+            }
         }
-        if (widest <= _labelWidth || _labelWidth <= 0)
-            return full
-        return Math.max(Math.min(full, m3.typeScale['labelLarge'].size), Math.floor(full * _labelWidth / widest))
+        return Math.max(Math.min(full, m3.typeScale['labelLarge'].size), size)
     }
     FontMetrics {
         id: labelMetrics

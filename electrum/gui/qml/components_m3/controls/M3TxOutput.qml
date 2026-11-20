@@ -47,6 +47,8 @@ Item {
 
     Layout.fillWidth: true
     implicitHeight: row.implicitHeight + 2 * m3.space12
+    // the width of the texts (from the row, not from the texts' column: that one grows with what it holds)
+    readonly property real _textWidth: row.width - (allowShare ? shareButton.implicitWidth + row.spacing : 0)
 
     RowLayout {
         id: row
@@ -61,34 +63,45 @@ Item {
             Layout.fillWidth: true
             spacing: m3.space4
 
-            RowLayout {
+            // with a text size above 100 % an amount wider than half the row goes below the outpoint; it shrinks to
+            // fit, down to its 100 % size, and is never cut (M3AmountText)
+            GridLayout {
+                id: outpointRow
                 Layout.fillWidth: true
-                spacing: m3.space8
+                columns: m3.textScale > 1 && valueText.implicitWidth > root._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space8
+                rowSpacing: 0
 
-                M3Text {
-                    visible: root.idx >= 0
-                    role: 'labelLarge'
-                    font.family: FixedFont
-                    color: m3.surfaceVariantOn
-                    text: '#' + root.idx
-                }
-                M3Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    role: 'bodyMedium'
-                    font.family: FixedFont
-                    elide: Text.ElideMiddle
-                    color: m3.surfaceVariantOn
-                    text: root.model.short_id
+                    spacing: m3.space8
+                    M3Text {
+                        visible: root.idx >= 0
+                        role: 'labelLarge'
+                        font.family: FixedFont
+                        color: m3.surfaceVariantOn
+                        text: '#' + root.idx
+                    }
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'bodyMedium'
+                        font.family: FixedFont
+                        elide: Text.ElideMiddle
+                        color: m3.surfaceVariantOn
+                        text: root.model.short_id
+                    }
                 }
-                M3Text {
+                M3AmountText {
+                    id: valueText
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(implicitWidth, root._textWidth)
+                    horizontalAlignment: Qt.AlignRight
+                    fit: true
                     role: 'bodyMedium'
-                    font.family: FixedFont
-                    text: Config.formatSats(root.model.value)
-                }
-                M3Text {
-                    role: 'bodyMedium'
-                    color: m3.surfaceVariantOn
-                    text: Config.baseUnit
+                    fontFamily: FixedFont
+                    spacing: m3.space8
+                    amountText: Config.formatSats(root.model.value)
                 }
             }
 
@@ -113,6 +126,7 @@ Item {
         }
 
         M3IconButton {
+            id: shareButton
             Layout.alignment: Qt.AlignVCenter
             visible: root.allowShare
             tooltip: qsTranslate('TxOutput', 'Tx Output')

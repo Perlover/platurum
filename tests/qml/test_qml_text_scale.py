@@ -24,11 +24,22 @@ scale at 100 %, never read back from the code under test):
   for its place shrunk or elided inside it, the history row's label and state keeping half the row while an amount is
   never cut, a button's label keeping its margin above and below (acceptance 3, 4).
 
+The scenes run as the app does on a phone: the Material style (electrum/gui/qml/__init__.py sets it), the application
+font Roboto (Qt's default font on Android), the fixed font PT Mono, the labels of the app (fix round 1, review B-2).
+- TestFixRound1Layouts (fix round 1): the index avatar of an address keeps 40 at 100 % for any index; a phone font size
+  below 1.0 keeps the heights of 100 %; the navigation labels fit at x2.6 and x4; a segment label too long even at its
+  100 % size ends with "…" inside its own segment; an AppController without the slot reads the phone as 1.0.
+- TestDialogHeaderAndSeedKeyboard (fix round 1): the header of a full-screen dialog holds its title; the text of a key
+  of the seed keyboard stays in its key; its strip of suggestions holds the chips.
+- TestFeePicker (fix round 1): the rows of the fee picker keep their texts apart and inside a 360 dp card.
+- TestPhoneFontReread (fix round 1, reviewer B's cells): the theme re-reads the phone's font size when the app becomes
+  active (produced offscreen: the platform moves the app from Inactive to Active when the window is shown); a change
+  of the real QEConfig.m3TextScale reaches a shown text.
+
 Linters (they read product sources as text, not behaviour): TestTextScaleLinters — no Material 3 QML file sets a
 numeric font.pixelSize, a numeric lineHeight other than the proportional 1.0, or a numeric minimumPixelSize
 (StartupError.qml excepted: it runs without the Material 3 set); the theme re-reads the phone's font size when the app
-becomes active (Application.state cannot be produced offscreen; the emulator run of the report is the behaviour
-evidence); the "Text size" row of Settings right after "Theme", with the five steps bound to Config.m3TextScale.
+becomes active (its behaviour: TestPhoneFontReread); the "Text size" row of Settings right after "Theme", with the five steps bound to Config.m3TextScale.
 """
 import json
 import math
@@ -126,6 +137,52 @@ class TestTextScaleConfig(QETestCase):
         self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 0)
 
 
+class TestTextScaleSetter(QETestCase):
+    """Fix round 1 (review B-8): the setter of QEConfig.m3TextScale over a real SimpleConfig — the first choice of
+    100 (the key not set yet) is stored without a change signal; a float or a boolean from Python is refused, no
+    exception, the config unchanged."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._base = tempfile.mkdtemp(prefix="electrum-unittest-base-")
+        cls._path = os.path.join(cls._base, "electrum")
+        cls._config = SimpleConfig({'electrum_path': cls._path})
+        cls._saved_instance = QEConfig.instance
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        QEConfig.instance = cls._saved_instance
+        shutil.rmtree(cls._base)
+        super().tearDownClass()
+
+    def tearDown(self):
+        self.q = None
+        QEConfig.instance = None
+        super().tearDown()
+
+    @qt_test
+    def test_the_first_choice_of_100_is_stored_without_a_signal(self):
+        QEConfig.instance = None
+        self.q = QEConfig(self._config)
+        self._config.set_key('qml_m3_text_scale', None)
+        receiver = QEventReceiver(self.q.m3TextScaleChanged)
+        self.q.m3TextScale = 100
+        self.assertEqual(SimpleConfig({'electrum_path': self._path}).get('qml_m3_text_scale'), 100)
+        self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 0)
+
+    @qt_test
+    def test_a_float_or_a_boolean_is_refused(self):
+        QEConfig.instance = None
+        self.q = QEConfig(self._config)
+        self._config.set_key('qml_m3_text_scale', 150)
+        receiver = QEventReceiver(self.q.m3TextScaleChanged)
+        for value in (125.0, True):
+            self.q.m3TextScale = value
+            self.assertEqual(self._config.get('qml_m3_text_scale'), 150, f'written {value!r}')
+        self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 0)
+
+
 class TestSystemFontScale(unittest.TestCase):
     """QEAppController.systemFontScale on a stand-in object (the controller itself needs the whole app)."""
 
@@ -162,8 +219,10 @@ class TestSystemFontScale(unittest.TestCase):
 _SCRIPT = r'''
 import json, os, sys, time
 from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QGuiApplication, QFont, QFontDatabase
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+
+args = json.loads(sys.argv[2])
 
 class Dummy(QObject):  # M3Theme imports org.electrum
     pass
@@ -204,6 +263,14 @@ class AppController(QObject):
     @pyqtSlot(result=float)
     def systemFontScale(self):
         return self._scale
+    @pyqtSlot(result=bool)
+    def isAndroid(self):
+        return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self):
+        return False
+
+class NoSlotController(QObject):  # the AppController stub of other test files: no systemFontScale
     @pyqtSlot(result=bool)
     def isAndroid(self):
         return False
@@ -256,27 +323,35 @@ class Row(QObject):  # the roles of one history row (the `model` of the delegate
     @pyqtProperty(str, constant=True)
     def type(self): return 'receive'
     @pyqtProperty(int, constant=True)
-    def addridx(self): return 1
+    def addridx(self): return args.get('addridx', 1)
     @pyqtProperty(str, constant=True)
     def address(self): return 'bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080'
 
-args = json.loads(sys.argv[2])
 AMOUNT = args.get('amount') or '0.00150000'
 app = QGuiApplication(sys.argv[:1])
+# as on Android: the application font is Roboto (Qt's default font there; the Material style draws its labels in it,
+# and a FontMetrics without a family measures in it), the fixed font PT Mono (loaded by the app, qeapp.py)
+app.setFont(QFont('Roboto'))
 qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
 m3dir = sys.argv[1]
+for f in ('PTMono-Regular.ttf', 'PTMono-Bold.ttf'):
+    QFontDatabase.addApplicationFont(os.path.join(os.path.dirname(os.path.dirname(m3dir)), 'fonts', f))
 engine = QQmlEngine()
 config = Config() if args['setting'] is None else ScaledConfig(args['setting'])
 ctx = engine.rootContext()
 ctx.setContextProperty('Config', config)
-if args['system'] is not None:
+if args['system'] == 'noslot':
+    appcontroller = NoSlotController()
+    ctx.setContextProperty('AppController', appcontroller)
+elif args['system'] is not None:
     appcontroller = AppController(args['system'])
     ctx.setContextProperty('AppController', appcontroller)
 daemon = Daemon()
 row = Row(args.get('label', 'Coffee with a friend'))
 ctx.setContextProperty('Daemon', daemon)
 ctx.setContextProperty('model', row)
-ctx.setContextProperty('FixedFont', 'monospace')
+ctx.setContextProperty('FixedFont', 'PT Mono')
+ctx.setContextProperty('UI_UNIT_NAME', {'FEERATE_SAT_PER_VBYTE': 'sat/vbyte'})
 
 def spin(ms):
     t0 = time.monotonic()
@@ -324,6 +399,24 @@ ApplicationWindow {
         M3Text { id: body; role: 'bodyMedium'; text: 'Body' }
 
         M3HistoryDelegate { id: history; width: parent.width }
+        // the history row as it was before the text size (b7a433f1f): the amount a label right-aligned in its column,
+        // as wide as its text — the reference at 100 %
+        M3ListItem {
+            id: refHistory
+            width: parent.width
+            implicitHeight: 72
+            height: 72
+            supportingMaxLines: 1
+            headline: 'Coffee with a friend'
+            supporting: 'On-chain \u00B7 2026-11-20 12:34'
+            leading: Component { Rectangle { implicitWidth: 40; implicitHeight: 40; radius: 20 } }
+            trailing: Component {
+                ColumnLayout {
+                    spacing: 0
+                    M3Text { Layout.alignment: Qt.AlignRight; role: 'titleMedium'; text: '+' + Config.formatSats(0) }
+                }
+            }
+        }
 
         M3TopAppBar {
             id: topBar
@@ -338,8 +431,36 @@ ApplicationWindow {
         M3NavigationBar {
             id: navBar
             width: parent.width
-            model: [{ icon: '', text: 'Wallet' }, { icon: '', text: 'History' },
-                    { icon: '', text: 'Channels' }, { icon: '', text: 'Настройки' }]
+            // the labels of the app (WalletMainView.qml), in its order
+            model: [{ icon: '', text: 'Wallet' }, { icon: '', text: 'Channels' },
+                    { icon: '', text: 'History' }, { icon: '', text: 'Settings' }]
+        }
+
+        // the navigation labels as they were placed before the text size (b7a433f1f): a label as wide as its text,
+        // centered under the 64 wide indicator, in a column centered in its item — the reference at 100 %
+        Row {
+            id: refNav
+            width: parent.width
+            Repeater {
+                model: ['Wallet', 'Channels', 'History', 'Settings']
+                Item {
+                    required property string modelData
+                    required property int index
+                    width: refNav.width / 4
+                    height: 80
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Item { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 32 }
+                        M3Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            role: 'labelMedium'
+                            text: modelData
+                            font.weight: index === 0 ? Font.Bold : Font.Medium
+                        }
+                    }
+                }
+            }
         }
 
         M3Chip { id: chip; text: 'Testnet'; tone: 'tertiary' }
@@ -349,6 +470,21 @@ ApplicationWindow {
             width: 328
             model: [{ text: 'Lightning', value: 'l' }, { text: 'On-chain', value: 'o' }, { text: 'Imported', value: 'i' }]
             currentValue: 'l'
+        }
+
+        // long labels (Russian, 3 segments in 328) and a 2-segment 200 wide button: a label too wide even at its
+        // 100 % size ends with "…" inside its own segment
+        M3SegmentedButton {
+            id: segLong
+            width: 328
+            model: [{ text: 'Молниеносный', value: 'l' }, { text: 'Ончейн', value: 'o' }, { text: 'Импортированные', value: 'i' }]
+            currentValue: 'l'
+        }
+        M3SegmentedButton {
+            id: segTwo
+            width: 200
+            model: [{ text: 'Receive', value: 'r' }, { text: 'Send', value: 's' }]
+            currentValue: 's'
         }
 
         M3Button { id: button; text: 'Open channel' }
@@ -403,10 +539,13 @@ ApplicationWindow {
                            : t.horizontalAlignment === Text.AlignRight ? t.width - cw : 0)
             var y = p.y + (t.verticalAlignment === Text.AlignVCenter ? (t.height - ch) / 2
                            : t.verticalAlignment === Text.AlignBottom ? t.height - ch : 0)
-            r.push({ text: t.text, x: x, y: y, w: cw, h: ch, itemW: t.width,
+            // the ink of the text: from the highest glyph above the baseline to the lowest below it
+            var ink = fm.tightBoundingRect(t.text)
+            r.push({ text: t.text, x: x, y: y, w: cw, h: ch, itemX: p.x, itemW: t.width,
                      contentW: t.contentWidth, lineCount: t.lineCount,
                      lineHeight: t.lineHeightMode === Text.FixedHeight ? t.lineHeight : -1,
-                     fontHeight: fm.height, pixelSize: t.font.pixelSize, truncated: t.truncated })
+                     fontHeight: fm.height, inkHeight: ink.height, pixelSize: t.font.pixelSize,
+                     truncated: t.truncated })
         }
         return r
     }
@@ -429,10 +568,14 @@ ApplicationWindow {
                 navBar: { w: navBar.width, h: navBar.height, boxes: boxes(navBar) },
                 chip: { w: chip.width, h: chip.height, boxes: boxes(chip) },
                 segmented: { w: segmented.width, h: segmented.height, segments: 3, boxes: boxes(segmented) },
+                segLong: { w: segLong.width, h: segLong.height, segments: 3, boxes: boxes(segLong) },
+                segTwo: { w: segTwo.width, h: segTwo.height, segments: 2, boxes: boxes(segTwo) },
                 button: { w: button.width, h: button.height - button.topInset - button.bottomInset,
                           y0: button.topInset, boxes: boxes(button) },
                 address: { w: address.width, h: address.height, boxes: boxes(address) }
             },
+            refNav: boxes(refNav),
+            refHistory: boxes(refHistory),
             avatar: { w: address.contentItem.children[0].width, h: address.contentItem.children[0].height },
             password: { w: password.width, fieldRight: password.mapToItem(password.parent, password.width, 0).x }
         })
@@ -441,18 +584,20 @@ ApplicationWindow {
 '''
 
 
-def run_scene(setting, system, change=None, amount=None):
+def run_scene(setting, system, change=None, amount=None, qml=None, **extra):
     """setting: Config.m3TextScale (None: a Config stub without it); system: AppController.systemFontScale (None: no
-    AppController); change: a new setting applied after the first measure; amount: the formatted amount of the
-    history row (Config.formatSats)."""
+    AppController; 'noslot': a stub without systemFontScale); change: a new setting applied after the first measure;
+    amount: the formatted amount of the history row (Config.formatSats); qml: another scene; extra: more arguments of
+    the script (addridx: the index of the address row)."""
     scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
-        scene.write(_SCENE)
+        scene.write(qml or _SCENE)
         scene.close()
-        env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+        # the style the app sets (electrum/gui/qml/__init__.py)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         proc = subprocess.run(
-            [sys.executable, '-c', _SCRIPT, M3, json.dumps({'setting': setting, 'system': system, 'change': change, 'amount': amount}),
-             scene.name],
+            [sys.executable, '-c', _SCRIPT, M3,
+             json.dumps(dict(extra, setting=setting, system=system, change=change, amount=amount)), scene.name],
             capture_output=True, text=True, env=env, timeout=180)
     finally:
         os.unlink(scene.name)
@@ -468,10 +613,10 @@ def run_scene(setting, system, change=None, amount=None):
 _RUNS = {}
 
 
-def scene(setting, system, change=None, amount=None):
-    key = (setting, system, change, amount)
+def scene(setting, system, change=None, amount=None, qml=None, **extra):
+    key = (setting, system, change, amount, qml, tuple(sorted(extra.items())))
     if key not in _RUNS:
-        _RUNS[key] = run_scene(setting, system, change, amount)
+        _RUNS[key] = run_scene(setting, system, change, amount, qml, **extra)
     return _RUNS[key]
 
 
@@ -562,8 +707,8 @@ class TestLayoutsAtTwice(unittest.TestCase):
                     top = c.get('y0', 0)
                     self.assertGreaterEqual(b['y'], top - 0.5)
                     self.assertLessEqual(b['y'] + b['h'], top + c['h'] + 0.5)
-        # 6 controls x 3 scales; the history row has 4 texts, the top bar 1, the navigation bar 4, the segmented 3 + ✓
-        self.assertGreaterEqual(seen, 6 * 3)
+        # 7 controls x 3 scales, each with at least one text (asserted above)
+        self.assertGreaterEqual(seen, 7 * 3)
 
     def test_no_two_texts_of_a_control_overlap(self):
         for where, c in self._each():
@@ -574,33 +719,41 @@ class TestLayoutsAtTwice(unittest.TestCase):
                         self.assertFalse(_overlap(boxes[i], boxes[j]), (boxes[i], boxes[j]))
 
     def test_lines_of_a_text_do_not_overlap(self):
-        # a fixed line height below the font height draws a line over the next (the compact two-line title);
-        # the state is produced: the scene's top bar title takes two lines at every scale, so 3 texts are checked
+        # a fixed line height below the ink of the text draws a line over the next (the compact two-line title with
+        # the line height of 100 % at x2); the ink is the text's glyphs from the highest above the baseline to the
+        # lowest below (the font's ascent + descent also hold room for stacked accents: with Roboto they exceed the
+        # 20 px line of the 100 % design, which acceptance 1 keeps). The state is produced: the scene's top bar
+        # title takes two lines at every scale, so 3 texts are checked
         checked = []
         for where, c in self._each():
             for b in c['boxes']:
                 if b['lineHeight'] > 0 and b['lineCount'] > 1:
                     checked.append(where)
                     with self.subTest(where=where, text=b['text']):
-                        self.assertGreaterEqual(b['lineHeight'], b['fontHeight'] - 0.5)
+                        self.assertGreaterEqual(b['lineHeight'], b['inkHeight'] - 0.5)
         self.assertEqual(checked, [(200, 1.0, 'topBar'), (100, 2.0, 'topBar'), (100, 1.0, 'topBar')])
 
     def test_the_compact_title_takes_two_lines_and_the_bar_grows(self):
-        # 360 dp, two actions: the long title is compact (titleMedium) in two lines of 20 px x scale;
-        # bar = max(64, 2 lines + 16): 100 % -> 64, x2 -> 2*40+16 = 96
-        for (setting, phone), bar, line in (((100, 1.0), 64, 20), ((200, 1.0), 96, 40), ((100, 2.0), 96, 40)):
+        # 360 dp, two actions: the long title is compact (titleMedium) in two lines of 20 px x scale; the bar is
+        # max(64, the title's block + 8 above and below): 64 at 100 %; at x2 the block holds two lines of 40 (at least
+        # 80: Qt gives the last line the font's own height) and the bar is that block + 16
+        for (setting, phone), line in (((100, 1.0), 20), ((200, 1.0), 40), ((100, 2.0), 40)):
             with self.subTest(setting=setting, phone=phone):
                 c = scene(setting, phone)['controls']['topBar']
                 title = c['boxes'][0]
                 self.assertEqual(title['lineCount'], 2)
                 self.assertEqual(title['lineHeight'], line)
-                self.assertEqual(c['barHeight'], bar)
+                if line == 20:
+                    self.assertEqual(c['barHeight'], 64)
+                else:
+                    self.assertGreaterEqual(title['h'], 2 * 40)
+                    self.assertEqual(c['barHeight'], title['h'] + 16)
 
     def test_navigation_labels_fit_their_item(self):
         for setting, phone in self.CASES:
             c = scene(setting, phone)['controls']['navBar']
             item = c['w'] / 4
-            labels = [b for b in c['boxes'] if b['text'] in ('Wallet', 'History', 'Channels', 'Настройки')]
+            labels = [b for b in c['boxes'] if b['text'] in ('Wallet', 'Channels', 'History', 'Settings')]
             self.assertEqual(len(labels), 4)
             for b in labels:
                 with self.subTest(setting=setting, phone=phone, text=b['text']):
@@ -664,9 +817,9 @@ class TestLayoutsAtTwice(unittest.TestCase):
         # an amount wider than 130 px even at its 100 % size keeps that width (at least), not elided
         for setting, phone in ((200, 1.0), (100, 1.0)):
             with self.subTest(setting=setting, phone=phone):
-                out = scene(setting, phone, amount='1 234.56789012')
+                out = scene(setting, phone, amount='12 345.67890123')
                 c = out['controls']['history']
-                amount = [b for b in c['boxes'] if b['text'] == '+1 234.56789012'][0]
+                amount = [b for b in c['boxes'] if b['text'] == '+12 345.67890123'][0]
                 self.assertFalse(amount['truncated'])
                 self.assertGreater(amount['itemW'], 130)
                 self.assertLessEqual(amount['contentW'], amount['itemW'] + 0.5)
@@ -732,6 +885,407 @@ class TestLayoutsAtTwice(unittest.TestCase):
                 c = scene(setting, phone)['controls']
                 self.assertEqual(c['chip']['h'], 52)
                 self.assertEqual(c['segmented']['h'], 60)
+
+
+class TestFixRound1Layouts(unittest.TestCase):
+    """Fix round 1 (reviews A and B): the cases the first cells did not produce."""
+
+    def test_the_address_avatar_keeps_40_at_100_for_any_index(self):
+        # at 100 % the index avatar is 40 and the row 72 for any index, as before the text size (#999, #1000 and
+        # #12345 alike, review A-3); above 100 % the avatar grows when the index needs it (4 on each side)
+        for idx in (999, 1000, 12345):
+            with self.subTest(index=idx):
+                out = scene(100, 1.0, addridx=idx)
+                self.assertEqual(out['avatar']['w'], 40)
+                self.assertEqual(out['controls']['address']['h'], 72)
+        out = scene(200, 1.0, addridx=12345)
+        index = [b for b in out['controls']['address']['boxes'] if b['text'] == '#12345'][0]
+        self.assertLessEqual(index['w'] + 8, out['avatar']['w'] + 0.5)
+        self.assertEqual(out['avatar']['w'], out['avatar']['h'])
+
+    def test_a_phone_font_below_one_keeps_the_heights_of_100(self):
+        # the phone's font size 0.85 (Android "Small", review A-5 / B-5): the heights of 100 % stay the minimums —
+        # navigation bar 80 (12 + 32 + 4 + the 14 px line + 16 would be 78), chip 32, segmented 40, button 40, history
+        # row 72, top bar 64
+        out = scene(100, 0.85)
+        c = out['controls']
+        self.assertEqual(out['navigationBarHeight'], 80)
+        self.assertEqual(c['navBar']['h'], 80)
+        self.assertEqual(c['chip']['h'], 32)
+        self.assertEqual(c['segmented']['h'], 40)
+        self.assertEqual(c['button']['h'], 40)
+        self.assertEqual(c['history']['h'], 72)
+        self.assertEqual(c['topBar']['barHeight'], 64)
+
+    def test_navigation_labels_fit_at_the_largest_sizes(self):
+        # x2.6 (200 % with the phone at 1.3) and x4: the 4 labels of the app keep one size, not below 12 (100 %), none
+        # elided (review B-1: the size of the fit must leave room for the letter spacing, which does not shrink)
+        for setting, phone in ((200, 1.3), (200, 2.0)):
+            c = scene(setting, phone)['controls']['navBar']
+            labels = [b for b in c['boxes'] if b['text'] in ('Wallet', 'Channels', 'History', 'Settings')]
+            self.assertEqual(len(labels), 4)
+            for b in labels:
+                with self.subTest(setting=setting, phone=phone, text=b['text']):
+                    self.assertFalse(b['truncated'])
+                    self.assertLessEqual(b['contentW'], c['w'] / 4 - 8 + 0.5)
+            sizes = set(b['pixelSize'] for b in labels)
+            self.assertEqual(len(sizes), 1, (setting, phone, sizes))
+            self.assertGreaterEqual(sizes.pop(), 12)
+
+    def test_a_label_too_long_is_elided_inside_its_segment(self):
+        # review A-7: the long Russian labels in 3 segments of a 328 wide button do not fit a segment even at their
+        # 100 % size (14 px): 'Молниеносный' (about 99 px) and 'Импортированные' (about 120 px) end with "…", 'Ончейн'
+        # (about 49 px) does not; every label and the ✓ stay inside their own segment (8 on each side). The 2-segment
+        # 200 wide button: 'Receive' and 'Send' fit (fitted at x2), none elided. Segment k of a button w wide with n
+        # segments spans 1 + k (w - 2) / n .. 1 + (k + 1) (w - 2) / n
+        expected = {'segLong': ['✓', 'Молниеносный', 'Ончейн', 'Импортированные'], 'segTwo': ['Receive', '✓', 'Send']}
+        truncated = {'segLong': [False, True, False, True], 'segTwo': [False, False, False]}
+        for setting, phone in ((100, 1.0), (200, 1.0)):
+            for name in ('segLong', 'segTwo'):
+                c = scene(setting, phone)['controls'][name]
+                seg = (c['w'] - 2) / c['segments']
+                with self.subTest(setting=setting, phone=phone, button=name):
+                    self.assertEqual([b['text'] for b in c['boxes']], expected[name])
+                    self.assertEqual([b['truncated'] for b in c['boxes']], truncated[name])
+                for b in c['boxes']:
+                    with self.subTest(setting=setting, phone=phone, button=name, text=b['text']):
+                        k = int((b['x'] + b['w'] / 2 - 1) // seg)
+                        self.assertGreaterEqual(b['x'], 1 + k * seg + 8 - 0.5)
+                        self.assertLessEqual(b['x'] + b['w'], 1 + (k + 1) * seg - 8 + 0.5)
+
+    def test_navigation_labels_at_100_sit_as_before(self):
+        # at 100 % (and with a smaller phone font) each label is placed as before the text size: as wide as its text,
+        # centered in its item — the same item x and width as the reference of the scene (b7a433f1f's label); the
+        # first round gave every label the item's width and centered the text inside it, which rasterizes the labels
+        # up to 1 px aside on the phone (emulator, fix round 1)
+        for setting, phone in ((100, 1.0), (100, 0.85)):
+            with self.subTest(setting=setting, phone=phone):
+                out = scene(setting, phone)
+                labels = ('Wallet', 'Channels', 'History', 'Settings')
+                nav = [b for b in out['controls']['navBar']['boxes'] if b['text'] in labels]
+                self.assertEqual([(b['text'], round(b['itemX'], 2), round(b['itemW'], 2), b['pixelSize']) for b in nav],
+                                 [(b['text'], round(b['itemX'], 2), round(b['itemW'], 2), b['pixelSize'])
+                                  for b in out['refNav']])
+
+    def test_the_history_amount_at_100_sits_as_before(self):
+        # at 100 % the amount of a history row is drawn where it was before the text size (the reference row of the
+        # scene, b7a433f1f's structure): an amount whose text is not a whole number of px wide ('777777' in Roboto)
+        # keeps its whole-px width and is drawn from its left edge; the first round drew it 1 px further right
+        # (emulator, fix round 1)
+        for amount in ('777777', '2500', '0.00150000'):
+            with self.subTest(amount=amount):
+                out = scene(100, 1.0, amount=amount)
+                text = '+' + amount
+                got = [b for b in out['controls']['history']['boxes'] if b['text'] == text]
+                ref = [b for b in out['refHistory'] if b['text'] == text]
+                self.assertEqual([(round(b['x'], 2), round(b['itemX'], 2), round(b['itemW'], 2)) for b in got],
+                                 [(round(b['x'], 2), round(b['itemX'], 2), round(b['itemW'], 2)) for b in ref])
+
+    def test_a_controller_without_the_slot_gives_the_phone_1(self):
+        # review B-6: the AppController stub of another test file has no systemFontScale: the theme reads the phone as
+        # 1.0 (sizes of the setting alone), never 0 or a broken size
+        self.assertEqual(scene(100, 'noslot')['bodyText'], [14, 20])
+        self.assertEqual(scene(200, 'noslot')['bodyText'], [28, 40])
+
+
+# a full-screen dialog (its header) and the keyboard of the seed words on a 360 dp window
+_DIALOG_SCENE = r"""
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 1800
+    visible: true
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property alias keyboardFreeZone: freeZone
+    property QtObject m3: M3Theme {}
+    Item { id: freeZone; anchors.fill: parent }
+
+    M3FullScreenDialog { id: dialog; title: 'Transaction Fee' }
+
+    // what the keyboard needs of its field: the text and the suggestions for the last word
+    Item { id: field; property string text: 'ab'; property var suggestions: ['abandon', 'ability', 'able', 'about'] }
+    M3SeedKeyboard { id: keyboard; y: 900; width: parent.width; target: field }
+
+    Component.onCompleted: dialog.open()
+
+    function texts(item, acc) {
+        if (!item || item.visible === false)
+            return acc
+        if (item.text !== undefined && item.font !== undefined && item.contentWidth !== undefined && item.text !== '')
+            acc.push(item)
+        for (var i = 0; i < item.children.length; i++)
+            texts(item.children[i], acc)
+        if (item.contentItem && item.contentItem !== item && item.children.indexOf(item.contentItem) < 0)
+            texts(item.contentItem, acc)
+        return acc
+    }
+    function find(item, test, acc) {
+        if (!item)
+            return acc
+        if (test(item))
+            acc.push(item)
+        for (var i = 0; i < item.children.length; i++)
+            find(item.children[i], test, acc)
+        if (item.contentItem && item.contentItem !== item && item.children.indexOf(item.contentItem) < 0)
+            find(item.contentItem, test, acc)
+        return acc
+    }
+    // the painted boxes of the texts of `item` in the coordinates of `frame`
+    function boxesIn(item, frame) {
+        var list = texts(item, [])
+        var r = []
+        for (var i = 0; i < list.length; i++) {
+            var t = list[i]
+            var p = t.mapToItem(frame, 0, 0)
+            var cw = t.contentWidth, ch = t.contentHeight
+            r.push({ text: t.text, x: p.x + (t.horizontalAlignment === Text.AlignHCenter ? (t.width - cw) / 2
+                                            : t.horizontalAlignment === Text.AlignRight ? t.width - cw : 0),
+                     y: p.y + (t.verticalAlignment === Text.AlignVCenter ? (t.height - ch) / 2 : 0),
+                     w: cw, h: ch, truncated: t.truncated })
+        }
+        return r
+    }
+    function measure() {
+        var row = dialog.header.children[1]
+        var keys = find(keyboard, function(i) { return i.widthInKeys !== undefined }, [])
+        var keyBoxes = []
+        for (var k = 0; k < keys.length; k++)
+            keyBoxes.push({ w: keys[k].width, h: keys[k].height, boxes: boxesIn(keys[k], keys[k]) })
+        var strip = find(keyboard, function(i) { return i.flickableDirection !== undefined }, [])[0]
+        var chips = find(strip, function(i) { return i.tone !== undefined }, [])
+        var chipBoxes = []
+        for (var c = 0; c < chips.length; c++) {
+            var p = chips[c].mapToItem(strip, 0, 0)
+            chipBoxes.push({ text: chips[c].text, y: p.y, h: chips[c].height })
+        }
+        return JSON.stringify({ textScale: m3.textScale, opened: dialog.opened || dialog.visible,
+                                header: { h: row.height, boxes: boxesIn(row, row) },
+                                keys: keyBoxes, strip: { h: strip.height, chips: chipBoxes } })
+    }
+}
+"""
+
+
+class TestDialogHeaderAndSeedKeyboard(unittest.TestCase):
+    """Review A-4 (the header of a full-screen dialog) and A-2 (the keyboard of the seed words of the wallet wizard)."""
+
+    CASES = ((100, 1.0), (200, 1.0), (200, 1.3), (200, 2.0))
+
+    def test_the_header_holds_its_title(self):
+        # 64 at 100 %; with a large text size at least the title's line + 8 above and below, the title inside it
+        for setting, phone in self.CASES:
+            with self.subTest(setting=setting, phone=phone):
+                out = scene(setting, phone, qml=_DIALOG_SCENE)
+                self.assertTrue(out['opened'])
+                header = out['header']
+                title = [b for b in header['boxes'] if b['text'] == 'Transaction Fee'][0]
+                if (setting, phone) == (100, 1.0):
+                    self.assertEqual(header['h'], 64)
+                self.assertGreaterEqual(header['h'], 64)
+                self.assertGreaterEqual(title['y'], 8 - 0.5)
+                self.assertLessEqual(title['y'] + title['h'], header['h'] - 8 + 0.5)
+
+    def test_the_text_of_a_key_stays_in_its_key(self):
+        # every key's text (the letters, "word" beside the icon of the delete-word key) inside its key, 4 on each side;
+        # 26 letters + "word" are measured at each scale
+        for setting, phone in self.CASES:
+            out = scene(setting, phone, qml=_DIALOG_SCENE)
+            texts = []
+            for key in out['keys']:
+                for b in key['boxes']:
+                    texts.append(b['text'])
+                    with self.subTest(setting=setting, phone=phone, text=b['text']):
+                        self.assertGreaterEqual(b['x'], 4 - 0.5)
+                        self.assertLessEqual(b['x'] + b['w'], key['w'] - 4 + 0.5)
+                        self.assertFalse(b['truncated'])
+            self.assertEqual(sorted(texts), sorted(list('qwertyuiopasdfghjklzxcvbnm') + ['word']))
+
+    def test_the_strip_of_suggestions_holds_its_chips(self):
+        # 48 at 100 % (a 32 chip with 8 above and below); with a large text size a chip grows with its text and the
+        # strip with it (8 above and below the chip); the 4 suggestions are shown
+        for setting, phone in self.CASES:
+            with self.subTest(setting=setting, phone=phone):
+                strip = scene(setting, phone, qml=_DIALOG_SCENE)['strip']
+                self.assertEqual([c['text'] for c in strip['chips']], ['abandon', 'ability', 'able', 'about'])
+                if (setting, phone) == (100, 1.0):
+                    self.assertEqual(strip['h'], 48)
+                for c in strip['chips']:
+                    self.assertGreaterEqual(c['y'], 8 - 0.5)
+                    self.assertLessEqual(c['y'] + c['h'], strip['h'] - 8 + 0.5)
+
+
+# the fee picker of the transaction dialogs in a 328 wide card (a 360 dp screen), with a stand-in finalizer
+_FEE_SCENE = r"""
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 1200
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    readonly property var amt: ({ satsInt: 31389, msatsInt: 0, isEmpty: false, isMax: false })
+    QtObject {
+        id: finalizer
+        property bool valid: true
+        property var fee: app.amt
+        property string feeRate: '150.2'
+        property string target: 'Within 2 blocks'
+        property int method: 1
+        property int sliderSteps: 10
+        property int sliderPos: 5
+    }
+    Item {
+        x: 16
+        width: 328
+        height: picker.implicitHeight
+        M3FeePicker { id: picker; width: parent.width; finalizer: finalizer }
+    }
+    FontMetrics { id: fm }
+    function texts(item, acc) {
+        if (!item || item.visible === false)
+            return acc
+        if (item.text !== undefined && item.font !== undefined && item.contentWidth !== undefined && item.text !== '')
+            acc.push(item)
+        for (var i = 0; i < item.children.length; i++)
+            texts(item.children[i], acc)
+        return acc
+    }
+    function measure() {
+        var list = texts(picker, []), r = []
+        for (var i = 0; i < list.length; i++) {
+            var t = list[i], p = t.mapToItem(picker, 0, 0)
+            var inner = t.width - t.leftPadding - t.rightPadding, cw = t.contentWidth
+            r.push({ text: t.text, x: p.x + t.leftPadding + (t.horizontalAlignment === Text.AlignHCenter ? (inner - cw) / 2
+                                       : t.horizontalAlignment === Text.AlignRight ? inner - cw : 0),
+                     y: p.y, w: cw, h: t.height, truncated: t.truncated })
+        }
+        // the widest row of the picker's column (a row wider than the picker widens the column and its other rows)
+        var column = picker.children[0], widest = 0
+        for (var k = 0; k < column.children.length; k++)
+            if (column.children[k].visible)
+                widest = Math.max(widest, column.children[k].x + column.children[k].width)
+        return JSON.stringify({ textScale: m3.textScale, w: picker.width, widest: widest, boxes: r })
+    }
+}
+"""
+
+
+class TestFeePicker(unittest.TestCase):
+    """Fix round 1 (the emulator at x2.6): the rows of the fee picker — the fee, the fee rate, the target — keep their
+    texts apart and inside the card: a value wider than half the row goes below its label."""
+
+    def test_the_rows_keep_their_texts_apart_and_inside(self):
+        expected = ['Mining fee', '0.00031389', 'BTC', 'Fee rate', '150.2', 'sat/vbyte', 'Target', 'Within 2 blocks']
+        for setting, phone in ((100, 1.0), (200, 1.0), (200, 1.3)):
+            out = scene(setting, phone, amount='0.00031389', qml=_FEE_SCENE)
+            boxes = out['boxes']
+            with self.subTest(setting=setting, phone=phone):
+                self.assertEqual([b['text'] for b in boxes], expected)
+                self.assertLessEqual(out['widest'], 328 + 0.5)
+            for b in boxes:
+                with self.subTest(setting=setting, phone=phone, text=b['text']):
+                    self.assertGreaterEqual(b['x'], -0.5)
+                    self.assertLessEqual(b['x'] + b['w'], 328 + 0.5)
+                    self.assertFalse(b['truncated'])
+            for i in range(len(boxes)):
+                for j in range(i + 1, len(boxes)):
+                    with self.subTest(setting=setting, phone=phone, a=boxes[i]['text'], b=boxes[j]['text']):
+                        self.assertFalse(_overlap(boxes[i], boxes[j]), (boxes[i], boxes[j]))
+
+
+# Reviewer B's cells (fix round 1, B-3 and B-4), taken over: the re-read of the phone's font size when the app becomes
+# active, and a change of the REAL QEConfig.m3TextScale reaching a shown text.
+_REREAD_SCRIPT = r"""
+import json, os, sys, time
+sys.path.insert(0, sys.argv[3])
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+class Dummy(QObject): pass
+class AppController(QObject):
+    def __init__(self, s): super().__init__(); self._s = s
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return self._s
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+args = json.loads(sys.argv[2]); m3dir = sys.argv[1]
+app = QGuiApplication(sys.argv[:1])
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+config = QEConfig(SimpleConfig({'electrum_path': args['path']}))
+engine = QQmlEngine(); ctx = engine.rootContext()
+ac = AppController(args['phone'])
+ctx.setContextProperty('Config', config); ctx.setContextProperty('AppController', ac)
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport "%s"\nimport "%s"\n' % (QUrl.fromLocalFile(m3dir).toString(),
+       QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())) + '''
+ApplicationWindow { width: 200; height: 100; visible: true
+  property QtObject m3: M3Theme {}
+  M3Text { id: body; role: 'bodyMedium'; text: 'Body' }
+  function bodySize() { return body.font.pixelSize }
+}'''
+def spin(ms):
+    t0 = time.monotonic()
+    while (time.monotonic() - t0) * 1000 < ms:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10); time.sleep(0.005)
+c = QQmlComponent(engine); c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'reread.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()})); sys.exit(0)
+out = {'state0': str(app.applicationState())}
+if args.get('phone_after') is not None:
+    ac._s = args['phone_after']          # the phone's font size changed while the app was not active
+spin(300)
+out['state1'] = str(app.applicationState())
+out['size'] = w.bodySize()
+if args.get('setting') is not None:
+    config.m3TextScale = args['setting']  # the Settings row writes the real QEConfig
+    spin(200)
+    out['sizeAfterSetting'] = w.bodySize()
+print('JSON ' + json.dumps(out))
+"""
+
+
+def run_reread(**args):
+    d = tempfile.mkdtemp(prefix='electrum-unittest-base-')
+    try:
+        args['path'] = os.path.join(d, 'electrum')
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        p = subprocess.run([sys.executable, '-c', _REREAD_SCRIPT, M3, json.dumps(args), ROOT], capture_output=True,
+                           text=True, env=env, timeout=120)
+    finally:
+        shutil.rmtree(d)
+    lines = [x for x in p.stdout.splitlines() if x.startswith('JSON ')]
+    if p.returncode != 0 or not lines:
+        raise AssertionError(f'exit {p.returncode}: {p.stdout[-1500:]} {p.stderr[-2500:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError(out['error'])
+    return out
+
+
+class TestPhoneFontReread(unittest.TestCase):
+    """The offscreen platform moves the application from Inactive to Active when the window is shown: a stub
+    AppController whose answer changes after the component is created (before the window is activated) is seen only
+    through the theme's re-read on activation (brief acceptance 1: back in the app, without a restart)."""
+
+    def test_the_phone_font_size_is_reread_when_the_app_becomes_active(self):
+        out = run_reread(phone=1.0, phone_after=2.0)
+        self.assertEqual(out['state0'], 'ApplicationState.ApplicationInactive')   # produced: Inactive -> Active
+        self.assertEqual(out['state1'], 'ApplicationState.ApplicationActive')
+        self.assertEqual(out['size'], 28)   # bodyMedium 14 x 2.0, seen only through the re-read
+
+    def test_the_initial_read_without_a_change(self):
+        self.assertEqual(run_reread(phone=1.3)['size'], 18)   # 14 x 1.3 = 18.2
+
+    def test_a_change_of_the_real_qeconfig_reaches_a_shown_text(self):
+        out = run_reread(phone=1.0, setting=200)
+        self.assertEqual(out['size'], 14)
+        self.assertEqual(out['sizeAfterSetting'], 28)
 
 
 class TestTextScaleLinters(unittest.TestCase):

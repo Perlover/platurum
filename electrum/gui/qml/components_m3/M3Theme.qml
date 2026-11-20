@@ -221,8 +221,9 @@ QtObject {
         textStyle('bodyLarge').line + textStyle('bodyMedium').line + 2 * space8)
     // the minimum height of a top app bar; a bar grows with its title text (M3TopAppBar, the wizard's bar)
     readonly property int topAppBarHeight: 64
-    // the navigation bar: 12 above the 32 high indicator, 4 to the label, 16 below its line (80 at 100 %)
-    readonly property int navigationBarHeight: 12 + 32 + 4 + textStyle('labelMedium').line + 16
+    // the navigation bar: 12 above the 32 high indicator, 4 to the label, 16 below its line; 80 at 100 % and never
+    // lower (a phone font size below 1.0 keeps the 80 of the design)
+    readonly property int navigationBarHeight: Math.max(80, 12 + 32 + 4 + textStyle('labelMedium').line + 16)
     readonly property int maxContentWidth: 640
 
     // screen margin: 16 on compact screens, 24 from 600 dp up

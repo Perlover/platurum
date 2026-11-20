@@ -111,6 +111,7 @@ M3FullScreenDialog {
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
+                            wrapMode: Text.Wrap
                             text: model.percentage_fee + '% + ' + model.mining_fee + ' sat'
                         }
                         ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Last seen') }
@@ -124,12 +125,14 @@ M3FullScreenDialog {
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
+                            wrapMode: Text.Wrap
                             text: Config.formatSats(model.max_forward_amount) + ' ' + Config.baseUnit
                         }
                         ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Max Reverse') }
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
+                            wrapMode: Text.Wrap
                             text: Config.formatSats(model.max_reverse_amount) + ' ' + Config.baseUnit
                         }
                     }

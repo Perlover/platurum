@@ -102,10 +102,13 @@ M3ListItem {
     component M3HistoryAmount: M3Text {
         id: amount
         Layout.alignment: Qt.AlignRight
-        // (the implicit width stays the width of the whole text at the full size while the text is fitted)
-        Layout.preferredWidth: Math.min(implicitWidth, Math.max(Math.ceil(baseMetrics.advanceWidth) + 1,
-                                                                root._trailingMaxWidth))
-        horizontalAlignment: Text.AlignRight
+        // (the implicit width stays the width of the whole text at the full size while the text is fitted; whole px,
+        // as the layout sized the amount before the text size)
+        Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), Math.max(Math.ceil(baseMetrics.advanceWidth) + 1,
+                                                                           root._trailingMaxWidth))
+        // fitted (narrower than its text at the full size): drawn at the right edge; else from the left of its own
+        // width, as a label in the column (at 100 % exactly where it was before the text size)
+        horizontalAlignment: implicitWidth > width + 0.5 ? Text.AlignRight : Text.AlignLeft
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: Math.min(m3.typeScale[role].size, font.pixelSize)
         TextMetrics {

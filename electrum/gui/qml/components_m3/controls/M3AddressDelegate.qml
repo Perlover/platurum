@@ -63,8 +63,9 @@ ItemDelegate {
         Rectangle {
             id: avatar
             Layout.alignment: Qt.AlignVCenter
-            // 40, larger when the index grows with a large text size (4 on each side)
-            implicitWidth: Math.max(40, indexText.implicitWidth + 2 * m3.space4)
+            // 40; with a text size above 100 % larger when the index needs it (4 on each side) — at 100 % it stays 40
+            // for any index, as before the text size
+            implicitWidth: m3.textScale > 1 ? Math.max(40, indexText.implicitWidth + 2 * m3.space4) : 40
             implicitHeight: implicitWidth
             radius: width / 2
             color: delegate._avatarColor
@@ -143,12 +144,19 @@ ItemDelegate {
                     columns: labelGrid.columns === 1 && labelGrid._amountsOneLine > delegate._textWidth ? 1 : 2
                     columnSpacing: m3.space8
                     rowSpacing: 0
-                    M3Text {
+                    // never cut: it shrinks to fit the row, down to its 100 % size, then wraps (M3AmountText)
+                    M3AmountText {
                         id: balanceText
                         Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: Math.min(implicitWidth, delegate._textWidth)
                         visible: delegate._hasBalance
+                        horizontalAlignment: Qt.AlignRight
+                        fit: true
                         role: 'labelLarge'
-                        text: Config.formatSats(model.balance, false) + ' ' + Config.baseUnit
+                        color: m3.surfaceOn
+                        unitText: ''
+                        amountText: Config.formatSats(model.balance, false) + ' ' + Config.baseUnit
                     }
                     M3Text {
                         id: txText

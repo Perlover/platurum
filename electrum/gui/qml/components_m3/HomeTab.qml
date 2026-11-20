@@ -118,16 +118,22 @@ Item {
                         amountText: root.formattedTotalBalance
                         amountRole: 'amountHero'
                         unitRole: 'titleLarge'
-                        minimumPixelSize: m3.scaled(24)
+                        // down to 24 px (the 100 % size of headlineSmall): never below the app at 100 %, as the
+                        // other fitted amounts (then the unit goes below and the digits wrap)
+                        minimumPixelSize: m3.typeScale['headlineSmall'].size
                         color: m3.primaryContainerOn
                         unitColor: m3.primaryContainerOn
                         spacing: m3.space8
                     }
 
                     M3Text {
+                        // a fiat value wider than the card wraps (never cut)
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: implicitWidth
                         visible: root._showBalance && Daemon.fx.enabled
                         role: 'bodyLarge'
                         color: m3.primaryContainerOn
+                        wrapMode: Text.Wrap
                         text: root.formattedTotalBalanceFiat + ' ' + Daemon.fx.fiatCurrency
                     }
 
@@ -392,7 +398,10 @@ Item {
             anchors.fill: parent
             anchors.margins: m3.space12
             spacing: 0
+            // (the title ends with "…" when the part is narrower than it, a large text size: it never widens the
+            // part, so the amount below keeps the part's width and wraps inside it)
             RowLayout {
+                Layout.fillWidth: true
                 spacing: m3.space4
                 M3Icon {
                     size: 18
@@ -400,8 +409,10 @@ Item {
                     color: part.iconColor
                 }
                 M3Text {
+                    Layout.fillWidth: true
                     role: 'labelMedium'
                     color: m3.surfaceVariantOn
+                    elide: Text.ElideRight
                     text: part.title
                 }
             }
@@ -410,7 +421,7 @@ Item {
                 amountText: part.amountText
                 amountRole: 'titleMedium'
                 unitRole: 'bodySmall'
-                minimumPixelSize: m3.scaled(12)
+                minimumPixelSize: m3.typeScale['labelMedium'].size  // 12 px, the 100 % floor (as the balance above)
                 color: m3.surfaceOn
                 unitColor: m3.surfaceVariantOn
                 spacing: m3.space4

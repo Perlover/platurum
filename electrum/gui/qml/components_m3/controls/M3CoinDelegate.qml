@@ -41,6 +41,10 @@ ItemDelegate {
                     : delegate.tint
     }
 
+    // the width of the texts beside the avatar (from the row, not from the texts' column: that one grows with what it
+    // holds)
+    readonly property real _textWidth: availableWidth - 40 - m3.space16
+
     contentItem: RowLayout {
         id: layout
         spacing: m3.space16
@@ -67,29 +71,45 @@ ItemDelegate {
             Layout.alignment: Qt.AlignVCenter
             spacing: 0
 
-            RowLayout {
+            // with a text size above 100 % an amount wider than half the row goes below the outpoint; it shrinks
+            // to fit, down to its 100 % size, and is never cut (M3AmountText)
+            GridLayout {
+                id: outpointRow
                 Layout.fillWidth: true
-                spacing: m3.space8
+                columns: m3.textScale > 1 && coinAmount.implicitWidth > delegate._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space8
+                rowSpacing: 0
 
-                M3Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    role: 'bodyLarge'
-                    font.family: FixedFont
-                    elide: Text.ElideMiddle
-                    text: model.outpoint
+                    spacing: m3.space8
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'bodyLarge'
+                        font.family: FixedFont
+                        elide: Text.ElideMiddle
+                        text: model.outpoint
+                    }
+                    M3Icon {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: !model.short_id
+                        size: 18
+                        source: Qt.resolvedUrl('../../../icons/m3/sync.png')
+                        color: m3.surfaceVariantOn
+                    }
                 }
-                M3Icon {
-                    Layout.alignment: Qt.AlignVCenter
-                    visible: !model.short_id
-                    size: 18
-                    source: Qt.resolvedUrl('../../../icons/m3/sync.png')
-                    color: m3.surfaceVariantOn
-                }
-                M3Text {
-                    Layout.alignment: Qt.AlignVCenter
+                M3AmountText {
+                    id: coinAmount
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: Math.min(implicitWidth, delegate._textWidth)
                     visible: model.amount.satsInt != 0
+                    horizontalAlignment: Qt.AlignRight
+                    fit: true
                     role: 'labelLarge'
-                    text: Config.formatSats(model.amount, false) + ' ' + Config.baseUnit
+                    color: m3.surfaceOn
+                    unitText: ''
+                    amountText: Config.formatSats(model.amount, false) + ' ' + Config.baseUnit
                 }
             }
 

@@ -166,3 +166,4 @@
 | SLIP39 share | جزء (мн. ч. أجزاء) | |
 | {} ago / in {} | منذ {} / بعد {} | |
 | password strength Weak / Medium / Strong | ضعيف / متوسط / قوي | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | حجم النص / كما في الهاتف / %1٪ | Arabic percent sign ٪ (U+066A) after Latin digits, no space: "125٪" (CLDR) |

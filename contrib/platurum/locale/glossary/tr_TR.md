@@ -168,3 +168,4 @@ inconsistent, the usual term of Turkish wallet apps (noted).
 | script types: legacy / wrapped segwit / native segwit | eski / sarmalanmış segwit / yerel segwit | |
 | password strength: Medium / Strong / Very Strong | Orta / Güçlü / Çok güçlü | label "Strength" = "Güç" |
 | Done | Bitti | button closing a paid invoice |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Metin boyutu / Telefondaki gibi / %%1 | % before the number, no space: "%125" (CLDR) |

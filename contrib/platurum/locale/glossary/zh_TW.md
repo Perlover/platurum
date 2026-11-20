@@ -153,3 +153,4 @@ Rules of this language (follow STYLE.md first):
 | Copied! / Share | 已複製！ / 分享 | |
 | Finalize... (tx) | 定案... | not 完成 (= Done) |
 | legacy / wrapped SegWit / native SegWit | 傳統 / 包裝 SegWit / 原生 SegWit | script types |
+| Text size / As on the phone / %1 % (Settings › Appearance) | 文字大小 / 與手機相同 / %1% | no space before %: "125%" (CLDR) |

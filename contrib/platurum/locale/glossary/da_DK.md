@@ -165,3 +165,4 @@ bekræftelse"); where they have none, the usual term of Danish wallet apps.
 | theme: System / Light / Dark | System / Lyst / Mørkt | |
 | Update every (+ "2 hours") | Opdateringsinterval (+ "2 timer") | "Opdatér hver 2 timer" is not Danish |
 | Copied! / Share / Paste / Edit | Kopieret! / Del / Indsæt / Redigér | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Tekststørrelse / Som på telefonen / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

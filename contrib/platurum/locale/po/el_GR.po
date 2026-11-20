@@ -8456,6 +8456,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Σκούρο"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Μέγεθος κειμένου"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Όπως στο τηλέφωνο"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1%"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

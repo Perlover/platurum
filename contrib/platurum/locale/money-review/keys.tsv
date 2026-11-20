@@ -1168,6 +1168,9 @@ SettingsTab|	Theme	0	agent		theme setting
 SettingsTab|	System	0	agent		theme option
 SettingsTab|	Light	0	agent		theme option
 SettingsTab|	Dark	0	agent		theme option
+SettingsTab|	Text size	0	coordinator		the text size setting (Settings > Appearance): no amount, unit, fee or direction of money
+SettingsTab|	As on the phone	0	coordinator		an option of the text size setting (100 %, the phone's font size): no amount, unit, fee or direction of money
+SettingsTab|	%1 %	0	coordinator		a percentage of the text size (125-200 %), not a fee rate or an amount: SettingsTab.qml text size options only
 Preferences|	Language	0	agent		language setting
 Preferences|	Increase brightness when displaying QR codes	0	agent		display setting
 SettingsTab|	Amounts	1	regex		MONEY_RE: Amounts

@@ -141,3 +141,4 @@ catalog is small and leaves many strings in English), the usual term of Norwegia
 | Update every (+ "2 hours") | Oppdateringsintervall (+ "2 timer") | "Oppdater hver 2 timer" is ungrammatical |
 | Rate (fee picker field) | Gebyrsats | not "Sats" — clashes with the unit sats |
 | mine (tx input/output tag) | egen | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Tekststørrelse / Som på telefonen / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

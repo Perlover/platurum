@@ -159,3 +159,4 @@ Rules of this language (follow STYLE.md first):
 | billing (TrustedCoin) | பில்லிங் | |
 | mine (output tag) | என்னுடையது | |
 | Max Forward / Max Reverse (swap) | அதிகபட்ச நேர் ஸ்வாப் / அதிகபட்ச தலைகீழ் ஸ்வாப் | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | உரை அளவு / ஃபோனில் உள்ளபடி / %1% | no space before %: "125%" (CLDR) |

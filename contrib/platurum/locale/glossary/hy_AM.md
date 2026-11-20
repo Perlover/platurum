@@ -158,3 +158,4 @@ note says so and the new strings use the term given here.
 | legacy / wrapped / native segwit | ժառանգական / փաթեթավորված / բնիկ segwit | |
 | Discard (PSBT) | Անտեսել | |
 | Wallet details | Դրամապանակի մանրամասներ | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Տեքստի չափը / Ինչպես հեռախոսում / %1% | no space before %: "125%" (CLDR) |

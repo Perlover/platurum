@@ -164,6 +164,8 @@ M3Page {
                     M3Text {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
+                        // with a large text size the label wraps instead of running past both edges (as ConfirmTxDialog)
+                        wrapMode: Text.Wrap
                         role: 'labelLarge'
                         color: m3.surfaceVariantOn
                         text: qsTranslate('InvoiceDialog', 'Amount to send')

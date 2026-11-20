@@ -163,3 +163,4 @@
 | More (settings section) | Інше | заголовок розділу |
 | Update every (headline, values "N hours") | Інтервал оновлення | значення окремо: «2 години» |
 | Max Forward / Max Reverse (swap provider) | Макс. прямий обмін / Макс. зворотний обмін | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Розмір тексту / Як на телефоні / %1% | no space before %: "125%" (CLDR) |

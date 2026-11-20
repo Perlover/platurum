@@ -152,3 +152,4 @@ Most wallet terms are not in it; for those the usual term of Kyrgyz banking / wa
 | biometric authentication | биометрикалык аутентификация | |
 | in the background | фондо | |
 | Are you sure? | Ишенесизби? | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Тексттин өлчөмү / Телефондогудай / %1% | no space before %: "125%" (CLDR) |

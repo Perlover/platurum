@@ -157,3 +157,4 @@ has none, the usual term of Esperanto software and wallet apps.
 | unspecified / not specified | ne specifita | |
 | <no label> | <sen etikedo> | |
 | tx input/output tags mine / swap / accounting / reserve / billing | mia / interŝanĝo / kontado / rezervo / fakturado | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Grandeco de teksto / Kiel en la telefono / %1% | no space before %: "125%" (CLDR) |

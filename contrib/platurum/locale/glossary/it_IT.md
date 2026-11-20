@@ -143,3 +143,4 @@ usuale delle app wallet italiane (segnalato nella nota).
 | OTP secret | segreto OTP | catalogo |
 | 2FA | 2FA | catalogo |
 | build (of the app) | versione | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Dimensione del testo / Come sul telefono / %1% | no space before %: "125%" (CLDR) |

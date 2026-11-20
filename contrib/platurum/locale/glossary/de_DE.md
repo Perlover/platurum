@@ -126,3 +126,4 @@ German wallet apps.
 | Fatal (header before a message) | Schwerwiegend | pairs with "Warning" = "Achtung" |
 | about ... | Über ... | "About Electrum" = "Über Electrum" |
 | word (seed keyboard key) | Wort | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Textgröße / Wie auf dem Telefon / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

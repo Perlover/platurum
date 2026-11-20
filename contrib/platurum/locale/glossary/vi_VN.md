@@ -178,3 +178,4 @@ none, or where it is plainly wrong (marked "catalog wrong"), the usual term of V
 | OTP secret / Authenticator secret | khoá bí mật OTP / khoá bí mật Authenticator | |
 | Options / More options | Tuỳ chọn / Thêm tuỳ chọn | |
 | Done / Finish / Next | Xong / Hoàn tất / Tiếp | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Cỡ chữ / Theo điện thoại / %1% | no space before %: "125%" (CLDR) |

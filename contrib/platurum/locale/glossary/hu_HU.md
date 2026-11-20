@@ -162,3 +162,4 @@ Hungarian wallet apps.
 | terms of use | felhasználási feltételek | |
 | OTP secret | OTP titok | |
 | Warning: | Figyelem: | catalog "Warning" = "Figyelem" |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Szövegméret / Mint a telefonon / %1% | no space before %: "125%" (CLDR) |

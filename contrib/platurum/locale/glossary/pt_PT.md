@@ -154,3 +154,4 @@ usual term of Portuguese (Portugal) wallet apps.
 | incoming / inbound liquidity | liquidez de entrada | |
 | mine (address suffix) | meu | "(meu)" after an address |
 | Billing (2FA) | Faturação | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Tamanho do texto / Como no telemóvel / %1% | no space before %: "125%" (CLDR) |

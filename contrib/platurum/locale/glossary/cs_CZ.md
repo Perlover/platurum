@@ -133,3 +133,4 @@ Czech wallet apps.
 | Downloads (Android folder) | Stažené soubory | |
 | word (seed keyboard key) | slovo | |
 | about ... | O aplikaci ... | "About Platurum" = "O aplikaci Platurum" |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Velikost textu / Jako v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |

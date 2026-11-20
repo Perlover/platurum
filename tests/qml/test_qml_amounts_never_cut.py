@@ -28,6 +28,9 @@ BalanceDetailsPage with its "Can send" / "Can receive", SwapDialog, ChannelDetai
 product files to build the scene; the emulator run of the report is the behaviour evidence for the pages. On the same
 scene: TestInvoiceHeroBaseline, and round 2's TestPageAmountBreaks (R-1), TestHeroDigitsOfPages (R-2: the main amount of
 InvoicePage / ConfirmTxDialog) and TestInvoiceHeroFallback (R-3: InvoicePage's fallback, inside the column).
+The connection after the track translations: TestInvoiceAmountLabel (the label above InvoicePage's amount wraps inside
+the column instead of running past both edges; at 100 % it stands where it stood) — its own scene, the label cut out
+of the product file as text.
 """
 import json
 import os
@@ -943,6 +946,87 @@ class TestInvoiceHeroFallback(unittest.TestCase):
                         self.assertFalse(b['truncated'], b)
                         self.assertGreaterEqual(b['x'], 16 - 0.5, b)
                         self.assertLessEqual(b['x'] + b['w'], 344 + 0.5, b)
+
+
+# --- the connection after the track translations: the label above the amount of InvoicePage --------------------------
+
+_LABEL_MARKER = "text: qsTranslate('InvoiceDialog', 'Amount to send')"
+
+
+def _invoice_label_scene():
+    label = _enclosing('InvoicePage.qml', 'M3Text', _LABEL_MARKER)
+    # the reference: the same label without its wrap mode, as the page had it before the connection (a second
+    # implementation of the label at 100 %)
+    before = re.sub(r'\n[ \t]*//[^\n]*\n([ \t]*wrapMode:[^\n]*\n)', '\n', label)
+    before = re.sub(r'\n[ \t]*wrapMode:[^\n]*\n', '\n', before)
+    # the Russian label as Electrum's catalog translates it (ru_RU, context InvoiceDialog)
+    russian = label.replace(_LABEL_MARKER, "text: 'Сумма к отправке'")
+    return r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 1600
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    // the hero column of InvoicePage on a 360 dp phone (its content column: 16 px margins)
+    Column {
+        width: parent.width
+        spacing: 8
+        ColumnLayout { id: english; x: 16; width: 328; spacing: 8
+''' + label + r'''
+        }
+        ColumnLayout { id: russian; x: 16; width: 328; spacing: 8
+''' + russian + r'''
+        }
+        ColumnLayout { id: before; x: 16; width: 328; spacing: 8
+''' + before + r'''
+        }
+    }
+''' + _MEASURE + r'''
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, english: boxes(english), russian: boxes(russian),
+                                before: boxes(before) })
+    }
+}
+'''
+
+
+class TestInvoiceAmountLabel(unittest.TestCase):
+    """linter: the label above the amount of InvoicePage ('Amount to send'; Russian 'Сумма к отправке'), cut out of the
+    product file as text, in the page's content column of a 360 dp phone (x 16, the column 16..344): at 100 % on one
+    line and exactly where the label without a wrap mode stands (the page before the connection); at x2, x2.6 and x4
+    whole inside the column, never elided; at x4 wrapped onto two lines."""
+
+    def test_the_label_is_whole_inside_the_column(self):
+        """linter"""
+        qml = _invoice_label_scene()
+        # labelLarge: 14 px at 100 %, Roboto Medium. 'Amount to send' is about 7.1 em: 100 px at 100 %, about 400 px at
+        # x4 (56 px) > 328: two lines, 'Amount to' (about 4.7 em, 263 px) and 'send'. 'Сумма к отправке' is about
+        # 8.5 em: 119 px at 100 %, about 477 px at x4 > 328: 'Сумма к' (about 3.9 em) and 'отправке' (about 4.4 em,
+        # 244 px). At x2 / x2.6 the line count is not asserted (the Russian label is near the column's width at x2.6)
+        lines = {(100, 1.0): 1, (200, 2.0): 2}
+        for setting, phone in ((100, 1.0),) + SCALES:
+            out = scene('invoice-label', qml, setting, phone, '0', 'sat')
+            for name, text in (('english', 'Amount to send'), ('russian', 'Сумма к отправке')):
+                with self.subTest(setting=setting, phone=phone, label=name):
+                    shown = [b for b in out[name] if b['text'] == text]
+                    self.assertEqual(len(shown), 1, out[name])
+                    b = shown[0]
+                    self.assertFalse(b['truncated'], b)
+                    self.assertGreaterEqual(b['x'], 16 - 0.5, b)
+                    self.assertLessEqual(b['x'] + b['w'], 344 + 0.5, b)
+                    self.assertLessEqual(b['w'], b['inner'] + 0.5, b)
+                    if (setting, phone) in lines:
+                        self.assertEqual(b['lines'], lines[(setting, phone)], b)
+
+    def test_at_100_it_stands_where_it_stood(self):
+        """linter"""
+        out = scene('invoice-label', _invoice_label_scene(), 100, 1.0, '0', 'sat')
+        label, = [b for b in out['english'] if b['text'] == 'Amount to send']
+        before, = [b for b in out['before'] if b['text'] == 'Amount to send']
+        geometry = ('x', 'w', 'h', 'pixelSize', 'lines', 'inner')
+        self.assertEqual({k: label[k] for k in geometry}, {k: before[k] for k in geometry})
 
 if __name__ == '__main__':
     unittest.main()

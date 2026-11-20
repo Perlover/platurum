@@ -8475,6 +8475,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Tumšs"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Teksta lielums"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Kā tālrunī"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1%"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

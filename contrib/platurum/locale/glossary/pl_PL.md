@@ -161,3 +161,4 @@ Polish wallet apps.
 | tx input/output tags mine / accounting / reserve / billing | mój / księgowy / rezerwowy / rozliczeniowy | agree with "adres" |
 | Share (button) | Udostępnij | |
 | Scan (button) / Scan … (instruction) | Skanuj / Zeskanuj … | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Rozmiar tekstu / Jak w telefonie / %1% | no space before %: "125%" (CLDR) |

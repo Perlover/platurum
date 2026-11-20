@@ -164,3 +164,4 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | Copied! | Disalin! | |
 | Ok (button) | Oke | |
 | script type names (legacy, native segwit, wrapped segwit) | kept in Latin as is | technical names with p2… in brackets |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Ukuran teks / Seperti di ponsel / %1% | no space before %: "125%" (CLDR) |

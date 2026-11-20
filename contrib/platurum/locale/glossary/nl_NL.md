@@ -132,3 +132,4 @@ inconsistent, the usual term of Dutch wallet apps.
 | Timeout | Time-out | |
 | relays (Nostr) | relays | catalog |
 | OTP secret | OTP-geheim | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | Tekstgrootte / Zoals op de telefoon / %1% | no space before %: "125%" (CLDR) |

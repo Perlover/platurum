@@ -8428,6 +8428,19 @@ msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Tmavý"
 
+msgctxt "SettingsTab|"
+msgid "Text size"
+msgstr "Velikost textu"
+
+msgctxt "SettingsTab|"
+msgid "As on the phone"
+msgstr "Jako v telefonu"
+
+#, qt-format
+msgctxt "SettingsTab|"
+msgid "%1 %"
+msgstr "%1 %"
+
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""

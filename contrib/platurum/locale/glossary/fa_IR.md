@@ -157,3 +157,4 @@ its term is wrong or it has none, the note says so and the usual term of Persian
 | OTP / Authenticator secret | کلید مخفی OTP / Authenticator | |
 | tx output tags mine / reserve / accounting | مال من / رزرو / حسابداری | |
 | n/a (value) | در دسترس نیست | |
+| Text size / As on the phone / %1 % (Settings › Appearance) | اندازهٔ متن / مانند گوشی / %1% | no space before %: "125%" (CLDR) |

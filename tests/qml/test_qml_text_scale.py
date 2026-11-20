@@ -1,13 +1,17 @@
 """Platurum, track text-size (BR-55): the text of the Material 3 GUI follows the phone's font size, times the "Text size"
-setting (100 / 125 / 150 / 175 / 200 %, default 100 % = "As on the phone").
+setting (100 / 125 / 150 %, default 100 % = "As on the phone"; BR-74 dropped the steps 175 and 200 of v12: a stored 175
+or 200 reads as 150 and is kept as stored until the user picks a step).
 
 Behaviour (real objects; every expected value is a literal computed by hand from the brief and the Material 3 type
 scale at 100 %, never read back from the code under test):
-- TestTextScaleConfig: QEConfig.m3TextScale over a real SimpleConfig — 100 for a new config; the five steps read,
+- TestTextScaleConfig: QEConfig.m3TextScale over a real SimpleConfig — 100 for a new config; the three steps read,
   written and saved to disk (a new SimpleConfig over the same directory, as the next start of the app); one change
-  signal per change, none for the same value; a stored value that is not one of the five steps (hand-edited config:
+  signal per change, none for the same value; a stored value that is not one of the three steps (hand-edited config:
   text, a fraction, a number off the steps, a boolean, a list) reads as 100 without an exception; a written value that
-  is not a step is refused and the config keeps its value (brief, acceptance 2).
+  is not a step (175 and 200 included) is refused and the config keeps its value (brief, acceptance 2; BR-74).
+- TestDroppedSteps (BR-74): a stored 175 or 200 (v12) reads as 150 and stays stored as it was; picking a step then
+  writes it: 150 (no change signal: the value read stays 150), 125 or 100 (one change signal); a value next to the
+  dropped steps, or a dropped step as a float or a text, still reads as 100.
 - TestSystemFontScale: QEAppController.systemFontScale, called on a stand-in object — 1.0 off Android; on Android the
   fontScale of the activity's Configuration (jnius replaced by a stand-in), 1.0 when it cannot be read or is not a
   positive finite number (brief, acceptance 1).
@@ -34,12 +38,14 @@ font Roboto (Qt's default font on Android), the fixed font PT Mono, the labels o
 - TestFeePicker (fix round 1): the rows of the fee picker keep their texts apart and inside a 360 dp card.
 - TestPhoneFontReread (fix round 1, reviewer B's cells): the theme re-reads the phone's font size when the app becomes
   active (produced offscreen: the platform moves the app from Inactive to Active when the window is shown); a change
-  of the real QEConfig.m3TextScale reaches a shown text.
+  of the real QEConfig.m3TextScale reaches a shown text; a stored 175 or 200 of v12 is shown at 150 % times the phone's
+  font size, and a pick over it applies at once (BR-74).
 
 Linters (they read product sources as text, not behaviour): TestTextScaleLinters — no Material 3 QML file sets a
 numeric font.pixelSize, a numeric lineHeight other than the proportional 1.0, or a numeric minimumPixelSize
 (StartupError.qml excepted: it runs without the Material 3 set); the theme re-reads the phone's font size when the app
-becomes active (its behaviour: TestPhoneFontReread); the "Text size" row of Settings right after "Theme", with the five steps bound to Config.m3TextScale.
+becomes active (its behaviour: TestPhoneFontReread); the "Text size" row of Settings right after "Theme", with the three steps (no 175, no 200) bound to
+Config.m3TextScale.
 """
 import json
 import math
@@ -99,10 +105,10 @@ class TestTextScaleConfig(QETestCase):
         self.assertEqual(self.q.m3TextScale, 100)
 
     @qt_test
-    def test_the_five_steps_are_written_read_and_saved(self):
+    def test_the_three_steps_are_written_read_and_saved(self):
         self._make_q()
         # (no subTest here: a subTest failure inside the Qt thread of qt_test hangs the run)
-        for step in (125, 150, 175, 200, 100):
+        for step in (125, 150, 100):
             self.q.m3TextScale = step
             self.assertEqual(self.q.m3TextScale, step, f'step {step}')
             again = SimpleConfig({'electrum_path': self._path})
@@ -111,11 +117,11 @@ class TestTextScaleConfig(QETestCase):
     @qt_test
     def test_a_change_signals_once_the_same_value_not_at_all(self):
         self._make_q()
-        self.q.m3TextScale = 150
+        self.q.m3TextScale = 125
         receiver = QEventReceiver(self.q.m3TextScaleChanged)
-        self.q.m3TextScale = 200
+        self.q.m3TextScale = 150
         self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 1)
-        self.q.m3TextScale = 200
+        self.q.m3TextScale = 150
         self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 1)
 
     @qt_test
@@ -128,12 +134,12 @@ class TestTextScaleConfig(QETestCase):
     @qt_test
     def test_a_written_value_off_the_steps_is_refused(self):
         self._make_q()
-        self.q.m3TextScale = 175
+        self.q.m3TextScale = 150
         receiver = QEventReceiver(self.q.m3TextScaleChanged)
-        for value in (120, 0, 250):
+        for value in (120, 0, 250, 175, 200):
             self.q.m3TextScale = value
-            self.assertEqual(self._config.get('qml_m3_text_scale'), 175, f'written {value!r}')
-            self.assertEqual(self.q.m3TextScale, 175, f'written {value!r}')
+            self.assertEqual(self._config.get('qml_m3_text_scale'), 150, f'written {value!r}')
+            self.assertEqual(self.q.m3TextScale, 150, f'written {value!r}')
         self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 0)
 
 
@@ -181,6 +187,73 @@ class TestTextScaleSetter(QETestCase):
             self.q.m3TextScale = value
             self.assertEqual(self._config.get('qml_m3_text_scale'), 150, f'written {value!r}')
         self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 0)
+
+
+class TestDroppedSteps(QETestCase):
+    """BR-74: the steps 175 and 200 of v12 are dropped; such a stored value reads as 150 and is not rewritten until the
+    user picks a step (QEConfig over a real SimpleConfig; the disk read back by a new SimpleConfig, as the next start)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._base = tempfile.mkdtemp(prefix="electrum-unittest-base-")
+        cls._path = os.path.join(cls._base, "electrum")
+        cls._config = SimpleConfig({'electrum_path': cls._path})
+        cls._saved_instance = QEConfig.instance
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        QEConfig.instance = cls._saved_instance
+        shutil.rmtree(cls._base)
+        super().tearDownClass()
+
+    def tearDown(self):
+        self.q = None
+        QEConfig.instance = None
+        super().tearDown()
+
+    def _q_over_stored(self, stored) -> QEConfig:
+        self._config.set_key('qml_m3_text_scale', stored, save=True)
+        QEConfig.instance = None
+        self.q = QEConfig(self._config)
+        return self.q
+
+    def _on_disk(self):
+        return SimpleConfig({'electrum_path': self._path}).get('qml_m3_text_scale')
+
+    @qt_test
+    def test_a_stored_175_or_200_reads_as_150_and_stays_stored(self):
+        for stored in (175, 200):
+            self._q_over_stored(stored)
+            self.assertEqual(self.q.m3TextScale, 150, f'stored {stored}')
+            self.assertEqual(self.q.m3TextScale, 150, f'stored {stored}, read again')
+            self.assertEqual(self._config.get('qml_m3_text_scale'), stored, f'stored {stored}, in memory')
+            self.assertEqual(self._on_disk(), stored, f'stored {stored}, on disk')
+
+    @qt_test
+    def test_picking_150_over_a_stored_200_writes_150_without_a_signal(self):
+        self._q_over_stored(200)
+        receiver = QEventReceiver(self.q.m3TextScaleChanged)
+        self.q.m3TextScale = 150
+        self.assertEqual(self._on_disk(), 150)
+        self.assertEqual(self.q.m3TextScale, 150)
+        self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 0)
+
+    @qt_test
+    def test_picking_125_or_100_over_a_stored_175_or_200_writes_it_with_one_signal(self):
+        for stored, picked in ((200, 125), (175, 100)):
+            self._q_over_stored(stored)
+            receiver = QEventReceiver(self.q.m3TextScaleChanged)
+            self.q.m3TextScale = picked
+            self.assertEqual(self._on_disk(), picked, f'{stored} -> {picked}')
+            self.assertEqual(self.q.m3TextScale, picked, f'{stored} -> {picked}')
+            self.assertEqual(len(receiver.receivedForSignal(self.q.m3TextScaleChanged)), 1, f'{stored} -> {picked}')
+
+    @qt_test
+    def test_other_values_off_the_steps_still_read_100(self):
+        for stored in (174, 176, 199, 201, 250, 175.0, 200.0, '200', '175'):
+            self._q_over_stored(stored)
+            self.assertEqual(self.q.m3TextScale, 100, f'stored {stored!r}')
 
 
 class TestSystemFontScale(unittest.TestCase):
@@ -1219,7 +1292,10 @@ app = QGuiApplication(sys.argv[:1])
 qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
 from electrum.simple_config import SimpleConfig
 from electrum.gui.qml.qeconfig import QEConfig
-config = QEConfig(SimpleConfig({'electrum_path': args['path']}))
+sc = SimpleConfig({'electrum_path': args['path']})
+if args.get('stored') is not None:
+    sc.set_key('qml_m3_text_scale', args['stored'], save=True)   # left by an earlier version of the app
+config = QEConfig(sc)
 engine = QQmlEngine(); ctx = engine.rootContext()
 ac = AppController(args['phone'])
 ctx.setContextProperty('Config', config); ctx.setContextProperty('AppController', ac)
@@ -1285,9 +1361,20 @@ class TestPhoneFontReread(unittest.TestCase):
         self.assertEqual(run_reread(phone=1.3)['size'], 18)   # 14 x 1.3 = 18.2
 
     def test_a_change_of_the_real_qeconfig_reaches_a_shown_text(self):
-        out = run_reread(phone=1.0, setting=200)
+        out = run_reread(phone=1.0, setting=150)
         self.assertEqual(out['size'], 14)
-        self.assertEqual(out['sizeAfterSetting'], 28)
+        self.assertEqual(out['sizeAfterSetting'], 21)   # 14 x 1.5
+
+    def test_a_stored_175_or_200_of_v12_is_shown_at_150_percent(self):
+        # BR-74: bodyMedium 14 x 1.5 = 21 at the phone's 1.0, 14 x 1.5 x 2.0 = 42 at 2.0 (not 28 / 56 of 200 %)
+        self.assertEqual(run_reread(phone=1.0, stored=200)['size'], 21)
+        self.assertEqual(run_reread(phone=2.0, stored=200)['size'], 42)
+        self.assertEqual(run_reread(phone=1.0, stored=175)['size'], 21)
+
+    def test_picking_125_over_a_stored_200_applies_at_once(self):
+        out = run_reread(phone=1.0, stored=200, setting=125)
+        self.assertEqual(out['size'], 21)
+        self.assertEqual(out['sizeAfterSetting'], 18)   # 14 x 1.25 = 17.5, rounded to 18
 
 
 class TestTextScaleLinters(unittest.TestCase):
@@ -1343,8 +1430,12 @@ class TestTextScaleLinters(unittest.TestCase):
         self.assertLess(size, language)
         row = src[size:language]
         self.assertIn("{ text: qsTr('As on the phone'), value: 100 }", row)
-        for step in (125, 150, 175, 200):
+        for step in (125, 150):
             self.assertIn("{ text: qsTr('%1 %').arg(" + str(step) + "), value: " + str(step) + " }", row)
+        # BR-74: exactly three choices, no 175 and no 200
+        self.assertEqual(re.findall(r'value: (\d+) \}', row), ['100', '125', '150'])
+        self.assertNotIn('175', row)
+        self.assertNotIn('200', row)
         self.assertIn('currentValue: Config.m3TextScale', row)
         self.assertIn('onSelected: (value) => { Config.m3TextScale = value }', row)
 

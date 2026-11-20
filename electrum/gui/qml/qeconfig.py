@@ -339,14 +339,19 @@ class QEConfig(AuthMixin, QObject):
             self.m3ThemeChanged.emit()
 
     # the "Text size" setting of the Material 3 GUI, in percent, on top of the phone's font size (M3Theme.textScale)
-    M3_TEXT_SCALES = (100, 125, 150, 175, 200)
+    M3_TEXT_SCALES = (100, 125, 150)
+    # steps offered up to v12 and dropped by BR-74: a stored 175 or 200 reads as the top step; the stored value is kept
+    # as it is until the user picks a step
+    M3_TEXT_SCALES_DROPPED = (175, 200)
 
     m3TextScaleChanged = pyqtSignal()
     @pyqtProperty(int, notify=m3TextScaleChanged)
     def m3TextScale(self):
         # read as stored, not through the ConfigVar: its int() would raise on a hand-edited text value and turn
-        # 125.5 into 125; anything that is not one of the steps reads as 100
+        # 125.5 into 125; a dropped step reads as the top step, anything else that is not one of the steps as 100
         value = self.config.get(self.config.cv.GUI_QML_M3_TEXT_SCALE.key())
+        if type(value) is int and value in self.M3_TEXT_SCALES_DROPPED:
+            return self.M3_TEXT_SCALES[-1]
         return value if type(value) is int and value in self.M3_TEXT_SCALES else 100
 
     @m3TextScale.setter
@@ -356,8 +361,10 @@ class QEConfig(AuthMixin, QObject):
             self._logger.warning(f'm3TextScale: not one of {self.M3_TEXT_SCALES}: {text_scale!r}, ignored')
             return
         old = self.m3TextScale
-        # a choice is stored even when it equals what was read (100 for a key not set yet); the signal is for a change
-        if text_scale != old or not self.config.is_set(self.config.cv.GUI_QML_M3_TEXT_SCALE):
+        stored = self.config.get(self.config.cv.GUI_QML_M3_TEXT_SCALE.key())
+        # a choice is stored unless exactly this step is stored already (a key not set yet, a dropped 200 that reads
+        # as 150, a hand-edited value that reads as 100 get the chosen step); the signal is for a change of the value read
+        if type(stored) is not int or stored != text_scale:
             self.config.GUI_QML_M3_TEXT_SCALE = text_scale
         if text_scale != old:
             self.m3TextScaleChanged.emit()

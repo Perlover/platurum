@@ -2,10 +2,12 @@
 of a scrollable window scrolls (where the window can move) and never changes the row; a tap changes it as before.
 
 Behaviour (real objects; the expected values are literals from the brief, never taken from the code): the REAL shared
-controls `controls/M3SwitchRow.qml`, `M3CheckRow.qml`, `M3RadioRow.qml` in a StopAtBounds Flickable of the two kinds the
-app's screens use — the Settings tab's (always interactive) and the dialogs' and wizard pages' (`interactive: height <
-contentHeight`) — and two REAL consumer screens: the wizard pages `WCWelcome.qml` (two switch rows) and `WCWalletType.qml`
-(radio rows), whose own backing values are read (`configProxy`, `wizard_data['wallet_type']` written by its apply()).
+controls `controls/M3SwitchRow.qml`, `M3CheckRow.qml`, `M3RadioRow.qml` and `M3SegmentedButton.qml` (the fee method of
+M3FeePicker) in a StopAtBounds Flickable of the two kinds the app's screens use — the Settings tab's (always interactive)
+and the dialogs' and wizard pages' (`interactive: height < contentHeight`) —, the REAL `M3OptionsDialog.qml` (what every
+M3SelectRow opens; its own StopAtBounds list), and two REAL consumer screens: the wizard pages `WCWelcome.qml` (two
+switch rows) and `WCWalletType.qml` (radio rows), whose own backing values are read (`configProxy`,
+`wizard_data['wallet_type']` written by its apply()).
 Offscreen Qt in a subprocess with the app's Material style and Roboto; the gestures are real pointer events: touch
 sequences of QtTest's TestCase (the path Qt for Android delivers a finger through) and mouse drags.
 
@@ -17,13 +19,20 @@ released, a row when the finger was released still inside it (with large text a 
 - TestSwipeChangesNothing: each scale (x1 = 100 % with the phone at 1.0, x4 = 200 % x 2.0), each window kind and each
   position the window can stand in (at its top, at its bottom, content that fits), a LONG and a SHORT (ends inside the
   row) swipe up and down, touch and mouse, started on the switch's knob, on the switch row's text, on the check row's
-  text and its box, on the radio row's text and its circle: the backing value is unchanged and the control emitted no
-  user change, from OFF and from ON (for a radio row: another row of the group selected, or this one); where the window
-  can move that way it moved, where it cannot it stayed (the state is produced, asserted for every gesture).
+  text and its box, on the radio row's text and its circle, on a segment that is not selected: the backing value is
+  unchanged and the control emitted no user change (a segment: no activated, no segment toggled), from OFF and from ON
+  (for a radio row: another row of the group selected, or this one; a segment: another one selected, or this one); where
+  the window can move that way it moved, where it cannot it stayed (the state is produced, asserted for every gesture).
 - TestTapStillChanges: a tap (touch) and a click (mouse) on each of those places changes the row as today, and a
-  second one changes it back; a sideways drag of the knob toggles the switch as today (to ON from OFF, to OFF from ON);
-  a swipe that drifts sideways on the way (more up than sideways) still changes nothing.
+  second one changes it back; so does a tap whose finger moves up or down less than startDragDistance (and a pixel
+  sideways); a sideways drag of the knob toggles the switch as today (to ON from OFF, to OFF from ON), also when it
+  wobbles up or down farther than startDragDistance but less than sideways; a swipe that drifts sideways on the way
+  (more up than sideways) still changes nothing.
 - TestDisabledRowsStayInert: a tap and a swipe on a disabled switch row, check row and radio row change nothing.
+- TestOptionsDialogRows: the dialog's list at its top, at its bottom, and a list that fits, each scale: a short and a
+  long swipe up and down, touch and mouse, started on a row's text or its circle chooses nothing, the dialog stays open
+  and shows its current choice (the list moved where it can, stayed where it cannot); a tap, a click and a tap whose
+  finger moves a little choose the row and close the dialog.
 - TestRealWizardPages: on WCWelcome and WCWalletType, each scale, a phone-high and a low window, at the page's top and
   bottom: a short and a long swipe up and down started on the knob / circle or the text of the row that shows at that
   edge change nothing (`configProxy` / `configServer` stay false, the wallet type stays the other row's); a tap sets the
@@ -174,6 +183,19 @@ ApplicationWindow {
             // (short texts: at x4 two rows of the wizard's long texts are taller than the window together)
             M3RadioRow { id: ra; ButtonGroup.group: grp; property int n: 0; text: 'Стандартный'; onToggled: n++ }
             M3RadioRow { id: rb; ButtonGroup.group: grp; property int n: 0; text: 'Импорт'; onToggled: n++ }
+            // the fee method of M3FeePicker; `toggles`: the segments' own toggled (a segment that changed its state)
+            M3SegmentedButton {
+                id: sg
+                property string value: 'eta'
+                property int n: 0
+                property int toggles: 0
+                property bool wired: false
+                Layout.fillWidth: true
+                model: [{ text: 'ETA', value: 'eta' }, { text: 'Mempool', value: 'mempool' },
+                        { text: 'Feerate', value: 'feerate' }, { text: 'Manual', value: 'manual' }]
+                currentValue: value
+                onActivated: (v) => { value = v; n++ }
+            }
             M3SwitchRow {
                 id: swOff
                 property int n: 0
@@ -191,10 +213,22 @@ ApplicationWindow {
     }
 %DRAG%
     function _at(it, x) { return it.mapToItem(app.contentItem, x === undefined ? it.width / 2 : x, it.height / 2) }
-    // the place a gesture starts on, and the row it belongs to; a radio gesture starts on the row that is NOT selected
+    // a segment of the segmented button by its text
+    function _segment(label) {
+        for (var i = 0; i < sg.children.length; i++)
+            for (var j = 0; j < sg.children[i].children.length; j++) {
+                var s = sg.children[i].children[j]
+                if (s.text === label && s.checkable !== undefined)
+                    return s
+            }
+        return null
+    }
+    // the place a gesture starts on, and the row it belongs to; a radio gesture starts on the row that is NOT selected,
+    // a segment gesture on the segment that is NOT selected
     function _where(where, start) {
         var other = start === 'on' ? ra : rb
         switch (where) {
+        case 'segment': return [_segment(start === 'on' ? 'ETA' : 'Mempool'), sg, undefined]
         case 'knob': return [sw.trailingItem.indicator, sw, undefined]
         case 'swtext': return [sw.contentItem, sw, 40]
         case 'check': return [ck.contentItem, ck, 40]
@@ -210,7 +244,8 @@ ApplicationWindow {
     function values() {
         return { sw: sw.value, swn: sw.n, swShown: sw.trailingItem.checked, ck: ck.checked, ckn: ck.n,
                  ra: ra.checked, rb: rb.checked, radion: ra.n + rb.n, swOff: swOff.trailingItem.checked, swOffn: swOff.n,
-                 ckOff: ckOff.checked, ckOffn: ckOff.n, rc: rc.checked, rcn: rc.n }
+                 ckOff: ckOff.checked, ckOffn: ckOff.n, rc: rc.checked, rcn: rc.n,
+                 sg: sg.value, sgn: sg.n, sgt: sg.toggles }
     }
     // g: { show: sw|ck|rd|off, where, start: off|on, at: top|bottom, kind: touch|mouse, dx, dy (dy 'short': 0.35 of
     // the row's height, signed by dysign) }
@@ -220,6 +255,15 @@ ApplicationWindow {
         ck.visible = g.show === 'ck'
         ra.visible = rb.visible = g.show === 'rd'
         swOff.visible = ckOff.visible = rc.visible = g.show === 'off'
+        sg.visible = g.show === 'sg'
+        if (!sg.wired) {
+            sg.wired = true
+            var labels = ['ETA', 'Mempool', 'Feerate', 'Manual']
+            for (var k = 0; k < labels.length; k++)
+                _segment(labels[k]).toggled.connect(function () { sg.toggles++ })
+        }
+        sg.value = g.start === 'on' ? 'mempool' : 'eta'
+        sg.n = sg.toggles = 0
         sw.value = g.start === 'on'
         ck.checked = g.start === 'on'
         if (g.start === 'on') rb.checked = true; else ra.checked = true
@@ -358,6 +402,85 @@ ApplicationWindow {
 }
 '''
 
+# the REAL controls/M3OptionsDialog.qml (what every M3SelectRow opens: Language, Base unit, Currency, ...) in a window
+# of 360 x 740; its list of choices is its own StopAtBounds ListView
+_OPTIONS = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 740
+    visible: true
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    property var picked: []
+    Component { id: dialogComponent; M3OptionsDialog { onSelected: (value) => { app.picked.push(value) } } }
+%DRAG%
+    // each position: three choices that fit (as the theme), or a long list (as the language) at its top or its bottom;
+    // `current` is the dialog's current choice, in view; the gesture starts on row `index`, another one, in view
+    function _setup(at) {
+        if (at === 'fits')
+            return { model: [{ text: 'System', value: 'system' }, { text: 'Light', value: 'light' },
+                             { text: 'Dark', value: 'dark' }], current: 'system', currentIndex: 0, index: 2 }
+        var model = []
+        for (var i = 0; i < 40; i++)
+            model.push('Item ' + i)
+        return at === 'top' ? { model: model, current: 'Item 2', currentIndex: 2, index: 0 }
+                            : { model: model, current: 'Item 37', currentIndex: 37, index: 39 }
+    }
+    function _checked(list, i) {
+        var it = list.itemAtIndex(i)
+        return it ? it.checked : null
+    }
+    // g: { at: top|bottom|fits, where: text|circle, kind: touch|mouse, dx, dy ('short': 0.35 of the row's height,
+    //      signed by dysign) }
+    function gesture(json) {
+        var g = JSON.parse(json)
+        var s = _setup(g.at)
+        app.picked = []
+        var dlg = dialogComponent.createObject(app, { title: 'Language', model: s.model, currentValue: s.current })
+        dlg.open()
+        for (var t = 0; t < 100 && !dlg.opened; t++)
+            tc.wait(20)
+        var list = dlg.contentItem
+        if (g.at === 'top')
+            list.positionViewAtBeginning()
+        else if (g.at === 'bottom')
+            list.positionViewAtEnd()
+        tc.wait(100)
+        var row = list.itemAtIndex(s.index)
+        var p = g.where === 'circle'
+            ? row.indicator.mapToItem(app.contentItem, row.indicator.width / 2, row.indicator.height / 2)
+            : row.mapToItem(app.contentItem, 40, row.height / 2)
+        var dy = g.dy === 'short' ? g.dysign * Math.round(0.35 * row.height) : g.dy
+        var top = row.mapToItem(list, 0, 0).y
+        var inView = top >= 0 && top + row.height <= list.height
+        var rowHeight = row.height
+        var state = list.contentHeight <= list.height ? 'fits'
+                  : list.atYBeginning ? 'top' : list.atYEnd ? 'bottom' : 'middle'
+        var before = { picked: app.picked.slice(), opened: dlg.opened, rowChecked: _checked(list, s.index),
+                       curChecked: _checked(list, s.currentIndex) }
+        var y0 = list.contentY
+        var rowTop = row.mapToItem(app.contentItem, 0, 0).y
+        var rowBottom = row.mapToItem(app.contentItem, 0, row.height).y
+        _drag(g.kind, p.x, p.y, g.dx, dy)
+        var r = { picked: app.picked.slice(), opened: dlg.opened, rowChecked: _checked(list, s.index),
+                  curChecked: _checked(list, s.currentIndex), before: before, moved: list.contentY - y0, state: state,
+                  inView: inView, dy: dy, rowHeight: rowHeight,
+                  drag: Qt.styleHints.startDragDistance, releaseInRow: p.y + dy >= rowTop && p.y + dy <= rowBottom }
+        if (dlg.opened)
+            dlg.close()
+        for (var u = 0; u < 100 && dlg.visible; u++)
+            tc.wait(20)
+        dlg.destroy()
+        tc.wait(20)
+        return JSON.stringify(r)
+    }
+}
+'''
+
 SCALES = {'x1': (100, 1.0), 'x4': (200, 2.0)}
 PAD = 3000  # room that makes the window scrollable past the rows (px)
 LONG = 300  # a long swipe (px)
@@ -404,6 +527,8 @@ UNCHANGED = {
     ('ck', 'on'): {'ck': True, 'ckn': 0},
     ('rd', 'off'): {'ra': True, 'rb': False, 'radion': 0},
     ('rd', 'on'): {'ra': False, 'rb': True, 'radion': 0},
+    ('sg', 'off'): {'sg': 'eta', 'sgn': 0, 'sgt': 0},  # (no activated, and no segment toggled itself)
+    ('sg', 'on'): {'sg': 'mempool', 'sgn': 0, 'sgt': 0},
 }
 # ... and after a tap that must change it (as today)
 CHANGED = {
@@ -413,8 +538,13 @@ CHANGED = {
     ('ck', 'on'): {'ck': False, 'ckn': 1},
     ('rd', 'off'): {'ra': False, 'rb': True},  # (the tapped row is selected; a radio row does not unselect itself)
     ('rd', 'on'): {'ra': True, 'rb': False},
+    ('sg', 'off'): {'sg': 'mempool', 'sgn': 1},  # (the tapped segment is the selected one, activated once)
+    ('sg', 'on'): {'sg': 'eta', 'sgn': 1},
 }
-GROUP = {'knob': 'sw', 'swtext': 'sw', 'check': 'ck', 'checkbox': 'ck', 'radio': 'rd', 'radiobtn': 'rd'}
+GROUP = {'knob': 'sw', 'swtext': 'sw', 'check': 'ck', 'checkbox': 'ck', 'radio': 'rd', 'radiobtn': 'rd',
+         'segment': 'sg'}
+JITTER = 6  # px up or down that a finger moves during a tap (less than Qt's startDragDistance: asserted per gesture)
+WOBBLE = 18  # px up or down on the way of a sideways knob drag (more than startDragDistance, less than sideways: asserted)
 
 
 def _pick(r, keys):
@@ -525,6 +655,52 @@ class TestTapStillChanges(unittest.TestCase):
                     self.assertEqual(_pick(r['before'], UNCHANGED[('sw', g['start'])]), UNCHANGED[('sw', g['start'])])
                     self.assertEqual(_pick(r, e), e, r)
 
+    def test_a_tap_whose_finger_moves_a_little_changes_the_row_as_today(self):
+        # a finger never stays still: a tap that moves up or down less than startDragDistance (and a pixel sideways)
+        # is a tap on every place, touch and mouse (a still tap is the test above)
+        gestures = [{'show': GROUP[where], 'where': where, 'start': start, 'kind': ptr, 'dx': sign,
+                     'dy': sign * JITTER}
+                    for where in GROUP for start in ('off', 'on') for ptr in ('touch', 'mouse') for sign in (1, -1)]
+        scenes = [(scale, kind, at) for scale in SCALES for at, kind in (('fits', 'dialog'), ('top', 'settings'))]
+        with ThreadPoolExecutor(max_workers=len(scenes)) as pool:
+            futures = [pool.submit(run_rows, *sc, gestures) for sc in scenes]
+        for (scale, kind, at), fut in zip(scenes, futures):
+            results = fut.result()
+            self.assertEqual(len(results), len(gestures))
+            for g, r in zip(gestures, results):
+                with self.subTest(scale=scale, at=at, where=g['where'], start=g['start'], ptr=g['kind'], dy=g['dy']):
+                    self.assertEqual(r['state'], at)
+                    self.assertLess(abs(r['dy']), r['drag'], r)  # the finger moved less than a drag
+                    group = GROUP[g['where']]
+                    before = UNCHANGED[(group, g['start'])]
+                    self.assertEqual(_pick(r['before'], before), before, r)
+                    expected = CHANGED[(group, g['start'])]
+                    self.assertEqual(_pick(r, expected), expected, r)
+                    if group == 'rd':
+                        self.assertEqual(r['radion'], 1, r)
+
+    def test_a_sideways_knob_drag_that_wobbles_up_or_down_toggles_as_today(self):
+        # a finger dragging the knob sideways also moves up or down a little: farther than startDragDistance but less
+        # than sideways, it is still a sideways drag (the swipe rule is "more up or down than sideways")
+        gestures = [{'show': 'sw', 'where': 'knob', 'start': start, 'kind': ptr, 'dx': 60 if start == 'off' else -60,
+                     'dy': sign * WOBBLE}
+                    for start in ('off', 'on') for ptr in ('touch', 'mouse') for sign in (1, -1)]
+        scenes = [(scale, kind, at) for scale in SCALES for at, kind in (('fits', 'dialog'), ('top', 'settings'))]
+        with ThreadPoolExecutor(max_workers=len(scenes)) as pool:
+            futures = [pool.submit(run_rows, *sc, gestures) for sc in scenes]
+        for (scale, kind, at), fut in zip(scenes, futures):
+            results = fut.result()
+            self.assertEqual(len(results), len(gestures))
+            for g, r in zip(gestures, results):
+                with self.subTest(scale=scale, at=at, start=g['start'], ptr=g['kind'], dy=g['dy']):
+                    self.assertEqual(r['state'], at)
+                    self.assertGreater(abs(r['dy']), r['drag'], r)  # up or down farther than a drag ...
+                    self.assertLess(abs(r['dy']), abs(g['dx']), r)  # ... and less than sideways
+                    before = UNCHANGED[('sw', g['start'])]
+                    self.assertEqual(_pick(r['before'], before), before, r)
+                    expected = CHANGED[('sw', g['start'])]
+                    self.assertEqual(_pick(r, expected), expected, r)
+
 
 class TestDisabledRowsStayInert(unittest.TestCase):
 
@@ -539,6 +715,64 @@ class TestDisabledRowsStayInert(unittest.TestCase):
                     self.assertEqual(r['state'], 'fits')
                     self.assertEqual(_pick(r, ('swOff', 'swOffn', 'ckOff', 'ckOffn', 'rc', 'rcn')),
                                      {'swOff': True, 'swOffn': 0, 'ckOff': False, 'ckOffn': 0, 'rc': False, 'rcn': 0})
+
+
+class TestOptionsDialogRows(unittest.TestCase):
+    """the REAL M3OptionsDialog (behind every M3SelectRow), each scale, its list at its top, at its bottom and a list
+    that fits: a short and a long swipe up and down started on a row's text or its circle chooses nothing, the dialog
+    stays open and still shows its current choice (where the list can move that way it moved, where it cannot it
+    stayed); a tap, a click and a tap whose finger moves a little choose the row and close the dialog, as today"""
+    SCENES = [(scale, at) for scale in SCALES for at in ('top', 'bottom', 'fits')]
+    PICK = {'fits': 'dark', 'top': 'Item 0', 'bottom': 'Item 39'}  # the row each gesture starts on (hand-written)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.swipes = [{'where': where, 'kind': ptr, 'dx': 0, 'dy': 'short' if length == 'short' else sign * LONG,
+                       'dysign': sign}
+                      for where in ('text', 'circle') for sign in (1, -1)
+                      for length, ptr in (('short', 'touch'), ('long', 'touch'), ('long', 'mouse'))]
+        cls.taps = [{'where': where, 'kind': ptr, 'dx': dx, 'dy': dy}
+                    for where in ('text', 'circle') for ptr in ('touch', 'mouse')
+                    for dx, dy in ((0, 0), (1, JITTER), (-1, -JITTER))]
+        with ThreadPoolExecutor(max_workers=len(cls.SCENES)) as pool:
+            futures = {sc: pool.submit(run, _OPTIONS, *SCALES[sc[0]], [dict(g, at=sc[1]) for g in cls.swipes + cls.taps])
+                       for sc in cls.SCENES}
+        cls.results = {sc: f.result() for sc, f in futures.items()}
+
+    def test_a_swipe_on_a_row_chooses_nothing(self):
+        for scale, at in self.SCENES:
+            blocked = {'top': (1,), 'bottom': (-1,), 'fits': (1, -1)}[at]
+            results = self.results[(scale, at)][:len(self.swipes)]
+            self.assertEqual(len(results), len(self.swipes))
+            for g, r in zip(self.swipes, results):
+                sign = g['dysign']
+                with self.subTest(scale=scale, at=at, where=g['where'], kind=g['kind'], dy=r['dy']):
+                    self.assertEqual(r['state'], at)  # the position is produced, not assumed
+                    self.assertTrue(r['inView'], r)
+                    if g['dy'] == 'short':  # a short swipe ends inside the row (where Qt clicked it)
+                        self.assertTrue(r['releaseInRow'], r)
+                        self.assertGreater(abs(r['dy']), r['drag'], r)
+                    self.assertEqual(r['before'], {'picked': [], 'opened': True, 'rowChecked': False,
+                                                   'curChecked': True}, r)
+                    self.assertEqual((r['picked'], r['opened']), ([], True), r)  # nothing chosen, the dialog open
+                    if sign in blocked:
+                        self.assertEqual(r['moved'], 0, r)  # the list could not move: the gesture stayed with the row
+                        # the same rows, unchanged: the row does not show itself chosen, the current one still does
+                        self.assertEqual((r['rowChecked'], r['curChecked']), (False, True), r)
+                    else:
+                        self.assertLess(r['moved'] * sign, 0, r)  # the list scrolled (finger up: contentY grows)
+
+    def test_a_tap_chooses_the_row_and_closes_the_dialog(self):
+        for scale, at in self.SCENES:
+            results = self.results[(scale, at)][len(self.swipes):]
+            self.assertEqual(len(results), len(self.taps))
+            for g, r in zip(self.taps, results):
+                with self.subTest(scale=scale, at=at, where=g['where'], kind=g['kind'], dy=g['dy']):
+                    self.assertEqual(r['state'], at)
+                    self.assertLess(abs(r['dy']), r['drag'], r)  # still, or the finger moved less than a drag
+                    self.assertEqual(r['before'], {'picked': [], 'opened': True, 'rowChecked': False,
+                                                   'curChecked': True}, r)
+                    self.assertEqual((r['picked'], r['opened']), ([self.PICK[at]], False), r)
 
 
 class TestRealWizardPages(unittest.TestCase):
@@ -581,7 +815,6 @@ class TestRealWizardPages(unittest.TestCase):
         measured = self._page('WCWelcome', ['Configure Proxy', 'Select Server'],
                               {'Configure Proxy': ('configProxy', True), 'Select Server': ('configServer', True)})
         fits = {(at, part, 'fits') for at in ('top', 'bottom') for part in ('knob', 'text')}
-        ends = {(at, part, at) for at in ('top', 'bottom') for part in ('knob', 'text')}
         # where the gestures started (the state is produced: these are what the scenes show)
         # x4: the page's heading and its closing text take the window's ends; at 300 no row shows at an end
         self.assertEqual(measured, {('x1', 740): fits, ('x1', 300): fits, ('x4', 740): {('top', 'text', 'top')},

@@ -18,7 +18,9 @@ CheckDelegate {
 
     readonly property string _headline: headline !== '' ? headline : text
 
-    // Platurum (BR-72): a swipe up or down that starts on the row scrolls, it never changes the row (M3SwipeGuard)
+    // Platurum (BR-72): a swipe up or down that starts on the row scrolls, it never changes the row (M3SwipeGuard).
+    // Qt still emits clicked() after such a swipe: read toggled() / checked, not clicked(). A tristate row, or one
+    // with its own nextCheckState, is NOT guarded: Qt's CheckDelegate changes its checkState whatever `checkable` says.
     checkable: !swipeGuard.swiped
     M3SwipeGuard {
         id: swipeGuard

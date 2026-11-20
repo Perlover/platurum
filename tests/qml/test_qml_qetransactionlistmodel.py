@@ -125,6 +125,9 @@ class TestQETransactionListModel(ElectrumTestCase):
         thursday = {
             'en_UK': 'Thu', 'ru_RU': 'чт', 'uk_UA': 'чт', 'de_DE': 'Do.', 'fr_FR': 'jeu.', 'es_ES': 'jue',
             'pl_PL': 'czw.', 'ja_JP': '木', 'zh_CN': '周四',
+            # the codes whose weekday differs from their language's base one (zh: Simplified, pt: Brazil): the
+            # language's variant, not its base, is what the app shows
+            'zh_TW': '週四', 'pt_PT': 'quinta',
         }
         for lang, name in thursday.items():
             with self.subTest(lang=lang):

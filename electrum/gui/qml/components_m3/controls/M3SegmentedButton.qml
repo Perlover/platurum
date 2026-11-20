@@ -71,12 +71,19 @@ Rectangle {
                 width: parent.width / Math.max(1, root.model.length)
                 height: parent.height
                 text: modelData.text
-                checkable: true
+                // Platurum (BR-72): a swipe up or down that starts on a segment scrolls the window, it never selects
+                // the segment (M3SwipeGuard: not checkable, so the segment does not toggle; Qt still emits clicked
+                // after such a swipe, so onClicked checks it too)
+                checkable: !swipeGuard.swiped
                 checked: selected
+                M3SwipeGuard {
+                    id: swipeGuard
+                    button: segment
+                }
 
                 onClicked: {
                     checked = Qt.binding(function() { return segment.selected })
-                    if (!selected)
+                    if (!selected && !swipeGuard.swiped)
                         root.activated(modelData.value)
                 }
 

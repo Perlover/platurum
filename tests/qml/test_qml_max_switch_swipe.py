@@ -15,10 +15,16 @@ with the switch, and Qt's Switch toggled on the release wherever the finger was 
   window also a window where the content fits) and each scale (x1 = 100 % with the phone at 1.0, x4 = 200 % x 2.0), a
   swipe up and a swipe down started on the switch (touch and mouse, knob and label) leave the switch off, ask nothing
   of the opener / invoice (no «max» set, no max amount computed); where the window can move that way it moved.
-  A swipe that drifts sideways on the way (more up than sideways, past the knob) leaves it off too.
+  A swipe that drifts sideways on the way (more up than sideways, past the knob) leaves it off too. The states the
+  cases leave out cannot be reached with the whole switch in view (asserted from the scene's info()).
+  Fix round 1 (review A, F1): the same swipes started on a switch that is ON — turned on by a real tap first, the
+  amount handed to the core «max» (asserted before each swipe) — leave it on: still «max», nothing asked again, the
+  field keeps the maximum and stays read only; a swipe that drifts to the LEFT on the way (towards «off», where Qt's own
+  knob drag turns the switch off) too, touch and mouse.
 - TestTapStillToggles: a tap on the switch turns it on: the opener's / invoice's amount becomes «max», the max amount is
-  asked for once, and the amount field then shows the maximum the stand-in answered (as today); a second tap turns it
-  off. A drag of the knob sideways (to the right) still turns it on.
+  asked for once, and the amount field then shows the maximum the stand-in answered (as today); a second tap — on a
+  switch turned on by a real first tap, the core at «max» (asserted; fix round 1, review A F2) — turns it off and the
+  amount stops being «max». A drag of the knob sideways (to the right) still turns it on.
 """
 import json
 import os
@@ -362,10 +368,17 @@ def target_amount():  # the amount the page hands to the core: the opener's (Ope
 for g in args['gestures']:
     target_amount().isMax = False
     target_amount().satsInt = 0
+    start = None
+    if g['start'] == 'on':  # the switch turned on first by a real tap on its knob, where the gesture starts
+        del CALLS[:]
+        tap = json.loads(w.gesture(json.dumps(dict(g, kind='touch', where='knob', dx=0, dy=0, start='off'))))
+        start = {'checked': tap['checked'], 'isMax': target_amount().isMax, 'calls': [list(x) for x in CALLS],
+                 'amountText': tap['amountText'], 'readOnly': tap['readOnly']}
     del CALLS[:]
     r = json.loads(w.gesture(json.dumps(g)))
     r['calls'] = [list(x) for x in CALLS]
     r['isMax'] = target_amount().isMax
+    r['start'] = start
     results.append(r)
 print('JSON ' + json.dumps({'results': results, 'info': json.loads(w.info())}), flush=True)
 os._exit(0)
@@ -431,16 +444,19 @@ _GESTURES = r'''
         }
         tc.wait(400)
     }
-    // g: { kind: touch|mouse, where: knob|label, at: top|bottom|middle|none, dx, dy, checked: bool }
+    // g: { kind: touch|mouse, where: knob|label, at: top|bottom|middle|none, dx, dy, start: off|on }; start off: the
+    // switch off and the field empty (the core's amount not «max»); on: as a real tap left it (the script taps first)
     function gesture(json) {
         var g = JSON.parse(json)
         var sw = _switch()
         var fl = _flick(sw)
-        sw.checked = g.checked
-        var f0 = sw
-        while (f0 && f0.textAsSats === undefined)
-            f0 = f0.parent
-        f0.text = ''
+        if (g.start !== 'on') {
+            sw.checked = false
+            var f0 = sw
+            while (f0 && f0.textAsSats === undefined)
+                f0 = f0.parent
+            f0.text = ''
+        }
         var maxY = Math.max(0, fl.contentHeight - fl.height)
         // the switch where the finger can reach it: the window at its top, its bottom, or between them with the whole
         // switch in view (the middle of the positions that show it)
@@ -517,8 +533,8 @@ def run(scene, setting, phone, gestures, height=740):
     return out
 
 
-def _g(kind, where, at, dx, dy, checked=False):
-    return {'kind': kind, 'where': where, 'at': at, 'dx': dx, 'dy': dy, 'checked': checked}
+def _g(kind, where, at, dx, dy, start='off'):
+    return {'kind': kind, 'where': where, 'at': at, 'dx': dx, 'dy': dy, 'start': start}
 
 
 SWIPE = 300  # px of the finger's way, up (-) or down (+)
@@ -548,7 +564,33 @@ def _swipes(states):
     return out
 
 
+def _swipes_on(states):
+    """the vertical swipes started on a switch that is ON: in every state, both ways, touch and mouse, knob and label,
+    and a swipe that drifts to the left (towards «off») on the way, touch and mouse"""
+    out = []
+    for at in states:
+        for dy in (-SWIPE, SWIPE):
+            out += [_g('touch', 'knob', at, 0, dy, 'on'), _g('touch', 'label', at, 0, dy, 'on'),
+                    _g('mouse', 'knob', at, 0, dy, 'on'), _g('touch', 'knob', at, -DRIFT, dy, 'on'),
+                    _g('mouse', 'knob', at, -DRIFT, dy, 'on')]
+    return out
+
+
+ON = {'checked': True, 'isMax': True, 'calls': [['updateMaxAmount']], 'amountText': MAX_TEXT, 'readOnly': True}
+
+
 class TestSwipeOnMaxDoesNotToggle(unittest.TestCase):
+
+    def _assert_window(self, r, g):
+        # at an end the window cannot move that way, nor at all when the content fits (where the defect lived): it
+        # stays; else it moves with the finger (a swipe up: contentY grows)
+        blocked = (r['state'] == 'fits' or (r['state'] == 'top' and g['dy'] > 0)
+                   or (r['state'] == 'bottom' and g['dy'] < 0))
+        if blocked:
+            self.assertEqual(r['moved'], 0, r)
+        else:
+            self.assertNotEqual(r['moved'], 0, r)
+            self.assertEqual(r['moved'] > 0, g['dy'] < 0, r)
 
     def test_a_vertical_swipe_started_on_the_switch_leaves_it_off(self):
         for (page, name, setting, phone, height), states in CASES.items():
@@ -556,6 +598,10 @@ class TestSwipeOnMaxDoesNotToggle(unittest.TestCase):
             out = run(SCENES[page], setting, phone, gestures, height=height)
             self.assertGreater(DRIFT, out['info']['drag'])  # the drift is a real sideways drag
             self.assertEqual(len(out['results']), len(gestures))
+            # the states the case leaves out cannot be reached with the whole switch in view (fix round 1, review A F3)
+            info, fits = out['info'], states == ('fits',)
+            self.assertEqual((info['interactive'], info['inViewAtTop'], info['inViewAtBottom']),
+                             (not fits, fits or 'top' in states, fits or 'bottom' in states), (page, name, info))
             for g, r in zip(gestures, out['results']):
                 with self.subTest(page=page, scale=name, height=height, gesture=g):
                     expected_state = 'fits' if states == ('fits',) else g['at']
@@ -566,15 +612,26 @@ class TestSwipeOnMaxDoesNotToggle(unittest.TestCase):
                     self.assertEqual(r['calls'], [], r)  # no max amount asked for
                     self.assertEqual(r['amountText'], '', r)  # the amount field is not filled
                     self.assertEqual(r['readOnly'], False, r)
-                    # at an end the window cannot move that way, nor at all when the content fits (where the defect
-                    # lived): it stays; else it moves with the finger (a swipe up: contentY grows)
-                    blocked = (r['state'] == 'fits' or (r['state'] == 'top' and g['dy'] > 0)
-                               or (r['state'] == 'bottom' and g['dy'] < 0))
-                    if blocked:
-                        self.assertEqual(r['moved'], 0, r)
-                    else:
-                        self.assertNotEqual(r['moved'], 0, r)
-                        self.assertEqual(r['moved'] > 0, g['dy'] < 0, r)
+                    self._assert_window(r, g)
+
+    def test_a_vertical_swipe_started_on_an_on_switch_leaves_it_on(self):
+        for (page, name, setting, phone, height), states in CASES.items():
+            gestures = _swipes_on(['top' if at == 'fits' else at for at in states])
+            out = run(SCENES[page], setting, phone, gestures, height=height)
+            self.assertEqual(len(out['results']), len(gestures))
+            for g, r in zip(gestures, out['results']):
+                with self.subTest(page=page, scale=name, height=height, gesture=g):
+                    # the state is produced: a real tap turned the switch on, the core's amount «max», the max shown
+                    self.assertEqual(r['start'], ON, r)
+                    expected_state = 'fits' if states == ('fits',) else g['at']
+                    self.assertEqual(r['state'], expected_state, r)
+                    self.assertEqual(r['inView'], True, r)
+                    self.assertEqual(r['checked'], True, r)  # still on
+                    self.assertEqual(r['isMax'], True, r)  # the amount handed to the core is still «max»
+                    self.assertEqual(r['calls'], [], r)  # nothing asked again
+                    self.assertEqual(r['amountText'], MAX_TEXT, r)  # the field keeps the maximum
+                    self.assertEqual(r['readOnly'], True, r)
+                    self._assert_window(r, g)
 
 
 class TestTapStillToggles(unittest.TestCase):
@@ -582,7 +639,7 @@ class TestTapStillToggles(unittest.TestCase):
     def test_a_tap_and_a_sideways_drag_of_the_knob_toggle_as_before(self):
         for (page, name, setting, phone, height), states in CASES.items():
             at = 'top' if states[0] == 'fits' else states[0]
-            gestures = [_g('touch', 'knob', at, 0, 0), _g('touch', 'knob', at, 0, 0, checked=True),
+            gestures = [_g('touch', 'knob', at, 0, 0), _g('touch', 'knob', at, 0, 0, 'on'),
                         _g('mouse', 'label', at, 0, 0), _g('touch', 'knob', at, 2 * DRIFT, 0)]
             out = run(SCENES[page], setting, phone, gestures, height=height)
             on, off, mouse_on, knob_on = out['results']
@@ -594,7 +651,9 @@ class TestTapStillToggles(unittest.TestCase):
                     self.assertEqual(r['calls'], [['updateMaxAmount']], r)
                     self.assertEqual(r['amountText'], MAX_TEXT, r)
                     self.assertEqual(r['readOnly'], True, r)
-                self.assertEqual(off['checked'], False, off)  # a tap on an «on» switch turns it off
+                # a tap on an «on» switch turns it off: the switch turned on first by a real tap (the core at «max»)
+                self.assertEqual(off['start'], ON, off)
+                self.assertEqual(off['checked'], False, off)
                 self.assertEqual(off['isMax'], False, off)
                 self.assertEqual(off['calls'], [], off)
                 self.assertEqual(off['readOnly'], False, off)

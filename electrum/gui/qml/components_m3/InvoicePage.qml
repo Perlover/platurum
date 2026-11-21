@@ -461,12 +461,15 @@ M3Page {
                     RowLayout {
                         width: parent.width
                         spacing: m3.space12
-                        BusyIndicator {
+                        M3BusyIndicator {
                             Layout.preferredWidth: 24
                             Layout.preferredHeight: 24
                             Layout.alignment: Qt.AlignTop
                             visible: root._statusStyle === 'progress'
                             running: visible
+                            // on the container of the status, in the colour of its text: one colour
+                            mono: true
+                            color: statusCard.onColor
                         }
                         M3Icon {
                             Layout.alignment: Qt.AlignTop

@@ -69,7 +69,7 @@ WizardComponent {
                 Layout.fillWidth: true
                 Layout.minimumHeight: 120
 
-                BusyIndicator {
+                M3BusyIndicator {
                     anchors.centerIn: parent
                     visible: seedtext.text == ''
                     running: visible

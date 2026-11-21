@@ -44,7 +44,7 @@ Pane {
         'progress': { bg: m3.surfaceContainerHigh, fg: m3.surfaceVariantOn,     iconName: '' }
     })
     readonly property var _t: tone in _tones ? _tones[tone] : _tones['info']
-    // the name of the icon; '' is the spinner (BusyIndicator)
+    // the name of the icon; '' is the spinner (M3BusyIndicator)
     readonly property string _iconName: iconStyle === M3InfoText.IconStyle.Spinner
         ? ''
         : iconStyle === M3InfoText.IconStyle.Progress
@@ -98,13 +98,11 @@ Pane {
                 color: root.textColor
                 mono: true
             }
-            BusyIndicator {
+            // the knot fills the box of the icon (Qt's ring was drawn over its edges, 24 in a box of 20)
+            M3BusyIndicator {
                 visible: root._iconName === ''
                 running: visible
-                anchors.centerIn: parent
-                width: 28
-                height: 28
-                padding: 2
+                anchors.fill: parent
             }
         }
 

@@ -134,3 +134,4 @@ Czech wallet apps.
 | word (seed keyboard key) | slovo | |
 | about ... | O aplikaci ... | "About Platurum" = "O aplikaci Platurum" |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Velikost textu / Jako v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Motiv ikon / Jantarový pramen / Pletená linka / Stuha / Plná silueta / Každý den nový motiv | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

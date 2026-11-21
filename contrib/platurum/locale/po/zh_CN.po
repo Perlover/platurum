@@ -7678,6 +7678,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "琥珀丝线"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "编织线条"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "丝带"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "实心剪影"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8391,6 +8407,18 @@ msgstr "浅色"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "深色"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "图标主题"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "每天一个新主题"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "图标每天以这些主题中的另一个绘制。"
 
 msgctxt "SettingsTab|"
 msgid "Text size"

@@ -1,4 +1,5 @@
 import copy
+import re
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -371,6 +372,34 @@ class QEConfig(AuthMixin, QObject):
             self.config.cv.GUI_QML_M3_TEXT_SCALE.set(text_scale)
         if text_scale != old:
             self.m3TextScaleChanged.emit()
+
+    # The "Icon theme" setting of the Material 3 GUI, as it is stored: the name of an icon set, or 'daily' (a new theme
+    # every day). This is only the store: which themes there are, what a stored word that names none of them means
+    # (the default theme) and which set is drawn today are decided by the one reader, M3Theme (iconTheme, iconSet).
+    M3_ICON_THEME = re.compile(r'[a-z][a-z0-9_]*\Z')  # the form of the name of a set (contrib/platurum/make_m3_icons.py)
+
+    m3IconThemeChanged = pyqtSignal()
+    @pyqtProperty(str, notify=m3IconThemeChanged)
+    def m3IconTheme(self):
+        # read as stored, not through the ConfigVar (its str() would turn a hand-edited number or list into a text):
+        # a text is given as it is, whether it names a theme or not; anything else reads as the default
+        value = self.config.get(self.config.cv.GUI_QML_M3_ICON_THEME.key())
+        return value if type(value) is str else self.config.cv.GUI_QML_M3_ICON_THEME.get_default_value()
+
+    @m3IconTheme.setter
+    def m3IconTheme(self, icon_theme):
+        if type(icon_theme) is not str or not self.M3_ICON_THEME.match(icon_theme):
+            self._logger.warning(f'm3IconTheme: not the name of a theme: {icon_theme!r}, ignored')
+            return
+        old = self.m3IconTheme
+        stored = self.config.get(self.config.cv.GUI_QML_M3_ICON_THEME.key())
+        # a choice is stored unless exactly this text is stored already (a key not set yet and a hand-edited value
+        # that is not a text get the chosen theme); the signal is for a change of the value read. Written through
+        # cv...set(), as m3TextScale is: assigning config.GUI_QML_M3_ICON_THEME would first read the OLD value
+        if type(stored) is not str or stored != icon_theme:
+            self.config.cv.GUI_QML_M3_ICON_THEME.set(icon_theme)
+        if icon_theme != old:
+            self.m3IconThemeChanged.emit()
 
     userKnowsPressAndHoldChanged = pyqtSignal()
     @pyqtProperty(bool, notify=userKnowsPressAndHoldChanged)

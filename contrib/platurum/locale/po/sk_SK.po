@@ -7759,6 +7759,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Načítava sa peňaženka"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Jantárový prameň"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Pletená línia"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Stuha"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Plná silueta"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8487,6 +8503,18 @@ msgstr "Svetlá"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Tmavá"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Téma ikon"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Každý deň nová téma"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Každý deň sa ikony kreslia v inej z týchto tém."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

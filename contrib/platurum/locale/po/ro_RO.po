@@ -7768,6 +7768,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Se încarcă portofelul"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Șuviță de chihlimbar"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Linie împletită"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Panglică"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Siluetă plină"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Întrebare"
@@ -8496,6 +8512,18 @@ msgstr "Luminoasă"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Întunecată"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Tema pictogramelor"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "O temă nouă în fiecare zi"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "În fiecare zi, pictogramele sunt desenate în altă temă dintre acestea."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

@@ -157,3 +157,4 @@ erróneo, el término habitual de las apps de carteras en España (se indica en 
 | legacy (p2pkh) | legacy (p2pkh) | nombre técnico del tipo de script |
 | native / wrapped segwit | segwit nativo / segwit envuelto | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Tamaño del texto / Como en el teléfono / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema de iconos / Hebra ámbar / Línea trenzada / Cinta / Silueta sólida / Un tema nuevo cada día | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

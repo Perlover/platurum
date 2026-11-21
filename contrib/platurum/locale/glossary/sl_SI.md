@@ -164,3 +164,4 @@ one of Slovenian wallet and phone apps.
 | biometric authentication | biometrična avtentikacija | |
 | mine / swap / accounting / reserve / billing (tx tags) | lastno / zamenjava / računovodstvo / rezerva / obračun | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Velikost besedila / Kot v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema ikon / Jantarni pramen / Pletena črta / Trak / Polna silhueta / Vsak dan nova tema | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

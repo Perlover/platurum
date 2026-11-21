@@ -7727,6 +7727,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Chargement du portefeuille"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Brin d'ambre"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Ligne tressée"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Ruban"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Silhouette pleine"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Question"
@@ -8449,6 +8465,18 @@ msgstr "Clair"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Sombre"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Thème d'icônes"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Un nouveau thème chaque jour"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Chaque jour, les icônes sont dessinées dans un autre de ces thèmes."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

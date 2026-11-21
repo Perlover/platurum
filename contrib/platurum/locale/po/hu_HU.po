@@ -7715,6 +7715,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Borostyán szál"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Fonott vonal"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Szalag"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Tömör sziluett"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8434,6 +8450,18 @@ msgstr "Világos"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Sötét"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Ikontéma"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Minden nap új téma"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Az ikonok minden nap e témák közül egy másikban jelennek meg."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

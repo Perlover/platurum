@@ -155,3 +155,4 @@ usual term of Portuguese (Portugal) wallet apps.
 | mine (address suffix) | meu | "(meu)" after an address |
 | Billing (2FA) | Faturação | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Tamanho do texto / Como no telemóvel / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema de ícones / Fio âmbar / Linha entrançada / Fita / Silhueta sólida / Um tema novo todos os dias | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

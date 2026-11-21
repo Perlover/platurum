@@ -20,11 +20,14 @@ AMBER_ROLES = ('tertiary', 'tertiaryOn', 'tertiaryContainer', 'tertiaryContainer
 SURFACE_ROLES = ('surface', 'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer',
                  'surfaceContainerHigh', 'surfaceContainerHighest', 'surfaceDim', 'surfaceBright', 'surfaceVariant')
 
+# markAmber: the amber of the mark itself, as the logo has it. iconAmber (BR-92, the owner's choice by the comparison
+# sheet, "вариант 1"): the amber part of the icons, on the light theme the darker #C97B00, on the dark theme unchanged.
+MARK_ROLES = ('markAmber', 'iconAmber')
 EXPECTED = {
     'light': {'tertiary': '#835400', 'tertiaryOn': '#FFFFFF', 'tertiaryContainer': '#F2A21B',
-              'tertiaryContainerOn': '#271900', 'primary': '#36618E'},
+              'tertiaryContainerOn': '#271900', 'primary': '#36618E', 'markAmber': '#F2A21B', 'iconAmber': '#C97B00'},
     'dark': {'tertiary': '#FFB938', 'tertiaryOn': '#452B00', 'tertiaryContainer': '#643F00',
-             'tertiaryContainerOn': '#FFDDB7', 'primary': '#A0CAFD'},
+             'tertiaryContainerOn': '#FFDDB7', 'primary': '#A0CAFD', 'markAmber': '#FFB938', 'iconAmber': '#FFB938'},
 }
 
 _SCRIPT = r'''
@@ -78,7 +81,7 @@ def contrast(a, b):
 
 
 def theme_roles():
-    roles = list(AMBER_ROLES) + list(SURFACE_ROLES) + ['primary']
+    roles = list(AMBER_ROLES) + list(SURFACE_ROLES) + ['primary'] + list(MARK_ROLES)
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
     proc = subprocess.run(
         [sys.executable, '-c', _SCRIPT, os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3', 'M3Theme.qml'),

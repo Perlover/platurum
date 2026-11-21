@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Ŝargado de monujo"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Sukcena fadeno"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Plektita linio"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Rubando"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Plena silueto"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Demando"
@@ -8471,6 +8487,18 @@ msgstr "Hela"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Malhela"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Etoso de piktogramoj"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Nova etoso ĉiutage"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Ĉiutage la piktogramoj estas desegnataj en alia el ĉi tiuj etosoj."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

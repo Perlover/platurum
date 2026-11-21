@@ -142,6 +142,40 @@ Item {
                     onSelected: (value) => { Config.m3Theme = value }
                 }
 
+                // the drawings of the icons (M3Theme.iconTheme): one of the themes the app offers, or a new one every day;
+                // applies at once. The choice shows every theme in its own drawings (M3IconThemeDialog).
+                M3ListItem {
+                    id: iconThemeRow
+                    headline: qsTr('Icon theme')
+                    // the themes offered, then "A new theme every day" while there are two themes to take turns
+                    readonly property var choices: {
+                        var out = []
+                        for (var i = 0; i < m3.iconThemes.length; i++)
+                            out.push({ value: m3.iconThemes[i].value, text: m3.iconThemes[i].text,
+                                       iconSet: m3.iconThemes[i].value })
+                        if (m3.iconThemeDailyOffered)
+                            out.push({ value: m3.iconThemeDaily, text: qsTr('A new theme every day'),
+                                       supporting: qsTr('Each day the icons are drawn in another of these themes.') })
+                        return out
+                    }
+                    supporting: {
+                        for (var i = 0; i < choices.length; i++)
+                            if (choices[i].value === m3.iconTheme)
+                                return choices[i].text
+                        return ''
+                    }
+                    onClicked: {
+                        var dialog = iconThemeDialog.createObject(app, {
+                            title: iconThemeRow.headline,
+                            model: iconThemeRow.choices,
+                            currentValue: m3.iconTheme
+                        })
+                        // the one place that writes the setting: the user's choice
+                        dialog.selected.connect(function(value) { Config.m3IconTheme = value })
+                        dialog.open()
+                    }
+                }
+
                 // the size of all text, on top of the phone's font size (M3Theme.textScale); applies at once; at most 150 %:
                 // the phone's font size multiplies it further (BR-74)
                 M3SelectRow {
@@ -586,6 +620,13 @@ Item {
 
     // Language change: three choices; Config.language is written only by "Close Platurum" and "On next start",
     // "Cancel" changes nothing.
+    Component {
+        id: iconThemeDialog
+        M3IconThemeDialog {
+            onClosed: destroy()
+        }
+    }
+
     Component {
         id: languageDialog
         M3Dialog {

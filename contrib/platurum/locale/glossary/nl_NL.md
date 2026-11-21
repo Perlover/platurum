@@ -133,3 +133,4 @@ inconsistent, the usual term of Dutch wallet apps.
 | relays (Nostr) | relays | catalog |
 | OTP secret | OTP-geheim | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Tekstgrootte / Zoals op de telefoon / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Pictogramthema / Barnsteenstreng / Gevlochten lijn / Lint / Massief silhouet / Elke dag een nieuw thema | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

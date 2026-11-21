@@ -12,8 +12,8 @@ Three kinds of cells:
   and of the icons whose catalogue the pipeline rebuilt from fixture masters (two sets of plain rectangles and a
   fixture PNG, so every expected pixel is known by hand). They prove the two modes of an icon, the switch of the
   set at runtime with both fallbacks, the sharpness of an old PNG on a dense screen, and the mode each shared
-  control gives its icon. Colours expected are literals of the brief: the base is the theme's primary, the amber
-  part the mark's amber, in both themes.
+  control gives its icon. Colours expected are literals of the brief and of BR-92: the base is the theme's primary,
+  the amber part the icons' amber (on the light theme darker than the mark's, on the dark theme the mark's).
 """
 import importlib.util
 import json
@@ -40,9 +40,12 @@ UNUSED = {'download', 'fingerprint', 'flash_on', 'folder', 'photo_camera', 'sett
 # expand_more stand there today)
 NOT_ASKED_FOR_YET = {'arrow_forward', 'expand_less'}
 
-# the brief: the base of a two-colour icon is the theme's primary, the amber part the amber of the mark
+# the brief: the base of a two-colour icon is the theme's primary. Its amber part (BR-92, the owner's choice by the
+# comparison sheet: "вариант 1"): on the light theme the darker amber #C97B00, on the dark theme the amber of the mark
 PRIMARY = {'light': '#36618e', 'dark': '#a0cafd'}
-AMBER = {'light': '#f2a21b', 'dark': '#ffb938'}
+AMBER = {'light': '#c97b00', 'dark': '#ffb938'}
+# the amber of the mark itself, as the logo has it: it stays what it was (BR-92), and the icons no longer read it
+MARK_AMBER = {'light': '#f2a21b', 'dark': '#ffb938'}
 
 
 def _pipeline():
@@ -88,9 +91,9 @@ def _code(path):
     return '\n'.join(out)
 
 
-# a binding or a declaration of a property that carries an icon name: iconName, leadingIconName, _statusIconName, ...
-# at the start of a statement (not `x.iconName` read inside an expression)
-_ICON_BINDING = re.compile(r'(?:^|[{;,(])[ \t]*(?:(?:readonly\s+)?property\s+\w+\s+)?(\w*[iI]conName)[ \t]*:', re.M)
+# a binding or a declaration of a property that carries an icon name, or a list of them: iconName, leadingIconName,
+# _statusIconName, previewIconNames, ... at the start of a statement (not `x.iconName` read inside an expression)
+_ICON_BINDING = re.compile(r'(?:^|[{;,(])[ \t]*(?:(?:readonly\s+)?property\s+\w+\s+)?(\w*[iI]conNames?)[ \t]*:', re.M)
 _OPENERS = ('?', ':', '+', '(', '||', '&&', ',')
 _CONTINUES = ('?', ':', '+', '||', '&&', '.')
 
@@ -278,7 +281,8 @@ class TestTheScanners(unittest.TestCase):
 
     def test_the_extractor_reads_every_form_of_a_binding(self):
         # the forms the QML has: a plain literal, a ternary over lines with a comparison, a declaration, a helper
-        # property, a field of an object literal, a reference (no name of its own)
+        # property, a field of an object literal, a reference (no name of its own), a list of names over two lines
+        # (the icons the choice of the icon theme shows; a list that is not of icon names is not read)
         code = ("M3Icon {\n    iconName: root._style === 'done'\n        ? 'check_circle'\n        : root.ok ? 'sync' : ''\n"
                 "    color: 'red'\n}\n"
                 "property string iconName: 'warning'\n"
@@ -286,11 +290,14 @@ class TestTheScanners(unittest.TestCase):
                 "var d = make({ title: 'T', iconName: 'cancel', text: 'error' })\n"
                 "M3Button { iconName: 'send'; text: 'bolt' }\n"
                 "M3Icon { iconName: root.iconName }\n"
-                "visible: root.iconName !== 'hub'\n")
+                "visible: root.iconName !== 'hub'\n"
+                "property var previewIconNames: ['south_west',\n                                'north_east']\n"
+                "property var titles: ['history']\n")
         found = []
         for m in _ICON_BINDING.finditer(code):
             found += _names_in(_expression(code, m.end()))
-        self.assertEqual(found, ['check_circle', 'sync', 'warning', 'schedule', 'cancel', 'send'])
+        self.assertEqual(found, ['check_circle', 'sync', 'warning', 'schedule', 'cancel', 'send', 'south_west',
+                                 'north_east'])
 
     def test_the_scan_sees_a_place_without_the_mode(self):
         code = ("Rectangle {\n    M3Icon {\n        iconName: 'bolt'\n        color: ok\n            ? m3.tertiaryContainerOn\n"
@@ -573,15 +580,20 @@ def _rects(base, accent):
 LEFT_RIGHT = _rects((2, 2, 8, 20), (14, 2, 8, 20))   # base: the left bar, amber: the right bar
 TOP_BOTTOM = _rects((2, 2, 20, 8), (2, 14, 20, 8))   # base: the top bar, amber: the bottom bar
 CORNERS = _rects((2, 2, 8, 8), (14, 14, 8, 8))       # base: the top left square, amber: the bottom right square
+_DEFAULT_SET = {'fx_two': LEFT_RIGHT, 'fx_default_only': CORNERS, 'info': LEFT_RIGHT, 'warning': LEFT_RIGHT,
+                'arrow_back': LEFT_RIGHT, 'more_vert': LEFT_RIGHT, 'backspace': LEFT_RIGHT, 'sync': LEFT_RIGHT}
 FIXTURE_SETS = {
     # the default set
-    'd': {'fx_two': LEFT_RIGHT, 'fx_default_only': CORNERS, 'info': LEFT_RIGHT, 'warning': LEFT_RIGHT,
-          'arrow_back': LEFT_RIGHT, 'more_vert': LEFT_RIGHT, 'backspace': LEFT_RIGHT, 'sync': LEFT_RIGHT},
-    # another set: it draws fx_two differently and lacks the other names of the default set; it draws fx_form, which
-    # the default set leaves to its old PNG, and fx_alt_only, which has no other drawing at all
+    'd': _DEFAULT_SET,
+    # another theme (BR-85): a COMPLETE set, so it can be the current one. It draws every name of the default set,
+    # fx_two differently; it also draws fx_form, which the default set leaves to its old PNG, and fx_alt_only, which
+    # has no other drawing at all
+    'c': dict(_DEFAULT_SET, fx_two=TOP_BOTTOM, fx_form=TOP_BOTTOM, fx_alt_only=LEFT_RIGHT),
+    # a set that is not complete: it lacks most names of the default set. It cannot be the current set; an icon
+    # can be given it (M3Icon.iconSet)
     'alt': {'fx_two': TOP_BOTTOM, 'fx_form': TOP_BOTTOM, 'fx_alt_only': LEFT_RIGHT},
 }
-# the names that have a fixture PNG (the chessboard): fx_png, which no set draws, and fx_form, which only 'alt' draws
+# the names that have a fixture PNG (the chessboard): fx_png, which no set draws, and fx_form, which the default set does not draw ('c' and 'alt' do)
 FIXTURE_PNGS = ('fx_png', 'fx_form')
 # points of a 24 dp icon, in dp from its corner, and the part of each fixture drawing that lies there
 POINTS = {'left': (6, 12), 'right': (18, 12), 'top': (12, 6), 'bottom': (12, 18), 'top_left': (6, 6),
@@ -589,7 +601,7 @@ POINTS = {'left': (6, 12), 'right': (18, 12), 'top': (12, 6), 'bottom': (12, 18)
 
 _SCENE_SCRIPT = r'''
 import json, os, sys, time
-from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
 from PyQt6.QtGui import QGuiApplication, QColor, QFont
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
 from PyQt6.QtQuick import QQuickWindow
@@ -602,10 +614,18 @@ class Dummy(QObject):
 
 
 class Config(QObject):
+    m3IconThemeChanged = pyqtSignal()
+    _icon_theme = 'd'
     @pyqtProperty(str, constant=True)
     def m3Theme(self): return theme
     @pyqtProperty(int, constant=True)
     def m3TextScale(self): return 100
+    @pyqtProperty(str, notify=m3IconThemeChanged)
+    def m3IconTheme(self): return self._icon_theme
+    @m3IconTheme.setter
+    def m3IconTheme(self, value):
+        self._icon_theme = value
+        self.m3IconThemeChanged.emit()
 
 
 class AppController(QObject):
@@ -702,9 +722,9 @@ ApplicationWindow {
     Material.theme: m3.dark ? Material.Dark : Material.Light
     Material.foreground: m3.surfaceOn
 
-    // the switch of the icon set, as a later Settings row will do it: one assignment to the theme
+    // the switch of the icon set, as the Settings row does it: one assignment to the setting
     property string wantedSet: ''
-    onWantedSetChanged: m3.iconSet = wantedSet
+    onWantedSetChanged: Config.m3IconTheme = wantedSet
 
     // --- the icon itself: every case at a whole number of dp, 40 dp apart
     Item {
@@ -720,6 +740,8 @@ ApplicationWindow {
         M3Icon { objectName: 'nameless'; x: 88; y: 64; color: '%INK%' }
         M3Icon { objectName: 'unknown'; x: 128; y: 64; iconName: 'fx_nowhere'; color: '%INK%' }
         M3Icon { objectName: 'png_large'; x: 168; y: 64; iconName: 'fx_png'; color: '%INK%'; size: 48 }
+        // an icon the place gives a set that is not complete (the current set never is one)
+        M3Icon { objectName: 'given_alt'; x: 248; y: 64; iconName: 'fx_default_only'; iconSet: 'alt'; color: '%INK%' }
     }
 
     // --- a layer is drawn as Qt draws the file: the icon in black beside its two layer files shown by plain Images
@@ -937,7 +959,8 @@ ApplicationWindow {
         return acc
     }
     function state() {
-        var out = { iconSet: m3.iconSet, primary: '' + m3.primary, markAmber: '' + m3.markAmber, error: '' + m3.error,
+        var out = { iconSet: m3.iconSet, primary: '' + m3.primary, markAmber: '' + m3.markAmber,
+                    iconAmber: '' + m3.iconAmber, error: '' + m3.error,
                     secondary: '' + m3.secondary, primaryOn: '' + m3.primaryOn,
                     secondaryContainerOn: '' + m3.secondaryContainerOn, errorContainerOn: '' + m3.errorContainerOn,
                     tertiaryContainerOn: '' + m3.tertiaryContainerOn, surfaceOn: '' + m3.surfaceOn,
@@ -1048,7 +1071,7 @@ class _Scenes(unittest.TestCase):
         cls.runs = {}
         for density, themes in (('1', ('light', 'dark')), ('3', ('light', 'dark')), ('2.625', ('light',))):
             for theme in themes:
-                out, err = _subprocess(_SCENE_SCRIPT, [m3, scene, theme, json.dumps(POINTS), json.dumps(['alt', 'nowhere', 'd'])],
+                out, err = _subprocess(_SCENE_SCRIPT, [m3, scene, theme, json.dumps(POINTS), json.dumps(['c', 'nowhere', 'alt', 'd'])],
                                        env={'QT_SCALE_FACTOR': density})
                 if 'error' in out:
                     raise AssertionError('scene did not load: ' + out['error'])
@@ -1071,7 +1094,9 @@ class TestTwoModesOfAnIcon(_Scenes):
     def test_the_theme_roles(self, run, theme):
         state = self.runs[run]['default']
         self.assertEqual(state['primary'], PRIMARY[theme])
-        self.assertEqual(state['markAmber'], AMBER[theme])
+        # two roles (BR-92): the icons' amber, and the amber of the mark, which the icons no longer use
+        self.assertEqual(state['iconAmber'], AMBER[theme])
+        self.assertEqual(state['markAmber'], MARK_AMBER[theme])
 
     @per_run
     def test_two_colours_on_neutral_ground(self, run, theme):
@@ -1206,7 +1231,8 @@ class TestVectorPictureIsShownPixelForPixel(_Scenes):
 
 class TestIconSets(_Scenes):
     """Addition 1 to the brief: an icon is drawn from the current set; a name it lacks, from the default set; a name
-    that lacks there too, as its old PNG; the set changes at runtime."""
+    that lacks there too, as its old PNG; the set changes at runtime. Since BR-85 the current set follows from the
+    "Icon theme" setting and is always a complete set: the scene changes the setting."""
 
     @per_run
     def test_the_default_set_is_the_current_one(self, run, _theme):
@@ -1214,14 +1240,16 @@ class TestIconSets(_Scenes):
         self.assertEqual([(i['id'], i['set'], i['form']) for i in self.runs[run]['default']['icons']],
                          [('two', 'd', 'duo'), ('mono', 'd', 'duo'), ('disabled', 'd', 'duo'), ('small', 'd', 'duo'),
                           ('eighteen', 'd', 'duo'), ('large', 'd', 'duo'), ('default_only', 'd', 'duo'),
-                          ('png', '', 'png'), ('nameless', '', ''), ('unknown', '', ''), ('png_large', '', 'png')])
+                          ('png', '', 'png'), ('nameless', '', ''), ('unknown', '', ''), ('png_large', '', 'png'),
+                          ('given_alt', 'd', 'duo')])
 
     @per_run
     def test_another_set_redraws_the_icons_on_the_screen(self, run, theme):
+        # (the setting becomes `c`, a complete set: BR-85)
         before = self.icon(run, 'default', 'two')['points']
-        after = self.icon(run, 'alt', 'two')
-        self.assertEqual(self.runs[run]['alt']['iconSet'], 'alt')
-        self.assertEqual((after['set'], after['form']), ('alt', 'duo'))
+        after = self.icon(run, 'c', 'two')
+        self.assertEqual(self.runs[run]['c']['iconSet'], 'c')
+        self.assertEqual((after['set'], after['form']), ('c', 'duo'))
         # the default set draws a left and a right bar, the other set a top and a bottom bar
         self.assertEqual((before['left'], before['right'], before['top'], before['bottom']),
                          (PRIMARY[theme], AMBER[theme], BG, BG))
@@ -1230,25 +1258,29 @@ class TestIconSets(_Scenes):
 
     @per_run
     def test_a_name_the_set_lacks_is_drawn_from_the_default_set(self, run, theme):
-        icon = self.icon(run, 'alt', 'default_only')
-        self.assertEqual((icon['set'], icon['form']), ('d', 'duo'))
-        pts = icon['points']
-        self.assertEqual((pts['top_left'], pts['bottom_right'], pts['middle']), (PRIMARY[theme], AMBER[theme], BG))
+        # (BR-85: the current set is always a complete one, so the set that lacks the name is one an icon is given;
+        # whatever the current set is meanwhile)
+        for state in ('default', 'c'):
+            icon = self.icon(run, state, 'given_alt')
+            self.assertEqual((state, icon['set'], icon['form']), (state, 'd', 'duo'))
+            pts = icon['points']
+            self.assertEqual((pts['top_left'], pts['bottom_right'], pts['middle']), (PRIMARY[theme], AMBER[theme], BG))
 
     @per_run
     def test_a_name_no_set_draws_keeps_its_old_drawing(self, run, _theme):
-        for state in ('default', 'alt'):
+        for state in ('default', 'c'):
             icon = self.icon(run, state, 'png')
             self.assertEqual((state, icon['set'], icon['form'], icon['two']), (state, '', 'png', False))
 
     @per_run
     def test_a_set_that_does_not_exist_draws_the_default_set_and_the_way_back_works(self, run, theme):
-        self.assertEqual(self.runs[run]['nowhere']['iconSet'], 'nowhere')
-        for state in ('nowhere', 'd'):
+        # (BR-85: a stored word that names no offered theme — no such set, or a set that is not complete — reads as
+        # the default theme: the current set is the default set itself)
+        for state in ('nowhere', 'alt', 'd'):
             icon = self.icon(run, state, 'two')
             pts = icon['points']
-            self.assertEqual((state, icon['set'], pts['left'], pts['right'], pts['top']),
-                             (state, 'd', PRIMARY[theme], AMBER[theme], BG))
+            self.assertEqual((state, self.runs[run][state]['iconSet'], icon['set'], pts['left'], pts['right'], pts['top']),
+                             (state, 'd', 'd', PRIMARY[theme], AMBER[theme], BG))
 
 
 class TestOldDrawingIsSharp(_Scenes):
@@ -1382,7 +1414,7 @@ class TestModeOfTheSharedControls(_Scenes):
 # step at a time; after each step the scene is left to settle, and the step keeps what Qt and the QML said during it.
 _STEPS_SCRIPT = r'''
 import json, os, sys, time
-from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
 from PyQt6.QtGui import QGuiApplication, QColor, QFont
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
 from PyQt6.QtQuick import QQuickWindow
@@ -1396,10 +1428,18 @@ class Dummy(QObject):
 
 
 class Config(QObject):
+    m3IconThemeChanged = pyqtSignal()
+    _icon_theme = 'd'
     @pyqtProperty(str, constant=True)
     def m3Theme(self): return theme
     @pyqtProperty(int, constant=True)
     def m3TextScale(self): return 100
+    @pyqtProperty(str, notify=m3IconThemeChanged)
+    def m3IconTheme(self): return self._icon_theme
+    @m3IconTheme.setter
+    def m3IconTheme(self, value):
+        self._icon_theme = value
+        self.m3IconThemeChanged.emit()
     @pyqtProperty(str, constant=True)
     def baseUnit(self): return 'BTC'
     @pyqtSlot('QVariant', bool, result=str)
@@ -1494,9 +1534,9 @@ ApplicationWindow {
     Material.theme: m3.dark ? Material.Dark : Material.Light
     Material.foreground: m3.surfaceOn
 
-    // what the steps of the cells change: one assignment each, as a page (or a later Settings row) makes it
+    // what the steps of the cells change: one assignment each, as a page (or, for the set, the Settings row) makes it
     property string wantedSet: ''
-    onWantedSetChanged: m3.iconSet = wantedSet
+    onWantedSetChanged: Config.m3IconTheme = wantedSet
     property string live: ''
     property string second: ''
     property bool used: false
@@ -1508,7 +1548,7 @@ ApplicationWindow {
         anchors.fill: parent
         M3Icon { objectName: 'live'; x: 8; y: 8; iconName: app.live; color: '%INK%' }
         M3Icon { objectName: 'second'; x: 48; y: 8; iconName: app.second; color: '%INK%' }
-        // an old PNG in the default set, two layers in the set 'alt'
+        // an old PNG in the default set, two layers in the set 'c'
         M3Icon { objectName: 'form'; x: 88; y: 8; iconName: 'fx_form'; color: '%INK%' }
         // the filter chip of the address list, written as that page writes it («Show Used»)
         M3Chip { objectName: 'chip'; x: 8; y: 48; checkable: true; checked: app.used; text: 'a'
@@ -1552,11 +1592,11 @@ LIVE_STEPS = [
     ['an old drawing appears', [['live', 'fx_png']]],
     ['a set drawing after an old one', [['live', 'fx_two']]],
     ['an old drawing after a set drawing', [['live', 'fx_png']]],
-    ['the other set', [['wantedSet', 'alt']]],
+    ['the other set', [['wantedSet', 'c']]],
     ['the default set again', [['wantedSet', 'd']]],
     ['a name the place does not keep', [['live', 'fx_nowhere'], ['live', 'fx_two']]],
     ['two names without a drawing', [['live', 'fx_nowhere'], ['second', 'fx_nowhere_too']]],
-    ['the other set, the names still without a drawing', [['wantedSet', 'alt']]],
+    ['the other set, the names still without a drawing', [['wantedSet', 'c']]],
     ['a name only the other set draws', [['live', 'fx_alt_only'], ['second', '']]],
     ['the default set, which lacks that name', [['wantedSet', 'd']]],
     ['names with a drawing again', [['live', 'fx_two']]],

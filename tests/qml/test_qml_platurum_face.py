@@ -10,6 +10,11 @@ skipped. Expected values are literals of plan v2 of track app-face.
 - L5: the "Details" button of M3Banner uses the content colour of the amber container.
 - L7: every literal image path of the Material 3 QML resolves to an existing file.
 - L9: the notification icons that qeapp.py names exist in what the APK gets.
+- L10 (track launch-motion, plan v1 + edits E2, E3, E5 of its check): the animated launch mark
+  (platurum_launch_mark_anim.xml) at rest is the foreground verbatim; its bands cover their strands and run inside
+  them; its keyframes, read by an evaluator of this file, put the band where the brief's figure puts it at every
+  keyframe and between; it is what contrib/platurum/make_icons.py makes; LaunchMotion.java touches Qt's splash view
+  only as plan v1 D7 allows; the spec keeps p4a's launcher activity.
 """
 import os
 import re
@@ -305,6 +310,287 @@ class TestNotificationIconsExist(unittest.TestCase):
         for name in icons:
             self.assertTrue(os.path.isfile(os.path.join(ROOT, 'electrum', 'gui', 'icons', name)), name)
 
+
+AAPT_NS = '{http://schemas.android.com/aapt}'
+LAUNCH_ANIM = os.path.join(ROOT, 'contrib', 'android', 'res_platurum', 'drawable', 'platurum_launch_mark_anim.xml')
+FOREGROUND_SVG = os.path.join(ROOT, 'contrib', 'platurum', 'brand', 'foreground.svg')
+LAUNCH_MOTION_JAVA = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch',
+                                  'LaunchMotion.java')
+# the brief of track launch-motion: one lap in 2 s, the band a fifth of the lap (the in-app indicator's figure);
+# plan v1 D5: the amber strand becomes the band in 500 ms; the band runs a -> b -> c
+LAP_MS, SPAN, INTRO_MS = 2000, 0.2, 500
+AMBER, WHITE = '#F2A21B', '#FFFFFFFF'
+
+
+def outline_points(d, steps=24):
+    """The points of an outline of the brand's form (M x,y then absolute cubic segments C, then Z), `steps` per
+    segment: this file's own reading of the path, not the generator's."""
+    head, *segments = d.strip()[1:].rstrip('Z').split('C')
+    cur = tuple(float(v) for v in head.split(','))
+    out = []
+    for segment in segments:
+        c1, c2, end = (tuple(float(v) for v in p.split(',')) for p in segment.split())
+        for i in range(steps):
+            t = i / steps
+            w = ((1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3)
+            out.append(tuple(w[0] * cur[j] + w[1] * c1[j] + w[2] * c2[j] + w[3] * end[j] for j in (0, 1)))
+        cur = end
+    return out
+
+
+def polyline_points(d):
+    """The points of a path 'M x,y L x,y ...'."""
+    return [tuple(float(v) for v in p.split(',')) for p in re.findall(r'[-0-9.]+,[-0-9.]+', d)]
+
+
+def inside(poly, x, y):
+    odd = False
+    for i, (x1, y1) in enumerate(poly):
+        x2, y2 = poly[i - 1]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            odd = not odd
+    return odd
+
+
+def distance_to_polyline(points, x, y):
+    best = float('inf')
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+        best = min(best, ((x - x1 - t * dx) ** 2 + (y - y1 - t * dy) ** 2) ** 0.5)
+    return best
+
+
+def launch_anim():
+    """(the <vector> element, {target name: its animators}) of the animated launch mark; an animator is a dict of
+    property, duration, startOffset, repeatCount, and its keyframes [(fraction, value)] or valueFrom/valueTo."""
+    root = ET.parse(LAUNCH_ANIM).getroot()
+    vector = next(a for a in root.findall(AAPT_NS + 'attr') if a.get('name') == 'android:drawable').find('vector')
+    targets = {}
+    for target in root.findall('target'):
+        anims = []
+        for el in target.iter('objectAnimator'):
+            holder = el.find('propertyValuesHolder')
+            anims.append({
+                'property': holder.get(ANDROID_NS + 'propertyName') if holder is not None
+                else el.get(ANDROID_NS + 'propertyName'),
+                'duration': int(el.get(ANDROID_NS + 'duration')),
+                'offset': int(el.get(ANDROID_NS + 'startOffset', '0')),
+                'repeat': int(el.get(ANDROID_NS + 'repeatCount', '0')),
+                'interpolator': el.get(ANDROID_NS + 'interpolator'),
+                'keyframes': [(float(k.get(ANDROID_NS + 'fraction')), float(k.get(ANDROID_NS + 'value')))
+                              for k in holder.findall('keyframe')] if holder is not None else None,
+                'from': el.get(ANDROID_NS + 'valueFrom'), 'to': el.get(ANDROID_NS + 'valueTo')})
+        targets[target.get(ANDROID_NS + 'name')] = anims
+    return vector, targets
+
+
+def band_paths(vector):
+    """{strand: (clip-path data, band <path> element)} of the three groups of the vector."""
+    out = {}
+    for group, strand in zip(vector.findall('group'), 'abc'):
+        out[strand] = (group.find('clip-path').get(ANDROID_NS + 'pathData'), group.find('path'))
+    return out
+
+
+def value_at(anims, prop, t):
+    """The value of `prop` at `t` ms after the start, as Android plays the animators of one target: each from its
+    startOffset for its duration, repeated forever when repeatCount is -1, linear between keyframes (with a linear
+    interpolator); before an animator starts the value set by the one before it stays."""
+    value = None
+    for a in sorted((a for a in anims if a['property'] == prop), key=lambda a: a['offset']):
+        if t < a['offset']:
+            break
+        local = t - a['offset']
+        if a['repeat'] == -1:
+            f = (local % a['duration']) / a['duration']
+        else:
+            f = min(local / a['duration'], 1.0)
+        frames = a['keyframes']
+        for (f0, v0), (f1, v1) in zip(frames, frames[1:]):
+            if f0 <= f <= f1:
+                value = v0 if f1 == f0 else v0 + (v1 - v0) * (f - f0) / (f1 - f0)
+                break
+    return value
+
+
+def band_at(t):
+    """(tail, head) of the band in laps at `t` ms: the brief's figure. In the intro the band is all of strand c,
+    [2/3, 1], and its head runs on at the speed of the loop while its tail reaches head - SPAN at INTRO_MS; then it
+    runs one lap per LAP_MS."""
+    if t <= INTRO_MS:
+        head = 1 + t / LAP_MS
+        end_head = 1 + INTRO_MS / LAP_MS
+        return 2 / 3 + (end_head - SPAN - 2 / 3) * t / INTRO_MS, head
+    head = 1 + t / LAP_MS
+    return head - SPAN, head
+
+
+def expected_trims(tail, head, third):
+    """(start, end) on the path of one third for the band (tail, head), or None when the band is not on it."""
+    lo, hi = third / 3, (third + 1) / 3
+    for shift in range(-3, 4):
+        a, b = max(tail + shift, lo), min(head + shift, hi)
+        if a < b - 1e-9:
+            return 3 * (a - lo), 3 * (b - lo)
+    return None
+
+
+class TestLaunchMarkAnim(unittest.TestCase):
+    """L10 (linter): the animated launch mark, read as committed (plan v1 of track launch-motion, D5)."""
+
+    def test_at_rest_it_is_the_foreground(self):
+        # acceptance 2/3: the resting picture (an animation that never starts) is today's still mark
+        viewbox, shapes = svg_shapes(FOREGROUND_SVG)
+        vector, _targets = launch_anim()
+        self.assertEqual((vector.get(ANDROID_NS + 'viewportWidth'), vector.get(ANDROID_NS + 'viewportHeight')),
+                         ('108', '108'))
+        self.assertEqual((vector.get(ANDROID_NS + 'width'), vector.get(ANDROID_NS + 'height')), ('108dp', '108dp'))
+        strands = [(p.get(ANDROID_NS + 'name'), p.get(ANDROID_NS + 'fillColor'), p.get(ANDROID_NS + 'pathData'))
+                   for p in vector.findall('path')]
+        self.assertEqual(strands, [(f'strand_{s}', fill, d) for s, (_tag, fill, d, _w, _h) in zip('abc', shapes)])
+        self.assertEqual([fill for _n, fill, _d in strands], ['#FFFFFF', '#FFFFFF', AMBER])
+        bands = band_paths(vector)
+        self.assertEqual(sorted(bands), ['a', 'b', 'c'])
+        for s, (_tag, _fill, d, _w, _h) in zip('abc', shapes):
+            clip, band = bands[s]
+            self.assertEqual(clip, d)                       # the band is clipped by its own strand's outline
+            self.assertEqual(band.get(ANDROID_NS + 'name'), f'band_{s}')
+            self.assertEqual(band.get(ANDROID_NS + 'strokeColor'), AMBER)
+            self.assertEqual((band.get(ANDROID_NS + 'trimPathStart'), band.get(ANDROID_NS + 'trimPathEnd')),
+                             ('0', '0'))                    # nothing of the band at rest
+            self.assertIsNone(band.get(ANDROID_NS + 'fillColor'))
+        self.assertEqual(len(vector.findall('group')), 3)
+        self.assertEqual(len(list(vector.iter('path'))), 6)
+
+    def test_bands_cover_their_strands(self):
+        # edit E3: every point of strand k's outline lies within half the stroke, less a margin, of band k's line,
+        # so strand c turning white under the full band at t = 0 shows no white rim. The stroke width is the
+        # ribbon of knot.svg (32) + 2, in units of the 240 field, times 0.299457 (foreground width / knot width,
+        # 59.890625 / 200.0): 34 * 0.299457 = 10.1815
+        _viewbox, shapes = svg_shapes(FOREGROUND_SVG)
+        bands = band_paths(launch_anim()[0])
+        for s, (_tag, _fill, d, _w, _h) in zip('abc', shapes):
+            band = bands[s][1]
+            self.assertEqual(band.get(ANDROID_NS + 'strokeWidth'), '10.1815')
+            line = polyline_points(band.get(ANDROID_NS + 'pathData'))
+            worst = max(distance_to_polyline(line, x, y) for x, y in outline_points(d))
+            self.assertLess(worst, 10.1815 / 2 - 0.1, f'strand {s}: an outline point {worst:.3f} from the band')
+
+    def test_bands_run_inside_their_strands(self):
+        _viewbox, shapes = svg_shapes(FOREGROUND_SVG)
+        bands = band_paths(launch_anim()[0])
+        for s, (_tag, _fill, d, _w, _h) in zip('abc', shapes):
+            poly = outline_points(d)
+            line = polyline_points(bands[s][1].get(ANDROID_NS + 'pathData'))
+            self.assertEqual(len(line), 97)
+            # away from the crossings (where the line runs under the next strand) every point is inside the strand
+            outside = [i for i, (x, y) in enumerate(line) if 0.2 * 96 <= i <= 0.8 * 96 and not inside(poly, x, y)]
+            self.assertEqual(outside, [], f'strand {s}')
+            # the band of strand c starts where strand c's third starts: the end of b's line is the start of c's
+        lines = [polyline_points(bands[s][1].get(ANDROID_NS + 'pathData')) for s in 'abc']
+        for k in range(3):
+            (x0, y0), (x1, y1) = lines[k][-1], lines[(k + 1) % 3][0]
+            self.assertLess(abs(x0 - x1) + abs(y0 - y1), 0.002, f'the line breaks after third {k}')
+
+    def test_the_band_is_where_the_figure_puts_it(self):
+        # edit E2: at every keyframe of every animator, and in the middle of every interval between them, over the
+        # intro and two laps, each third's (start, end) is the brief's band (band_at) cut by that third
+        _vector, targets = launch_anim()
+        self.assertEqual(sorted(targets), ['band_a', 'band_b', 'band_c', 'strand_c'])
+        times = set()
+        for name in ('band_a', 'band_b', 'band_c'):
+            anims = targets[name]
+            self.assertEqual(sorted((a['property'], a['duration'], a['offset'], a['repeat']) for a in anims),
+                             [('trimPathEnd', INTRO_MS, 0, 0), ('trimPathEnd', LAP_MS, INTRO_MS, -1),
+                              ('trimPathStart', INTRO_MS, 0, 0), ('trimPathStart', LAP_MS, INTRO_MS, -1)])
+            for a in anims:
+                self.assertEqual(a['interpolator'], '@android:anim/linear_interpolator')
+                self.assertEqual((a['keyframes'][0][0], a['keyframes'][-1][0]), (0.0, 1.0))
+                for lap in range(2):
+                    times.update(a['offset'] + (lap * a['duration'] if a['repeat'] == -1 else 0)
+                                 + f * a['duration'] for f, _v in a['keyframes'])
+        times = sorted(times)
+        times += [(t0 + t1) / 2 for t0, t1 in zip(times, times[1:])]
+        self.assertGreater(len(times), 20)   # keyframes of the intro and two laps, and the points between
+        for t in sorted(times):
+            tail, head = band_at(t)
+            lit = 0.0
+            for k, name in enumerate(('band_a', 'band_b', 'band_c')):
+                start = value_at(targets[name], 'trimPathStart', t)
+                end = value_at(targets[name], 'trimPathEnd', t)
+                self.assertLessEqual(start, end + 1e-9, f'{name} at {t:.1f} ms: start after end')
+                want = expected_trims(tail, head, k)
+                if want is None:
+                    self.assertAlmostEqual(start, end, 6, f'{name} at {t:.1f} ms: lit where the band is not')
+                else:
+                    self.assertAlmostEqual(start, want[0], 4, f'{name} start at {t:.1f} ms')
+                    self.assertAlmostEqual(end, want[1], 4, f'{name} end at {t:.1f} ms')
+                    lit += (end - start) / 3
+            self.assertAlmostEqual(lit, head - tail, 4, f'lit length at {t:.1f} ms')
+
+    def test_strand_c_turns_white_at_the_start(self):
+        _vector, targets = launch_anim()
+        self.assertEqual(value_at(targets['band_c'], 'trimPathStart', 0), 0.0)
+        self.assertEqual(value_at(targets['band_c'], 'trimPathEnd', 0), 1.0)   # the band is all of strand c
+        for name in ('band_a', 'band_b'):
+            self.assertEqual(value_at(targets[name], 'trimPathStart', 0), value_at(targets[name], 'trimPathEnd', 0))
+        [colour] = targets['strand_c']
+        self.assertEqual((colour['property'], colour['offset'], colour['repeat'], colour['from'], colour['to']),
+                         ('fillColor', 0, 0, WHITE, WHITE))
+
+    def test_made_by_the_pipeline(self):
+        # acceptance 7: the committed file is what contrib/platurum/make_icons.py writes, from the brand's drawings
+        # and the waiting indicator's lap and band
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('make_icons_under_test',
+                                                      os.path.join(ROOT, 'contrib', 'platurum', 'make_icons.py'))
+        make_icons = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(make_icons)
+        with open(make_icons.CONTROL, encoding='utf-8') as f:
+            timing = make_icons.busy_indicator_timing(f.read())
+        self.assertEqual(timing, (LAP_MS, SPAN))
+        with open(LAUNCH_ANIM, encoding='utf-8') as f:
+            self.assertEqual(f.read(), make_icons.launch_mark_anim_xml(*timing))
+
+
+class TestLaunchMotionJava(unittest.TestCase):
+    """L10 (linter): LaunchMotion.java against plan v1 D6/D7, read as text (comments skipped)."""
+
+    def code(self):
+        return '\n'.join(c for _n, c in code_lines(LAUNCH_MOTION_JAVA, '//'))
+
+    def test_touches_the_splash_view_only_as_allowed(self):
+        code = self.code()
+        self.assertEqual(sorted(set(re.findall(r'\bview\.(\w+)\(', code))),
+                         ['addOnAttachStateChangeListener', 'getDrawable', 'removeOnAttachStateChangeListener',
+                          'setImageDrawable'])
+        for call in ('hideSplashScreen', 'removeView', 'setVisibility', 'setAlpha', 'startAnimation', 'animate(',
+                     'clearAnimation'):
+            self.assertNotIn(call, code)
+        # the checks come before the first change of the view
+        first_change = code.index('view.setImageDrawable(splash)')
+        for check in ('areAnimatorsEnabled()', 'if (view == null)', 'setDrawableByLayerId('):
+            self.assertLess(code.index(check), first_change, check)
+        # a failure after the change gives the view back what Qt gave it
+        self.assertIn('view.setImageDrawable(original);', code[first_change:])
+
+    def test_every_entry_catches_everything(self):
+        code = self.code()
+        for entry in ('public boolean onCreate()', 'public void onActivityStarted(Activity activity)'):
+            body = code[code.index(entry):]
+            body = body[:body.index('\n    }')]
+            self.assertIn('try {', body, entry)
+            self.assertIn('catch (Throwable e)', body, entry)
+        started = code[code.index('public void onActivityStarted'):]
+        self.assertIn('!(activity instanceof PythonActivity) || !seen.add(activity)', started[:started.index('try {')])
+
+
+class TestLauncherComponent(unittest.TestCase):
+    """L10 (linter): the spec leaves p4a's launcher activity (org.kivy.android.PythonActivity) in place."""
+
+    def test_no_entrypoint_of_our_own(self):
+        self.assertIsNone(spec_value('android.entrypoint'))
 
 if __name__ == '__main__':
     unittest.main()

@@ -25,6 +25,11 @@ opacity). This script never redraws them:
   symmetry and the size of one unit of the formula, and the sha256 of the shader's source and of its baked form;
   and, when a baker is given, the baked shader itself
   (electrum/gui/qml/components_m3/controls/M3BusyIndicatorBand.frag.qsb: Qt loads only baked shaders).
+- The animated launch mark (contrib/android/res_platurum/drawable/platurum_launch_mark_anim.xml): the launcher icon's
+  foreground, whose amber strand becomes the band of the waiting indicator travelling along the ribbon (the same
+  centreline, the same lap and length of the band, read from the control). Android's starting window (API 34+) and
+  the app's launch splash (electrum/gui/qml/java_classes/org/electrum/launch/LaunchMotion.java) run it; at rest it is
+  exactly the foreground.
 
 Run from the root of the tree, the PNG part in a container that has rsvg-convert and no network, e.g.:
     docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work brand-tools:1 \
@@ -101,6 +106,14 @@ SHADER = os.path.join(ROOT, 'contrib', 'platurum', 'shaders', 'M3BusyIndicatorBa
 SHADER_BAKED = os.path.join(os.path.dirname(CONTROL), 'M3BusyIndicatorBand.frag.qsb')
 SHADER_GLSL = '100 es,120,150'
 SHADER_SERIES = 4        # terms of the Fourier series of the length the shader carries
+
+# The animated launch mark (launch_mark_anim_xml): its file, the time the amber strand takes to become the band, the
+# segments of the line of one third, and how much wider than the ribbon (units of the 240 field) the stroked band is,
+# so that the outline of the strand, not the stroke, gives the band its edges
+LAUNCH_ANIM = 'platurum_launch_mark_anim'
+LAUNCH_INTRO_MS = 500
+LAUNCH_SEGMENTS = 96
+LAUNCH_STROKE_EXTRA = 2
 
 
 def shapes(svg_path):
@@ -343,6 +356,183 @@ def check_shader(source):
             raise ValueError(f'the series of the length is too short: off by {by_series - walked:.2e} at t = {t:.3f}')
 
 
+# ------------------------------------------------------------------------------------------ the launch mark
+def _outline_frame(paths):
+    """(x, y of the centre, width) of the outlines of the three strands: the mean of their points and their
+    horizontal extent, as knot_geometry measures a drawing of the knot."""
+    points = [p for d in paths for p in _polygon(d)]
+    return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points),
+            max(p[0] for p in points) - min(p[0] for p in points))
+
+
+def _band_trims(tail, head, third, shift=None):
+    """(trimPathStart, trimPathEnd, shift) of the path of one third of the line (0, 1 or 2) while the band runs from
+    `tail` to `head` (laps, head - tail at most a third; `shift` whole laps added to both), or None when no part of
+    the band is on that third. With `shift` given: the trims of the band moved by those laps, clamped to the third."""
+    lo, hi = third / 3, (third + 1) / 3
+    for s in (-2, -1, 0, 1, 2) if shift is None else (shift,):
+        a, b = max(tail + s, lo), min(head + s, hi)
+        if shift is not None:
+            a, b = min(a, hi), max(b, lo)
+            return 3 * (min(a, b) - lo), 3 * (b - lo), s
+        if a < b - 1e-12:
+            return 3 * (a - lo), 3 * (b - lo), s
+    return None
+
+
+def _band_keyframes(tail, head, third):
+    """The keyframes [(fraction, trimPathStart, trimPathEnd)] of the path of one third while the tail and the head of
+    the band move linearly from tail[0] to tail[1] and from head[0] to head[1] over the fractions 0..1. Both trims are
+    linear between two places where the tail or the head crosses an end of a third, so a keyframe at each such place
+    is exact. Where no part of the band is on the third the path is empty (start = end): from where the band left it
+    (1, 1) to where the band enters it again (0, 0)."""
+    cuts = {0.0, 1.0}
+    for x0, x1 in (tail, head):
+        if x1 != x0:
+            for n in range(-9, 10):
+                f = (n / 3 - x0) / (x1 - x0)
+                if 0 < f < 1:
+                    cuts.add(f)
+    cuts = sorted(cuts)
+
+    def at(f, shift=None):
+        return _band_trims(tail[0] + (tail[1] - tail[0]) * f, head[0] + (head[1] - head[0]) * f, third, shift)
+    pieces = []
+    for f0, f1 in zip(cuts, cuts[1:]):
+        middle = at((f0 + f1) / 2)
+        if middle is None:
+            pieces.append([f0, f1, None, None])
+        else:   # the ends of a lit piece from the same lap as its middle, so that the piece is one straight line
+            pieces.append([f0, f1, at(f0, middle[2])[:2], at(f1, middle[2])[:2]])
+    for i, piece in enumerate(pieces):
+        if piece[2] is None:
+            before = pieces[i - 1][3] if i > 0 and pieces[i - 1][3] is not None else None
+            after = pieces[i + 1][2] if i + 1 < len(pieces) and pieces[i + 1][2] is not None else None
+            left = (before[1], before[1]) if before else ((after[0], after[0]) if after else (0.0, 0.0))
+            piece[2], piece[3] = left, ((after[0], after[0]) if after else left)
+    out = []
+    for f0, f1, v0, v1 in pieces:
+        for f, v in ((f0, v0), (f1, v1)):
+            if not out or abs(out[-1][0] - f) > 1e-12:
+                out.append((f, round(v[0], 6), round(v[1], 6)))
+    return out
+
+
+def busy_indicator_timing(control_text):
+    """(the time of one lap of the band in ms, the length of the band in laps) of the waiting indicator: the launch
+    mark moves as the indicator does."""
+    period = re.search(r'^\s*readonly property int period: (\d+)$', control_text, re.M)
+    span = re.search(r'^\s*property real span: ([0-9.]+)$', control_text, re.M)
+    if not period or not span:
+        raise ValueError('the waiting indicator does not say its `period` and its `span`')
+    return int(period.group(1)), float(span.group(1))
+
+
+def launch_mark_anim_xml(lap_ms, span):
+    """The animated launch mark (an AnimatedVectorDrawable, the animations inline): the knot of the launcher icon's
+    foreground, whose amber strand c turns into a band that travels along the ribbon as the waiting indicator's band
+    does, one lap in `lap_ms`, `span` laps long, a -> b -> c, forever.
+
+    Its resting picture is exactly the foreground (platurum_icon_foreground): the three strands verbatim, and over each
+    strand, clipped by that strand's outline, a stroked path along that strand's third of the centreline, trimmed to
+    nothing. Clipped by the outline, the band has the strand's own edges and slanted ends, and is not drawn where the
+    ribbon runs under another strand. When the animation starts, the band covers all of strand c, and strand c turns
+    white under it; its head runs on at the speed of the loop while its tail catches up, and after LAUNCH_INTRO_MS the
+    band is `span` long and the loop goes on from there. The centreline is the formula of knot_geometry for knot.svg,
+    placed onto the foreground by the centre and the width of the outlines of the two drawings, and checked against the
+    foreground's own outlines before anything is written."""
+    _name, svg, _stem, ribbon = KNOTS[0]
+    g = knot_geometry(svg, ribbon)
+    (w, h), items = shapes(os.path.join(BRAND, 'foreground.svg'))
+    root = ET.parse(os.path.join(BRAND, 'foreground.svg')).getroot()
+    if tuple(el.get('id') for el in root.iter(SVG_NS + 'path')) != STRANDS:
+        raise ValueError('foreground.svg: the strands must be the paths a, b, c, in this order')
+    fills = [fill.upper() for fill, _d in items]
+    fore = [d for _fill, d in items]
+    kx, ky, kw = _outline_frame(g['strands'])
+    fx, fy, fw = _outline_frame(fore)
+    scale = fw / kw
+
+    def place(x, y):
+        return fx + scale * (x - kx), fy + scale * (y - ky)
+    # the foreground is the knot of knot.svg placed so: every point of every outline within 0.05 of the field of 108
+    for d_knot, d_fore in zip(g['strands'], fore):
+        a, b = _polygon(d_knot), _polygon(d_fore)
+        if len(a) != len(b) or max(math.hypot(*(u - v for u, v in zip(place(*p), q))) for p, q in zip(a, b)) > 0.05:
+            raise ValueError('foreground.svg: its knot is not the knot of knot.svg, scaled and moved')
+
+    def line(u):
+        t = g['start'] + g['direction'] * 2 * math.pi * u
+        return place(g['centre'][0] + g['unit'] * (math.sin(t) + 2 * math.sin(2 * t)),
+                     g['centre'][1] + g['unit'] * (math.cos(t) - 2 * math.cos(2 * t)))
+    polys = [_polygon(d) for d in fore]
+    thirds = []
+    for k in range(3):
+        points = [line(k / 3 + j / (3 * LAUNCH_SEGMENTS)) for j in range(LAUNCH_SEGMENTS + 1)]
+        # the line runs in the middle of strand k of the foreground (away from the crossings), as knot_geometry checks
+        for j in range(1, LAUNCH_SEGMENTS):
+            if not LAUNCH_SEGMENTS * 0.2 <= j <= LAUNCH_SEGMENTS * 0.8:
+                continue
+            (x0, y0), (x, y), (x1, y1) = points[j - 1], points[j], points[j + 1]
+            along = math.hypot(x1 - x0, y1 - y0)
+            nx, ny = (y1 - y0) / along, (x0 - x1) / along
+            for side in (1, -1):
+                inner, outer = side * scale * (ribbon / 2 - 1), side * scale * (ribbon / 2 + 1)
+                if not _inside(polys[k], x + inner * nx, y + inner * ny) \
+                        or _inside(polys[k], x + outer * nx, y + outer * ny):
+                    raise ValueError(f'the centreline is not in the middle of strand {STRANDS[k]} of foreground.svg')
+        thirds.append('M' + ' L'.join(f'{x:.3f},{y:.3f}' for x, y in points))
+
+    intro_head = 1 + LAUNCH_INTRO_MS / lap_ms        # the head at the end of the intro, laps
+    intro = [_band_keyframes((2 / 3, intro_head - span), (1.0, intro_head), k) for k in range(3)]
+    loop = [_band_keyframes((intro_head - span, intro_head - span + 1), (intro_head, intro_head + 1), k)
+            for k in range(3)]
+
+    def animator(prop, index, frames, duration, offset, forever):
+        lines = [f'                <objectAnimator android:duration="{duration}"'
+                 + (f' android:startOffset="{offset}"' if offset else '')
+                 + (' android:repeatCount="-1"' if forever else ''),
+                 '                    android:interpolator="@android:anim/linear_interpolator">',
+                 f'                    <propertyValuesHolder android:propertyName="{prop}">']
+        lines += [f'                        <keyframe android:fraction="{f:.6f}" android:value="{num(v[index])}" '
+                  'android:valueType="floatType"/>' for f, *v in frames]
+        return lines + ['                    </propertyValuesHolder>', '                </objectAnimator>']
+
+    out = ['<?xml version="1.0" encoding="utf-8"?>',
+           '<!-- Generated by contrib/platurum/make_icons.py from contrib/platurum/brand/foreground.svg and '
+           'knot.svg; do not edit. -->',
+           '<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"',
+           '    xmlns:aapt="http://schemas.android.com/aapt">',
+           '    <aapt:attr name="android:drawable">',
+           f'        <vector android:width="108dp" android:height="{num(108 * h / w)}dp"',
+           f'            android:viewportWidth="{num(w)}" android:viewportHeight="{num(h)}">']
+    for strand, fill, d in zip(STRANDS, fills, fore):
+        out.append(f'            <path android:name="strand_{strand}" android:fillColor="{fill}" android:pathData="{d}"/>')
+    for strand, d, third in zip(STRANDS, fore, thirds):
+        out += ['            <group>',
+                f'                <clip-path android:pathData="{d}"/>',
+                f'                <path android:name="band_{strand}" android:strokeColor="{fills[2]}" '
+                f'android:strokeWidth="{num(round(scale * (ribbon + LAUNCH_STROKE_EXTRA), 4))}"',
+                f'                    android:trimPathStart="0" android:trimPathEnd="0" android:pathData="{third}"/>',
+                '            </group>']
+    out += ['        </vector>', '    </aapt:attr>']
+    for strand, i, l in zip(STRANDS, intro, loop):
+        out += [f'    <target android:name="band_{strand}">', '        <aapt:attr name="android:animation">',
+                '            <set>']
+        out += animator('trimPathStart', 0, i, LAUNCH_INTRO_MS, 0, False)
+        out += animator('trimPathEnd', 1, i, LAUNCH_INTRO_MS, 0, False)
+        out += animator('trimPathStart', 0, l, lap_ms, LAUNCH_INTRO_MS, True)
+        out += animator('trimPathEnd', 1, l, lap_ms, LAUNCH_INTRO_MS, True)
+        out += ['            </set>', '        </aapt:attr>', '    </target>']
+    white = '#FF' + fills[0][1:]
+    out += ['    <target android:name="strand_c">', '        <aapt:attr name="android:animation">',
+            f'            <objectAnimator android:propertyName="fillColor" android:valueType="colorType" '
+            f'android:duration="{LAUNCH_INTRO_MS}"',
+            f'                android:valueFrom="{white}" android:valueTo="{white}"/>',
+            '        </aapt:attr>', '    </target>', '</animated-vector>']
+    return '\n'.join(out) + '\n'
+
+
 def _sha256(path):
     with open(path, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
@@ -429,6 +619,10 @@ def main():
         print('wrote', os.path.relpath(out, ROOT))
     with open(CONTROL, encoding='utf-8') as f:
         text = f.read()
+    path = os.path.join(RES, LAUNCH_ANIM + '.xml')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(launch_mark_anim_xml(*busy_indicator_timing(text)))
+    print('wrote', os.path.relpath(path, ROOT))
     qsb = os.environ.get('QSB')
     baked = bake_shader(qsb) if qsb else None
     text = control_with_block(text, baked)      # refuses a shader that does not follow the drawings

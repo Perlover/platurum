@@ -154,3 +154,4 @@ Most wallet terms are not in it; for those the usual term of Kyrgyz banking / wa
 | Are you sure? | Ишенесизби? | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Тексттин өлчөмү / Телефондогудай / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Белгилердин темасы / Янтарь тарамы / Өрүлгөн сызык / Тасма / Туташ силуэт / Күн сайын жаңы тема | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Толук журнал файлын бөлүшүү | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

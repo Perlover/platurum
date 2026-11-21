@@ -165,3 +165,4 @@ one of Slovenian wallet and phone apps.
 | mine / swap / accounting / reserve / billing (tx tags) | lastno / zamenjava / računovodstvo / rezerva / obračun | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Velikost besedila / Kot v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema ikon / Jantarni pramen / Pletena črta / Trak / Polna silhueta / Vsak dan nova tema | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Deli celotno dnevniško datoteko | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

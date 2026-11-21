@@ -164,3 +164,4 @@ Hungarian wallet apps.
 | Warning: | Figyelem: | catalog "Warning" = "Figyelem" |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Szövegméret / Mint a telefonon / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Ikontéma / Borostyán szál / Fonott vonal / Szalag / Tömör sziluett / Minden nap új téma | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Teljes naplófájl megosztása | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

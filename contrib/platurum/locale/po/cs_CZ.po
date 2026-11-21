@@ -319,6 +319,10 @@ msgstr "Uloženo do složky Stažené soubory"
 msgid "Could not save the log"
 msgstr "Log se nepodařilo uložit"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Sdílet úplný soubor logu"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Odesílání hlášení o pádech je v aplikaci Platurum vypnuto."
 
@@ -7381,6 +7385,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Sdílet úplný soubor logu"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Soubor bude obsahovat log bez nahrazení, která provádí „Sdílet soubor logu“. Jsou v něm vidět vaše adresy, transakce a částky, uzly a kanály, faktury s jejich popisy, odkazy, které jste otevřeli, názvy vašich peněženek, servery, ke kterým se připojujete, a model vašeho telefonu. Kdo soubor dostane, uvidí vaše platby a zůstatky. Sdílejte jej pouze s vývojářem, kterému důvěřujete. Platurum sám nic nenahrává: otevře se systémové okno „Sdílet“ a vy zvolíte, kdo soubor dostane. V systému Android 10 a novějším zůstane kopie také ve složce Stažené soubory, dokud ji nesmažete."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8685,10 +8701,6 @@ msgstr "Zavřít Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Při dalším spuštění"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

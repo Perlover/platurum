@@ -159,3 +159,4 @@ its term is wrong or it has none, the note says so and the usual term of Persian
 | n/a (value) | در دسترس نیست | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | اندازهٔ متن / مانند گوشی / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | تم آیکون‌ها / رشتهٔ کهربایی / خط بافته / روبان / سایه‌نمای توپر / هر روز یک تم تازه | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | اشتراک‌گذاری فایل گزارش کامل | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

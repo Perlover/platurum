@@ -163,3 +163,4 @@ Polish wallet apps.
 | Scan (button) / Scan … (instruction) | Skanuj / Zeskanuj … | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Rozmiar tekstu / Jak w telefonie / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Motyw ikon / Bursztynowe pasmo / Pleciona linia / Wstążka / Pełna sylwetka / Codziennie nowy motyw | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Udostępnij pełny plik logu | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

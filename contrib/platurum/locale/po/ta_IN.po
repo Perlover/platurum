@@ -325,6 +325,10 @@ msgstr "பதிவிறக்கங்களில் சேமிக்க�
 msgid "Could not save the log"
 msgstr "பதிவைச் சேமிக்க முடியவில்லை"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "முழுப் பதிவுக் கோப்பைப் பகிர்"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Platurum-இல் செயலிழப்பு அறிக்கைகளை அனுப்புதல் முடக்கப்பட்டுள்ளது."
 
@@ -7413,6 +7417,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "பகிர்"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "முழுப் பதிவுக் கோப்பைப் பகிர்"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "இந்தக் கோப்பில், “பதிவுக் கோப்பைப் பகிர்” செய்யும் மாற்றீடுகள் இல்லாத பதிவு இருக்கும். இதில் உங்கள் முகவரிகள், பரிவர்த்தனைகள் மற்றும் தொகைகள், நோட்கள் மற்றும் சேனல்கள், விலைப்பட்டியல்கள் அவற்றின் விளக்கங்களுடன், நீங்கள் திறந்த இணைப்புகள், உங்கள் வாலட்டுகளின் பெயர்கள், நீங்கள் இணையும் சேவையகங்கள் மற்றும் உங்கள் தொலைபேசியின் மாடல் ஆகியவை தெரியும். இந்தக் கோப்பைப் பெறுபவர் உங்கள் பணப்பரிமாற்றங்களையும் இருப்புகளையும் பார்க்க முடியும். நீங்கள் நம்பும் டெவலப்பருடன் மட்டுமே இதைப் பகிரவும். Platurum தானாக எதையும் பதிவேற்றாது: சிஸ்டத்தின் “பகிர்” சாளரம் திறக்கும், கோப்பை யார் பெறுவது என்பதை நீங்களே தேர்வு செய்கிறீர்கள். Android 10 மற்றும் அதற்குப் பிந்தைய பதிப்புகளில், நீங்கள் நீக்கும் வரை ஒரு நகல் பதிவிறக்கங்கள் (Downloads) கோப்புறையிலும் இருக்கும்."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8713,10 +8729,6 @@ msgstr "Platurum-ஐ மூடு"
 msgctxt "main|"
 msgid "On next start"
 msgstr "அடுத்த முறை தொடங்கும்போது"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

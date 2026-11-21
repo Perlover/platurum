@@ -325,6 +325,10 @@ msgstr "Konservita en Elŝutoj"
 msgid "Could not save the log"
 msgstr "Ne eblis konservi la protokolon"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Kunhavigi la plenan protokolan dosieron"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Sendado de kraŝraportoj estas malŝaltita en Platurum."
 
@@ -7413,6 +7417,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Kunhavigi"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Kunhavigi la plenan protokolan dosieron"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "La dosiero enhavos la protokolon sen la anstataŭigoj, kiujn faras «Kunhavigi la protokolan dosieron». Ĝi montras viajn adresojn, transakciojn kaj sumojn, nodojn kaj kanalojn, fakturojn kun iliaj priskriboj, ligilojn, kiujn vi malfermis, la nomojn de viaj monujoj, la servilojn, al kiuj vi konektiĝas, kaj la modelon de via telefono. Kiu ajn ricevas la dosieron, povas vidi viajn pagojn kaj saldojn. Kunhavigu ĝin nur kun programisto, kiun vi fidas. Platurum mem alŝutas nenion: malfermiĝas la sistema fenestro «Kunhavigi», kaj vi elektas, kiu ricevos la dosieron. En Android 10 kaj pli novaj, kopio ankaŭ restas en Elŝutoj, ĝis vi forigos ĝin."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8713,10 +8729,6 @@ msgstr "Fermi Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Ĉe la sekva lanĉo"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

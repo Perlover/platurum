@@ -325,6 +325,10 @@ msgstr "Sparad i Nedladdningar"
 msgid "Could not save the log"
 msgstr "Det gick inte att spara loggen"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Dela fullständig loggfil"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Att skicka kraschrapporter är avstängt i Platurum."
 
@@ -7413,6 +7417,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Dela"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Dela fullständig loggfil"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Filen innehåller loggen utan de ersättningar som ”Dela loggfil” gör. Den visar dina adresser, transaktioner och belopp, noder och kanaler, fakturor med deras beskrivningar, länkar du har öppnat, namnen på dina plånböcker, servrarna du ansluter till och din telefonmodell. Den som får filen kan se dina betalningar och saldon. Dela den bara med en utvecklare du litar på. Platurum laddar inte upp något av sig självt: systemets ”Dela”-fönster öppnas och du väljer vem som får filen. På Android 10 och senare ligger en kopia också kvar i Nedladdningar tills du tar bort den."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8713,10 +8729,6 @@ msgstr "Stäng Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Vid nästa start"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

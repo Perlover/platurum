@@ -317,6 +317,10 @@ msgstr "Salvo em Downloads"
 msgid "Could not save the log"
 msgstr "Não foi possível salvar o log"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Compartilhar arquivo de log completo"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "O envio de relatórios de falha está desativado no Platurum."
 
@@ -7366,6 +7370,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Compartilhar arquivo de log completo"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "O arquivo conterá o log sem as substituições que “Compartilhar arquivo de log” faz. Ele mostra seus endereços, transações e valores, nós e canais, faturas com suas descrições, links que você abriu, os nomes das suas carteiras, os servidores aos quais você se conecta e o modelo do seu telefone. Quem receber o arquivo pode ver seus pagamentos e saldos. Compartilhe-o apenas com um desenvolvedor em quem você confia. O Platurum não envia nada por conta própria: a janela “Compartilhar” do sistema é aberta, e você escolhe quem recebe o arquivo. No Android 10 e posterior, uma cópia também fica em Downloads até que você a exclua."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8663,10 +8679,6 @@ msgstr "Fechar o Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Na próxima inicialização"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

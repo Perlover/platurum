@@ -319,6 +319,10 @@ msgstr "Enregistré dans Téléchargements"
 msgid "Could not save the log"
 msgstr "Impossible d'enregistrer le journal"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Partager le fichier journal complet"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "L'envoi des rapports de plantage est désactivé dans Platurum."
 
@@ -7391,6 +7395,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Partager le fichier journal complet"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Le fichier contiendra le journal sans les remplacements que fait « Partager le fichier journal ». Il montre vos adresses, transactions et montants, les nœuds et canaux, les factures avec leurs descriptions, les liens que vous avez ouverts, les noms de vos portefeuilles, les serveurs auxquels vous vous connectez et le modèle de votre téléphone. Quiconque reçoit le fichier peut voir vos paiements et vos soldes. Ne le partagez qu'avec un développeur en qui vous avez confiance. Platurum n'envoie rien de lui-même : la fenêtre « Partager » du système s'ouvre, et vous choisissez qui reçoit le fichier. Sur Android 10 et versions ultérieures, une copie reste aussi dans Téléchargements jusqu'à ce que vous la supprimiez."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8691,10 +8707,6 @@ msgstr "Fermer Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Au prochain démarrage"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

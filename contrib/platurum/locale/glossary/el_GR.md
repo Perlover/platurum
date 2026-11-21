@@ -172,3 +172,4 @@ Greek wallet apps.
 | tags mine / reserve / billing | δική σας / αποθεματική / τιμολόγηση | tx input/output tags |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Μέγεθος κειμένου / Όπως στο τηλέφωνο / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Θέμα εικονιδίων / Κεχριμπαρένιο νήμα / Πλεκτή γραμμή / Κορδέλα / Συμπαγής σιλουέτα / Νέο θέμα κάθε μέρα | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Κοινοποίηση πλήρους αρχείου καταγραφής | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

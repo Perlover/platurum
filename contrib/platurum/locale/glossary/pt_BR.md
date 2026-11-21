@@ -128,3 +128,4 @@ usual term of Brazilian wallet apps.
 | pairing code | código de pareamento | catalog "pareamento" |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Tamanho do texto / Como no celular / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema de ícones / Fio âmbar / Linha trançada / Fita / Silhueta sólida / Um tema novo a cada dia | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Compartilhar arquivo de log completo | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

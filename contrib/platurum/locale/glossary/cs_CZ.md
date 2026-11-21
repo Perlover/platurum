@@ -135,3 +135,4 @@ Czech wallet apps.
 | about ... | O aplikaci ... | "About Platurum" = "O aplikaci Platurum" |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Velikost textu / Jako v telefonu / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Motiv ikon / Jantarový pramen / Pletená linka / Stuha / Plná silueta / Každý den nový motiv | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Sdílet úplný soubor logu | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

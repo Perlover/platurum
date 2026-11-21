@@ -327,6 +327,10 @@ msgstr "Saglabāts mapē Lejupielādes"
 msgid "Could not save the log"
 msgstr "Neizdevās saglabāt žurnālu"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Dalīties ar pilnu žurnāla failu"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Kļūdu ziņojumu sūtīšana lietotnē Platurum ir izslēgta."
 
@@ -7425,6 +7429,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Dalīties ar pilnu žurnāla failu"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Failā būs žurnāls bez aizstāšanām, ko veic “Dalīties ar žurnāla failu”. Tajā redzamas jūsu adreses, transakcijas un summas, mezgli un kanāli, rēķini ar to aprakstiem, saites, kuras esat atvēris, jūsu maciņu nosaukumi, serveri, ar kuriem savienojaties, un jūsu tālruņa modelis. Ikviens, kurš saņem failu, var redzēt jūsu maksājumus un atlikumus. Dalieties ar to tikai ar izstrādātāju, kuram uzticaties. Platurum pats neko neaugšupielādē: tiek atvērts sistēmas logs “Dalīties”, un jūs izvēlaties, kurš saņems failu. Android 10 un jaunākās versijās kopija paliek arī mapē Lejupielādes, līdz to izdzēšat."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8732,10 +8748,6 @@ msgstr "Aizvērt Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Nākamajā palaišanā"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

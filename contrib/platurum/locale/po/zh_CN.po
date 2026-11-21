@@ -315,6 +315,10 @@ msgstr "已保存到“下载”"
 msgid "Could not save the log"
 msgstr "无法保存日志"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "分享完整日志文件"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Platurum 已关闭崩溃报告发送功能。"
 
@@ -7343,6 +7347,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "分享完整日志文件"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "该文件将包含未经“分享日志文件”所做替换的日志。其中可以看到您的地址、交易和金额，节点和通道，发票及其描述，您打开过的链接，您的钱包名称，您连接的服务器以及您的手机型号。任何拿到该文件的人都能看到您的付款和余额。请仅与您信任的开发者分享。Platurum 不会自行上传任何内容：系统的“分享”窗口会打开，由您选择谁收到该文件。在 Android 10 及更高版本上，副本还会保留在“下载”中，直到您将其删除。"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8633,10 +8649,6 @@ msgstr "关闭 Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "下次启动时"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

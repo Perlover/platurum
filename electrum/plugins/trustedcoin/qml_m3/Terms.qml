@@ -57,7 +57,7 @@ WizardComponent {
                 ScrollIndicator.vertical: ScrollIndicator { }
             }
 
-            BusyIndicator {
+            M3BusyIndicator {
                 anchors.centerIn: parent
                 visible: plugin ? plugin.busy : false
                 running: visible

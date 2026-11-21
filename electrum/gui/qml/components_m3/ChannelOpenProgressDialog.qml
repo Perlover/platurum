@@ -64,7 +64,7 @@ M3Dialog {
     contentItem: ColumnLayout {
         spacing: m3.space16
 
-        BusyIndicator {
+        M3BusyIndicator {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 48
             Layout.preferredHeight: 48

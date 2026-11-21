@@ -160,7 +160,7 @@ M3Page {
                     spacing: m3.space12
                     visible: root.busy
 
-                    BusyIndicator {
+                    M3BusyIndicator {
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                         running: root.busy

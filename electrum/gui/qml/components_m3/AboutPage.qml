@@ -64,6 +64,47 @@ M3Page {
                                 : Qt.resolvedUrl('../../icons/platurum_lockup_light.svg')
             }
 
+            // TEMPORARY (BR-89): the three animations of the waiting indicator side by side, each at the size of a
+            // dialog (48) and of a line of text (24), for the owner to choose one. The digits are labels, not text to
+            // translate: 1 - the knot turns, 2 - the strands light in turn, 3 - a band travels along the ribbon. The
+            // strip and the two animations he drops are removed once he has chosen.
+            RowLayout {
+                objectName: 'busyMarkStrip'
+                Layout.alignment: Qt.AlignHCenter
+                spacing: m3.space24
+
+                Repeater {
+                    model: [{ label: '1', variant: '1' }, { label: '2', variant: '2a' }, { label: '3', variant: '2b' }]
+
+                    ColumnLayout {
+                        id: sample
+                        required property var modelData
+                        spacing: m3.space8
+
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: m3.space12
+
+                            M3BusyIndicator {
+                                Layout.preferredWidth: 48
+                                Layout.preferredHeight: 48
+                                variant: sample.modelData.variant
+                            }
+                            M3BusyIndicator {
+                                Layout.preferredWidth: 24
+                                Layout.preferredHeight: 24
+                                variant: sample.modelData.variant
+                            }
+                        }
+                        M3Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            role: 'titleMedium'
+                            text: sample.modelData.label
+                        }
+                    }
+                }
+            }
+
             M3ListGroup {
                 Layout.fillWidth: true
 

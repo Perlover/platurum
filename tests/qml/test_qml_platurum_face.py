@@ -252,8 +252,14 @@ class TestImagePathsResolve(unittest.TestCase):
     """
 
     # (file, literal): the lockup on "About" and on the terms screen in both themes, the mark in the centre of a QR
-    # code, the TrustedCoin logo
+    # code, the TrustedCoin logo; the three strands of the knot of the waiting indicator in its two drawings (BR-89)
     IMAGE_PATHS = {
+        ('electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml', '../../../icons/platurum_knot_a.svg'),
+        ('electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml', '../../../icons/platurum_knot_b.svg'),
+        ('electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml', '../../../icons/platurum_knot_c.svg'),
+        ('electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml', '../../../icons/platurum_knot_small_a.svg'),
+        ('electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml', '../../../icons/platurum_knot_small_b.svg'),
+        ('electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml', '../../../icons/platurum_knot_small_c.svg'),
         ('electrum/gui/qml/components_m3/AboutPage.qml', '../../icons/platurum_lockup_dark.svg'),
         ('electrum/gui/qml/components_m3/AboutPage.qml', '../../icons/platurum_lockup_light.svg'),
         ('electrum/gui/qml/components_m3/wizard/WCTermsOfUseRequest.qml', '../../../icons/platurum_lockup_dark.svg'),

@@ -134,7 +134,7 @@ Item {
                 }
             }
 
-            BusyIndicator {
+            M3BusyIndicator {
                 id: spinner
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40

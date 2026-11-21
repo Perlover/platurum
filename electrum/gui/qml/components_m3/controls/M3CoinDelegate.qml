@@ -98,6 +98,8 @@ ItemDelegate {
                         size: 18
                         iconName: 'sync'
                         color: m3.surfaceVariantOn
+                        // on the tonal fill of a selected row: one colour
+                        mono: delegate.highlighted
                     }
                 }
                 M3AmountText {

@@ -420,6 +420,69 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(str(raised.exception), 'd/broken.svg: <rect> fill="#000000" is not #36618E or #F2A21B')
         self.assertEqual(self._tree(), ['alpha.png', 'beta.png'])  # nothing was written
 
+    def _laid_out(self):
+        """Two sets laid out; returns what is there now: the files and the text of the catalogue."""
+        self._master('d', 'alpha')
+        self._master('other', 'alpha')
+        self._run()
+        return self._there()
+
+    def _there(self):
+        with open(self.catalogue, encoding='utf-8') as f:
+            return self._tree(), f.read()
+
+    def _refusal(self, masters_root, **kw):
+        """What the pipeline answers to a masters root: None when it ran, else (the kind of the error, its text)."""
+        try:
+            _pipeline().run(masters_root, self.icons, self.catalogue, **kw)
+        except Exception as e:
+            return type(e).__name__, str(e)
+        return None
+
+    def test_a_masters_root_that_does_not_exist_is_refused_and_nothing_is_removed(self):
+        before = self._laid_out()
+        self.assertEqual(before[0], ['alpha.png', 'beta.png', 'd/alpha.accent.svg', 'd/alpha.base.svg',
+                                     'other/alpha.accent.svg', 'other/alpha.base.svg'])
+        missing = os.path.join(self.tmp, 'mastres')  # a mistyped path
+        for check in (False, True):
+            with self.subTest(check=check):
+                self.assertEqual((self._refusal(missing, check=check), self._there()),
+                                 (('RootError', missing + ': no such directory (the masters root holds one directory'
+                                                          ' per set: <set>/<name>.svg)'), before))
+
+    def test_the_directory_of_a_set_given_as_the_root_is_refused_and_nothing_is_removed(self):
+        before = self._laid_out()
+        one_set = os.path.join(self.masters, 'd')
+        for check in (False, True):
+            with self.subTest(check=check):
+                self.assertEqual((self._refusal(one_set, check=check), self._there()),
+                                 (('RootError', one_set + ': alpha.svg lies in the masters root itself (the masters'
+                                                          ' root holds one directory per set: <set>/<name>.svg)'),
+                                  before))
+
+    def test_the_command_ends_with_the_refusal(self):
+        # (with --check the command writes nothing, whatever it decides; without a root given it would lay out the
+        # tree of the test run itself)
+        mod = _pipeline()
+        missing = os.path.join(self.tmp, 'mastres')
+        with self.assertRaises(SystemExit) as raised:
+            mod.main([missing, '--check'])
+        # a text as the exit code: Python prints it on the error output and exits with status 1
+        self.assertEqual(raised.exception.code, 'make_m3_icons: ' + missing + ': no such directory (the masters root'
+                                                ' holds one directory per set: <set>/<name>.svg)')
+
+    def test_an_empty_masters_root_is_legal_and_leaves_every_icon_its_old_drawing(self):
+        self._laid_out()
+        empty = os.path.join(self.tmp, 'empty')
+        os.makedirs(empty)
+        with open(os.path.join(empty, 'README'), 'w', encoding='utf-8') as f:
+            f.write('a file that is not a master may lie in the root\n')
+        self.assertEqual(self._refusal(empty), None)
+        files, text = self._there()
+        self.assertEqual(files, ['alpha.png', 'beta.png'])
+        self.assertIn("    readonly property var sets: ({\n    })\n", text)
+        self.assertIn("    readonly property var png: ({\n        'alpha': true,\n        'beta': true\n    })\n", text)
+
 
 # ------------------------------------------------------------------------------- every shipped master, read by Qt itself
 _READ_SCRIPT = r'''
@@ -513,10 +576,13 @@ CORNERS = _rects((2, 2, 8, 8), (14, 14, 8, 8))       # base: the top left square
 FIXTURE_SETS = {
     # the default set
     'd': {'fx_two': LEFT_RIGHT, 'fx_default_only': CORNERS, 'info': LEFT_RIGHT, 'warning': LEFT_RIGHT,
-          'arrow_back': LEFT_RIGHT, 'more_vert': LEFT_RIGHT, 'backspace': LEFT_RIGHT},
-    # another set: it draws fx_two differently and lacks the other names
-    'alt': {'fx_two': TOP_BOTTOM},
+          'arrow_back': LEFT_RIGHT, 'more_vert': LEFT_RIGHT, 'backspace': LEFT_RIGHT, 'sync': LEFT_RIGHT},
+    # another set: it draws fx_two differently and lacks the other names of the default set; it draws fx_form, which
+    # the default set leaves to its old PNG, and fx_alt_only, which has no other drawing at all
+    'alt': {'fx_two': TOP_BOTTOM, 'fx_form': TOP_BOTTOM, 'fx_alt_only': LEFT_RIGHT},
 }
+# the names that have a fixture PNG (the chessboard): fx_png, which no set draws, and fx_form, which only 'alt' draws
+FIXTURE_PNGS = ('fx_png', 'fx_form')
 # points of a 24 dp icon, in dp from its corner, and the part of each fixture drawing that lies there
 POINTS = {'left': (6, 12), 'right': (18, 12), 'top': (12, 6), 'bottom': (12, 18), 'top_left': (6, 6),
           'bottom_right': (18, 18), 'middle': (12, 12)}
@@ -743,6 +809,75 @@ ApplicationWindow {
         }
     }
 
+    // --- a checkable item of a menu: M3MenuItem beside Qt's own MenuItem with the same icon, text, font and width,
+    // and Qt's item without a check mark; as written and mirrored (the check mark stands at the start of the item)
+    Item {
+        id: menuItems
+        y: 1300
+        Repeater {
+            model: [false, true]
+            Item {
+                id: trio
+                required property bool modelData
+                required property int index
+                y: index * 60
+                LayoutMirroring.enabled: modelData
+                LayoutMirroring.childrenInherit: true
+                M3MenuItem { id: ourItem; width: 220; checkable: true; text: 'Save'; iconName: 'fx_png' }
+                MenuItem { id: theirItem; x: 240; width: 220; checkable: true; text: 'Save'
+                           icon.source: Qt.resolvedUrl('../../icons/m3/fx_png.png') }
+                MenuItem { id: plainItem; x: 480; width: 220; text: 'Save'
+                           icon.source: Qt.resolvedUrl('../../icons/m3/fx_png.png') }
+                // where the icon and the text of an item stand in it, and the width its label asks for
+                function layout(control) {
+                    var label = control.contentItem, out = { labelImplicitWidth: label.implicitWidth }
+                    for (var i = 0; i < label.children.length; i++) {
+                        var c = label.children[i]
+                        if (!c.visible)
+                            continue
+                        if (c.text !== undefined)
+                            out.text = [label.x + c.x, label.y + c.y, c.width, c.height]
+                        else
+                            out.icon = [label.x + c.x, label.y + c.y]
+                    }
+                    return out
+                }
+                function all() {
+                    return { mirrored: ourItem.mirrored && theirItem.mirrored && plainItem.mirrored,
+                             ours: layout(ourItem), theirs: layout(theirItem), plain: layout(plainItem),
+                             mark: theirItem.indicator.width, spacing: theirItem.spacing }
+                }
+            }
+        }
+    }
+    // Qt's own item of a menu, disabled: the colour it gives its icon is the colour a disabled M3MenuItem must give
+    MenuItem { id: qtDisabledItem; visible: false; enabled: false; text: 'a' }
+    // --- an item that opens a sub-menu (a Menu makes such an item itself, from its delegate): M3MenuItem beside Qt's
+    // own, with a title too long for the item, so that the room kept for the arrow at its end decides where the
+    // text is cut
+    Menu {
+        id: theirMenu
+        Menu { title: 'A sub-menu with a title too long for it' }
+    }
+    Menu {
+        id: ourMenu
+        delegate: M3MenuItem {}
+        Menu { title: 'A sub-menu with a title too long for it' }
+    }
+    // (the items of a menu that is not open are not visible: the text is read whether it is shown or not)
+    function subMenuItem(control) {
+        var label = control.contentItem
+        for (var i = 0; i < label.children.length; i++) {
+            var c = label.children[i]
+            if (c.text !== undefined)
+                return { opens: control.subMenu !== null, width: control.width,
+                         paddings: control.leftPadding + control.rightPadding, arrow: control.arrow.width,
+                         spacing: control.spacing, labelImplicitWidth: label.implicitWidth,
+                         text: [label.x + c.x, label.y + c.y, c.width, c.height], cut: c.truncated }
+        }
+        return {}
+    }
+
     // --- the shared controls, each with an icon that has a two-colour drawing in the fixture sets
     Column {
         id: controls
@@ -803,7 +938,11 @@ ApplicationWindow {
     }
     function state() {
         var out = { iconSet: m3.iconSet, primary: '' + m3.primary, markAmber: '' + m3.markAmber, error: '' + m3.error,
-                    secondary: '' + m3.secondary, icons: [], controls: {} }
+                    secondary: '' + m3.secondary, primaryOn: '' + m3.primaryOn,
+                    secondaryContainerOn: '' + m3.secondaryContainerOn, errorContainerOn: '' + m3.errorContainerOn,
+                    tertiaryContainerOn: '' + m3.tertiaryContainerOn, surfaceOn: '' + m3.surfaceOn,
+                    surfaceVariantOn: '' + m3.surfaceVariantOn, qtDisabledMenuItem: '' + qtDisabledItem.icon.color,
+                    icons: [], controls: {} }
         for (var i = 0; i < icons.children.length; i++) {
             var it = icons.children[i]
             out.icons.push({ id: it.objectName, x: it.x, y: it.y, size: it.size, set: it.drawnSet, form: it.form,
@@ -822,6 +961,11 @@ ApplicationWindow {
         for (var l = 0; l < labels.children.length; l++)
             if (labels.children[l].both !== undefined)
                 out.labels.push(labels.children[l].both())
+        out.menuItems = []
+        for (var mi = 0; mi < menuItems.children.length; mi++)
+            if (menuItems.children[mi].all !== undefined)
+                out.menuItems.push(menuItems.children[mi].all())
+        out.subMenuItems = { ours: subMenuItem(ourMenu.itemAt(0)), theirs: subMenuItem(theirMenu.itemAt(0)) }
         out.references = []
         for (var r = 0; r < references.children.length; r++)
         {
@@ -868,6 +1012,27 @@ def per_run(test):
     return cell
 
 
+def _fixture_copy(tmp):
+    """Under `tmp`: a copy of the Material 3 QML and of the icons, with the fixture PNGs added and the catalogue and
+    the layers rebuilt by the pipeline from the fixture sets. Returns the directory of the copied QML."""
+    m3 = os.path.join(tmp, 'electrum', 'gui', 'qml', 'components_m3')
+    icons = os.path.join(tmp, 'electrum', 'gui', 'icons', 'm3')
+    shutil.copytree(M3, m3)
+    shutil.copytree(ICONS, icons)
+    shutil.copytree(os.path.join(ROOT, 'electrum', 'gui', 'fonts'), os.path.join(tmp, 'electrum', 'gui', 'fonts'))
+    _write_checker_png(os.path.join(icons, FIXTURE_PNGS[0] + '.png'))
+    for name in FIXTURE_PNGS[1:]:
+        shutil.copyfile(os.path.join(icons, FIXTURE_PNGS[0] + '.png'), os.path.join(icons, name + '.png'))
+    masters = os.path.join(tmp, 'masters')
+    for s, drawings in FIXTURE_SETS.items():
+        os.makedirs(os.path.join(masters, s))
+        for name, text in drawings.items():
+            with open(os.path.join(masters, s, name + '.svg'), 'w', encoding='utf-8') as f:
+                f.write(text)
+    _pipeline().run(masters, icons, os.path.join(m3, 'M3IconCatalogue.qml'))
+    return m3
+
+
 class _Scenes(unittest.TestCase):
     """A copy of the Material 3 QML and of the icons, with the catalogue and the layers rebuilt by the pipeline from
     the fixture sets; the scene runs on the copy, once per density and theme."""
@@ -876,19 +1041,7 @@ class _Scenes(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp(prefix='icons-scene-')
         cls.addClassCleanup(shutil.rmtree, cls.tmp)
-        m3 = os.path.join(cls.tmp, 'electrum', 'gui', 'qml', 'components_m3')
-        icons = os.path.join(cls.tmp, 'electrum', 'gui', 'icons', 'm3')
-        shutil.copytree(M3, m3)
-        shutil.copytree(ICONS, icons)
-        shutil.copytree(os.path.join(ROOT, 'electrum', 'gui', 'fonts'), os.path.join(cls.tmp, 'electrum', 'gui', 'fonts'))
-        _write_checker_png(os.path.join(icons, 'fx_png.png'))
-        masters = os.path.join(cls.tmp, 'masters')
-        for s, drawings in FIXTURE_SETS.items():
-            os.makedirs(os.path.join(masters, s))
-            for name, text in drawings.items():
-                with open(os.path.join(masters, s, name + '.svg'), 'w', encoding='utf-8') as f:
-                    f.write(text)
-        _pipeline().run(masters, icons, os.path.join(m3, 'M3IconCatalogue.qml'))
+        m3 = _fixture_copy(cls.tmp)
         scene = os.path.join(cls.tmp, 'scene.qml')
         with open(scene, 'w', encoding='utf-8') as f:
             f.write(_SCENE.replace('%BG%', BG).replace('%INK%', INK))
@@ -980,6 +1133,38 @@ class TestLabelOfAButton(_Scenes):
             self.assertEqual(pair['ours'], pair['theirs'])
         # the pairs do have an icon each, and all but the last a text
         self.assertEqual([('icon' in p['theirs'], 'text' in p['theirs']) for p in labels], [(True, True)] * 7 + [(True, False)])
+
+    @per_run
+    def test_a_checkable_item_of_a_menu_keeps_the_room_of_its_check_mark(self, run, _theme):
+        """A checkable M3MenuItem has its icon and its text where Qt's own checkable MenuItem has them, beside the
+        check mark and not on it: as written and mirrored."""
+        trios = self.runs[run]['default']['menuItems']
+        self.assertEqual([t['mirrored'] for t in trios], [False, True])
+        for trio, side in zip(trios, (1, -1)):
+            with self.subTest(mirrored=trio['mirrored']):
+                self.assertEqual(trio['ours'], trio['theirs'])
+                # the comparison had something to compare: Qt's checkable item has its icon and its text, and they
+                # stand further from the start than in Qt's item without a check mark, by the mark and the spacing
+                self.assertEqual(sorted(trio['theirs']), ['icon', 'labelImplicitWidth', 'text'])
+                self.assertEqual(trio['theirs']['icon'][0] - trio['plain']['icon'][0],
+                                 side * (trio['mark'] + trio['spacing']))
+                self.assertEqual(trio['theirs']['text'][0] - trio['plain']['text'][0],
+                                 side * (trio['mark'] + trio['spacing']))
+                # and the label of Qt's checkable item asks for that much more width
+                self.assertEqual(trio['theirs']['labelImplicitWidth'] - trio['plain']['labelImplicitWidth'],
+                                 trio['mark'] + trio['spacing'])
+
+    @per_run
+    def test_an_item_that_opens_a_sub_menu_keeps_the_room_of_its_arrow(self, run, _theme):
+        """The item a menu makes for a sub-menu, when it is an M3MenuItem, cuts its title where Qt's own item cuts
+        it: before the arrow at the end of the item."""
+        items = self.runs[run]['default']['subMenuItems']
+        self.assertEqual(items['ours'], items['theirs'])
+        # the comparison had something to compare: Qt's item opens a sub-menu, its title is cut, and the text is as
+        # wide as the item less its paddings, the arrow and the spacing
+        theirs = items['theirs']
+        self.assertEqual((theirs['opens'], theirs['cut'], theirs['text'][2]),
+                         (True, True, theirs['width'] - theirs['paddings'] - theirs['arrow'] - theirs['spacing']))
 
 
 class TestVectorPictureIsShownPixelForPixel(_Scenes):
@@ -1109,14 +1294,13 @@ class TestModeOfTheSharedControls(_Scenes):
     def test_two_colours_on_neutral_ground(self, run, _theme):
         modes = self.modes(run)
         self.assertEqual({k: modes[k] for k in (
-            'top_bar', 'icon_button', 'button_outlined', 'button_text', 'chip', 'chip_checked', 'navigation_bar',
+            'top_bar', 'icon_button', 'button_outlined', 'button_text', 'chip', 'navigation_bar',
             'list_item', 'radio_row', 'check_row', 'menu_item', 'dialog')}, {
             'top_bar': [('arrow_back', True), ('more_vert', True)],
             'icon_button': [('fx_two', True)],
             'button_outlined': [('fx_two', True)],
             'button_text': [('fx_two', True)],
             'chip': [('fx_two', True)],
-            'chip_checked': [('fx_two', True)],
             'navigation_bar': [('fx_two', True), ('fx_two', True)],  # the selected item and the other one
             'list_item': [('fx_two', True)],
             'radio_row': [('fx_two', True)],
@@ -1130,13 +1314,14 @@ class TestModeOfTheSharedControls(_Scenes):
         modes = self.modes(run)
         self.assertEqual({k: modes[k] for k in (
             'icon_button_mono', 'icon_button_disabled', 'button_filled', 'button_tonal', 'button_outlined_disabled',
-            'chip_error', 'chip_tertiary', 'list_item_disabled', 'menu_item_disabled', 'info_text',
+            'chip_checked', 'chip_error', 'chip_tertiary', 'list_item_disabled', 'menu_item_disabled', 'info_text',
             'info_text_warn', 'banner', 'message_dialog', 'message_dialog_warning')}, {
             'icon_button_mono': [('fx_two', False)],
             'icon_button_disabled': [('fx_two', False)],
             'button_filled': [('fx_two', False)],
             'button_tonal': [('fx_two', False)],
             'button_outlined_disabled': [('fx_two', False)],
+            'chip_checked': [('fx_two', False)],  # filled with the tonal container of a checked chip
             'chip_error': [('fx_two', False)],
             'chip_tertiary': [('fx_two', False)],
             'list_item_disabled': [('fx_two', False)],
@@ -1163,9 +1348,363 @@ class TestModeOfTheSharedControls(_Scenes):
         self.assertEqual(state['controls']['message_dialog'][0]['colour'], state['secondary'])
 
     @per_run
+    def test_the_one_colour_is_the_colour_the_place_uses(self, run, theme):
+        """The colour a control hands its one-colour icon (M3Icon.color, the colour the pixel cells above show a
+        one-colour icon is drawn in). The role expected of each control is written here from the brief: the content
+        colour of the container on a filled and a tonal button and on a toned chip; the theme's primary on a checked
+        chip; the content of a disabled button at the opacity of disabled content, 0.38; on a disabled item of a
+        menu, the colour Qt's own disabled item gives its icon. The values of the roles are read from the theme."""
+        state = self.runs[run]['default']
+        names = ('button_filled', 'button_tonal', 'chip_error', 'chip_tertiary', 'chip_checked',
+                 'button_outlined_disabled', 'menu_item_disabled')
+        self.assertEqual({name: [i['colour'] for i in state['controls'][name]] for name in names}, {
+            'button_filled': [state['primaryOn']],
+            'button_tonal': [state['secondaryContainerOn']],
+            'chip_error': [state['errorContainerOn']],
+            'chip_tertiary': [state['tertiaryContainerOn']],
+            'chip_checked': [PRIMARY[theme]],
+            # 0.38 of 255 is 96.9: the alpha 0x61 before the colour
+            'button_outlined_disabled': ['#61' + state['surfaceOn'][1:]],
+            'menu_item_disabled': [state['qtDisabledMenuItem']],
+        })
+        # none of these is the colour an icon has when its control gives it none (M3Icon's own default)
+        self.assertNotIn(state['surfaceVariantOn'],
+                         [i['colour'] for name in names for i in state['controls'][name]])
+
+    @per_run
     def test_the_scene_has_no_warning_but_the_unknown_name(self, run, _theme):
         others = [w for w in self.runs[run]['warnings'] if 'no icon named "fx_nowhere"' not in w]
         self.assertEqual(others, [])
+
+
+# ------------------------------------------------------------------------------- what changes while the app runs
+# A second scene: icons whose name, set or ground changes after they were created. The cells make the changes one
+# step at a time; after each step the scene is left to settle, and the step keeps what Qt and the QML said during it.
+_STEPS_SCRIPT = r'''
+import json, os, sys, time
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtGui import QGuiApplication, QColor, QFont
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtQuick import QQuickWindow
+
+m3dir, scene, theme = sys.argv[1], sys.argv[2], sys.argv[3]
+points, steps = json.loads(sys.argv[4]), json.loads(sys.argv[5])
+
+
+class Dummy(QObject):
+    pass
+
+
+class Config(QObject):
+    @pyqtProperty(str, constant=True)
+    def m3Theme(self): return theme
+    @pyqtProperty(int, constant=True)
+    def m3TextScale(self): return 100
+    @pyqtProperty(str, constant=True)
+    def baseUnit(self): return 'BTC'
+    @pyqtSlot('QVariant', bool, result=str)
+    def formatSats(self, _amount, _with_unit): return '1.5'
+
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+
+
+class Coin(QObject):  # the roles a coin row reads; a coin without a short id shows its unconfirmed mark
+    @pyqtProperty(bool, constant=True)
+    def held(self): return False
+    @pyqtProperty(str, constant=True)
+    def label(self): return ''
+    @pyqtProperty(str, constant=True)
+    def outpoint(self): return 'ab:0'
+    @pyqtProperty(str, constant=True)
+    def short_id(self): return ''
+    @pyqtProperty('QVariantMap', constant=True)
+    def amount(self): return {'satsInt': 1}
+
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+engine = QQmlEngine()
+warnings = []  # everything Qt and the QML say: console.warn, binding errors, missing files
+qInstallMessageHandler(lambda _type, _context, text: warnings.append(text))
+objs = {'Config': Config(), 'AppController': AppController(), 'model': Coin()}
+for name, o in objs.items():
+    engine.rootContext().setContextProperty(name, o)
+engine.rootContext().setContextProperty('FixedFont', 'Roboto')
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\nimport "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + open(scene, encoding='utf-8').read())
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.exit(0)
+
+
+def settle(seconds=0.6):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < seconds:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+
+
+def measure():
+    settle()
+    img = w.grabWindow()
+    k = w.devicePixelRatio()
+    state = json.loads(w.state())
+    for icons in state['icons'].values():
+        for icon in icons:
+            icon['points'] = {
+                name: QColor(img.pixel(int((icon['x'] + px * icon['size'] / 24) * k + k / 2),
+                                       int((icon['y'] + py * icon['size'] / 24) * k + k / 2))).name()
+                for name, (px, py) in points.items()}
+    return state
+
+
+out = {'density': w.devicePixelRatio(), 'steps': {}}
+for label, assignments in [['start', []]] + steps:
+    said_before = len(warnings)
+    for prop, value in assignments:  # all in one go: the event loop does not run between them
+        if not w.setProperty(prop, value):
+            raise SystemExit('the scene has no property ' + prop)
+    out['steps'][label] = measure()
+    out['steps'][label]['warnings'] = warnings[said_before:]
+print('JSON ' + json.dumps(out), flush=True)
+os._exit(0)
+'''
+
+_LIVE_SCENE = r"""
+ApplicationWindow {
+    id: app
+    width: 400
+    height: 320
+    visible: true
+    color: '%BG%'
+    property int statusBarHeight: 24
+    property QtObject m3: M3Theme {}
+    Material.theme: m3.dark ? Material.Dark : Material.Light
+    Material.foreground: m3.surfaceOn
+
+    // what the steps of the cells change: one assignment each, as a page (or a later Settings row) makes it
+    property string wantedSet: ''
+    onWantedSetChanged: m3.iconSet = wantedSet
+    property string live: ''
+    property string second: ''
+    property bool used: false
+    property bool done: false
+    property bool selected: false
+
+    Item {
+        id: places
+        anchors.fill: parent
+        M3Icon { objectName: 'live'; x: 8; y: 8; iconName: app.live; color: '%INK%' }
+        M3Icon { objectName: 'second'; x: 48; y: 8; iconName: app.second; color: '%INK%' }
+        // an old PNG in the default set, two layers in the set 'alt'
+        M3Icon { objectName: 'form'; x: 88; y: 8; iconName: 'fx_form'; color: '%INK%' }
+        // the filter chip of the address list, written as that page writes it («Show Used»)
+        M3Chip { objectName: 'chip'; x: 8; y: 48; checkable: true; checked: app.used; text: 'a'
+                 iconName: checked ? 'fx_two' : '' }
+        // a note that waits (the spinner) and then is done
+        M3InfoText { objectName: 'note'; x: 8; y: 96; width: 240; text: 'a'
+                     iconStyle: app.done ? M3InfoText.IconStyle.Done : M3InfoText.IconStyle.Spinner }
+        // a coin of the address list that has no short id yet (it shows the unconfirmed mark), selected or not
+        M3CoinDelegate { objectName: 'coin'; y: 176; width: parent.width; highlighted: app.selected }
+    }
+
+    // every M3Icon under an item, in the order of the tree, with its place in the window
+    function _iconsOf(item, acc) {
+        if (item.twoColour !== undefined && item.drawnSet !== undefined) {
+            var at = item.mapToItem(null, 0, 0)
+            acc.push({ name: item.iconName, x: at.x, y: at.y, size: item.size, set: item.drawnSet, form: item.form,
+                       two: item.twoColour, colour: '' + item.color, shown: item.visible })
+            return acc
+        }
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++)
+            _iconsOf(kids[i], acc)
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            _iconsOf(item.contentItem, acc)
+        return acc
+    }
+    function state() {
+        var out = { iconSet: m3.iconSet, surfaceVariantOn: '' + m3.surfaceVariantOn, icons: {} }
+        for (var i = 0; i < places.children.length; i++)
+            out.icons[places.children[i].objectName] = _iconsOf(places.children[i], [])
+        return JSON.stringify(out)
+    }
+}
+"""
+
+# (the step, the assignments it makes in one go)
+LIVE_STEPS = [
+    ['a name appears', [['live', 'fx_two']]],
+    ['another name', [['live', 'fx_default_only']]],
+    ['the name goes', [['live', '']]],
+    ['an old drawing appears', [['live', 'fx_png']]],
+    ['a set drawing after an old one', [['live', 'fx_two']]],
+    ['an old drawing after a set drawing', [['live', 'fx_png']]],
+    ['the other set', [['wantedSet', 'alt']]],
+    ['the default set again', [['wantedSet', 'd']]],
+    ['a name the place does not keep', [['live', 'fx_nowhere'], ['live', 'fx_two']]],
+    ['two names without a drawing', [['live', 'fx_nowhere'], ['second', 'fx_nowhere_too']]],
+    ['the other set, the names still without a drawing', [['wantedSet', 'alt']]],
+    ['a name only the other set draws', [['live', 'fx_alt_only'], ['second', '']]],
+    ['the default set, which lacks that name', [['wantedSet', 'd']]],
+    ['names with a drawing again', [['live', 'fx_two']]],
+    ['the name without a drawing comes back', [['live', 'fx_alt_only']]],
+    ['and gives way to a name with a drawing', [['live', 'fx_two']]],
+    ['the chip is checked', [['used', True]]],
+    ['the chip is unchecked', [['used', False]]],
+    ['the note is done', [['done', True]]],
+    ['the coin is selected', [['selected', True]]],
+]
+# the points of the scenes above and one more, where the chessboard of the fixture PNG has an empty square
+LIVE_POINTS = dict(POINTS, odd=(7, 12))
+LOOK = ('left', 'right', 'top', 'bottom', 'top_left', 'bottom_right', 'odd')
+
+
+def _look(theme, drawing):
+    """What stands at the points LOOK of an icon, by hand from the fixture drawings: the two bars, the two corner
+    squares, the chessboard of the PNG in the one colour of the scene, or nothing."""
+    p, a = PRIMARY[theme], AMBER[theme]
+    return {'left and right bar': (p, a, BG, BG, p, a, p),
+            'two corners': (BG, BG, BG, BG, p, a, BG),
+            'top and bottom bar': (BG, BG, p, a, p, a, BG),
+            'chessboard': (INK, INK, INK, INK, INK, INK, BG),
+            'nothing': (BG, BG, BG, BG, BG, BG, BG)}[drawing]
+
+
+class TestIconsThatChangeWhileTheAppRuns(unittest.TestCase):
+    """The icon of a place can change after the place was created: its name appears, changes or goes (a chip that is
+    checked, a note that stops waiting), the current set changes, the ground under it becomes a tonal one. After each
+    such change the right drawing is on the screen, and neither the icon nor Qt has said anything: no report of a
+    name that does have a drawing, no file asked for that does not exist. Only a name that has no drawing is
+    reported, once."""
+
+    maxDiff = None  # (a failure shows everything that was said)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix='icons-live-')
+        cls.addClassCleanup(shutil.rmtree, cls.tmp)
+        m3 = _fixture_copy(cls.tmp)
+        scene = os.path.join(cls.tmp, 'live.qml')
+        with open(scene, 'w', encoding='utf-8') as f:
+            f.write(_LIVE_SCENE.replace('%BG%', BG).replace('%INK%', INK))
+        cls.runs = {}
+        for density, theme in (('1', 'light'), ('3', 'light'), ('3', 'dark')):
+            out, _err = _subprocess(_STEPS_SCRIPT, [m3, scene, theme, json.dumps(LIVE_POINTS), json.dumps(LIVE_STEPS)],
+                                    env={'QT_SCALE_FACTOR': density})
+            if 'error' in out:
+                raise AssertionError('scene did not load: ' + out['error'])
+            cls.runs[(density, theme)] = out
+
+    def icons(self, run, step, place):
+        return self.runs[run]['steps'][step]['icons'][place]
+
+    def look(self, run, step, place):
+        (icon,) = self.icons(run, step, place)
+        return tuple(icon['points'][p] for p in LOOK)
+
+    def said(self, run, step):
+        return self.runs[run]['steps'][step]['warnings']
+
+    def test_the_scene_ran_at_two_densities(self):
+        self.assertEqual({run: out['density'] for run, out in self.runs.items()},
+                         {('1', 'light'): 1.0, ('3', 'light'): 3.0, ('3', 'dark'): 3.0})
+
+    @per_run
+    def test_a_name_that_appears_changes_and_goes_is_drawn_and_nothing_is_said(self, run, theme):
+        for step, drawing in (('start', 'nothing'), ('a name appears', 'left and right bar'),
+                              ('another name', 'two corners'), ('the name goes', 'nothing'),
+                              ('an old drawing appears', 'chessboard'),
+                              ('a set drawing after an old one', 'left and right bar'),
+                              ('an old drawing after a set drawing', 'chessboard'),
+                              # the place passes through a name without a drawing and does not keep it
+                              ('a name the place does not keep', 'left and right bar')):
+            self.assertEqual((step, self.look(run, step, 'live'), self.said(run, step)),
+                             (step, _look(theme, drawing), []))
+
+    @per_run
+    def test_a_switch_of_the_set_that_changes_the_form_of_an_icon_says_nothing(self, run, theme):
+        # fx_form is an old PNG while the default set is the current one and two layers in the other set
+        for step, form, drawing in (('start', 'png', 'chessboard'), ('the other set', 'duo', 'top and bottom bar'),
+                                    ('the default set again', 'png', 'chessboard')):
+            (icon,) = self.icons(run, step, 'form')
+            self.assertEqual((step, icon['form'], self.look(run, step, 'form'), self.said(run, step)),
+                             (step, form, _look(theme, drawing), []))
+
+    @per_run
+    def test_a_name_without_a_drawing_is_reported_once(self, run, theme):
+        report = 'M3Icon: no icon named "%s" in the catalogue'
+        # two icons get such a name in the same moment: each name is reported, once, and nothing is drawn
+        step = 'two names without a drawing'
+        self.assertEqual((sorted(self.said(run, step)), self.look(run, step, 'live'), self.look(run, step, 'second')),
+                         ([report % 'fx_nowhere', report % 'fx_nowhere_too'], _look(theme, 'nothing'),
+                          _look(theme, 'nothing')))
+        # a switch of the set does not report them again
+        self.assertEqual(self.said(run, 'the other set, the names still without a drawing'), [])
+        # a name only the current set draws: there is nothing to report while that set draws it; it is reported when
+        # the set changes and nothing draws the name any more
+        step = 'a name only the other set draws'
+        self.assertEqual((self.look(run, step, 'live'), self.said(run, step)), (_look(theme, 'left and right bar'), []))
+        step = 'the default set, which lacks that name'
+        self.assertEqual((self.look(run, step, 'live'), self.said(run, step)),
+                         (_look(theme, 'nothing'), [report % 'fx_alt_only']))
+        self.assertEqual(self.said(run, 'names with a drawing again'), [])
+        # the icon gets the name it has reported once more: nothing is drawn, and it is not reported a second time
+        step = 'the name without a drawing comes back'
+        self.assertEqual((self.look(run, step, 'live'), self.said(run, step)), (_look(theme, 'nothing'), []))
+        step = 'and gives way to a name with a drawing'
+        self.assertEqual((self.look(run, step, 'live'), self.said(run, step)), (_look(theme, 'left and right bar'), []))
+
+    @per_run
+    def test_a_chip_that_is_checked_and_a_note_that_is_done_say_nothing(self, run, theme):
+        # the chip shows its icon only while it is checked; the base part of the drawing is the theme's primary
+        (icon,) = self.icons(run, 'start', 'chip')
+        self.assertEqual((icon['name'], icon['shown']), ('', False))
+        (icon,) = self.icons(run, 'the chip is checked', 'chip')
+        self.assertEqual((icon['name'], icon['form'], icon['shown'], icon['points']['left'],
+                          self.said(run, 'the chip is checked')), ('fx_two', 'duo', True, PRIMARY[theme], []))
+        (icon,) = self.icons(run, 'the chip is unchecked', 'chip')
+        self.assertEqual((icon['name'], icon['shown'], self.said(run, 'the chip is unchecked')), ('', False, []))
+        # the note shows a spinner while it waits (no icon), then the icon of its tone
+        (icon,) = self.icons(run, 'start', 'note')
+        self.assertEqual((icon['name'], icon['shown']), ('', False))
+        (icon,) = self.icons(run, 'the note is done', 'note')
+        self.assertEqual((icon['name'], icon['form'], icon['shown'], self.said(run, 'the note is done')),
+                         ('check_circle', 'png', True, []))
+
+    @per_run
+    def test_a_checked_chip_shows_its_icon_in_one_colour(self, run, theme):
+        # a checked chip is filled with a tonal container: its icon is one colour, the theme's primary (the colour
+        # of that icon before the icons had two colours)
+        (icon,) = self.icons(run, 'the chip is checked', 'chip')
+        pts = icon['points']
+        self.assertEqual((icon['two'], pts['left'], pts['right'], pts['top_left'], pts['bottom_right']),
+                         (False, PRIMARY[theme], PRIMARY[theme], PRIMARY[theme], PRIMARY[theme]))
+
+    @per_run
+    def test_the_mark_of_a_selected_coin_is_one_colour(self, run, theme):
+        # the unconfirmed mark of a coin row: two colours on the plain row; on the tonal fill of a selected row one
+        # colour, the theme's surfaceVariantOn (the colour of that mark before the icons had two colours)
+        def mark(step):
+            (icon,) = [i for i in self.icons(run, step, 'coin') if i['name'] == 'sync']
+            pts = icon['points']
+            return icon['shown'], icon['two'], pts['left'], pts['right'], pts['top_left'], pts['bottom_right']
+        ink = self.runs[run]['steps']['start']['surfaceVariantOn']
+        self.assertEqual(mark('the note is done'), (True, True, PRIMARY[theme], AMBER[theme], PRIMARY[theme], AMBER[theme]))
+        self.assertEqual(mark('the coin is selected'), (True, False, ink, ink, ink, ink))
+        self.assertEqual(self.said(run, 'the coin is selected'), [])
 
 
 if __name__ == '__main__':

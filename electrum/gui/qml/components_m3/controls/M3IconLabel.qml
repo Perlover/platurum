@@ -6,7 +6,10 @@ import QtQuick.Controls
 // icon in dp when it loads it; M3Icon does neither, so those controls cannot use IconLabel. This item lays the
 // icon and the text out with the arithmetic of IconLabel (icon, `spacing`, text; the pair centred in the item, or at
 // its start with `alignLeft`; sizes capped by the item; the icon placed on whole pixels, the text where the
-// arithmetic puts it), so a button looks as it did with IconLabel.
+// arithmetic puts it), so a button looks as it did with IconLabel. `leftPadding` and `rightPadding` are IconLabel's:
+// room kept free beside the pair (a menu item keeps it for its check mark and for the arrow of a sub-menu).
+// Not implemented, and used by no place: `display: AbstractButton.TextUnderIcon` (the text stays beside the icon)
+// and the underline of a mnemonic (`&x`: the '&' is taken out of the text, the letter is not underlined).
 Item {
     id: root
 
@@ -21,20 +24,25 @@ Item {
     property bool mirrored: false
     property int display: AbstractButton.TextBesideIcon
     property bool alignLeft: false
+    property real leftPadding: 0
+    property real rightPadding: 0
 
     readonly property bool _hasIcon: icon.form !== '' && display !== AbstractButton.TextOnly
     readonly property bool _hasText: text !== '' && display !== AbstractButton.IconOnly
-    readonly property real _iconWidth: _hasIcon ? Math.min(icon.implicitWidth, width) : 0
+    readonly property real _room: width - leftPadding - rightPadding
+    readonly property real _iconWidth: _hasIcon ? Math.min(icon.implicitWidth, _room) : 0
     readonly property real _iconHeight: _hasIcon ? Math.min(icon.implicitHeight, height) : 0
     readonly property real _gap: _hasIcon && _hasText ? spacing : 0
-    readonly property real _textWidth: _hasText ? Math.min(label.implicitWidth, width - _iconWidth - _gap) : 0
+    readonly property real _textWidth: _hasText ? Math.min(label.implicitWidth, _room - _iconWidth - _gap) : 0
     readonly property real _textHeight: _hasText ? Math.min(label.implicitHeight, height) : 0
     readonly property real _pairWidth: _iconWidth + _gap + _textWidth
     readonly property real _pairHeight: Math.max(_iconHeight, _textHeight)
-    readonly property real _pairX: alignLeft ? (mirrored ? width - _pairWidth : 0) : width / 2 - _pairWidth / 2
+    readonly property real _pairX: leftPadding
+        + (alignLeft ? (mirrored ? _room - _pairWidth : 0) : _room / 2 - _pairWidth / 2)
     readonly property real _pairY: height / 2 - _pairHeight / 2
 
     implicitWidth: (_hasIcon ? icon.implicitWidth : 0) + (_hasText ? label.implicitWidth : 0) + _gap
+        + leftPadding + rightPadding
     implicitHeight: Math.max(_hasIcon ? icon.implicitHeight : 0, _hasText ? label.implicitHeight : 0)
 
     M3Icon {

@@ -20,6 +20,9 @@ One command builds every set present. Run from anywhere, no network, nothing but
     python3 contrib/platurum/make_m3_icons.py [MASTERS_ROOT]
     python3 contrib/platurum/make_m3_icons.py [MASTERS_ROOT] --check    # writes nothing; exit 1 if the output differs
 The output is committed; rerun after the masters change.
+MASTERS_ROOT is the directory that holds the sets, not the directory of one set. A root that does not exist, or that
+has masters lying in it directly, is refused (exit 1, nothing written or removed); an empty root is legal and leaves
+every icon its old PNG.
 
 FORMAT of a master (the brand's rule for the icon set):
 - the root is <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">, nothing else on it;
@@ -65,6 +68,10 @@ NAME = re.compile(r'[a-z][a-z0-9_]*\Z')  # of an icon and of a set
 
 class FormatError(ValueError):
     """A master does not follow FORMAT; str() says what and where."""
+
+
+class RootError(ValueError):
+    """The masters root is not one: str() says why. Nothing is laid out from it (and nothing removed for it)."""
 
 
 def _local(tag):
@@ -198,11 +205,22 @@ def catalogue_qml(sets, png, default_set=DEFAULT_SET):
 
 
 def plan(masters_root, icons_dir):
-    """What the output must be: ({path relative to icons_dir: text}, {set: names}, png names); raises FormatError."""
+    """What the output must be: ({path relative to icons_dir: text}, {set: names}, png names); raises FormatError,
+    and RootError for a masters root that is not one.
+
+    A root without any set is legal (every icon then keeps its old PNG, and the layers there are go). A root that
+    does not exist, or that is the directory of one set (masters lie in it directly), is a mistake in the command:
+    read as "no set", it would remove every layer of the app."""
+    layout = 'the masters root holds one directory per set: <set>/<name>.svg'
+    if not os.path.isdir(masters_root):
+        raise RootError(f'{masters_root}: no such directory ({layout})')
+    stray = sorted(f for f in os.listdir(masters_root)
+                   if f.endswith('.svg') and not os.path.isdir(os.path.join(masters_root, f)))
+    if stray:
+        raise RootError(f'{masters_root}: {stray[0]} lies in the masters root itself ({layout})')
     files, sets = {}, {}
     png = {f[:-4] for f in os.listdir(icons_dir) if f.endswith('.png')}
-    set_dirs = sorted(d for d in os.listdir(masters_root)
-                      if os.path.isdir(os.path.join(masters_root, d))) if os.path.isdir(masters_root) else []
+    set_dirs = sorted(d for d in os.listdir(masters_root) if os.path.isdir(os.path.join(masters_root, d)))
     for s in set_dirs:
         if not NAME.match(s):
             raise FormatError(f'{s}/: the name of a set is lower-case letters, digits and "_"')
@@ -273,7 +291,7 @@ def main(argv):
     masters_root = os.path.abspath(args[0]) if args else MASTERS
     try:
         changed = run(masters_root, check=check)
-    except FormatError as e:
+    except (FormatError, RootError) as e:
         sys.exit(f'make_m3_icons: {e}')
     for p in changed:
         print(('differs: ' if check else 'wrote/removed: ') + os.path.relpath(p, ROOT))

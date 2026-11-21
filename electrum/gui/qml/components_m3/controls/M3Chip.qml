@@ -5,8 +5,9 @@ import QtQuick.Controls.Material
 // Material 3 chip (assist/filter): height 32 (higher with a large text size), radius 8, 1 px outlineVariant border, leading icon 18.
 // checkable chips fill with secondaryContainer when checked. tone: '' | 'error' | 'tertiary' fills
 // the container of that role without a border (status chips such as "Disconnected", "Testnet").
-// The leading icon is asked by name (`iconName`). On the coloured container of a toned chip it is drawn in one
-// colour (`iconColor`); a chip without a tone stands on neutral ground (two colours where the icon has them).
+// The leading icon is asked by name (`iconName`). On a coloured container - of a toned chip, and of a checked chip
+// (secondaryContainer) - it is drawn in one colour (`iconColor`); a chip without a tone that is not checked stands
+// on neutral ground (two colours where the icon has them).
 AbstractButton {
     id: root
 
@@ -15,7 +16,7 @@ AbstractButton {
     property color iconColor: tone === 'error' ? m3.errorContainerOn
         : tone === 'tertiary' ? m3.tertiaryContainerOn
         : m3.primary
-    property bool iconMono: tone !== ''
+    property bool iconMono: tone !== '' || checked
 
     readonly property color _container: tone === 'error' ? m3.errorContainer
         : tone === 'tertiary' ? m3.tertiaryContainer

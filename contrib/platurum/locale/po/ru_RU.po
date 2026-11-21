@@ -7768,6 +7768,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Янтарная прядь"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Плетёная линия"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Лента"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Плотный силуэт"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8496,6 +8512,18 @@ msgstr "Светлая"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Тёмная"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Тема значков"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Каждый день новая"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Каждый день значки рисуются в другой из этих тем."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

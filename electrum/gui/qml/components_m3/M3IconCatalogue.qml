@@ -7,9 +7,14 @@ import QtQuick
 QtObject {
     readonly property string defaultSet: 'd'
 
+    // the complete sets: those that draw every name the default set draws. Only a complete set is offered
+    // as an icon theme (M3Theme.iconThemes): the app never shows two styles of drawing at once
+    readonly property var completeSets: ['c', 'd']
+
     // set -> the names it draws: two-colour masters, laid out as two layers,
     // icons/m3/<set>/<name>.base.svg and <name>.accent.svg
     readonly property var sets: ({
+        'c': { 'ac_unit': true, 'account_balance_wallet': true, 'account_tree': true, 'add': true, 'arrow_back': true, 'arrow_forward': true, 'backspace': true, 'backup': true, 'bolt': true, 'bug_report': true, 'cancel': true, 'check': true, 'check_circle': true, 'chevron_right': true, 'close': true, 'cloud_off': true, 'content_copy': true, 'content_paste': true, 'delete': true, 'dns': true, 'draw': true, 'edit': true, 'error': true, 'expand_less': true, 'expand_more': true, 'group': true, 'help': true, 'history': true, 'hub': true, 'info': true, 'key': true, 'link': true, 'link_off': true, 'list': true, 'lock': true, 'more_vert': true, 'north_east': true, 'open_in_new': true, 'public': true, 'qr_code': true, 'qr_code_scanner': true, 'save': true, 'schedule': true, 'search': true, 'send': true, 'settings': true, 'share': true, 'south_west': true, 'speed': true, 'swap_horiz': true, 'sync': true, 'verified_user': true, 'visibility': true, 'visibility_off': true, 'vpn_lock': true, 'warning': true },
         'd': { 'ac_unit': true, 'account_balance_wallet': true, 'account_tree': true, 'add': true, 'arrow_back': true, 'arrow_forward': true, 'backspace': true, 'backup': true, 'bolt': true, 'bug_report': true, 'cancel': true, 'check': true, 'check_circle': true, 'chevron_right': true, 'close': true, 'cloud_off': true, 'content_copy': true, 'content_paste': true, 'delete': true, 'dns': true, 'draw': true, 'edit': true, 'error': true, 'expand_less': true, 'expand_more': true, 'group': true, 'help': true, 'history': true, 'hub': true, 'info': true, 'key': true, 'link': true, 'link_off': true, 'list': true, 'lock': true, 'more_vert': true, 'north_east': true, 'open_in_new': true, 'public': true, 'qr_code': true, 'qr_code_scanner': true, 'save': true, 'schedule': true, 'search': true, 'send': true, 'settings': true, 'share': true, 'south_west': true, 'speed': true, 'swap_horiz': true, 'sync': true, 'verified_user': true, 'visibility': true, 'visibility_off': true, 'vpn_lock': true, 'warning': true }
     })
 

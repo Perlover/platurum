@@ -169,3 +169,4 @@ inconsistent, the usual term of Turkish wallet apps (noted).
 | password strength: Medium / Strong / Very Strong | Orta / Güçlü / Çok güçlü | label "Strength" = "Güç" |
 | Done | Bitti | button closing a paid invoice |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Metin boyutu / Telefondaki gibi / %%1 | % before the number, no space: "%125" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Simge teması / Kehribar iplik / Örgü çizgi / Şerit / Dolu siluet / Her gün yeni bir tema | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

@@ -7728,6 +7728,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "กำลังโหลดกระเป๋าเงิน"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "เส้นอำพัน"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "เส้นถัก"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "ริบบิ้น"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "ภาพเงาทึบ"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "คำถาม"
@@ -8444,6 +8460,18 @@ msgstr "สว่าง"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "มืด"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "ธีมไอคอน"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "ธีมใหม่ทุกวัน"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "ทุกวันไอคอนจะถูกวาดด้วยธีมอื่นในธีมเหล่านี้"
 
 msgctxt "SettingsTab|"
 msgid "Text size"

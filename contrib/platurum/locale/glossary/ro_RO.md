@@ -154,3 +154,4 @@ lipsește sau este greșit, termenul obișnuit al aplicațiilor-portofel române
 | legacy / wrapped / native segwit | clasic / segwit încapsulat / segwit nativ | |
 | password strength Weak/Medium/Strong | Slabă / Medie / Puternică | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Dimensiunea textului / Ca pe telefon / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema pictogramelor / Șuviță de chihlimbar / Linie împletită / Panglică / Siluetă plină / O temă nouă în fiecare zi | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

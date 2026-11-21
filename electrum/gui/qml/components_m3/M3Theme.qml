@@ -65,6 +65,8 @@ QtObject {
                 theme._requestSystemBars()
                 // the phone's font size is changed in the phone's settings, while the app is in the background
                 theme.systemFontScale = theme._readSystemFontScale()
+                // the day may have turned while the app was in the background ("A new theme every day")
+                theme._iconDay = theme._localDay()
             }
         }
     }
@@ -135,10 +137,67 @@ QtObject {
     // --- icons: the names an icon is asked by and the drawings each has, set by set (generated:
     // contrib/platurum/make_m3_icons.py); read by controls/M3Icon.qml, the one place that shows an icon ---
     readonly property M3IconCatalogue icons: M3IconCatalogue {}
-    // The current icon set: the one place that holds it. Every icon is drawn from this set; a name it lacks is drawn
-    // from the default set, and a name that one lacks too keeps its old PNG. Assigning another set here re-draws the
-    // icons on the screen at once. (No setting stores it yet: the default set, unless something assigns another.)
-    property string iconSet: icons.defaultSet
+
+    // --- the icon theme: the "Icon theme" setting (Config.m3IconTheme) and the set of drawings it stands for ---
+    // The themes the app has a name for, in the order the choice offers them; `value` is the name of the icon set
+    // that draws the theme.
+    readonly property var iconThemeNames: [
+        { value: 'd', text: qsTr('Amber strand') },
+        { value: 'c', text: qsTr('Woven line') },
+        { value: 'a', text: qsTr('Ribbon') },
+        { value: 'b', text: qsTr('Solid silhouette') }
+    ]
+    // The themes OFFERED: those of the list above whose set is complete (icons.completeSets: it draws every name the
+    // default set draws). A theme whose set is not in the app yet, or lacks a drawing, is not offered and cannot be
+    // the current one: the app never shows two styles of drawing at once.
+    readonly property var iconThemes: {
+        var complete = icons.completeSets
+        var offered = []
+        for (var i = 0; i < iconThemeNames.length; i++)
+            if (complete.indexOf(iconThemeNames[i].value) >= 0)
+                offered.push(iconThemeNames[i])
+        return offered
+    }
+    // The word stored for "A new theme every day" (never the name of a set: make_m3_icons.py refuses such a set);
+    // offered while there are two themes to take turns.
+    readonly property string iconThemeDaily: 'daily'
+    readonly property bool iconThemeDailyOffered: iconThemes.length >= 2
+    // The setting as the app reads it: the name of an offered theme, or iconThemeDaily. Anything else that is stored
+    // (a hand-edited word, the theme of a newer build, a theme whose set is gone or not complete any more, a Config
+    // without the property in a test stub) reads as the default set. Reading writes nothing: the stored word stays
+    // until the user picks a theme.
+    readonly property string iconTheme: {
+        var stored = typeof Config !== 'undefined' && Config !== null && typeof Config.m3IconTheme === 'string'
+            ? Config.m3IconTheme : ''
+        if (stored === iconThemeDaily)
+            return iconThemeDailyOffered ? stored : icons.defaultSet
+        for (var i = 0; i < iconThemes.length; i++)
+            if (iconThemes[i].value === stored)
+                return stored
+        return icons.defaultSet
+    }
+    // "A new theme every day": the theme is a function of the local calendar date alone, nothing is stored. The day
+    // is the number of days from 1 January 1970 to the local date; the theme of the day is the offered theme at
+    // (day modulo the number of offered themes), so two days in a row never have the same theme. The day is read
+    // when the app starts, when it comes back to the foreground (_appStateWatch) and when the user picks a theme;
+    // no timer: the icons never change by themselves while the app is on the screen.
+    // (_iconClock: where the date comes from; a cell gives its own.)
+    property var _iconClock: function() { return new Date() }
+    function _localDay() {
+        var now = _iconClock()
+        return Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000)
+    }
+    property int _iconDay: _localDay()
+    onIconThemeChanged: _iconDay = _localDay()
+    // The current icon set: the one place that holds it, and nothing can assign it: it follows from the setting
+    // (and, for "A new theme every day", from the day). Every icon is drawn from this set (controls/M3Icon.qml);
+    // when it changes, the icons on the screen are re-drawn at once.
+    readonly property string iconSet: {
+        if (iconTheme !== iconThemeDaily)
+            return iconTheme
+        var n = iconThemes.length
+        return iconThemes[((_iconDay % n) + n) % n].value
+    }
 
     // --- state layers ---
     readonly property real stateHover: 0.08

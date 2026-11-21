@@ -121,3 +121,4 @@ Rules of this language (follow STYLE.md first):
 | Google Authenticator code | Google 身份验证器验证码 | |
 | about {} minutes/hours/days | 大约 {} 分钟 / 大约 {} 小时 / 大约 {} 天 | no 内: it is glued to 「{} 前」 / 「在 {} 内」 |
 | Text size / As on the phone / %1 % (Settings › Appearance) | 文字大小 / 与手机相同 / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | 图标主题 / 琥珀丝线 / 编织线条 / 丝带 / 实心剪影 / 每天一个新主题 | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

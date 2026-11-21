@@ -154,3 +154,4 @@ Rules of this language (follow STYLE.md first):
 | Finalize... (tx) | 定案... | not 完成 (= Done) |
 | legacy / wrapped SegWit / native SegWit | 傳統 / 包裝 SegWit / 原生 SegWit | script types |
 | Text size / As on the phone / %1 % (Settings › Appearance) | 文字大小 / 與手機相同 / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | 圖示主題 / 琥珀絲線 / 編織線條 / 緞帶 / 實心剪影 / 每天一個新主題 | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

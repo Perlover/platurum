@@ -7696,6 +7696,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Bernsteinstrang"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Geflochtene Linie"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Band"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Flächige Silhouette"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8415,6 +8431,18 @@ msgstr "Hell"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Dunkel"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Symboldesign"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Jeden Tag ein neues Design"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Jeden Tag werden die Symbole in einem anderen dieser Designs gezeichnet."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

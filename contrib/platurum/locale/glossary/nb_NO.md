@@ -142,3 +142,4 @@ catalog is small and leaves many strings in English), the usual term of Norwegia
 | Rate (fee picker field) | Gebyrsats | not "Sats" — clashes with the unit sats |
 | mine (tx input/output tag) | egen | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Tekststørrelse / Som på telefonen / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Ikontema / Ravfarget streng / Flettet linje / Bånd / Massiv silhuett / Nytt tema hver dag | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

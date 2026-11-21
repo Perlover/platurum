@@ -148,3 +148,4 @@ Rules of this language (follow STYLE.md first):
 | accounting / billing (tx output tag) | การบัญชี / การเรียกเก็บเงิน | |
 | legacy / native / wrapped SegWit | แบบดั้งเดิม / SegWit แบบเนทีฟ / SegWit แบบห่อหุ้ม | script types |
 | Text size / As on the phone / %1 % (Settings › Appearance) | ขนาดข้อความ / ตามโทรศัพท์ / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | ธีมไอคอน / เส้นอำพัน / เส้นถัก / ริบบิ้น / ภาพเงาทึบ / ธีมใหม่ทุกวัน | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

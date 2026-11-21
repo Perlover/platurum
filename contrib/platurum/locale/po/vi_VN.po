@@ -7730,6 +7730,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Đang tải ví"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Sợi hổ phách"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Đường đan"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Dải ruy băng"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Hình bóng đặc"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Câu hỏi"
@@ -8446,6 +8462,18 @@ msgstr "Sáng"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Tối"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Chủ đề biểu tượng"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Mỗi ngày một chủ đề mới"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Mỗi ngày, các biểu tượng được vẽ theo một chủ đề khác trong số này."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Κεχριμπαρένιο νήμα"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Πλεκτή γραμμή"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Κορδέλα"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Συμπαγής σιλουέτα"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8471,6 +8487,18 @@ msgstr "Ανοιχτό"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Σκούρο"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Θέμα εικονιδίων"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Νέο θέμα κάθε μέρα"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Κάθε μέρα τα εικονίδια σχεδιάζονται με άλλο από αυτά τα θέματα."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

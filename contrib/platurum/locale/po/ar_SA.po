@@ -7820,6 +7820,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "جارٍ تحميل المحفظة"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "الخصلة الكهرمانية"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "الخط المضفور"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "الشريط"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "الظل المصمت"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "سؤال"
@@ -8566,6 +8582,18 @@ msgstr "فاتح"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "داكن"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "سمة الأيقونات"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "سمة جديدة كل يوم"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "كل يوم تُرسم الأيقونات بسمة أخرى من هذه السمات."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

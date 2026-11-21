@@ -144,3 +144,4 @@ usuale delle app wallet italiane (segnalato nella nota).
 | 2FA | 2FA | catalogo |
 | build (of the app) | versione | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Dimensione del testo / Come sul telefono / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema delle icone / Filo d'ambra / Linea intrecciata / Nastro / Silhouette piena / Un tema nuovo ogni giorno | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

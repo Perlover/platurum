@@ -179,3 +179,4 @@ none, or where it is plainly wrong (marked "catalog wrong"), the usual term of V
 | Options / More options | Tuỳ chọn / Thêm tuỳ chọn | |
 | Done / Finish / Next | Xong / Hoàn tất / Tiếp | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Cỡ chữ / Theo điện thoại / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Chủ đề biểu tượng / Sợi hổ phách / Đường đan / Dải ruy băng / Hình bóng đặc / Mỗi ngày một chủ đề mới | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

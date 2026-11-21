@@ -165,3 +165,4 @@ is plainly wrong (marked "catalog wrong"), the usual term of Indonesian wallet a
 | Ok (button) | Oke | |
 | script type names (legacy, native segwit, wrapped segwit) | kept in Latin as is | technical names with p2… in brackets |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Ukuran teks / Seperti di ponsel / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Tema ikon / Untai ambar / Garis anyaman / Pita / Siluet padat / Tema baru setiap hari | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

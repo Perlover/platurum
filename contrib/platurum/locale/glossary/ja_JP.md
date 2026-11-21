@@ -122,3 +122,4 @@ Rules of this language (follow STYLE.md first):
 | Keep | 維持 | |
 | Copied! | コピーしました！ | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | 文字サイズ / スマートフォンと同じ / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | アイコンのテーマ / 琥珀の糸 / 編み線 / リボン / 塗りつぶしシルエット / 毎日新しいテーマ | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

@@ -5,6 +5,9 @@ A master is one SVG per icon, drawn in the two colours of the mark (the format i
 Masters come in SETS: a set is one style of drawing the same icons; the app shows one set at a time (m3.iconSet),
 DEFAULT_SET unless told otherwise. A set need not be complete: a name it lacks is drawn from the default set, and a
 name the default set lacks keeps its old one-colour PNG.
+A set is COMPLETE when it draws every name the default set draws (the default set is, whenever it exists). Which sets
+are complete is decided here and written into the catalogue (`completeSets`): the app offers only a complete set as an
+icon theme (M3Theme.iconThemes), so that it never shows two styles of drawing at once.
 
 The app does not show a master itself: the theme paints an icon, so each master is split into two one-colour
 layers, and controls/M3Icon.qml tints the base layer with `m3.primary` and the accent layer with `m3.markAmber`
@@ -13,8 +16,9 @@ layers, and controls/M3Icon.qml tints the base layer with `m3.primary` and the a
 Reads   MASTERS_ROOT/<set>/<name>.svg   (default root: contrib/platurum/icon-masters/; every directory in it is a set)
 Writes  electrum/gui/icons/m3/<set>/<name>.base.svg, <name>.accent.svg   (the layers; layers and sets that have no
                                                                           master any more are removed)
-        electrum/gui/qml/components_m3/M3IconCatalogue.qml   (the default set, the names each set draws, and the
-                                                              names that have an old icons/m3/<name>.png)
+        electrum/gui/qml/components_m3/M3IconCatalogue.qml   (the default set, the complete sets, the names each
+                                                              set draws, and the names that have an old
+                                                              icons/m3/<name>.png)
 
 One command builds every set present. Run from anywhere, no network, nothing but the Python standard library:
     python3 contrib/platurum/make_m3_icons.py [MASTERS_ROOT]
@@ -64,6 +68,9 @@ GEOMETRY = {
 }
 PAINT = {'fill', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit'}
 NAME = re.compile(r'[a-z][a-z0-9_]*\Z')  # of an icon and of a set
+# not the name of a set: the stored "Icon theme" setting is the name of a set or one of these words
+# ('daily': a new theme every day, M3Theme.iconThemeDaily)
+RESERVED_SETS = ('daily',)
 
 
 class FormatError(ValueError):
@@ -172,6 +179,15 @@ def _names(names):
     return ', '.join(f"'{n}': true" for n in sorted(names))
 
 
+def complete_sets(sets, default_set=DEFAULT_SET):
+    """The complete sets, sorted: those that draw every name the default set draws. None of them when the default
+    set has no drawing at all (there is nothing to be complete against)."""
+    wanted = sets.get(default_set)
+    if not wanted:
+        return []
+    return sorted(s for s, names in sets.items() if wanted <= set(names))
+
+
 def catalogue_qml(sets, png, default_set=DEFAULT_SET):
     """The text of M3IconCatalogue.qml. sets: {set: names with a master}; png: names with an old PNG."""
     lines = [
@@ -183,6 +199,11 @@ def catalogue_qml(sets, png, default_set=DEFAULT_SET):
         '',
         'QtObject {',
         f"    readonly property string defaultSet: '{default_set}'",
+        '',
+        '    // the complete sets: those that draw every name the default set draws. Only a complete set is offered',
+        '    // as an icon theme (M3Theme.iconThemes): the app never shows two styles of drawing at once',
+        '    readonly property var completeSets: ['
+        + ', '.join(f"'{s}'" for s in complete_sets(sets, default_set)) + ']',
         '',
         '    // set -> the names it draws: two-colour masters, laid out as two layers,',
         '    // icons/m3/<set>/<name>.base.svg and <name>.accent.svg',
@@ -224,6 +245,8 @@ def plan(masters_root, icons_dir):
     for s in set_dirs:
         if not NAME.match(s):
             raise FormatError(f'{s}/: the name of a set is lower-case letters, digits and "_"')
+        if s in RESERVED_SETS:
+            raise FormatError(f'{s}/: "{s}" is a word of the "Icon theme" setting, not the name of a set')
         names = set()
         for f in sorted(os.listdir(os.path.join(masters_root, s))):
             if not f.endswith('.svg'):

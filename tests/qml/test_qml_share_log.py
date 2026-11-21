@@ -262,6 +262,137 @@ class TestCollectRoutingLog(unittest.TestCase):
         self.assertEqual({'max_files': 15, 'max_read_per_file': 8_000_000, 'max_output': 6_000_000}, defaults)
 
 
+def _reference_collect_routing_log(
+    log_dir: str, *,
+    max_files: int = 15,
+    max_read_per_file: int = 8_000_000,
+    max_output: int = 6_000_000,
+) -> str:
+    """The collector of the test builds of Electrum, its body copied as it is from their source (electrum-routing,
+    9e9418a87, electrum/gui/qml/qeapp.py; `re` and `time` are imported here, as that file imports them): the
+    reference the product's collector must answer like, for any logs and any limits."""
+    import glob
+    import re
+    import time
+    pattern = re.compile('|'.join(re.escape(p) for p in (
+        'UPDATE_FAIL_HTLC', 'error reported by', 'report ', 'pay_to_node', 'pay_invoice', 'trying split',
+        'rejecting route', 'payment failure', 'Giving up', 'gossip_db status', 'suggest_split',
+        'requesting channel graph', 'Received ', 'Deleting ', 'ignoring its channel range',
+        'sent htlc', 'htlc failed', 'htlc succeeded', 'found a path', 'applied channel update',
+        'path finding with the penalties', 'no path found within the fee budget', 'within the budget.',
+        'is likely offline',
+        'on gossip', 'gossip backlog', 'lost all gossip peers', 'query_short_channel_ids timed out',
+        'woken up in the background', 'node announcements with an invalid signature', 'no gossip from our peers',
+        'does not respond. disconnecting', 'gossip sync tick failed',
+        'liquidity hints of earlier sessions', 'the liquidity hints', 'pausing gossip', 'resuming gossip', 'chain tip')))
+    files = sorted(glob.glob(os.path.join(log_dir, '*.log*')), key=os.path.getmtime, reverse=True)[:max_files]
+    lines = []  # oldest first
+    for fn in reversed(files):
+        try:
+            with open(fn, 'rb') as f:
+                size = os.path.getsize(fn)
+                if size > max_read_per_file:
+                    f.seek(size - max_read_per_file)
+                    f.readline()  # skip the partial line
+                data = f.read()
+        except OSError:
+            continue
+        for i, line in enumerate(data.decode('utf-8', 'replace').splitlines(keepends=True)):
+            if pattern.search(line):
+                lines.append(line)
+            if i % 2000 == 0:
+                time.sleep(0.001)  # let the GUI thread run
+    text = ''.join(lines)
+    if len(text) > max_output:
+        text = text[-max_output:]
+        text = text[text.find('\n') + 1:]  # start at a whole line
+    return text or f'no matching log lines yet (log dir: {log_dir})'
+
+
+class TestTheCollectorAnswersAsTheTestBuilds(unittest.TestCase):
+    """BR-95, fix round 1 (A-F3): the product's collector drops, while it reads, the lines that can no longer be in
+    its answer. Its answer is that of the collector of the test builds (the reference above), and it holds less."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.logs = pathlib.Path(self._dir.name)
+
+    def _files(self, *texts: str) -> None:
+        for n, text in enumerate(texts):
+            (self.logs / f'electrum_log_{n:02d}.log').write_bytes(text.encode('utf-8'))
+            os.utime(self.logs / f'electrum_log_{n:02d}.log', (1_000_000 + n, 1_000_000 + n))
+
+    def _both(self, **limits):
+        return (_reference_collect_routing_log(str(self.logs), **limits),
+                qeapp._collect_routing_log(str(self.logs), **limits))
+
+    def test_the_same_answer_whatever_the_limit_cuts(self):
+        # three files, lines of different lengths, a line without a pattern, a wide character, a line that is not
+        # ended, a line ended in another way than by a line feed
+        self._files('L00 sent htlc\nL01 adding tx\nL02 sent htlc, a longer line of this file\n',
+                    'L10 sent htlc \U0001F642 wide\nL11 sent htlc\rL12 sent htlc \u0436\n\nL13 sent htlc x\n',
+                    'L20 sent htlc\nL21 sent htlc and more\nL22 sent htlc, not ended')
+        whole = ('L00 sent htlc\nL02 sent htlc, a longer line of this file\n'
+                 'L10 sent htlc \U0001F642 wide\nL11 sent htlc\rL12 sent htlc \u0436\nL13 sent htlc x\n'
+                 'L20 sent htlc\nL21 sent htlc and more\nL22 sent htlc, not ended')
+        self.assertEqual((whole, whole), self._both())  # few lines: all of them, by this cell's own reading
+        self.assertEqual(184, len(whole))
+        cut = 0
+        for max_output in range(-3, len(whole) + 4):  # every place where the limit can cut, and around
+            reference, product = self._both(max_output=max_output)
+            self.assertEqual(reference, product, max_output)
+            cut += reference != whole
+        self.assertEqual(3 + 184, cut)  # (the limits from -3 to 183 cut something; 184 and more do not)
+        # the cut inside a line, and at the very end of a line: by hand
+        self.assertEqual(('L21 sent htlc and more\nL22 sent htlc, not ended',) * 2, self._both(max_output=50))
+        self.assertEqual(('L22 sent htlc, not ended',) * 2, self._both(max_output=47))
+        for limits in ({'max_files': 2}, {'max_files': 1, 'max_output': 30}, {'max_read_per_file': 30},
+                       {'max_read_per_file': 30, 'max_output': 40}, {'max_read_per_file': 1, 'max_output': 1}):
+            with self.subTest(limits=limits):
+                reference, product = self._both(**limits)
+                self.assertEqual(reference, product)
+
+    def test_the_same_answer_for_logs_longer_than_the_limit_of_the_product(self):
+        # more than the 6 000 000 characters of the answer, in two files; the second has one wide character
+        lines = [f'{n:07d} sent htlc over 812345x1200x1: amount=250000 msat, and what else the line says\n'
+                 for n in range(90_000)]
+        self._files(''.join(lines[:45_000]), ''.join(lines[45_000:]) + 'the last one: sent htlc \U0001F642\n')
+        reference, product = self._both()
+        self.assertEqual(hashlib.sha256(reference.encode()).hexdigest(), hashlib.sha256(product.encode()).hexdigest())
+        self.assertEqual(reference, product)
+        # by hand: 90 000 lines of 86 characters and a last one of 26; 6 000 000 - 26 = 69 767 lines and 12
+        # characters, which are the end of a line and are left out; the first whole line is 90 000 - 69 767
+        self.assertEqual(69_767 * 86 + 26, len(product))
+        self.assertTrue(product.startswith('0020233 sent htlc'), product[:20])
+        self.assertTrue(product.endswith('the last one: sent htlc \U0001F642\n'))
+
+    def test_it_does_not_hold_the_lines_that_cannot_be_in_its_answer(self):
+        import tracemalloc
+        # 15 files of 400 000 characters, every line with a pattern: 6 000 000 characters that match, for an
+        # answer limited to 50 000. To hold them all takes more than 6 000 000 bytes; without them, what is held is
+        # one file being read (its bytes, its text, its lines: three times 400 000 and the lines' own cost)
+        line = 'sent htlc 7 over 812345x1200x1: amount=250000 msat, and so on to a hundred characters .............\n'
+        self.assertEqual(100, len(line))
+        self._files(*[line * 4_000] * 15)
+
+        def peak(collect):
+            tracemalloc.start()
+            try:
+                text = collect(str(self.logs), max_output=50_000)
+                return tracemalloc.get_traced_memory()[1], text
+            finally:
+                tracemalloc.stop()
+        held_by_reference, reference = peak(_reference_collect_routing_log)
+        held, product = peak(qeapp._collect_routing_log)
+        print(f'peak of the collection of 6 000 000 matching characters for an answer of 50 000: '
+              f'{held // 1000} kB (the collector of the test builds: {held_by_reference // 1000} kB)')
+        self.assertEqual(line * 499, product)  # (the limit cuts the first of 500 lines)
+        self.assertTrue(reference == product, 'the collector of the test builds answers otherwise')
+        self.assertGreater(held_by_reference, 6_000_000)  # the control: the measure sees the lines when they are held
+        self.assertLess(held, 3_000_000)
+
+
 SECRET_XPRV = ('xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yu'
                'GBxrMPHi')
 SECRET_LOG = (
@@ -381,6 +512,18 @@ class TestFullLogFile(unittest.TestCase):
         self.assertEqual(45_000, qeapp.FULL_LOG_SHORT_PART)
         self.assertEqual(HEADER + GOLDEN_PART_1 + SEPARATOR + GOLDEN_OLDER_LOG + GOLDEN_NEWER_LOG,
                          full_log.short_text())  # short parts are whole
+
+    def test_a_last_line_longer_than_the_short_text_gives_its_end_and_no_part_is_left_out(self):
+        # (fix round 1, A-F6) a last line of a million characters, with a pattern (it is in both parts): each part
+        # of the text is the last 45 000 characters of that line
+        logs = pathlib.Path(self.path) / 'logs'
+        logs.mkdir()
+        (logs / 'electrum_log_a.log').write_text(_log('adding tx 1') + _log('pay_invoice ' + 'A' * 1_000_000 + ' END'),
+                                                 encoding='utf-8')
+        full_log = qeapp._collect_full_log(SimpleConfig({'electrum_path': self.path}), max_size=20_000_000)
+        end = 'A' * 44_995 + ' END\n'
+        self.assertEqual(45_000, len(end))
+        self.assertEqual(HEADER + end + SEPARATOR + end, full_log.short_text())
 
     def test_a_log_at_the_limits_of_both_parts_is_collected_in_parts_and_its_memory_is_printed(self):
         """Three log files, a third of their lines about payments, more than both limits; once plain and once with a

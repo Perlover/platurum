@@ -16,10 +16,24 @@ import "controls"
 // "Cancel" is the first button: it takes the right edge, where "Yes" is in the window of "Share log file", it is the
 // filled one and it has the focus, so a habitual tap or key cancels. The back button and a tap outside reject too
 // (M3DialogBase). The window does not destroy itself: the backend deletes it when it has closed.
+// The share button is armed only when the window has been fully open for `armingDelay`: until then it is disabled
+// and looks so. The row that opens the window can lie where this button comes up, and the second tap of a double
+// tap on the row (within the 300 ms of Android's double tap, and well within a second for a slow one) must not be a
+// consent; nobody who has read the text taps sooner. "Cancel", the back button and a tap outside work at once.
 MessageDialog {
     id: dialog
 
     objectName: 'fullLogConsent'
+
+    readonly property int armingDelay: 1000  // ms, counted from `opened` (the end of the opening transition)
+    property bool _armed: false
+
+    // (the value of a property, not a child of the window: with the pragma above a child declared here would
+    // replace what MessageDialog puts into the window, its text)
+    readonly property Timer _armingTimer: Timer {
+        interval: dialog.armingDelay
+        onTriggered: dialog._armed = true
+    }
 
     title: qsTranslate('Preferences', 'Share full log file')
     iconName: 'warning'
@@ -37,6 +51,7 @@ MessageDialog {
             id: shareButton
             objectName: 'fullLogConsentShare'
             variant: 'text'
+            enabled: dialog._armed
             text: qsTranslate('Preferences', 'Share full log file')
             // Never wider than the row of buttons: at a large text size, or in a language where this name is long,
             // the label takes a second line instead of leaving the window (the label of M3Button is one line that
@@ -55,5 +70,8 @@ MessageDialog {
         }
     ]
 
-    onOpened: cancelButton.forceActiveFocus()
+    onOpened: {
+        cancelButton.forceActiveFocus()
+        _armingTimer.start()
+    }
 }

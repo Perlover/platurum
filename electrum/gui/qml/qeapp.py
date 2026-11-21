@@ -195,16 +195,22 @@ def _save_chunks_to_downloads(filename: str, chunks) -> object:
 
 
 # Platurum (BR-95): "Share full log file". _collect_routing_log is the collector of the test builds of Electrum
-# (branch routing-test-build-pruned-flood, 9e9418a87), ported as it was: the lines about lightning payments, from the
-# end of the newest 15 log files.
+# (branch routing-test-build-pruned-flood, 9e9418a87), ported as it was (what it returns; see its docstring for what it
+# holds in memory): the lines about lightning payments, from the end of the newest 15 log files.
 def _collect_routing_log(
     log_dir: str, *,
     max_files: int = 15,
     max_read_per_file: int = 8_000_000,
     max_output: int = 6_000_000,
 ) -> str:
-    """returns the lines about lightning payments, from the end of the newest logs."""
+    """returns the lines about lightning payments, from the end of the newest logs.
+
+    The one difference from the collector of the test builds: the lines that can no longer be in the last
+    `max_output` characters are dropped while the files are read, instead of being all kept until the end. What is
+    returned is the same text, character for character; only less is held in memory on the way.
+    """
     import glob
+    from collections import deque
     pattern = re.compile('|'.join(re.escape(p) for p in (
         'UPDATE_FAIL_HTLC', 'error reported by', 'report ', 'pay_to_node', 'pay_invoice', 'trying split',
         'rejecting route', 'payment failure', 'Giving up', 'gossip_db status', 'suggest_split',
@@ -217,7 +223,8 @@ def _collect_routing_log(
         'does not respond. disconnecting', 'gossip sync tick failed',
         'liquidity hints of earlier sessions', 'the liquidity hints', 'pausing gossip', 'resuming gossip', 'chain tip')))
     files = sorted(glob.glob(os.path.join(log_dir, '*.log*')), key=os.path.getmtime, reverse=True)[:max_files]
-    lines = []  # oldest first
+    lines = deque()  # oldest first
+    kept = 0  # characters in `lines`
     for fn in reversed(files):
         try:
             with open(fn, 'rb') as f:
@@ -231,6 +238,12 @@ def _collect_routing_log(
         for i, line in enumerate(data.decode('utf-8', 'replace').splitlines(keepends=True)):
             if pattern.search(line):
                 lines.append(line)
+                kept += len(line)
+                # a line is dropped only while what stays is still longer than `max_output`: the cut below is then
+                # made all the same, and it takes the same last characters (not for a limit of 0 or less, which
+                # the cut below reads in its own way)
+                while max_output > 0 and kept - len(lines[0]) > max_output:
+                    kept -= len(lines.popleft())
             if i % 2000 == 0:
                 time.sleep(0.001)  # let the GUI thread run
     text = ''.join(lines)
@@ -288,13 +301,15 @@ class _FullLog:
 
     @staticmethod
     def _end(part: List[bytes], size: int) -> str:
-        """The last `size` characters of a part at most, from the start of a line."""
+        """The last `size` characters of a part at most, from the start of a line. When no line starts in them (the
+        last line alone is longer), they are the end of that line: a part is never left out."""
         text = ''
         for chunk in reversed(part):
             text = chunk.decode('utf-8') + text
             if len(text) > size:
                 text = text[-size:]
-                return text[text.find('\n') + 1:]
+                start = text.find('\n') + 1
+                return text[start:] if start < len(text) else text
         return text
 
     def short_text(self) -> str:

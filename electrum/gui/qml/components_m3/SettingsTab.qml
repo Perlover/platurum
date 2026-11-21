@@ -570,6 +570,10 @@ Item {
                     visible: root._isAndroid && Config.writeLogsToDisk
                     leftPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Share full log file')
+                    // (on one line the name is cut on a narrow phone in the languages where it is long, and in
+                    // some of them the word that is lost is the one that tells this row from the row above; at the
+                    // largest text size two lines are still too few for some, e.g. Spanish and Greek)
+                    headlineMaxLines: 3
                     leadingIconName: 'share'
                     onClicked: AppController.askToShareFullLogFile()
                 }

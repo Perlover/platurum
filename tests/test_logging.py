@@ -429,6 +429,22 @@ class TestMarkSecretsInFullLog(ElectrumTestCase):
                     + f'  continued: "{secret.replace(key, "<private key removed>")}"\n',
                     full(_line('keystore', f'loaded {secret}, next') + f'  continued: "{secret}"\n'))
 
+    def test_extended_private_keys_of_every_script_type_and_network_are_cut_out(self):
+        # (fix round 1, B-F6) the master key of BIP32 test vector 1 (seed 000102...0f) with each of the prefixes of
+        # SLIP-132 that Electrum writes: mainnet x, y, Y, z, Z and testnet t, u, U, v, V
+        from electrum import constants
+        from electrum.bip32 import BIP32Node
+        keys = [BIP32Node.from_rootseed(bytes(range(16)), xtype=xtype).to_xprv(net=net)
+                for net in (constants.BitcoinMainnet, constants.BitcoinTestnet)
+                for xtype in ('standard', 'p2wpkh-p2sh', 'p2wsh-p2sh', 'p2wpkh', 'p2wsh')]
+        self.assertEqual(['xprv', 'yprv', 'Yprv', 'zprv', 'Zprv', 'tprv', 'uprv', 'Uprv', 'vprv', 'Vprv'],
+                         [key[:4] for key in keys])
+        self.assertEqual(XPRV, keys[0])  # (the vector itself)
+        for key in keys:
+            with self.subTest(key=key[:4]):
+                self.assertEqual(_line('keystore', 'loaded <private key removed>, next'),
+                                 full(_line('keystore', f'loaded {key}, next')))
+
     def test_what_the_sweep_of_older_builds_logged_is_cut_out_and_its_neighbours_are_not(self):
         text = (_line('gui.qml.qetxfinalizer', SWEPT, 'DEBUG')
                 + _line('gui.qml.qetxfinalizer', 'txins not set, ignoring update()', 'DEBUG')
@@ -450,6 +466,10 @@ class TestMarkSecretsInFullLog(ElectrumTestCase):
             (_line('gui.qml.qeapp', f'uri received (main): {LNURL.lower()}', 'WARNING'),
              _line('gui.qml.qeapp', 'uri received (main): <lnurl removed>', 'WARNING')),
             (_line('gui.qml.qeapp', "received intent: 'lnurlw://service.example/w/9f3a?t=77'", 'DEBUG'),
+             _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
+            # (fix round 1, A-F5) the scheme in capitals: qeapp.py lowers it only to compare it, and logs the link
+            # as it came
+            (_line('gui.qml.qeapp', "received intent: 'LNURLW://service.example/w/9f3a?t=77'", 'DEBUG'),
              _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
             # payment_identifier.py:359
             (_line('payment_identifier.PaymentIdentifier',

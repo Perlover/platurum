@@ -5,16 +5,20 @@ The expected values are literals of the brief and of the approved plan (the row 
 and their places, the name of the file, the order consent - read - file - share) or fixtures written here; none is
 read from the code under test.
 
-- scenes (TestTheRow, TestTheConsent, TestAnAcceptedRun, TestTheWindowsLife, TestBelowAndroid10, TestTheWindowsLayout):
+- scenes (TestTheRow, TestTheNameOfTheRow, TestTheConsent, TestAnAcceptedRun, TestACollectionThatFails,
+  TestTheShareButtonIsArmedLate, TestTheWindowsLife, TestBelowAndroid10, TestTheWindowsLayout):
   a subprocess (offscreen platform, Material style, Roboto) with the PRODUCT's controller: QEAppController built by
   its own __init__ over a real QEConfig, in a real QQmlApplicationEngine that loads a root file as the product loads
   its own, on a COPY of the Material 3 QML whose `main.qml` is the scene (the real SettingsTab, the window of a
   message as the product's root file declares it). Stand-ins, all of them: QEDaemon.instance (only `walletLoaded`);
   the plugins (none); a subclass of the controller that overrides `isAndroid` (the answer the cell gives),
   `bindIntent` (nothing) and `doShare` (a recorder); the two Android calls `_save_chunks_to_downloads` and
-  `_share_file` (recorders); `systemSdkVersion` (the number the cell gives).
-  «Nothing read» is counted where files are opened: an audit hook counts every open and every listing under the log
-  directory; the accepted run is the live control of the counter.
+  `_share_file` (recorders); `systemSdkVersion` (the number the cell gives); for the two cells of a collection that
+  fails or finds no log, the answer of `read_recent_logs` (an error, or no text).
+  «Nothing read» is counted where Python opens files: an audit hook counts the opens (`open`) and the listings
+  (`os.listdir`, `os.scandir`, `glob`) that Python code makes under the log directory. A reader that does not go
+  through them (a file read by Qt, by another process) is not counted; the product's readers of the log are Python's
+  `open` and `glob`. The accepted run is the live control of the counter.
   NOT measured here, only on the device: the way of Android's back gesture through the root file (`main.qml`,
   onClosing); the cells call what that handler calls, `doClose()` of the top window.
 - TestNothingThatCanSpendIsLogged: the log captured (root logger, DEBUG, the product's Qt message handler included)
@@ -160,6 +164,115 @@ ApplicationWindow {
         tc.wait(450)
     }
     function _top() { return activeDialogs.length > 0 ? activeDialogs[activeDialogs.length - 1] : null }
+    function _named(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var found = _named(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    // the name of a row as the row shows it: its own text item (the row's `headline` is what it was asked to show)
+    function rowHeadline(headline) {
+        var row = _find(tab, headline)
+        if (!row)
+            return JSON.stringify({ found: false })
+        _reveal(row)
+        return JSON.stringify({ found: true, maxLines: row.headlineMaxLines, height: row.height,
+                                texts: _texts(row.contentItem, []) })
+    }
+
+    // where the buttons of the window on top are, once it is fully open: kept for tapRowThen()
+    property var places: ({})
+    function placesOfButtons() {
+        var d = _top()
+        var out = {}
+        for (var i = 0; i < d.buttons.length; i++) {
+            var b = d.buttons[i]
+            var p = b.mapToItem(null, b.width / 2, b.height / 2)
+            out[b.objectName] = [p.x, p.y]
+        }
+        places = out
+        return JSON.stringify(out)
+    }
+    function _button(name) {
+        var b = _named(app.Overlay.overlay, name)
+        return b ? { enabled: b.enabled, box: _box(b), color: '' + b.contentItem.color } : null
+    }
+    // A tap on the row and then, `gap` ms after the finger left the row, a tap where the button `name` of the
+    // window is once it is open (placesOfButtons) - whatever is there at that moment. gap 'opened': the second tap
+    // comes the moment the window has opened. Between the two taps there is no other wait (the wait of _tap, long
+    // enough for the window to open, is NOT made after the first). hold: the second finger stays down until the
+    // share button is enabled, and a little longer.
+    // Says what was there at the second tap: how long after the first it came, whether the window had opened,
+    // the button `name` (enabled, its box, the colour of its label).
+    function tapRowThen(headline, gap, name, hold) {
+        var row = _find(tab, headline)
+        _reveal(row)
+        var p = row.mapToItem(null, row.width / 2, row.height / 2)
+        var q = places[name]
+        var target = app.contentItem
+        var s = tc.touchEvent(target)
+        s.press(0, target, p.x, p.y); s.commit()
+        tc.wait(30)
+        s = tc.touchEvent(target); s.release(0, target, p.x, p.y); s.commit()
+        var t0 = Date.now()
+        if (gap === 'opened') {
+            for (var i = 0; i < 2000 && !_top(); i++)
+                tc.wait(2)
+        } else {
+            tc.wait(gap)
+        }
+        var out = { after: Date.now() - t0, opened: _top() !== null, button: _button(name), place: q, held: 0 }
+        s = tc.touchEvent(target); s.press(0, target, q[0], q[1]); s.commit()
+        tc.wait(30)
+        if (hold) {
+            var share = _named(app.Overlay.overlay, 'fullLogConsentShare')
+            for (var n = 0; n < 1000 && share && !share.enabled; n++)
+                tc.wait(10)
+            tc.wait(100)
+            out.held = Date.now() - t0
+            out.enabledAtRelease = share ? share.enabled : null
+        }
+        s = tc.touchEvent(target); s.release(0, target, q[0], q[1]); s.commit()
+        tc.wait(450)
+        return JSON.stringify(out)
+    }
+    // A tap on the row, then nothing: when the window opened and when its share button became enabled (ms after the
+    // finger left the row), and how the button looked before and after
+    function armingOfShare(headline) {
+        var row = _find(tab, headline)
+        _reveal(row)
+        var p = row.mapToItem(null, row.width / 2, row.height / 2)
+        var target = app.contentItem
+        var s = tc.touchEvent(target)
+        s.press(0, target, p.x, p.y); s.commit()
+        tc.wait(30)
+        s = tc.touchEvent(target); s.release(0, target, p.x, p.y); s.commit()
+        var t0 = Date.now()
+        var out = { opened: null, armed: null, delay: null, before: null, after: null,
+                    disabled: '' + Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, 0.38),
+                    primary: '' + m3.primary }
+        for (var i = 0; i < 5000 && out.armed === null; i++) {
+            tc.wait(2)
+            var b = _button('fullLogConsentShare')
+            if (out.opened === null && _top()) {
+                out.opened = Date.now() - t0
+                out.before = b
+                out.delay = _top().armingDelay
+            }
+            if (b && b.enabled)
+                out.armed = Date.now() - t0
+        }
+        out.after = _button('fullLogConsentShare')
+        return JSON.stringify(out)
+    }
 
     // the three rows about the log file: found, shown, their height and the order of their places
     function rows(headlines) {
@@ -205,9 +318,15 @@ ApplicationWindow {
     }
     function tapButton(name) {
         var d = _top()
+        if (!d)  // no window (any more): said as it is, the cell's own expectations tell what that means
+            return dialog()
         for (var i = 0; i < d.buttons.length; i++) {
             var b = d.buttons[i]
             if (b.visible && (b.objectName === name || b.text === name)) {
+                // a button that is not enabled yet (the share button, for a moment after the window has opened) is
+                // waited for, as by a user who reads the text first; then it is tapped, enabled or not
+                for (var n = 0; n < 500 && !b.enabled; n++)
+                    tc.wait(10)
                 var p = b.mapToItem(null, b.width / 2, b.height / 2)
                 _tap(p.x, p.y)
                 return dialog()
@@ -372,6 +491,19 @@ def slow_collect(*a, **kw):  # the product's collection, started when the cell l
 
 
 qeapp._collect_full_log = slow_collect
+read_recent = qeapp.read_recent_logs
+reading = []  # how the end of the log is read next: 'error' (the reading fails), 'empty' (there is no log); else as it is
+
+
+def read_recent_logs(*a, **kw):
+    if reading == ['error']:
+        raise RuntimeError('canary boom')
+    if reading == ['empty']:
+        return ''
+    return read_recent(*a, **kw)
+
+
+qeapp.read_recent_logs = read_recent_logs
 
 
 class Controller(qeapp.QEAppController):
@@ -460,6 +592,9 @@ def step(op, arg):
     if op == 'fail_save':   # saving to Downloads fails (True) or works again (False)
         failing.append(1) if arg else failing.clear()
         return None
+    if op == 'reading':     # the end of the log cannot be read ('error'), is not there ('empty'), or is as it is (None)
+        reading[:] = [arg] if arg else []
+        return None
     if op == 'hold':        # the collection waits (True) or goes on (False)
         hold.clear() if arg else hold.set()
         return settle(0.2)
@@ -539,6 +674,14 @@ class _Scenes(unittest.TestCase):
         with open(os.path.join(cls.m3, 'main.qml'), 'w', encoding='utf-8') as f:
             f.write(_SCENE)
 
+    def locale(self) -> str:
+        """the fork's catalogue as the APK build compiles it (the tool's own `compile`, into a directory of the cell)"""
+        locale = os.path.join(self.tmp, 'locale')
+        if not os.path.isdir(locale):
+            subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'i18n_tool.py'),
+                            '--root', ROOT, 'compile', '--out', locale], check=True, capture_output=True)
+        return locale
+
     def play(self, steps, logs=True, **args):
         """Runs the scene and the steps in a new process, over a new data directory with the fixture logs; returns
         the answers of the steps."""
@@ -609,6 +752,32 @@ class TestTheRow(_Scenes):
         self.assertEqual((counts['saved'], counts['plain'], counts['windows'], counts['shared']), (0, 0, 0, 1))
 
 
+# the name of the row in languages where it is long, as their catalogues have it (letters of the app's own font)
+ROW_ES = 'Compartir archivo de registro completo'
+ROW_EL = 'Κοινοποίηση πλήρους αρχείου καταγραφής'
+
+
+class TestTheNameOfTheRow(_Scenes):
+    """BR-95, fix round 1 (A-F2): on a phone 360 wide the name of the row is whole, on as many lines as it needs -
+    by the row's own text item (the text it shows, whether Qt cut it, its lines), not by pixels."""
+
+    def test_the_name_is_whole_at_the_normal_and_at_the_largest_text_size(self):
+        # the lines each name takes at 100 % and at 150 %, as measured with no limit of lines: the control that
+        # these are the names one line, and at the largest size two lines, are too short for (and that English fits)
+        names = {None: (ROW, 1, 1), 'ru_RU': (ROW_RU, 2, 2), 'es_ES': (ROW_ES, 2, 3), 'el_GR': (ROW_EL, 2, 3)}
+        for language, (name, *lines) in names.items():
+            for scale, expected_lines in zip((100, 150), lines):
+                with self.subTest(language=language, scale=scale):
+                    args = dict(language=language, locale=self.locale()) if language else {}
+                    shown = self.play([['switch', True], ['q', ['rowHeadline', name]]], width=360, scale=scale,
+                                      **args)[1]
+                    self.assertEqual(shown['found'], True)  # the row has this name in this language
+                    # the text item shows the name itself (a name that does not fit its lines is shown shortened,
+                    # with "…" put in the text: Qt then does not call it cut), and Qt has cut nothing of it
+                    self.assertEqual([(t['text'], t['truncated'], t['lines']) for t in shown['texts']],
+                                     [(name, False, expected_lines)])
+
+
 class TestTheConsent(_Scenes):
     """Acceptance 2: the window before anything is read or written; «Cancel», the back gesture and a tap outside
     leave no file and no read log; the consent is not remembered."""
@@ -629,7 +798,9 @@ class TestTheConsent(_Scenes):
         steps = ON + [['config', None]]
         for way in ways.values():
             steps += [TAP, ['q', way], ['wait', None], COUNTS]
-        stored_before, *results = self.play(steps + [['config', None]])[2:]
+        # ... and then, in the same process, the one way that does read: the counter of the zeros above is alive
+        steps += [['config', None], TAP, ['q', ['tapButton', SHARE]], ['wait', None], COUNTS]
+        stored_before, *results, _, _, _, accepted = self.play(steps)[2:]
         for n, name in enumerate(ways):
             opened, closed, waited, counts = results[4 * n:4 * n + 4]
             with self.subTest(way=name):
@@ -639,6 +810,9 @@ class TestTheConsent(_Scenes):
                 self.assertEqual(counts, NOTHING)
         self.assertEqual(results[-1], stored_before)  # nothing was stored
         self.assertEqual(stored_before['log_to_file'], True)
+        # three log files (the two of the fixture and this process's own), each opened once for each of the two parts
+        self.assertEqual((accepted['saved'], accepted['open']), (1, 6))
+        self.assertGreaterEqual(accepted['list'], 2)  # (each part lists the directory at least once)
 
     def test_qml_can_only_ask(self):
         tries, names, counts = self.play(ON + [['q', ['tryToStart']], ['invokable', 'log'], COUNTS])[2:]
@@ -740,6 +914,113 @@ class TestAnAcceptedRun(_Scenes):
         header, part_1, part_2 = _file_of(saved[0])
         self.assertEqual((header, part_1), (HEADER, GOLDEN_PART_1))  # the whole content, once
         self.assertTrue(part_2.startswith(GOLDEN_OLDER_LOG + GOLDEN_NEWER_LOG))
+
+
+class TestACollectionThatFails(_Scenes):
+    """BR-95, fix round 1 (B-F6): a collection that fails, or finds no log, says so, shares nothing and leaves the row
+    working. The state is made where the end of the log is read (`read_recent_logs` answers with an error, or with
+    no text); the product's collection, its thread and its handler of the result are the real ones."""
+
+    def _run(self, how):
+        r = self.play(ON + [['reading', how], TAP, ['q', ['tapButton', SHARE]], ['wait', None], COUNTS,
+                            ['reading', None], ['zero', None], TAP, ['q', ['tapButton', SHARE]], ['wait', None],
+                            COUNTS])[2:]
+        return r[3], r[4], r[9], r[10]
+
+    def test_a_collection_that_raises_says_so_and_the_row_works_again(self):
+        waited, failed, waited_again, again = self._run('error')
+        self.assertEqual(failed['toasts'],
+                         ['Collecting the log...', "Could not collect the log: RuntimeError('canary boom')"])
+        self.assertEqual((failed['busy'], failed['saved'], failed['shared'], failed['plain'], failed['windows']),
+                         (False, 0, 0, 0, 0))
+        self.assertEqual((again['saved'], again['shared'], again['busy']), (1, 1, False))
+        self.assertEqual((waited, waited_again), (True, True))  # (neither run was waited for in vain)
+
+    def test_without_a_log_it_says_that_the_log_is_empty_and_the_row_works_again(self):
+        waited, failed, waited_again, again = self._run('empty')
+        self.assertEqual(failed['toasts'], ['Collecting the log...', 'The log is empty'])
+        self.assertEqual((failed['busy'], failed['saved'], failed['shared'], failed['plain'], failed['windows']),
+                         (False, 0, 0, 0, 0))
+        self.assertEqual((again['saved'], again['shared'], again['busy']), (1, 1, False))
+        self.assertEqual((waited, waited_again), (True, True))  # (neither run was waited for in vain)
+
+
+class TestTheShareButtonIsArmedLate(_Scenes):
+    """BR-95, fix round 1 (A-F1): the share button of the window takes a tap only when the window has been fully
+    open for a second; until then it is disabled and looks so. The row can lie where that button comes up, and the
+    second tap of a double tap on the row must not be a consent. «Cancel» works at once.
+    The second tap of these cells comes at its own time after the first (the scene's tapRowThen): the wait that the
+    other cells make after a tap, long enough for the window to open, is not made between the two."""
+
+    # where the buttons are: read from a window that is fully open, which is then cancelled
+    PLACES = [TAP, ['q', ['placesOfButtons']], ['q', ['tapButton', CANCEL]], ['wait', None], ['zero', None]]
+
+    @staticmethod
+    def _at(place, d, name) -> bool:
+        """whether `place` is the centre of the button `name` of the open window `d`"""
+        box = next(b['box'] for b in d['buttons'] if b['name'] == name)
+        return abs(place[0] - (box[0] + box[2] / 2)) < 0.5 and abs(place[1] - (box[1] + box[3] / 2)) < 0.5
+
+    def test_a_tap_at_the_place_of_the_share_button_while_the_window_opens_is_no_consent(self):
+        for gap in (60, 120, 200, 300, 'opened'):
+            with self.subTest(gap=gap):
+                r = self.play(ON + self.PLACES + [
+                    ['q', ['tapRowThen', ROW, gap, SHARE, False]], ['wait', 'run'], COUNTS, ['q', ['dialog']],
+                    ['q', ['tapButton', SHARE]], ['wait', None], COUNTS])[2:]
+                second, counts, d, later = r[5], r[7], r[8], r[11]
+                print(f"second tap {second['after']} ms after the row's (asked: {gap}): window opened: "
+                      f"{second['opened']}, share button enabled: {second['button'] and second['button']['enabled']}")
+                if gap == 'opened':
+                    self.assertEqual(second['opened'], True)
+                else:
+                    self.assertGreaterEqual(second['after'], gap)
+                # the button was there, and not enabled
+                self.assertEqual(second['button'] and second['button']['enabled'], False)
+                # nothing was read, saved or shared, and the window is still there to be read
+                self.assertEqual(counts, dict(NOTHING, windows=1, consent=True))
+                self.assertEqual((d['windows'], d['name']), (1, 'fullLogConsent'))
+                # the control, in the same process: the place of the second tap is the share button's, and a tap
+                # there once the button is enabled makes the file
+                self.assertTrue(self._at(second['place'], d, SHARE), (second['place'], d['buttons']))
+                self.assertEqual((later['saved'], later['shared'], later['windows']), (1, 1, 0))
+
+    def test_a_finger_that_was_down_before_the_button_was_armed_does_not_consent_when_it_is_lifted(self):
+        r = self.play(ON + self.PLACES + [
+            ['q', ['tapRowThen', ROW, 300, SHARE, True]], ['wait', 'run'], COUNTS, ['q', ['dialog']]])[2:]
+        second, counts, d = r[5], r[7], r[8]
+        self.assertEqual((second['button'] and second['button']['enabled'], second['enabledAtRelease']),
+                         (False, True))  # down on a button that was not enabled, lifted from an enabled one
+        self.assertEqual(counts, dict(NOTHING, windows=1, consent=True))
+        self.assertTrue(self._at(second['place'], d, SHARE), (second['place'], d['buttons']))
+
+    def test_cancel_works_at_once_while_the_window_opens(self):
+        r = self.play(ON + self.PLACES + [
+            ['q', ['tapRowThen', ROW, 120, CANCEL, False]], ['wait', None], COUNTS])[2:]
+        second, counts = r[5], r[7]
+        self.assertEqual(second['button'] and second['button']['enabled'], True)
+        self.assertEqual(counts, NOTHING)  # the window is gone, nothing was read
+
+    def test_the_button_is_armed_a_second_after_the_window_has_opened_and_looks_disabled_until_then(self):
+        a, d, _, _, counts = self.play(ON + [
+            ['q', ['armingOfShare', ROW]], ['q', ['dialog']], ['q', ['tapButton', SHARE]], ['wait', None],
+            COUNTS])[2:]
+        print(f"the window opened {a['opened']} ms after the row's tap; its share button was enabled at {a['armed']} ms"
+              f" ({a['armed'] - a['opened']} ms later)")
+        self.assertEqual(a['delay'], 1000)  # the number of the window, in ms
+        # not before a second has passed since the finger left the row
+        self.assertGreaterEqual(a['armed'], 1000)
+        # ... and the second is counted from the moment the window was fully open, not from the tap (the two
+        # moments are read between events of one thread; 100 ms are left for what that reading can be late by)
+        self.assertGreaterEqual(a['armed'] - a['opened'], 900)
+        # how it looks: the label in the colour of a disabled button (the text colour at 38 %), then in the
+        # colour of a text button; the two colours are told apart
+        self.assertEqual((a['before']['enabled'], a['before']['color']), (False, a['disabled']))
+        self.assertEqual((a['after']['enabled'], a['after']['color']), (True, a['primary']))
+        self.assertTrue(a['disabled'].startswith('#61') and len(a['disabled']) == 9, a['disabled'])
+        self.assertNotEqual(a['disabled'][3:], a['primary'][1:])
+        # ... and a deliberate tap on the armed button is the consent
+        self.assertEqual([b['name'] for b in d['buttons']], [CANCEL, SHARE])
+        self.assertEqual((counts['saved'], counts['shared']), (1, 1))
 
 
 class TestTheWindowsLife(_Scenes):
@@ -851,11 +1132,7 @@ class TestTheWindowsLayout(_Scenes):
                     self._check(d, CONSENT_TEXT)
 
     def test_in_russian(self):
-        # the fork's catalogue as the APK build compiles it (the tool's own `compile`, into a directory of the cell)
-        locale = os.path.join(self.tmp, 'locale')
-        if not os.path.isdir(locale):
-            subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'i18n_tool.py'),
-                            '--root', ROOT, 'compile', '--out', locale], check=True, capture_output=True)
+        locale = self.locale()
         for width, height in self.SIZES:
             for scale in self.SCALES:
                 with self.subTest(width=width, height=height, scale=scale):
@@ -887,6 +1164,9 @@ LATER_KEY = bytes([0x13]) * 32
 PROXY_PASSWORD = "canary's \"proxy\" pass\\word, {1}"
 WITHDRAW_PATH = 'canarypath5c1e'
 WITHDRAW_K1 = 'c0ffee11canary22k1value33'
+
+
+LOGS_NOTHING = ['export']  # the paths of the capture cell on which the product writes no line to the log
 
 
 def _forms(secret) -> set:
@@ -931,8 +1211,8 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
 
     def _path(self, name: str):
         """the lines logged from here on belong to this path"""
+        self.paths[name] = len(self.lines)  # (where the line that names the path is)
         get_logger('electrum.test_full_log').debug(f'path: {name}')
-        self.paths[name] = len(self.lines)
 
     def _secret(self, name: str, value) -> None:
         self.assertGreaterEqual(len(value), 12, name)
@@ -1077,10 +1357,8 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
             before = threading.active_count()
             with mock.patch('electrum.wallet._append_utxos_to_inputs', one_coin), \
                     mock.patch.object(QETxSweepFinalizer, 'update', lambda self: None):
-                try:
-                    finalizer.privateKeys = text
-                except Exception as e:  # the invalid key: refused before any thread
-                    get_logger('electrum.test_full_log').debug(f'refused: {type(e).__name__}')
+                # (the mistyped key is no key: the page takes the text, finds no key in it and logs nothing)
+                finalizer.privateKeys = text
                 for _ in range(200):
                     if threading.active_count() <= before:
                         break
@@ -1096,9 +1374,14 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
                  if form.lower() in log.lower()]
         self.assertEqual([], [name for name, _form in found])
         self.assertEqual(21, len(self.secrets))  # (every `_secret` above was reached)
-        ends = sorted(self.paths.values()) + [len(self.lines)]
-        logged = {name: ends[ends.index(start) + 1] - start for name, start in self.paths.items()}
-        self.assertEqual([], [name for name, count in logged.items() if count < 1])
+        # the lines of a path: from the line that names it to the line that names the next one, both left out
+        marks = sorted(self.paths.values()) + [len(self.lines)]
+        logged = {name: marks[marks.index(mark) + 1] - mark - 1 for name, mark in self.paths.items()}
+        print('lines logged by each path:', logged)
+        self.assertEqual(10, len(logged))
+        # the paths that log NOTHING, by name: the export of a key (wallet.export_private_key has no logger call).
+        # The day one of them logs a line, this list is red: read what the line prints
+        self.assertEqual(LOGS_NOTHING, [name for name, count in logged.items() if count == 0])
         for control in (' | wizard | wizard stack:', ' | mnemonic.Mnemonic | make_seed. prefix:',
                         ' | wizard | seed verified: False', 'creating keystore from electrum seed'):
             self.assertIn(control, log)
@@ -1174,7 +1457,8 @@ class TestNothingThatCanSpendIsLogged(ElectrumTestCase):
 # prints, then add it (or fix it).
 
 _NAMES_A_SECRET = re.compile(
-    r'keypairs|_txins|privkey|seed|password|xprv|secret|preimage|wizard_data|(?<![a-z0-9])k1(?![a-z0-9])', re.I)
+    r'keypairs|_txins|privkey|private_key|seed|mnemonic|password|passphrase|xprv|wif|secret|preimage|wizard_data'
+    r'|(?<![a-z0-9])k1(?![a-z0-9])', re.I)
 _LOG_METHODS = {'debug', 'info', 'warning', 'warn', 'error', 'exception', 'critical', 'log'}
 _NOT_IN_THE_APP = ('electrum/gui/qt/', 'electrum/gui/text', 'electrum/gui/stdio')
 
@@ -1194,8 +1478,13 @@ REVIEWED_NAMES = {
     '{payment_secret.hex()=}: {e!r}")': 'the payment secret of a payment we forward: no key of ours',
     "electrum/lnworker.py :: self.logger.info(f'failed querying (2) dns seed \"{dns_seed}\" for ln peers: {repr(e)}')":
         'a host',
+    'electrum/plugins/trezor/clientbase.py :: self.logger.info(f"Opened {self._session} '
+    '({features.passphrase_protection=}, on_device={passphrase is PassphraseSetting.ON_DEVICE})")':
+        'two flags: whether the device asks for a passphrase, and where it is typed',
     "electrum/submarine_swaps.py :: self.logger.info(f'found preimage: {public_preimage.hex()}')":
         'a preimage that is already public on the chain',
+    "electrum/wizard.py :: self._logger.debug('creating keystore from %s seed' % data['seed_type'])":
+        'the type of the seed',
     "electrum/wizard.py :: self._logger.debug(f'seed verified: {seed_valid}, type={seed_type!r}, "
     "validation_message={validation_message}')": 'the verdict and the type',
     "electrum/wizard.py :: self._logger.debug(f'configuring server: {wizard_data!r}')":
@@ -1334,10 +1623,17 @@ def _logger_calls(rel: str):
 
 
 def _names_a_secret(call: ast.Call) -> bool:
+    """whether an argument of the call names a secret: by a name, by an attribute, or by the text key of a
+    subscript or of a `.get()` (data['seed'], data.get('seed'))"""
     for argument in call.args + [k.value for k in call.keywords]:
         for node in ast.walk(argument):
             name = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ''
-            if _NAMES_A_SECRET.search(name):
+            if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+                name = node.slice.value
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get'
+                    and node.args and isinstance(node.args[0], ast.Constant)):
+                name = node.args[0].value
+            if isinstance(name, str) and _NAMES_A_SECRET.search(name):
                 return True
     return False
 
@@ -1355,9 +1651,10 @@ def _prints_a_whole_object(call: ast.Call) -> bool:
 
 
 def _console_calls(text: str):
-    """every console.log/warn/... of a QML text that is not in a comment, with its arguments"""
+    """every console.log/warn/... and every print() (the same writer under its other name) of a QML text that is not
+    in a comment, with its arguments"""
     code = '\n'.join('' if line.lstrip().startswith('//') else line for line in text.splitlines())
-    for m in re.finditer(r'console\.(?:log|warn|error|info|debug)\(', code):
+    for m in re.finditer(r'(?:console\.(?:log|warn|error|info|debug)|(?<![\w.$])print)\(', code):
         depth, end = 1, m.end()
         while depth and end < len(code):
             c = code[end]
@@ -1384,6 +1681,13 @@ class TestWritersOfSecrets(unittest.TestCase):
         print('logger calls read:', read, '- naming a secret:', len(found))
         self.assertGreater(read, 0)
         self.assertEqual(sorted(REVIEWED_NAMES), sorted(found))
+        # what the scan sees: a secret named by a variable, by an attribute, by the key of a subscript or of a .get()
+        seen = {text: _names_a_secret(ast.parse(text).body[0].value) for text in (
+            "log.debug(f'importing {private_key}')", "log.debug('exported ' + wif)", "log.info(f'{self.mnemonic}')",
+            "log.info('with %s', passphrase)", "log.debug(f'creating storage: {data[\"seed\"]}')",
+            "log.debug('creating storage: ' + data.get('seed', ''))", "log.debug(f'{data[\"wallet_name\"]} {n}')",
+            "log.debug(f'{d.get(\"server\")}')")}
+        self.assertEqual([True, True, True, True, True, True, False, False], list(seen.values()))
 
     def test_the_logger_calls_that_print_a_whole_object_are_the_reviewed_ones(self):
         """linter"""
@@ -1424,5 +1728,9 @@ class TestWritersOfSecrets(unittest.TestCase):
         self.assertEqual([("console.log('a ' + b, c)", "'a ' + b, c")],
                          list(_console_calls("// console.log('wizard data is now :' + JSON.stringify(d))\n"
                                              "x: console.log('a ' + b,\n    c)\n")))
+        # ... and print() is, but not a method or a function whose name only ends so
+        self.assertEqual([("print('x' + JSON.stringify(wizard_data))", "'x' + JSON.stringify(wizard_data)")],
+                         list(_console_calls("onClicked: { print('x' + JSON.stringify(wizard_data)); doc.print(a); "
+                                             "footprint(b) }\n// print(c)\n")))
 
 

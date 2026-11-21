@@ -20,6 +20,10 @@ import "controls"
 // and looks so. The row that opens the window can lie where this button comes up, and the second tap of a double
 // tap on the row (within the 300 ms of Android's double tap, and well within a second for a slow one) must not be a
 // consent; nobody who has read the text taps sooner. "Cancel", the back button and a tap outside work at once.
+// ... and it is armed only while the window is open: a tap outside and Escape close the window by Qt's own reject(),
+// which does not go through doReject(), and while the closing transition runs the window is still on the screen
+// and still gets the taps. `opened` is false from the moment the closing starts, so the button is disabled, and
+// looks so, at once - also when the second of `armingDelay` ends while the window closes.
 MessageDialog {
     id: dialog
 
@@ -51,7 +55,7 @@ MessageDialog {
             id: shareButton
             objectName: 'fullLogConsentShare'
             variant: 'text'
-            enabled: dialog._armed
+            enabled: dialog._armed && dialog.opened
             text: qsTranslate('Preferences', 'Share full log file')
             // Never wider than the row of buttons: at a large text size, or in a language where this name is long,
             // the label takes a second line instead of leaving the window (the label of M3Button is one line that

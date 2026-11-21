@@ -6,7 +6,8 @@ and their places, the name of the file, the order consent - read - file - share)
 read from the code under test.
 
 - scenes (TestTheRow, TestTheNameOfTheRow, TestTheConsent, TestAnAcceptedRun, TestACollectionThatFails,
-  TestTheShareButtonIsArmedLate, TestTheWindowsLife, TestBelowAndroid10, TestTheWindowsLayout):
+  TestTheShareButtonIsArmedLate, TestAClosingWindowTakesNoConsent, TestTheWindowsLife, TestBelowAndroid10,
+  TestTheWindowsLayout):
   a subprocess (offscreen platform, Material style, Roboto) with the PRODUCT's controller: QEAppController built by
   its own __init__ over a real QEConfig, in a real QQmlApplicationEngine that loads a root file as the product loads
   its own, on a COPY of the Material 3 QML whose `main.qml` is the scene (the real SettingsTab, the window of a
@@ -271,6 +272,63 @@ ApplicationWindow {
                 out.armed = Date.now() - t0
         }
         out.after = _button('fullLogConsentShare')
+        return JSON.stringify(out)
+    }
+    // A tap on the row; the window is left open until `when` ('armed': until its share button is enabled, and a
+    // little longer; a number: that many ms after it has opened); then it is dismissed by `how` ('outside': a
+    // finger on the scrim above the window; 'escape': the key; 'none': it is NOT dismissed, the control), and `gap`
+    // ms after that finger has left (after the key) a finger taps where the share button is - whatever is there at
+    // that moment. Between the dismissal and the tap there is no other wait.
+    // Says what was there: the share button before the dismissal and at the second tap (null: no such button on
+    // screen any more), whether the window was still shown and whether it was open at that tap, and the times
+    // (ms since the window opened: of the dismissal, of the tap; ms since the dismissal: of the tap).
+    function dismissThenTapShare(headline, when, how, gap) {
+        var row = _find(tab, headline)
+        _reveal(row)
+        var p = row.mapToItem(null, row.width / 2, row.height / 2)
+        var target = app.contentItem
+        var s = tc.touchEvent(target)
+        s.press(0, target, p.x, p.y); s.commit()
+        tc.wait(30)
+        s = tc.touchEvent(target); s.release(0, target, p.x, p.y); s.commit()
+        for (var i = 0; i < 2000 && !_top(); i++)
+            tc.wait(2)
+        var t0 = Date.now()
+        var d = _top()
+        var share = _named(app.Overlay.overlay, 'fullLogConsentShare')
+        if (when === 'armed') {
+            for (var n = 0; n < 500 && !share.enabled; n++)
+                tc.wait(10)
+            tc.wait(100)
+        } else {
+            while (Date.now() - t0 < when)
+                tc.wait(2)
+        }
+        var q = share.mapToItem(null, share.width / 2, share.height / 2)
+        var box = _box(d.background)
+        var out = { before: _button('fullLogConsentShare'), dismissedAt: Date.now() - t0,
+                    disabled: '' + Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, 0.38),
+                    primary: '' + m3.primary }
+        if (how === 'outside') {
+            var x = box[0] + box[2] / 2, y = Math.max(2, box[1] / 2)
+            s = tc.touchEvent(target); s.press(0, target, x, y); s.commit()
+            tc.wait(10)
+            s = tc.touchEvent(target); s.release(0, target, x, y); s.commit()
+        } else if (how === 'escape') {
+            tc.keyClick(Qt.Key_Escape)
+        }
+        var t1 = Date.now()
+        while (Date.now() - t1 < gap)
+            tc.wait(2)
+        out.tappedAt = Date.now() - t0
+        out.gap = Date.now() - t1
+        out.button = _button('fullLogConsentShare')
+        out.shown = out.button !== null && d.visible
+        out.opened = out.button !== null && d.opened
+        s = tc.touchEvent(target); s.press(0, target, q.x, q.y); s.commit()
+        tc.wait(15)
+        s = tc.touchEvent(target); s.release(0, target, q.x, q.y); s.commit()
+        tc.wait(450)
         return JSON.stringify(out)
     }
 
@@ -1023,6 +1081,82 @@ class TestTheShareButtonIsArmedLate(_Scenes):
         self.assertEqual((counts['saved'], counts['shared']), (1, 1))
 
 
+class TestAClosingWindowTakesNoConsent(_Scenes):
+    """BR-95, fix round 2 (R1): a window that is being closed takes no consent. A tap outside the window and Escape
+    close it by Qt's own way, not by «Cancel»; while its closing transition runs, the window is still on the screen
+    and still gets the taps. A tap where the share button is must then be no consent, and the button must look
+    disabled from the moment the closing starts.
+    The second tap of these cells comes at its own time after the dismissal (the scene's dismissThenTapShare: no
+    other wait is made between the two). Every sequence is followed, in the same process, by its control: the same
+    sequence without the dismissal, which makes the file.
+    How long the closing lasts is the style's and is not asserted: the cells print whether the window was still
+    shown at the tap. Measured offscreen; a device can differ."""
+
+    # ms between the dismissal and the tap; at the first three the window must still be closing (it is asserted),
+    # at the last two it is closing or already gone, as the machine has it (it is printed)
+    GAPS = (0, 40, 120, 150, 180)
+    SURELY_CLOSING = (0, 40, 120)
+
+    @staticmethod
+    def _sequence(when, how, gap):
+        return [['q', ['dismissThenTapShare', ROW, when, how, gap]], ['wait', None], COUNTS, ['zero', None]]
+
+    def _no_consent(self, tap, waited, counts, closing):
+        print(f"dismissed {tap['dismissedAt']} ms after the window opened, tapped {tap['gap']} ms later: window shown: "
+              f"{tap['shown']}, open: {tap['opened']}, share button: {tap['button']} -> opens of the log: "
+              f"{counts['open']}, saved: {counts['saved']}, shared: {counts['shared']}")
+        if closing:  # the tap came while the window was closing: shown, and not open any more
+            self.assertEqual((tap['shown'], tap['opened']), (True, False))
+        self.assertTrue(waited)
+        self.assertEqual(counts, NOTHING)  # nothing was read, saved or shared, and no window is left
+        if tap['button'] is not None:  # the window is still on the screen: its share button is disabled and looks so
+            self.assertEqual((tap['button']['enabled'], tap['button']['color']), (False, tap['disabled']))
+            self.assertNotEqual(tap['disabled'][3:], tap['primary'][1:])  # (the two colours are told apart)
+
+    def _consent(self, tap, waited, counts):
+        """the control: the same taps at the same times without the dismissal are a consent"""
+        self.assertEqual((tap['button']['enabled'], tap['button']['color'], tap['shown'], tap['opened']),
+                         (True, tap['primary'], True, True))
+        self.assertTrue(waited)
+        # three log files (the two of the fixture and this process's own), each opened once for each of the two parts
+        self.assertEqual((counts['saved'], counts['shared'], counts['open'], counts['windows']), (1, 1, 6, 0))
+
+    def _an_armed_window_dismissed_by(self, how):
+        steps = list(ON)
+        for gap in self.GAPS:
+            steps += self._sequence('armed', how, gap) + self._sequence('armed', 'none', gap)
+        r = self.play(steps)[2:]
+        for n, gap in enumerate(self.GAPS):
+            tap, waited, counts, _, control, control_waited, control_counts = r[8 * n:8 * n + 7]
+            with self.subTest(gap=gap):
+                # the button was armed, and looked so, when the window was dismissed
+                self.assertEqual((tap['before']['enabled'], tap['before']['color']), (True, tap['primary']))
+                self.assertGreaterEqual(tap['gap'], gap)
+                self._consent(control, control_waited, control_counts)
+                self._no_consent(tap, waited, counts, closing=gap in self.SURELY_CLOSING)
+
+    def test_a_tap_at_the_share_button_of_a_window_closed_by_a_tap_outside_is_no_consent(self):
+        self._an_armed_window_dismissed_by('outside')
+
+    def test_a_tap_at_the_share_button_of_a_window_closed_by_escape_is_no_consent(self):
+        self._an_armed_window_dismissed_by('escape')
+
+    def test_a_window_dismissed_just_before_the_button_is_armed_is_not_armed_while_it_closes(self):
+        # dismissed 900 ms after it opened, a tenth of a second before its button is armed, and tapped 150 ms later:
+        # the second that arms the button ends while the window closes
+        for how in ('outside', 'escape'):
+            with self.subTest(how=how):
+                tap, waited, counts, _, control, control_waited, control_counts = self.play(
+                    ON + self._sequence(900, how, 150) + self._sequence(900, 'none', 150))[2:9]
+                # the button was not armed when the window was dismissed, and the tap came after the second
+                self.assertEqual((tap['before']['enabled'], tap['before']['color']), (False, tap['disabled']))
+                self.assertGreaterEqual(tap['tappedAt'], 1000)
+                # the control: left open, the window has armed its button by the time of that tap
+                self.assertEqual(control['before']['enabled'], False)
+                self._consent(control, control_waited, control_counts)
+                self._no_consent(tap, waited, counts, closing=True)
+
+
 class TestTheWindowsLife(_Scenes):
     """One window at a time, owned by the controller; a window that has closed can start nothing and is gone."""
 
@@ -1082,7 +1216,10 @@ class TestBelowAndroid10(_Scenes):
         self.assertLess(len(text), 100_000)
 
     def test_the_cancelled_window_shares_nothing_there_either(self):
-        counts = self.play(ON + [['sdk', 28], TAP, ['q', ['tapButton', CANCEL]], ['wait', None], COUNTS])[-1]
+        opened, _, _, counts = self.play(ON + [['sdk', 28], TAP, ['q', ['tapButton', CANCEL]], ['wait', None],
+                                               COUNTS])[3:]
+        # there was a window to cancel (with no window the answer has no name: the count says so)
+        self.assertEqual((opened['windows'], opened.get('name')), (1, 'fullLogConsent'))
         self.assertEqual(counts, NOTHING)
 
 

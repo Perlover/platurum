@@ -16,10 +16,20 @@ read from the code under test.
   M3Icon, M3IconThemeDialog and SettingsTab in a subprocess (offscreen platform, Material style, Roboto), on a COPY
   of the Material 3 QML and of the icons whose catalogue the pipeline rebuilt from fixture masters (plain rectangles,
   so every expected pixel is known by hand: set `d` draws a left and a right bar, set `c` a top and a bottom bar,
-  set `a` two corner squares). The date of "A new theme every day" comes from the theme's seam `_iconClock`.
-  The offscreen platform cannot put the application into the background: the return to the foreground is the one
-  real Inactive -> Active change it makes when the window is shown, and after that the signal Qt emits for it
-  (QGuiApplication.applicationStateChanged), emitted by the cell.
+  set `a` two corner squares). The date of "A new theme every day" comes from the theme's seam `_iconClock`;
+  TestEveryDayOnTheProductClock alone leaves the product's own clock in place and computes the date expected with
+  Python's calendar and zone data.
+  The states of the application (active, inactive under a system dialog, hidden, suspended) are real ones: the
+  driver makes the call a platform plugin makes when the system changes the state (the Android one too),
+  QWindowSystemInterface::handleApplicationStateChanged, found in Qt's Gui library by its C++ name; the cells assert
+  the state the application reached before they read what the theme did.
+
+Fix round 1 (21.11.2026): the day is read again only when the app comes back after it was left (review B, B3/B4);
+a one-colour icon follows the theme (B1); the product clock (review A F1); the default theme where it is not the
+first one offered (F2); the Settings row with one theme (F3); the ways out of the choice (F5); the Russian of the
+layout cells is the catalogue's (F6); the scanner reads the seven icons of the choice (F7). The amber part of an icon
+on the light theme is the darker amber of BR-92 (`AMBER` of the icon cells). The network chips of the home tab
+(BR-91) are in test_qml_home_chips.py, on this file's driver.
 """
 import datetime
 import json
@@ -225,7 +235,12 @@ class TestShippedThemes(unittest.TestCase):
     def test_every_offered_theme_draws_every_name_the_qml_asks_for(self):
         """linter: "complete" in the pipeline means every name of the default set; this ties it to every name the
         app asks for (the scanner of the icon cells reads the QML, the catalogue is read as text)"""
-        asked = set(icon_cells.used_icon_names())
+        used = icon_cells.used_icon_names()
+        asked = set(used)
+        # the seven icons of the choice of the theme are among them, read where the dialog names them
+        dialog = 'electrum/gui/qml/components_m3/controls/M3IconThemeDialog.qml'
+        self.assertEqual(sorted(name for name, places in used.items()
+                                if any(place.startswith(dialog + ':') for place in places)), sorted(SEVEN))
         _default, sets, _png = icon_cells.catalogue()
         named = [value for value, _name in NAMES]
         offered = [s for s in _shipped_complete_sets() if s in named]
@@ -256,13 +271,26 @@ class TestShippedThemes(unittest.TestCase):
             # an assignment to the theme's set or to what the set is derived from (a comparison is not one)
             for m in re.finditer(r'\.\s*(?:iconSet|iconTheme|iconThemes|iconThemeNames|completeSets)\s*=[^=]', code):
                 assigns.append('%s:%d' % (rel, code.count('\n', 0, m.start()) + 1))
-            # the day and the clock of "A new theme every day" are the theme's own: no other file names them
-            if re.search(r'\b_icon(?:Day|Clock)\b', code):
+            # the day, the clock and the mark "the app was left" of "A new theme every day" are the theme's own: no
+            # other file names them
+            if re.search(r'\b_icon(?:Day|Clock|AppLeft)\b', code):
                 inner.add(rel)
         self.assertEqual(gives, ['electrum/gui/qml/components_m3/controls/M3IconThemeDialog.qml'])
         self.assertEqual(writes, ['electrum/gui/qml/components_m3/SettingsTab.qml'])
         self.assertEqual(assigns, [])
         self.assertEqual(inner, {'electrum/gui/qml/components_m3/M3Theme.qml'})
+
+    def test_the_russian_of_the_layout_cells_is_the_one_of_the_catalogue(self):
+        """linter: the Russian texts the dialog cells lay out (RUSSIAN) are the ones of the shipped catalogue, read
+        as text"""
+        with open(os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po', 'ru_RU.po'), encoding='utf-8') as f:
+            entries = dict(((context, source), text) for context, source, text in re.findall(
+                r'^msgctxt "(\w+)\|"\nmsgid "(.*)"\nmsgstr "(.*)"$', f.read(), re.M))
+        shipped = {'title': entries[('SettingsTab', 'Icon theme')],
+                   'model': _model([['d', entries[('M3Theme', 'Amber strand')]],
+                                    ['c', entries[('M3Theme', 'Woven line')]]],
+                                   entries[('SettingsTab', DAILY)], entries[('SettingsTab', DAILY_SUPPORTING)])}
+        self.assertEqual(shipped, RUSSIAN)
 
     def test_the_stored_key_is_named_by_the_config_and_its_bridge_alone(self):
         """linter: no other Python file of the app reads or writes the key"""
@@ -299,7 +327,18 @@ THREE = {'d': _whole(LEFT_RIGHT), 'c': _whole(TOP_BOTTOM), 'a': _whole(CORNERS),
 ONE = {'d': _whole(LEFT_RIGHT), 'alt': {'fx_two': CORNERS}}
 
 BG = '#e0e0e0'
+INK = icon_cells.INK  # the one colour the scenes give their one-colour icon
 POINTS = icon_cells.POINTS
+# what the application does when the user leaves it and comes back, as Android tells it: the activity is paused
+# (inactive), stopped (suspended), and active again
+AWAY_AND_BACK = ['inactive', 'suspended', 'active']
+_STATE = {name: 'ApplicationState.Application' + name.capitalize()
+          for name in ('inactive', 'hidden', 'suspended', 'active')}
+
+
+def _reached(states):
+    """what the step `states` answers when the application went through these states"""
+    return [_STATE[name] for name in states]
 
 
 def _look(_theme, set_name):
@@ -311,13 +350,14 @@ def _look(_theme, set_name):
 
 def _seen(points, ground, theme='light'):
     """The same six points as read from the screen: 'base' for the theme's primary, 'amber' for the amber of the
-    mark, 'ground' for the ground of the place; any other colour as it is. A colour may be one or two levels off in a
-    channel: at density 1 Qt draws the inside of a shape of a 24 px drawing a trace less than opaque."""
+    icons, 'ink' for the one colour of the scenes' one-colour icon, 'ground' for the ground of the place; any other
+    colour as it is. A colour may be one or two levels off in a channel: at density 1 Qt draws the inside of a shape
+    of a 24 px drawing a trace less than opaque."""
     def close(a, b):
         return all(abs(int(a[i:i + 2], 16) - int(b[i:i + 2], 16)) <= 2 for i in (1, 3, 5))
 
     def part(colour):
-        for name, wanted in (('base', PRIMARY[theme]), ('amber', AMBER[theme]), ('ground', ground)):
+        for name, wanted in (('base', PRIMARY[theme]), ('amber', AMBER[theme]), ('ink', INK), ('ground', ground)):
             if colour is not None and close(colour, wanted):
                 return name
         return colour
@@ -327,7 +367,7 @@ def _seen(points, ground, theme='light'):
 _DRIVER = r'''
 import json, os, sys, time
 sys.path.insert(0, sys.argv[4])
-from PyQt6.QtCore import QObject, QUrl, QEventLoop, Qt, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
 from PyQt6.QtGui import QGuiApplication, QColor, QFont
 from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
 from PyQt6.QtQuick import QQuickWindow
@@ -359,6 +399,52 @@ class Config(BareConfig):
         if value != self._icon_theme:
             self._icon_theme = value
             self.m3IconThemeChanged.emit()
+    # (what the home tab reads besides)
+    @pyqtProperty(str, constant=True)
+    def baseUnit(self): return 'sat'
+    @pyqtProperty(bool, constant=True)
+    def useGossip(self): return args.get('home', {}).get('gossip', False)
+
+
+# What the home tab reads besides the config (the scenes of test_qml_home_chips.py give `home`): no wallet is open,
+# and the network is in the state the cell gives.
+class Fx(QObject):
+    enabledUpdated = pyqtSignal()
+    quotesUpdated = pyqtSignal()
+    @pyqtProperty(bool, constant=True)
+    def enabled(self): return False
+    @pyqtProperty(str, constant=True)
+    def fiatCurrency(self): return 'EUR'
+
+
+class Daemon(QObject):
+    walletLoaded = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self._fx = Fx()
+    @pyqtProperty(QObject, constant=True)
+    def currentWallet(self): return None
+    @pyqtProperty(QObject, constant=True)
+    def fx(self): return self._fx
+
+
+class Network(QObject):
+    @pyqtProperty(bool, constant=True)
+    def isConnected(self): return args['home']['connected']
+    @pyqtProperty(str, constant=True)
+    def serverStatus(self): return 'Connected' if args['home']['connected'] else 'Disconnected'
+    @pyqtProperty(int, constant=True)
+    def gossipSyncProgress(self): return args['home']['progress']
+    @pyqtProperty(int, constant=True)
+    def chaintips(self): return args['home']['tips']
+    @pyqtProperty('QVariantMap', constant=True)
+    def proxy(self): return {'enabled': args['home']['proxy']}
+    @pyqtProperty(str, constant=True)
+    def networkName(self): return 'regtest'
+    @pyqtProperty(bool, constant=True)
+    def isTestNet(self): return args['home']['testnet']
+    @pyqtProperty(bool, constant=True)
+    def isLagging(self): return args['home']['lagging']
 
 
 class AppController(QObject):
@@ -394,6 +480,9 @@ controller = AppController()
 ctx = engine.rootContext()
 ctx.setContextProperty('Config', config)
 ctx.setContextProperty('AppController', controller)
+home = [Daemon(), Network()] if 'home' in args else []
+for o in home:
+    ctx.setContextProperty(type(o).__name__, o)
 ctx.setContextProperty('SCENE_JSON', json.dumps(args.get('scene', {})))
 qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\n'
        'import QtTest\nimport "%s"\nimport "%s"\n'
@@ -401,10 +490,6 @@ qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Materia
        + open(scene, encoding='utf-8').read())
 c = QQmlComponent(engine)
 c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
-w = c.create()
-if w is None:
-    print('JSON ' + json.dumps({'error': c.errorString()}), flush=True)
-    os._exit(0)
 
 
 def settle(seconds=0.4):
@@ -431,6 +516,44 @@ def with_points(node, img, k):
             with_points(x, img, k)
 
 
+# The states of the application, made as the system makes them: the call of a platform plugin (the Android one too)
+# when the system changes the state, with synchronous delivery, so the application is in the state at return.
+# The function is not in PyQt: it is found in Qt's Gui library by its C++ name. A Qt without that name ends the
+# driver here, and the cell fails (it is not skipped).
+STATES = {'suspended': 0, 'hidden': 1, 'inactive': 2, 'active': 4}  # Qt::ApplicationState
+_state_call = []
+
+
+def set_app_state(name):
+    if not _state_call:
+        import ctypes, glob
+        import PyQt6
+        lib = None
+        own = sorted(glob.glob(os.path.join(os.path.dirname(PyQt6.__file__), 'Qt6', 'lib', 'libQt6Gui.so*')))
+        for path in own + ['libQt6Gui.so.6']:
+            try:
+                lib = ctypes.CDLL(path)
+                break
+            except OSError:
+                continue
+        if lib is None:
+            raise SystemExit('the Gui library of Qt was not found')
+        call = getattr(lib, '_ZN22QWindowSystemInterface29handleApplicationStateChanged'
+                            'INS_19SynchronousDeliveryEEEvN2Qt16ApplicationStateEb')
+        call.argtypes = [ctypes.c_int, ctypes.c_bool]
+        call.restype = None
+        _state_call.append(call)
+    _state_call[0](STATES[name], False)
+    return str(app.applicationState())
+
+
+before_the_scene = [set_app_state(name) for name in args.get('states_before', [])]  # (no event is processed here)
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}), flush=True)
+    os._exit(0)
+
+
 def step(op, arg):
     if op == 'call':        # a function of the scene: its answer is JSON
         answer = json.loads(getattr(w, arg[0])(*arg[1:]))
@@ -443,9 +566,10 @@ def step(op, arg):
     if op == 'stored':      # the setting changes, as the pick of the Settings row changes it
         config.m3IconTheme = arg
         return settle()
-    if op == 'activate':    # the signal Qt emits when the application becomes active again
-        app.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
-        return settle()
+    if op == 'states':      # the application goes through these states; the answer: the state it was in after each
+        reached = [set_app_state(name) for name in arg]
+        settle(0.1)
+        return reached
     if op == 'app_state':
         return str(app.applicationState())
     if op == 'on_disk':     # the user's config file, as it is on the disk
@@ -460,15 +584,17 @@ def step(op, arg):
     raise SystemExit('unknown step ' + op)
 
 
-out = {'density': w.devicePixelRatio(), 'results': [step(op, arg) for op, arg in args['steps']]}
+out = {'density': w.devicePixelRatio(), 'before_the_scene': before_the_scene,
+       'results': [step(op, arg) for op, arg in args['steps']]}
 print('JSON ' + json.dumps(out), flush=True)
 os._exit(0)
 '''
 
 
-def _fixture(tmp, sets):
+def _fixture(tmp, sets, default_set='d'):
     """Under `tmp`: a copy of the Material 3 QML and of the icons, the catalogue and the layers rebuilt by the
-    pipeline from the fixture sets. Returns the directory of the copied QML."""
+    pipeline from the fixture sets, with `default_set` as the pipeline's default set. Returns the directory of the
+    copied QML."""
     m3 = os.path.join(tmp, 'electrum', 'gui', 'qml', 'components_m3')
     icons = os.path.join(tmp, 'electrum', 'gui', 'icons', 'm3')
     shutil.copytree(M3, m3)
@@ -480,22 +606,23 @@ def _fixture(tmp, sets):
         for name, text in drawings.items():
             with open(os.path.join(masters, s, name + '.svg'), 'w', encoding='utf-8') as f:
                 f.write(text)
-    icon_cells._pipeline().run(masters, icons, os.path.join(m3, 'M3IconCatalogue.qml'))
+    icon_cells._pipeline().run(masters, icons, os.path.join(m3, 'M3IconCatalogue.qml'), default_set=default_set)
     return m3
 
 
 class _Scenes(unittest.TestCase):
     SETS = TWO
+    DEFAULT_SET = 'd'
     SCENE = ''
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp(prefix='icon-themes-scene-')
         cls.addClassCleanup(shutil.rmtree, cls.tmp)
-        cls.m3 = _fixture(cls.tmp, cls.SETS)
+        cls.m3 = _fixture(cls.tmp, cls.SETS, cls.DEFAULT_SET)
         cls.scene = os.path.join(cls.tmp, 'scene.qml')
         with open(cls.scene, 'w', encoding='utf-8') as f:
-            f.write(cls.SCENE.replace('%BG%', BG))
+            f.write(cls.SCENE.replace('%BG%', BG).replace('%INK%', INK))
 
     @classmethod
     def play(cls, steps, density='1', tz='UTC', settled=True, **args):
@@ -507,6 +634,9 @@ class _Scenes(unittest.TestCase):
                                            env={'QT_SCALE_FACTOR': density, 'TZ': tz})
         if 'error' in out:
             raise AssertionError('scene did not load: ' + out['error'])
+        if out['before_the_scene'] != _reached(args.get('states_before', [])):
+            raise AssertionError('the application was not in the states asked before the scene was made: %r'
+                                 % out['before_the_scene'])
         return out['results'][len(first):]
 
 
@@ -529,6 +659,8 @@ ApplicationWindow {
     M3Icon { id: ownC; x: 48; y: 8; iconName: 'fx_two'; iconSet: 'c' }
     M3Icon { id: ownAlt; x: 88; y: 8; iconName: 'hub'; iconSet: 'alt' }
     M3Icon { id: ownNowhere; x: 128; y: 8; iconName: 'fx_two'; iconSet: 'nowhere' }
+    // an icon the place draws in one colour (as a filled button, a toned chip, a card do)
+    M3Icon { id: oneColour; x: 168; y: 8; iconName: 'fx_two'; mono: true; color: '%INK%' }
     // every change of the set the icon is drawn from, after it was made
     property var history: []
     Connections {
@@ -551,10 +683,14 @@ ApplicationWindow {
             offered: m3.iconThemes.map(function(t) { return [t.value, t.text] }),
             names: m3.iconThemeNames.map(function(t) { return [t.value, t.text] }),
             history: history.slice(), probe: icon(probe), ownC: icon(ownC), ownAlt: icon(ownAlt),
-            ownNowhere: icon(ownNowhere) })
+            ownNowhere: icon(ownNowhere), oneColour: icon(oneColour) })
     }
 }
 """
+# the same scene on the PRODUCT's clock: the theme is made without the seam
+_SEAM = ' _iconClock: function() { return new Date(app.clock.ms) } '
+assert _THEME_SCENE.count('M3Theme {' + _SEAM + '}') == 1
+_PRODUCT_CLOCK_SCENE = _THEME_SCENE.replace('M3Theme {' + _SEAM + '}', 'M3Theme {}')
 
 
 class TestThemesOffered(_Scenes):
@@ -608,6 +744,19 @@ class TestStoredWord(_Scenes):
         self.assertEqual((after['iconSet'], after['history'], _seen(after['probe']['points'], BG)),
                          ('c', ['c'], _look('light', 'c')))
 
+    def test_a_one_colour_icon_is_drawn_from_the_current_theme_too(self):
+        # an icon its place draws in one colour changes its drawing with the theme, as the two-colour ones do: the
+        # left and the right bar of set `d`, then the top and the bottom bar of set `c`, both bars in the one colour
+        ink, ground = 'ink', 'ground'
+        before, _none, after = self.play([['call', ['read']], ['stored', 'c'], ['call', ['read']]])
+        for state, set_name, look in ((before, 'd', (ink, ink, ground, ground, ink, ink)),
+                                      (after, 'c', (ground, ground, ink, ink, ink, ink))):
+            with self.subTest(theme=set_name):
+                icon = state['oneColour']
+                self.assertEqual((state['iconSet'], icon['set'], icon['form'], icon['two']),
+                                 (set_name, set_name, 'duo', False))
+                self.assertEqual(_seen(icon['points'], BG), look)
+
     def test_a_config_without_the_setting_draws_the_default_set_and_says_nothing(self):
         state, said = self.play([['call', ['read']], ['said', []]], config='bare')
         self.assertEqual((state['iconTheme'], state['iconSet'], state['probe']['set']), ('d', 'd', 'd'))
@@ -641,6 +790,35 @@ class TestOneThemeOnly(_Scenes):
         (state,) = self.play([['call', ['read']]], stored='daily')
         self.assertEqual(state['offered'], [['d', 'Amber strand']])
         self.assertEqual((state['dailyOffered'], state['iconTheme'], state['iconSet']), (False, 'd', 'd'))
+
+
+class TestTheDefaultThemeIsNotTheFirstOffered(_Scenes):
+    """The default theme is the default SET of the catalogue, wherever it stands among the themes offered (the
+    fixture: `c` is the pipeline's default set; the themes are offered in the order of their names, `d` first)."""
+    SETS = TWO
+    DEFAULT_SET = 'c'
+    SCENE = _THEME_SCENE
+
+    def test_a_word_no_theme_has_reads_as_the_default_theme_not_as_the_first_one_offered(self):
+        # (stored word, the setting as read, the set drawn): the brief, acceptance 5: "a value that names no offered
+        # theme reads as the default"
+        table = [('zebra', 'c', 'c'), ('', 'c', 'c'), ('alt', 'c', 'c'), ('b', 'c', 'c'), ('Daily', 'c', 'c'),
+                 ('d', 'd', 'd'), ('c', 'c', 'c')]
+        steps = []
+        for stored, _theme, _set in table:
+            steps += [['stored', stored], ['call', ['read']]]
+        results = self.play([['call', ['read']]] + steps, stored='d')
+        # the state is produced: two themes are offered, and the first of them is not the default one
+        self.assertEqual(results[0]['offered'], [['d', 'Amber strand'], ['c', 'Woven line']])
+        for (stored, theme, set_name), state in zip(table, results[2::2]):
+            with self.subTest(stored=stored):
+                self.assertEqual((state['iconTheme'], state['iconSet'], state['probe']['set']),
+                                 (theme, set_name, set_name))
+                self.assertEqual(_seen(state['probe']['points'], BG), _look('light', set_name))
+
+    def test_a_config_without_the_setting_draws_the_default_theme(self):
+        (state,) = self.play([['call', ['read']]], config='bare')
+        self.assertEqual((state['iconTheme'], state['iconSet'], state['probe']['set']), ('c', 'c', 'c'))
 
 
 def _ms(zone, *moment):
@@ -690,9 +868,10 @@ class TestEveryDay(_Scenes):
         steps = []
         for day in days:
             for hour, minute in ((0, 20), (12, 0), (23, 40)):
-                steps += [['call', ['setClock', _ms('Europe/Berlin', *day, hour, minute)]], ['activate', None],
+                steps += [['call', ['setClock', _ms('Europe/Berlin', *day, hour, minute)]], ['states', AWAY_AND_BACK],
                           ['call', ['read']]]
         results = self.play(steps, tz='Europe/Berlin', stored='daily', scene={'clock': _noon(2026, 3, 26)})
+        self.assertEqual(results[1::3], [_reached(AWAY_AND_BACK)] * (3 * len(days)))  # (the app left and came back)
         read = [r['iconSet'] for r in results[2::3]]
         by_day = [read[i:i + 3] for i in range(0, len(read), 3)]
         self.assertEqual(by_day, [['dc'[_day_number(*day) % 2]] * 3 for day in days])
@@ -703,26 +882,80 @@ class TestEveryDay(_Scenes):
         d21, d22, d23 = _noon(2026, 11, 21), _noon(2026, 11, 22), _noon(2026, 11, 23)
         results = self.play([
             ['app_state', None],
-            ['call', ['setClock', d22]],      # the day turns before the application has become active
-            ['settle', 0.5],                  # (the window is shown: the platform makes the application active)
+            ['call', ['setClock', d22]],          # the day turns before the application has become active
+            ['settle', 0.5],                      # (the window is shown: the platform makes the application active)
             ['app_state', None],
             ['call', ['read']],
-            ['call', ['setClock', d23]],      # the day turns while the app is on the screen
-            ['settle', 1.5],
+            ['settle', 1.5],                      # the app stays on the screen
             ['call', ['read']],
-            ['activate', None],               # the app comes back to the foreground
+            ['states', ['inactive', 'suspended']],  # the user leaves the app
+            ['call', ['read']],
+            ['states', ['active']],               # and comes back
+            ['call', ['read']],
+            ['call', ['setClock', d23]],          # the next day comes; a system dialog opens over the app and closes
+            ['states', ['inactive', 'active']],
             ['call', ['read']],
         ], settled=False, stored='daily', scene={'clock': d21})
-        self.assertEqual((results[0], results[3]),
-                         ('ApplicationState.ApplicationInactive', 'ApplicationState.ApplicationActive'))
-        # made on the 21st (`d`), active on the 22nd: `c`
-        self.assertEqual((results[4]['iconSet'], results[4]['history']), ('c', ['c']))
-        # the 23rd has come, and nothing changed by itself
-        self.assertEqual((results[7]['iconSet'], results[7]['history'], _seen(results[7]['probe']['points'], BG)),
+        self.assertEqual((results[0], results[3]), (_STATE['inactive'], _STATE['active']))
+        # made on the 21st (`d`). The start is not a return (the app was never left): becoming active for the first
+        # time reads no day, and neither does the time on the screen
+        self.assertEqual((results[4]['iconSet'], results[4]['history']), ('d', []))
+        self.assertEqual((results[6]['iconSet'], results[6]['history'], _seen(results[6]['probe']['points'], BG)),
+                         ('d', [], _look('light', 'd')))
+        # leaving the app changes nothing by itself
+        self.assertEqual(results[7], _reached(['inactive', 'suspended']))
+        self.assertEqual((results[8]['iconSet'], results[8]['history']), ('d', []))
+        # back after it was left: the theme of the 22nd
+        self.assertEqual(results[9], _reached(['active']))
+        self.assertEqual((results[10]['iconSet'], results[10]['history'], _seen(results[10]['probe']['points'], BG)),
                          ('c', ['c'], _look('light', 'c')))
-        # back in the foreground: the theme of the 23rd
+        # that return was used up: on the 23rd, active again under a dialog is not another return
+        self.assertEqual(results[12], _reached(['inactive', 'active']))
+        self.assertEqual((results[13]['iconSet'], results[13]['history']), ('c', ['c']))
+
+    def test_an_app_made_while_it_is_away_reads_the_day_when_it_first_appears(self):
+        # the app is started and left before anything is drawn (the scene is made while the application is
+        # suspended, on the 21st: `d`); it is first shown on the 22nd: that is a return, the theme of the 22nd, `c`
+        # (the icon was made in the theme of the 21st: its one change is to `c`)
+        results = self.play([
+            ['app_state', None],
+            ['call', ['setClock', _noon(2026, 11, 22)]],
+            ['settle', 0.5],                      # (the window is shown: the platform makes the application active)
+            ['app_state', None],
+            ['call', ['read']],
+        ], settled=False, states_before=['inactive', 'suspended'], stored='daily',
+            scene={'clock': _noon(2026, 11, 21)})
+        self.assertEqual((results[0], results[3]), (_STATE['suspended'], _STATE['active']))
+        self.assertEqual((results[4]['iconSet'], results[4]['history'], _seen(results[4]['probe']['points'], BG)),
+                         ('c', ['c'], _look('light', 'c')))
+
+    def test_a_system_dialog_over_the_app_is_not_a_return_and_a_hidden_app_was_left(self):
+        # a permission request or a biometric prompt makes the app inactive and active again while it stays on the
+        # screen: the day has turned, the icons do not change under the user's eyes. Then the app is hidden (not
+        # suspended) and shown again: that is a return, the theme of the 22nd
+        results = self.play([
+            ['call', ['read']],
+            ['call', ['setClock', _noon(2026, 11, 22)]],
+            ['states', ['inactive', 'active']],
+            ['call', ['read']],
+            ['states', ['inactive', 'active', 'inactive', 'active']],
+            ['call', ['read']],
+            ['states', ['inactive', 'hidden']],
+            ['call', ['read']],
+            ['states', ['inactive', 'active']],
+            ['call', ['read']],
+        ], stored='daily', scene={'clock': _noon(2026, 11, 21)})
+        self.assertEqual((results[0]['iconSet'], results[0]['history']), ('d', []))
+        self.assertEqual(results[2], _reached(['inactive', 'active']))
+        self.assertEqual((results[3]['iconSet'], results[3]['history'], _seen(results[3]['probe']['points'], BG)),
+                         ('d', [], _look('light', 'd')))
+        self.assertEqual(results[4], _reached(['inactive', 'active', 'inactive', 'active']))
+        self.assertEqual((results[5]['iconSet'], results[5]['history']), ('d', []))
+        self.assertEqual(results[6], _reached(['inactive', 'hidden']))
+        self.assertEqual((results[7]['iconSet'], results[7]['history']), ('d', []))
+        self.assertEqual(results[8], _reached(['inactive', 'active']))
         self.assertEqual((results[9]['iconSet'], results[9]['history'], _seen(results[9]['probe']['points'], BG)),
-                         ('d', ['c', 'd'], _look('light', 'd')))
+                         ('c', ['c'], _look('light', 'c')))
 
     def test_a_pick_of_every_day_takes_the_theme_of_the_day_of_the_pick(self):
         # the app was started on the 21st with `d` chosen; on the 22nd, without leaving the app, the user picks
@@ -737,6 +970,34 @@ class TestEveryDay(_Scenes):
         self.assertEqual((_day_number(1969, 12, 31), state['iconSet']), (-1, 'c'))
 
 
+class TestEveryDayOnTheProductClock(_Scenes):
+    """The theme of today by the clock the PRODUCT reads (no seam): `daily` is stored, and the date expected is
+    today's local date by Python's clock and zone data, in two zones that are a whole day apart."""
+    SETS = TWO
+    SCENE = _PRODUCT_CLOCK_SCENE
+    # UTC+14 and UTC-10, neither with daylight saving: at any instant the local date of the first is the day after
+    # the local date of the second, and both pass midnight at the same instant
+    ZONES = ('Pacific/Kiritimati', 'Pacific/Honolulu')
+
+    def _today(self):
+        return [datetime.datetime.now(zoneinfo.ZoneInfo(zone)).date() for zone in self.ZONES]
+
+    def test_the_theme_is_the_one_of_the_local_date_of_today(self):
+        for _attempt in range(2):  # (a run that midnight of the two zones falls into is made once more)
+            dates = self._today()
+            states = [self.play([['call', ['read']]], tz=zone, stored='daily')[0] for zone in self.ZONES]
+            if self._today() == dates:
+                break
+        self.assertEqual(self._today(), dates)  # (the dates did not move while the scenes ran)
+        self.assertEqual((dates[0] - dates[1]).days, 1)
+        expected = ['dc'[(date - datetime.date(1970, 1, 1)).days % 2] for date in dates]
+        self.assertEqual(sorted(expected), ['c', 'd'])  # (one day apart: the two themes, one each)
+        self.assertEqual([(s['iconTheme'], s['iconSet'], s['probe']['set'], s['history']) for s in states],
+                         [('daily', set_name, set_name, []) for set_name in expected])
+        self.assertEqual([_seen(s['probe']['points'], BG) for s in states],
+                         [_look('light', set_name) for set_name in expected])
+
+
 class TestEveryDayOfThree(_Scenes):
     SETS = THREE
     SCENE = _THEME_SCENE
@@ -745,8 +1006,9 @@ class TestEveryDayOfThree(_Scenes):
         # days 20778 .. 20781 modulo 3 are 0, 1, 2, 0: the themes in the order they are offered, and round again
         steps = []
         for day in (21, 22, 23, 24):
-            steps += [['call', ['setClock', _noon(2026, 11, day)]], ['activate', None], ['call', ['read']]]
+            steps += [['call', ['setClock', _noon(2026, 11, day)]], ['states', AWAY_AND_BACK], ['call', ['read']]]
         results = self.play(steps, stored='daily', scene={'clock': _noon(2026, 11, 20)})
+        self.assertEqual(results[1::3], [_reached(AWAY_AND_BACK)] * 4)  # (the app left and came back)
         self.assertEqual([r['iconSet'] for r in results[2::3]], ['d', 'c', 'a', 'd'])
 
 
@@ -940,10 +1202,11 @@ def _model(names, daily, supporting):
 
 
 ENGLISH = {'title': 'Icon theme', 'model': _model(NAMES[:2], DAILY, DAILY_SUPPORTING)}
-# the Russian of the brief (acceptance 9) and of the catalogue
+# the Russian of the brief (acceptance 9) and of the catalogue (the linter
+# TestShippedThemes.test_the_russian_of_the_layout_cells_is_the_one_of_the_catalogue holds them together)
 RUSSIAN = {'title': 'Тема значков',
            'model': _model([['d', 'Янтарная прядь'], ['c', 'Плетёная линия']], 'Каждый день новая',
-                           'Каждый день значки рисуются другой из этих тем.')}
+                           'Каждый день значки рисуются в другой из этих тем.')}
 # texts no language has: a name of many words, a word longer than a row, four themes
 LONG = {'title': 'Die Darstellung der Symbole der Anwendung',
         'model': _model([['d', 'A theme whose name goes on over more lines than one would think a name needs'],
@@ -1222,19 +1485,60 @@ ApplicationWindow {
         tc.wait(300)
         return read()
     }
+    // the two other ways out of a dialog: a tap beside it (the answer has the place of the tap), the Escape key
+    function tapOutside() {
+        var box = _box(_top().background)
+        var at = [box[0] / 2, box[1] / 2]
+        _drag('touch', at[0], at[1], 0, 0)
+        tc.wait(300)
+        var out = JSON.parse(read())
+        out.tapped = at
+        return JSON.stringify(out)
+    }
+    function pressEscape() {
+        tc.keyClick(Qt.Key_Escape)
+        tc.wait(300)
+        return read()
+    }
 }
 """
 
 
-class TestTheRowOfSettings(_Scenes):
-    """The real Settings tab over the real QEConfig and a real config file: the row, its choice, the one write."""
-    SETS = TWO
+class _RealSettings(_Scenes):
+    """The real Settings tab over the real QEConfig and a real config file."""
     SCENE = _SETTINGS_SCENE
 
     def _settings(self, steps, **args):
         base = tempfile.mkdtemp(prefix='electrum-unittest-base-')
         self.addCleanup(shutil.rmtree, base)
         return self.play(steps, config='real', path=os.path.join(base, 'electrum'), **args)
+
+
+class TestTheRowOfSettingsWithOneTheme(_RealSettings):
+    """The row where one theme alone is complete: there is nothing to take turns with, so "A new theme every day" is
+    not among the choices (the brief, acceptance 4 and 6: only what can be drawn is offered)."""
+    SETS = ONE
+
+    def test_the_choice_has_the_one_theme_and_no_theme_every_day(self):
+        # a new config, and a config where the daily word is stored (left by a build that had two themes)
+        for stored in (None, 'daily'):
+            with self.subTest(stored=stored):
+                args = {} if stored is None else {'stored': stored}
+                row, opened, closed, disk = self._settings(
+                    [['call', ['read']], ['call', ['tapRow']], ['call', ['tapCancel']], ['on_disk', None]], **args)
+                self.assertEqual((row['supporting'], row['iconTheme'], row['iconSet']), ('Amber strand', 'd', 'd'))
+                self.assertEqual((opened['dialogs'], opened['dialog']['opened']), (1, True))
+                self.assertEqual([[r['value'], r['checked']] + [t['text'] for t in r['texts']]
+                                  for r in opened['dialog']['rows']], [['d', True, 'Amber strand']])
+                self.assertEqual([[(i['name'], i['set']) for i in r['icons']] for r in opened['dialog']['rows']],
+                                 [[(n, 'd') for n in SEVEN]])
+                # looking wrote nothing: the word stays as it was stored
+                self.assertEqual((closed['dialogs'], disk['has_key'], disk['value']), (0, stored is not None, stored))
+
+
+class TestTheRowOfSettings(_RealSettings):
+    """The real Settings tab over the real QEConfig and a real config file: the row, its choice, the one write."""
+    SETS = TWO
 
     def _bar(self, state, theme, set_name):
         """the four tabs of the navigation bar under the dialog: drawn from the set, in its two colours (the tab
@@ -1311,6 +1615,21 @@ class TestTheRowOfSettings(_Scenes):
         self.assertEqual([r['value'] for r in results[1]['dialog']['rows'] if r['checked']], ['d'])
         self.assertEqual(results[3]['value'], 'zebra')
         self.assertEqual((results[6]['value'], results[5]['iconSet']), ('d', 'd'))
+
+    def test_a_tap_beside_the_choice_and_escape_close_it_without_a_pick(self):
+        # the two ways out of the choice besides Cancel, with a word no theme has stored: the choice is gone, nothing
+        # is picked, the word is still stored
+        results = self._settings([['call', ['tapRow']], ['call', ['tapOutside']], ['on_disk', None],
+                                  ['call', ['tapRow']], ['call', ['pressEscape']], ['on_disk', None]], stored='zebra')
+        for way, (opened, closed, disk) in (('a tap beside it', results[0:3]), ('Escape', results[3:6])):
+            with self.subTest(way=way):
+                self.assertEqual((opened['dialogs'], opened['dialog']['opened']), (1, True))
+                self.assertEqual((closed['dialogs'], closed['iconTheme'], closed['iconSet'], closed['supporting']),
+                                 (0, 'd', 'd', 'Amber strand'))
+                self.assertEqual((disk['has_key'], disk['value']), (True, 'zebra'))
+        # the tap was beside the dialog, in the window: left of it and above it
+        box, at = results[0]['dialog']['box'], results[1]['tapped']
+        self.assertEqual((round(box[0], 3), round(at[0], 3), 0 < at[1] < box[1]), (24, 12, True))
 
 
 if __name__ == '__main__':

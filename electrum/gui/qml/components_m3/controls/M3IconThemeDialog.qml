@@ -5,8 +5,8 @@ import QtQuick.Controls.Material
 
 // The choice of the icon theme (Settings -> Appearance -> "Icon theme"): a single choice dialog whose rows show what
 // they offer. A row of `model`:
-//   { value, text, iconSet }     a theme: its name and, under the name, the icons of `previewIcons` drawn from the
-//                                icon set `iconSet`, in two colours, whatever the current theme is;
+//   { value, text, iconSet }     a theme: its name and, under the name, the icons of `previewIconNames` drawn from
+//                                the icon set `iconSet`, in two colours, whatever the current theme is;
 //   { value, text, supporting }  a choice without drawings: its name and a supporting line.
 // selected(value) on the user's choice, then the dialog closes (as M3OptionsDialog); Cancel closes without a choice.
 // Nothing in a row is cut: a name and a supporting line wrap, the icons go on to a next line where one line is too
@@ -18,8 +18,9 @@ M3Dialog {
     property var model: []
     property var currentValue
     // the icons that show a theme: the four tabs of the navigation bar, Receive, Send and Lightning
-    property var previewIcons: ['account_balance_wallet', 'hub', 'history', 'settings', 'south_west', 'north_east',
-                                'bolt']
+    // (a property that carries icon names ends in IconName or IconNames: the scanner of the icon cells reads them)
+    property var previewIconNames: ['account_balance_wallet', 'hub', 'history', 'settings', 'south_west',
+                                    'north_east', 'bolt']
     signal selected(var value)
 
     leftPadding: 0
@@ -109,7 +110,7 @@ M3Dialog {
                                 Layout.fillWidth: true
                                 spacing: m3.space8
                                 Repeater {
-                                    model: option.iconSet !== '' ? dialog.previewIcons : []
+                                    model: option.iconSet !== '' ? dialog.previewIconNames : []
                                     M3Icon {
                                         required property string modelData
                                         iconName: modelData

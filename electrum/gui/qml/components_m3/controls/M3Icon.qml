@@ -12,7 +12,7 @@ import QtQuick.Controls.impl
 // (72x72 px). A change of the set re-draws the icon at once.
 // A drawing of a set is a two-colour master, laid out as two layers (contrib/platurum/make_m3_icons.py), and has
 // two modes; the PLACE chooses with `mono`:
-//   two colours - the base in m3.primary, the amber part in m3.markAmber: on neutral ground (`mono: false`);
+//   two colours - the base in m3.primary, the amber part in m3.iconAmber: on neutral ground (`mono: false`);
 //   one colour  - the whole drawing in `color`, the colour the place gives: `mono: true` (a coloured container,
 //                 a colour that carries a meaning). Also, whatever `mono` says: a disabled icon, and an icon
 //                 smaller than 18 (the amber part is lost there).
@@ -122,6 +122,6 @@ Item {
     Layer {
         visible: root.form === 'duo'
         source: root._file(root.iconName, root.iconSet, m3.icons, 'accent')
-        color: root.twoColour ? m3.markAmber : root.color
+        color: root.twoColour ? m3.iconAmber : root.color
     }
 }

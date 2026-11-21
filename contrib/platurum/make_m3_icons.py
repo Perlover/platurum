@@ -10,7 +10,7 @@ are complete is decided here and written into the catalogue (`completeSets`): th
 icon theme (M3Theme.iconThemes), so that it never shows two styles of drawing at once.
 
 The app does not show a master itself: the theme paints an icon, so each master is split into two one-colour
-layers, and controls/M3Icon.qml tints the base layer with `m3.primary` and the accent layer with `m3.markAmber`
+layers, and controls/M3Icon.qml tints the base layer with `m3.primary` and the accent layer with `m3.iconAmber`
 (or both with the one colour of the place).
 
 Reads   MASTERS_ROOT/<set>/<name>.svg   (default root: contrib/platurum/icon-masters/; every directory in it is a set)

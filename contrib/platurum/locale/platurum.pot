@@ -8943,52 +8943,52 @@ msgctxt "About|"
 msgid "About Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:71
+#: electrum/gui/qml/components_m3/AboutPage.qml:112
 msgctxt "About|"
 msgid "Version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:75
+#: electrum/gui/qml/components_m3/AboutPage.qml:116
 msgctxt "About|"
 msgid "Protocol version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:79
+#: electrum/gui/qml/components_m3/AboutPage.qml:120
 msgctxt "About|"
 msgid "Qt Version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:83
+#: electrum/gui/qml/components_m3/AboutPage.qml:124
 msgctxt "About|"
 msgid "PyQt Version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:87
+#: electrum/gui/qml/components_m3/AboutPage.qml:128
 msgctxt "About|"
 msgid "License"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:88
+#: electrum/gui/qml/components_m3/AboutPage.qml:129
 msgctxt "About|"
 msgid "MIT License"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:91
+#: electrum/gui/qml/components_m3/AboutPage.qml:132
 msgctxt "About|"
 msgid "Author"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:100
+#: electrum/gui/qml/components_m3/AboutPage.qml:141
 msgctxt "About|"
 msgid "Homepage"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:116
+#: electrum/gui/qml/components_m3/AboutPage.qml:157
 msgctxt "About|"
 msgid "Based on Electrum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:135
+#: electrum/gui/qml/components_m3/AboutPage.qml:176
 msgctxt "About|"
 msgid "Electrum developers"
 msgstr ""
@@ -9297,7 +9297,7 @@ msgid "Lightning Liquidity"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:236
-#: electrum/gui/qml/components_m3/InvoicePage.qml:532
+#: electrum/gui/qml/components_m3/InvoicePage.qml:535
 msgctxt "BalanceDetails|"
 msgid "Can send"
 msgstr ""
@@ -9962,7 +9962,7 @@ msgid "Close"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HistoryTab.qml:60
-#: electrum/gui/qml/components_m3/HomeTab.qml:386
+#: electrum/gui/qml/components_m3/HomeTab.qml:385
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
@@ -10013,23 +10013,23 @@ msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:305
+#: electrum/gui/qml/components_m3/HomeTab.qml:304
 #: electrum/gui/qml/components_m3/NetworkPage.qml:243
 msgctxt "NetworkOverview|"
 msgid "Gossip"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:318
+#: electrum/gui/qml/components_m3/HomeTab.qml:317
 msgctxt "HomeTab|"
 msgid "Recent"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:322
+#: electrum/gui/qml/components_m3/HomeTab.qml:321
 msgctxt "HomeTab|"
 msgid "All"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:394
+#: electrum/gui/qml/components_m3/HomeTab.qml:393
 msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr ""
@@ -10114,83 +10114,83 @@ msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:513
-#: electrum/gui/qml/components_m3/InvoicePage.qml:518
-#: electrum/gui/qml/components_m3/InvoicePage.qml:591
+#: electrum/gui/qml/components_m3/InvoicePage.qml:516
+#: electrum/gui/qml/components_m3/InvoicePage.qml:521
+#: electrum/gui/qml/components_m3/InvoicePage.qml:594
 #: electrum/gui/qml/components_m3/ReceivePage.qml:242
 msgctxt "InvoiceDialog|"
 msgid "Address"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:525
+#: electrum/gui/qml/components_m3/InvoicePage.qml:528
 #: electrum/gui/qml/components_m3/ReceivePage.qml:232
 msgctxt "InvoicePage|"
 msgid "Expired"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:525
+#: electrum/gui/qml/components_m3/InvoicePage.qml:528
 #: electrum/gui/qml/components_m3/ReceivePage.qml:233
 msgctxt "InvoicePage|"
 msgid "Expires"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:546
+#: electrum/gui/qml/components_m3/InvoicePage.qml:549
 msgctxt "InvoiceDialog|"
 msgid "Technical properties"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:563
+#: electrum/gui/qml/components_m3/InvoicePage.qml:566
 msgctxt "InvoiceDialog|"
 msgid "Recipient Pubkey"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:567
+#: electrum/gui/qml/components_m3/InvoicePage.qml:570
 msgctxt "InvoiceDialog|"
 msgid "Node public key"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:571
-#: electrum/gui/qml/components_m3/InvoicePage.qml:575
+#: electrum/gui/qml/components_m3/InvoicePage.qml:574
+#: electrum/gui/qml/components_m3/InvoicePage.qml:578
 msgctxt "InvoiceDialog|"
 msgid "Payment hash"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:580
+#: electrum/gui/qml/components_m3/InvoicePage.qml:583
 msgctxt "InvoiceDialog|"
 msgid "Routing hints"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:588
+#: electrum/gui/qml/components_m3/InvoicePage.qml:591
 msgctxt "InvoiceDialog|"
 msgid "Fallback address"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:622
+#: electrum/gui/qml/components_m3/InvoicePage.qml:625
 msgctxt "InvoicePage|"
 msgid "Done"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:622
+#: electrum/gui/qml/components_m3/InvoicePage.qml:625
 msgctxt "InvoiceDialog|"
 msgid "Pay..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:639
+#: electrum/gui/qml/components_m3/InvoicePage.qml:642
 msgctxt "InvoiceDialog|"
 msgid "Save"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:660
+#: electrum/gui/qml/components_m3/InvoicePage.qml:663
 msgctxt "InvoicePage|"
 msgid "Hide"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:660
+#: electrum/gui/qml/components_m3/InvoicePage.qml:663
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:708
+#: electrum/gui/qml/components_m3/InvoicePage.qml:711
 msgctxt "InvoiceDialog|"
 msgid "Payment sent."
 msgstr ""
@@ -10389,22 +10389,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:145
+#: electrum/gui/qml/components_m3/M3Theme.qml:165
 msgctxt "M3Theme|"
 msgid "Amber strand"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:146
+#: electrum/gui/qml/components_m3/M3Theme.qml:166
 msgctxt "M3Theme|"
 msgid "Woven line"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:147
+#: electrum/gui/qml/components_m3/M3Theme.qml:167
 msgctxt "M3Theme|"
 msgid "Ribbon"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:148
+#: electrum/gui/qml/components_m3/M3Theme.qml:168
 msgctxt "M3Theme|"
 msgid "Solid silhouette"
 msgstr ""
@@ -12541,7 +12541,7 @@ msgctxt "History|"
 msgid "Older"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/controls/M3IconThemeDialog.qml:162
+#: electrum/gui/qml/components_m3/controls/M3IconThemeDialog.qml:163
 #: electrum/gui/qml/components_m3/controls/M3OptionsDialog.qml:66
 msgctxt "M3OptionsDialog|"
 msgid "Cancel"

@@ -61,18 +61,32 @@ QtObject {
     property Connections _appStateWatch: Connections {
         target: Application
         function onStateChanged() {
+            if (theme._appIsAway())
+                theme._iconAppLeft = true
             if (Application.state === Qt.ApplicationActive) {
                 theme._requestSystemBars()
                 // the phone's font size is changed in the phone's settings, while the app is in the background
                 theme.systemFontScale = theme._readSystemFontScale()
-                // the day may have turned while the app was in the background ("A new theme every day")
-                theme._iconDay = theme._localDay()
+                // the day may have turned while the app was away ("A new theme every day"): read again when the
+                // app comes back, and only then
+                if (theme._iconAppLeft) {
+                    theme._iconAppLeft = false
+                    theme._iconDay = theme._localDay()
+                }
             }
         }
+    }
+    // The app is away when it is no longer on the screen (Hidden, Suspended). A system dialog over it (a permission
+    // request, a biometric prompt) only makes it Inactive: that is not leaving it.
+    function _appIsAway() {
+        return Application.state === Qt.ApplicationHidden || Application.state === Qt.ApplicationSuspended
     }
     Component.onCompleted: {
         applyColorScheme()
         applySystemBars()
+        // made while the app is away (started and left before it was drawn): its first appearance is a return
+        if (_appIsAway())
+            _iconAppLeft = true
     }
 
     // Naming: the M3 role "on<Role>" (content color on <Role>) is called "<role>On" here, because a
@@ -99,10 +113,16 @@ QtObject {
     readonly property color tertiaryOn: dark ? '#452B00' : '#FFFFFF'
     readonly property color tertiaryContainer: dark ? '#643F00' : '#F2A21B'
     readonly property color tertiaryContainerOn: dark ? '#FFDDB7' : '#271900'
-    // Platurum: the amber of the mark itself, as the logo has it on a light and on a dark ground. It paints the amber
-    // part of a two-colour icon (controls/M3Icon.qml; the base part is `primary`, the blue of the mark in both
-    // themes). Not a container or content role: nothing but the icons' amber part uses it.
+    // Platurum: the amber of the mark itself, exactly as the logo has it on a light and on a dark ground. It paints
+    // what IS the mark: the knot of the loading indicator (controls/M3BusyIndicator.qml). Not a container or content
+    // role, and not the amber of the icons (iconAmber).
     readonly property color markAmber: dark ? '#FFB938' : '#F2A21B'
+    // Platurum (BR-92): the amber part of a two-colour icon (controls/M3Icon.qml, its only reader; the base part is
+    // `primary`, the blue of the mark in both themes). On the light theme it is a darker amber than the mark's, so
+    // that it reads on the page (the owner's choice; the mark's own amber here would be '#F2A21B', the one value to
+    // put back); on the dark theme it is the mark's amber. The masters of the icons are drawn in the mark's colours:
+    // this role tints them.
+    readonly property color iconAmber: dark ? '#FFB938' : '#C97B00'
 
     readonly property color success: dark ? '#87D992' : '#146C2E'
     readonly property color successOn: dark ? '#003912' : '#FFFFFF'
@@ -179,10 +199,13 @@ QtObject {
     // "A new theme every day": the theme is a function of the local calendar date alone, nothing is stored. The day
     // is the number of days from 1 January 1970 to the local date; the theme of the day is the offered theme at
     // (day modulo the number of offered themes), so two days in a row never have the same theme. The day is read
-    // when the app starts, when it comes back to the foreground (_appStateWatch) and when the user picks a theme;
-    // no timer: the icons never change by themselves while the app is on the screen.
+    // when the app starts, when it comes back after it was left (_appStateWatch: it was Hidden or Suspended since
+    // the day was read; becoming active again under a system dialog is not a return) and when the user picks a
+    // theme; no timer: the icons never change by themselves while the app is on the screen.
     // (_iconClock: where the date comes from; a cell gives its own.)
     property var _iconClock: function() { return new Date() }
+    // the app was away (_appIsAway) at some moment since the day was last read
+    property bool _iconAppLeft: false
     function _localDay() {
         var now = _iconClock()
         return Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000)

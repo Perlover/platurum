@@ -12,8 +12,8 @@ Three kinds of cells:
   and of the icons whose catalogue the pipeline rebuilt from fixture masters (two sets of plain rectangles and a
   fixture PNG, so every expected pixel is known by hand). They prove the two modes of an icon, the switch of the
   set at runtime with both fallbacks, the sharpness of an old PNG on a dense screen, and the mode each shared
-  control gives its icon. Colours expected are literals of the brief: the base is the theme's primary, the amber
-  part the mark's amber, in both themes.
+  control gives its icon. Colours expected are literals of the brief and of BR-92: the base is the theme's primary,
+  the amber part the icons' amber (on the light theme darker than the mark's, on the dark theme the mark's).
 """
 import importlib.util
 import json
@@ -40,9 +40,12 @@ UNUSED = {'download', 'fingerprint', 'flash_on', 'folder', 'photo_camera', 'sett
 # expand_more stand there today)
 NOT_ASKED_FOR_YET = {'arrow_forward', 'expand_less'}
 
-# the brief: the base of a two-colour icon is the theme's primary, the amber part the amber of the mark
+# the brief: the base of a two-colour icon is the theme's primary. Its amber part (BR-92, the owner's choice by the
+# comparison sheet: "вариант 1"): on the light theme the darker amber #C97B00, on the dark theme the amber of the mark
 PRIMARY = {'light': '#36618e', 'dark': '#a0cafd'}
-AMBER = {'light': '#f2a21b', 'dark': '#ffb938'}
+AMBER = {'light': '#c97b00', 'dark': '#ffb938'}
+# the amber of the mark itself, as the logo has it: it stays what it was (BR-92), and the icons no longer read it
+MARK_AMBER = {'light': '#f2a21b', 'dark': '#ffb938'}
 
 
 def _pipeline():
@@ -88,9 +91,9 @@ def _code(path):
     return '\n'.join(out)
 
 
-# a binding or a declaration of a property that carries an icon name: iconName, leadingIconName, _statusIconName, ...
-# at the start of a statement (not `x.iconName` read inside an expression)
-_ICON_BINDING = re.compile(r'(?:^|[{;,(])[ \t]*(?:(?:readonly\s+)?property\s+\w+\s+)?(\w*[iI]conName)[ \t]*:', re.M)
+# a binding or a declaration of a property that carries an icon name, or a list of them: iconName, leadingIconName,
+# _statusIconName, previewIconNames, ... at the start of a statement (not `x.iconName` read inside an expression)
+_ICON_BINDING = re.compile(r'(?:^|[{;,(])[ \t]*(?:(?:readonly\s+)?property\s+\w+\s+)?(\w*[iI]conNames?)[ \t]*:', re.M)
 _OPENERS = ('?', ':', '+', '(', '||', '&&', ',')
 _CONTINUES = ('?', ':', '+', '||', '&&', '.')
 
@@ -278,7 +281,8 @@ class TestTheScanners(unittest.TestCase):
 
     def test_the_extractor_reads_every_form_of_a_binding(self):
         # the forms the QML has: a plain literal, a ternary over lines with a comparison, a declaration, a helper
-        # property, a field of an object literal, a reference (no name of its own)
+        # property, a field of an object literal, a reference (no name of its own), a list of names over two lines
+        # (the icons the choice of the icon theme shows; a list that is not of icon names is not read)
         code = ("M3Icon {\n    iconName: root._style === 'done'\n        ? 'check_circle'\n        : root.ok ? 'sync' : ''\n"
                 "    color: 'red'\n}\n"
                 "property string iconName: 'warning'\n"
@@ -286,11 +290,14 @@ class TestTheScanners(unittest.TestCase):
                 "var d = make({ title: 'T', iconName: 'cancel', text: 'error' })\n"
                 "M3Button { iconName: 'send'; text: 'bolt' }\n"
                 "M3Icon { iconName: root.iconName }\n"
-                "visible: root.iconName !== 'hub'\n")
+                "visible: root.iconName !== 'hub'\n"
+                "property var previewIconNames: ['south_west',\n                                'north_east']\n"
+                "property var titles: ['history']\n")
         found = []
         for m in _ICON_BINDING.finditer(code):
             found += _names_in(_expression(code, m.end()))
-        self.assertEqual(found, ['check_circle', 'sync', 'warning', 'schedule', 'cancel', 'send'])
+        self.assertEqual(found, ['check_circle', 'sync', 'warning', 'schedule', 'cancel', 'send', 'south_west',
+                                 'north_east'])
 
     def test_the_scan_sees_a_place_without_the_mode(self):
         code = ("Rectangle {\n    M3Icon {\n        iconName: 'bolt'\n        color: ok\n            ? m3.tertiaryContainerOn\n"
@@ -952,7 +959,8 @@ ApplicationWindow {
         return acc
     }
     function state() {
-        var out = { iconSet: m3.iconSet, primary: '' + m3.primary, markAmber: '' + m3.markAmber, error: '' + m3.error,
+        var out = { iconSet: m3.iconSet, primary: '' + m3.primary, markAmber: '' + m3.markAmber,
+                    iconAmber: '' + m3.iconAmber, error: '' + m3.error,
                     secondary: '' + m3.secondary, primaryOn: '' + m3.primaryOn,
                     secondaryContainerOn: '' + m3.secondaryContainerOn, errorContainerOn: '' + m3.errorContainerOn,
                     tertiaryContainerOn: '' + m3.tertiaryContainerOn, surfaceOn: '' + m3.surfaceOn,
@@ -1086,7 +1094,9 @@ class TestTwoModesOfAnIcon(_Scenes):
     def test_the_theme_roles(self, run, theme):
         state = self.runs[run]['default']
         self.assertEqual(state['primary'], PRIMARY[theme])
-        self.assertEqual(state['markAmber'], AMBER[theme])
+        # two roles (BR-92): the icons' amber, and the amber of the mark, which the icons no longer use
+        self.assertEqual(state['iconAmber'], AMBER[theme])
+        self.assertEqual(state['markAmber'], MARK_AMBER[theme])
 
     @per_run
     def test_two_colours_on_neutral_ground(self, run, theme):

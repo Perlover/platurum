@@ -130,7 +130,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             visible: root.allowShare
             tooltip: qsTranslate('TxOutput', 'Tx Output')
-            icon.source: Qt.resolvedUrl('../../../icons/m3/share.png')
+            iconName: 'share'
             onClicked: {
                 var dialog = app.genericShareDialog.createObject(app, {
                     title: qsTranslate('TxOutput', 'Tx Output'),

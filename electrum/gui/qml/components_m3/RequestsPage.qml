@@ -27,7 +27,7 @@ M3Page {
     property list<Item> m3Actions: [
         M3IconButton {
             visible: listview.currentIndex >= 0
-            icon.source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+            iconName: 'open_in_new'
             tooltip: qsTranslate('ReceiveRequests', 'View')
             onClicked: {
                 app.stack.getRoot().openRequest(listview.currentItem.getKey())
@@ -35,7 +35,7 @@ M3Page {
         },
         M3IconButton {
             visible: listview.currentIndex >= 0
-            icon.source: Qt.resolvedUrl('../../icons/m3/delete.png')
+            iconName: 'delete'
             tooltip: qsTranslate('ReceiveRequests', 'Delete')
             onClicked: {
                 Daemon.currentWallet.deleteRequest(listview.currentItem.getKey())

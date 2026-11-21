@@ -114,7 +114,7 @@ M3Page {
                         width: Math.min(Math.ceil(implicitWidth), parent.width)
                         variant: 'tonal'
                         enabled: !root.busy
-                        icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                        iconName: 'content_paste'
                         text: qsTranslate('SendDialog', 'Paste')
                         onClicked: {
                             // the clipboard is read only on this button (Android shows a notice on reading)
@@ -131,7 +131,7 @@ M3Page {
                         width: Math.min(Math.ceil(implicitWidth), parent.width)
                         variant: 'tonal'
                         enabled: !root.busy
-                        icon.source: Qt.resolvedUrl('../../icons/m3/qr_code_scanner.png')
+                        iconName: 'qr_code_scanner'
                         text: qsTr('Scan')
                         onClicked: {
                             clipboardMessage.text = ''
@@ -185,7 +185,7 @@ M3Page {
                         spacing: m3.space16
                         M3Icon {
                             Layout.alignment: Qt.AlignTop
-                            source: Qt.resolvedUrl('../../icons/m3/info.png')
+                            iconName: 'info'
                             color: m3.surfaceVariantOn
                         }
                         M3Text {

@@ -123,7 +123,7 @@ M3FullScreenDialog {
                         spacing: 0
                         M3IconButton {
                             tooltip: qsTr('Paste')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                            iconName: 'content_paste'
                             onClicked: {
                                 if (verifyPrivateKey(AppController.clipboardToText()))
                                     addPrivateKey(AppController.clipboardToText())
@@ -131,7 +131,7 @@ M3FullScreenDialog {
                         }
                         M3IconButton {
                             tooltip: qsTr('Scan QR code')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/qr_code_scanner.png')
+                            iconName: 'qr_code_scanner'
                             onClicked: {
                                 var dialog = app.scanDialog.createObject(app, {
                                     hint: qsTranslate('SweepDialog', 'Scan a private key')
@@ -171,7 +171,7 @@ M3FullScreenDialog {
                 variant: 'filled'
                 size: 56
                 enabled: valid
-                icon.source: Qt.resolvedUrl('../../icons/m3/send.png')
+                iconName: 'send'
                 text: qsTranslate('SweepDialog', 'Sweep...')
                 onClicked: {
                     console.log('sweeping')

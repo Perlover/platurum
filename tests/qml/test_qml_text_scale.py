@@ -527,8 +527,8 @@ ApplicationWindow {
             width: parent.width
             title: 'Lightning payment details of a long title'
             actions: [
-                M3IconButton { icon.source: '' },
-                M3IconButton { icon.source: '' }
+                M3IconButton { iconName: '' },
+                M3IconButton { iconName: '' }
             ]
         }
 
@@ -536,8 +536,8 @@ ApplicationWindow {
             id: navBar
             width: parent.width
             // the labels of the app (WalletMainView.qml), in its order
-            model: [{ icon: '', text: 'Wallet' }, { icon: '', text: 'Channels' },
-                    { icon: '', text: 'History' }, { icon: '', text: 'Settings' }]
+            model: [{ iconName: '', text: 'Wallet' }, { iconName: '', text: 'Channels' },
+                    { iconName: '', text: 'History' }, { iconName: '', text: 'Settings' }]
         }
 
         // the navigation labels as they were placed before the text size (b7a433f1f): a label as wide as its text,

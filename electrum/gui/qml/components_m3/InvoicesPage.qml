@@ -25,7 +25,7 @@ M3Page {
     property list<Item> m3Actions: [
         M3IconButton {
             visible: listview.currentIndex >= 0
-            icon.source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+            iconName: 'open_in_new'
             tooltip: qsTranslate('Invoices', 'View')
             onClicked: {
                 var dialog = app.stack.getRoot().openInvoice(listview.currentItem.getKey())
@@ -38,7 +38,7 @@ M3Page {
         },
         M3IconButton {
             visible: listview.currentIndex >= 0
-            icon.source: Qt.resolvedUrl('../../icons/m3/delete.png')
+            iconName: 'delete'
             tooltip: qsTranslate('Invoices', 'Delete')
             onClicked: {
                 Daemon.currentWallet.deleteInvoice(listview.currentItem.getKey())

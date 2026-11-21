@@ -180,15 +180,17 @@ M3Page {
                             M3Icon {
                                 Layout.alignment: Qt.AlignVCenter
                                 color: statusCard.onColor
-                                source: root._statusStyle === 'done'
-                                    ? Qt.resolvedUrl('../../icons/m3/check_circle.png')
+                                iconName: root._statusStyle === 'done'
+                                    ? 'check_circle'
                                     : root._statusStyle === 'error'
-                                        ? Qt.resolvedUrl('../../icons/m3/error.png')
+                                        ? 'error'
                                         : root._statusStyle === 'progress'
-                                            ? Qt.resolvedUrl('../../icons/m3/sync.png')
+                                            ? 'sync'
                                             : root._statusStyle === 'pending'
-                                                ? Qt.resolvedUrl('../../icons/m3/schedule.png')
-                                                : Qt.resolvedUrl('../../icons/m3/info.png')
+                                                ? 'schedule'
+                                                : 'info'
+                                // on a coloured container: one colour
+                                mono: true
                             }
                             M3Text {
                                 id: statusText
@@ -288,7 +290,7 @@ M3Page {
                 Layout.preferredWidth: 1
                 variant: 'tonal'
                 size: 56
-                icon.source: Qt.resolvedUrl('../../icons/m3/content_copy.png')
+                iconName: 'content_copy'
                 text: qsTranslate('GenericShareDialog', 'Copy')
                 onClicked: {
                     AppController.textToClipboard(_bolt11
@@ -305,7 +307,7 @@ M3Page {
                 Layout.preferredWidth: 1
                 variant: 'filled'
                 size: 56
-                icon.source: Qt.resolvedUrl('../../icons/m3/share.png')
+                iconName: 'share'
                 text: qsTranslate('GenericShareDialog', 'Share')
                 onClicked: {
                     enabled = false

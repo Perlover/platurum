@@ -28,14 +28,14 @@ ItemDelegate {
 
     // InvoiceDelegate.qml:103-111: unpaid 0, expired 1, paid 3, unconfirmed 7 have an icon, others none
     readonly property int _status: model.status
-    readonly property url _statusIcon: _status == 0
-        ? Qt.resolvedUrl('../../../icons/m3/schedule.png')
+    readonly property string _statusIconName: _status == 0
+        ? 'schedule'
         : _status == 1
-            ? Qt.resolvedUrl('../../../icons/m3/error.png')
+            ? 'error'
             : _status == 3
-                ? Qt.resolvedUrl('../../../icons/m3/check_circle.png')
+                ? 'check_circle'
                 : _status == 7
-                    ? Qt.resolvedUrl('../../../icons/m3/sync.png')
+                    ? 'sync'
                     : ''
     readonly property color _statusColor: _status == 1
         ? m3.error
@@ -76,10 +76,12 @@ ItemDelegate {
             M3Icon {
                 anchors.centerIn: parent
                 size: 24
-                source: model.is_lightning
-                    ? Qt.resolvedUrl('../../../icons/m3/bolt.png')
-                    : Qt.resolvedUrl('../../../icons/m3/link.png')
+                iconName: model.is_lightning
+                    ? 'bolt'
+                    : 'link'
                 color: model.is_lightning ? m3.tertiaryContainerOn : m3.primaryContainerOn
+                // on the coloured circle: one colour
+                mono: true
             }
             // the on-chain fallback of a lightning invoice
             Rectangle {
@@ -97,8 +99,10 @@ ItemDelegate {
                 M3Icon {
                     anchors.centerIn: parent
                     size: 12
-                    source: Qt.resolvedUrl('../../../icons/m3/link.png')
+                    iconName: 'link'
                     color: m3.primaryContainerOn
+                    // a 12 dp badge on a coloured circle: one colour
+                    mono: true
                 }
             }
         }
@@ -165,10 +169,12 @@ ItemDelegate {
                     Layout.fillWidth: true
                     spacing: m3.space4
                     M3Icon {
-                        visible: root._statusIcon != ''
+                        visible: root._statusIconName !== ''
                         size: 16
-                        source: root._statusIcon
+                        iconName: root._statusIconName
                         color: root._statusColor
+                        // the colour carries the meaning: one colour
+                        mono: true
                     }
                     M3Text {
                         Layout.fillWidth: true

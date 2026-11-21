@@ -68,7 +68,7 @@ M3DialogBase {
             M3IconButton {
                 visible: dialog.allowClose
                 tooltip: qsTr('Close')
-                icon.source: Qt.resolvedUrl('../../../icons/m3/close.png')
+                iconName: 'close'
                 icon.color: m3.surfaceOn
                 onClicked: dialog.doReject()
             }

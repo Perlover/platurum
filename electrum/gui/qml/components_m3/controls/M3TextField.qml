@@ -129,7 +129,7 @@ ColumnLayout {
             // the button's name for accessibility (a ToolButton takes its text); not Accessible.name: the app's Qt for
             // Android is built without accessibility, there the attached type does not exist and the file fails to load
             text: root.completionActionName
-            icon.source: Qt.resolvedUrl('../../../icons/m3/arrow_back.png')
+            iconName: 'arrow_back'
             onClicked: root.completionAccepted()
         }
     }

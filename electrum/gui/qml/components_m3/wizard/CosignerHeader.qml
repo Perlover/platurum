@@ -43,7 +43,7 @@ ColumnLayout {
             M3IconButton {
                 Layout.alignment: Qt.AlignTop
                 tooltip: qsTranslate('WCHaveSeed', 'Master public key')
-                icon.source: Qt.resolvedUrl('../../../icons/m3/share.png')
+                iconName: 'share'
                 onClicked: {
                     var dialog = app.genericShareDialog.createObject(app,
                         { title: qsTranslate('WCHaveSeed', 'Master public key'), text: root.pubkey }

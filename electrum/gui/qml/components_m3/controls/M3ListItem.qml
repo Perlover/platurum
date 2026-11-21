@@ -18,7 +18,7 @@ ItemDelegate {
     property int headlineMaxLines: 1  // > 1: a long headline wraps instead of being elided
     property Component leading
     property Component trailing
-    property url leadingIcon       // shortcut for a 24 dp icon in onSurfaceVariant
+    property string leadingIconName  // shortcut for a 24 dp icon, by name (M3Icon), on the neutral ground of the row
 
     readonly property Item trailingItem: trailingLoader.item
 
@@ -51,7 +51,7 @@ ItemDelegate {
 
         Loader {
             Layout.alignment: Qt.AlignVCenter
-            active: root.leading || root.leadingIcon != ''
+            active: root.leading || root.leadingIconName !== ''
             visible: active
             sourceComponent: root.leading ? root.leading : leadingIconComponent
         }
@@ -179,7 +179,7 @@ ItemDelegate {
     Component {
         id: leadingIconComponent
         M3Icon {
-            source: root.leadingIcon
+            iconName: root.leadingIconName
             color: m3.surfaceVariantOn
         }
     }

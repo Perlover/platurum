@@ -362,7 +362,7 @@ Item {
         onResolveError: (code, message) => {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.closed.connect(function() {
@@ -399,7 +399,7 @@ Item {
         onLnurlError: (code, message) => {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.open()
@@ -417,7 +417,7 @@ Item {
         onValidationError: (code, message) => {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.closed.connect(function() {
@@ -470,7 +470,7 @@ Item {
         onLnurlError: (code, message) => {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.open()
@@ -511,7 +511,7 @@ Item {
             console.log(error)
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: error
             })
             dialog.open()
@@ -524,7 +524,7 @@ Item {
         function onBroadcastFailed(txid, code, message) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.open()
@@ -532,7 +532,7 @@ Item {
         function onPaymentFailed(invoice_id, message) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message ? message : qsTranslate('WalletMainView', 'Payment failed')
             })
             dialog.open()
@@ -540,7 +540,7 @@ Item {
         function onImportChannelBackupFailed(message) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.open()
@@ -607,7 +607,7 @@ Item {
                     var dialog = app.messageDialog.createObject(mainView, {
                         title: qsTranslate('WalletMainView', 'Error'),
                         text: [qsTranslate('WalletMainView', 'Could not sign tx'), message].join('\n\n'),
-                        iconSource: Qt.resolvedUrl('../../icons/m3/warning.png')  // M3: resolved here, not in the dialog
+                        iconName: 'warning'  // M3: resolved here, not in the dialog
                     })
                     dialog.open()
                 }

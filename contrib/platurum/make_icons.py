@@ -7,16 +7,21 @@ opacity). This script never redraws them:
 - Android VectorDrawables (contrib/android/res_platurum/drawable/): the path data and fill colours of the SVG,
   copied verbatim; a rect becomes the equivalent closed path. The launcher icon (adaptive background, foreground,
   monochrome) and the small notification icon.
-- PNGs (electrum/gui/icons/platurum_*.png): rendered with rsvg-convert (the brand's renderer).
+- PNGs (electrum/gui/icons/platurum_*.png): rendered with rsvg-convert (the brand's renderer). Only the pictures
+  that must be raster: what the Android build and the notifications take.
+- SVGs (electrum/gui/icons/platurum_*.svg): the pictures the Material 3 GUI itself shows (the lockup on "About" and on
+  the terms screen, the mark in the centre of a QR code) are the brand SVGs, copied byte for byte: Qt draws them for
+  the density of the screen.
 
 Run from the root of the tree, the PNG part in a container that has rsvg-convert and no network, e.g.:
     docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work brand-tools:1 \
         python3 contrib/platurum/make_icons.py
-`--vectors-only` writes only the VectorDrawables (no rsvg-convert needed). The output is committed; rerun after
-the brand SVGs change.
+`--vectors-only` writes only the VectorDrawables and the SVG copies (no rsvg-convert needed). The output is
+committed; rerun after the brand SVGs change.
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -39,10 +44,14 @@ VECTORS = [
 PNGS = [
     ('platurum_icon_legacy.png', 'preview.svg', 192),          # buildozer icon.filename (legacy launcher icon)
     ('platurum_presplash.png', 'foreground.svg', 512),         # buildozer presplash.filename
-    ('platurum_lockup_light.png', 'lockup-v-light.svg', 960),  # About, Terms of Use: light theme
-    ('platurum_lockup_dark.png', 'lockup-v-dark.svg', 960),    # About, Terms of Use: dark theme
-    ('platurum_qr_mark.png', 'mark-small-light.svg', 256),     # centre of QR codes (on white)
     ('platurum_notification_large.png', 'preview.svg', 256),   # large icon of notifications
+]
+
+# (SVG name in electrum/gui/icons, brand SVG): shown by the Material 3 GUI as they are
+SVGS = [
+    ('platurum_lockup_light.svg', 'lockup-v-light.svg'),  # About, Terms of Use: light theme
+    ('platurum_lockup_dark.svg', 'lockup-v-dark.svg'),    # About, Terms of Use: dark theme
+    ('platurum_qr_mark.svg', 'mark-small-light.svg'),     # centre of QR codes (on white)
 ]
 
 
@@ -98,6 +107,10 @@ def main():
         with open(path, 'w', encoding='utf-8') as f:
             f.write(vector_xml(svg, size))
         print('wrote', os.path.relpath(path, ROOT))
+    for name, svg in SVGS:
+        out = os.path.join(ICONS, name)
+        shutil.copyfile(os.path.join(BRAND, svg), out)
+        print('wrote', os.path.relpath(out, ROOT))
     if vectors_only:
         return
     rsvg = os.environ.get('RSVG', 'rsvg-convert')

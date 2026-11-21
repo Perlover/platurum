@@ -35,7 +35,7 @@ M3Page {
         M3IconButton {
             visible: addressdetails.canDelete
             tooltip: qsTr('More options')
-            icon.source: Qt.resolvedUrl('../../icons/m3/more_vert.png')
+            iconName: 'more_vert'
             onClicked: overflowMenu.open()
         }
     ]
@@ -83,7 +83,7 @@ M3Page {
                     focusPolicy: Qt.NoFocus
                     hoverEnabled: false
                     tone: 'tertiary'
-                    iconSource: Qt.resolvedUrl('../../icons/m3/ac_unit.png')
+                    iconName: 'ac_unit'
                     text: qsTranslate('AddressDetails', 'Frozen')
                 }
 
@@ -134,7 +134,7 @@ M3Page {
                             M3IconButton {
                                 visible: addressdetails.numTx
                                 tooltip: qsTranslate('AddressDetails', 'show...')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/history.png')
+                                iconName: 'history'
                                 onClicked: root.showHistory()
                             }
                         ]
@@ -149,7 +149,7 @@ M3Page {
                         actions: [
                             M3IconButton {
                                 tooltip: qsTr('Edit')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/edit.png')
+                                iconName: 'edit'
                                 onClicked: {
                                     labelEdit.text = addressdetails.label
                                     labelEditRow.editmode = true
@@ -183,7 +183,7 @@ M3Page {
                             }
                             M3IconButton {
                                 tooltip: qsTr('Save')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                                iconName: 'check'
                                 icon.color: m3.primary
                                 onClicked: {
                                     labelEditRow.editmode = false
@@ -192,7 +192,7 @@ M3Page {
                             }
                             M3IconButton {
                                 tooltip: qsTr('Cancel')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/close.png')
+                                iconName: 'close'
                                 onClicked: labelEditRow.editmode = false
                             }
                         }
@@ -248,7 +248,7 @@ M3Page {
                     // "Tap to show private key" (AddressDetails.qml:268-293)
                     M3ListItem {
                         visible: !Daemon.currentWallet.isWatchOnly && !addressdetails.privkey
-                        leadingIcon: Qt.resolvedUrl('../../icons/m3/key.png')
+                        leadingIconName: 'key'
                         headline: qsTranslate('AddressDetails', 'Private key')
                         supporting: qsTranslate('AddressDetails', 'Tap to show private key')
                         onClicked: addressdetails.requestShowPrivateKey()
@@ -284,7 +284,7 @@ M3Page {
                     text: addressdetails.isFrozen
                         ? qsTranslate('AddressDetails', 'Unfreeze address')
                         : qsTranslate('AddressDetails', 'Freeze address')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/ac_unit.png')
+                    iconName: 'ac_unit'
                     onClicked: addressdetails.freeze(!addressdetails.isFrozen)
                 }
                 M3Button {
@@ -295,7 +295,7 @@ M3Page {
                     variant: 'tonal'
                     size: 56
                     text: qsTranslate('AddressDetails', 'Sign/Verify')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/draw.png')
+                    iconName: 'draw'
                     onClicked: {
                         var dialog = app.signVerifyMessageDialog.createObject(app, {
                             address: root.address
@@ -321,9 +321,9 @@ M3Page {
         x: app.width - overflowMenu.width - m3.space8
         y: app.header ? app.header.height - m3.space8 : 0
 
-        MenuItem {
+        M3MenuItem {
             text: qsTranslate('AddressDetails', 'Delete')
-            icon.source: Qt.resolvedUrl('../../icons/m3/delete.png')
+            iconName: 'delete'
             onTriggered: root.deleteAddress()
         }
     }

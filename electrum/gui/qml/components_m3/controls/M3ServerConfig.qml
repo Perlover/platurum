@@ -141,7 +141,7 @@ Item {
                             M3Icon {
                                 anchors.fill: parent
                                 visible: model.is_primary
-                                source: Qt.resolvedUrl('../../../icons/m3/check.png')
+                                iconName: 'check'
                                 color: m3.primary
                             }
                         }

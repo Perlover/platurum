@@ -58,8 +58,10 @@ M3Page {
                     color: m3.tertiaryContainer
                     M3Icon {
                         anchors.centerIn: parent
-                        source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                        iconName: 'bolt'
                         color: m3.tertiaryContainerOn
+                        // on the coloured circle: one colour
+                        mono: true
                     }
                 }
 
@@ -108,7 +110,7 @@ M3Page {
                     actions: [
                         M3IconButton {
                             tooltip: qsTr('Edit')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/edit.png')
+                            iconName: 'edit'
                             onClicked: {
                                 labelEdit.text = lnpaymentdetails.label
                                 labelEditRow.editmode = true
@@ -142,7 +144,7 @@ M3Page {
                         }
                         M3IconButton {
                             tooltip: qsTr('Save')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                            iconName: 'check'
                             icon.color: m3.primary
                             onClicked: {
                                 labelEditRow.editmode = false
@@ -151,7 +153,7 @@ M3Page {
                         }
                         M3IconButton {
                             tooltip: qsTr('Cancel')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/close.png')
+                            iconName: 'close'
                             onClicked: labelEditRow.editmode = false
                         }
                     }

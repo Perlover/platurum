@@ -93,7 +93,7 @@ ColumnLayout {
         }
         trailing: Component {
             M3Icon {
-                source: Qt.resolvedUrl('../../icons/m3/expand_more.png')
+                iconName: 'expand_more'
                 rotation: toggle.collapsed ? 0 : 180
             }
         }

@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
-// Material 3 navigation bar. model: [{ icon: url, text: string }]; bind currentIndex, handle activated(index)
+// Material 3 navigation bar. model: [{ iconName: a name of the icon set, text: string }]; bind currentIndex, handle activated(index)
 // The Android navigation bar strip below is drawn by main.qml (navigationBarBackgroundColor of the page).
 Rectangle {
     id: root
@@ -88,7 +88,11 @@ Rectangle {
 
                             M3Icon {
                                 anchors.centerIn: parent
-                                source: item.modelData.icon
+                                // all four items in two colours, selected or not (where the icon has a two-colour
+                                // drawing): the selected one is told by the pill and the bold label. `color` is
+                                // the one colour of an old drawing. The other decision, an unselected item in one
+                                // grey colour, is this one line: mono: !item.selected
+                                iconName: item.modelData.iconName
                                 color: item.selected ? m3.secondaryContainerOn : m3.surfaceVariantOn
                             }
                         }

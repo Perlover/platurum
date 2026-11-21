@@ -96,8 +96,10 @@ ItemDelegate {
                 M3Icon {
                     anchors.centerIn: parent
                     size: 14
-                    source: Qt.resolvedUrl('../../../icons/m3/ac_unit.png')
+                    iconName: 'ac_unit'
                     color: m3.primaryOn
+                    // a 14 dp badge on a coloured circle: one colour
+                    mono: true
                 }
             }
         }

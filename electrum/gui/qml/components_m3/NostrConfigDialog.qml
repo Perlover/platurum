@@ -101,7 +101,7 @@ M3FullScreenDialog {
                         spacing: 0
                         M3IconButton {
                             tooltip: qsTr('Paste')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                            iconName: 'content_paste'
                             onClicked: {
                                 if (verify(AppController.clipboardToText())) {
                                     if (!relays_ta.text.endsWith('\n'))
@@ -129,7 +129,7 @@ M3FullScreenDialog {
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
                 variant: 'filled'
                 size: 56
-                icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                iconName: 'check'
                 text: qsTranslate('NostrConfigDialog', 'Ok')
                 enabled: valid
                 onClicked: {

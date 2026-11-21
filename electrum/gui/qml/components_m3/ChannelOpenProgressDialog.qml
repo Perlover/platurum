@@ -48,14 +48,14 @@ M3Dialog {
                 name: 'success'
                 PropertyChanges { target: dialog; allowClose: true }
                 PropertyChanges { target: dialog; title: qsTranslate('ChannelOpenProgressDialog', 'Success!') }
-                PropertyChanges { target: dialog; iconSource: Qt.resolvedUrl('../../icons/m3/check_circle.png') }
+                PropertyChanges { target: dialog; iconName: 'check_circle' }
                 PropertyChanges { target: infoText; visible: true }
             },
             State {
                 name: 'failed'
                 PropertyChanges { target: dialog; allowClose: true }
                 PropertyChanges { target: dialog; title: qsTranslate('ChannelOpenProgressDialog', 'Problem opening channel') }
-                PropertyChanges { target: dialog; iconSource: Qt.resolvedUrl('../../icons/m3/error.png') }
+                PropertyChanges { target: dialog; iconName: 'error' }
                 PropertyChanges { target: errorText; visible: true }
             }
         ]

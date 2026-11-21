@@ -79,7 +79,7 @@ M3FullScreenDialog {
                     M3IconButton {
                         Layout.alignment: Qt.AlignTop
                         tooltip: qsTr('Paste')
-                        icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                        iconName: 'content_paste'
                         onClicked: {
                             addressField.text = AppController.clipboardToText()
                         }
@@ -111,14 +111,14 @@ M3FullScreenDialog {
                         spacing: 0
                         M3IconButton {
                             tooltip: qsTr('Paste')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                            iconName: 'content_paste'
                             onClicked: {
                                 plaintext.text = AppController.clipboardToText()
                             }
                         }
                         M3IconButton {
                             tooltip: qsTr('Share')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/share.png')
+                            iconName: 'share'
                             enabled: plaintext.text
                             opacity: enabled ? 1 : m3.disabledContentOpacity
                             onClicked: {
@@ -184,14 +184,14 @@ M3FullScreenDialog {
                         spacing: 0
                         M3IconButton {
                             tooltip: qsTr('Paste')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                            iconName: 'content_paste'
                             onClicked: {
                                 signature.text = AppController.clipboardToText()
                             }
                         }
                         M3IconButton {
                             tooltip: qsTr('Share')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/share.png')
+                            iconName: 'share'
                             enabled: signature.text
                             opacity: enabled ? 1 : m3.disabledContentOpacity
                             onClicked: {
@@ -229,7 +229,7 @@ M3FullScreenDialog {
                     text: qsTranslate('SignVerifyMessageDialog', 'Sign')
                     visible: Daemon.currentWallet.canSignMessage
                     enabled: _addressMine
-                    icon.source: Qt.resolvedUrl('../../icons/m3/draw.png')
+                    iconName: 'draw'
                     onClicked: {
                         Daemon.currentWallet.signMessage(addressField.text, plaintext.text)
                         // emits messageSigned(sig)
@@ -242,7 +242,7 @@ M3FullScreenDialog {
                     size: 56
                     enabled: _addressValid && signature.text
                     text: qsTranslate('SignVerifyMessageDialog', 'Verify')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/verified_user.png')
+                    iconName: 'verified_user'
                     onClicked: {
                         var result = Daemon.verifyMessage(addressField.text, plaintext.text, signature.text)
                         _verified = result
@@ -262,7 +262,7 @@ M3FullScreenDialog {
         function onSignMessageError(error) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('SignVerifyMessageDialog', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: error
             })
             dialog.open()
@@ -274,7 +274,7 @@ M3FullScreenDialog {
         function onVerifyMessageError(error) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('SignVerifyMessageDialog', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: error
             })
             dialog.open()

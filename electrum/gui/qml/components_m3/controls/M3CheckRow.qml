@@ -7,14 +7,14 @@ import QtQuick.Controls.Material
 // than switched (a switch is M3SwitchRow). A CheckDelegate, so it keeps the API of the classic ElCheckBox
 // (components/controls/ElCheckBox.qml: a CheckBox whose text wraps): text, checked, checkState,
 // tristate, toggled(), clicked(); a tap anywhere on the row toggles it, as a tap on the classic checkbox.
-// Added: `headline` (= text), `supporting` (second line, bodyMedium), `leadingIcon` (24 dp); height 56 / 72;
+// Added: `headline` (= text), `supporting` (second line, bodyMedium), `leadingIconName` (24 dp, an icon by name); height 56 / 72;
 // state layer as M3ListItem; disabled rows show their content at 0.38 opacity.
 CheckDelegate {
     id: root
 
     property string headline
     property string supporting
-    property url leadingIcon
+    property string leadingIconName
 
     readonly property string _headline: headline !== '' ? headline : text
 
@@ -50,9 +50,9 @@ CheckDelegate {
         opacity: root.enabled ? 1 : m3.disabledContentOpacity
 
         M3Icon {
-            visible: root.leadingIcon != ''
+            visible: root.leadingIconName !== ''
             Layout.alignment: Qt.AlignVCenter
-            source: root.leadingIcon
+            iconName: root.leadingIconName
             color: m3.surfaceVariantOn
         }
 

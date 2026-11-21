@@ -71,7 +71,7 @@ Item {
             variant: 'tonal'
             size: 56
             text: qsTranslate('main', 'Nostr')
-            icon.source: Qt.resolvedUrl('../../../gui/icons/m3/send.png')
+            iconName: 'send'
             visible: AppController.plugin('psbt_nostr').canSendPsbt(Daemon.currentWallet, dialog.text)
             onClicked: {
                 console.log('about to psbt nostr send')
@@ -91,7 +91,7 @@ Item {
                     psbt_nostr_send_button.enabled = true
                     var msgdialog = app.messageDialog.createObject(app, {
                         text: qsTranslate('main', 'Sending PSBT to co-signer failed:\n%1').arg(message),
-                        iconSource: Qt.resolvedUrl('../../../gui/icons/m3/warning.png')
+                        iconName: 'warning'
                     })
                     msgdialog.open()
                 }

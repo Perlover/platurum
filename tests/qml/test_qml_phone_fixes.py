@@ -411,7 +411,7 @@ class TestPhoneFixesLinters(unittest.TestCase):
         self.assertNotIn('confirmedBalance', tab[tab.index('id: channelButton'):tab.index("'Open Channel')")])
         self.assertIn('Daemon.currentWallet.channelFundingNote', tab)
         details = _read('electrum', 'gui', 'qml', 'components_m3', 'BalanceDetailsPage.qml')
-        button = details[details.index('id: channelButton'):details.index("icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')")]
+        button = details[details.index('id: channelButton'):details.index("iconName: 'bolt'")]
         self.assertNotIn('enabled:', button)
         self.assertIn('text: Daemon.currentWallet.channelFundingNote', details)
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')

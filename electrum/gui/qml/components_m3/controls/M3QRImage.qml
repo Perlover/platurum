@@ -52,16 +52,16 @@ Item {
             width: _qrprops.icon_pixelsize
             height: _qrprops.icon_pixelsize
 
-            Image {
+            M3VectorImage {
                 visible: _qrprops.valid
-                // Platurum: the knot of the logo (contrib/platurum/make_icons.py); not a Material Symbol, so not in
-                // icons/m3/
-                source: Qt.resolvedUrl('../../../icons/platurum_qr_mark.png')
+                // Platurum: the knot of the logo, the vector master itself (contrib/platurum/make_icons.py copies
+                // it); a brand picture, not an icon of the set. It takes 0.9 of its box, as before
+                source: Qt.resolvedUrl('../../../icons/platurum_qr_mark.svg')
                 x: 1
                 y: 1
                 width: parent.width - 2
                 height: parent.height - 2
-                scale: 0.9
+                fill: 0.9
             }
         }
         M3Text {

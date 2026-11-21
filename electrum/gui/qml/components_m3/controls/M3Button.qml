@@ -1,17 +1,21 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
-import QtQuick.Controls.impl
 
 // Material 3 button. variant: 'filled' | 'tonal' | 'outlined' | 'text'; size: 40 or 56; shape: 'full' | 'large'.
 // Own background with a state layer (Material.background on a Button is not drawn reliably in
 // Qt 6.10, and the Material ripple lives in the private Material.impl module).
+// The icon is asked by name (`iconName`, 18 dp, before the text) and drawn by M3Icon in the colour of the text.
 Button {
     id: root
 
     property string variant: 'filled'
     property int size: 40
     property string shape: 'full'
+    property string iconName
+    // the mode of the icon (M3Icon.mono): one colour on the coloured container of a filled or tonal button; an
+    // outlined or text button stands on neutral ground. A disabled button always shows it in one colour
+    property bool iconMono: variant === 'filled' || variant === 'tonal'
 
     readonly property color containerColor: variant === 'filled'
         ? m3.primary
@@ -42,15 +46,14 @@ Button {
     readonly property color _fg: enabled
         ? contentColor
         : Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.disabledContentOpacity)
-    icon.color: _fg
-    icon.width: 18
-    icon.height: 18
 
-    contentItem: IconLabel {
+    contentItem: M3IconLabel {
         spacing: 8
         mirrored: root.mirrored
         display: root.display
-        icon: root.icon
+        iconName: root.iconName
+        iconSize: 18
+        mono: root.iconMono
         text: root.text
         font: root.font
         color: root._fg

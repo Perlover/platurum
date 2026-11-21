@@ -91,16 +91,18 @@ M3ListItem {
             M3Icon {
                 anchors.centerIn: parent
                 size: 24
-                source: Qt.resolvedUrl(root._local
-                    ? '../../../icons/m3/warning.png'
+                iconName: root._local
+                    ? 'warning'
                     : root._unconfirmed
-                        ? '../../../icons/m3/sync.png'
-                        : root.txLightning ? '../../../icons/m3/bolt.png' : '../../../icons/m3/link.png')
+                        ? 'sync'
+                        : root.txLightning ? 'bolt' : 'link'
                 color: root._local
                     ? m3.errorContainerOn
                     : root._unconfirmed
                         ? m3.surfaceVariantOn
                         : root.txLightning ? m3.tertiaryContainerOn : m3.primaryContainerOn
+                // on the coloured circle: one colour
+                mono: true
             }
         }
     }

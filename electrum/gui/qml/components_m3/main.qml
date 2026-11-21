@@ -54,7 +54,7 @@ ApplicationWindow
             return _screenErrorDialog
         var dialog = app.messageDialog.createObject(app, {
             title: qsTr('Screen unavailable'),
-            iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+            iconName: 'warning',
             text: qsTr('This screen could not be opened (details in the log).')
         })
         _screenErrorDialog = dialog
@@ -646,7 +646,7 @@ ApplicationWindow
                 onError: (message) => {
                     var dialog = app.messageDialog.createObject(app, {
                         title: qsTr('Error'),
-                        iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                        iconName: 'warning',
                         text: message
                     })
                     dialog.open()
@@ -865,7 +865,7 @@ ApplicationWindow
                 return
             let dialog = app.messageDialog.createObject(app, {
                 title: warnings[i].title,
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: warnings[i].message
             })
             dialog.accepted.connect(function() {
@@ -922,7 +922,7 @@ ApplicationWindow
             console.log('wallet open error')
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTr('Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: error
             })
             dialog.open()

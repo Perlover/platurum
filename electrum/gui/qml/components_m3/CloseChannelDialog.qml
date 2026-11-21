@@ -26,7 +26,7 @@ M3FullScreenDialog {
     property string channelid
 
     title: qsTranslate('CloseChannelDialog', 'Close Channel')
-    iconSource: Qt.resolvedUrl('../../icons/m3/link_off.png')
+    iconName: 'link_off'
 
     property string _closing_method
 
@@ -142,7 +142,7 @@ M3FullScreenDialog {
         TxDialogButtonBar {
             Layout.fillWidth: true
             text: qsTranslate('CloseChannelDialog', 'Close channel')
-            icon.source: Qt.resolvedUrl('../../icons/m3/link_off.png')
+            iconName: 'link_off'
             enabled: !channeldetails.isClosing
             onClicked: {
                 if (closetypegroup.checkedButton.closetype == 'local_force') {

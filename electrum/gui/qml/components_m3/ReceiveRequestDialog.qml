@@ -98,7 +98,7 @@ M3Dialog {
             enabled: Daemon.currentWallet.isLightning && (Daemon.currentWallet.lightningCanReceive.satsInt
                         > amountBtc.textAsSats.satsInt || Daemon.currentWallet.canGetZeroconfChannel)
             text: qsTranslate('ReceiveDetailsDialog', 'Lightning')
-            icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+            iconName: 'bolt'
             onClicked: {
                 if (Daemon.currentWallet.lightningCanReceive.satsInt > amountBtc.textAsSats.satsInt) {
                     // can receive on existing channel
@@ -135,7 +135,7 @@ M3Dialog {
         M3Button {
             variant: 'tonal'
             text: qsTranslate('ReceiveDetailsDialog', 'Onchain')
-            icon.source: Qt.resolvedUrl('../../icons/m3/link.png')
+            iconName: 'link'
             onClicked: { dialog.isLightning = false; doAccept() }
         }
     ]

@@ -35,7 +35,7 @@ M3FullScreenDialog {
     id: root
 
     title: qsTranslate('OpenChannelDialog', 'Open Lightning Channel')
-    iconSource: Qt.resolvedUrl('../../icons/m3/bolt.png')
+    iconName: 'bolt'
 
     // the trampoline node shown by the select row (OpenChannelDialog.qml:145-161)
     property string _trampolineNode
@@ -159,7 +159,7 @@ M3FullScreenDialog {
                         spacing: 0
                         M3IconButton {
                             tooltip: qsTr('Paste')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                            iconName: 'content_paste'
                             onClicked: {
                                 var cliptext = AppController.clipboardToText()
                                 if (!cliptext)
@@ -177,7 +177,7 @@ M3FullScreenDialog {
                         }
                         M3IconButton {
                             tooltip: qsTr('Scan QR code')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/qr_code_scanner.png')
+                            iconName: 'qr_code_scanner'
                             onClicked: {
                                 var dialog = app.scanDialog.createObject(app, {
                                     hint: qsTranslate('OpenChannelDialog', 'Scan a node-id or a connect string')
@@ -551,7 +551,7 @@ M3FullScreenDialog {
             Layout.fillWidth: true
             visible: !root._searching
             text: qsTranslate('OpenChannelDialog', 'Open Channel...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+            iconName: 'check'
             // Platurum (BR-30): the dialog opens without funds too; opening waits for confirmed funds
             // Platurum (BR-39): and not while Connect runs from this window
             enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0 && !channelopener.connecting
@@ -593,7 +593,7 @@ M3FullScreenDialog {
             if (code == 'invalid_nodeid') {
                 var dialog = app.messageDialog.createObject(app, {
                     title: qsTranslate('OpenChannelDialog', 'Error'),
-                    iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                    iconName: 'warning',
                     text: message
                 })
                 dialog.open()

@@ -174,7 +174,7 @@ M3Page {
                 M3Button {
                     variant: 'filled'
                     text: qsTranslate('Wallets', 'Create Wallet')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/add.png')
+                    iconName: 'add'
                     onClicked: {
                         if (Daemon.availableWallets.rowCount() > 0 && Config.walletShouldUseSinglePassword
                             && (!Daemon.singlePassword || Daemon.numWalletsWithPassword(Daemon.singlePassword) < 1)) {

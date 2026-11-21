@@ -514,7 +514,7 @@ Item {
                     visible: root._isAndroid && Config.writeLogsToDisk
                     leftPadding: m3.space16 + m3.space24
                     headline: qsTranslate('Preferences', 'Share log file')
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/share.png')
+                    leadingIconName: 'share'
                     onClicked: {
                         var dialog = app.messageDialog.createObject(app, {
                             title: qsTranslate('Preferences', 'Share log file'),
@@ -542,13 +542,13 @@ Item {
                 M3ListItem {
                     headline: qsTr('Network')
                     supporting: Network.isConnected ? Network.server : qsTr('Disconnected')
-                    leadingIcon: Qt.resolvedUrl(Network.isConnected ? '../../icons/m3/sync.png' : '../../icons/m3/cloud_off.png')
+                    leadingIconName: Network.isConnected ? 'sync' : 'cloud_off'
                     trailing: chevron
                     onClicked: root._open(app.routes.networkOverview)
                 }
                 M3ListItem {
                     headline: qsTranslate('main', 'About')
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/info.png')
+                    leadingIconName: 'info'
                     trailing: chevron
                     onClicked: root._open(app.routes.about)
                 }
@@ -562,13 +562,13 @@ Item {
                 M3Chip {
                     visible: Network.isTestNet
                     tone: 'tertiary'
-                    iconSource: Qt.resolvedUrl('../../icons/m3/info.png')
+                    iconName: 'info'
                     text: Network.networkName
                     onClicked: root._open(app.routes.networkOverview)
                 }
                 M3Chip {
                     tone: Network.isConnected ? '' : 'error'
-                    iconSource: Qt.resolvedUrl(Network.isConnected ? '../../icons/m3/check_circle.png' : '../../icons/m3/cloud_off.png')
+                    iconName: Network.isConnected ? 'check_circle' : 'cloud_off'
                     text: Network.isConnected ? qsTr('Connected') : qsTr('Disconnected')
                     onClicked: root._open(app.routes.networkOverview)
                 }
@@ -579,7 +579,7 @@ Item {
     Component {
         id: chevron
         M3Icon {
-            source: Qt.resolvedUrl('../../icons/m3/chevron_right.png')
+            iconName: 'chevron_right'
             color: m3.surfaceVariantOn
         }
     }

@@ -24,7 +24,7 @@ M3Dialog {
     id: passworddialog
 
     title: qsTranslate('PasswordDialog', 'Enter Password')
-    iconSource: Qt.resolvedUrl('../../icons/m3/lock.png')
+    iconName: 'lock'
 
     property bool confirmPassword: false
     property string infotext

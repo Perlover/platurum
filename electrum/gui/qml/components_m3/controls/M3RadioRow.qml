@@ -8,14 +8,14 @@ import QtQuick.Controls.Material
 // (components/controls/ElRadioButton.qml: a RadioButton whose text wraps): text, checked,
 // toggled(), clicked(), ButtonGroup.group; own properties of a row (wallettype, scripttype, ...) can be added
 // by the screen.
-// Added: `headline` (= text), `supporting` (second line, bodyMedium), `leadingIcon` (24 dp); height 56 / 72;
+// Added: `headline` (= text), `supporting` (second line, bodyMedium), `leadingIconName` (24 dp, an icon by name); height 56 / 72;
 // state layer as M3ListItem; disabled rows show their content at 0.38 opacity.
 RadioDelegate {
     id: root
 
     property string headline
     property string supporting
-    property url leadingIcon
+    property string leadingIconName
 
     readonly property string _headline: headline !== '' ? headline : text
 
@@ -50,9 +50,9 @@ RadioDelegate {
         opacity: root.enabled ? 1 : m3.disabledContentOpacity
 
         M3Icon {
-            visible: root.leadingIcon != ''
+            visible: root.leadingIconName !== ''
             Layout.alignment: Qt.AlignVCenter
-            source: root.leadingIcon
+            iconName: root.leadingIconName
             color: m3.surfaceVariantOn
         }
 

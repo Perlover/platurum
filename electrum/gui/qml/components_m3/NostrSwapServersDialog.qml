@@ -140,7 +140,7 @@ M3FullScreenDialog {
                     M3Icon {
                         Layout.alignment: Qt.AlignVCenter
                         visible: row._current
-                        source: Qt.resolvedUrl('../../icons/m3/check.png')
+                        iconName: 'check'
                         color: m3.primary
                     }
                 }
@@ -160,7 +160,7 @@ M3FullScreenDialog {
         M3Icon {
             Layout.alignment: Qt.AlignHCenter
             size: 48
-            source: Qt.resolvedUrl('../../icons/m3/dns.png')
+            iconName: 'dns'
             color: m3.surfaceVariantOn
         }
         M3Text {

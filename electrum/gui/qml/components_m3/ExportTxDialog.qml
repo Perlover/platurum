@@ -138,7 +138,7 @@ M3FullScreenDialog {
                     variant: 'tonal'
                     size: 56
                     text: qsTranslate('ExportTxDialog', 'Copy')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/content_copy.png')
+                    iconName: 'content_copy'
                     onClicked: {
                         AppController.textToClipboard(dialog.text)
                         toaster.show(this, qsTranslate('ExportTxDialog', 'Copied!'))
@@ -151,7 +151,7 @@ M3FullScreenDialog {
                     variant: 'filled'
                     size: 56
                     text: qsTranslate('ExportTxDialog', 'Share')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/share.png')
+                    iconName: 'share'
                     onClicked: {
                         AppController.doShare(dialog.text, dialog.title)
                     }

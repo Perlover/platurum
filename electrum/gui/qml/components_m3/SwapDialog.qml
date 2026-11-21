@@ -33,10 +33,10 @@ M3FullScreenDialog {
     required property QtObject swaphelper
 
     title: qsTranslate('SwapDialog', 'Lightning Swap')
-    iconSource: Qt.resolvedUrl('../../icons/m3/swap_horiz.png')
+    iconName: 'swap_horiz'
 
-    readonly property url _iconLightning: Qt.resolvedUrl('../../icons/m3/bolt.png')
-    readonly property url _iconOnchain: Qt.resolvedUrl('../../icons/m3/account_balance_wallet.png')
+    readonly property string _lightningIconName: 'bolt'
+    readonly property string _onchainIconName: 'account_balance_wallet'
 
     ColumnLayout {
         anchors.fill: parent
@@ -80,13 +80,13 @@ M3FullScreenDialog {
 
                     SwapRow {
                         label: qsTranslate('SwapDialog', 'You send')
-                        icon: swaphelper.isReverse ? root._iconLightning : root._iconOnchain
+                        iconName: swaphelper.isReverse ? root._lightningIconName : root._onchainIconName
                         lightning: swaphelper.isReverse
                         value: Config.formatSats(swaphelper.tosend)
                     }
                     SwapRow {
                         label: qsTranslate('SwapDialog', 'You receive')
-                        icon: swaphelper.isReverse ? root._iconOnchain : root._iconLightning
+                        iconName: swaphelper.isReverse ? root._onchainIconName : root._lightningIconName
                         lightning: !swaphelper.isReverse
                         value: Config.formatSats(swaphelper.toreceive)
                     }
@@ -138,7 +138,7 @@ M3FullScreenDialog {
                     Layout.alignment: Qt.AlignHCenter
                     visible: swaphelper.isNostr()
                     variant: 'tonal'
-                    icon.source: Qt.resolvedUrl('../../icons/m3/dns.png')
+                    iconName: 'dns'
                     text: qsTranslate('SwapDialog', 'Choose swap provider')
                     enabled: swaphelper.state != SwapHelper.Initializing
                         && swaphelper.state != SwapHelper.Started
@@ -176,7 +176,7 @@ M3FullScreenDialog {
                 variant: 'filled'
                 size: 56
                 text: qsTranslate('SwapDialog', 'Ok')
-                icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                iconName: 'check'
                 visible: !swaphelper.canCancel
                 enabled: swaphelper.valid && (swaphelper.state == SwapHelper.ServiceReady || swaphelper.state == SwapHelper.Failed)
                 onClicked: {
@@ -190,7 +190,7 @@ M3FullScreenDialog {
                 variant: 'outlined'
                 size: 56
                 text: qsTranslate('SwapDialog', 'Cancel')
-                icon.source: Qt.resolvedUrl('../../icons/m3/close.png')
+                iconName: 'close'
                 visible: swaphelper.canCancel
                 onClicked: {
                     swaphelper.cancelNormalSwap()
@@ -229,7 +229,7 @@ M3FullScreenDialog {
     component SwapRow: Item {
         id: swapRow
         property string label
-        property url icon
+        property string iconName
         property string value
         property string extra
         property bool valueVisible: true
@@ -258,10 +258,12 @@ M3FullScreenDialog {
                 text: swapRow.label
             }
             M3Icon {
-                visible: swapRow.icon != ''
+                visible: swapRow.iconName !== ''
                 size: 20
-                source: swapRow.icon
+                iconName: swapRow.iconName
                 color: swapRow.lightning ? m3.tertiary : m3.primary
+                // the colour tells Lightning from on-chain: one colour
+                mono: true
             }
             // the amount with the base unit (it shrinks to fit, down to its 100 % size, and is never cut,
             // M3AmountText); the extra (the server percentage) below it

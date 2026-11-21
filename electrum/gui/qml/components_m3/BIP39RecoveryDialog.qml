@@ -75,7 +75,7 @@ M3Dialog {
 
                 delegate: M3ListItem {
                     width: ListView.view.width
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/account_balance_wallet.png')
+                    leadingIconName: 'account_balance_wallet'
                     headline: model.description
                     headlineMaxLines: 3
                     supporting: qsTranslate('BIP39RecoveryDialog', 'script type') + ': ' + model.script_type

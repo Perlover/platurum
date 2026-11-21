@@ -38,7 +38,7 @@ M3Page {
     property list<Item> m3Actions: [
         M3IconButton {
             tooltip: qsTr('More options')
-            icon.source: Qt.resolvedUrl('../../icons/m3/more_vert.png')
+            iconName: 'more_vert'
             onClicked: overflowMenu.open()
         }
     ]
@@ -95,41 +95,41 @@ M3Page {
 
                     WalletTag {
                         text: Daemon.currentWallet.walletType
-                        iconSource: Qt.resolvedUrl('../../icons/m3/account_balance_wallet.png')
+                        iconName: 'account_balance_wallet'
                     }
                     WalletTag {
                         text: Daemon.currentWallet.txinType
-                        iconSource: Qt.resolvedUrl('../../icons/m3/account_tree.png')
+                        iconName: 'account_tree'
                     }
                     WalletTag {
                         text: qsTranslate('WalletDetails', 'HD')
                         visible: Daemon.currentWallet.isDeterministic
-                        iconSource: Qt.resolvedUrl('../../icons/m3/hub.png')
+                        iconName: 'hub'
                     }
                     WalletTag {
                         text: qsTranslate('WalletDetails', 'Watch only')
                         visible: Daemon.currentWallet.isWatchOnly
-                        iconSource: Qt.resolvedUrl('../../icons/m3/visibility.png')
+                        iconName: 'visibility'
                     }
                     WalletTag {
                         text: qsTranslate('WalletDetails', 'Encrypted')
                         visible: Daemon.currentWallet.isEncrypted
-                        iconSource: Qt.resolvedUrl('../../icons/m3/lock.png')
+                        iconName: 'lock'
                     }
                     WalletTag {
                         text: qsTranslate('WalletDetails', 'HW')
                         visible: Daemon.currentWallet.isHardware
-                        iconSource: Qt.resolvedUrl('../../icons/m3/key.png')
+                        iconName: 'key'
                     }
                     WalletTag {
                         text: qsTranslate('WalletDetails', 'Lightning')
                         visible: Daemon.currentWallet.isLightning
-                        iconSource: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                        iconName: 'bolt'
                     }
                     WalletTag {
                         text: qsTranslate('WalletDetails', 'Seed')
                         visible: Daemon.currentWallet.hasSeed
-                        iconSource: Qt.resolvedUrl('../../icons/m3/key.png')
+                        iconName: 'key'
                     }
                 }
 
@@ -145,7 +145,7 @@ M3Page {
                         actions: [
                             M3IconButton {
                                 tooltip: qsTr('Edit')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/edit.png')
+                                iconName: 'edit'
                                 onClicked: {
                                     walletNameEdit.text = Daemon.currentWallet.name
                                     walletNameContent.editmode = true
@@ -178,7 +178,7 @@ M3Page {
                             }
                             M3IconButton {
                                 tooltip: qsTr('Save')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                                iconName: 'check'
                                 icon.color: enabled ? m3.primary : m3.surfaceVariantOn
                                 enabled: Daemon.isValidWalletName(walletNameEdit.text)
                                 onClicked: {
@@ -188,7 +188,7 @@ M3Page {
                             }
                             M3IconButton {
                                 tooltip: qsTr('Cancel')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/close.png')
+                                iconName: 'close'
                                 onClicked: walletNameContent.editmode = false
                             }
                         }
@@ -236,7 +236,7 @@ M3Page {
                     visible: Daemon.currentWallet.hasSeed && !rootItem._seedShown
 
                     M3ListItem {
-                        leadingIcon: Qt.resolvedUrl('../../icons/m3/visibility.png')
+                        leadingIconName: 'visibility'
                         headline: qsTranslate('WalletDetails', 'Tap to show seed')
                         onClicked: Daemon.currentWallet.requestShowSeed()
                     }
@@ -260,7 +260,7 @@ M3Page {
                     visible: seedText.visible
 
                     M3ListItem {
-                        leadingIcon: Qt.resolvedUrl('../../icons/m3/visibility_off.png')
+                        leadingIconName: 'visibility_off'
                         headline: qsTr('Hide seed')
                         onClicked: rootItem._seedShown = false
                     }
@@ -321,9 +321,9 @@ M3Page {
                             M3Icon {
                                 size: 18
                                 color: m3.primary
-                                source: modelData.watch_only
-                                    ? Qt.resolvedUrl('../../icons/m3/visibility.png')
-                                    : Qt.resolvedUrl('../../icons/m3/key.png')
+                                iconName: modelData.watch_only
+                                    ? 'visibility'
+                                    : 'key'
                             }
                             M3Text {
                                 Layout.fillWidth: true
@@ -399,7 +399,7 @@ M3Page {
                     text: qsTranslate('WalletDetails', 'Enable Lightning')
                     onClicked: rootItem.enableLightning()
                     visible: Daemon.currentWallet && Daemon.currentWallet.canHaveLightning && !Daemon.currentWallet.isLightning
-                    icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                    iconName: 'bolt'
                 }
                 M3Button {
                     Layout.fillWidth: true
@@ -410,7 +410,7 @@ M3Page {
                     text: Daemon.currentWallet.isWatchOnly
                             ? qsTranslate('WalletDetails', 'Add addresses')
                             : qsTranslate('WalletDetails', 'Add keys')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/add.png')
+                    iconName: 'add'
                     onClicked: rootItem.importAddressesKeys()
                 }
                 M3Button {
@@ -420,7 +420,7 @@ M3Page {
                     size: 56
                     text: qsTranslate('WalletDetails', 'Change Password')
                     onClicked: Daemon.startChangePassword()
-                    icon.source: Qt.resolvedUrl('../../icons/m3/lock.png')
+                    iconName: 'lock'
                 }
             }
         }
@@ -432,9 +432,9 @@ M3Page {
         x: app.width - overflowMenu.width - m3.space8
         y: app.header ? app.header.height - m3.space8 : 0
 
-        MenuItem {
+        M3MenuItem {
             text: qsTranslate('WalletDetails', 'Delete Wallet...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/delete.png')
+            iconName: 'delete'
             onTriggered: Daemon.checkThenDeleteWallet(Daemon.currentWallet)
         }
     }
@@ -465,9 +465,9 @@ M3Page {
                 }
                 var done_dialog = app.messageDialog.createObject(app, {
                     title: success ? qsTranslate('WalletDetails', 'Success') : qsTranslate('WalletDetails', 'Error'),
-                    iconSource: success
+                    iconName: success
                         ? ''  // an info message has no icon
-                        : Qt.resolvedUrl('../../icons/m3/warning.png'),
+                        : 'warning',
                     text: success ? qsTranslate('WalletDetails', 'Password changed') : qsTranslate('WalletDetails', 'Password change failed')
                 })
                 done_dialog.open()
@@ -498,7 +498,7 @@ M3Page {
             } else {
                 var dialog = app.messageDialog.createObject(app, {
                     title: qsTranslate('WalletDetails', 'Error'),
-                    iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                    iconName: 'warning',
                     text: message
                 })
                 dialog.open()
@@ -507,7 +507,7 @@ M3Page {
         function onWalletRenameError(message) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletDetails', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.open()
@@ -551,9 +551,9 @@ M3Page {
                 }
                 var done_dialog = app.messageDialog.createObject(app, {
                     title: success ? qsTranslate('WalletDetails', 'Success') : qsTranslate('WalletDetails', 'Error'),
-                    iconSource: success
+                    iconName: success
                         ? ''  // an info message has no icon
-                        : Qt.resolvedUrl('../../icons/m3/warning.png'),
+                        : 'warning',
                     text: success ? qsTranslate('WalletDetails', 'Password changed') : error_msg
                 })
                 done_dialog.open()
@@ -571,7 +571,7 @@ M3Page {
             if (error === 'CANCELLED') {
                 var biometrics_disabled_dialog = app.messageDialog.createObject(app, {
                     title: qsTranslate('WalletDetails', 'Biometric Authentication'),
-                    iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                    iconName: 'warning',
                     text: qsTranslate('WalletDetails', 'Biometric authentication disabled. You can enable it again in the settings.')
                 })
                 biometrics_disabled_dialog.open()

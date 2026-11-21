@@ -5,7 +5,7 @@ import QtQuick.Controls.Material
 
 // Material 3 basic dialog. Built on M3DialogBase (the behavior of the classic ElDialog), so it takes part in
 // app.activeDialogs and the Android back button, and lives in app.keyboardFreeZone; the theme, the scrim, the
-// background and the header (headline, optional `iconSource` above it) come from the base.
+// background and the header (headline, optional icon `iconName` above it) come from the base.
 // Content: `text` (supporting text) or an own contentItem; buttons: `buttons` (right aligned).
 M3DialogBase {
     id: dialog

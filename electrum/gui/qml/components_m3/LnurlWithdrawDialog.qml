@@ -22,7 +22,7 @@ M3Dialog {
     id: dialog
 
     title: qsTranslate('LnurlWithdrawRequestDialog', 'LNURL Withdraw request')
-    iconSource: Qt.resolvedUrl('../../icons/m3/link.png')
+    iconName: 'link'
 
     property var wallet: Daemon.currentWallet  // type: Wallet
     property var requestDetails  // type: RequestDetails
@@ -147,7 +147,7 @@ M3Dialog {
         M3Button {
             variant: 'filled'
             text: qsTranslate('LnurlWithdrawRequestDialog', 'Withdraw...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+            iconName: 'check'
             enabled: valid && !requestDetails.busy
             onClicked: {
                 var satsAmount = amountBtc.textAsSats.satsInt;

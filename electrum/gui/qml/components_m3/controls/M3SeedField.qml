@@ -72,10 +72,12 @@ ColumnLayout {
         M3Icon {
             Layout.alignment: Qt.AlignTop
             size: 18
-            source: Qt.resolvedUrl(root.indicatorValid
-                ? '../../../icons/m3/check_circle.png'
-                : '../../../icons/m3/error.png')
+            iconName: root.indicatorValid
+                ? 'check_circle'
+                : 'error'
             color: root.indicatorValid ? m3.success : m3.error
+            // the colour carries the meaning: one colour
+            mono: true
         }
         M3Text {
             Layout.fillWidth: true

@@ -21,7 +21,7 @@ M3Dialog {
     id: dialog
 
     title: qsTranslate('LnurlPayRequestDialog', 'LNURL Payment request')
-    iconSource: Qt.resolvedUrl('../../icons/m3/link.png')
+    iconName: 'link'
 
     property var invoiceParser  // type: InvoiceParser
 
@@ -116,7 +116,7 @@ M3Dialog {
         M3Button {
             variant: 'filled'
             text: qsTranslate('LnurlPayRequestDialog', 'Pay...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+            iconName: 'check'
             enabled: valid
             onClicked: {
                 invoiceParser.lnurlGetInvoice(comment.text)

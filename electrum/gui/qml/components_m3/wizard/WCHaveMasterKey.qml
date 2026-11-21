@@ -134,7 +134,7 @@ WizardComponent {
                     Layout.alignment: Qt.AlignTop
                     spacing: 0
                     M3IconButton {
-                        icon.source: Qt.resolvedUrl('../../../icons/m3/content_paste.png')
+                        iconName: 'content_paste'
                         tooltip: qsTranslate('SendDialog', 'Paste')
                         onClicked: {
                             if (verifyMasterKey(AppController.clipboardToText()))
@@ -144,7 +144,7 @@ WizardComponent {
                         }
                     }
                     M3IconButton {
-                        icon.source: Qt.resolvedUrl('../../../icons/m3/qr_code_scanner.png')
+                        iconName: 'qr_code_scanner'
                         tooltip: cosigner
                             ? qsTranslate('WCHaveMasterKey', 'Scan a cosigner master public key')
                             : qsTranslate('WCHaveMasterKey', 'Scan a master key')

@@ -11,7 +11,7 @@ M3IconButton {
     property string helptext
 
     tooltip: root.heading
-    icon.source: Qt.resolvedUrl('../../../icons/m3/help.png')
+    iconName: 'help'
     onClicked: {
         var dialog = app.helpDialog.createObject(app, {
             heading: root.heading,

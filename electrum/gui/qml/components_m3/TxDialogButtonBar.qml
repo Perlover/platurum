@@ -12,7 +12,7 @@ Rectangle {
     id: root
 
     property alias text: button.text
-    property alias icon: button.icon
+    property alias iconName: button.iconName
     signal clicked()
 
     implicitHeight: button.implicitHeight + 2 * m3.space16

@@ -2,7 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
-// 48x48 touch target with a 24 dp tinted icon and a tooltip naming the action.
+// 48x48 touch target with a 24 dp icon and a tooltip naming the action.
+// The icon is asked by name (`iconName`) and drawn by M3Icon; `icon.color` is the colour of the place (the one
+// colour of the icon in its one-colour mode, and the colour of the state layer). A plain icon button stands on
+// neutral ground: two colours where the icon has a two-colour drawing; a place on a coloured container sets `mono`.
 // Own background: the Material 3 state layer, a 40 dp circle in the color of the icon (hover, focus, pressed),
 // as M3Button. The Ripple of the Material ToolButton drew its hover circle in the corner of the window (0,0)
 // under the software renderer of Qt Quick, instead of around the button.
@@ -14,14 +17,24 @@ ToolButton {
     id: root
 
     property string tooltip
+    property string iconName
+    property bool mono: false
 
     implicitWidth: 48
     implicitHeight: 48
     padding: 12
-    display: AbstractButton.IconOnly
-    icon.width: 24
-    icon.height: 24
+    display: AbstractButton.IconOnly  // `text`, if a place gives one, is the accessible name only
     icon.color: m3.surfaceVariantOn
+
+    contentItem: Item {
+        M3Icon {
+            x: (parent.width - width) / 2
+            y: (parent.height - height) / 2
+            iconName: root.iconName
+            color: root.icon.color
+            mono: root.mono
+        }
+    }
 
     background: Item {
         implicitWidth: 48

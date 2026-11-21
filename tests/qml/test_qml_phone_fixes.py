@@ -340,8 +340,8 @@ print('JSON ' + json.dumps(out))
 
 
 class TestMaterial3QmlCompiles(unittest.TestCase):  # review A I-1, review B gap 2
-    """Every QML file of components_m3 (its subdirectories included) compiles to Ready in a real QQmlEngine, with the
-    types of org.electrum 1.0 registered as the app registers them. QML ships as source and is compiled when a screen
+    """Every QML file of components_m3 (its subdirectories included) and of the Material 3 pages of the two plugins
+    compiles to Ready in a real QQmlEngine, with the types of org.electrum 1.0 registered as the app registers them. QML ships as source and is compiled when a screen
     opens: a syntax error, an unknown type or a property a type does not have would otherwise ship unseen. The files
     this track edited are named, so that the walk cannot lose them."""
     EDITED = ('BalanceDetailsPage.qml', 'ChannelsTab.qml', 'OpenChannelDialog.qml', 'SettingsTab.qml', 'main.qml',
@@ -356,6 +356,21 @@ class TestMaterial3QmlCompiles(unittest.TestCase):  # review A I-1, review B gap
         for name, status in out['files'].items():
             with self.subTest(name=name):
                 self.assertEqual(['Ready'], status)
+
+    # the Material 3 QML of the two plugins (BR-82, fix round 1): the app loads these files by path when the plugin
+    # is used, and they import the shared controls of components_m3
+    PLUGIN_FILES = {
+        'trustedcoin': ['ChooseSeed.qml', 'Disclaimer.qml', 'KeepDisable.qml', 'ShowConfirmOTP.qml', 'Terms.qml'],
+        'psbt_nostr': ['PsbtReceiveDialog.qml', 'main.qml'],
+    }
+
+    def test_every_plugin_file_compiles(self):
+        for plugin, files in self.PLUGIN_FILES.items():
+            out = _qml_subprocess(_COMPILE_SCRIPT, os.path.join(ROOT, 'electrum', 'plugins', plugin, 'qml_m3'))
+            self.assertEqual(files, sorted(out['files']))
+            for name, status in out['files'].items():
+                with self.subTest(plugin=plugin, name=name):
+                    self.assertEqual(['Ready'], status)
 
 
 _FIELD_SCRIPT = r'''
@@ -411,7 +426,7 @@ class TestPhoneFixesLinters(unittest.TestCase):
         self.assertNotIn('confirmedBalance', tab[tab.index('id: channelButton'):tab.index("'Open Channel')")])
         self.assertIn('Daemon.currentWallet.channelFundingNote', tab)
         details = _read('electrum', 'gui', 'qml', 'components_m3', 'BalanceDetailsPage.qml')
-        button = details[details.index('id: channelButton'):details.index("icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')")]
+        button = details[details.index('id: channelButton'):details.index("iconName: 'bolt'")]
         self.assertNotIn('enabled:', button)
         self.assertIn('text: Daemon.currentWallet.channelFundingNote', details)
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')

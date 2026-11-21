@@ -38,7 +38,7 @@ Wizard {
         function onCreateError(error) {
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('NewWalletWizard', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: error
             })
             dialog.open()

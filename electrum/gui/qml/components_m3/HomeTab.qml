@@ -143,10 +143,12 @@ Item {
                         Layout.topMargin: m3.space4
                         spacing: m3.space8
                         M3Icon {
-                            source: Qt.resolvedUrl(Network.isConnected
-                                ? '../../icons/m3/sync.png'
-                                : '../../icons/m3/cloud_off.png')
+                            iconName: Network.isConnected
+                                ? 'sync'
+                                : 'cloud_off'
                             color: m3.primaryContainerOn
+                            // on a coloured container: one colour
+                            mono: true
                         }
                         M3Text {
                             id: balanceStateLabel
@@ -191,7 +193,7 @@ Item {
                         HomeBalancePart {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            icon: Qt.resolvedUrl('../../icons/m3/link.png')
+                            iconName: 'link'
                             iconColor: m3.primary
                             title: qsTranslate('BalanceSummary', 'On-chain')
                             amountText: root.formattedConfirmedBalance
@@ -199,7 +201,7 @@ Item {
                         HomeBalancePart {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            icon: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                            iconName: 'bolt'
                             iconColor: m3.tertiary
                             title: qsTranslate('BalanceSummary', 'Lightning')
                             amountText: root.formattedLightningBalance
@@ -219,7 +221,7 @@ Item {
                     variant: 'tonal'
                     shape: 'large'
                     size: 56
-                    icon.source: Qt.resolvedUrl('../../icons/m3/south_west.png')
+                    iconName: 'south_west'
                     text: qsTranslate('WalletMainView', 'Receive')
                     onClicked: root.paymentFlow.openReceiveDetailsDialog()
                     onPressAndHold: {
@@ -235,7 +237,7 @@ Item {
                     variant: 'filled'
                     shape: 'large'
                     size: 56
-                    icon.source: Qt.resolvedUrl('../../icons/m3/north_east.png')
+                    iconName: 'north_east'
                     text: qsTranslate('WalletMainView', 'Send')
                     enabled: root.paymentFlow
                         && !root.paymentFlow.invoiceParser.busy
@@ -258,46 +260,48 @@ Item {
                 // connection: Disconnected / Connecting / Connected (network.py, translated), synchronizing
                 M3Chip {
                     tone: root._connected ? '' : 'error'
-                    iconSource: Qt.resolvedUrl(!root._connected
-                        ? '../../icons/m3/cloud_off.png'
+                    iconName: !root._connected
+                        ? 'cloud_off'
                         : root._synchronizing
-                            ? '../../icons/m3/sync.png'
-                            : '../../icons/m3/check_circle.png')
+                            ? 'sync'
+                            : 'check_circle'
                     text: Network.serverStatus
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
                 M3Chip {
                     visible: root._lagging
                     tone: 'error'
-                    iconSource: Qt.resolvedUrl('../../icons/m3/warning.png')
+                    iconName: 'warning'
                     text: qsTr('Server is lagging')
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
                 M3Chip {
                     visible: root._fork
                     tone: 'error'
-                    iconSource: Qt.resolvedUrl('../../icons/m3/warning.png')
+                    iconName: 'warning'
                     text: qsTranslate('NetworkOverview', 'Chain tips:') + ' ' + Network.chaintips
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
                 M3Chip {
                     visible: root._proxy
-                    iconSource: Qt.resolvedUrl('../../icons/m3/check.png')
+                    iconName: 'check'
                     text: qsTranslate('NetworkOverview', 'Proxy')
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
                 M3Chip {
                     visible: Network.isTestNet
                     tone: 'tertiary'
-                    iconSource: Qt.resolvedUrl('../../icons/m3/info.png')
+                    iconName: 'info'
                     text: Network.networkName
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
                 // Lightning gossip: shown whenever gossip is on (as the classic header icon), with its progress
                 M3Chip {
                     visible: Config.useGossip
-                    iconSource: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                    iconName: 'bolt'
+                    // the amber tells Lightning: one colour
                     iconColor: m3.tertiary
+                    iconMono: true
                     text: qsTranslate('NetworkOverview', 'Gossip') + (root._gossipProgress >= 0 ? ' ' + root._gossipProgress + '%' : '')
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
@@ -369,7 +373,7 @@ Item {
                     spacing: m3.space8
                     M3Icon {
                         Layout.alignment: Qt.AlignHCenter
-                        source: Qt.resolvedUrl('../../icons/m3/history.png')
+                        iconName: 'history'
                         size: 32
                         color: m3.surfaceVariantOn
                     }
@@ -397,7 +401,7 @@ Item {
     // one part of the balance (on-chain or Lightning) on the balance card
     component HomeBalancePart: Rectangle {
         id: part
-        property url icon
+        property string iconName
         property color iconColor
         property string title
         property string amountText
@@ -419,8 +423,10 @@ Item {
                 spacing: m3.space4
                 M3Icon {
                     size: 18
-                    source: part.icon
+                    iconName: part.iconName
                     color: part.iconColor
+                    // the colour tells on-chain from Lightning: one colour
+                    mono: true
                 }
                 M3Text {
                     Layout.fillWidth: true

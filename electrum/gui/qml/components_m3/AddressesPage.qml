@@ -69,7 +69,7 @@ M3Page {
                     Layout.alignment: Qt.AlignVCenter
                     checkable: true
                     text: qsTranslate('Addresses', 'Show Used')
-                    iconSource: checked ? Qt.resolvedUrl('../../icons/m3/check.png') : ''
+                    iconName: checked ? 'check' : ''
                     enabled: listview.filterModel.showAddressesCoins != 2
                     onToggled: {
                         listview.filterModel.showUsed = checked
@@ -98,7 +98,7 @@ M3Page {
                         anchors.right: parent.right
                         anchors.rightMargin: m3.space12
                         anchors.verticalCenter: parent.verticalCenter
-                        source: Qt.resolvedUrl('../../icons/m3/search.png')
+                        iconName: 'search'
                         color: m3.surfaceVariantOn
                     }
                 }
@@ -255,7 +255,7 @@ M3Page {
                 variant: 'filled'
                 size: 56
                 text: listview.freeze ? qsTranslate('Addresses', 'Freeze') : qsTranslate('Addresses', 'Unfreeze')
-                icon.source: Qt.resolvedUrl('../../icons/m3/ac_unit.png')
+                iconName: 'ac_unit'
                 onClicked: {
                     var items = listview.getSelectedItems()
                     listview.backingModel.setFrozenForItems(listview.freeze, items)

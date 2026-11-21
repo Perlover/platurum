@@ -196,7 +196,7 @@ M3FullScreenDialog {
                     focusPolicy: Qt.NoFocus
                     visible: back || wizard.canCancel
                     tooltip: back ? qsTranslate('Wizard', 'Back') : qsTranslate('Wizard', 'Cancel')
-                    icon.source: Qt.resolvedUrl(back ? '../../../icons/m3/arrow_back.png' : '../../../icons/m3/close.png')
+                    iconName: back ? 'arrow_back' : 'close'
                     icon.color: m3.surfaceOn
                     onClicked: {
                         if (back)

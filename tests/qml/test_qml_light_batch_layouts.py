@@ -288,7 +288,7 @@ ApplicationWindow {
     property int statusBarHeight: 0
     property QtObject m3: M3Theme {}
     QtObject { id: invoice; property string address: '%ADDRESS%' }
-    Component { id: shareIcon; M3Icon { source: Qt.resolvedUrl('../../icons/m3/content_copy.png') } }
+    Component { id: shareIcon; M3Icon { iconName: 'content_copy' } }
     Item {
         id: root
         x: 16

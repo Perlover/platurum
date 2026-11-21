@@ -97,6 +97,10 @@ QtObject {
     readonly property color tertiaryOn: dark ? '#452B00' : '#FFFFFF'
     readonly property color tertiaryContainer: dark ? '#643F00' : '#F2A21B'
     readonly property color tertiaryContainerOn: dark ? '#FFDDB7' : '#271900'
+    // Platurum: the amber of the mark itself, as the logo has it on a light and on a dark ground. It paints the amber
+    // part of a two-colour icon (controls/M3Icon.qml; the base part is `primary`, the blue of the mark in both
+    // themes). Not a container or content role: nothing but the icons' amber part uses it.
+    readonly property color markAmber: dark ? '#FFB938' : '#F2A21B'
 
     readonly property color success: dark ? '#87D992' : '#146C2E'
     readonly property color successOn: dark ? '#003912' : '#FFFFFF'
@@ -127,6 +131,14 @@ QtObject {
     readonly property color scrim: '#000000'
     readonly property color shadow: '#000000'
     readonly property color scrimColor: Qt.rgba(0, 0, 0, 0.32)
+
+    // --- icons: the names an icon is asked by and the drawings each has, set by set (generated:
+    // contrib/platurum/make_m3_icons.py); read by controls/M3Icon.qml, the one place that shows an icon ---
+    readonly property M3IconCatalogue icons: M3IconCatalogue {}
+    // The current icon set: the one place that holds it. Every icon is drawn from this set; a name it lacks is drawn
+    // from the default set, and a name that one lacks too keeps its old PNG. Assigning another set here re-draws the
+    // icons on the screen at once. (No setting stores it yet: the default set, unless something assigns another.)
+    property string iconSet: icons.defaultSet
 
     // --- state layers ---
     readonly property real stateHover: 0.08

@@ -30,7 +30,7 @@ M3FullScreenDialog {
     property alias sendButtonText: sendBar.text
 
     title: qsTranslate('ConfirmTxDialog', 'Transaction Fee')
-    iconSource: Qt.resolvedUrl('../../icons/m3/help.png')
+    iconName: 'help'
 
     // copy these to finalizer
     onAddressChanged: finalizer.address = address
@@ -238,7 +238,7 @@ M3FullScreenDialog {
                         onClicked: collapsed = !collapsed
                         trailing: Component {
                             M3Icon {
-                                source: Qt.resolvedUrl('../../icons/m3/expand_more.png')
+                                iconName: 'expand_more'
                                 rotation: optionstoggle.collapsed ? 0 : 180
                             }
                         }
@@ -325,7 +325,7 @@ M3FullScreenDialog {
             text: (Daemon.currentWallet.isWatchOnly || !Daemon.currentWallet.canSignWithoutCosigner)
                     ? qsTranslate('ConfirmTxDialog', 'Finalize...')
                     : qsTranslate('ConfirmTxDialog', 'Pay...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/send.png')
+            iconName: 'send'
             enabled: finalizer.valid
             onClicked: doAccept()
         }

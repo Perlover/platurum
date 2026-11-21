@@ -53,7 +53,7 @@ M3Page {
             // Remove... (root.enabled = false, TxDetails.qml:497-504) it is disabled with the rest of the page
             enabled: root.enabled
             tooltip: qsTr('More options')
-            icon.source: Qt.resolvedUrl('../../icons/m3/more_vert.png')
+            iconName: 'more_vert'
             onClicked: overflowMenu.open()
         }
     ]
@@ -204,10 +204,12 @@ M3Page {
                         color: txdetails.amount.satsInt > 0 ? m3.successContainer : m3.primaryContainer
                         M3Icon {
                             anchors.centerIn: parent
-                            source: txdetails.amount.satsInt > 0
-                                ? Qt.resolvedUrl('../../icons/m3/south_west.png')
-                                : Qt.resolvedUrl('../../icons/m3/north_east.png')
+                            iconName: txdetails.amount.satsInt > 0
+                                ? 'south_west'
+                                : 'north_east'
                             color: txdetails.amount.satsInt > 0 ? m3.successContainerOn : m3.primaryContainerOn
+                            // on the coloured circle: one colour
+                            mono: true
                         }
                     }
 
@@ -285,7 +287,7 @@ M3Page {
                         actions: [
                             M3IconButton {
                                 tooltip: qsTr('Edit')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/edit.png')
+                                iconName: 'edit'
                                 onClicked: {
                                     labelEdit.text = txdetails.label
                                     labelEditRow.editmode = true
@@ -319,7 +321,7 @@ M3Page {
                             }
                             M3IconButton {
                                 tooltip: qsTr('Save')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                                iconName: 'check'
                                 icon.color: m3.primary
                                 onClicked: {
                                     labelEditRow.editmode = false
@@ -328,7 +330,7 @@ M3Page {
                             }
                             M3IconButton {
                                 tooltip: qsTr('Cancel')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/close.png')
+                                iconName: 'close'
                                 onClicked: labelEditRow.editmode = false
                             }
                         }
@@ -399,7 +401,7 @@ M3Page {
                     Layout.columnSpan: actions.columns
                     variant: 'filled'
                     size: 56
-                    icon.source: Qt.resolvedUrl('../../icons/m3/draw.png')
+                    iconName: 'draw'
                     text: txdetails.shouldConfirm
                         ? qsTranslate('TxDetails', 'Sign...')
                         : qsTranslate('TxDetails', 'Sign')
@@ -413,7 +415,7 @@ M3Page {
                     Layout.columnSpan: actions.columns
                     variant: 'filled'
                     size: 56
-                    icon.source: Qt.resolvedUrl('../../icons/m3/send.png')
+                    iconName: 'send'
                     text: qsTranslate('TxDetails', 'Broadcast')
                     visible: txdetails.canBroadcast
                     enabled: !txdetails.lockDelay
@@ -427,7 +429,7 @@ M3Page {
                     Layout.columnSpan: txdetails.canCancel ? 1 : actions.columns
                     variant: txdetails.canSign || txdetails.canBroadcast ? 'tonal' : 'filled'
                     size: 56
-                    icon.source: Qt.resolvedUrl('../../icons/m3/speed.png')
+                    iconName: 'speed'
                     text: qsTranslate('TxDetails', 'Bump fee...')
                     visible: txdetails.canBump || txdetails.canCpfp
                     onClicked: root.bumpFee()
@@ -440,7 +442,7 @@ M3Page {
                     Layout.columnSpan: txdetails.canBump || txdetails.canCpfp ? 1 : actions.columns
                     variant: 'outlined'
                     size: 56
-                    icon.source: Qt.resolvedUrl('../../icons/m3/cancel.png')
+                    iconName: 'cancel'
                     text: qsTranslate('TxDetails', 'Cancel Tx...')
                     visible: txdetails.canCancel
                     onClicked: root.cancelTx()
@@ -455,27 +457,27 @@ M3Page {
         x: app.width - overflowMenu.width - m3.space8
         y: app.header ? app.header.height - m3.space8 : 0
 
-        MenuItem {
+        M3MenuItem {
             id: shareItem
             text: qsTranslate('TxDetails', 'Share...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/qr_code.png')
+            iconName: 'qr_code'
             visible: root._showShare
             height: visible ? implicitHeight : 0
             enabled: !txdetails.isUnrelated && !txdetails.isRemoved
             onTriggered: root.share()
         }
-        MenuItem {
+        M3MenuItem {
             id: saveItem
             text: qsTranslate('TxDetails', 'Save')
-            icon.source: Qt.resolvedUrl('../../icons/m3/save.png')
+            iconName: 'save'
             visible: root._showSave
             height: visible ? implicitHeight : 0
             onTriggered: txdetails.save()
         }
-        MenuItem {
+        M3MenuItem {
             id: removeItem
             text: qsTranslate('TxDetails', 'Remove...')
-            icon.source: Qt.resolvedUrl('../../icons/m3/delete.png')
+            iconName: 'delete'
             visible: root._showRemove
             height: visible ? implicitHeight : 0
             onTriggered: txdetails.removeLocalTx()
@@ -519,7 +521,7 @@ M3Page {
                 return
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('TxDetails', 'Error'),
-                iconSource: Qt.resolvedUrl('../../icons/m3/warning.png'),
+                iconName: 'warning',
                 text: message
             })
             dialog.open()

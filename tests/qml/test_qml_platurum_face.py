@@ -244,21 +244,39 @@ class TestBannerDetailsContrast(unittest.TestCase):
 
 
 class TestImagePathsResolve(unittest.TestCase):
-    """L7 (linter): literal image paths of Material 3 QML, relative to their file."""
+    """L7 (linter): literal image paths of Material 3 QML, relative to their file.
+
+    The icons of the interface are asked by name (BR-82; their names are checked by test_qml_icons.py), so the only
+    image paths left in the Material 3 QML are the brand pictures, shown from their vector masters, and the
+    TrustedCoin logo of its wizard.
+    """
+
+    # (file, literal): the lockup on "About" and on the terms screen in both themes, the mark in the centre of a QR
+    # code, the TrustedCoin logo
+    IMAGE_PATHS = {
+        ('electrum/gui/qml/components_m3/AboutPage.qml', '../../icons/platurum_lockup_dark.svg'),
+        ('electrum/gui/qml/components_m3/AboutPage.qml', '../../icons/platurum_lockup_light.svg'),
+        ('electrum/gui/qml/components_m3/wizard/WCTermsOfUseRequest.qml', '../../../icons/platurum_lockup_dark.svg'),
+        ('electrum/gui/qml/components_m3/wizard/WCTermsOfUseRequest.qml', '../../../icons/platurum_lockup_light.svg'),
+        ('electrum/gui/qml/components_m3/controls/M3QRImage.qml', '../../../icons/platurum_qr_mark.svg'),
+        ('electrum/plugins/trustedcoin/qml_m3/Disclaimer.qml', '../trustedcoin-wizard.png'),
+    }
 
     def test_every_literal_image_path_exists(self):
-        literal = re.compile(r"""(?:Qt\.resolvedUrl\(\s*|source:\s*|iconSource:\s*|leadingIcon:\s*)['"]([^'"]+\.(?:png|svg|jpg))['"]""")
+        literal = re.compile(r"""(?:Qt\.resolvedUrl\(\s*|source:\s*)['"]([^'"]+\.(?:png|svg|jpg))['"]""")
         any_image = re.compile(r"""['"]([^'"+]*\w\.(?:png|svg|jpg))['"]""")  # a whole file name, not a '.png' tail of a concatenation
-        checked, missing = 0, []
+        found, missing = set(), []
         for path in files(M3_DIRS, '.qml'):
             base = os.path.dirname(path)
             for n, code in code_lines(path, '//'):
                 names = set(literal.findall(code)) | set(any_image.findall(code))
                 for name in names:
-                    checked += 1
+                    if os.path.basename(name).startswith('.'):
+                        continue  # '.base.svg': the tail of a concatenation too (controls/M3Icon.qml)
+                    found.add((rel(path), name))
                     if not os.path.isfile(os.path.normpath(os.path.join(base, name))):
                         missing.append((rel(path), n, name))
-        self.assertGreater(checked, 200)
+        self.assertEqual(found, self.IMAGE_PATHS)
         self.assertEqual(missing, [])
 
 

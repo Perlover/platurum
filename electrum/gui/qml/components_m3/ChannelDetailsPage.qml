@@ -40,7 +40,7 @@ M3Page {
         M3IconButton {
             visible: channeldetails.canDelete
             tooltip: qsTr('More options')
-            icon.source: Qt.resolvedUrl('../../icons/m3/more_vert.png')
+            iconName: 'more_vert'
             onClicked: overflowMenu.open()
         }
     ]
@@ -51,7 +51,7 @@ M3Page {
             title: qsTranslate('ChannelDetails', 'Channel Backup for %1').arg(channeldetails.shortCid),
             text_qr: channeldetails.channelBackup(),
             text_help: channeldetails.channelBackupHelpText(),
-            iconSource: Qt.resolvedUrl('../../icons/m3/backup.png')
+            iconName: 'backup'
         })
         dialog.open()
     }
@@ -260,7 +260,7 @@ M3Page {
                         actions: [
                             M3IconButton {
                                 tooltip: qsTranslate('TxDetails', 'On-chain Transaction')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+                                iconName: 'open_in_new'
                                 onClicked: app.pushPage(app.routes.txDetails, {
                                     txid: channeldetails.fundingOutpoint.txid
                                 })
@@ -278,7 +278,7 @@ M3Page {
                         actions: [
                             M3IconButton {
                                 tooltip: qsTranslate('TxDetails', 'On-chain Transaction')
-                                icon.source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+                                iconName: 'open_in_new'
                                 onClicked: app.pushPage(app.routes.txDetails, {
                                     txid: channeldetails.closingTxid
                                 })
@@ -316,7 +316,7 @@ M3Page {
                     size: 56
                     visible: !channeldetails.isBackup
                     text: qsTranslate('ChannelDetails', 'Backup')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/backup.png')
+                    iconName: 'backup'
                     onClicked: root.showBackup()
                 }
 
@@ -329,7 +329,7 @@ M3Page {
                     size: 56
                     visible: channeldetails.canClose
                     text: qsTranslate('ChannelDetails', 'Close channel')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/link_off.png')
+                    iconName: 'link_off'
                     onClicked: root.closeChannel()
                 }
             }
@@ -342,9 +342,9 @@ M3Page {
         x: app.width - overflowMenu.width - m3.space8
         y: app.header ? app.header.height - m3.space8 : 0
 
-        MenuItem {
+        M3MenuItem {
             text: qsTranslate('ChannelDetails', 'Delete channel')
-            icon.source: Qt.resolvedUrl('../../icons/m3/delete.png')
+            iconName: 'delete'
             visible: channeldetails.canDelete
             height: visible ? implicitHeight : 0
             onTriggered: root.deleteChannel()
@@ -410,7 +410,7 @@ M3Page {
                 Layout.alignment: Qt.AlignVCenter
                 visible: amountRow.showFreeze
                 variant: 'text'
-                icon.source: Qt.resolvedUrl('../../icons/m3/ac_unit.png')
+                iconName: 'ac_unit'
                 text: amountRow.frozen
                     ? qsTranslate('ChannelDetails', 'Unfreeze')
                     : qsTranslate('ChannelDetails', 'Freeze')

@@ -24,15 +24,15 @@ WizardComponent {
             width: parent.width
             spacing: m3.space16
 
-            Image {
+            M3VectorImage {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: m3.space16
                 Layout.preferredWidth: Math.min(parent.width, 200)
-                Layout.preferredHeight: Layout.preferredWidth * 618 / 960  // the 960x618 lockup images
-                fillMode: Image.PreserveAspectFit
-                // Platurum: the lockup of the logo (contrib/platurum/make_icons.py)
-                source: m3.dark ? Qt.resolvedUrl('../../../icons/platurum_lockup_dark.png')
-                                : Qt.resolvedUrl('../../../icons/platurum_lockup_light.png')
+                Layout.preferredHeight: Layout.preferredWidth * 618 / 960  // the box of the lockup, as before
+                // Platurum: the lockup of the logo, the vector master itself (contrib/platurum/make_icons.py copies
+                // it), fitted in the box
+                source: m3.dark ? Qt.resolvedUrl('../../../icons/platurum_lockup_dark.svg')
+                                : Qt.resolvedUrl('../../../icons/platurum_lockup_light.svg')
             }
 
             M3Text {

@@ -124,7 +124,7 @@ Rectangle {
             SeedKey {
                 widthInKeys: 2
                 special: true
-                icon.source: Qt.resolvedUrl('../../../icons/m3/backspace.png')
+                iconName: 'backspace'
                 label: qsTr('word')
                 onClicked: root._deleteWord()
                 onDoubleClicked: root._deleteWord()
@@ -139,7 +139,7 @@ Rectangle {
                 keycode: Qt.Key_Backspace
                 widthInKeys: 2
                 special: true
-                icon.source: Qt.resolvedUrl('../../../icons/m3/backspace.png')
+                iconName: 'backspace'
             }
         }
     }
@@ -156,6 +156,7 @@ Rectangle {
         property real widthInKeys: 1
         property bool special: false
         property string label
+        property string iconName
 
         function emitKeyEvent() {
             if (key === '')
@@ -200,10 +201,12 @@ Rectangle {
                 M3Icon {
                     id: keyIcon
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: k.icon.source != ''
+                    visible: k.iconName !== ''
                     size: 20
-                    source: k.icon.source
+                    iconName: k.iconName
+                    // on the tonal container of a special key: one colour
                     color: m3.secondaryContainerOn
+                    mono: true
                 }
                 M3Text {
                     // the room in the key: 4 on each side, beside the icon
@@ -217,7 +220,7 @@ Rectangle {
                     elide: Text.ElideRight
                     role: k.label !== '' ? 'labelLarge' : 'titleMedium'
                     color: k.special ? m3.secondaryContainerOn : m3.surfaceOn
-                    text: k.label !== '' ? k.label : (k.icon.source != '' ? '' : k.key.trim())
+                    text: k.label !== '' ? k.label : (k.iconName !== '' ? '' : k.key.trim())
                 }
             }
         }

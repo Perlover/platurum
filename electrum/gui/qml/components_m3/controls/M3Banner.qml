@@ -10,7 +10,7 @@ Item {
 
     property string message
     property bool autohide: false
-    property url icon: Qt.resolvedUrl('../../../icons/m3/warning.png')
+    property string iconName: 'warning'
 
     property bool _hide: true
     property var _clicked_fn
@@ -80,8 +80,10 @@ Item {
                 Layout.leftMargin: m3.space16
                 Layout.topMargin: m3.space16
                 Layout.alignment: Qt.AlignTop
-                source: root.icon
+                iconName: root.iconName
+                // on the amber container of the banner: one colour
                 color: m3.tertiaryContainerOn
+                mono: true
             }
 
             ColumnLayout {

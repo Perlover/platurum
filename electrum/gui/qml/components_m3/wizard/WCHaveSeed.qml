@@ -225,8 +225,10 @@ WizardComponent {
                     spacing: m3.space8
                     M3Icon {
                         size: 20
-                        source: Qt.resolvedUrl('../../../icons/m3/info.png')
+                        iconName: 'info'
                         color: m3.secondaryContainerOn
+                        // on a coloured container: one colour
+                        mono: true
                     }
                     M3Text {
                         Layout.fillWidth: true
@@ -237,8 +239,10 @@ WizardComponent {
                     }
                     M3Icon {
                         size: 20
-                        source: Qt.resolvedUrl('../../../icons/m3/expand_more.png')
+                        iconName: 'expand_more'
                         color: m3.secondaryContainerOn
+                        // on a coloured container: one colour
+                        mono: true
                     }
                 }
             }
@@ -282,8 +286,10 @@ WizardComponent {
                     M3Icon {
                         Layout.alignment: Qt.AlignTop
                         size: 18
-                        source: Qt.resolvedUrl('../../../icons/m3/info.png')
+                        iconName: 'info'
                         color: m3.tertiary
+                        // the colour carries the meaning: one colour
+                        mono: true
                     }
                     M3Text {
                         Layout.fillWidth: true

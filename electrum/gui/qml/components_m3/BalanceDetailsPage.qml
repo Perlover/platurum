@@ -311,7 +311,7 @@ M3Page {
                         text: qsTranslate('BalanceDetails', 'Lightning swap');
                         visible: Daemon.currentWallet.isLightning
                         enabled: Daemon.currentWallet.lightningCanSend.satsInt > 0 || Daemon.currentWallet.lightningCanReceive.satsInt > 0
-                        icon.source: Qt.resolvedUrl('../../icons/m3/swap_horiz.png')
+                        iconName: 'swap_horiz'
                         onClicked: app.startSwap()
                     }
 
@@ -329,7 +329,7 @@ M3Page {
                             var dialog = app.openChannelDialog.createObject(rootItem)
                             dialog.open()
                         }
-                        icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                        iconName: 'bolt'
                     }
                 }
 

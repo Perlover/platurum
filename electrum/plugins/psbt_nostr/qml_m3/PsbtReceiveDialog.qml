@@ -16,7 +16,7 @@ import "../../../gui/qml/components_m3/controls"
 M3Dialog {
     id: dialog
     title: qsTranslate('PsbtReceiveDialog', 'PSBT received')
-    iconSource: Qt.resolvedUrl('../../../gui/icons/m3/help.png')
+    iconName: 'help'
 
     enum Choice {
         None,

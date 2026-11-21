@@ -90,10 +90,10 @@ M3Page {
             currentIndex: root.currentTab
             onActivated: (index) => { root.currentTab = index }
             model: [
-                { icon: Qt.resolvedUrl('../../icons/m3/account_balance_wallet.png'), text: qsTr('Wallet') },
-                { icon: Qt.resolvedUrl('../../icons/m3/hub.png'), text: qsTr('Channels') },
-                { icon: Qt.resolvedUrl('../../icons/m3/history.png'), text: qsTr('History') },
-                { icon: Qt.resolvedUrl('../../icons/m3/settings.png'), text: qsTr('Settings') }
+                { iconName: 'account_balance_wallet', text: qsTr('Wallet') },
+                { iconName: 'hub', text: qsTr('Channels') },
+                { iconName: 'history', text: qsTr('History') },
+                { iconName: 'settings', text: qsTr('Settings') }
             ]
         }
     }

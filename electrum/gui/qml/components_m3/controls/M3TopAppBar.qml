@@ -49,7 +49,7 @@ ToolBar {
         M3IconButton {
             visible: root.showBack
             tooltip: qsTr('Back')
-            icon.source: Qt.resolvedUrl('../../../icons/m3/arrow_back.png')
+            iconName: 'arrow_back'
             icon.color: m3.surfaceOn
             onClicked: root.backClicked()
         }
@@ -118,7 +118,7 @@ ToolBar {
             id: overflowButton
             visible: root.showOverflow
             tooltip: qsTr('More options')
-            icon.source: Qt.resolvedUrl('../../../icons/m3/more_vert.png')
+            iconName: 'more_vert'
             onClicked: root.overflowClicked()
         }
     }

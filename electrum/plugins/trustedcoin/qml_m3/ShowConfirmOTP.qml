@@ -178,7 +178,9 @@ WizardComponent {
                 visible: otpVerified
                 size: 48
                 color: m3.success
-                source: Qt.resolvedUrl('../../../gui/icons/m3/check_circle.png')
+                iconName: 'check_circle'
+                // the colour carries the meaning: one colour
+                mono: true
             }
         }
     }

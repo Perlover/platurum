@@ -79,7 +79,7 @@ M3FullScreenDialog {
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
                 variant: 'filled'
                 size: 56
-                icon.source: Qt.resolvedUrl('../../icons/m3/check.png')
+                iconName: 'check'
                 text: qsTranslate('ServerConfigDialog', 'Ok')
                 enabled: serverconfig.addressValid
                 onClicked: {

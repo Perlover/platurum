@@ -49,9 +49,9 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             focusPolicy: Qt.NoFocus
             tooltip: password_tf.echoMode == TextInput.Password ? qsTr('Show password') : qsTr('Hide password')
-            icon.source: Qt.resolvedUrl(password_tf.echoMode == TextInput.Password
-                ? '../../../icons/m3/visibility.png'
-                : '../../../icons/m3/visibility_off.png')
+            iconName: password_tf.echoMode == TextInput.Password
+                ? 'visibility'
+                : 'visibility_off'
             onClicked: {
                 password_tf.echoMode = password_tf.echoMode == TextInput.Password ? TextInput.Normal : TextInput.Password
             }

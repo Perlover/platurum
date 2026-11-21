@@ -85,7 +85,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             visible: root.shareable
             tooltip: qsTr('Share')
-            icon.source: Qt.resolvedUrl('../../../icons/m3/share.png')
+            iconName: 'share'
             onClicked: root.share()
         }
     }

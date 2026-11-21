@@ -65,7 +65,7 @@ Item {
 
             M3Icon {
                 Layout.alignment: Qt.AlignHCenter
-                source: Qt.resolvedUrl('../../icons/m3/hub.png')
+                iconName: 'hub'
                 size: 48
                 color: m3.surfaceVariantOn
             }
@@ -185,7 +185,7 @@ Item {
                         text: qsTranslate('Channels', 'Swap')
                         enabled: root._lightning && (Daemon.currentWallet.lightningCanSend.satsInt > 0 ||
                             (Daemon.currentWallet.lightningCanReceive.satsInt > 0 && Daemon.currentWallet.confirmedBalance.satsInt > 0))
-                        icon.source: Qt.resolvedUrl('../../icons/m3/swap_horiz.png')
+                        iconName: 'swap_horiz'
                         onClicked: app.startSwap()
                     }
 
@@ -198,7 +198,7 @@ Item {
                         // own button waits for funds, and the note below says why
                         enabled: root._lightning && Daemon.currentWallet.canHaveLightning
                         text: qsTranslate('Channels', 'Open Channel')
-                        icon.source: Qt.resolvedUrl('../../icons/m3/bolt.png')
+                        iconName: 'bolt'
                         onClicked: root.openChannel()
                     }
                 }
@@ -228,7 +228,7 @@ Item {
 
                     M3Icon {
                         Layout.alignment: Qt.AlignHCenter
-                        source: Qt.resolvedUrl('../../icons/m3/hub.png')
+                        iconName: 'hub'
                         size: 48
                         color: m3.surfaceVariantOn
                     }

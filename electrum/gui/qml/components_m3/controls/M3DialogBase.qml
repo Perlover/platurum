@@ -4,7 +4,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 
 // Base of every Material 3 dialog (M3Dialog, M3FullScreenDialog), without the classic controls.
-// repeats: components/controls/ElDialog.qml:1-77 (allowClose, iconSource, resizeWithKeyboard,
+// repeats: components/controls/ElDialog.qml:1-77 (allowClose, the icon — here `iconName`, a name of the icon set,
+// where the classic file has `iconSource`, a path —, resizeWithKeyboard,
 // needsSystemBarPadding, doClose/doAccept/doReject, parent keyboardFreeZone, modal, closePolicy, the tap on
 // the background that hides the keyboard, app.activeDialogs). The dialog puts itself into the same
 // app.activeDialogs as the classic dialogs, so the Android back button (main.qml onClosing) closes the top
@@ -17,7 +18,7 @@ Dialog {
     id: abstractdialog
 
     property bool allowClose: true
-    property string iconSource
+    property string iconName
     property bool resizeWithKeyboard: true
     // inheriting classes can set needsSystemBarPadding this false to disable padding
     property bool needsSystemBarPadding: true
@@ -108,7 +109,8 @@ Dialog {
         radius: m3.radiusXL
     }
 
-    // M3 basic dialog header: optional icon (24, secondary) centered above the headline, then the headline
+    // M3 basic dialog header: optional icon (24; on the neutral ground of the dialog: two colours where the icon has
+    // a two-colour drawing, else `secondary`) centered above the headline, then the headline
     // (headlineSmall; centered when there is an icon, as the Material 3 dialog with a hero icon)
     header: ColumnLayout {
         spacing: m3.space16
@@ -121,10 +123,10 @@ Dialog {
         }
 
         M3Icon {
-            visible: abstractdialog.iconSource !== ''
+            visible: abstractdialog.iconName !== ''
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: m3.space24
-            source: abstractdialog.iconSource
+            iconName: abstractdialog.iconName
             color: m3.secondary
         }
 
@@ -133,12 +135,12 @@ Dialog {
             Layout.fillWidth: true
             leftPadding: m3.space24
             rightPadding: m3.space24
-            topPadding: abstractdialog.iconSource !== '' ? 0 : m3.space24
+            topPadding: abstractdialog.iconName !== '' ? 0 : m3.space24
             role: 'headlineSmall'
             wrapMode: Text.Wrap
             lineHeightMode: Text.ProportionalHeight
             lineHeight: 1.0
-            horizontalAlignment: abstractdialog.iconSource !== '' ? Text.AlignHCenter : Text.AlignLeft
+            horizontalAlignment: abstractdialog.iconName !== '' ? Text.AlignHCenter : Text.AlignLeft
             text: abstractdialog.title
         }
     }

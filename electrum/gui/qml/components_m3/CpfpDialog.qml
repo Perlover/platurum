@@ -20,7 +20,7 @@ M3FullScreenDialog {
     required property QtObject cpfpfeebumper
 
     title: qsTranslate('CpfpBumpFeeDialog', 'Bump Fee')
-    iconSource: Qt.resolvedUrl('../../icons/m3/speed.png')
+    iconName: 'speed'
 
     ColumnLayout {
         anchors.fill: parent
@@ -67,7 +67,9 @@ M3FullScreenDialog {
                         }
 
                         M3HelpButton {
+                            // on a coloured container: one colour
                             icon.color: m3.secondaryContainerOn
+                            mono: true
                             heading: qsTranslate('CpfpBumpFeeDialog', 'CPFP - Child Pays For Parent')
                             helptext: qsTranslate('CpfpBumpFeeDialog', 'A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction.')
                             + '<br/><br/>' + qsTranslate('CpfpBumpFeeDialog', 'The proposed fee is computed using your fee/vkB settings, applied to the total size of both child and parent transactions. After you broadcast a CPFP transaction, it is normal to see a new unconfirmed transaction in your history.')

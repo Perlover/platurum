@@ -54,25 +54,25 @@ WizardComponent {
                     ButtonGroup.group: wallettypegroup
                     property string wallettype: 'standard'
                     checked: true
-                    leadingIcon: Qt.resolvedUrl('../../../icons/m3/account_balance_wallet.png')
+                    leadingIconName: 'account_balance_wallet'
                     text: qsTranslate('WCWalletType', 'Standard Wallet')
                 }
                 M3RadioRow {
                     ButtonGroup.group: wallettypegroup
                     property string wallettype: '2fa'
-                    leadingIcon: Qt.resolvedUrl('../../../icons/m3/key.png')
+                    leadingIconName: 'key'
                     text: qsTranslate('WCWalletType', 'Wallet with two-factor authentication')
                 }
                 M3RadioRow {
                     ButtonGroup.group: wallettypegroup
                     property string wallettype: 'multisig'
-                    leadingIcon: Qt.resolvedUrl('../../../icons/m3/group.png')
+                    leadingIconName: 'group'
                     text: qsTranslate('WCWalletType', 'Multi-signature wallet')
                 }
                 M3RadioRow {
                     ButtonGroup.group: wallettypegroup
                     property string wallettype: 'imported'
-                    leadingIcon: Qt.resolvedUrl('../../../icons/m3/list.png')
+                    leadingIconName: 'list'
                     text: qsTranslate('WCWalletType', 'Import Bitcoin addresses or private keys')
                 }
             }

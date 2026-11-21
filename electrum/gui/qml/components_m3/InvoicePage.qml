@@ -156,10 +156,12 @@ M3Page {
                         color: root._isLightning ? m3.tertiaryContainer : m3.primaryContainer
                         M3Icon {
                             anchors.centerIn: parent
-                            source: root._isLightning
-                                ? Qt.resolvedUrl('../../icons/m3/bolt.png')
-                                : Qt.resolvedUrl('../../icons/m3/north_east.png')
+                            iconName: root._isLightning
+                                ? 'bolt'
+                                : 'north_east'
                             color: root._isLightning ? m3.tertiaryContainerOn : m3.primaryContainerOn
+                            // on the coloured circle: one colour
+                            mono: true
                         }
                     }
 
@@ -470,13 +472,15 @@ M3Page {
                             Layout.alignment: Qt.AlignTop
                             visible: root._statusStyle !== 'progress'
                             color: statusCard.onColor
-                            source: root._statusStyle === 'done'
-                                ? Qt.resolvedUrl('../../icons/m3/check_circle.png')
+                            iconName: root._statusStyle === 'done'
+                                ? 'check_circle'
                                 : root._statusStyle === 'error'
-                                    ? Qt.resolvedUrl('../../icons/m3/error.png')
+                                    ? 'error'
                                     : root._statusStyle === 'warn'
-                                        ? Qt.resolvedUrl('../../icons/m3/warning.png')
-                                        : Qt.resolvedUrl('../../icons/m3/info.png')
+                                        ? 'warning'
+                                        : 'info'
+                            // on a coloured container: one colour
+                            mono: true
                         }
                         M3Text {
                             id: statusText
@@ -543,7 +547,7 @@ M3Page {
                         onClicked: expanded = !expanded
                         trailing: Component {
                             M3Icon {
-                                source: Qt.resolvedUrl('../../icons/m3/expand_more.png')
+                                iconName: 'expand_more'
                                 rotation: techToggle.expanded ? 180 : 0
                             }
                         }
@@ -669,7 +673,7 @@ M3Page {
     Component {
         id: shareIcon
         M3Icon {
-            source: Qt.resolvedUrl('../../icons/m3/content_copy.png')
+            iconName: 'content_copy'
         }
     }
 

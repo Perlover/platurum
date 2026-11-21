@@ -37,21 +37,21 @@ Pane {
     property bool compact: false
 
     readonly property var _tones: ({
-        'info':     { bg: m3.secondaryContainer,   fg: m3.secondaryContainerOn, icon: 'info' },
-        'warn':     { bg: m3.tertiaryContainer,    fg: m3.tertiaryContainerOn,  icon: 'warning' },
-        'error':    { bg: m3.errorContainer,       fg: m3.errorContainerOn,     icon: 'error' },
-        'success':  { bg: m3.successContainer,     fg: m3.successContainerOn,   icon: 'check_circle' },
-        'progress': { bg: m3.surfaceContainerHigh, fg: m3.surfaceVariantOn,     icon: '' }
+        'info':     { bg: m3.secondaryContainer,   fg: m3.secondaryContainerOn, iconName: 'info' },
+        'warn':     { bg: m3.tertiaryContainer,    fg: m3.tertiaryContainerOn,  iconName: 'warning' },
+        'error':    { bg: m3.errorContainer,       fg: m3.errorContainerOn,     iconName: 'error' },
+        'success':  { bg: m3.successContainer,     fg: m3.successContainerOn,   iconName: 'check_circle' },
+        'progress': { bg: m3.surfaceContainerHigh, fg: m3.surfaceVariantOn,     iconName: '' }
     })
     readonly property var _t: tone in _tones ? _tones[tone] : _tones['info']
-    // the glyph of the icon; '' is the spinner (BusyIndicator)
-    readonly property string _glyph: iconStyle === M3InfoText.IconStyle.Spinner
+    // the name of the icon; '' is the spinner (BusyIndicator)
+    readonly property string _iconName: iconStyle === M3InfoText.IconStyle.Spinner
         ? ''
         : iconStyle === M3InfoText.IconStyle.Progress
             ? 'sync'
             : iconStyle === M3InfoText.IconStyle.Pending
                 ? 'schedule'
-                : _t.icon
+                : _t.iconName
 
     property color backgroundColor: _t.bg
     property color borderColor: 'transparent'
@@ -90,14 +90,16 @@ Pane {
             Layout.preferredHeight: 20
 
             M3Icon {
-                visible: root._glyph !== ''
+                visible: root._iconName !== ''
                 anchors.centerIn: parent
                 size: 20
-                source: root._glyph !== '' ? Qt.resolvedUrl('../../../icons/m3/' + root._glyph + '.png') : ''
+                iconName: root._iconName
+                // on the container of the note, in the colour of its text: one colour
                 color: root.textColor
+                mono: true
             }
             BusyIndicator {
-                visible: root._glyph === ''
+                visible: root._iconName === ''
                 running: visible
                 anchors.centerIn: parent
                 width: 28

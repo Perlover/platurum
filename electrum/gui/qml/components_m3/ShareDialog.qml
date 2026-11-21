@@ -9,7 +9,7 @@ import "controls"
 // dialog, the callers keep the classic API).
 // repeats: components/GenericShareDialog.qml:8-131 (the API: title, text, text_qr, text_help,
 // helpTextIconStyle (the values of InfoTextArea.IconStyle, which M3InfoText.IconStyle repeats in the same order),
-// iconSource; the meaning of text / text_qr: text is shown and is the data of the QR code unless text_qr is set;
+// the icon (here `iconName`, a name of the icon set); the meaning of text / text_qr: text is shown and is the data of the QR code unless text_qr is set;
 // only text_qr set -> the QR code without the string, Copy still copies it; the text shown in a fixed font, at
 // most 4 lines; the QR code rendered once the enter animation has finished; Copy -> AppController.textToClipboard
 // (text ? text : text_qr) with "Copied!"; Share -> AppController.doShare(text ? text : text_qr, title)).
@@ -139,7 +139,7 @@ M3FullScreenDialog {
                     variant: 'tonal'
                     size: 56
                     text: qsTranslate('GenericShareDialog', 'Copy')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/content_copy.png')
+                    iconName: 'content_copy'
                     onClicked: {
                         AppController.textToClipboard(dialog.text ? dialog.text : dialog.text_qr)
                         toaster.show(this, qsTranslate('GenericShareDialog', 'Copied!'))
@@ -151,7 +151,7 @@ M3FullScreenDialog {
                     variant: 'filled'
                     size: 56
                     text: qsTranslate('GenericShareDialog', 'Share')
-                    icon.source: Qt.resolvedUrl('../../icons/m3/share.png')
+                    iconName: 'share'
                     onClicked: {
                         AppController.doShare(dialog.text ? dialog.text : dialog.text_qr, dialog.title)
                     }

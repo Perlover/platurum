@@ -93,7 +93,7 @@ M3FullScreenDialog {
                         spacing: 0
                         M3IconButton {
                             tooltip: qsTr('Paste')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/content_paste.png')
+                            iconName: 'content_paste'
                             onClicked: {
                                 if (verify(AppController.clipboardToText())) {
                                     if (import_ta.text != '')
@@ -104,7 +104,7 @@ M3FullScreenDialog {
                         }
                         M3IconButton {
                             tooltip: qsTr('Scan')
-                            icon.source: Qt.resolvedUrl('../../icons/m3/qr_code_scanner.png')
+                            iconName: 'qr_code_scanner'
                             onClicked: {
                                 var dialog = app.scanDialog.createObject(app, {
                                     hint: Daemon.currentWallet.isWatchOnly
@@ -141,7 +141,7 @@ M3FullScreenDialog {
                 width: Math.min(m3.maxContentWidth, parent.width - 2 * margin)
                 variant: 'filled'
                 size: 56
-                icon.source: Qt.resolvedUrl('../../icons/m3/add.png')
+                iconName: 'add'
                 text: qsTranslate('ImportAddressesKeysDialog', 'Import')
                 enabled: valid
                 onClicked: doAccept()

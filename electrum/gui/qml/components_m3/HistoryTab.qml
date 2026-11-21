@@ -44,9 +44,9 @@ Item {
 
         M3Icon {
             Layout.alignment: Qt.AlignHCenter
-            source: Qt.resolvedUrl(!Daemon.currentWallet || !Daemon.currentWallet.synchronizing
-                ? '../../icons/m3/history.png'
-                : '../../icons/m3/cloud_off.png')
+            iconName: !Daemon.currentWallet || !Daemon.currentWallet.synchronizing
+                ? 'history'
+                : 'cloud_off'
             size: 48
             color: m3.surfaceVariantOn
         }

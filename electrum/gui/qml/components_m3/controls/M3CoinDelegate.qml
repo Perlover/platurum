@@ -59,10 +59,12 @@ ItemDelegate {
             M3Icon {
                 anchors.centerIn: parent
                 size: 24
-                source: delegate._held
-                    ? Qt.resolvedUrl('../../../icons/m3/ac_unit.png')
-                    : Qt.resolvedUrl('../../../icons/m3/link.png')
+                iconName: delegate._held
+                    ? 'ac_unit'
+                    : 'link'
                 color: delegate._held ? m3.primaryContainerOn : m3.successContainerOn
+                // on the coloured circle: one colour
+                mono: true
             }
         }
 
@@ -94,8 +96,10 @@ ItemDelegate {
                         Layout.alignment: Qt.AlignVCenter
                         visible: !model.short_id
                         size: 18
-                        source: Qt.resolvedUrl('../../../icons/m3/sync.png')
+                        iconName: 'sync'
                         color: m3.surfaceVariantOn
+                        // on the tonal fill of a selected row: one colour
+                        mono: delegate.highlighted
                     }
                 }
                 M3AmountText {

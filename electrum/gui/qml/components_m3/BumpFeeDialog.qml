@@ -21,7 +21,7 @@ M3FullScreenDialog {
     required property QtObject rbffeebumper
 
     title: qsTranslate('RbfBumpFeeDialog', 'Bump Fee')
-    iconSource: Qt.resolvedUrl('../../icons/m3/speed.png')
+    iconName: 'speed'
 
     ColumnLayout {
         anchors.fill: parent
@@ -102,7 +102,7 @@ M3FullScreenDialog {
                         onClicked: collapsed = !collapsed
                         trailing: Component {
                             M3Icon {
-                                source: Qt.resolvedUrl('../../icons/m3/expand_more.png')
+                                iconName: 'expand_more'
                                 rotation: optionstoggle.collapsed ? 0 : 180
                             }
                         }

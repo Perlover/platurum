@@ -56,12 +56,14 @@ ItemDelegate {
             M3Icon {
                 anchors.centerIn: parent
                 size: 24
-                source: Qt.resolvedUrl(model.is_backup
+                iconName: model.is_backup
                         ? model.is_imported
-                            ? '../../../icons/m3/cloud_off.png'
-                            : '../../../icons/m3/link_off.png'
-                        : '../../../icons/m3/bolt.png')
+                            ? 'cloud_off'
+                            : 'link_off'
+                        : 'bolt'
                 color: model.is_backup ? m3.surfaceVariantOn : m3.tertiaryContainerOn
+                // on the coloured circle: one colour
+                mono: true
             }
         }
 

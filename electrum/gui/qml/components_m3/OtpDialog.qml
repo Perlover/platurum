@@ -24,7 +24,7 @@ M3Dialog {
     id: dialog
 
     title: qsTranslate('OtpDialog', 'Trustedcoin')
-    iconSource: Qt.resolvedUrl('../../icons/m3/verified_user.png')
+    iconName: 'verified_user'
 
     property string otpauth
 

@@ -54,14 +54,14 @@ M3Page {
             width: Math.min(m3.maxContentWidth, flickable.width - 2 * margin)
             spacing: m3.space16
 
-            Image {
+            M3VectorImage {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.min(parent.width, 240)
-                Layout.preferredHeight: Layout.preferredWidth * 618 / 960  // the 960x618 lockup images
-                fillMode: Image.PreserveAspectFit
-                // the lockup of the logo (contrib/platurum/make_icons.py), as wizard/WCTermsOfUseRequest.qml
-                source: m3.dark ? Qt.resolvedUrl('../../icons/platurum_lockup_dark.png')
-                                : Qt.resolvedUrl('../../icons/platurum_lockup_light.png')
+                Layout.preferredHeight: Layout.preferredWidth * 618 / 960  // the box of the lockup, as before
+                // the lockup of the logo, the vector master itself (contrib/platurum/make_icons.py copies it), fitted
+                // in the box, as wizard/WCTermsOfUseRequest.qml
+                source: m3.dark ? Qt.resolvedUrl('../../icons/platurum_lockup_dark.svg')
+                                : Qt.resolvedUrl('../../icons/platurum_lockup_light.svg')
             }
 
             M3ListGroup {
@@ -99,10 +99,10 @@ M3Page {
                 M3ListItem {
                     headline: qsTranslate('About', 'Homepage')
                     supporting: 'https://platurum.app'
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/public.png')
+                    leadingIconName: 'public'
                     trailing: Component {
                         M3Icon {
-                            source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+                            iconName: 'open_in_new'
                             color: m3.surfaceVariantOn
                         }
                     }
@@ -122,10 +122,10 @@ M3Page {
                 M3ListItem {
                     headline: 'Electrum'
                     supporting: 'https://electrum.org'
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/public.png')
+                    leadingIconName: 'public'
                     trailing: Component {
                         M3Icon {
-                            source: Qt.resolvedUrl('../../icons/m3/open_in_new.png')
+                            iconName: 'open_in_new'
                             color: m3.surfaceVariantOn
                         }
                     }

@@ -52,8 +52,10 @@ M3FullScreenDialog
                 M3Icon {
                     Layout.alignment: Qt.AlignHCenter
                     size: 48
-                    source: Qt.resolvedUrl('../../icons/m3/bug_report.png')
+                    iconName: 'bug_report'
                     color: m3.error
+                    // the colour carries the meaning: one colour
+                    mono: true
                 }
                 M3Text {
                     Layout.fillWidth: true

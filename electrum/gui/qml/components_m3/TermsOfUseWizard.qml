@@ -11,7 +11,7 @@ Wizard {
     id: termsofusewizard
 
     wizardTitle: ""
-    iconSource: ""
+    iconName: ''
     topBarVisible: false
     canCancel: false
 

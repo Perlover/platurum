@@ -113,8 +113,10 @@ M3Page {
                     valueColor: m3.error
                     actions: [
                         M3Icon {
-                            source: Qt.resolvedUrl('../../icons/m3/account_tree.png')
+                            iconName: 'account_tree'
                             color: m3.error
+                            // the colour carries the meaning: one colour
+                            mono: true
                         }
                     ]
                 }
@@ -290,7 +292,7 @@ M3Page {
                     actions: [
                         M3Icon {
                             visible: Network.isProxyTor
-                            source: Qt.resolvedUrl('../../icons/m3/vpn_lock.png')
+                            iconName: 'vpn_lock'
                             color: m3.surfaceVariantOn
                         }
                     ]
@@ -309,7 +311,7 @@ M3Page {
 
                 M3ListItem {
                     headline: qsTranslate('NetworkOverview', 'Server Settings')
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/dns.png')
+                    leadingIconName: 'dns'
                     trailing: chevron
                     onClicked: {
                         var dialog = serverConfig.createObject(root)
@@ -318,7 +320,7 @@ M3Page {
                 }
                 M3ListItem {
                     headline: qsTranslate('NetworkOverview', 'Proxy Settings')
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/vpn_lock.png')
+                    leadingIconName: 'vpn_lock'
                     trailing: chevron
                     onClicked: {
                         var dialog = proxyConfig.createObject(root)
@@ -327,7 +329,7 @@ M3Page {
                 }
                 M3ListItem {
                     headline: qsTranslate('NetworkOverview', 'Nostr Settings')
-                    leadingIcon: Qt.resolvedUrl('../../icons/m3/key.png')
+                    leadingIconName: 'key'
                     trailing: chevron
                     onClicked: {
                         var dialog = nostrConfig.createObject(root)
@@ -341,7 +343,7 @@ M3Page {
     Component {
         id: chevron
         M3Icon {
-            source: Qt.resolvedUrl('../../icons/m3/chevron_right.png')
+            iconName: 'chevron_right'
             color: m3.surfaceVariantOn
         }
     }

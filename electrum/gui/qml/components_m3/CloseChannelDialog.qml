@@ -126,7 +126,7 @@ M3FullScreenDialog {
                     visible: channeldetails.isClosing
                     spacing: m3.space12
 
-                    BusyIndicator {
+                    M3BusyIndicator {
                         Layout.preferredWidth: 32
                         Layout.preferredHeight: 32
                         running: channeldetails.isClosing

@@ -116,7 +116,7 @@ M3Dialog {
                     text: _otpError
                 }
 
-                BusyIndicator {
+                M3BusyIndicator {
                     anchors.centerIn: parent
                     width: 40
                     height: 40

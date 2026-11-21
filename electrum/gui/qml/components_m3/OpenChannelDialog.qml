@@ -225,7 +225,7 @@ M3FullScreenDialog {
                             enabled: channelopener.connectStrValid && !channelopener.connecting && !channelopener.opening
                             onClicked: channelopener.connectPeer(allowIncoming.visible && allowIncoming.checked)
                         }
-                        BusyIndicator {
+                        M3BusyIndicator {
                             id: connectBusy
                             visible: channelopener.connecting
                             running: visible
@@ -299,7 +299,7 @@ M3FullScreenDialog {
                             visible: channelopener.suggesting
                             width: 32
                             height: 48
-                            BusyIndicator {
+                            M3BusyIndicator {
                                 anchors.centerIn: parent
                                 running: parent.visible
                                 width: 32
@@ -374,7 +374,7 @@ M3FullScreenDialog {
                         text: qsTranslate('OpenChannelDialog', 'Node names are chosen by their owners and are not verified: check the node id.')
                     }
 
-                    BusyIndicator {
+                    M3BusyIndicator {
                         visible: channelopener.searchBusy
                         running: visible
                         Layout.alignment: Qt.AlignHCenter

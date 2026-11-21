@@ -241,7 +241,7 @@ class TestShippedThemes(unittest.TestCase):
         dialog = 'electrum/gui/qml/components_m3/controls/M3IconThemeDialog.qml'
         self.assertEqual(sorted(name for name, places in used.items()
                                 if any(place.startswith(dialog + ':') for place in places)), sorted(SEVEN))
-        _default, sets, _png = icon_cells.catalogue()
+        _default, sets = icon_cells.catalogue()
         named = [value for value, _name in NAMES]
         offered = [s for s in _shipped_complete_sets() if s in named]
         self.assertEqual(offered, ['c', 'd'])
@@ -252,7 +252,7 @@ class TestShippedThemes(unittest.TestCase):
     def test_the_default_of_the_setting_is_the_default_set(self):
         """linter: the default theme is written in two places (the ConfigVar and the pipeline); they agree, and it
         is `d` (the brief, acceptance 5)"""
-        default, _sets, _png = icon_cells.catalogue()
+        default, _sets = icon_cells.catalogue()
         self.assertEqual((SimpleConfig.GUI_QML_M3_ICON_THEME.get_default_value(), default), ('d', 'd'))
         self.assertEqual(SimpleConfig.GUI_QML_M3_ICON_THEME.key(), 'qml_m3_icon_theme')
 

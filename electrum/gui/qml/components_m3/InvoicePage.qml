@@ -550,8 +550,7 @@ M3Page {
                         onClicked: expanded = !expanded
                         trailing: Component {
                             M3Icon {
-                                iconName: 'expand_more'
-                                rotation: techToggle.expanded ? 180 : 0
+                                iconName: techToggle.expanded ? 'expand_less' : 'expand_more'
                             }
                         }
                     }

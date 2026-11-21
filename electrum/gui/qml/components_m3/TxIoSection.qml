@@ -93,8 +93,7 @@ ColumnLayout {
         }
         trailing: Component {
             M3Icon {
-                iconName: 'expand_more'
-                rotation: toggle.collapsed ? 0 : 180
+                iconName: toggle.collapsed ? 'expand_more' : 'expand_less'
             }
         }
     }

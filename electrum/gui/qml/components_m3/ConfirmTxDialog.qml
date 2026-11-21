@@ -238,8 +238,7 @@ M3FullScreenDialog {
                         onClicked: collapsed = !collapsed
                         trailing: Component {
                             M3Icon {
-                                iconName: 'expand_more'
-                                rotation: optionstoggle.collapsed ? 0 : 180
+                                iconName: optionstoggle.collapsed ? 'expand_more' : 'expand_less'
                             }
                         }
                     }

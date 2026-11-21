@@ -9,11 +9,19 @@ Three kinds of cells:
   layers, the sets, the removal of what has no master any more; every shipped master is read by Qt's own SVG reader
   and its two layers together cover exactly the master's two colours;
 - scenes: the real controls, in a subprocess (offscreen platform, Material style), on a COPY of the Material 3 QML
-  and of the icons whose catalogue the pipeline rebuilt from fixture masters (two sets of plain rectangles and a
-  fixture PNG, so every expected pixel is known by hand). They prove the two modes of an icon, the switch of the
-  set at runtime with both fallbacks, the sharpness of an old PNG on a dense screen, and the mode each shared
-  control gives its icon. Colours expected are literals of the brief and of BR-92: the base is the theme's primary,
-  the amber part the icons' amber (on the light theme darker than the mark's, on the dark theme the mark's).
+  and of the icons whose catalogue the pipeline rebuilt from fixture masters (sets of plain rectangles, so every
+  expected pixel is known by hand). They prove the two modes of an icon, the switch of the set at runtime with its
+  fallback to the default set, that a name without a drawing shows nothing, and the mode each shared control gives
+  its icon. Colours expected are literals of the brief and of BR-92: the base is the theme's primary, the amber part
+  the icons' amber (on the light theme darker than the mark's, on the dark theme the mark's).
+
+BR-83 (track icons-final): the old one-colour PNG icons, their licence and the third way out of M3Icon (`form` 'png')
+are gone. Its cells: no raster icon and no licence is left, and nothing of the catalogue or of M3Icon knows a PNG
+(TestNoRasterIcon); every name a place can ask for, read by a second signature (every literal of the Material 3 QML
+that is a name of an icon ever shipped), is drawn by both complete sets (TestEveryNameIsDrawnByBothSets); the list of
+rasters the mobile interface still shows is closed (TestRastersLeft); the five places that turned an icon round now
+show their own drawings, the amber part where the drawing puts it (TestOwnDrawingsInsteadOfTurns, a scene on the
+SHIPPED drawings).
 """
 import importlib.util
 import json
@@ -34,11 +42,17 @@ M3_DIRS = (M3, os.path.join(ROOT, 'electrum', 'plugins', 'trustedcoin', 'qml_m3'
 CATALOGUE = os.path.join(M3, 'M3IconCatalogue.qml')
 ICON = os.path.join(M3, 'controls', 'M3Icon.qml')
 
-# the six drawings that lie in icons/m3 and that no place asks for (the inventory of BR-81); they stay until BR-83
-UNUSED = {'download', 'fingerprint', 'flash_on', 'folder', 'photo_camera', 'settings_backup_restore'}
-# the two drawings of the default set that have no place yet: BR-83 gives them one (a rotated arrow_back and a rotated
-# expand_more stand there today)
-NOT_ASKED_FOR_YET = {'arrow_forward', 'expand_less'}
+# the names of the old one-colour PNG icons of icons/m3 as they lay there at ddc7f0b9e (the base of BR-83), written
+# out here from the listing of that directory, and the two names whose drawings BR-83 gives a place
+OLD_PNG_NAMES = {
+    'ac_unit', 'account_balance_wallet', 'account_tree', 'add', 'arrow_back', 'backspace', 'backup', 'bolt',
+    'bug_report', 'cancel', 'check', 'check_circle', 'chevron_right', 'close', 'cloud_off', 'content_copy',
+    'content_paste', 'delete', 'dns', 'download', 'draw', 'edit', 'error', 'expand_more', 'fingerprint', 'flash_on',
+    'folder', 'group', 'help', 'history', 'hub', 'info', 'key', 'link', 'link_off', 'list', 'lock', 'more_vert',
+    'north_east', 'open_in_new', 'photo_camera', 'public', 'qr_code', 'qr_code_scanner', 'save', 'schedule', 'search',
+    'send', 'settings', 'settings_backup_restore', 'share', 'south_west', 'speed', 'swap_horiz', 'sync',
+    'verified_user', 'visibility', 'visibility_off', 'vpn_lock', 'warning'}
+NEW_NAMES = {'arrow_forward', 'expand_less'}
 
 # the brief: the base of a two-colour icon is the theme's primary. Its amber part (BR-92, the owner's choice by the
 # comparison sheet: "вариант 1"): on the light theme the darker amber #C97B00, on the dark theme the amber of the mark
@@ -153,14 +167,13 @@ def used_icon_names():
 
 
 def catalogue():
-    """(default set, {set: names}, png names) as written in M3IconCatalogue.qml."""
+    """(default set, {set: names}) as written in M3IconCatalogue.qml."""
     text = _code(CATALOGUE)
     default = re.search(r"defaultSet: '(\w+)'", text).group(1)
-    sets_block = text[text.index('property var sets'):text.index('property var png')]
+    sets_block = text[text.index('property var sets'):]
     sets = {m.group(1): set(re.findall(r"'(\w+)': true", m.group(2)))
             for m in re.finditer(r"'(\w+)': \{([^}]*)\}", sets_block)}
-    png = set(re.findall(r"'(\w+)': true", text[text.index('property var png'):]))
-    return default, sets, png
+    return default, sets
 
 
 def _blocks(code, type_names):
@@ -187,12 +200,12 @@ class TestIconNames(unittest.TestCase):
 
     def test_every_name_asked_for_is_in_the_catalogue_and_nothing_else_is(self):
         used = used_icon_names()
-        _default, sets, png = catalogue()
-        known = set(png)
+        _default, sets = catalogue()
+        known = set()
         for names in sets.values():
             known |= names
         self.assertEqual({n: used[n] for n in used if n not in known}, {})
-        self.assertEqual(known - set(used), UNUSED | NOT_ASKED_FOR_YET)
+        self.assertEqual(known - set(used), set())
 
     def test_the_path_to_the_drawings_is_written_in_one_file(self):
         with_path, with_png = set(), set()
@@ -203,9 +216,9 @@ class TestIconNames(unittest.TestCase):
             if re.search(r"\.png\b", code):
                 with_png.add(_rel(path))
         self.assertEqual(with_path, {_rel(ICON)})
-        # '.png' is written where the old drawings are loaded, and in the path of the TrustedCoin logo; nothing parses
-        # a file name any more (the message dialog did)
-        self.assertEqual(with_png, {_rel(ICON), 'electrum/plugins/trustedcoin/qml_m3/Disclaimer.qml'})
+        # '.png' is written only in the path of the TrustedCoin logo (BR-83: M3Icon loads no old drawing); nothing
+        # parses a file name any more (the message dialog did)
+        self.assertEqual(with_png, {'electrum/plugins/trustedcoin/qml_m3/Disclaimer.qml'})
 
     def test_no_place_carries_an_icon_as_a_source(self):
         hits = []
@@ -255,7 +268,7 @@ class TestShippedDrawings(unittest.TestCase):
     def test_the_default_set_draws_the_places_of_the_evidence(self):
         # Addition 1 to the brief: the navigation bar, the three dots of the top bar and a history row are drawn
         # from the default set
-        default, sets, _png = catalogue()
+        default, sets = catalogue()
         self.assertEqual(default, 'd')
         wanted = {'account_balance_wallet', 'hub', 'history', 'settings', 'more_vert', 'link', 'bolt'}
         self.assertEqual(wanted - sets.get(default, set()), set())
@@ -371,6 +384,30 @@ class TestMasterFormat(unittest.TestCase):
         self.assertEqual(accepted, [])
         self.assertEqual(len(mod.shapes(GOOD)), 3)  # and the master they were all made from is accepted
 
+CATALOGUE_OF_TWO_SETS = """\
+// Generated by contrib/platurum/make_m3_icons.py; do not edit (rerun it after the drawings change).
+// The icons of the Material 3 GUI: every name an icon is asked by (M3Icon.iconName) and the drawings it has.
+// A set is one style of drawing the icons; the app shows one set at a time (m3.iconSet). A name is drawn from
+// the current set, else from the default set, else not at all (controls/M3Icon.qml).
+import QtQuick
+
+QtObject {
+    readonly property string defaultSet: 'd'
+
+    // the complete sets: those that draw every name the default set draws. Only a complete set is offered
+    // as an icon theme (M3Theme.iconThemes): the app never shows two styles of drawing at once
+    readonly property var completeSets: ['d']
+
+    // set -> the names it draws: two-colour masters, laid out as two layers,
+    // icons/m3/<set>/<name>.base.svg and <name>.accent.svg
+    readonly property var sets: ({
+        'd': { 'alpha': true, 'gamma': true },
+        'other': { 'alpha': true }
+    })
+}
+"""
+
+
 class TestPipeline(unittest.TestCase):
     """One command lays out every set (the pipeline called as a module, on a temporary tree)."""
 
@@ -381,8 +418,6 @@ class TestPipeline(unittest.TestCase):
         self.icons = os.path.join(self.tmp, 'icons')
         self.catalogue = os.path.join(self.tmp, 'M3IconCatalogue.qml')
         os.makedirs(self.icons)
-        for name in ('alpha', 'beta'):
-            open(os.path.join(self.icons, name + '.png'), 'wb').close()
 
     def _master(self, set_name, name, text=GOOD):
         os.makedirs(os.path.join(self.masters, set_name), exist_ok=True)
@@ -400,23 +435,23 @@ class TestPipeline(unittest.TestCase):
         self._master('d', 'gamma')
         self._master('other', 'alpha')
         self._run()
-        self.assertEqual(self._tree(), ['alpha.png', 'beta.png', 'd/alpha.accent.svg', 'd/alpha.base.svg',
+        self.assertEqual(self._tree(), ['d/alpha.accent.svg', 'd/alpha.base.svg',
                                         'd/gamma.accent.svg', 'd/gamma.base.svg',
                                         'other/alpha.accent.svg', 'other/alpha.base.svg'])
         with open(self.catalogue, encoding='utf-8') as f:
             text = f.read()
-        self.assertIn("    readonly property string defaultSet: 'd'\n", text)
-        self.assertIn("        'd': { 'alpha': true, 'gamma': true },\n        'other': { 'alpha': true }\n", text)
-        self.assertIn("    readonly property var png: ({\n        'alpha': true,\n        'beta': true\n    })\n", text)
+        # the whole catalogue: the default set, the complete sets, the names of each set, and nothing else (BR-83: no
+        # map of old drawings)
+        self.assertEqual(text, CATALOGUE_OF_TWO_SETS)
         self.assertEqual(self._run(check=True), [])
-        # a master and a whole set go away: their layers go too, the old drawings stay
+        # a master and a whole set go away: their layers go too
         os.remove(os.path.join(self.masters, 'd', 'gamma.svg'))
         shutil.rmtree(os.path.join(self.masters, 'other'))
         differing = sorted(os.path.relpath(p, self.tmp) for p in self._run(check=True))
         self.assertEqual(differing, ['M3IconCatalogue.qml', 'icons/d/gamma.accent.svg', 'icons/d/gamma.base.svg',
                                      'icons/other/alpha.accent.svg', 'icons/other/alpha.base.svg'])
         self._run()
-        self.assertEqual(self._tree(), ['alpha.png', 'beta.png', 'd/alpha.accent.svg', 'd/alpha.base.svg'])
+        self.assertEqual(self._tree(), ['d/alpha.accent.svg', 'd/alpha.base.svg'])
 
     def test_a_master_out_of_the_format_stops_the_run_and_names_the_file(self):
         self._master('d', 'alpha')
@@ -425,7 +460,7 @@ class TestPipeline(unittest.TestCase):
         with self.assertRaises(mod.FormatError) as raised:
             mod.run(self.masters, self.icons, self.catalogue)
         self.assertEqual(str(raised.exception), 'd/broken.svg: <rect> fill="#000000" is not #36618E or #F2A21B')
-        self.assertEqual(self._tree(), ['alpha.png', 'beta.png'])  # nothing was written
+        self.assertEqual(self._tree(), [])  # nothing was written
 
     def _laid_out(self):
         """Two sets laid out; returns what is there now: the files and the text of the catalogue."""
@@ -448,7 +483,7 @@ class TestPipeline(unittest.TestCase):
 
     def test_a_masters_root_that_does_not_exist_is_refused_and_nothing_is_removed(self):
         before = self._laid_out()
-        self.assertEqual(before[0], ['alpha.png', 'beta.png', 'd/alpha.accent.svg', 'd/alpha.base.svg',
+        self.assertEqual(before[0], ['d/alpha.accent.svg', 'd/alpha.base.svg',
                                      'other/alpha.accent.svg', 'other/alpha.base.svg'])
         missing = os.path.join(self.tmp, 'mastres')  # a mistyped path
         for check in (False, True):
@@ -478,17 +513,198 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(raised.exception.code, 'make_m3_icons: ' + missing + ': no such directory (the masters root'
                                                 ' holds one directory per set: <set>/<name>.svg)')
 
-    def test_an_empty_masters_root_is_legal_and_leaves_every_icon_its_old_drawing(self):
-        self._laid_out()
+    def test_an_empty_masters_root_is_refused_and_nothing_is_removed(self):
+        # BR-83: there is no other drawing of an icon, so a root without a set would blank every icon of the app
+        before = self._laid_out()
         empty = os.path.join(self.tmp, 'empty')
-        os.makedirs(empty)
+        os.makedirs(os.path.join(empty, 'd'))  # a set directory without a master is not a set
         with open(os.path.join(empty, 'README'), 'w', encoding='utf-8') as f:
             f.write('a file that is not a master may lie in the root\n')
-        self.assertEqual(self._refusal(empty), None)
-        files, text = self._there()
-        self.assertEqual(files, ['alpha.png', 'beta.png'])
-        self.assertIn("    readonly property var sets: ({\n    })\n", text)
-        self.assertIn("    readonly property var png: ({\n        'alpha': true,\n        'beta': true\n    })\n", text)
+        for check in (False, True):
+            with self.subTest(check=check):
+                self.assertEqual((self._refusal(empty, check=check), self._there()),
+                                 (('RootError', empty + ': holds no set with a master (the masters root holds one'
+                                                        ' directory per set: <set>/<name>.svg)'), before))
+
+
+# ------------------------------------------------------------------------------- BR-83: no raster icon is left
+RASTER = re.compile(r'\.(?:png|jpe?g|webp|gif|bmp|ico)$', re.I)
+
+
+def _files_under(*dirs):
+    for d in dirs:
+        for root, _dirs, names in os.walk(d):
+            for f in sorted(names):
+                yield os.path.join(root, f)
+
+
+def _plugin_qml_dirs():
+    plugins = os.path.join(ROOT, 'electrum', 'plugins')
+    return [os.path.join(plugins, d, 'qml_m3') for d in sorted(os.listdir(plugins))
+            if os.path.isdir(os.path.join(plugins, d, 'qml_m3'))]
+
+
+class TestNoRasterIcon(unittest.TestCase):
+    """BR-83, acceptance 1: the icons of the app are the two layers of the drawings of the sets and nothing else — no
+    PNG, no licence of Material Symbols (a listing of the tree, no file is read); and neither the catalogue nor M3Icon
+    knows an old drawing (linter: their texts)."""
+
+    def test_the_icon_directory_holds_the_layers_of_the_sets_and_nothing_else(self):
+        """(a listing of the tree)"""
+        top = sorted(os.listdir(ICONS))
+        others = [_rel(f) for f in _files_under(ICONS)
+                  if not re.fullmatch(r'[cd]/[a-z][a-z0-9_]*\.(?:base|accent)\.svg', os.path.relpath(f, ICONS))]
+        self.assertEqual((top, others), (['c', 'd'], []))
+
+    def test_nothing_named_after_material_symbols_lies_in_what_the_app_is_built_from(self):
+        """(a listing of the tree: electrum/ is the source of the build, contrib/android its resources)"""
+        found = [_rel(f) for f in _files_under(os.path.join(ROOT, 'electrum'), os.path.join(ROOT, 'contrib', 'android'))
+                 if re.search(r'material', os.path.basename(f), re.I)]
+        self.assertEqual(found, [])
+
+    def test_neither_the_catalogue_nor_the_icon_knows_an_old_drawing(self):
+        """linter: the code of M3IconCatalogue.qml and of M3Icon.qml (comments left out) never says png"""
+        self.assertEqual({_rel(f): re.findall(r'png', _code(f), re.I) for f in (CATALOGUE, ICON)},
+                         {_rel(CATALOGUE): [], _rel(ICON): []})
+
+
+class TestEveryNameIsDrawnByBothSets(unittest.TestCase):
+    """linter: BR-83, acceptance 2, by a second signature beside the scanner of the cells — every string literal of the
+    Material 3 QML (comments left out, the catalogue too) that is the name of an icon ever shipped (the old PNG names
+    and the two new ones, written out in OLD_PNG_NAMES and NEW_NAMES) is drawn by BOTH complete sets: both layers of
+    its drawing lie in icons/m3/c and icons/m3/d."""
+
+    def test_every_literal_that_names_an_icon_is_drawn_by_c_and_d(self):
+        named, places = OLD_PNG_NAMES | NEW_NAMES, {}
+        for path in _qml_files():
+            if path == CATALOGUE:
+                continue
+            code = _code(path)
+            for m in re.finditer(r"""(['"])([a-z][a-z0-9_]*)\1""", code):
+                if m.group(2) in named:
+                    places.setdefault(m.group(2), set()).add('%s:%d' % (_rel(path), code.count('\n', 0, m.start()) + 1))
+        undrawn = {name: sorted(where) for name, where in places.items()
+                   if not all(os.path.isfile(os.path.join(ICONS, s, name + '.' + layer + '.svg'))
+                              for s in ('c', 'd') for layer in ('base', 'accent'))}
+        self.assertEqual(undrawn, {})
+        # the two signatures find the same names: the scanner of the bindings and this one
+        self.assertEqual(sorted(places), sorted(used_icon_names()))
+        print('names the literals of the QML give:', len(places))
+
+
+class TestRastersLeft(unittest.TestCase):
+    """linter: BR-83, acceptance 4 — the list of the rasters the mobile interface still shows is closed (the texts of
+    the Material 3 QML of the app and of the plugins, and of the Python of the mobile GUI, comments left out). What
+    is left, each for its reason: the QR code (drawn by the program: the image provider qrgen), the pie chart (a
+    Canvas), the large picture of an Android notification (Android wants a bitmap), the TrustedCoin logo of the 2FA
+    wizard (another company's mark: it stays, the coordinator's decision of 21.11.2026), and the tick of Qt's own
+    check box (CheckDelegate). Anything new of any of these kinds — a raster file in the QML trees, a literal path to
+    a raster, an image provider, a Canvas, a raster file named by the Python, a Qt control of the Material style that
+    shows a picture of Qt, an element that shows a picture at all — turns the cell red, to be looked at."""
+
+    # the controls of Qt's Material style (Qt 6.10) that show a raster of Qt's own: ComboBox (drop-indicator.png),
+    # SearchField (search-magnifier.png, close_circle.png), CheckBox and CheckDelegate (impl/CheckIndicator.qml:
+    # check.png), TreeViewDelegate and a MenuItem that opens a sub-menu (arrow-indicator.png), a checkable MenuItem
+    # (check.png); read in the image of the cells (electrum-m3-qml:6.10), QtQuick/Controls/Material/*.qml
+    QT_PICTURES = ('ComboBox', 'SearchField', 'CheckBox', 'CheckDelegate', 'TreeViewDelegate')
+
+    def register(self):
+        dirs = [M3] + _plugin_qml_dirs()
+        found = {'raster files in the QML trees': set(), 'literal raster paths': set(), 'image providers asked': set(),
+                 'canvases': set(), 'pictures of Qt': set(), 'elements that show a picture': set()}
+        for f in _files_under(*dirs):
+            if RASTER.search(f):
+                found['raster files in the QML trees'].add(_rel(f))
+            if not f.endswith('.qml'):
+                continue
+            code, rel = _code(f), _rel(f)
+            for m in re.finditer(r"""(['"])([^'"\n]*)\1""", code):
+                if RASTER.search(m.group(2)):
+                    found['literal raster paths'].add((rel, m.group(2)))
+            for m in re.finditer(r'image://(\w+)/', code):
+                found['image providers asked'].add((rel, m.group(1)))
+            if re.search(r'\bCanvas\s*\{', code):
+                found['canvases'].add(rel)
+            for m in re.finditer(r'\b(' + '|'.join(self.QT_PICTURES) + r')\s*\{', code):
+                found['pictures of Qt'].add((rel, m.group(1)))
+            for _type, line, props in _blocks(code, ['MenuItem', 'M3MenuItem']):
+                if 'checkable' in props and props['checkable'].strip() != 'false':
+                    found['pictures of Qt'].add((rel, 'a checkable MenuItem'))
+            for m in re.finditer(r'\b(?:M3Menu|Menu)\s*\{', code):
+                depth, k = 1, m.end()
+                while depth and k < len(code):
+                    depth += (code[k] == '{') - (code[k] == '}')
+                    k += 1
+                if re.search(r'\bMenu\s*\{', code[m.end():k - 1]):
+                    found['pictures of Qt'].add((rel, 'a sub-menu'))
+            for m in re.finditer(r'\b(Image|IconImage|BorderImage|AnimatedImage|AnimatedSprite)\s*\{', code):
+                found['elements that show a picture'].add((rel, m.group(1)))
+        python = {'raster files named by the Python of the mobile GUI': set(), 'image providers registered': set()}
+        qml_py = os.path.join(ROOT, 'electrum', 'gui', 'qml')
+        for f in sorted(os.listdir(qml_py)):
+            if not f.endswith('.py'):
+                continue
+            with open(os.path.join(qml_py, f), encoding='utf-8') as fh:
+                text = '\n'.join(line for line in fh.read().split('\n') if not line.lstrip().startswith('#'))
+            for m in re.finditer(r"""(['"])([^'"\n]*)\1""", text):
+                if RASTER.search(m.group(2)):
+                    python['raster files named by the Python of the mobile GUI'].add(os.path.basename(m.group(2)))
+            for m in re.finditer(r"""addImageProvider\(\s*['"](\w+)['"]""", text):
+                python['image providers registered'].add(m.group(1))
+        found.update(python)
+        return found
+
+    def test_the_rasters_left_are_the_five_of_the_brief(self):
+        m3 = 'electrum/gui/qml/components_m3/'
+        trustedcoin = 'electrum/plugins/trustedcoin/qml_m3/Disclaimer.qml'
+        self.assertEqual(self.register(), {
+            'raster files in the QML trees': set(),
+            # the TrustedCoin logo (the file lies beside the plugin, outside qml_m3)
+            'literal raster paths': {(trustedcoin, '../trustedcoin-wizard.png')},
+            # the QR code, drawn by the program
+            'image providers asked': {(m3 + 'controls/M3QRImage.qml', 'qrgen')},
+            'image providers registered': {'qrgen'},
+            # the pie chart, drawn by the program
+            'canvases': {m3 + 'controls/M3Piechart.qml'},
+            # the large picture of a notification
+            'raster files named by the Python of the mobile GUI': {'platurum_notification_large.png'},
+            # the tick of Qt's own check box
+            'pictures of Qt': {(m3 + 'controls/M3CheckRow.qml', 'CheckDelegate')},
+            # what can show a picture: the brand pictures from their SVG masters (M3VectorImage), the QR code, the two
+            # layers of an icon, the strands of the busy indicator (SVG), the TrustedCoin logo
+            'elements that show a picture': {(m3 + 'controls/M3VectorImage.qml', 'Image'),
+                                             (m3 + 'controls/M3QRImage.qml', 'Image'),
+                                             (m3 + 'controls/M3Icon.qml', 'IconImage'),
+                                             (m3 + 'controls/M3BusyIndicator.qml', 'IconImage'),
+                                             (trustedcoin, 'Image')},
+        })
+
+    def test_the_register_sees_each_kind_in_text_written_here(self):
+        """(the scanners of the register on QML written here: a new raster of each kind is found)"""
+        code = ("Item {\n    Image { source: '../x.png' }\n    Image { source: 'image://other/' + a }\n"
+                "    Canvas { }\n    ComboBox { }\n    MenuItem { checkable: true }\n"
+                "    M3Menu { Menu { title: 'b' } }\n    BorderImage { }\n}\n")
+        tmp = tempfile.mkdtemp(prefix='icons-register-')
+        self.addCleanup(shutil.rmtree, tmp)
+        with open(os.path.join(tmp, 'Probe.qml'), 'w', encoding='utf-8') as f:
+            f.write(code)
+        global M3
+        saved, M3 = M3, tmp
+        try:
+            found = self.register()
+        finally:
+            M3 = saved
+        rel = _rel(os.path.join(tmp, 'Probe.qml'))
+        self.assertEqual({k: {x for x in v if (x[0] if isinstance(x, tuple) else x) == rel}
+                          for k, v in found.items() if k not in ('raster files named by the Python of the mobile GUI',
+                                                                 'image providers registered')}, {
+            'raster files in the QML trees': set(),
+            'literal raster paths': {(rel, '../x.png')},
+            'image providers asked': {(rel, 'other')},
+            'canvases': {rel},
+            'pictures of Qt': {(rel, 'ComboBox'), (rel, 'a checkable MenuItem'), (rel, 'a sub-menu')},
+            'elements that show a picture': {(rel, 'Image'), (rel, 'BorderImage')},
+        })
 
 
 # ------------------------------------------------------------------------------- every shipped master, read by Qt itself
@@ -580,21 +796,21 @@ def _rects(base, accent):
 LEFT_RIGHT = _rects((2, 2, 8, 20), (14, 2, 8, 20))   # base: the left bar, amber: the right bar
 TOP_BOTTOM = _rects((2, 2, 20, 8), (2, 14, 20, 8))   # base: the top bar, amber: the bottom bar
 CORNERS = _rects((2, 2, 8, 8), (14, 14, 8, 8))       # base: the top left square, amber: the bottom right square
+# (besides the fixture names, every real name the shared controls of the scenes show: there is no other drawing of an
+# icon than a set's, BR-83)
 _DEFAULT_SET = {'fx_two': LEFT_RIGHT, 'fx_default_only': CORNERS, 'info': LEFT_RIGHT, 'warning': LEFT_RIGHT,
-                'arrow_back': LEFT_RIGHT, 'more_vert': LEFT_RIGHT, 'backspace': LEFT_RIGHT, 'sync': LEFT_RIGHT}
+                'arrow_back': LEFT_RIGHT, 'more_vert': LEFT_RIGHT, 'backspace': LEFT_RIGHT, 'sync': LEFT_RIGHT,
+                'check_circle': LEFT_RIGHT, 'link': LEFT_RIGHT}
 FIXTURE_SETS = {
     # the default set
     'd': _DEFAULT_SET,
     # another theme (BR-85): a COMPLETE set, so it can be the current one. It draws every name of the default set,
-    # fx_two differently; it also draws fx_form, which the default set leaves to its old PNG, and fx_alt_only, which
-    # has no other drawing at all
-    'c': dict(_DEFAULT_SET, fx_two=TOP_BOTTOM, fx_form=TOP_BOTTOM, fx_alt_only=LEFT_RIGHT),
+    # fx_two differently; it also draws fx_alt_only, which has no other drawing at all
+    'c': dict(_DEFAULT_SET, fx_two=TOP_BOTTOM, fx_alt_only=LEFT_RIGHT),
     # a set that is not complete: it lacks most names of the default set. It cannot be the current set; an icon
     # can be given it (M3Icon.iconSet)
-    'alt': {'fx_two': TOP_BOTTOM, 'fx_form': TOP_BOTTOM, 'fx_alt_only': LEFT_RIGHT},
+    'alt': {'fx_two': TOP_BOTTOM, 'fx_alt_only': LEFT_RIGHT},
 }
-# the names that have a fixture PNG (the chessboard): fx_png, which no set draws, and fx_form, which the default set does not draw ('c' and 'alt' do)
-FIXTURE_PNGS = ('fx_png', 'fx_form')
 # points of a 24 dp icon, in dp from its corner, and the part of each fixture drawing that lies there
 POINTS = {'left': (6, 12), 'right': (18, 12), 'top': (12, 6), 'bottom': (12, 18), 'top_left': (6, 6),
           'bottom_right': (18, 18), 'middle': (12, 12)}
@@ -684,10 +900,6 @@ def measure():
             y = int((y0 + py * size / 24) * k + k / 2)
             pts[name] = QColor(img.pixel(x, y)).name()
         icon['points'] = pts
-        if icon['id'].startswith('png'):
-            side = int(round(size * k))
-            icon['square'] = [[QColor(img.pixel(int(x0 * k) + i, int(y0 * k) + j)).name() for i in range(side)]
-                              for j in range(side)]
     for ref in state['references']:
         # the box of the item and a pixel around it
         ref['square'] = [[QColor(img.pixel(int(ref['x'] * k) - 1 + i, int(ref['y'] * k) - 1 + j)).name()
@@ -736,10 +948,8 @@ ApplicationWindow {
         M3Icon { objectName: 'eighteen'; x: 168; y: 8; iconName: 'fx_two'; color: '%INK%'; size: 18 }
         M3Icon { objectName: 'large'; x: 208; y: 8; iconName: 'fx_two'; color: '%INK%'; size: 48 }
         M3Icon { objectName: 'default_only'; x: 8; y: 64; iconName: 'fx_default_only'; color: '%INK%' }
-        M3Icon { objectName: 'png'; x: 48; y: 64; iconName: 'fx_png'; color: '%INK%' }
         M3Icon { objectName: 'nameless'; x: 88; y: 64; color: '%INK%' }
         M3Icon { objectName: 'unknown'; x: 128; y: 64; iconName: 'fx_nowhere'; color: '%INK%' }
-        M3Icon { objectName: 'png_large'; x: 168; y: 64; iconName: 'fx_png'; color: '%INK%'; size: 48 }
         // an icon the place gives a set that is not complete (the current set never is one)
         M3Icon { objectName: 'given_alt'; x: 248; y: 64; iconName: 'fx_default_only'; iconSet: 'alt'; color: '%INK%' }
     }
@@ -802,14 +1012,14 @@ ApplicationWindow {
                 M3IconLabel {
                     id: ours
                     width: pair.modelData.w; height: pair.modelData.h; spacing: 8; alignLeft: pair.modelData.left
-                    iconName: 'fx_png'; iconSize: 18; text: pair.modelData.t; font.pixelSize: 14; color: 'black'
+                    iconName: 'fx_two'; iconSize: 18; text: pair.modelData.t; font.pixelSize: 14; color: 'black'
                 }
                 IconLabel {
                     id: theirs
                     x: 200
                     width: pair.modelData.w; height: pair.modelData.h; spacing: 8
                     alignment: pair.modelData.left ? Qt.AlignLeft : Qt.AlignCenter
-                    icon.source: Qt.resolvedUrl('../../icons/m3/fx_png.png'); icon.width: 18; icon.height: 18
+                    icon.source: Qt.resolvedUrl('../../reference_icon.png'); icon.width: 18; icon.height: 18
                     text: pair.modelData.t; font.pixelSize: 14; color: 'black'
                 }
                 function geometry(label) {
@@ -845,11 +1055,11 @@ ApplicationWindow {
                 y: index * 60
                 LayoutMirroring.enabled: modelData
                 LayoutMirroring.childrenInherit: true
-                M3MenuItem { id: ourItem; width: 220; checkable: true; text: 'Save'; iconName: 'fx_png' }
+                M3MenuItem { id: ourItem; width: 220; checkable: true; text: 'Save'; iconName: 'fx_two' }
                 MenuItem { id: theirItem; x: 240; width: 220; checkable: true; text: 'Save'
-                           icon.source: Qt.resolvedUrl('../../icons/m3/fx_png.png') }
+                           icon.source: Qt.resolvedUrl('../../reference_icon.png') }
                 MenuItem { id: plainItem; x: 480; width: 220; text: 'Save'
-                           icon.source: Qt.resolvedUrl('../../icons/m3/fx_png.png') }
+                           icon.source: Qt.resolvedUrl('../../reference_icon.png') }
                 // where the icon and the text of an item stand in it, and the width its label asks for
                 function layout(control) {
                     var label = control.contentItem, out = { labelImplicitWidth: label.implicitWidth }
@@ -1011,9 +1221,12 @@ ApplicationWindow {
 """
 
 
-def _write_checker_png(path):
-    """A 72x72 PNG: opaque black 3x3 px squares on a transparent ground, as a chessboard (written by Qt, read back
-    by the scene through M3Icon)."""
+def _write_reference_png(path):
+    """Qt's own icon of the reference items of the label cells (IconLabel, MenuItem): a 72x72 PNG written by Qt, black
+    squares on a transparent ground. It lies in the scene's copy, outside the icons of the app (which have no PNG
+    since BR-83): an SVG would not do as the reference, because at a density that is not a whole number Qt gives the
+    picture of an SVG the size of its whole pixels, a little less than its size in dp, while an M3Icon is as large as
+    its `size`."""
     script = ("import sys\nfrom PyQt6.QtGui import QGuiApplication, QImage, QColor\n"
               "app = QGuiApplication(sys.argv[:1])\nimg = QImage(72, 72, QImage.Format.Format_ARGB32)\n"
               "img.fill(QColor(0, 0, 0, 0))\n"
@@ -1036,16 +1249,14 @@ def per_run(test):
 
 
 def _fixture_copy(tmp):
-    """Under `tmp`: a copy of the Material 3 QML and of the icons, with the fixture PNGs added and the catalogue and
-    the layers rebuilt by the pipeline from the fixture sets. Returns the directory of the copied QML."""
+    """Under `tmp`: a copy of the Material 3 QML and of the icons, with the catalogue and the layers rebuilt by the
+    pipeline from the fixture sets. Returns the directory of the copied QML."""
     m3 = os.path.join(tmp, 'electrum', 'gui', 'qml', 'components_m3')
     icons = os.path.join(tmp, 'electrum', 'gui', 'icons', 'm3')
     shutil.copytree(M3, m3)
     shutil.copytree(ICONS, icons)
     shutil.copytree(os.path.join(ROOT, 'electrum', 'gui', 'fonts'), os.path.join(tmp, 'electrum', 'gui', 'fonts'))
-    _write_checker_png(os.path.join(icons, FIXTURE_PNGS[0] + '.png'))
-    for name in FIXTURE_PNGS[1:]:
-        shutil.copyfile(os.path.join(icons, FIXTURE_PNGS[0] + '.png'), os.path.join(icons, name + '.png'))
+    _write_reference_png(os.path.join(tmp, 'electrum', 'gui', 'reference_icon.png'))
     masters = os.path.join(tmp, 'masters')
     for s, drawings in FIXTURE_SETS.items():
         os.makedirs(os.path.join(masters, s))
@@ -1231,8 +1442,8 @@ class TestVectorPictureIsShownPixelForPixel(_Scenes):
 
 class TestIconSets(_Scenes):
     """Addition 1 to the brief: an icon is drawn from the current set; a name it lacks, from the default set; a name
-    that lacks there too, as its old PNG; the set changes at runtime. Since BR-85 the current set follows from the
-    "Icon theme" setting and is always a complete set: the scene changes the setting."""
+    that lacks there too has no drawing (BR-83; TestTwoModesOfAnIcon); the set changes at runtime. Since BR-85 the
+    current set follows from the "Icon theme" setting and is always a complete set: the scene changes the setting."""
 
     @per_run
     def test_the_default_set_is_the_current_one(self, run, _theme):
@@ -1240,8 +1451,7 @@ class TestIconSets(_Scenes):
         self.assertEqual([(i['id'], i['set'], i['form']) for i in self.runs[run]['default']['icons']],
                          [('two', 'd', 'duo'), ('mono', 'd', 'duo'), ('disabled', 'd', 'duo'), ('small', 'd', 'duo'),
                           ('eighteen', 'd', 'duo'), ('large', 'd', 'duo'), ('default_only', 'd', 'duo'),
-                          ('png', '', 'png'), ('nameless', '', ''), ('unknown', '', ''), ('png_large', '', 'png'),
-                          ('given_alt', 'd', 'duo')])
+                          ('nameless', '', ''), ('unknown', '', ''), ('given_alt', 'd', 'duo')])
 
     @per_run
     def test_another_set_redraws_the_icons_on_the_screen(self, run, theme):
@@ -1267,12 +1477,6 @@ class TestIconSets(_Scenes):
             self.assertEqual((pts['top_left'], pts['bottom_right'], pts['middle']), (PRIMARY[theme], AMBER[theme], BG))
 
     @per_run
-    def test_a_name_no_set_draws_keeps_its_old_drawing(self, run, _theme):
-        for state in ('default', 'c'):
-            icon = self.icon(run, state, 'png')
-            self.assertEqual((state, icon['set'], icon['form'], icon['two']), (state, '', 'png', False))
-
-    @per_run
     def test_a_set_that_does_not_exist_draws_the_default_set_and_the_way_back_works(self, run, theme):
         # (BR-85: a stored word that names no offered theme — no such set, or a set that is not complete — reads as
         # the default theme: the current set is the default set itself)
@@ -1281,37 +1485,6 @@ class TestIconSets(_Scenes):
             pts = icon['points']
             self.assertEqual((state, self.runs[run][state]['iconSet'], icon['set'], pts['left'], pts['right'], pts['top']),
                              (state, 'd', 'd', PRIMARY[theme], AMBER[theme], BG))
-
-
-class TestOldDrawingIsSharp(_Scenes):
-    """An old PNG is no longer scaled down to the size of the icon in dp when it is loaded: on a screen of density 3
-    every pixel of the 72 px file is one pixel of the screen. The fixture is a chessboard of 3 px squares."""
-
-    def _wrong(self, run, cell):
-        square = self.icon(run, 'default', 'png')['square']
-        side = len(square)
-        return side, sum(square[y][x] != (INK if (x // cell + y // cell) % 2 == 0 else BG)
-                         for y in range(side) for x in range(side))
-
-    def test_at_density_3_the_file_is_shown_pixel_for_pixel(self):
-        for theme in ('light', 'dark'):
-            with self.subTest(theme=theme):
-                self.assertEqual(self._wrong(('3', theme), 3), (72, 0))
-
-    def test_at_density_1_it_is_the_file_scaled_to_24_as_before(self):
-        for theme in ('light', 'dark'):
-            with self.subTest(theme=theme):
-                self.assertEqual(self._wrong(('1', theme), 1), (24, 0))
-
-    def test_an_icon_larger_than_its_file_is_filled_by_the_whole_file(self):
-        # a 48 dp icon at density 3 is 144 px, the file has 72: each square of the chessboard is 6 px there (the
-        # middle of a square is read: the stretched edges between squares are soft)
-        for theme in ('light', 'dark'):
-            with self.subTest(theme=theme):
-                square = self.icon(('3', theme), 'default', 'png_large')['square']
-                wrong = sum(square[j * 6 + 3][i * 6 + 3] != (INK if (i + j) % 2 == 0 else BG)
-                            for j in range(24) for i in range(24))
-                self.assertEqual((len(square), wrong), (144, 0))
 
 
 class TestModeOfTheSharedControls(_Scenes):
@@ -1548,8 +1721,6 @@ ApplicationWindow {
         anchors.fill: parent
         M3Icon { objectName: 'live'; x: 8; y: 8; iconName: app.live; color: '%INK%' }
         M3Icon { objectName: 'second'; x: 48; y: 8; iconName: app.second; color: '%INK%' }
-        // an old PNG in the default set, two layers in the set 'c'
-        M3Icon { objectName: 'form'; x: 88; y: 8; iconName: 'fx_form'; color: '%INK%' }
         // the filter chip of the address list, written as that page writes it («Show Used»)
         M3Chip { objectName: 'chip'; x: 8; y: 48; checkable: true; checked: app.used; text: 'a'
                  iconName: checked ? 'fx_two' : '' }
@@ -1589,9 +1760,6 @@ LIVE_STEPS = [
     ['a name appears', [['live', 'fx_two']]],
     ['another name', [['live', 'fx_default_only']]],
     ['the name goes', [['live', '']]],
-    ['an old drawing appears', [['live', 'fx_png']]],
-    ['a set drawing after an old one', [['live', 'fx_two']]],
-    ['an old drawing after a set drawing', [['live', 'fx_png']]],
     ['the other set', [['wantedSet', 'c']]],
     ['the default set again', [['wantedSet', 'd']]],
     ['a name the place does not keep', [['live', 'fx_nowhere'], ['live', 'fx_two']]],
@@ -1607,19 +1775,18 @@ LIVE_STEPS = [
     ['the note is done', [['done', True]]],
     ['the coin is selected', [['selected', True]]],
 ]
-# the points of the scenes above and one more, where the chessboard of the fixture PNG has an empty square
+# the points of the scenes above and one more, inside the left bar of the fixture, off the middle
 LIVE_POINTS = dict(POINTS, odd=(7, 12))
 LOOK = ('left', 'right', 'top', 'bottom', 'top_left', 'bottom_right', 'odd')
 
 
 def _look(theme, drawing):
     """What stands at the points LOOK of an icon, by hand from the fixture drawings: the two bars, the two corner
-    squares, the chessboard of the PNG in the one colour of the scene, or nothing."""
+    squares, or nothing."""
     p, a = PRIMARY[theme], AMBER[theme]
     return {'left and right bar': (p, a, BG, BG, p, a, p),
             'two corners': (BG, BG, BG, BG, p, a, BG),
             'top and bottom bar': (BG, BG, p, a, p, a, BG),
-            'chessboard': (INK, INK, INK, INK, INK, INK, BG),
             'nothing': (BG, BG, BG, BG, BG, BG, BG)}[drawing]
 
 
@@ -1666,22 +1833,10 @@ class TestIconsThatChangeWhileTheAppRuns(unittest.TestCase):
     def test_a_name_that_appears_changes_and_goes_is_drawn_and_nothing_is_said(self, run, theme):
         for step, drawing in (('start', 'nothing'), ('a name appears', 'left and right bar'),
                               ('another name', 'two corners'), ('the name goes', 'nothing'),
-                              ('an old drawing appears', 'chessboard'),
-                              ('a set drawing after an old one', 'left and right bar'),
-                              ('an old drawing after a set drawing', 'chessboard'),
                               # the place passes through a name without a drawing and does not keep it
                               ('a name the place does not keep', 'left and right bar')):
             self.assertEqual((step, self.look(run, step, 'live'), self.said(run, step)),
                              (step, _look(theme, drawing), []))
-
-    @per_run
-    def test_a_switch_of_the_set_that_changes_the_form_of_an_icon_says_nothing(self, run, theme):
-        # fx_form is an old PNG while the default set is the current one and two layers in the other set
-        for step, form, drawing in (('start', 'png', 'chessboard'), ('the other set', 'duo', 'top and bottom bar'),
-                                    ('the default set again', 'png', 'chessboard')):
-            (icon,) = self.icons(run, step, 'form')
-            self.assertEqual((step, icon['form'], self.look(run, step, 'form'), self.said(run, step)),
-                             (step, form, _look(theme, drawing), []))
 
     @per_run
     def test_a_name_without_a_drawing_is_reported_once(self, run, theme):
@@ -1722,7 +1877,7 @@ class TestIconsThatChangeWhileTheAppRuns(unittest.TestCase):
         self.assertEqual((icon['name'], icon['shown']), ('', False))
         (icon,) = self.icons(run, 'the note is done', 'note')
         self.assertEqual((icon['name'], icon['form'], icon['shown'], self.said(run, 'the note is done')),
-                         ('check_circle', 'png', True, []))
+                         ('check_circle', 'duo', True, []))
 
     @per_run
     def test_a_checked_chip_shows_its_icon_in_one_colour(self, run, theme):
@@ -1745,6 +1900,345 @@ class TestIconsThatChangeWhileTheAppRuns(unittest.TestCase):
         self.assertEqual(mark('the note is done'), (True, True, PRIMARY[theme], AMBER[theme], PRIMARY[theme], AMBER[theme]))
         self.assertEqual(mark('the coin is selected'), (True, False, ink, ink, ink, ink))
         self.assertEqual(self.said(run, 'the coin is selected'), [])
+
+
+# ------------------------------------------------------------------------- BR-83: own drawings instead of turns
+# The five places that showed an icon turned round by 180 degrees (a chevron that opens and closes a part of a page, the
+# arrow that takes the completion of a field) now show the drawing of that direction. A scene on the SHIPPED icons
+# and catalogue (not the fixture): the real TxIoSection and M3TextField, and the toggle rows of ConfirmTxDialog,
+# BumpFeeDialog and InvoicePage cut out of the product files as text (the pages need the whole app). The cells tap
+# each toggle, as a user does, and read the icon of the place in both of its states, in both icon themes and both
+# colour themes: its name, that nothing turns it, its set, its mode, and the colour of the screen at a point of its
+# base part and at a point of its amber part.
+#
+# The points, in units of the 24 grid of a master, from the masters themselves (contrib/platurum/icon-masters, read
+# by hand: each point lies inside its part at least 0.9 units from every edge of the drawing, measured on the masters
+# of ddc7f0b9e). A drawing turned round
+# puts its amber part at (24 - x, 24 - y) of where the drawing has it: there the colour is another one.
+OWN_POINTS = {
+    ('c', 'expand_more'): {'base': (12, 14.25), 'amber': (16.5, 9.75)},
+    ('c', 'expand_less'): {'base': (16.5, 14.25), 'amber': (9.25, 12.5)},
+    ('c', 'arrow_forward'): {'base': (15, 12), 'amber': (9, 12)},
+    ('d', 'expand_more'): {'base': (11.5, 14), 'amber': (17.5, 9)},
+    ('d', 'expand_less'): {'base': (16, 13.5), 'amber': (8.5, 13)},
+    ('d', 'arrow_forward'): {'base': (18.5, 12), 'amber': (12, 12)},
+}
+
+
+def _cut(file_name, marker, kind='M3ListItem'):
+    """linter: the `kind { ... }` block of a product file that holds `marker` (comments left out)"""
+    code = _code(os.path.join(M3, file_name))
+    i = code.index(marker)
+    start = code.rindex(kind + ' {', 0, i)
+    depth, k = 0, start
+    while True:
+        depth += (code[k] == '{') - (code[k] == '}')
+        k += 1
+        if code[k - 1] == '}' and depth == 0:
+            return code[start:k]
+
+
+_TURNS_SCENE = r"""
+ApplicationWindow {
+    id: app
+    width: 420
+    height: 900
+    visible: true
+    color: '%BG%'
+    property int statusBarHeight: 24
+    property int navigationBarHeight: 48
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    Material.theme: m3.dark ? Material.Dark : Material.Light
+    Material.foreground: m3.surfaceOn
+
+    property string wantedSet: ''
+    onWantedSetChanged: Config.m3IconTheme = wantedSet
+
+    // each page's toggle row in a scope of its own (the pages give their rows the same id); InvoicePage shows its
+    // row for a Lightning invoice
+    component ConfirmPlace: Item {
+        implicitWidth: 400; implicitHeight: childrenRect.height
+        %CONFIRM%
+    }
+    component BumpPlace: Item {
+        implicitWidth: 400; implicitHeight: childrenRect.height
+        %BUMP%
+    }
+    component InvoicePlace: Item {
+        id: root
+        property bool _isLightning: true
+        implicitWidth: 400; implicitHeight: childrenRect.height
+        %INVOICE%
+    }
+
+    Column {
+        id: places
+        width: 400
+        spacing: 8
+        ConfirmPlace { objectName: 'ConfirmTxDialog' }
+        BumpPlace { objectName: 'BumpFeeDialog' }
+        InvoicePlace { objectName: 'InvoicePage' }
+        TxIoSection { objectName: 'TxIoSection'; width: 400 }
+        M3TextField { objectName: 'M3TextField'; width: 300; label: 'Node'; completion: 'NQ'
+                      completionAcceptable: true; completionActionName: 'Take' }
+    }
+
+    // every M3Icon under an item that is shown, with its place in the window and every turn on the way up
+    function _iconsOf(item, acc) {
+        if (!item || !item.visible)
+            return acc
+        if (item.twoColour !== undefined && item.drawnSet !== undefined) {
+            var at = item.mapToItem(null, 0, 0), turns = [], up = item
+            while (up) {
+                if (up.rotation !== 0)
+                    turns.push(up.rotation)
+                up = up.parent
+            }
+            acc.push({ name: item.iconName, set: item.drawnSet, form: item.form, two: item.twoColour,
+                       x: at.x, y: at.y, size: item.size, turns: turns })
+            return acc
+        }
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++)
+            _iconsOf(kids[i], acc)
+        return acc
+    }
+    function state() {
+        var out = { iconSet: m3.iconSet, primary: '' + m3.primary, iconAmber: '' + m3.iconAmber, places: {} }
+        for (var i = 0; i < places.children.length; i++)
+            if (places.children[i].objectName)
+                out.places[places.children[i].objectName] = _iconsOf(places.children[i], [])
+        return JSON.stringify(out)
+    }
+    // the middle of every toggle row (the rows a tap opens and closes), in the window
+    function toggles() {
+        var out = {}
+        for (var i = 0; i < places.children.length; i++) {
+            var place = places.children[i], rows = [], stack = [place]
+            while (stack.length) {
+                var it = stack.shift()
+                if (it.trailing !== undefined && it.clicked !== undefined) {
+                    var c = it.mapToItem(null, it.width / 2, it.height / 2)
+                    rows.push([c.x, c.y])
+                    continue
+                }
+                var kids = it.children || []
+                for (var k = 0; k < kids.length; k++)
+                    stack.push(kids[k])
+            }
+            if (place.objectName)
+                out[place.objectName] = rows
+        }
+        return JSON.stringify(out)
+    }
+    function focusField() {
+        for (var i = 0; i < places.children.length; i++)
+            if (places.children[i].objectName === 'M3TextField')
+                places.children[i].field.forceActiveFocus()
+        return 'null'
+    }
+}
+"""
+
+_TURNS_SCRIPT = r"""
+import json, os, sys, time
+from PyQt6.QtCore import QObject, QPoint, QUrl, QEventLoop, Qt, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
+from PyQt6.QtCore import QMetaObject, Q_RETURN_ARG
+from PyQt6.QtGui import QGuiApplication, QColor, QFont
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtQuick import QQuickWindow
+from PyQt6.QtTest import QTest
+
+m3dir, scene, theme, points = sys.argv[1], sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
+
+
+class Dummy(QObject):
+    pass
+
+
+class Config(QObject):
+    m3IconThemeChanged = pyqtSignal()
+    _icon_theme = 'd'
+    @pyqtProperty(str, constant=True)
+    def m3Theme(self): return theme
+    @pyqtProperty(int, constant=True)
+    def m3TextScale(self): return 100
+    @pyqtProperty(str, notify=m3IconThemeChanged)
+    def m3IconTheme(self): return self._icon_theme
+    @m3IconTheme.setter
+    def m3IconTheme(self, value):
+        self._icon_theme = value
+        self.m3IconThemeChanged.emit()
+
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+engine = QQmlEngine()
+warnings = []
+qInstallMessageHandler(lambda _type, _context, text: warnings.append(text))
+objs = [Config(), AppController()]
+for name, o in zip(('Config', 'AppController'), objs):
+    engine.rootContext().setContextProperty(name, o)
+engine.rootContext().setContextProperty('FixedFont', 'Roboto')
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\nimport "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + open(scene, encoding='utf-8').read())
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'turns-scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.exit(0)
+w.requestActivate()
+
+
+def settle(seconds=0.5):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < seconds:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+
+
+def call(name):
+    return json.loads(QMetaObject.invokeMethod(w, name, Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant')))
+
+
+def measure():
+    settle()
+    img = w.grabWindow()
+    k = w.devicePixelRatio()
+    state = call('state')
+    for icons in state['places'].values():
+        for icon in icons:
+            pts = points.get(state['iconSet'] + '/' + icon['name'], {})
+            icon['at'] = {part: QColor(img.pixel(int((icon['x'] + px * icon['size'] / 24) * k),
+                                                 int((icon['y'] + py * icon['size'] / 24) * k))).name()
+                          for part, (px, py) in pts.items()}
+    return state
+
+
+def tap_toggles():
+    # the first toggle row of each place (TxIoSection has two: "Inputs", tapped, and "Outputs", left closed)
+    for place, rows in call('toggles').items():
+        if rows:
+            x, y = rows[0]
+            QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(round(x), round(y)))
+            settle(0.1)
+
+
+settle()
+call('focusField')
+out = {'density': w.devicePixelRatio()}
+for wanted in ('d', 'c'):
+    w.setProperty('wantedSet', wanted)
+    out[wanted + '/first'] = measure()
+    tap_toggles()
+    out[wanted + '/tapped'] = measure()
+    tap_toggles()
+    out[wanted + '/tapped again'] = measure()
+out['warnings'] = warnings
+print('JSON ' + json.dumps(out), flush=True)
+os._exit(0)
+"""
+
+
+class _TurnScenes(unittest.TestCase):
+    """The scene of the five places, once per (density, colour theme); see the comment above OWN_POINTS. The scene
+    itself is built from three blocks cut out of product files as text: linter for those three places."""
+
+    runs = None
+
+    @classmethod
+    def setUpClass(cls):
+        if _TurnScenes.runs is not None:
+            return
+        tmp = tempfile.mkdtemp(prefix='icons-turns-')
+        cls.addClassCleanup(shutil.rmtree, tmp)
+        scene = os.path.join(tmp, 'turns.qml')
+        text = (_TURNS_SCENE.replace('%BG%', BG)
+                .replace('%CONFIRM%', _cut('ConfirmTxDialog.qml', 'id: optionstoggle'))
+                .replace('%BUMP%', _cut('BumpFeeDialog.qml', 'id: optionstoggle'))
+                .replace('%INVOICE%', _cut('InvoicePage.qml', 'id: techToggle')))
+        with open(scene, 'w', encoding='utf-8') as f:
+            f.write(text)
+        points = {s + '/' + n: {part: list(xy) for part, xy in parts.items()} for (s, n), parts in OWN_POINTS.items()}
+        runs = {}
+        for density, theme in (('3', 'light'), ('3', 'dark')):
+            out, _err = _subprocess(_TURNS_SCRIPT, [M3, scene, theme, json.dumps(points)], env={'QT_SCALE_FACTOR': density})
+            if 'error' in out:
+                raise AssertionError('scene did not load: ' + out['error'])
+            runs[(density, theme)] = out
+        _TurnScenes.runs = runs
+
+    def icons(self, run, step):
+        """{place: [(name, set, form, two-colour, turns)]} of a step"""
+        return {place: [(i['name'], i['set'], i['form'], i['two'], i['turns']) for i in icons]
+                for place, icons in self.runs[run][step]['places'].items()}
+
+    def colours(self, run, step):
+        return {place: [i['at'] for i in icons] for place, icons in self.runs[run][step]['places'].items()}
+
+
+def _expected_icons(icon_set, tapped):
+    """What each place shows (the brief, acceptance 3): the toggles a chevron down while closed and a chevron up while
+    open, the field the arrow forward; every icon drawn from the current set, in two colours (the modes of the places
+    stay what they were: the base had them in two colours as well), and nothing turned."""
+    chevron = 'expand_less' if tapped else 'expand_more'
+    row = (chevron, icon_set, 'duo', True, [])
+    closed = ('expand_more', icon_set, 'duo', True, [])
+    return {'ConfirmTxDialog': [row], 'BumpFeeDialog': [row], 'InvoicePage': [row],
+            # "Inputs" is tapped, "Outputs" stays closed
+            'TxIoSection': [row, closed],
+            'M3TextField': [('arrow_forward', icon_set, 'duo', True, [])]}
+
+
+class TestOwnDrawingsInsteadOfTurns(_TurnScenes):
+    """BR-83, acceptance 3, behaviour for TxIoSection and M3TextField (the real files), linter for the toggle rows of
+    ConfirmTxDialog, BumpFeeDialog and InvoicePage (cut out of the product files as text)."""
+
+    def test_the_scene_ran_at_density_3_in_both_colour_themes(self):
+        self.assertEqual({run: out['density'] for run, out in self.runs.items()},
+                         {('3', 'light'): 3.0, ('3', 'dark'): 3.0})
+
+    def test_each_place_shows_the_drawing_of_its_direction_and_turns_nothing(self):
+        for run in sorted(self.runs):
+            for icon_set in ('d', 'c'):
+                for step, tapped in (('first', False), ('tapped', True), ('tapped again', False)):
+                    with self.subTest(run=run, set=icon_set, step=step):
+                        self.assertEqual(self.icons(run, icon_set + '/' + step), _expected_icons(icon_set, tapped))
+
+    def test_the_amber_part_is_where_the_drawing_puts_it(self):
+        for run in sorted(self.runs):
+            theme = run[1]
+            two = {'base': PRIMARY[theme], 'amber': AMBER[theme]}
+            for icon_set in ('d', 'c'):
+                for step in ('first', 'tapped', 'tapped again'):
+                    with self.subTest(run=run, set=icon_set, step=step):
+                        state = self.runs[run][icon_set + '/' + step]
+                        self.assertEqual((state['primary'], state['iconAmber']), (PRIMARY[theme], AMBER[theme]))
+                        got = self.colours(run, icon_set + '/' + step)
+                        self.assertEqual(got, {place: [two] * len(icons) for place, icons in got.items()})
+                        # the comparison had its icons: every place shows the ones the cell above names
+                        self.assertEqual({place: len(icons) for place, icons in got.items()},
+                                         {'ConfirmTxDialog': 1, 'BumpFeeDialog': 1, 'InvoicePage': 1, 'TxIoSection': 2,
+                                          'M3TextField': 1})
+
+    def test_the_scene_says_nothing(self):
+        for run in sorted(self.runs):
+            with self.subTest(run=run):
+                self.assertEqual(self.runs[run]['warnings'], [])
 
 
 if __name__ == '__main__':

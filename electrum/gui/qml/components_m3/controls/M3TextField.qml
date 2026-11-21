@@ -116,7 +116,7 @@ ColumnLayout {
         }
 
         // Platurum (BR-57): the arrow takes the completion; it takes no focus, so the field keeps the keyboard and one
-        // tap is enough (arrow_back turned round: the icon set has no forward arrow)
+        // tap is enough
         M3IconButton {
             id: completionButton
             objectName: 'completionButton'
@@ -125,11 +125,10 @@ ColumnLayout {
             anchors.rightMargin: m3.space4
             anchors.verticalCenter: parent.verticalCenter
             focusPolicy: Qt.NoFocus
-            rotation: 180
             // the button's name for accessibility (a ToolButton takes its text); not Accessible.name: the app's Qt for
             // Android is built without accessibility, there the attached type does not exist and the file fails to load
             text: root.completionActionName
-            iconName: 'arrow_back'
+            iconName: 'arrow_forward'
             onClicked: root.completionAccepted()
         }
     }

@@ -325,6 +325,10 @@ msgstr "Պահպանված է «Ներբեռնումներ» թղթապանակ�
 msgid "Could not save the log"
 msgstr "Չհաջողվեց պահպանել մատյանը"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Կիսվել մատյանի ամբողջական ֆայլով"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Platurum-ում սխալների հաշվետվությունների ուղարկումն անջատված է։"
 
@@ -7413,6 +7417,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Կիսվել"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Կիսվել մատյանի ամբողջական ֆայլով"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Ֆայլը կպարունակի մատյանը՝ առանց այն փոխարինումների, որոնք կատարում է «Կիսվել մատյանի ֆայլով» գործառույթը։ Դրանում երևում են ձեր հասցեները, գործարքները և գումարները, հանգույցներն ու ալիքները, հաշիվ-ֆակտուրաները՝ իրենց նկարագրություններով, ձեր բացած հղումները, ձեր դրամապանակների անունները, սերվերները, որոնց միանում եք, և ձեր հեռախոսի մոդելը։ Ով ստանա ֆայլը, կարող է տեսնել ձեր վճարումներն ու մնացորդները։ Կիսվեք դրանով միայն այն մշակողի հետ, ում վստահում եք։ Platurum-ն ինքնուրույն ոչինչ չի վերբեռնում. բացվում է համակարգի «Կիսվել» պատուհանը, և դուք եք ընտրում, թե ով կստանա ֆայլը։ Android 10-ում և ավելի նոր տարբերակներում պատճենը մնում է նաև «Ներբեռնումներ» թղթապանակում, մինչև այն ջնջեք։"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8713,10 +8729,6 @@ msgstr "Փակել Platurum-ը"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Հաջորդ գործարկման ժամանակ"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

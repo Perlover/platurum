@@ -122,3 +122,4 @@ Rules of this language (follow STYLE.md first):
 | about {} minutes/hours/days | 大约 {} 分钟 / 大约 {} 小时 / 大约 {} 天 | no 内: it is glued to 「{} 前」 / 「在 {} 内」 |
 | Text size / As on the phone / %1 % (Settings › Appearance) | 文字大小 / 与手机相同 / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | 图标主题 / 琥珀丝线 / 编织线条 / 丝带 / 实心剪影 / 每天一个新主题 | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | 分享完整日志文件 | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

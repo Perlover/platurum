@@ -317,6 +317,10 @@ msgstr "Mentve a Letöltések mappába"
 msgid "Could not save the log"
 msgstr "Nem sikerült menteni a naplót"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Teljes naplófájl megosztása"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "A hibajelentések küldése ki van kapcsolva a Platurumban."
 
@@ -7379,6 +7383,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Teljes naplófájl megosztása"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "A fájl a naplót tartalmazza, azok nélkül a helyettesítések nélkül, amelyeket a „Naplófájl megosztása” végez. Látszanak benne a címeid, tranzakcióid és összegeid, a csomópontok és csatornák, a fizetési kérelmek a leírásukkal, az általad megnyitott hivatkozások, a tárcáid neve, a szerverek, amelyekhez csatlakozol, és a telefonod típusa. Aki megkapja a fájlt, láthatja a fizetéseidet és az egyenlegeidet. Csak olyan fejlesztővel oszd meg, akiben megbízol. A Platurum magától semmit sem tölt fel: megnyílik a rendszer „Megosztás” ablaka, és te választod ki, ki kapja meg a fájlt. Android 10 és újabb rendszeren egy másolat a Letöltések mappában is megmarad, amíg nem törlöd."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8676,10 +8692,6 @@ msgstr "Platurum bezárása"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Következő indításkor"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

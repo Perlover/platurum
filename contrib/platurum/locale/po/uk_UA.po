@@ -327,6 +327,10 @@ msgstr "Збережено в «Завантаження»"
 msgid "Could not save the log"
 msgstr "Не вдалося зберегти журнал"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Поширити повний файл журналу"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Надсилання звітів про збої в Platurum вимкнено."
 
@@ -7422,6 +7426,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Поширити повний файл журналу"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Файл міститиме журнал без замін, які робить «Поширити файл журналу». У ньому видно ваші адреси, транзакції та суми, вузли й канали, рахунки з їхніми описами, посилання, які ви відкривали, назви ваших гаманців, сервери, до яких ви підключаєтеся, і модель вашого телефона. Той, хто отримає файл, побачить ваші платежі та баланси. Діліться ним лише з розробником, якому довіряєте. Platurum сам нічого не надсилає: відкриється системне вікно «Поширити», і одержувача файлу обираєте ви. На Android 10 і новіших копія також залишається в «Завантаження», доки ви її не видалите."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8729,10 +8745,6 @@ msgstr "Закрити Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Під час наступного запуску"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

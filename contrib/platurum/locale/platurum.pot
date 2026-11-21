@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 2934\n"
+"X-Platurum-SourceStringCount: 2937\n"
 
 #: electrum/base_crash_reporter.py:70
 msgid "Something went wrong while executing Electrum."
@@ -386,31 +386,37 @@ msgstr ""
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:452 electrum/gui/qml/qeapp.py:468
+#: electrum/gui/qml/qeapp.py:599 electrum/gui/qml/qeapp.py:615
+#: electrum/gui/qml/qeapp.py:666 electrum/gui/qml/qeapp.py:716
 msgid "Could not collect the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:462
+#: electrum/gui/qml/qeapp.py:609 electrum/gui/qml/qeapp.py:707
 msgid "Collecting the log..."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:471
+#: electrum/gui/qml/qeapp.py:618 electrum/gui/qml/qeapp.py:719
 msgid "The log is empty"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:476 electrum/gui/qml/qeapp.py:481
+#: electrum/gui/qml/qeapp.py:623 electrum/gui/qml/qeapp.py:628
 msgid "Platurum log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:480
+#: electrum/gui/qml/qeapp.py:627 electrum/gui/qml/qeapp.py:728
 msgid "Saved to Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:484
+#: electrum/gui/qml/qeapp.py:631 electrum/gui/qml/qeapp.py:732
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:582
+#: electrum/gui/qml/qeapp.py:722
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr ""
+
+#: electrum/gui/qml/qeapp.py:830
 msgid "Sending crash reports is turned off in Platurum."
 msgstr ""
 
@@ -796,7 +802,7 @@ msgid_plural "Are you sure you want to remove this transaction and {} child tran
 msgid "Warning"
 msgstr ""
 
-#: electrum/gui/qml/qetxfinalizer.py:504 electrum/gui/qml/qetxfinalizer.py:1195
+#: electrum/gui/qml/qetxfinalizer.py:504 electrum/gui/qml/qetxfinalizer.py:1197
 msgid "No dynamic fee estimates available"
 msgstr ""
 
@@ -850,16 +856,16 @@ msgstr ""
 msgid "Combined feerate should be greater than the parent tx feerate"
 msgstr ""
 
-#: electrum/gui/qml/qetxfinalizer.py:1171
+#: electrum/gui/qml/qetxfinalizer.py:1173
 msgid "Network error"
 msgstr ""
 
-#: electrum/gui/qml/qetxfinalizer.py:1200 electrum/gui/qt/main_window.py:1990
+#: electrum/gui/qml/qetxfinalizer.py:1202 electrum/gui/qt/main_window.py:1990
 #: electrum/wallet.py:3800 electrum/wallet.py:3810
 msgid "Not enough funds"
 msgstr ""
 
-#: electrum/gui/qml/qetxfinalizer.py:1223
+#: electrum/gui/qml/qetxfinalizer.py:1225
 msgid "Sweep transaction"
 msgstr ""
 
@@ -9956,6 +9962,24 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+#: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:24
+#: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:40
+#: electrum/gui/qml/components_m3/SettingsTab.qml:572
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:26
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:33
+#: electrum/gui/qml/components_m3/SettingsTab.qml:682
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 #: electrum/gui/qml/components_m3/HelpDialog.qml:58
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -10420,19 +10444,19 @@ msgid "Message"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:119
-#: electrum/gui/qml/components_m3/SettingsTab.qml:715
+#: electrum/gui/qml/components_m3/SettingsTab.qml:727
 msgctxt "MessageDialog|"
 msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:125
-#: electrum/gui/qml/components_m3/SettingsTab.qml:695
+#: electrum/gui/qml/components_m3/SettingsTab.qml:707
 msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:131
-#: electrum/gui/qml/components_m3/SettingsTab.qml:700
+#: electrum/gui/qml/components_m3/SettingsTab.qml:712
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr ""
@@ -11350,7 +11374,7 @@ msgid "%1 %"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:193
-#: electrum/gui/qml/components_m3/SettingsTab.qml:637
+#: electrum/gui/qml/components_m3/SettingsTab.qml:649
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""
@@ -11564,51 +11588,46 @@ msgctxt "Preferences|"
 msgid "The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:570
+#: electrum/gui/qml/components_m3/SettingsTab.qml:582
 msgctxt "SettingsTab|"
 msgid "More"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:577
+#: electrum/gui/qml/components_m3/SettingsTab.qml:589
 msgctxt "SettingsTab|"
 msgid "Network"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:578
-#: electrum/gui/qml/components_m3/SettingsTab.qml:606
+#: electrum/gui/qml/components_m3/SettingsTab.qml:590
+#: electrum/gui/qml/components_m3/SettingsTab.qml:618
 msgctxt "SettingsTab|"
 msgid "Disconnected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:584
+#: electrum/gui/qml/components_m3/SettingsTab.qml:596
 #: electrum/gui/qml/components_m3/main.qml:307
 msgctxt "main|"
 msgid "About"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:606
+#: electrum/gui/qml/components_m3/SettingsTab.qml:618
 msgctxt "SettingsTab|"
 msgid "Connected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:638
+#: electrum/gui/qml/components_m3/SettingsTab.qml:650
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:660
+#: electrum/gui/qml/components_m3/SettingsTab.qml:672
 msgctxt "main|"
 msgid "Close Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:665
+#: electrum/gui/qml/components_m3/SettingsTab.qml:677
 msgctxt "main|"
 msgid "On next start"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/SettingsTab.qml:670
-msgctxt "main|"
-msgid "Cancel"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ShareDialog.qml:145

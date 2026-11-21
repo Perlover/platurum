@@ -323,6 +323,10 @@ msgstr "Đã lưu vào Tải xuống"
 msgid "Could not save the log"
 msgstr "Không thể lưu nhật kí"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Chia sẻ tệp nhật kí đầy đủ"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Tính năng gửi báo cáo sự cố đã bị tắt trong Platurum."
 
@@ -7395,6 +7399,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Chia sẻ"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Chia sẻ tệp nhật kí đầy đủ"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Tệp sẽ chứa nhật kí mà không có các thay thế do “Chia sẻ tệp nhật kí” thực hiện. Tệp cho thấy địa chỉ, giao dịch và số tiền của bạn, các nút và kênh, hoá đơn cùng mô tả của chúng, các liên kết bạn đã mở, tên các ví của bạn, các máy chủ bạn kết nối và kiểu điện thoại của bạn. Bất kì ai nhận được tệp đều có thể thấy các khoản thanh toán và số dư của bạn. Chỉ chia sẻ tệp với nhà phát triển mà bạn tin tưởng. Platurum không tự tải lên bất cứ thứ gì: cửa sổ “Chia sẻ” của hệ thống sẽ mở ra, và bạn chọn ai nhận tệp. Trên Android 10 trở lên, một bản sao cũng nằm lại trong thư mục Tải xuống cho đến khi bạn xoá nó."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8688,10 +8704,6 @@ msgstr "Đóng Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Lần khởi động sau"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

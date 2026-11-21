@@ -10,16 +10,18 @@ from functools import partial
 from typing import TYPE_CHECKING, Set, List, Optional, Callable
 
 from PyQt6.QtCore import (pyqtSlot, pyqtSignal, pyqtProperty, QObject, QT_VERSION_STR, PYQT_VERSION_STR,
-                          qInstallMessageHandler, QTimer, QSortFilterProxyModel, Qt)
+                          qInstallMessageHandler, QTimer, QSortFilterProxyModel, Qt, QUrl)
 from PyQt6.QtGui import QGuiApplication, QColor
-from PyQt6.QtQml import qmlRegisterType, QQmlApplicationEngine
+from PyQt6.QtQml import qmlRegisterType, QQmlApplicationEngine, QQmlComponent, QQmlEngine
 from PyQt6.QtQuick import QQuickWindow
 
 import electrum
 from electrum import version, constants, platform
 from electrum.i18n import _
 from electrum.logging import (Logger, get_logger, read_recent_logs, redact_log_text, filter_log_for_sharing,
-                              what_identifies_us_in_logs, log_sharing_key)
+                              what_identifies_us_in_logs, log_sharing_key, mark_secrets_in_full_log,
+                              FULL_LOG_MARK_PRIVATE_KEY, FULL_LOG_MARK_PRIVATE_KEYS, FULL_LOG_MARK_LNURL,
+                              FULL_LOG_MARK_LNURL_SECRET, FULL_LOG_MARK_PASSWORD)
 from electrum.bip21 import BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME
 from electrum.base_crash_reporter import BaseCrashReporter, EarlyExceptionsQueue
 from electrum.network import Network
@@ -174,6 +176,146 @@ def _save_text_to_downloads(filename: str, text: str):
     return uri
 
 
+def _save_chunks_to_downloads(filename: str, chunks) -> object:
+    """As _save_text_to_downloads, for a text given in parts (utf-8 bytes), so that a big file is never one string."""
+    jMediaDownloads = autoclass('android.provider.MediaStore$Downloads')
+    jContentValues = autoclass('android.content.ContentValues')
+    values = jContentValues()
+    values.put('_display_name', filename)
+    values.put('mime_type', 'text/plain')
+    resolver = jpythonActivity.getContentResolver()
+    uri = resolver.insert(jMediaDownloads.EXTERNAL_CONTENT_URI, values)
+    if uri is None:
+        raise Exception('could not create the file in Downloads')
+    pfd = resolver.openFileDescriptor(uri, 'w')
+    with os.fdopen(pfd.detachFd(), 'wb') as f:
+        for chunk in chunks:
+            f.write(chunk)
+    return uri
+
+
+# Platurum (BR-95): "Share full log file". _collect_routing_log is the collector of the test builds of Electrum
+# (branch routing-test-build-pruned-flood, 9e9418a87), ported as it was: the lines about lightning payments, from the
+# end of the newest 15 log files.
+def _collect_routing_log(
+    log_dir: str, *,
+    max_files: int = 15,
+    max_read_per_file: int = 8_000_000,
+    max_output: int = 6_000_000,
+) -> str:
+    """returns the lines about lightning payments, from the end of the newest logs."""
+    import glob
+    pattern = re.compile('|'.join(re.escape(p) for p in (
+        'UPDATE_FAIL_HTLC', 'error reported by', 'report ', 'pay_to_node', 'pay_invoice', 'trying split',
+        'rejecting route', 'payment failure', 'Giving up', 'gossip_db status', 'suggest_split',
+        'requesting channel graph', 'Received ', 'Deleting ', 'ignoring its channel range',
+        'sent htlc', 'htlc failed', 'htlc succeeded', 'found a path', 'applied channel update',
+        'path finding with the penalties', 'no path found within the fee budget', 'within the budget.',
+        'is likely offline',
+        'on gossip', 'gossip backlog', 'lost all gossip peers', 'query_short_channel_ids timed out',
+        'woken up in the background', 'node announcements with an invalid signature', 'no gossip from our peers',
+        'does not respond. disconnecting', 'gossip sync tick failed',
+        'liquidity hints of earlier sessions', 'the liquidity hints', 'pausing gossip', 'resuming gossip', 'chain tip')))
+    files = sorted(glob.glob(os.path.join(log_dir, '*.log*')), key=os.path.getmtime, reverse=True)[:max_files]
+    lines = []  # oldest first
+    for fn in reversed(files):
+        try:
+            with open(fn, 'rb') as f:
+                size = os.path.getsize(fn)
+                if size > max_read_per_file:
+                    f.seek(size - max_read_per_file)
+                    f.readline()  # skip the partial line
+                data = f.read()
+        except OSError:
+            continue
+        for i, line in enumerate(data.decode('utf-8', 'replace').splitlines(keepends=True)):
+            if pattern.search(line):
+                lines.append(line)
+            if i % 2000 == 0:
+                time.sleep(0.001)  # let the GUI thread run
+    text = ''.join(lines)
+    if len(text) > max_output:
+        text = text[-max_output:]
+        text = text[text.find('\n') + 1:]  # start at a whole line
+    return text or f'no matching log lines yet (log dir: {log_dir})'
+
+
+FULL_LOG_HEADER = (
+    'Platurum full log. NOT anonymised: addresses, transactions, amounts, nodes, channels, invoices, links, servers '
+    'and the names of the wallets are as the app logged them.\n'
+    'Cut out, and marked where it was: private keys ' + f'({FULL_LOG_MARK_PRIVATE_KEY}, {FULL_LOG_MARK_PRIVATE_KEYS}), '
+    'every LNURL link (lnurl1..., lnurlw://..., and the path of the web links the LNURL code logs) '
+    f'({FULL_LOG_MARK_LNURL}), the k1 values of LNURL ({FULL_LOG_MARK_LNURL_SECRET}), the password of a proxy '
+    f'({FULL_LOG_MARK_PASSWORD}).\n'
+    '===== Part 1 of 2: the lines about Lightning payments and gossip, from the newest 15 log files '
+    '(they may be repeated in Part 2) =====\n')
+FULL_LOG_SEPARATOR = '===== Part 2 of 2: the end of the whole log, every line =====\n'
+FULL_LOG_CHUNK_SIZE = 1_000_000  # characters that go through mark_secrets_in_full_log at a time
+FULL_LOG_SHORT_PART = 45_000  # characters of each part that are shared as plain text below android 10
+
+
+def _whole_lines(text: str, size: int):
+    """`text` in parts of about `size` characters, each ending at the end of a line."""
+    start = 0
+    while start < len(text):
+        end = text.find('\n', start + size)
+        end = len(text) if end < 0 else end + 1
+        yield text[start:end]
+        start = end
+
+
+class _FullLog:
+    """The file of "Share full log file", kept as utf-8 parts: it is never one string (a log of 26 MB with a single
+    wide character in it would take four times as much memory as a string)."""
+
+    def __init__(self):
+        self.part1 = []  # type: List[bytes]
+        self.part2 = []  # type: List[bytes]
+
+    @staticmethod
+    def _add(part: List[bytes], text: str) -> None:
+        if text and not text.endswith('\n'):
+            text += '\n'
+        for lines in _whole_lines(text, FULL_LOG_CHUNK_SIZE):
+            part.append(mark_secrets_in_full_log(lines).encode('utf-8'))
+            time.sleep(0.001)  # let the GUI thread run
+
+    def chunks(self):
+        yield FULL_LOG_HEADER.encode('utf-8')
+        yield from self.part1
+        yield FULL_LOG_SEPARATOR.encode('utf-8')
+        yield from self.part2
+
+    @staticmethod
+    def _end(part: List[bytes], size: int) -> str:
+        """The last `size` characters of a part at most, from the start of a line."""
+        text = ''
+        for chunk in reversed(part):
+            text = chunk.decode('utf-8') + text
+            if len(text) > size:
+                text = text[-size:]
+                return text[text.find('\n') + 1:]
+        return text
+
+    def short_text(self) -> str:
+        """Where no file can be shared: the header and the end of both parts."""
+        return (FULL_LOG_HEADER + self._end(self.part1, FULL_LOG_SHORT_PART)
+                + FULL_LOG_SEPARATOR + self._end(self.part2, FULL_LOG_SHORT_PART))
+
+
+def _collect_full_log(config: 'SimpleConfig', *, max_size: int) -> Optional[_FullLog]:
+    """Reads the logs for "Share full log file" (to be called in a thread: the files can be big). None: no log.
+    Part 1 is what the test builds of Electrum saved; part 2 is the end of the log that "Share log file" reads,
+    with every line. Only what mark_secrets_in_full_log cuts out is changed."""
+    full_log = _FullLog()
+    full_log._add(full_log.part1, _collect_routing_log(os.path.join(config.path, 'logs')))
+    end_of_log = read_recent_logs(config, max_size=max_size)
+    if not end_of_log:
+        return None
+    full_log._add(full_log.part2, end_of_log)
+    return full_log
+
+
 def _share_file(uri, title: str) -> None:
     sendIntent = jIntent()
     sendIntent.setAction(jIntent.ACTION_SEND)
@@ -188,6 +330,7 @@ def _share_file(uri, title: str) -> None:
 class QEAppController(BaseCrashReporter, QObject):
     _dummy = pyqtSignal()
     _logFileReady = pyqtSignal(str, str)
+    _fullLogReady = pyqtSignal()  # (carries nothing: what was collected waits in _full_log_result)
     MAX_SHARED_LOG_SIZE = 20_000_000  # bytes read from the end of the newest log files, before filtering
     userNotify = pyqtSignal(str, str)
     uriReceived = pyqtSignal(str)
@@ -232,6 +375,10 @@ class QEAppController(BaseCrashReporter, QObject):
         self.userNotify.connect(self.doNotify)
         self._log_file_busy = False
         self._logFileReady.connect(self._on_log_file_ready)
+        self._full_log_consent = None  # type: Optional[QObject]  # the consent window, while it exists
+        self._full_log_busy = False
+        self._full_log_result = None  # what the thread collected: a _FullLog, [] (no log) or an Exception
+        self._fullLogReady.connect(self._on_full_log_ready)
 
         if self.isAndroid():
             self.bindIntent()
@@ -481,6 +628,107 @@ class QEAppController(BaseCrashReporter, QObject):
             _share_file(uri, _('Platurum log'))
         except Exception as e:
             self.logger.exception('failed to save the log file')
+            self.userNotify.emit('', _('Could not save the log') + f': {e!r}')
+
+    # Platurum (BR-95): "Share full log file": the log with the data of the user as they are, for a developer he
+    # trusts. The consent is asked here, by the backend, every time: the slot below is all that QML can call, and it
+    # reads nothing. The log is collected only from the `accepted` signal of the window this slot opened; the
+    # methods that collect are not slots, so no QML code can start them.
+    FULL_LOG_CONSENT_QML = 'FullLogConsentDialog.qml'  # beside the root file of the GUI
+
+    @pyqtSlot()
+    def askToShareFullLogFile(self):
+        """Opens the window that says what the full log holds. Nothing is read, written or stored here."""
+        if not self.isAndroid() or self._full_log_busy or self._full_log_consent is not None:
+            return
+        dialog = None
+        try:
+            root = self._app.engine.rootObjects()[0]
+            context = QQmlEngine.contextForObject(root)  # (the ids of the root file are seen from it)
+            component = QQmlComponent(self._app.engine, context.resolvedUrl(QUrl(self.FULL_LOG_CONSENT_QML)))
+            dialog = component.create(context)
+            if dialog is None:
+                raise Exception(component.errorString())
+            dialog.setParent(self)  # (without a parent it would be destroyed as this slot returns)
+            dialog.accepted.connect(self._on_full_log_consent_accepted)
+            dialog.closed.connect(self._on_full_log_consent_closed)
+            dialog.destroyed.connect(self._on_full_log_consent_destroyed)
+            self._full_log_consent = dialog
+            dialog.open()
+            if not dialog.property('visible'):  # (`opened` comes later, after the transition)
+                raise Exception('the consent window did not open')
+        except Exception:
+            self.logger.exception('failed to open the consent window of the full log')
+            if self._full_log_consent is not None:
+                self._on_full_log_consent_closed()
+            elif dialog is not None:
+                dialog.deleteLater()
+            self.userNotify.emit('', _('Could not collect the log'))
+
+    def _on_full_log_consent_accepted(self):
+        dialog = self._full_log_consent
+        if dialog is None:
+            return
+        dialog.accepted.disconnect(self._on_full_log_consent_accepted)  # one consent, one file
+        self._start_full_log()
+
+    def _on_full_log_consent_closed(self):
+        dialog, self._full_log_consent = self._full_log_consent, None
+        if dialog is None:
+            return
+        for signal, slot in ((dialog.accepted, self._on_full_log_consent_accepted),
+                             (dialog.closed, self._on_full_log_consent_closed),
+                             (dialog.destroyed, self._on_full_log_consent_destroyed)):
+            try:
+                signal.disconnect(slot)
+            except TypeError:  # not connected (any more)
+                pass
+        dialog.deleteLater()
+
+    def _on_full_log_consent_destroyed(self):
+        # the window is gone without `closed`: the next tap opens a new one
+        self._full_log_consent = None
+
+    def _start_full_log(self):
+        """Collects the full log, in a thread. Not a slot: called only by the consent window that was accepted."""
+        if self._full_log_busy:
+            return
+        self._full_log_busy = True
+        config = self.config
+
+        def task():
+            try:
+                result = _collect_full_log(config, max_size=self.MAX_SHARED_LOG_SIZE) or []
+            except Exception as e:
+                self.logger.exception('failed to collect the full log')
+                result = e
+            self._full_log_result = result  # (whole, before the signal)
+            self._fullLogReady.emit()
+        self.userNotify.emit('', _('Collecting the log...'))
+        threading.Thread(target=task, daemon=True, name='full-log').start()
+
+    def _on_full_log_ready(self):
+        result, self._full_log_result = self._full_log_result, None
+        if result is None:
+            return  # nothing waits (the signal did not come from the thread): a collection in flight stays busy
+        self._full_log_busy = False
+        if isinstance(result, Exception):
+            self.userNotify.emit('', _('Could not collect the log') + f': {result!r}')
+            return
+        if not result:
+            self.userNotify.emit('', _('The log is empty'))
+            return
+        try:
+            title = _('Share full log file', context='Preferences')
+            if systemSdkVersion < 29:  # no MediaStore.Downloads: share the end of both parts as plain text instead
+                self.doShare(result.short_text(), title)
+                return
+            filename = f'platurum-full-log-{time.strftime("%Y%m%d-%H%M%S")}.txt'
+            uri = _save_chunks_to_downloads(filename, result.chunks())
+            self.userNotify.emit('', _('Saved to Downloads') + f': {filename}')
+            _share_file(uri, title)
+        except Exception as e:
+            self.logger.exception('failed to save the full log file')
             self.userNotify.emit('', _('Could not save the log') + f': {e!r}')
 
     @pyqtSlot(result=bool)

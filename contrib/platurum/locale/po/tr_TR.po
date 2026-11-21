@@ -325,6 +325,10 @@ msgstr "İndirilenler klasörüne kaydedildi"
 msgid "Could not save the log"
 msgstr "Günlük kaydedilemedi"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Tam günlük dosyasını paylaş"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Platurum'da çökme raporu gönderme kapalı."
 
@@ -7413,6 +7417,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Tam günlük dosyasını paylaş"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Dosya, günlüğü “Günlük dosyasını paylaş” seçeneğinin yaptığı değiştirmeler olmadan içerecek. İçinde adresleriniz, işlemleriniz ve miktarlarınız, düğümler ve kanallar, açıklamalarıyla birlikte faturalar, açtığınız bağlantılar, cüzdanlarınızın adları, bağlandığınız sunucular ve telefonunuzun modeli görünür. Dosyayı alan kişi ödemelerinizi ve bakiyelerinizi görebilir. Yalnızca güvendiğiniz bir geliştiriciyle paylaşın. Platurum kendiliğinden hiçbir şey yüklemez: sistemin “Paylaş” penceresi açılır ve dosyayı kimin alacağını siz seçersiniz. Android 10 ve sonrasında, siz silene kadar bir kopya İndirilenler klasöründe de kalır."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8713,10 +8729,6 @@ msgstr "Platurum'u kapat"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Sonraki açılışta"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

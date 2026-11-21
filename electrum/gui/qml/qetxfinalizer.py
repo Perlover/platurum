@@ -1166,7 +1166,9 @@ class QETxSweepFinalizer(QETxFinalizer):
         def fetch_privkeys_info():
             try:
                 self._txins = self._wallet.wallet.network.run_from_another_thread(sweep_preparations(privkeys, self._wallet.wallet.network))
-                self._logger.debug(f'txins {self._txins!r}')
+                # Platurum (BR-95): the number of inputs only. This line used to print the whole value, which is
+                # (inputs, {public key: private key}): the private keys got into the log file
+                self._logger.debug(f'sweep: {len(self._txins[0])} inputs found')
             except NetworkException as e:
                 self.warning = _('Network error') + ': ' + str(e)
                 return

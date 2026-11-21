@@ -170,3 +170,4 @@ inconsistent, the usual term of Turkish wallet apps (noted).
 | Done | Bitti | button closing a paid invoice |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Metin boyutu / Telefondaki gibi / %%1 | % before the number, no space: "%125" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Simge teması / Kehribar iplik / Örgü çizgi / Şerit / Dolu siluet / Her gün yeni bir tema | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Tam günlük dosyasını paylaş | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

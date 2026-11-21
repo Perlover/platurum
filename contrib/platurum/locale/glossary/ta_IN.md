@@ -161,3 +161,4 @@ Rules of this language (follow STYLE.md first):
 | Max Forward / Max Reverse (swap) | அதிகபட்ச நேர் ஸ்வாப் / அதிகபட்ச தலைகீழ் ஸ்வாப் | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | உரை அளவு / ஃபோனில் உள்ளபடி / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | ஐகான் தீம் / அம்பர் இழை / பின்னிய கோடு / ரிப்பன் / திட நிழலுரு / தினமும் புதிய தீம் | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | முழுப் பதிவுக் கோப்பைப் பகிர் | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

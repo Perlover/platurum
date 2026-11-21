@@ -149,3 +149,4 @@ Rules of this language (follow STYLE.md first):
 | legacy / native / wrapped SegWit | แบบดั้งเดิม / SegWit แบบเนทีฟ / SegWit แบบห่อหุ้ม | script types |
 | Text size / As on the phone / %1 % (Settings › Appearance) | ขนาดข้อความ / ตามโทรศัพท์ / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | ธีมไอคอน / เส้นอำพัน / เส้นถัก / ริบบิ้น / ภาพเงาทึบ / ธีมใหม่ทุกวัน | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | แชร์ไฟล์บันทึกฉบับเต็ม | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

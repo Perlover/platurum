@@ -159,3 +159,4 @@ has none, the usual term of Esperanto software and wallet apps.
 | tx input/output tags mine / swap / accounting / reserve / billing | mia / interŝanĝo / kontado / rezervo / fakturado | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Grandeco de teksto / Kiel en la telefono / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Etoso de piktogramoj / Sukcena fadeno / Plektita linio / Rubando / Plena silueto / Nova etoso ĉiutage | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Kunhavigi la plenan protokolan dosieron | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

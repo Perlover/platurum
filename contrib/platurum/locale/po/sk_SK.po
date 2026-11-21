@@ -327,6 +327,10 @@ msgstr "Uložené do priečinka Stiahnuté súbory"
 msgid "Could not save the log"
 msgstr "Denník sa nepodarilo uložiť"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Zdieľať úplný súbor denníka"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Odosielanie hlásení o zlyhaní je v aplikácii Platurum vypnuté."
 
@@ -7422,6 +7426,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Zdieľať"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Zdieľať úplný súbor denníka"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Súbor bude obsahovať denník bez nahradení, ktoré robí „Zdieľať súbor denníka“. Vidno v ňom vaše adresy, transakcie a sumy, uzly a kanály, faktúry s ich popismi, odkazy, ktoré ste otvorili, názvy vašich peňaženiek, servery, ku ktorým sa pripájate, a model vášho telefónu. Kto súbor dostane, uvidí vaše platby a zostatky. Zdieľajte ho iba s vývojárom, ktorému dôverujete. Platurum sám nič nenahráva: otvorí sa systémové okno „Zdieľať“ a vy si vyberiete, kto súbor dostane. V systéme Android 10 a novšom zostane kópia aj v priečinku Stiahnuté súbory, kým ju neodstránite."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8729,10 +8745,6 @@ msgstr "Zavrieť Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Pri ďalšom spustení"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

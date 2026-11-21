@@ -168,3 +168,4 @@
 | password strength Weak / Medium / Strong | ضعيف / متوسط / قوي | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | حجم النص / كما في الهاتف / %1٪ | Arabic percent sign ٪ (U+066A) after Latin digits, no space: "125٪" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | سمة الأيقونات / الخصلة الكهرمانية / الخط المضفور / الشريط / الظل المصمت / سمة جديدة كل يوم | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | مشاركة ملف السجل الكامل | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

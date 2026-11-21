@@ -398,3 +398,150 @@ class TestSetFileLogging(ElectrumTestCase):
         with mock.patch('electrum.util.is_android_debug_apk', return_value=True):
             set_file_logging(self.config, False)
         self.assertIsNotNone(electrum_logging.get_logfile_path())
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Platurum (BR-95): what "Share full log file" still cuts out of the log it otherwise keeps as it is.
+# The keys are public test vectors: the master key of BIP32 test vector 1, and the WIF of the private key
+# 0C28FCA3...2AEDB8D1D (uncompressed and compressed), as the Bitcoin wiki gives them.
+XPRV = ('xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi')
+XPUB = ('xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8')
+WIF = '5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ'
+WIF_COMPRESSED = 'KwdMAjGmerYanjeui5SHS7JkmpZvVipYvB2LJGU1ZxJwYvP98617'
+LNURL = ('LNURL1DP68GURN8GHJ7UM9WFMXJCM99E3K7MF0V9CXJ0M385EKVCENXC6R2C35XVUKXEFCV5MKVV34X5EKZD3EV56NYD3HXQURZEPEXEJXXEPNX'
+         'SCRVWFNV9NXZCN9XQ6XYEFHVGCXXCMYXYMNSERXFQ5FNS')
+SWEPT = ("txins ([<electrum.transaction.PartialTxInput object at 0x7f10>], {b'\\x03O5[\\xd1': b'"
+         + '\\x11' * 32 + "'})")
+
+
+def full(text: str) -> str:
+    return electrum_logging.mark_secrets_in_full_log(text)
+
+
+class TestMarkSecretsInFullLog(ElectrumTestCase):
+
+    def test_private_keys_are_cut_out_by_their_shape(self):
+        for secret in (XPRV, 'zprv' + XPRV[4:], WIF, WIF_COMPRESSED, 'p2wpkh:' + WIF_COMPRESSED):
+            with self.subTest(secret=secret):
+                key = secret.split(':')[-1]
+                self.assertEqual(
+                    _line('keystore', f'loaded {secret.replace(key, "<private key removed>")}, next')
+                    + f'  continued: "{secret.replace(key, "<private key removed>")}"\n',
+                    full(_line('keystore', f'loaded {secret}, next') + f'  continued: "{secret}"\n'))
+
+    def test_what_the_sweep_of_older_builds_logged_is_cut_out_and_its_neighbours_are_not(self):
+        text = (_line('gui.qml.qetxfinalizer', SWEPT, 'DEBUG')
+                + _line('gui.qml.qetxfinalizer', 'txins not set, ignoring update()', 'DEBUG')
+                + _line('gui.qml.qetxfinalizer', 'sweep: 2 inputs found', 'DEBUG')
+                + _line('gui.qml.qetxfinalizer', 'fee: 141, inputs: 2, outputs: 1', 'DEBUG')
+                + _line('lnworker.LNWallet.[w]', SWEPT, 'DEBUG'))  # (another logger: not that writer)
+        marked = full(text)
+        self.assertEqual(
+            _line('gui.qml.qetxfinalizer', 'txins <private keys removed>', 'DEBUG')
+            + _line('gui.qml.qetxfinalizer', 'txins not set, ignoring update()', 'DEBUG')
+            + _line('gui.qml.qetxfinalizer', 'sweep: 2 inputs found', 'DEBUG')
+            + _line('gui.qml.qetxfinalizer', 'fee: 141, inputs: 2, outputs: 1', 'DEBUG')
+            + _line('lnworker.LNWallet.[w]', SWEPT, 'DEBUG'), marked)
+
+    def test_lnurl_links_and_the_secret_of_a_withdrawal_are_cut_out(self):
+        cases = [
+            (_line('gui.qml.qeapp', f"received intent: 'lightning:{LNURL}'", 'DEBUG'),
+             _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
+            (_line('gui.qml.qeapp', f'uri received (main): {LNURL.lower()}', 'WARNING'),
+             _line('gui.qml.qeapp', 'uri received (main): <lnurl removed>', 'WARNING')),
+            (_line('gui.qml.qeapp', "received intent: 'lnurlw://service.example/w/9f3a?t=77'", 'DEBUG'),
+             _line('gui.qml.qeapp', "received intent: '<lnurl removed>'", 'DEBUG')),
+            # payment_identifier.py:359
+            (_line('payment_identifier.PaymentIdentifier',
+                   "LNURL data: LNURL3Data(callback_url='https://service.example/w/cb/9f3a?t=77', k1='0f1e2d3c', "
+                   "default_description='gift', min_withdrawable_sat=1, max_withdrawable_sat=1000)", 'DEBUG'),
+             _line('payment_identifier.PaymentIdentifier',
+                   "LNURL data: LNURL3Data(callback_url='https://service.example/<lnurl removed>', "
+                   "k1=<lnurl secret removed>, "
+                   "default_description='gift', min_withdrawable_sat=1, max_withdrawable_sat=1000)", 'DEBUG')),
+            # qerequestdetails.py:233
+            (_line('gui.qml.qerequestdetails',
+                   "requesting lnurlw: {'domain': 'service.example', 'callback_url': "
+                   "'https://service.example:8443/w/cb/9f3a', 'max_withdrawable_sat': 1000, 'k1': '0f1e2d3c'}", 'DEBUG'),
+             _line('gui.qml.qerequestdetails',
+                   "requesting lnurlw: {'domain': 'service.example', 'callback_url': "
+                   "'https://service.example:8443/<lnurl removed>', 'max_withdrawable_sat': 1000, "
+                   "'k1': <lnurl secret removed>}", 'DEBUG')),
+            # payment_identifier.py:365: the link of the voucher as plain https, in the error of the first request
+            (_line('payment_identifier.PaymentIdentifier',
+                   '_do_resolve() got error: LNURLError("Client error: 503, message=\'Service Unavailable\', '
+                   'url=\'https://service.example/w/9f3a?secret=77\'")', 'ERROR'),
+             _line('payment_identifier.PaymentIdentifier',
+                   '_do_resolve() got error: LNURLError("Client error: 503, message=\'Service Unavailable\', '
+                   'url=\'https://service.example/<lnurl removed>\'")', 'ERROR')),
+            (_line('lnurl', 'lnurl response: {"status": "OK", "k1": "0f1e2d3c", "callback": "http://s.example/cb"}'),
+             _line('lnurl', 'lnurl response: {"status": "OK", "k1": <lnurl secret removed>, '
+                            '"callback": "http://s.example/<lnurl removed>"}')),
+            # k1 as a parameter of a query, whoever logs it
+            (_line('network.Network', 'request failed: https://service.example/cb?k1=0f1e2d3c&pr=lnbc1'),
+             _line('network.Network', 'request failed: https://service.example/cb?k1=<lnurl secret removed>&pr=lnbc1')),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(expected, full(text))
+
+    def test_the_password_of_a_proxy_is_cut_out_whatever_its_characters(self):
+        def proxy(password):
+            return {'enabled': True, 'mode': 'socks5', 'host': 'proxy.example', 'port': '9050', 'user': 'bob',
+                    'password': password}
+        passwords = ['hunter2', "it's", 'say "hi"', 'both \' and "', 'back\\slash', 'a, b', 'x}y', "'", '\\']
+        for message in ('configuring proxy: {!r}', "configuring server: {{'server': 's.example:50002:s', 'proxy': {!r}}}",
+                        "enabling autoconnect: {{'autoconnect': True, 'proxy': {!r}, 'want_proxy': True}}"):
+            for password in passwords:
+                with self.subTest(message=message, password=password):
+                    line = _line('wizard.ServerConnectWizard', message.format(proxy(password)), 'DEBUG')
+                    self.assertIn(repr(password), line)  # (the fixture holds the password as Python prints it)
+                    marked = full(line)
+                    self.assertEqual(line.replace(repr(password), "'<password removed>'"), marked)
+                    self.assertIn("'user': 'bob', 'password': '<password removed>'}", marked)
+            for nothing in (None, ''):  # no password: nothing to cut
+                line = _line('wizard.ServerConnectWizard', message.format(proxy(nothing)), 'DEBUG')
+                self.assertEqual(line, full(line))
+        # the same dict from another writer is not that of the wizard
+        other = _line('network.Network', f'settings {proxy("hunter2")!r}')
+        self.assertEqual(other, full(other))
+
+    def test_what_the_developer_needs_is_kept_as_it_is(self):
+        kept = (
+            _line('keystore', f'xpub {XPUB}')
+            + _line('wallet.Standard_Wallet.[savings]', 'adding tx for bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 '
+                                                        'and 1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2')
+            + _line('lnworker.LNWallet.[savings]', 'error reported by 03' + 'ab' * 32 + '. channel 812345x1200x1')
+            + _line('gui.qml.qeinvoice', "invoice lnbc2500u1pvjluezpp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzq "
+                                         "'paying the rent'", 'DEBUG')
+            + _line('gui.qml.qeapp', "received intent: 'bitcoin:bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4?amount=1'")
+            + _line('gui.qml.qeapp', "received intent: 'lnurlp://service.example/pay/bob'", 'DEBUG')
+            + _line('interface.[electrum.example:50002]', 'connection established, see https://electrum.example/a?b=c')
+            + _line('network.Network', "setting proxy self.enabled=True self.mode='socks5' self.host='proxy.example' "
+                                       "self.port='9050' self.user='bob'")
+            + _line('lnworker.LNWallet.[savings]', 'saving preimage for ' + 'cd' * 32, 'DEBUG')
+            + 'Traceback (most recent call last):\n  File "electrum/lnworker.py", line 1, in pay\n')
+        self.assertEqual(kept, full(kept))
+
+    def test_every_rule_works_inside_one_line(self):
+        # the text may be given in parts that end at a line: the parts give what the whole gives
+        text = (_line('gui.qml.qetxfinalizer', SWEPT, 'DEBUG') + _line('keystore', XPRV) + _line('keystore', WIF)
+                + _line('gui.qml.qeapp', LNURL) + _line('lnurl', "url='https://s.example/w?x=1' 'k1': 'aa'")
+                + _line('wizard.ServerConnectWizard', "configuring proxy: {'password': 'hunter2'}"))
+        lines = text.splitlines(keepends=True)
+        self.assertEqual(6, len(lines))
+        self.assertEqual(full(text), ''.join(full(line) for line in lines))
+        marks = sorted(set(m for m in electrum_logging.FULL_LOG_MARKS if m in full(text)))
+        self.assertEqual(['<lnurl removed>', '<lnurl secret removed>', '<password removed>',
+                          '<private key removed>', '<private keys removed>'], marks)
+        # a line that only looks like the head of an entry in its second half does not join the line before it
+        self.assertEqual('20261116T015645.543541Z |\nDEBUG | gui.qml.qetxfinalizer | txins (1)\n',
+                         full('20261116T015645.543541Z |\nDEBUG | gui.qml.qetxfinalizer | txins (1)\n'))
+
+    def test_marking_logs_nothing(self):
+        # (the logger of this module is one of the sources of the anonymised file)
+        with self.assertNoLogs('electrum', level='DEBUG'):
+            full(_line('keystore', XPRV) + _line('lnurl', "k1='aa'"))
+        with self.assertLogs('electrum', level='DEBUG') as control:  # the capture sees what this module logs
+            electrum_logging.get_logger('electrum.logging').info('control')
+        self.assertEqual(1, len(control.records))

@@ -325,6 +325,10 @@ msgstr "در دانلودها ذخیره شد"
 msgid "Could not save the log"
 msgstr "ذخیرهٔ گزارش ممکن نشد"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "اشتراک‌گذاری فایل گزارش کامل"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "ارسال گزارش خرابی در Platurum خاموش است."
 
@@ -7413,6 +7417,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "اشتراک‌گذاری"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "اشتراک‌گذاری فایل گزارش کامل"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "این فایل شامل گزارش است، بدون جایگزینی‌هایی که «اشتراک‌گذاری فایل گزارش» انجام می‌دهد. در آن آدرس‌ها، تراکنش‌ها و مقادیر شما، گره‌ها و کانال‌ها، صورت‌حساب‌ها همراه با توضیحاتشان، پیوندهایی که باز کرده‌اید، نام کیف پول‌های شما، سرورهایی که به آن‌ها وصل می‌شوید و مدل تلفن شما دیده می‌شود. هر کس این فایل را دریافت کند می‌تواند پرداخت‌ها و موجودی‌های شما را ببیند. آن را فقط با توسعه‌دهنده‌ای که به او اعتماد دارید به اشتراک بگذارید. Platurum خودش چیزی را بارگذاری نمی‌کند: پنجرهٔ «اشتراک‌گذاری» سیستم باز می‌شود و شما انتخاب می‌کنید چه کسی فایل را دریافت کند. در Android 10 و بالاتر، یک نسخه نیز در دانلودها می‌ماند تا زمانی که آن را حذف کنید."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8713,10 +8729,6 @@ msgstr "بستن Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "در اجرای بعدی"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

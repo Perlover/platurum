@@ -173,3 +173,4 @@ Terms follow Electrum's existing Latvian catalog wherever it has them.
 | <no label> | <nav etiķetes> | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Teksta lielums / Kā tālrunī / %1% | no space before %: "125%" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Ikonu motīvs / Dzintara šķipsna / Pīta līnija / Lente / Blīvs siluets / Katru dienu jauns motīvs | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Dalīties ar pilnu žurnāla failu | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

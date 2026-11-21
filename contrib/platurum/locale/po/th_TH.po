@@ -321,6 +321,10 @@ msgstr "บันทึกไว้ในโฟลเดอร์ดาวน์
 msgid "Could not save the log"
 msgstr "ไม่สามารถบันทึกไฟล์บันทึกได้"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "แชร์ไฟล์บันทึกฉบับเต็ม"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "การส่งรายงานข้อขัดข้องถูกปิดไว้ใน Platurum"
 
@@ -7393,6 +7397,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "แชร์"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "แชร์ไฟล์บันทึกฉบับเต็ม"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "ไฟล์จะมีบันทึกที่ไม่ได้ผ่านการแทนที่แบบที่ “แชร์ไฟล์บันทึก” ทำ ในไฟล์จะเห็นที่อยู่ ธุรกรรม และจำนวนเงินของคุณ โหนดและช่อง ใบแจ้งหนี้พร้อมคำอธิบาย ลิงก์ที่คุณเปิด ชื่อกระเป๋าเงินของคุณ เซิร์ฟเวอร์ที่คุณเชื่อมต่อ และรุ่นโทรศัพท์ของคุณ ใครก็ตามที่ได้รับไฟล์นี้จะเห็นการชำระเงินและยอดคงเหลือของคุณได้ โปรดแชร์ให้เฉพาะนักพัฒนาที่คุณไว้วางใจเท่านั้น Platurum จะไม่อัปโหลดสิ่งใดด้วยตัวเอง: หน้าต่าง “แชร์” ของระบบจะเปิดขึ้น และคุณเป็นผู้เลือกว่าใครจะได้รับไฟล์ บน Android 10 ขึ้นไป จะมีสำเนาอยู่ในโฟลเดอร์ดาวน์โหลดด้วยจนกว่าคุณจะลบสำเนานั้น"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8686,10 +8702,6 @@ msgstr "ปิด Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "เมื่อเริ่มครั้งถัดไป"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

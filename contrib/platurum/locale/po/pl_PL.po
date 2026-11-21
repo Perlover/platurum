@@ -327,6 +327,10 @@ msgstr "Zapisano w folderze Pobrane"
 msgid "Could not save the log"
 msgstr "Nie udało się zapisać logu"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Udostępnij pełny plik logu"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Wysyłanie raportów o awariach jest wyłączone w aplikacji Platurum."
 
@@ -7428,6 +7432,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Udostępnij"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Udostępnij pełny plik logu"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Plik będzie zawierał log bez zastąpień, których dokonuje „Udostępnij plik logu”. Widać w nim twoje adresy, transakcje i kwoty, węzły i kanały, rachunki z ich opisami, otwierane przez ciebie linki, nazwy twoich portfeli, serwery, z którymi się łączysz, oraz model twojego telefonu. Każdy, kto otrzyma plik, może zobaczyć twoje płatności i salda. Udostępniaj go tylko programiście, któremu ufasz. Platurum sam niczego nie wysyła: otworzy się systemowe okno „Udostępnij” i to ty wybierasz, kto otrzyma plik. W Androidzie 10 i nowszym kopia pozostaje także w folderze Pobrane, dopóki jej nie usuniesz."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8735,10 +8751,6 @@ msgstr "Zamknij Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Przy następnym uruchomieniu"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

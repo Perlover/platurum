@@ -317,6 +317,10 @@ msgstr "Opgeslagen in Downloads"
 msgid "Could not save the log"
 msgstr "Kan de log niet opslaan"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Volledig logbestand delen"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Het versturen van crashrapporten is uitgeschakeld in Platurum."
 
@@ -7360,6 +7364,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Volledig logbestand delen"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "Het bestand bevat de log zonder de vervangingen die ‘Logbestand delen’ maakt. Het toont je adressen, transacties en bedragen, nodes en kanalen, facturen met hun omschrijvingen, links die je hebt geopend, de namen van je portemonnees, de servers waarmee je verbinding maakt en het model van je telefoon. Wie het bestand krijgt, kan je betalingen en saldi zien. Deel het alleen met een ontwikkelaar die je vertrouwt. Platurum uploadt zelf niets: het ‘Delen’-venster van het systeem gaat open en jij kiest wie het bestand krijgt. Op Android 10 en hoger blijft er ook een kopie in Downloads staan totdat je die verwijdert."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8657,10 +8673,6 @@ msgstr "Platurum sluiten"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Bij volgende start"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

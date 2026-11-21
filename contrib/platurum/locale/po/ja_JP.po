@@ -315,6 +315,10 @@ msgstr "「ダウンロード」に保存しました"
 msgid "Could not save the log"
 msgstr "ログを保存できませんでした"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "完全なログファイルを共有"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Platurumではクラッシュレポートの送信がオフになっています。"
 
@@ -7356,6 +7360,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr ""
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "完全なログファイルを共有"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "ファイルには、「ログファイルを共有」が行う置き換えをしていないログが含まれます。あなたのアドレス、トランザクションと金額、ノードとチャネル、請求書とその説明、開いたリンク、ウォレット名、接続先のサーバー、スマートフォンの機種が表示されます。ファイルを受け取った人は、あなたの支払いと残高を見ることができます。信頼できる開発者とだけ共有してください。Platurumが勝手に何かをアップロードすることはありません：システムの「共有」画面が開き、ファイルの送り先はあなたが選びます。Android 10以降では、削除するまでコピーが「ダウンロード」にも残ります。"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8646,10 +8662,6 @@ msgstr "Platurumを終了"
 msgctxt "main|"
 msgid "On next start"
 msgstr "次回の起動時"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

@@ -631,6 +631,58 @@ def redact_log_text(text: str, *, key: Optional[bytes] = None, our_node_ids: Ite
                         our_channels=our_channels, wallet_names=wallet_names).redact(text)
 
 
+# Platurum (BR-95): the full log a user may send to a developer he trusts ("Share full log file") keeps his data as
+# the app logged them. What gives access to money is still cut out of it, and so is the password of a proxy. Every
+# rule works inside one line, so the text may be given in parts that end at a line. Nothing is logged here: the
+# logger of this module is one of SHARED_LOG_SOURCES.
+FULL_LOG_MARK_PRIVATE_KEY = '<private key removed>'
+FULL_LOG_MARK_PRIVATE_KEYS = '<private keys removed>'
+FULL_LOG_MARK_LNURL = '<lnurl removed>'
+FULL_LOG_MARK_LNURL_SECRET = '<lnurl secret removed>'
+FULL_LOG_MARK_PASSWORD = '<password removed>'
+FULL_LOG_MARKS = (FULL_LOG_MARK_PRIVATE_KEY, FULL_LOG_MARK_PRIVATE_KEYS, FULL_LOG_MARK_LNURL,
+                  FULL_LOG_MARK_LNURL_SECRET, FULL_LOG_MARK_PASSWORD)
+
+_BASE58 = '1-9A-HJ-NP-Za-km-z'
+_ENTRY_HEAD = r'^\d{8}T\d{6}\.\d+Z \|[ \t]*\w+ \| '
+_PYTHON_STR = r"""(?:'(?:[^'\\\n]|\\.)+'|"(?:[^"\\\n]|\\.)+")"""  # the repr of a str that is not empty
+# builds before BR-95 wrote the private keys of a sweep: "txins ([inputs], {public key: private key})"
+_FULL_LOG_SWEEP = re.compile(_ENTRY_HEAD + r'gui\.qml\.qetxfinalizer \| txins (?=\().*$', re.M)
+_FULL_LOG_SWEEP_KEPT = re.compile(r'^.*? \| txins ')
+# what these loggers print about a LNURL: the links to withdraw from a service, which are plain https there
+_FULL_LOG_LNURL_LINE = re.compile(
+    _ENTRY_HEAD + r'(?:lnurl|payment_identifier(?:\.[^|\n]*)?|gui\.qml\.qerequestdetails) \| .*$', re.M)
+_FULL_LOG_URL = re.compile(r"""(https?://[^/?#\s'"<>]+)[/?#][^\s'"<>]*""", re.I)
+# the wizard of the network prints its data, the proxy with its password
+_FULL_LOG_PROXY_LINE = re.compile(
+    _ENTRY_HEAD + r'[^|\n]* \| (?:configuring proxy|configuring server|enabling autoconnect): .*$', re.M)
+_FULL_LOG_PROXY_PASSWORD = re.compile(r"('password': )" + _PYTHON_STR)
+_FULL_LOG_SHAPES = (
+    (re.compile(rf'\b[xyztuvYZUV]prv[{_BASE58}]{{100,}}'), FULL_LOG_MARK_PRIVATE_KEY),
+    (re.compile(rf'\b[5KLc9][{_BASE58}]{{50,51}}\b'), FULL_LOG_MARK_PRIVATE_KEY),  # WIF
+    (re.compile(rf'\b(?:lightning:)?lnurl1[{_LogRedactor._BECH32}]{{20,}}', re.I), FULL_LOG_MARK_LNURL),
+    (re.compile(r"""\blnurlw://[^\s'"<>]+""", re.I), FULL_LOG_MARK_LNURL),
+)
+# k1 as the key of a dict, a keyword or a parameter of a query: the secret of a withdrawal
+_FULL_LOG_K1 = re.compile(r"""(\bk1['"]?[ \t]*[:=][ \t]*)(?:""" + _PYTHON_STR + r"""|[^\s&'",)}\]]+)""")
+
+
+def mark_secrets_in_full_log(text: str) -> str:
+    """Replaces by the marks of FULL_LOG_MARKS, in log text that is otherwise kept as it is: private keys (xprv and
+    the like, WIF, and what the sweep of older builds logged), LNURL links with the secret of a withdrawal, and
+    the password of a proxy."""
+    text = _FULL_LOG_SWEEP.sub(
+        lambda m: _FULL_LOG_SWEEP_KEPT.match(m.group(0)).group(0) + FULL_LOG_MARK_PRIVATE_KEYS, text)
+    text = _FULL_LOG_LNURL_LINE.sub(
+        lambda m: _FULL_LOG_URL.sub(lambda url: f'{url.group(1)}/{FULL_LOG_MARK_LNURL}', m.group(0)), text)
+    text = _FULL_LOG_PROXY_LINE.sub(
+        lambda m: _FULL_LOG_PROXY_PASSWORD.sub(
+            lambda password: f"{password.group(1)}'{FULL_LOG_MARK_PASSWORD}'", m.group(0)), text)
+    for pattern, mark in _FULL_LOG_SHAPES:
+        text = pattern.sub(mark, text)
+    return _FULL_LOG_K1.sub(lambda m: m.group(1) + FULL_LOG_MARK_LNURL_SECRET, text)
+
+
 def describe_os_version() -> str:
     if platform.is_android():
         import jnius

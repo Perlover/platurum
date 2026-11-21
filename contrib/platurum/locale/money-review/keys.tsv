@@ -100,6 +100,7 @@ msgctxt	msgid	money	by	referent	reason
 	Platurum log	0	agent		log export
 	Saved to Downloads	0	agent		log export
 	Could not save the log	0	agent		log export
+Preferences	Share full log file	0	implementer		the name of the Settings row, of its consent window and of the button that shares the full log file: no amount, unit, fee or direction of money
 	Sending crash reports is turned off in Platurum.	1	regex		MONEY_RE: Sending
 	Confirm your identity	0	agent		biometric prompt
 	Not a master key	0	agent		key validation error
@@ -917,6 +918,9 @@ ExportTxDialog|	Share Transaction	0	agent		share dialog
 ExportTxDialog|	Copy	0	agent		generic button
 ExportTxDialog|	Copied!	0	agent		copy feedback
 ExportTxDialog|	Share	0	agent		generic button
+Preferences|	Share full log file	0	implementer		the name of the Settings row, of its consent window and of the button that shares the full log file: no amount, unit, fee or direction of money
+Preferences|	The file will contain the log without the replacements that "Share log file" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system "Share" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it.	1	regex		MONEY_RE: amounts
+main|	Cancel	0	agent		generic cancel
 HelpDialog|	Close	0	agent		generic button
 History|	No transactions in this wallet yet	0	agent		empty history
 BalanceSummary|	Balance	1	regex		MONEY_RE: Balance
@@ -1232,7 +1236,6 @@ SettingsTab|	Connected	0	agent		connection status
 Preferences|	Please restart Platurum to activate the new GUI settings	0	agent		restart notice
 main|	Close Platurum	0	agent		close app
 main|	On next start	0	agent		restart option
-main|	Cancel	0	agent		generic cancel
 GenericShareDialog|	Copied!	0	agent		copy confirmation toast
 SignVerifyMessageDialog|	Sign/Verify Message	0	agent		message signing title
 SignVerifyMessageDialog|	Address	0	agent		address field for signing

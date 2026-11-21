@@ -128,3 +128,4 @@ German wallet apps.
 | word (seed keyboard key) | Wort | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Textgröße / Wie auf dem Telefon / %1 % | no-break space (U+00A0) before %: "125 %" (CLDR) |
 | Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Symboldesign / Bernsteinstrang / Geflochtene Linie / Band / Flächige Silhouette / Jeden Tag ein neues Design | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |
+| Share full log file (Settings › Advanced) | Vollständige Logdatei teilen | the row under "Share log file", the title of its consent window and its button: the log with nothing anonymised; the words of the "Share log file" row, with "full" |

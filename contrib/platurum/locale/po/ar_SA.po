@@ -331,6 +331,10 @@ msgstr "تم الحفظ في التنزيلات"
 msgid "Could not save the log"
 msgstr "تعذّر حفظ السجل"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "مشاركة ملف السجل الكامل"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "إرسال تقارير الأعطال معطّل في Platurum."
 
@@ -7480,6 +7484,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "مشاركة"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "مشاركة ملف السجل الكامل"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "سيحتوي الملف على السجل دون الاستبدالات التي تُجريها «مشاركة ملف السجل». يُظهر عناوينك وحوالاتك ومبالغك، والعُقد والقنوات، والفواتير مع أوصافها، والروابط التي فتحتها، وأسماء محافظك، والخوادم التي تتصل بها وطراز هاتفك. من يحصل على الملف يستطيع رؤية مدفوعاتك وأرصدتك. شاركه فقط مع مطوّر تثق به. Platurum لا يرفع شيئًا من تلقاء نفسه: تُفتح نافذة «مشاركة» الخاصة بالنظام، وأنت تختار من يحصل على الملف. على Android 10 والإصدارات الأحدث، تبقى نسخة أيضًا في مجلد التنزيلات إلى أن تحذفها."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8808,10 +8824,6 @@ msgstr "إغلاق Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "عند التشغيل التالي"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

@@ -561,6 +561,18 @@ Item {
                         dialog.open()
                     }
                 }
+
+                // Platurum (BR-95): the log with nothing anonymised, for a developer the user trusts. The consent
+                // window is the backend's: this row can only ask for it, and the backend collects the log only
+                // after that window was accepted (AppController.askToShareFullLogFile)
+                M3ListItem {
+                    objectName: 'shareFullLogRow'
+                    visible: root._isAndroid && Config.writeLogsToDisk
+                    leftPadding: m3.space16 + m3.space24
+                    headline: qsTranslate('Preferences', 'Share full log file')
+                    leadingIconName: 'share'
+                    onClicked: AppController.askToShareFullLogFile()
+                }
             }
 
             // ---------------------------------------------------------------- More

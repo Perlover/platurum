@@ -315,6 +315,10 @@ msgstr "Disimpan ke Unduhan"
 msgid "Could not save the log"
 msgstr "Tidak dapat menyimpan log"
 
+msgctxt "Preferences"
+msgid "Share full log file"
+msgstr "Bagikan file log lengkap"
+
 msgid "Sending crash reports is turned off in Platurum."
 msgstr "Pengiriman laporan kerusakan dinonaktifkan di Platurum."
 
@@ -7387,6 +7391,18 @@ msgctxt "ExportTxDialog|"
 msgid "Share"
 msgstr "Bagikan"
 
+msgctxt "Preferences|"
+msgid "Share full log file"
+msgstr "Bagikan file log lengkap"
+
+msgctxt "Preferences|"
+msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
+msgstr "File ini akan berisi log tanpa penggantian yang dilakukan oleh “Bagikan file log”. File ini menampilkan alamat, transaksi, dan jumlah Anda, node dan saluran, tagihan beserta deskripsinya, tautan yang Anda buka, nama dompet Anda, server yang Anda hubungi, dan model ponsel Anda. Siapa pun yang mendapatkan file ini dapat melihat pembayaran dan saldo Anda. Bagikan hanya kepada pengembang yang Anda percayai. Platurum tidak mengunggah apa pun dengan sendirinya: jendela “Bagikan” milik sistem akan terbuka, dan Anda yang memilih siapa penerima file ini. Di Android 10 dan yang lebih baru, salinannya juga tetap ada di folder Download sampai Anda menghapusnya."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
 msgctxt "HelpDialog|"
 msgid "Close"
 msgstr ""
@@ -8680,10 +8696,6 @@ msgstr "Tutup Platurum"
 msgctxt "main|"
 msgid "On next start"
 msgstr "Saat dibuka lagi"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "GenericShareDialog|"
 msgid "Copied!"

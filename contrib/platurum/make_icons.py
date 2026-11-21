@@ -14,26 +14,41 @@ opacity). This script never redraws them:
   the density of the screen.
 - The knot of the waiting indicator (electrum/gui/qml/components_m3/controls/M3BusyIndicator.qml), from the two
   drawings of the knot (knot.svg, and knot-small.svg for narrow knots): every strand as an SVG of its own
-  (electrum/gui/icons/platurum_knot*_{a,b,c}.svg, the path data copied verbatim), so that the control colours the
-  strands one by one; and the block of geometry inside the control (between its two marker lines): the outlines of the
-  strands again, the centre of symmetry, and the CENTRELINE of the ribbon, which the band of light of the control
-  travels along. No brand file holds the centreline: it is the formula of the brand's generator (a trefoil,
-  x = sin t + 2 sin 2t, y = cos t - 2 cos 2t, scaled so that a ribbon of the given width is as wide as the knot), and
-  it is checked here against the outlines of the strands - it must run in the middle of every strand - before
-  anything is written.
+  (electrum/gui/icons/platurum_knot*_{a,b,c}.svg, the path data copied verbatim), which the control colours; and
+  what the band of light that travels along the ribbon needs. The band follows the CENTRELINE of the ribbon. No brand
+  file holds it: it is the formula of the brand's generator (a trefoil, x = sin t + 2 sin 2t, y = cos t - 2 cos 2t,
+  scaled so that a ribbon of the given width is as wide as the knot), and it is checked here against the outlines
+  of the strands - it must run in the middle of every strand - before anything is written. The band is drawn by a
+  fragment shader, contrib/platurum/shaders/M3BusyIndicatorBand.frag, which follows the same formula: its constants
+  (where the ribbon starts, which way it runs, the length of the line) are checked here against the drawings too.
+  Written: the block of geometry inside the control (between its two marker lines): for each drawing the centre of
+  symmetry and the size of one unit of the formula, and the sha256 of the shader's source and of its baked form;
+  and, when a baker is given, the baked shader itself
+  (electrum/gui/qml/components_m3/controls/M3BusyIndicatorBand.frag.qsb: Qt loads only baked shaders).
 
 Run from the root of the tree, the PNG part in a container that has rsvg-convert and no network, e.g.:
     docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work brand-tools:1 \
         python3 contrib/platurum/make_icons.py
-`--vectors-only` writes only the VectorDrawables and the SVG copies (no rsvg-convert needed). The output is
-committed; rerun after the brand SVGs change.
+`--vectors-only` writes only the VectorDrawables, the SVG copies and the knot (no rsvg-convert needed). The output
+is committed; rerun after the brand SVGs change.
+
+The shader is baked only when the environment names Qt's shader baker (QSB=<path of qsb>): the tool of the Qt the APK
+is built with (the host Qt of the Android build: .../other_builds/hostqt6/install), run in the builder's image with
+no network, e.g.:
+    docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e LD_LIBRARY_PATH=/qt/lib \
+        -e QSB=/qt/bin/qsb -v <hostqt6/install>:/qt:ro -v "$PWD":/work -w /work \
+        electrum-android-builder-img-platurum python3 contrib/platurum/make_icons.py --vectors-only
+Without a baker the shader is left as it is, and the run is refused if the baked file in the tree was not baked from
+the source in the tree (the two sha256 written at the last baking must be those of the two files).
 """
+import hashlib
 import math
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -74,9 +89,18 @@ KNOTS = [
 STRANDS = ('a', 'b', 'c')
 KNOT_FIELD = 240
 KNOT_LINE_POINTS = 120   # points of the centreline, evenly spaced along it; a multiple of three
-KNOT_BLOCK_BEGIN = ('    // --- the geometry of the knot: written by contrib/platurum/make_icons.py from the '
-                    "brand's drawings; do not edit")
-KNOT_BLOCK_END = '    // --- end of the geometry of the knot'
+KNOT_BLOCK_BEGIN = ('            // --- the geometry of the knot: written by contrib/platurum/make_icons.py from '
+                    "the brand's drawings; do not edit")
+KNOT_BLOCK_END = '            // --- end of the geometry of the knot'
+
+# The shader that draws the band of the waiting indicator: its source, its baked form (what Qt loads), and the kinds
+# of GLSL it is baked for. The kinds are those Qt's own shaders of ShaderEffect are baked for: the fragment shader
+# is linked with Qt's vertex shader, and the two must be of one kind (a "300 es" fragment shader does not link on
+# Android).
+SHADER = os.path.join(ROOT, 'contrib', 'platurum', 'shaders', 'M3BusyIndicatorBand.frag')
+SHADER_BAKED = os.path.join(os.path.dirname(CONTROL), 'M3BusyIndicatorBand.frag.qsb')
+SHADER_GLSL = '100 es,120,150'
+SHADER_SERIES = 4        # terms of the Fourier series of the length the shader carries
 
 
 def shapes(svg_path):
@@ -180,11 +204,12 @@ def _distance(poly, x, y):
 
 
 def knot_geometry(svg_name, ribbon):
-    """What the control needs besides the pictures of the strands: the outlines (path data, a, b, c), the centre of
-    symmetry, the width of the ribbon, and the centreline: KNOT_LINE_POINTS points evenly spaced along the closed
-    ribbon. The line starts where strand a comes out from under another strand and runs a -> b -> c, so strand a
-    owns its first third, b the second and c the last (each from the crossing it comes out of to the crossing it
-    dives under)."""
+    """The geometry of a drawing of the knot: the outlines (path data, a, b, c), the centre of symmetry, the width of
+    the ribbon, how large one unit of the formula of the centreline is (`unit`), the t where the line starts
+    (`start`) and which way it runs in t (`direction`, 1 or -1), and the centreline itself: KNOT_LINE_POINTS points
+    evenly spaced along the closed ribbon. The line starts where strand a comes out from under another strand and
+    runs a -> b -> c, so strand a owns its first third, b the second and c the last (each from the crossing it comes
+    out of to the crossing it dives under)."""
     strands = knot_strands(svg_name)
     polys = [_polygon(d) for d in strands]
     points = [p for poly in polys for p in poly]
@@ -256,7 +281,89 @@ def knot_geometry(svg_name, ribbon):
                     or _inside(polys[strand], x + outer * nx, y + outer * ny):
                 raise ValueError(f'{svg_name}: the centreline is not in the middle of strand {STRANDS[strand]}, '
                                  f'or the ribbon is not {ribbon} wide, at point {i} ({x:.1f}, {y:.1f})')
-    return {'centre': (cx, cy), 'ribbon': ribbon, 'strands': strands, 'line': line}
+    return {'centre': (cx, cy), 'ribbon': ribbon, 'strands': strands, 'line': line,
+            'unit': scale, 'start': start % (2 * math.pi), 'direction': direction}
+
+
+# ----------------------------------------------------------------------------------- the shader of the band
+def trefoil_length(terms=SHADER_SERIES):
+    """The length of the trefoil x = sin t + 2 sin 2t, y = cos t - 2 cos 2t from t = 0, as the shader computes it:
+    mean * t + sum of series[n - 1] * sin(3 n t). The speed along the line is sqrt(17 + 8 cos 3t); the series is the
+    integral of its Fourier series. Returns (mean, series, the length of one lap)."""
+    steps = 20000
+    speed = [math.sqrt(17 + 8 * math.cos(2 * math.pi * (i + 0.5) / steps)) for i in range(steps)]
+    mean = sum(speed) / steps
+    series = []
+    for n in range(1, terms + 1):
+        a = 2 * sum(v * math.cos(n * 2 * math.pi * (i + 0.5) / steps) for i, v in enumerate(speed)) / steps
+        series.append(a / (3 * n))
+    return mean, series, 2 * math.pi * mean
+
+
+def shader_constants(source):
+    """{name: value} of the lines `const float NAME = value;` of the shader's source."""
+    return {name: float(value)
+            for name, value in re.findall(r'^const float ([A-Z0-9]+) = ([-+0-9.eE]+);', source, re.M)}
+
+
+def check_shader(source):
+    """Refuses a shader whose constants are not what the brand's drawings and the formula give: where the ribbon
+    starts (the crossing where strand a comes out from under strand b) and that it runs a -> b -> c DOWN in t, in
+    both drawings; the series of the length of the line, and that the series is long enough. And a shader that
+    takes an angle by the two-argument arc tangent: where its first argument is nought - an item that is not
+    turned - the software GPU of Android's emulator answers half a turn (seen: the band half a lap from its
+    place), and no cell of the tree is drawn by that GPU."""
+    code = re.sub(r'//[^\n]*', '', source)
+    if re.search(r'\batan\s*\([^()]*,', code):
+        raise ValueError('the shader takes an angle by the two-argument atan: not to be trusted where the sine is '
+                         'nought; use the one-argument atan on the side where it is steady')
+    found = shader_constants(source)
+    mean, series, lap = trefoil_length()
+    expected = {'THIRD': 2 * math.pi / 3, 'TURN': 2 * math.pi, 'MEAN': mean, 'LAP': lap}
+    expected.update(('B%d' % (n + 1), b) for n, b in enumerate(series))
+    for _name, svg, _stem, ribbon in KNOTS:
+        g = knot_geometry(svg, ribbon)
+        if g['direction'] != -1:
+            raise ValueError(f'{svg}: the ribbon runs a -> b -> c UP in t, the shader follows it down')
+        if abs(expected.setdefault('START', g['start']) - g['start']) > 1e-9:
+            raise ValueError(f'{svg}: the ribbon does not start where the ribbon of the other drawing starts')
+    if sorted(found) != sorted(expected):
+        raise ValueError(f'the shader must define the constants {sorted(expected)}, it defines {sorted(found)}')
+    for name, value in expected.items():
+        if abs(found[name] - value) > 1e-9:
+            raise ValueError(f'the shader says {name} = {found[name]!r}, the drawings and the formula give {value!r}')
+    # the series against the length measured along the line itself: within a ten-thousandth of a lap everywhere
+    walked, fine = 0.0, 7200
+    for i in range(fine):
+        t = 2 * math.pi * (i + 0.5) / fine
+        walked += math.sqrt(17 + 8 * math.cos(3 * t)) * 2 * math.pi / fine
+        t = 2 * math.pi * (i + 1) / fine
+        by_series = mean * t + sum(b * math.sin(3 * (n + 1) * t) for n, b in enumerate(series))
+        if abs(by_series - walked) > lap * 1e-4:
+            raise ValueError(f'the series of the length is too short: off by {by_series - walked:.2e} at t = {t:.3f}')
+
+
+def _sha256(path):
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def bake_shader(qsb):
+    """The shader's source baked by Qt's shader baker `qsb` (a path): the bytes of the baked form."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, 'baked.qsb')
+        subprocess.run([qsb, '--silent', '--glsl', SHADER_GLSL, '-o', out, SHADER], check=True)
+        with open(out, 'rb') as f:
+            return f.read()
+
+
+def recorded_shader(control_text):
+    """(sha256 of the shader's source, sha256 of its baked form) as written into the control at the last baking."""
+    found = re.search(r'// the shader of the band: baked ([0-9a-f]{64}),\n\s*// from the source ([0-9a-f]{64})',
+                      control_text)
+    if not found:
+        raise ValueError('the control does not say what its shader was baked from')
+    return found.group(2), found.group(1)
 
 
 def knot_files():
@@ -268,37 +375,43 @@ def knot_files():
     return out
 
 
-def knot_block():
-    """The lines of the control between its two markers (the markers included)."""
-    lines = [KNOT_BLOCK_BEGIN, '    readonly property var _knots: ({']
+def knot_block(source_sha, baked_sha):
+    """The lines of the control between its two markers (the markers included): the shader the band is drawn by
+    (the sha256 of its baked form and of the source it was baked from), and for each drawing the centre of the knot
+    and the size of one unit of the formula."""
+    with open(SHADER, encoding='utf-8') as f:
+        check_shader(f.read())
+    pad = ' ' * 12
+    lines = [KNOT_BLOCK_BEGIN,
+             f'{pad}// the shader of the band: baked {baked_sha},',
+             f'{pad}// from the source {source_sha}',
+             f'{pad}readonly property var _knots: ({{']
     for name, svg, _stem, ribbon in KNOTS:
         g = knot_geometry(svg, ribbon)
-        lines.append(f"        '{name}': {{")
-        lines.append(f"            centre: [{num(round(g['centre'][0], 2))}, {num(round(g['centre'][1], 2))}],")
-        lines.append(f"            ribbon: {num(ribbon)},")
-        lines.append('            strands: [')
-        for d in g['strands']:
-            lines.append(f"                '{d}',")
-        lines.append('            ],')
-        lines.append('            line: [')
-        flat = [num(round(v, 1)) for p in g['line'] for v in p]
-        for i in range(0, len(flat), 14):   # fourteen numbers to a row
-            lines.append('                ' + ', '.join(flat[i:i + 14]) + ',')
-        lines.append('            ]')
-        lines.append('        },')
-    lines += ['    })', KNOT_BLOCK_END]
+        lines.append(f"{pad}    '{name}': {{ centre: [{num(round(g['centre'][0], 2))}, "
+                     f"{num(round(g['centre'][1], 2))}], unit: {num(round(g['unit'], 4))} }},")
+    lines += [f'{pad}}})', KNOT_BLOCK_END]
     return lines
 
 
-def control_with_block(text):
-    """The text of the control with the block of geometry replaced by the current one."""
+def control_with_block(text, baked=None):
+    """The text of the control with the block of geometry replaced by the current one. `baked`: the bytes of the
+    shader baked just now; without it the control keeps the two sha256 of the last baking, and they must be those of
+    the shader's source and of the baked file in the tree."""
     lines = text.split('\n')
     if lines.count(KNOT_BLOCK_BEGIN) != 1 or lines.count(KNOT_BLOCK_END) != 1:
         raise ValueError('the control must hold the two marker lines of the geometry of the knot, once each')
     begin, end = lines.index(KNOT_BLOCK_BEGIN), lines.index(KNOT_BLOCK_END)
     if end < begin:
         raise ValueError('the marker lines of the geometry of the knot are in the wrong order')
-    return '\n'.join(lines[:begin] + knot_block() + lines[end + 1:])
+    if baked is not None:
+        source_sha, baked_sha = _sha256(SHADER), hashlib.sha256(baked).hexdigest()
+    else:
+        source_sha, baked_sha = recorded_shader(text)
+        if source_sha != _sha256(SHADER) or not os.path.exists(SHADER_BAKED) or baked_sha != _sha256(SHADER_BAKED):
+            raise ValueError('the baked shader in the tree was not baked from the source in the tree: '
+                             'run again with QSB=<path of the shader baker of Qt>')
+    return '\n'.join(lines[:begin] + knot_block(source_sha, baked_sha) + lines[end + 1:])
 
 
 def main():
@@ -316,8 +429,15 @@ def main():
         print('wrote', os.path.relpath(out, ROOT))
     with open(CONTROL, encoding='utf-8') as f:
         text = f.read()
+    qsb = os.environ.get('QSB')
+    baked = bake_shader(qsb) if qsb else None
+    text = control_with_block(text, baked)      # refuses a shader that does not follow the drawings
+    if baked is not None:
+        with open(SHADER_BAKED, 'wb') as f:
+            f.write(baked)
+        print('baked', os.path.relpath(SHADER_BAKED, ROOT), 'for GLSL', SHADER_GLSL)
     with open(CONTROL, 'w', encoding='utf-8') as f:
-        f.write(control_with_block(text))
+        f.write(text)
     print('wrote the geometry of the knot in', os.path.relpath(CONTROL, ROOT))
     for name, svg in SVGS:
         out = os.path.join(ICONS, name)

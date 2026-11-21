@@ -7762,6 +7762,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Notiek maciņa ielāde"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Dzintara šķipsna"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Pīta līnija"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Lente"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Blīvs siluets"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8490,6 +8506,18 @@ msgstr "Gaišs"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Tumšs"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Ikonu motīvs"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Katru dienu jauns motīvs"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Katru dienu ikonas tiek zīmētas citā no šiem motīviem."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

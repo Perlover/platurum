@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "بارگذاری کیف پول"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "رشتهٔ کهربایی"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "خط بافته"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "روبان"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "سایه‌نمای توپر"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "پرسش"
@@ -8471,6 +8487,18 @@ msgstr "روشن"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "تیره"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "تم آیکون‌ها"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "هر روز یک تم تازه"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "هر روز آیکون‌ها با یکی دیگر از این تم‌ها کشیده می‌شوند."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Դրամապանակի բեռնում"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Սաթե թել"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Հյուսված գիծ"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Ժապավեն"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Հոծ ուրվագիծ"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Հարց"
@@ -8471,6 +8487,18 @@ msgstr "Բաց"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Մուգ"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Պատկերակների թեմա"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Ամեն օր նոր թեմա"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Ամեն օր պատկերակները նկարվում են այս թեմաներից մեկ ուրիշով։"
 
 msgctxt "SettingsTab|"
 msgid "Text size"

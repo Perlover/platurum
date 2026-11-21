@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Läser in plånbok"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Bärnstenssträng"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Flätad linje"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Band"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Fylld siluett"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8471,6 +8487,18 @@ msgstr "Ljust"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Mörkt"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Ikontema"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Nytt tema varje dag"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Varje dag ritas ikonerna i ett annat av dessa teman."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

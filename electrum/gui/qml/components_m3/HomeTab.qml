@@ -298,10 +298,9 @@ Item {
                 // Lightning gossip: shown whenever gossip is on (as the classic header icon), with its progress
                 M3Chip {
                     visible: Config.useGossip
+                    // (BR-91: the chip stands on the page ground, so its icon has its two colours, as the chip's own
+                    // defaults give them)
                     iconName: 'bolt'
-                    // the amber tells Lightning: one colour
-                    iconColor: m3.tertiary
-                    iconMono: true
                     text: qsTranslate('NetworkOverview', 'Gossip') + (root._gossipProgress >= 0 ? ' ' + root._gossipProgress + '%' : '')
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }

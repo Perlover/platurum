@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Капчык жүктөлүүдө"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Янтарь тарамы"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Өрүлгөн сызык"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Тасма"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Туташ силуэт"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Суроо"
@@ -8471,6 +8487,18 @@ msgstr "Жарык"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Караңгы"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Белгилердин темасы"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Күн сайын жаңы тема"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Күн сайын белгилер ушул темалардын башка бири менен тартылат."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

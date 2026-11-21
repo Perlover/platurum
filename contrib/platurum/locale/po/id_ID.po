@@ -7722,6 +7722,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Memuat dompet"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Untai ambar"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Garis anyaman"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Pita"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Siluet padat"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr ""
@@ -8438,6 +8454,18 @@ msgstr "Terang"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Gelap"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Tema ikon"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Tema baru setiap hari"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Setiap hari ikon digambar dengan tema lain dari tema-tema ini."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

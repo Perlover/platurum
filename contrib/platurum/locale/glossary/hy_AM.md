@@ -159,3 +159,4 @@ note says so and the new strings use the term given here.
 | Discard (PSBT) | Անտեսել | |
 | Wallet details | Դրամապանակի մանրամասներ | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Տեքստի չափը / Ինչպես հեռախոսում / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Պատկերակների թեմա / Սաթե թել / Հյուսված գիծ / Ժապավեն / Հոծ ուրվագիծ / Ամեն օր նոր թեմա | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

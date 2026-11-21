@@ -7787,6 +7787,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "Nalagam denarnico"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "Jantarni pramen"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "Pletena črta"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "Trak"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "Polna silhueta"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "Vprašanje"
@@ -8521,6 +8537,18 @@ msgstr "Svetla"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "Temna"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "Tema ikon"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "Vsak dan nova tema"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "Vsak dan so ikone narisane v drugi od teh tem."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

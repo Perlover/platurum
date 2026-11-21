@@ -7749,6 +7749,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr "வாலட் ஏற்றப்படுகிறது"
 
+msgctxt "M3Theme|"
+msgid "Amber strand"
+msgstr "அம்பர் இழை"
+
+msgctxt "M3Theme|"
+msgid "Woven line"
+msgstr "பின்னிய கோடு"
+
+msgctxt "M3Theme|"
+msgid "Ribbon"
+msgstr "ரிப்பன்"
+
+msgctxt "M3Theme|"
+msgid "Solid silhouette"
+msgstr "திட நிழலுரு"
+
 msgctxt "MessageDialog|"
 msgid "Question"
 msgstr "கேள்வி"
@@ -8471,6 +8487,18 @@ msgstr "வெளிர்"
 msgctxt "SettingsTab|"
 msgid "Dark"
 msgstr "இருண்ட"
+
+msgctxt "SettingsTab|"
+msgid "Icon theme"
+msgstr "ஐகான் தீம்"
+
+msgctxt "SettingsTab|"
+msgid "A new theme every day"
+msgstr "தினமும் புதிய தீம்"
+
+msgctxt "SettingsTab|"
+msgid "Each day the icons are drawn in another of these themes."
+msgstr "ஒவ்வொரு நாளும் ஐகான்கள் இந்தத் தீம்களில் வேறொன்றில் வரையப்படும்."
 
 msgctxt "SettingsTab|"
 msgid "Text size"

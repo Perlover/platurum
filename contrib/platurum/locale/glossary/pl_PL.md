@@ -162,3 +162,4 @@ Polish wallet apps.
 | Share (button) | Udostępnij | |
 | Scan (button) / Scan … (instruction) | Skanuj / Zeskanuj … | |
 | Text size / As on the phone / %1 % (Settings › Appearance) | Rozmiar tekstu / Jak w telefonie / %1% | no space before %: "125%" (CLDR) |
+| Icon theme / Amber strand / Woven line / Ribbon / Solid silhouette / A new theme every day (Settings › Appearance) | Motyw ikon / Bursztynowe pasmo / Pleciona linia / Wstążka / Pełna sylwetka / Codziennie nowy motyw | the setting and the names of the icon themes (styles of drawing the icons); "theme" as in the "Theme" row above it |

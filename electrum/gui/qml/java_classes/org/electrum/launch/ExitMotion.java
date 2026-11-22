@@ -2,11 +2,8 @@ package org.electrum.launch;
 
 import android.app.Activity;
 import android.app.Application;
-import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.util.Log;
@@ -20,15 +17,16 @@ import java.util.WeakHashMap;
 import org.kivy.android.PythonActivity;
 
 /**
- * Platurum (BR-103): when the app closes, the still mark of the window's background is not shown.
+ * Platurum (BR-103): when the app closes, the window shows the still mark of @drawable/splash.
  *
  * When the app is closed (Back on the wizard's first page, or Yes in "Close Platurum?"), Qt hides its window and
- * removes its surface, and until the process ends the activity's window background shows: @drawable/splash, the brand
- * blue with the still mark — for a quarter of a second, or for seconds while the app stops. The mark cannot move
- * there: anything still drawing when the process ends races its teardown and can crash it (plan v3 of track
- * exit-motion: an animation on the RenderThread hit Qt's eglTerminate, one drawn by the CPU hit exit()'s destroyed
- * mutexes). So the mark goes: in the very frame drawn without Qt's surface, the window background becomes the plain
- * brand blue, read from the first layer of @drawable/splash. Nothing animates, nothing draws after that frame.
+ * removes its surface, and until the window leaves the screen the activity's window background shows. The owner
+ * asked for the still mark there, as before (22.11, after the plain blue of track exit-motion): so in the very frame
+ * drawn without Qt's surface, the window background becomes a fresh @drawable/splash, the brand blue with the still
+ * mark, the drawable the activity's theme gives the window (contrib/android/p4a_hook.py), whatever the window had
+ * then. The mark does not move there: anything still drawing when the process ends races its teardown and can crash
+ * it (plan v3 of track exit-motion: an animation on the RenderThread hit Qt's eglTerminate, one drawn by the CPU hit
+ * exit()'s destroyed mutexes). Nothing animates, nothing draws after that frame.
  *
  * Watched per activity with a pre-draw listener of the window: armed once Qt's launch splash is gone and Qt's surface
  * (QtSurface / QtTextureView) is shown while the activity is started; it fires at the first pre-draw where that surface
@@ -82,7 +80,7 @@ final class ExitMotion implements Application.ActivityLifecycleCallbacks {
         private boolean failed;
         private int layerId = -1;
         private View surface;
-        private Drawable blue;
+        private Drawable still;
         private Drawable original;
 
         Watch(Activity activity, View decor) {
@@ -95,7 +93,7 @@ final class ExitMotion implements Application.ActivityLifecycleCallbacks {
             try {
                 check();
             } catch (Throwable e) {
-                fail("exit mark not hidden: " + e);
+                fail("exit mark not shown: " + e);
             }
             return true;
         }
@@ -118,10 +116,10 @@ final class ExitMotion implements Application.ActivityLifecycleCallbacks {
                 View qt = findQtSurface(decor);
                 if (qt == null || !qt.isShown() || launchSplashShown())
                     return;
-                if (blue == null)
-                    blue = plainBlue();
-                if (blue == null) {
-                    fail("exit mark not hidden: no brand blue in the splash");
+                if (still == null)
+                    still = stillMark();
+                if (still == null) {
+                    fail("exit mark not shown: no still mark in the splash");
                     return;
                 }
                 surface = qt;
@@ -130,10 +128,10 @@ final class ExitMotion implements Application.ActivityLifecycleCallbacks {
             }
             if (!surface.isAttachedToWindow() || !surface.isShown()) {
                 original = decor.getBackground();
-                activity.getWindow().setBackgroundDrawable(blue);
+                activity.getWindow().setBackgroundDrawable(still);
                 hidden = true;
                 armed = false;
-                Log.i(TAG, "exit mark hidden");
+                Log.i(TAG, "exit mark still");
             }
         }
 
@@ -143,22 +141,17 @@ final class ExitMotion implements Application.ActivityLifecycleCallbacks {
             return layerId != 0 && LaunchMotion.findSplash(decor, layerId) != null;
         }
 
-        /** The brand blue of @drawable/splash (its first layer, a solid shape), as an opaque colour; null if not so. */
-        private Drawable plainBlue() {
+        /** A fresh @drawable/splash, the brand blue with the still mark; null if it has no layer of the mark. */
+        private Drawable stillMark() {
             Resources res = activity.getResources();
             int splashId = res.getIdentifier("splash", "drawable", activity.getPackageName());
-            if (splashId == 0)
+            int markId = res.getIdentifier("platurum_launch_mark", "id", activity.getPackageName());
+            if (splashId == 0 || markId == 0)
                 return null;
             Drawable splash = activity.getDrawable(splashId);
-            if (!(splash instanceof LayerDrawable) || ((LayerDrawable) splash).getNumberOfLayers() < 1)
+            if (!(splash instanceof LayerDrawable) || ((LayerDrawable) splash).findDrawableByLayerId(markId) == null)
                 return null;
-            Drawable ground = ((LayerDrawable) splash).getDrawable(0);
-            if (!(ground instanceof GradientDrawable))
-                return null;
-            ColorStateList colour = ((GradientDrawable) ground).getColor();
-            if (colour == null)
-                return null;
-            return new ColorDrawable(colour.getDefaultColor());
+            return splash;
         }
 
         private void fail(String line) {

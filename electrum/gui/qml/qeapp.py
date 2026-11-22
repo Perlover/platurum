@@ -27,7 +27,7 @@ from electrum.base_crash_reporter import BaseCrashReporter, EarlyExceptionsQueue
 from electrum.network import Network
 from electrum.plugin import run_hook
 from electrum.gui.common_qt.util import get_font_id, break_qt_network
-from electrum.util import profiler
+from electrum.util import profiler, register_callback
 from electrum.lnurl import SUPPORTED_LNURL_SCHEMES
 
 from .qeconfig import QEConfig
@@ -342,6 +342,75 @@ def _share_file(uri, title: str) -> None:
     jpythonActivity.startActivity(it)
 
 
+def _notification_icon() -> str:
+    """the large icon of a system notification"""
+    if os.name == 'nt':
+        return ""  # plyer wants image to be in .ico format on Windows
+    return os.path.join(
+        os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "icons", "platurum_notification_large.png",
+    )
+
+
+class IncomingChannelNotifier(Logger):
+    """Platurum (BR-78, plan v2 R7'): a system notification for a channel another node opened to a loaded wallet, while
+    the app is not in front. Runs on the asyncio thread (a plain callback of the event 'channel', util.py
+    trigger_callback): in the background Qt's GUI thread is stopped (QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED), so nothing
+    that goes through it (the window, userNotify, timers) runs before the user comes back — measured on the emulator,
+    plan v2 experiment O2/O4. The window itself stays in QML and waits for the return.
+
+    in_front is written on the GUI thread (applicationStateChanged: Inactive and Suspended arrive before Qt stops, O2)
+    and read here. One notification per channel per process: a channel enters _notified only once its notification was
+    posted (edit E11), so an event that came while the app was in front, or without the permission, does not keep a
+    later event of the same channel from notifying.
+    """
+
+    NOTIFICATION_ID = 1  # not 0: a notification of a transaction (QEAppController.doNotify) does not replace it
+
+    def __init__(self, post: Callable[[str], bool]):
+        Logger.__init__(self)
+        self._post = post  # posts the system notification (on the asyncio thread); True when it was posted
+        self._lock = threading.Lock()
+        self._notified = set()  # type: Set[bytes]
+        self.in_front = True
+
+    def on_application_state(self, state) -> None:
+        self.in_front = state == Qt.ApplicationState.ApplicationActive
+
+    def on_channel(self, wallet, channel) -> None:
+        try:
+            if self.in_front:
+                return
+            if not getattr(wallet, 'lnworker', None):
+                return
+            from .qechannellistmodel import is_unacknowledged_incoming
+            if not is_unacknowledged_incoming(wallet, channel):
+                return
+            cid = channel.channel_id
+            with self._lock:
+                if cid in self._notified:
+                    return
+            text = _('Another node opened a channel to your wallet "{}". Open this wallet to save the backup of the '
+                     'channel.').format(wallet.basename())
+            if self._post(text):
+                with self._lock:
+                    self._notified.add(cid)
+        except Exception:
+            self.logger.exception('could not notify about an incoming channel')
+
+
+def start_incoming_channel_notifier(post: Callable[[str], bool]) -> IncomingChannelNotifier:
+    """the notifier, registered for the event 'channel' and following the application state. util.register_callback
+    keeps a WEAK reference: the caller keeps the notifier (QEAppController: an attribute), else it is gone after the
+    next garbage collection (plan check v2, N15)."""
+    notifier = IncomingChannelNotifier(post)
+    register_callback(notifier.on_channel, ['channel'])
+    app = QGuiApplication.instance()
+    if isinstance(app, QGuiApplication):  # (a bare QCoreApplication has no application state)
+        notifier.on_application_state(QGuiApplication.applicationState())
+        app.applicationStateChanged.connect(notifier.on_application_state)
+    return notifier
+
+
 class QEAppController(BaseCrashReporter, QObject):
     _dummy = pyqtSignal()
     _logFileReady = pyqtSignal(str, str)
@@ -400,6 +469,10 @@ class QEAppController(BaseCrashReporter, QObject):
 
         self._want_close = False
 
+        # Platurum (BR-78): kept as an attribute — the registry of events holds it weakly
+        self._notification_permission_asked = False
+        self._incoming_channel_notifier = start_incoming_channel_notifier(self._post_incoming_channel_notification)
+
     def on_wallet_loaded(self):
         qewallet = QEDaemon.instance.currentWallet
         if not qewallet:
@@ -450,12 +523,7 @@ class QEAppController(BaseCrashReporter, QObject):
 
     def doNotify(self, wallet_name, message):
         self.logger.debug(f'sending push notification to OS: {message=!r}')
-        if os.name == 'nt':
-            icon = ""  # plyer wants image to be in .ico format on Windows
-        else:
-            icon = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "icons", "platurum_notification_large.png",
-            )
+        icon = _notification_icon()
         try:
             if self.isAndroid():
                 self._notify_android('Platurum', message, large_icon=icon)
@@ -470,7 +538,7 @@ class QEAppController(BaseCrashReporter, QObject):
         except Exception as e:
             self.logger.error(repr(e))
 
-    def _notify_android(self, title: str, message: str, *, large_icon: str):
+    def _notify_android(self, title: str, message: str, *, large_icon: str, notification_id: int = 0):
         # Not using plyer here, as it uses the launcher icon as small icon. Android only
         # uses the alpha channel of the small icon, so our opaque adaptive launcher icon
         # is shown as a blank disc.
@@ -506,7 +574,52 @@ class QEAppController(BaseCrashReporter, QObject):
             builder.setContentIntent(
                 jPendingIntent.getActivity(jpythonActivity, 0, launch_intent, jPendingIntent.FLAG_IMMUTABLE))
         builder.setAutoCancel(True)
-        nm.notify(0, builder.build())
+        nm.notify(notification_id, builder.build())
+
+    def _post_incoming_channel_notification(self, message: str) -> bool:
+        """Platurum (BR-78): the incoming channel notifier's post, on the asyncio thread (the GUI thread may be stopped
+        in the background). True when the notification was posted; no permission or an error: False, logged."""
+        try:
+            if self.isAndroid():
+                if not self.hasPermission(permissions.Permission.POST_NOTIFICATIONS):
+                    self.logger.info('incoming channel: no permission to notify')
+                    return False
+                self._notify_android('Platurum', message, large_icon=_notification_icon(),
+                                     notification_id=IncomingChannelNotifier.NOTIFICATION_ID)
+                return True
+            global notification
+            if not notification:
+                from plyer import notification
+            notification.notify('Platurum', message, app_icon=_notification_icon(), app_name='Platurum')
+            return True
+        except Exception:
+            self.logger.exception('could not notify about an incoming channel')
+            return False
+
+    @pyqtSlot()
+    def cancelIncomingChannelNotification(self):
+        """Platurum (BR-78, edit E12): the window of an incoming channel was closed — its notification goes too"""
+        if not self.isAndroid():
+            return
+        try:
+            jContext = autoclass('android.content.Context')
+            jNotificationManager = autoclass('android.app.NotificationManager')
+            nm = cast(jNotificationManager, jpythonActivity.getSystemService(jContext.NOTIFICATION_SERVICE))
+            nm.cancel(IncomingChannelNotifier.NOTIFICATION_ID)
+        except Exception:
+            self.logger.exception('could not cancel the incoming channel notification')
+
+    @pyqtSlot()
+    def askNotificationPermissionOnce(self):
+        """Platurum (BR-78): Connect asks for POST_NOTIFICATIONS once, if it is neither granted nor asked yet, so that a
+        channel opened while the app is in the background can be announced (the only moment in front before it)"""
+        if not self.isAndroid() or self._notification_permission_asked:
+            return
+        permission = permissions.Permission.POST_NOTIFICATIONS
+        if self.hasPermission(permission) or self._permissions.get(permission) is not None:
+            return
+        self._notification_permission_asked = True
+        self.requestPermission(permission)
 
     def bindIntent(self):
         if not self.isAndroid():

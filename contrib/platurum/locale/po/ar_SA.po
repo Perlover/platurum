@@ -313,6 +313,10 @@ msgstr "يستخدم Platurum نسخًا احتياطية ثابتة للقنو�
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "في Platurum، استخدم زر «إرسال» لمسح رمز QR هذا."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "فتحت عقدة أخرى قناة إلى محفظتك «{}». افتح هذه المحفظة لحفظ النسخة الاحتياطية للقناة."
+
 msgid "Could not collect the log"
 msgstr "تعذّر جمع السجل"
 
@@ -7256,14 +7260,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "معرّف عقدة Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "لا يمكن للعُقد الأخرى فتح قناة إليك إلا بعد أن تتصل بها مع تحديد «%1» (فتح قناة ← اتصال)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "السماح لهذه العقدة بفتح قناة إليّ"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "لا يمكن للعُقد الأخرى فتح قناة إليك إلا بعد أن تتصل بها (فتح قناة ← اتصال)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9780,8 +9779,20 @@ msgid "Close Platurum?"
 msgstr "إغلاق Platurum؟"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "فُتحت قناة إليك"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "فتحت عقدة أخرى قناة إليك. لا يمكن استرداد هذه القناة من عبارة الاسترداد."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "احفظ نسختها الاحتياطية على جهاز آخر: بدونها قد تُفقد الأموال في هذه القناة مع هذا الجهاز."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "لاحقًا"
 
 msgctxt "main|"
 msgid "Payment succeeded"

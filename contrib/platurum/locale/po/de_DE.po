@@ -299,6 +299,10 @@ msgstr "Platurum verwendet statische Kanal-Backups. Wenn Sie Ihre Geldbörsen-Da
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Verwenden Sie in Platurum die Schaltfläche „Senden“, um diesen QR-Code zu scannen."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Ein anderer Knoten hat einen Kanal zu Ihrer Geldbörse „{}“ geöffnet. Öffnen Sie diese Geldbörse, um das Backup des Kanals zu speichern."
+
 msgid "Could not collect the log"
 msgstr "Das Log konnte nicht gesammelt werden"
 
@@ -7140,14 +7144,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Andere Knoten können erst dann einen Kanal zu Ihnen öffnen, wenn Sie sich mit aktivierter Option „%1“ mit ihnen verbunden haben (Kanal öffnen → Verbinden)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Diesem Knoten erlauben, einen Kanal zu mir zu öffnen"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Andere Knoten können erst dann einen Kanal zu Ihnen öffnen, wenn Sie sich mit ihnen verbunden haben (Kanal öffnen → Verbinden)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9613,8 +9612,20 @@ msgid "Close Platurum?"
 msgstr "Platurum schließen?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Kanal zu Ihnen geöffnet"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Ein anderer Knoten hat einen Kanal zu Ihnen geöffnet. Dieser Kanal kann nicht aus Ihrem Seed wiederhergestellt werden."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Speichern Sie sein Backup auf einem anderen Gerät: Ohne dieses Backup kann das Guthaben in diesem Kanal zusammen mit diesem Gerät verloren gehen."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Später"
 
 msgctxt "main|"
 msgid "Payment succeeded"

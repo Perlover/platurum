@@ -1674,9 +1674,11 @@ class _IncomingChannelAllowance:
 
 
 class IncomingChannelAllowances:
-    """Platurum (BR-52): the nodes the user allowed to open ONE channel to this wallet, while the wallet's own channels
-    are recoverable (the core refuses every other incoming channel then: Peer.on_open_channel). Kept in memory for the
-    wallet's session only. set() is called from the GUI thread, take() and finish() from the asyncio thread: one lock.
+    """Platurum (BR-52, BR-78): the nodes the user allowed to open ONE channel to this wallet, while the wallet's own
+    channels are recoverable (the core refuses every other incoming channel then: Peer.on_open_channel). The only
+    writer is the Connect button (QEChannelOpener.connectPeer: each press allows one more channel; no way to take it
+    back but closing the wallet). Kept in memory for the wallet's session only. set() is called from the GUI thread,
+    take() and finish() from the asyncio thread: one lock.
 
     An allowance is taken when an open_channel passes the rule (so two at once from one node cannot both pass), spent
     when that channel is stored (finish(accepted=True)), and free again when that acceptance fails

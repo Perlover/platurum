@@ -311,6 +311,10 @@ msgstr "Platurum uporablja statične varnostne kopije kanalov. Če izgubite dato
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "V aplikaciji Platurum za skeniranje te kode QR uporabite gumb „Pošlji“."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Odprite to denarnico, da shranite varnostno kopijo kanala."
+
 msgid "Could not collect the log"
 msgstr "Dnevnika ni bilo mogoče zbrati"
 
@@ -7227,14 +7231,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "ID vozlišča Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Druga vozlišča lahko odprejo kanal do vas šele, ko se z njimi povežete z označeno možnostjo „%1“ (Odpri kanal → Poveži)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Dovoli temu vozlišču, da odpre kanal do mene"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Druga vozlišča lahko odprejo kanal do vas šele, ko se z njimi povežete (Odpri kanal → Poveži)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9727,8 +9726,20 @@ msgid "Close Platurum?"
 msgstr "Želite zapreti Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Kanal, odprt do vas"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Drugo vozlišče je odprlo kanal do vas. Tega kanala ni mogoče obnoviti iz vašega semena."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Shranite njegovo varnostno kopijo na drugo napravo: brez nje se sredstva v tem kanalu lahko izgubijo skupaj s to napravo."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Pozneje"
 
 msgctxt "main|"
 msgid "Payment succeeded"

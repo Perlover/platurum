@@ -94,6 +94,7 @@ msgctxt	msgid	money	by	referent	reason
 	Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.	0	agent		server setting help
 	Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	1	regex		MONEY_RE: funds
 	In Platurum, use the 'Send' button to scan this QR code.	1	regex		MONEY_RE: Send
+	Another node opened a channel to your wallet "{}". Open this wallet to save the backup of the channel.	1	implementer	direction	incoming channel: who opened it, its backup
 	Could not collect the log	0	agent		log export
 	Collecting the log...	0	agent		log export
 	The log is empty	0	agent		log export
@@ -863,8 +864,7 @@ Channels|	You have %1 open channel	0	implementer		count of channels / confirmati
 Channels|	You can send	1	regex		MONEY_RE: send
 Channels|	You can receive	1	regex		MONEY_RE: receive
 WalletDetails|	Lightning Node ID	0	agent		node id
-Channels|	Other nodes can open a channel to you only after you connect to them with "%1" checked (Open channel → Connect).	1	agent	direction	incoming channel direction
-OpenChannelDialog|	Allow this node to open a channel to me	1	agent	direction	incoming channel direction
+Channels|	Other nodes can open a channel to you only after you connect to them (Open channel → Connect).	1	implementer	direction	incoming channel direction
 Channels|	A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.	1	agent	direction	incoming channel direction
 Channels|	Swap	1	regex		MONEY_RE: Swap
 Channels|	Open Channel	1	agent	action	opening channel commits funds
@@ -1467,7 +1467,10 @@ WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
 main|	Network	0	agent		network menu
 main|	Error	0	agent		generic error
 main|	Close Platurum?	0	agent		close app question
+Channels|	Channel opened to you	1	implementer	direction	incoming channel direction
 Channels|	Another node opened a channel to you. This channel cannot be recovered from your seed.	1	agent	direction	incoming channel funds not recoverable
+Channels|	Save its backup on another device: without it, the funds in this channel can be lost together with this device.	1	regex		MONEY_RE: funds
+Channels|	Later	0	implementer		dialog button
 main|	Payment succeeded	1	regex		MONEY_RE: Payment
 main|	Payment failed	1	regex		MONEY_RE: Payment
 main|	Invalid Password	0	agent		password error

@@ -303,6 +303,10 @@ msgstr "Platurum ใช้ข้อมูลสำรองของช่อง
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "ใน Platurum ให้ใช้ปุ่ม 'ส่ง' เพื่อสแกนคิวอาร์โค้ดนี้"
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "โหนดอื่นได้เปิดช่องมายังกระเป๋าเงิน “{}” ของคุณ โปรดเปิดกระเป๋าเงินนี้เพื่อบันทึกข้อมูลสำรองของช่อง"
+
 msgid "Could not collect the log"
 msgstr "ไม่สามารถรวบรวมบันทึกได้"
 
@@ -7174,14 +7178,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "รหัสโหนด Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "โหนดอื่นจะเปิดช่องมายังคุณได้ก็ต่อเมื่อคุณเชื่อมต่อกับโหนดนั้นโดยเลือก \"%1\" ไว้เท่านั้น (เปิดช่อง → เชื่อมต่อ)"
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "อนุญาตให้โหนดนี้เปิดช่องมายังฉัน"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "โหนดอื่นจะเปิดช่องมายังคุณได้ก็ต่อเมื่อคุณเชื่อมต่อกับโหนดนั้นแล้วเท่านั้น (เปิดช่อง → เชื่อมต่อ)"
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9638,8 +9637,20 @@ msgid "Close Platurum?"
 msgstr "ปิด Platurum หรือไม่?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "มีการเปิดช่องมายังคุณ"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "โหนดอื่นได้เปิดช่องมายังคุณ ช่องนี้ไม่สามารถกู้คืนจาก Seed ของคุณได้"
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "โปรดบันทึกข้อมูลสำรองของช่องนี้ไว้บนอุปกรณ์อื่น: หากไม่มีข้อมูลสำรองนี้ เงินในช่องนี้อาจสูญหายไปพร้อมกับอุปกรณ์นี้"
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "ภายหลัง"
 
 msgctxt "main|"
 msgid "Payment succeeded"

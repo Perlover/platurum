@@ -14,24 +14,33 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   Ш1); a channel in OPENING (the state the core stores an accepted channel in) or FUNDED is announced; the row
   rowsInserted names holds the channel just inserted (what a view reads).
 
-Linter (reads a product source as text, then RUNS it): TestOnceWindowWiring (cell Ш1, edits E5 and E8) — the blocks of
-components_m3/main.qml that make the once-window (the function, the Connections on the current wallet's channel
-model, the Connections on Daemon with onWalletLoaded) cut out as text and loaded by a real QQmlEngine over a stand-in
-Daemon whose currentWallet has walletLoaded as its notify signal (as qedaemon.py), real models of two wallets, and a
-recorder in place of the share dialog.
+- TestTheDetection (BR-78): is_unacknowledged_incoming, the one condition the model and the background notifier
+  share, on an incoming, an own and an acknowledged channel.
+
+Linter (reads a product source as text, then RUNS it): TestOnceWindowWiring (cells Ш1, Ш3-Ш9, Ш11; edits E5 and E8 of
+incoming-channels, BR-78 plan v2 R5'/R6' and edits E3, E4, E8, E14) — the blocks of components_m3/main.qml that make
+the once-window (its queue, the functions, the Connections on the current wallet's channel model, the Connections on
+Daemon with onWalletLoaded) cut out as text and loaded by a real QQmlEngine over a stand-in Daemon whose
+currentWallet has walletLoaded as its notify signal (as qedaemon.py), real models of two wallets, and a recorder in
+place of the windows and of AppController: the key is written only when a button closes the window, into the wallet of
+the announcement; one window at a time, the next after the share window closed; an announcement again while it is
+open, a window that could not be made, a wallet destroyed meanwhile.
+Linter (text only): TestTheWindowItself (cell Ш10) — the window's Component.
 """
 import asyncio
 import dataclasses
 import os
 import re
+import unittest
 
-from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import (QCoreApplication, QMetaObject, QObject, Qt, pyqtProperty, pyqtSignal,
+                          pyqtSlot)
 from PyQt6.QtQml import QQmlComponent, QQmlEngine
 
 from electrum import util
 from electrum.lnchannel import Channel, ChannelBackup, ChannelState
 from electrum.lnutil import ImportedChannelBackupStorage
-from electrum.gui.qml.qechannellistmodel import QEChannelListModel
+from electrum.gui.qml.qechannellistmodel import QEChannelListModel, is_unacknowledged_incoming
 
 from .. import ElectrumTestCase
 from ..lnhelpers import create_test_channels
@@ -239,7 +248,18 @@ class TestIncomingChannelsInTheModel(_Case):
         self.assertEqual([[inc.channel_id.hex()], [own.channel_id.hex()]], seen)
 
 
-# --- cell Ш1: the once-window's wiring in main.qml (linter: cut as text, then run) ---
+class TestTheDetection(_Case):
+    """BR-78: the one condition the model and the background notifier share (qechannellistmodel.is_unacknowledged_incoming)"""
+
+    async def test_incoming_own_acknowledged(self):
+        inc, own = self.incoming(), self.own()
+        self.assertIs(True, is_unacknowledged_incoming(self.wallet, inc))
+        self.assertIs(False, is_unacknowledged_incoming(self.wallet, own))
+        self.wallet.acknowledge_warning(KEY_PREFIX + inc.channel_id.hex())
+        self.assertIs(False, is_unacknowledged_incoming(self.wallet, inc))
+
+
+# --- cells Ш1-Ш10: the once-window's wiring in main.qml (linter: cut as text, then run) ---
 
 def _cut_block(text: str, i: int) -> str:
     """from position i to the closing brace with the indentation of its line"""
@@ -248,19 +268,29 @@ def _cut_block(text: str, i: int) -> str:
     return text[i:end + len(pad) + 2]
 
 
-def _main_qml_blocks() -> list:
-    """the once-window's blocks of main.qml, in the file's order (edit E8)"""
+def _main_qml() -> str:
     with open(os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3', 'main.qml'), encoding='utf-8') as f:
-        main = f.read()
+        return f.read()
+
+
+def _main_qml_blocks() -> list:
+    """the once-window's blocks of main.qml, in the file's order (edit E8; BR-78: its queue, its functions), without
+    the window's Component (QtQuick: measured by its own linter cell)"""
+    main = _main_qml()
     starts = [
+        main.index('QtObject {\n        id: incomingChannels\n'),
         main.index('function showIncomingChannelBackup('),
+        main.index('function showNextIncomingChannel('),
+        main.index('function acknowledgeIncomingChannel('),
+        main.index('function incomingChannelLaterChosen('),
+        main.index('function incomingChannelBackupChosen('),
         main.index('Connections {\n        target: Daemon.currentWallet && Daemon.currentWallet.isLightning ? '
                    'Daemon.currentWallet.channelModel : null\n'),
         # the Connections on Daemon holding onWalletLoaded
         main.rindex('Connections {\n        target: Daemon\n', 0, main.index('function onWalletLoaded()')),
     ]
     blocks = [_cut_block(main, i) for i in sorted(starts)]
-    assert 'function onWalletLoaded()' in blocks[sorted(starts).index(starts[2])]
+    assert 'function onWalletLoaded()' in blocks[sorted(starts).index(starts[-1])]
     return blocks
 
 
@@ -273,21 +303,29 @@ class Recorder(QObject):
     def startup(self):
         self.log.append(('startup',))
 
+    @pyqtSlot(str, str)
+    def window(self, key, backup):
+        self.log.append(('window', key, backup))
+
     @pyqtSlot(str, str, str)
-    def create(self, title, backup, help_text):
-        self.log.append(('create', title, backup, help_text))
+    def share(self, title, backup, help_text):
+        self.log.append(('share', title, backup, help_text))
 
     @pyqtSlot()
     def open(self):
         self.log.append(('open',))
 
+    @pyqtSlot()
+    def cancelIncomingChannelNotification(self):  # AppController's slot (edit E12)
+        self.log.append(('cancel',))
+
 
 class WalletStandIn(QObject):
     """QEWallet's surface the blocks read: isLightning, channelModel, acknowledgeWarning (to the real wallet)"""
 
-    def __init__(self, wallet, model, recorder):
+    def __init__(self, wallet, model, recorder, name):
         super().__init__()
-        self._wallet, self._model, self._recorder = wallet, model, recorder
+        self._wallet, self._model, self._recorder, self._name = wallet, model, recorder, name
 
     @pyqtProperty(bool, constant=True)
     def isLightning(self):
@@ -299,7 +337,7 @@ class WalletStandIn(QObject):
 
     @pyqtSlot(str)
     def acknowledgeWarning(self, key):
-        self._recorder.log.append(('ack', key))
+        self._recorder.log.append(('ack', key, self._name))
         self._wallet.acknowledge_warning(key)
 
 
@@ -319,37 +357,70 @@ class DaemonStandIn(QObject):
         self.walletLoaded.emit('w', '')
 
 
+# the stand-ins of what the blocks call outside themselves: the window's Component (records the item it gets and
+# opens; fails as many times as failCreates says), the share window (a fresh object with a `closed` signal each time),
+# startup warnings; and the two buttons of the window and the close of the share window, as functions to invoke
 WRAPPER = '''import QtQml
 QtObject {
     id: app
     property var _loadingWalletContext: null
+    property var items: []
+    property int failCreates: 0
+    property QtObject lastShare: null
     property QtObject _dialog: QtObject { function open() { Recorder.open() } }
-    property QtObject genericShareDialog: QtObject {
+    property QtObject incomingChannelDialog: QtObject {
         function createObject(parent, props) {
-            Recorder.create(props.title, props.text_qr, props.text_help)
+            if (app.failCreates > 0) {
+                app.failCreates -= 1
+                return null
+            }
+            app.items.push(props.item)
+            Recorder.window(props.item.key, props.item.backup)
             return app._dialog
         }
     }
+    property Component _shareComponent: Component {
+        QtObject {
+            signal closed()
+            function open() { Recorder.open() }
+        }
+    }
+    property QtObject genericShareDialog: QtObject {
+        function createObject(parent, props) {
+            Recorder.share(props.title, props.text_qr, props.text_help)
+            app.lastShare = app._shareComponent.createObject(app)
+            return app.lastShare
+        }
+    }
     function showStartupWarnings() { Recorder.startup() }
+    function later() { app.incomingChannelLaterChosen(app.items[app.items.length - 1]) }
+    function backup() { app.incomingChannelBackupChosen(app.items[app.items.length - 1]) }
+    function closeShare() { app.lastShare.closed() }
 %s
 }
 '''
 
 
 class TestOnceWindowWiring(_Case):
-    """linter: reads components_m3/main.qml as text (its once-window blocks), then runs them in a QQmlEngine."""
+    """linter: reads components_m3/main.qml as text (the once-window's blocks), then runs them in a QQmlEngine over a
+    stand-in Daemon, real models of two wallets (A gets the incoming channels), a recorder in place of the windows and of
+    AppController. A button of the window is pressed by calling the function it calls (its own linter cell checks that
+    it calls exactly that function)."""
 
     async def asyncSetUp(self):
         await super().asyncSetUp()
         self.recorder = Recorder()
         self.daemon = DaemonStandIn()
-        self.model_a, _ = self.model(self.wallet)  # wallet A: bob's, it gets incoming channels
-        self.model_b, _ = self.model(self.alice_lw.wallet)  # wallet B: alice's, nothing
-        self.wallet_a = WalletStandIn(self.wallet, self.model_a, self.recorder)
-        self.wallet_b = WalletStandIn(self.alice_lw.wallet, self.model_b, self.recorder)
+        self.model_a, self.signals_a = self.model(self.wallet)
+        self.model_b, _ = self.model(self.alice_lw.wallet)
+        self.wallet_a = WalletStandIn(self.wallet, self.model_a, self.recorder, 'A')
+        self.wallet_b = WalletStandIn(self.alice_lw.wallet, self.model_b, self.recorder, 'B')
         self.engine = QQmlEngine()
         self.engine.rootContext().setContextProperty('Daemon', self.daemon)
         self.engine.rootContext().setContextProperty('Recorder', self.recorder)
+        self.engine.rootContext().setContextProperty('AppController', self.recorder)
+        self.qml_errors = []
+        self.engine.warnings.connect(lambda warnings: self.qml_errors.extend(w.toString() for w in warnings))
         blocks = []
         for n, block in enumerate(_main_qml_blocks()):
             blocks.append(block if block.lstrip().startswith('function') else 'property QtObject _b%d: %s' % (n, block))
@@ -358,6 +429,8 @@ class TestOnceWindowWiring(_Case):
         self.assertEqual([], [e.toString() for e in component.errors()])
         self.root = component.create()
         self.assertIsNotNone(self.root, [e.toString() for e in component.errors()])
+        # the warnings of making the blocks (the stand-in Daemon has not every signal they listen to) are not the cells'
+        del self.qml_errors[:]
 
     def tearDown(self):
         del self.root
@@ -368,10 +441,23 @@ class TestOnceWindowWiring(_Case):
         for _ in range(5):
             QCoreApplication.processEvents()
 
-    def windows(self) -> list:
+    def press(self, name):
+        """'later', 'backup' (the window's buttons) or 'closeShare' (the share window closed)"""
+        n = len(self.recorder.log)
+        QMetaObject.invokeMethod(self.root, name, Qt.ConnectionType.DirectConnection)
+        self.settle()
+        return self.recorder.log[n:]
+
+    def log(self) -> list:
         return [entry for entry in self.recorder.log if entry[0] != 'startup']
 
-    async def test_the_window_once_through_both_paths(self):
+    def kinds(self) -> list:
+        return [entry[0] for entry in self.log()]
+
+    def acked(self) -> list:
+        return [k for k in self.wallet.db.get('acknowledged_warnings', []) if k.startswith(KEY_PREFIX)]
+
+    async def test_the_window_once_through_both_paths(self):  # Ш1 (BR-78: acknowledged when closed)
         self.daemon.load(self.wallet_b)
         self.settle()
         self.assertEqual([('startup',)], self.recorder.log)
@@ -380,17 +466,19 @@ class TestOnceWindowWiring(_Case):
         cid = inc.channel_id.hex()
         await self.fire(self.wallet, inc)
         self.settle()
-        self.assertEqual([], self.windows())
-        # back to A (a real walletLoaded): its window, the key written before the window is made
+        self.assertEqual([], self.log())
+        # back to A (a real walletLoaded): its window; nothing acknowledged before the user closes it
         self.daemon.load(self.wallet_a)
         self.settle()
-        log = self.windows()
-        self.assertEqual(['ack', 'create', 'open'], [entry[0] for entry in log])
-        self.assertEqual(('ack', KEY_PREFIX + cid), log[0])
-        self.assertEqual('Save Channel Backup', log[1][1])
-        self.assertEqual(cid, self.channel_of(log[1][2]))  # the backup of THIS channel (review B, N1)
-        self.assertEqual('Another node opened a channel to you. This channel cannot be recovered from your seed. '
-                         'To prevent fund losses, please save this backup on another device.', log[1][3])
+        self.assertEqual(['window', 'open'], self.kinds())
+        self.assertEqual(KEY_PREFIX + cid, self.log()[0][1])
+        self.assertEqual(cid, self.channel_of(self.log()[0][2]))  # the backup of THIS channel (review B, N1)
+        self.assertEqual([], self.acked())
+        # Later: the key of this channel into wallet A, the notification off the shade
+        self.press('later')
+        self.assertEqual(['window', 'open', 'ack', 'cancel'], self.kinds())
+        self.assertEqual(('ack', KEY_PREFIX + cid, 'A'), self.log()[2])
+        self.assertEqual([KEY_PREFIX + cid], self.acked())
         # more events, B and back to A: no second window for it
         await self.fire(self.wallet, inc)
         self.daemon.load(self.wallet_b)
@@ -399,12 +487,177 @@ class TestOnceWindowWiring(_Case):
         self.settle()
         await self.fire(self.wallet, inc)
         self.settle()
-        self.assertEqual(3, len(self.windows()))
-        # a new incoming channel while A is the current one: its window at once (the Connections on the model)
+        self.assertEqual(4, len(self.log()))
+        self.assertEqual([], self.qml_errors)
+
+    async def test_backup_acknowledges_then_shows_the_backup(self):  # Ш3
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc = self.incoming()
+        cid = inc.channel_id.hex()
+        await self.fire(self.wallet, inc)  # A is the current one: its window at once (the Connections on the model)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())
+        self.assertEqual([], self.acked())
+        self.press('backup')
+        self.assertEqual(['window', 'open', 'ack', 'cancel', 'share', 'open'], self.kinds())
+        self.assertEqual(('ack', KEY_PREFIX + cid, 'A'), self.log()[2])
+        share = self.log()[4]
+        self.assertEqual('Save Channel Backup', share[1])
+        self.assertEqual(cid, self.channel_of(share[2]))
+        self.assertEqual('To prevent fund losses, please save this backup on another device.', share[3])
+        self.assertEqual([KEY_PREFIX + cid], self.acked())
+        self.assertEqual([], self.qml_errors)
+
+    async def test_an_announcement_again_while_the_window_is_open(self):  # Ш4
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc = self.incoming()
+        await self.fire(self.wallet, inc)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())
+        # not acknowledged yet: A -> B -> A announces it again (announceIncomingChannels), and another event comes
+        self.daemon.load(self.wallet_b)
+        self.settle()
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        await self.fire(self.wallet, inc)
+        self.settle()
+        self.assertEqual(2, len(self.signals_a))  # the model did announce it twice (the event, the load)
+        self.assertEqual(['window', 'open'], self.kinds())  # one window all the same
+
+    async def test_two_channels_one_window_at_a_time(self):  # Ш5
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc1, inc2 = self.incoming(), self.incoming()
+        await self.fire(self.wallet, inc1)
+        await self.fire(self.wallet, inc2)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())  # the second waits
+        self.assertEqual(KEY_PREFIX + inc1.channel_id.hex(), self.log()[0][1])
+        # Backup on the first: the share window, and still not the second window over it
+        self.press('backup')
+        self.assertEqual(['window', 'open', 'ack', 'cancel', 'share', 'open'], self.kinds())
+        # the share window closed: now the second
+        self.press('closeShare')
+        self.assertEqual(['window', 'open', 'ack', 'cancel', 'share', 'open', 'window', 'open'], self.kinds())
+        self.assertEqual(KEY_PREFIX + inc2.channel_id.hex(), self.log()[6][1])
+        self.assertEqual(inc2.channel_id.hex(), self.channel_of(self.log()[6][2]))
+        self.press('later')
+        self.assertEqual(sorted([KEY_PREFIX + inc1.channel_id.hex(), KEY_PREFIX + inc2.channel_id.hex()]),
+                         sorted(self.acked()))
+        self.assertEqual([], self.qml_errors)
+
+    async def test_a_window_never_closed_comes_again(self):  # Ш6: the process killed before the user saw it
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc = self.incoming()
+        await self.fire(self.wallet, inc)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())
+        # the app dies here: no button was pressed. The next start: a new model of the same wallet announces it
+        self.assertEqual([], self.acked())
+        model, signals = self.model(self.wallet)
+        model.announceIncomingChannels()
+        self.assertEqual([inc.channel_id.hex()], [s[0] for s in signals])
+
+    async def test_the_key_goes_to_the_wallet_of_the_announcement(self):  # Ш7
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc1, inc2 = self.incoming(), self.incoming()
+        await self.fire(self.wallet, inc1)
+        await self.fire(self.wallet, inc2)
+        self.settle()
+        # the user loads wallet B while the first window is open and the second waits in the queue
+        self.daemon.load(self.wallet_b)
+        self.settle()
+        self.press('later')
+        self.press('later')
+        acks = [entry for entry in self.log() if entry[0] == 'ack']
+        self.assertEqual([('ack', KEY_PREFIX + inc1.channel_id.hex(), 'A'),
+                          ('ack', KEY_PREFIX + inc2.channel_id.hex(), 'A')], acks)
+        self.assertEqual([], [k for k in self.alice_lw.wallet.db.get('acknowledged_warnings', [])
+                              if k.startswith(KEY_PREFIX)])
+
+    async def test_a_window_that_could_not_be_made_comes_again(self):  # Ш8
+        self.root.setProperty('failCreates', 1)
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc = self.incoming()
+        await self.fire(self.wallet, inc)
+        self.settle()
+        self.assertEqual([], self.kinds())  # the window could not be made
+        self.assertEqual(1, len(self.signals_a))
+        # the next load of the wallet announces it again, and now it is shown
+        self.daemon.load(self.wallet_b)
+        self.settle()
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())
+        self.assertEqual(KEY_PREFIX + inc.channel_id.hex(), self.log()[0][1])
+
+    async def test_a_wallet_gone_meanwhile_does_not_stop_the_queue(self):  # Ш9 (edit E14)
+        gone = WalletStandIn(self.wallet, self.model_a, self.recorder, 'gone')
+        self.daemon.load(gone)
+        self.settle()
+        inc1, inc2 = self.incoming(), self.incoming()
+        await self.fire(self.wallet, inc1)
+        await self.fire(self.wallet, inc2)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())
+        # the QEWallet of both items is destroyed (as a rename does: deleteLater), the user presses Later
+        self.daemon.load(self.wallet_b)
+        self.settle()
+        delete_qobject(gone)
+        self.settle()
+        self.press('later')
+        # nothing written for the first (its wallet is gone), the window closed all the same and the second is shown
+        self.assertEqual(['window', 'open', 'cancel', 'window', 'open'], self.kinds())
+        self.assertEqual(KEY_PREFIX + inc2.channel_id.hex(), self.log()[3][1])
+        self.assertEqual([], self.acked())
+
+
+    async def test_a_new_channel_after_the_window_was_closed(self):  # Ш11 (the implementer's own mutation: k = 0)
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        inc1 = self.incoming()
+        await self.fire(self.wallet, inc1)
+        self.settle()
+        self.press('later')
+        self.assertEqual(['window', 'open', 'ack', 'cancel'], self.kinds())
+        # the queue is empty and no window is open: the next channel's window comes at once
         inc2 = self.incoming()
         await self.fire(self.wallet, inc2)
         self.settle()
-        log = self.windows()
-        self.assertEqual(['ack', 'create', 'open'] * 2, [entry[0] for entry in log])
-        self.assertEqual(('ack', KEY_PREFIX + inc2.channel_id.hex()), log[3])
-        self.assertEqual(inc2.channel_id.hex(), self.channel_of(log[4][2]))  # not the first channel's (N1)
+        self.assertEqual(['window', 'open', 'ack', 'cancel', 'window', 'open'], self.kinds())
+        self.assertEqual(KEY_PREFIX + inc2.channel_id.hex(), self.log()[4][1])
+
+class TestTheWindowItself(unittest.TestCase):
+    """linter: reads components_m3/main.qml as text — the window's Component (Ш10): only its two buttons close it,
+    Backup first (the right end of the row), each button keeps the item, closes the window and calls its function."""
+
+    def test_the_component(self):
+        main = _main_qml()
+        block = _cut_block(main, main.index('Component {\n        id: incomingChannelDialog\n'))
+        lines = [x.strip() for x in block.split('\n')]
+        for line in ('M3Dialog {', 'property var item', 'allowClose: false', "iconName: 'warning'",
+                     "title: qsTranslate('Channels', 'Channel opened to you')", 'onClosed: destroy()'):
+            with self.subTest(line=line):
+                self.assertIn(line, lines)
+        self.assertEqual(2, block.count('M3Button {'))
+        buttons = block[block.index('buttons: ['):]
+        i = buttons.index('M3Button {')
+        j = buttons.index('M3Button {', i + 1)
+        first, second = buttons[i:j], buttons[j:]
+        for button, text, fn in ((first, "qsTranslate('ChannelDetails', 'Backup')", 'incomingChannelBackupChosen'),
+                                 (second, "qsTranslate('Channels', 'Later')", 'incomingChannelLaterChosen')):
+            with self.subTest(fn=fn):
+                self.assertIn('text: ' + text, [x.strip() for x in button.split('\n')])
+                clicked = _cut_block(button, button.index('onClicked: {'))
+                self.assertEqual(1, button.count('onClicked'))
+                self.assertEqual(['onClicked: {', 'var item = incomingDialog.item', 'incomingDialog.close()',
+                                  'app.%s(item)' % fn, '}'], [x.strip() for x in clicked.split('\n') if x.strip()])
+        self.assertIn("text: qsTranslate('Channels', 'Another node opened a channel to you. This channel cannot be "
+                      "recovered from your seed.')", block)
+        self.assertIn("+ ' ' + qsTranslate('Channels', 'Save its backup on another device: without it, the funds in "
+                      "this channel can be lost together with this device.')", block)

@@ -307,6 +307,10 @@ msgstr "Platurum از پشتیبان‌های ایستای کانال استفا
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "در Platurum، برای اسکن این کد QR از دکمهٔ «ارسال» استفاده کنید."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "گره دیگری کانالی به سوی کیف پول «{}» شما باز کرد. این کیف پول را باز کنید تا پشتیبان کانال را ذخیره کنید."
+
 msgid "Could not collect the log"
 msgstr "جمع‌آوری گزارش ممکن نشد"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "شناسهٔ گره Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "گره‌های دیگر فقط پس از آنکه با گزینهٔ تیک‌خوردهٔ «%1» به آن‌ها متصل شوید می‌توانند کانالی به سوی شما باز کنند (باز کردن کانال ← اتصال)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "اجازه به این گره برای باز کردن کانال به سوی من"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "گره‌های دیگر فقط پس از آنکه به آن‌ها متصل شوید می‌توانند کانالی به سوی شما باز کنند (باز کردن کانال ← اتصال)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Platurum بسته شود؟"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "کانالی به سوی شما باز شد"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "گره دیگری کانالی به سوی شما باز کرد. این کانال از روی سید شما قابل بازیابی نیست."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "پشتیبان آن را در دستگاه دیگری ذخیره کنید: بدون آن، وجوه این کانال ممکن است همراه با این دستگاه از دست برود."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "بعداً"
 
 msgctxt "main|"
 msgid "Payment succeeded"

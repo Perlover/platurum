@@ -299,6 +299,10 @@ msgstr "A Platurum statikus csatorna biztonsági mentéseket használ. Ha elvesz
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "A Platurumban a „Küldés” gombbal olvasd be ezt a QR-kódot."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Egy másik csomópont csatornát nyitott a(z) „{}” tárcád felé. Nyisd meg ezt a tárcát, hogy elmentsd a csatorna biztonsági mentését."
+
 msgid "Could not collect the log"
 msgstr "Nem sikerült összegyűjteni a naplót"
 
@@ -7159,14 +7163,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Más csomópontok csak akkor nyithatnak feléd csatornát, ha a „%1” bejelölésével csatlakoztál hozzájuk (Csatorna létrehozása → Csatlakozás)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Ez a csomópont nyithat csatornát felém"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Más csomópontok csak akkor nyithatnak feléd csatornát, ha csatlakoztál hozzájuk (Csatorna létrehozása → Csatlakozás)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9632,8 +9631,20 @@ msgid "Close Platurum?"
 msgstr "Bezárod a Platurumot?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Csatornát nyitottak feléd"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Egy másik csomópont csatornát nyitott feléd. Ez a csatorna nem állítható helyre a magodból."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Mentsd el a biztonsági mentését egy másik eszközre: nélküle a csatornában lévő pénz ezzel az eszközzel együtt elveszhet."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Később"
 
 msgctxt "main|"
 msgid "Payment succeeded"

@@ -1427,7 +1427,7 @@ class Peer(Logger, EventListener):
                 raise Exception(f"not accepting zeroconf as a forwarding node")
 
         if self.lnworker.has_recoverable_channels() and not is_zeroconf:
-            # Platurum (BR-52): only from a node the user connected to with "Allow this node to open a channel to me",
+            # Platurum (BR-52, BR-78): only from a node the user pressed Connect on (QEChannelOpener.connectPeer),
             # one channel per allowance, and never a public one (it would put our node id into the public graph).
             # Taken here, before the first await: two open_channel at once from one node cannot both pass.
             if ord(payload['channel_flags']) & CF_ANNOUNCE_CHANNEL:

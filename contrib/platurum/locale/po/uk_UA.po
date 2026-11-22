@@ -309,6 +309,10 @@ msgstr "Platurum використовує статичні резервні ко
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "У Platurum натисніть кнопку «Надіслати», щоб відсканувати цей QR-код."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Інший вузол відкрив канал до вашого гаманця «{}». Відкрийте цей гаманець, щоб зберегти резервну копію каналу."
+
 msgid "Could not collect the log"
 msgstr "Не вдалося зібрати журнал"
 
@@ -7201,14 +7205,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "ІД вузла Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Інші вузли можуть відкрити канал до вас лише після того, як ви підключитеся до них з позначкою «%1» (Відкрити канал → Підключитися)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Дозволити цьому вузлу відкрити канал до мене"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Інші вузли можуть відкрити канал до вас лише після того, як ви підключитеся до них (Відкрити канал → Підключитися)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9689,8 +9688,20 @@ msgid "Close Platurum?"
 msgstr "Закрити Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "До вас відкрито канал"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Інший вузол відкрив канал до вас. Цей канал не можна відновити з вашої сід-фрази."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Збережіть його резервну копію на іншому пристрої: без неї кошти в цьому каналі можна втратити разом із цим пристроєм."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Пізніше"
 
 msgctxt "main|"
 msgid "Payment succeeded"

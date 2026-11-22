@@ -297,6 +297,10 @@ msgstr "Platurum menggunakan cadangan saluran statis. Jika Anda kehilangan file 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Di Platurum, gunakan tombol 'Kirim' untuk memindai kode QR ini."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Node lain membuka saluran ke dompet Anda “{}”. Buka dompet ini untuk menyimpan cadangan saluran tersebut."
+
 msgid "Could not collect the log"
 msgstr "Tidak dapat mengumpulkan log"
 
@@ -7168,14 +7172,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "ID node Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Node lain hanya dapat membuka saluran ke Anda setelah Anda terhubung ke node tersebut dengan \"%1\" dicentang (Buka saluran → Hubungkan)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Izinkan node ini membuka saluran ke saya"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Node lain hanya dapat membuka saluran ke Anda setelah Anda terhubung ke node tersebut (Buka saluran → Hubungkan)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9632,8 +9631,20 @@ msgid "Close Platurum?"
 msgstr "Tutup Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Saluran dibuka ke Anda"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Node lain membuka saluran ke Anda. Saluran ini tidak dapat dipulihkan dari benih Anda."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Simpan cadangan saluran ini di perangkat lain: tanpa cadangan itu, dana di saluran ini dapat hilang bersama perangkat ini."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Nanti"
 
 msgctxt "main|"
 msgid "Payment succeeded"

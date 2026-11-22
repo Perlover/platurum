@@ -307,6 +307,10 @@ msgstr "Platurum statik kanal yedekleri kullanır. Cüzdan dosyanızı kaybeders
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Platurum'da bu QR kodu taramak için 'Gönder' düğmesini kullanın."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanalın yedeğini kaydetmek için bu cüzdanı açın."
+
 msgid "Could not collect the log"
 msgstr "Günlük toplanamadı"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Diğer düğümler size ancak onlara \"%1\" işaretliyken bağlandıktan sonra kanal açabilir (Kanal aç → Bağlan)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Bu düğümün bana kanal açmasına izin ver"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Diğer düğümler size ancak onlara bağlandıktan sonra kanal açabilir (Kanal aç → Bağlan)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Platurum kapatılsın mı?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Size kanal açıldı"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Başka bir düğüm size bir kanal açtı. Bu kanal tohumunuzdan kurtarılamaz."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Kanalın yedeğini başka bir cihaza kaydedin: yedek olmadan bu kanaldaki fonlar bu cihazla birlikte kaybolabilir."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Daha sonra"
 
 msgctxt "main|"
 msgid "Payment succeeded"

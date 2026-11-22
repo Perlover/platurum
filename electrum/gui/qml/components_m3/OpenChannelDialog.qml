@@ -204,6 +204,9 @@ M3FullScreenDialog {
                 // with the field). Enabled for a node id or a connect string whatever the amount, not while it
                 // connects or a channel opens (QEChannelOpener: one add_peer of this window at a time); then one line:
                 // connected or why not. The node name in it is chosen by the node's owner: plain text only (M3Text).
+                // Platurum (BR-78): the press itself lets this node open one channel to the wallet (connectPeer); then
+                // the app asks once for the permission to notify, so that a channel opened while the app is in the
+                // background can be announced (after connectPeer: nothing of the request can stop the Connect)
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Config.useGossip
@@ -223,7 +226,10 @@ M3FullScreenDialog {
                                 ? qsTranslate('OpenChannelDialog', 'Connecting…')
                                 : qsTranslate('OpenChannelDialog', 'Connect')
                             enabled: channelopener.connectStrValid && !channelopener.connecting && !channelopener.opening
-                            onClicked: channelopener.connectPeer(allowIncoming.visible && allowIncoming.checked)
+                            onClicked: {
+                                channelopener.connectPeer()
+                                AppController.askNotificationPermissionOnce()
+                            }
                         }
                         M3BusyIndicator {
                             id: connectBusy
@@ -232,17 +238,6 @@ M3FullScreenDialog {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
                         }
-                    }
-
-                    // Platurum (BR-52): while the core refuses incoming channels (its own condition,
-                    // lnworker.has_recoverable_channels(), as the Channels tab's node id row; read when the dialog is
-                    // made, the factory makes it per open), a node connected with this checked may open one channel to
-                    // the wallet; Connect with it unchecked takes such an allowance back
-                    M3CheckRow {
-                        id: allowIncoming
-                        visible: Daemon.currentWallet.lightningHasRecoverableChannels
-                        text: qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me')
-                        checked: false
                     }
 
                     M3Text {

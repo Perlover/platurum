@@ -241,6 +241,18 @@ msgstr "Du har ikke nok midler på kjeden til å beskytte Lightning-kanalene din
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Du bør ha minst {} på kjeden for å kunne feie inn kanalutdata."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum distribueres under MIT-lisensen av Gracias Bitcoin S.A.S. de C.V. Det er basert på Electrum. Dette betyr først og fremst at programvaren Platurum leveres som den er, og uten garanti."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Vi er verken en bank eller en leverandør av finansielle tjenester. I tillegg lagrer vi ikke data om brukerkontoer, og vi er ikke mellomledd i samspillet mellom programvaren vår og Bitcoin-blokkjeden. Derfor har vi ikke mulighet til å fryse midler eller angre en uredelig transaksjon."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Vi tilbyr ikke privat brukerstøtte. Alle løsninger på problemer er offentlige. Hvis noen som utgir seg for å være «Platurum-støtte», tilbyr å hjelpe deg via en privat kanal, er dette mest sannsynlig en svindler som prøver å stjele dine bitcoins."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Dette er en oversettelse for enkelhets skyld. Hvis den avviker fra den engelske teksten nedenfor, gjelder den engelske teksten."
+
 msgid "Auto-connect"
 msgstr "Automatisk tilkobling"
 

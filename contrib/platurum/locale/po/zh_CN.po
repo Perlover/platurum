@@ -231,6 +231,18 @@ msgstr ""
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum 由 Gracias Bitcoin S.A.S. de C.V. 依据 MIT 许可证发布。它基于 Electrum。最重要的是，这意味着 Platurum 软件按“原样”提供，且不附带担保。"
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. 我们既不是银行，也不是金融服务提供商。此外，我们不存储用户账户数据，也不是我们的软件与比特币区块链之间交互的中间方。因此，我们无法冻结资金，也无法撤销欺诈交易。"
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. 我们不提供私下的用户支持。所有问题都公开解决。如果有人冒充“Platurum 客服”，提出通过私人渠道帮助您，此人很可能是企图盗取您比特币的骗子。"
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "此译文仅为方便阅读而提供。如与下方英文文本有出入，以英文文本为准。"
+
 msgid "Auto-connect"
 msgstr ""
 

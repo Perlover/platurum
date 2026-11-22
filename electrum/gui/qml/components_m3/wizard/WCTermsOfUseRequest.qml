@@ -8,6 +8,12 @@ import "../controls"
 // repeats: components/wizard/WCTermsOfUseRequest.qml:7-47 (valid, last, the logo, the heading and
 // wiz.termsOfUseText in a Flickable). Differences: the logo is the Platurum lockup (knot and word, light or dark
 // with the theme), the text sits in a card.
+// Platurum (BR-64): in a language the catalog translates the terms into, the page shows a note that the text is a
+// translation for convenience and the English text applies (wiz.termsOfUseNote), the translation, and the English
+// text below it under the language's own name (wiz.termsOfUseOriginal); in English, or a language without the
+// translation, both are empty and the page is the English text alone, as before. Everything scrolls in one
+// Flickable; "Next" (accept) stays at the bottom of the wizard, outside it. Every text wraps with Text.Wrap: at the
+// largest text size a word of some languages is wider than a 360 dp phone, and is broken rather than cut.
 WizardComponent {
     valid: true
     last: true
@@ -39,7 +45,17 @@ WizardComponent {
                 Layout.fillWidth: true
                 role: 'headlineSmall'
                 horizontalAlignment: Text.AlignHCenter
+                // wraps at a large text size: "Условия использования" at the phone's font 2.0 x 150 % is wider
+                // than a 360 dp phone (BR-64)
+                wrapMode: Text.Wrap
                 text: qsTranslate('WCTermsOfUseRequest', 'Terms of Use')
+            }
+
+            M3InfoText {
+                Layout.fillWidth: true
+                visible: wiz.termsOfUseNote !== ''
+                textFormat: Text.PlainText
+                text: wiz.termsOfUseNote
             }
 
             M3Card {
@@ -48,10 +64,37 @@ WizardComponent {
                 M3Text {
                     width: parent.width
                     role: 'bodyMedium'
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                     lineHeightMode: Text.ProportionalHeight
                     lineHeight: 1.0
                     text: wiz.termsOfUseText
+                }
+            }
+
+            M3Card {
+                Layout.fillWidth: true
+                visible: wiz.termsOfUseOriginal !== ''
+
+                ColumnLayout {
+                    width: parent.width
+                    spacing: m3.space8
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'titleSmall'
+                        wrapMode: Text.Wrap
+                        // the language's own name, as the language list shows it: never translated
+                        text: 'English'
+                    }
+
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'bodyMedium'
+                        wrapMode: Text.Wrap
+                        lineHeightMode: Text.ProportionalHeight
+                        lineHeight: 1.0
+                        text: wiz.termsOfUseOriginal
+                    }
                 }
             }
         }

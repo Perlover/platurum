@@ -243,6 +243,18 @@ msgstr "Nemáte dostatok on-chain prostriedkov na ochranu svojich kanálov Light
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Aby ste mohli zmiesť výstupy kanálov, mali by ste mať on-chain aspoň {}."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum šíri spoločnosť Gracias Bitcoin S.A.S. de C.V. pod licenciou MIT. Je založený na programe Electrum. Predovšetkým to znamená, že softvér Platurum sa poskytuje „tak, ako je“, a že je bez záruky."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Nie sme banka ani poskytovateľ finančných služieb. Okrem toho neuchovávame údaje používateľských účtov a nie sme sprostredkovateľom pri interakcii medzi naším softvérom a blockchainom Bitcoin. Preto nemáme možnosť zmraziť prostriedky ani zvrátiť podvodnú transakciu."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Neposkytujeme súkromnú používateľskú podporu. Všetky problémy sa riešia verejne. Ak vám niekto, kto sa vydáva za „podporu Platurum“, ponúka pomoc cez súkromný kanál, s najväčšou pravdepodobnosťou ide o podvodníka, ktorý sa snaží ukradnúť vaše bitcoiny."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Toto je preklad pre pohodlie. Ak sa líši od anglického textu nižšie, platí anglický text."
+
 msgid "Auto-connect"
 msgstr "Automatické pripojenie"
 

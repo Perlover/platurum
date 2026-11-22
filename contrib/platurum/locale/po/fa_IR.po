@@ -241,6 +241,18 @@ msgstr "وجوه درون‌زنجیره‌ای کافی برای محافظت �
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "برای اینکه بتوانید خروجی‌های کانال را جارو کنید (sweep)، باید دست‌کم {} به‌صورت درون‌زنجیره‌ای داشته باشید."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. نرم‌افزار Platurum تحت مجوز MIT توسط Gracias Bitcoin S.A.S. de C.V. توزیع می‌شود. این برنامه بر پایهٔ Electrum ساخته شده است. مهم‌تر از همه، این یعنی نرم‌افزار Platurum همان‌گونه که هست و بدون ضمانت ارائه می‌شود."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. ما نه بانک هستیم و نه ارائه‌دهندهٔ خدمات مالی. افزون بر این، ما داده‌های حساب کاربران را ذخیره نمی‌کنیم و واسطهٔ تعامل میان نرم‌افزار ما و بلاک‌چین Bitcoin نیستیم. بنابراین امکان مسدود کردن وجوه یا لغو یک تراکنش متقلبانه را نداریم."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. ما پشتیبانی خصوصی از کاربران ارائه نمی‌دهیم. همهٔ مشکلات به‌صورت عمومی حل می‌شوند. اگر کسی که خود را «پشتیبانی Platurum» معرفی می‌کند پیشنهاد دهد از طریق یک کانال خصوصی به شما کمک کند، به احتمال زیاد کلاه‌برداری است که می‌خواهد بیت‌کوین‌های شما را بدزدد."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "این ترجمه برای سهولت ارائه شده است. اگر با متن انگلیسی زیر تفاوت داشته باشد، متن انگلیسی ملاک است."
+
 msgid "Auto-connect"
 msgstr "اتصال خودکار"
 

@@ -241,6 +241,18 @@ msgstr "Du har ikke nok on-chain-midler til at beskytte dine Lightning-kanaler."
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Du bør have mindst {} on-chain for at kunne feje kanal-outputs ind."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum distribueres under MIT-licensen af Gracias Bitcoin S.A.S. de C.V. Det er baseret på Electrum. Det betyder især, at softwaren Platurum leveres, som den er, og uden garanti."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Vi er hverken en bank eller en udbyder af finansielle tjenester. Desuden gemmer vi ikke data om brugerkonti, og vi er ikke mellemmand i samspillet mellem vores software og Bitcoin-blockchainen. Derfor har vi ikke mulighed for at indefryse midler eller fortryde en svigagtig transaktion."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Vi yder ikke privat brugersupport. Alle løsninger på problemer er offentlige. Hvis nogen, der udgiver sig for at være \"Platurum-support\", tilbyder at hjælpe dig via en privat kanal, er det højst sandsynligt en svindler, der forsøger at stjæle dine bitcoin."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Dette er en oversættelse af hensyn til brugervenligheden. Hvis den afviger fra den engelske tekst nedenfor, gælder den engelske tekst."
+
 msgid "Auto-connect"
 msgstr "Forbind automatisk"
 

@@ -241,6 +241,18 @@ msgstr "Нямате достатъчно средства в блокчейна
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Трябва да имате поне {} в блокчейна, за да можете да усвоявате изходите на каналите."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum се разпространява под лиценза MIT от Gracias Bitcoin S.A.S. de C.V. Той е базиран на Electrum. Преди всичко това означава, че софтуерът Platurum се предоставя „както е“ и без гаранция."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Ние не сме нито банка, нито доставчик на финансови услуги. Освен това не съхраняваме данни за потребителски акаунти и не сме посредник във взаимодействието между нашия софтуер и блокчейна на Bitcoin. Затова нямаме възможност да замразяваме средства или да отменяме измамна транзакция."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Не предоставяме частна поддръжка на потребителите. Всички проблеми се решават публично. Ако някой, който се представя за „поддръжка на Platurum“, ви предложи помощ по частен канал, най-вероятно това е измамник, който се опитва да открадне вашите биткойни."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Това е превод за удобство. Ако се различава от английския текст по-долу, важи английският текст."
+
 msgid "Auto-connect"
 msgstr ""
 

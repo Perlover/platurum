@@ -126,7 +126,7 @@ M3FullScreenDialog {
                     M3DetailRow {
                         label: qsTranslate('CpfpBumpFeeDialog', 'Total fee rate')
                         text: dialog.cpfpfeebumper.valid
-                            ? dialog.cpfpfeebumper.totalFeeRate + ' ' + UI_UNIT_NAME.FEERATE_SAT_PER_VB
+                            ? dialog.cpfpfeebumper.totalFeeRateText + ' ' + UI_UNIT_NAME.FEERATE_SAT_PER_VB
                             : ''
                     }
 

@@ -8511,10 +8511,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Añadir separadores de miles a las cantidades en bitcoin"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Moneda fiat"
 
@@ -10173,3 +10169,7 @@ msgstr "Solicitar secreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Añadir separadores de miles a las cantidades en bitcoin"

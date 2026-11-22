@@ -8595,10 +8595,6 @@ msgid "Base unit"
 msgstr "Osnovna enota"
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Dodaj ločila tisočic v zneske bitcoinov"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Fiat valuta"
 
@@ -10267,3 +10263,7 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Dodaj ločila tisočic v zneske bitcoinov"

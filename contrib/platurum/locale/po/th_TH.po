@@ -8518,10 +8518,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "ใส่ตัวคั่นหลักพันในจำนวนเงินบิตคอยน์"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "สกุลเงินเฟียต"
 
@@ -10175,3 +10171,7 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "ใส่ตัวคั่นหลักพันในจำนวนเงินบิตคอยน์"

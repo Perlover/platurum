@@ -8561,10 +8561,6 @@ msgid "Base unit"
 msgstr "Базова одиниця"
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Додавати роздільники тисяч до сум у біткоїнах"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Фіатна валюта"
 
@@ -10228,3 +10224,7 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Додавати роздільники тисяч до сум у біткоїнах"

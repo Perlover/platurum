@@ -9,7 +9,8 @@ from electrum.bitcoin import TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
 from electrum.i18n import set_language, get_gui_lang_names, get_native_lang_names
 from electrum import logging as electrum_logging
 from electrum.logging import get_logger
-from electrum.util import base_unit_name_to_decimal_point
+from electrum.util import base_unit_name_to_decimal_point, decimal_point_to_base_unit_name, format_satoshis_plain
+from electrum import platform
 from electrum.gui import messages
 
 from .qetypes import QEAmount
@@ -18,6 +19,14 @@ from .auth import AuthMixin, auth_protect
 
 if TYPE_CHECKING:
     from electrum.simple_config import SimpleConfig
+
+
+# Platurum (BR-99): the spaces an amount may carry between its digits when it is pasted (a space, a no-break space, a
+# narrow no-break space, a thin space) — the amount fields accept them and the parse removes them
+AMOUNT_SEPARATORS = ' \u00a0\u202f\u2009'
+_AMOUNT_SEPARATORS_RE = '[' + ''.join('\\x{%04x}' % ord(c) for c in AMOUNT_SEPARATORS) + ']'
+# Platurum (BR-100): the units the phone offers (Settings); a stored mBTC or bits becomes sat on the phone
+PHONE_BASE_UNITS = ('BTC', 'sat')
 
 
 class QEConfig(AuthMixin, QObject):
@@ -30,9 +39,21 @@ class QEConfig(AuthMixin, QObject):
             raise RuntimeError('There should only be one QEConfig instance')
         QEConfig.instance = self
         self.config = config
+        if platform.is_android():
+            self._drop_legacy_base_unit()
         # Platurum (BR-31): in this process amounts in sat and BTC take the phone's look (whole bitcoins, then eight
         # digits 2-3-3, non-breaking spaces between groups) — SimpleConfig.format_amount; a runtime flag, never stored
         config.amt_grouped_sats = True
+
+    def _drop_legacy_base_unit(self):
+        # Platurum (BR-100): the phone offers only BTC and sat; a wallet saved with mBTC (5) or bits (2) shows sat from
+        # now on — the stored value is rewritten once (no dialog, one log line); the desktop GUI never runs this
+        decimal_point = self.config.BTC_AMOUNTS_DECIMAL_POINT
+        if decimal_point_to_base_unit_name(decimal_point) in PHONE_BASE_UNITS:
+            return
+        self.config.BTC_AMOUNTS_DECIMAL_POINT = base_unit_name_to_decimal_point('sat')
+        self._logger.info(f'base unit {decimal_point_to_base_unit_name(decimal_point)} is not offered on the phone: '
+                          f'decimal_point {decimal_point} -> 0 (sat)')
 
     @pyqtSlot(str, result=str)
     def shortDescFor(self, key) -> str:
@@ -94,6 +115,10 @@ class QEConfig(AuthMixin, QObject):
 
     @baseUnit.setter
     def baseUnit(self, unit):
+        if platform.is_android() and unit not in PHONE_BASE_UNITS:
+            # Platurum (BR-100): the phone keeps to BTC and sat (Settings offers only them)
+            self._logger.warning(f'base unit {unit} is not offered on the phone; kept {self.config.get_base_unit()}')
+            return
         self.config.set_base_unit(unit)
         self.baseUnitChanged.emit()
 
@@ -110,10 +135,13 @@ class QEConfig(AuthMixin, QObject):
         max_digits_before_dp = (
             len(str(TOTAL_COIN_SUPPLY_LIMIT_IN_BTC))
             + (base_unit_name_to_decimal_point("BTC") - decimal_point))
-        exp = '^[0-9]{0,%d}' % max_digits_before_dp
+        # Platurum (BR-99): one separator may follow a digit when another digit follows it ("20 000" pasted from
+        # elsewhere; a trailing one is Intermediate, a leading one Invalid); the number of digits is as before
+        digit = '[0-9](?:%s(?=[0-9]))?' % _AMOUNT_SEPARATORS_RE
+        exp = '^(?:%s){0,%d}' % (digit, max_digits_before_dp)
         decimal_point += extra_precision
         if decimal_point > 0:
-            exp += '(\\.[0-9]{0,%d})?' % decimal_point
+            exp += '(\\.(?:%s){0,%d})?' % (digit, decimal_point)
         exp += '$'
         return QRegularExpression(exp)
 
@@ -541,20 +569,27 @@ class QEConfig(AuthMixin, QObject):
             return self.config.format_amount(sats, precision=precision)
 
     @pyqtSlot(str, result=QEAmount)
-    def unitsToSats(self, unitAmount):
+    @pyqtSlot(str, str, result=QEAmount)
+    def unitsToSats(self, unitAmount, unit=None):
+        """the amount of an amount field's text (in `unit`, the base unit by default; Platurum BR-99: the
+        separators of AMOUNT_SEPARATORS are removed, anything else than ASCII digits and one point gives an empty
+        amount — no exponent, sign, NaN or other digits)"""
         self._amount = QEAmount()
-        try:
-            x = Decimal(unitAmount)
-        except Exception:
+        text = ''.join(c for c in unitAmount if c not in AMOUNT_SEPARATORS)
+        if not re.fullmatch(r'[0-9]*(\.[0-9]*)?', text) or not re.search(r'[0-9]', text):
             return self._amount
+        x = Decimal(text)
 
-        sat_max_precision = self.config.BTC_AMOUNTS_DECIMAL_POINT
-        msat_max_precision = self.config.BTC_AMOUNTS_DECIMAL_POINT + 3
+        decimal_point = (self.config.BTC_AMOUNTS_DECIMAL_POINT if unit is None
+                         else base_unit_name_to_decimal_point(unit))
+        sat_max_precision = decimal_point
+        msat_max_precision = decimal_point + 3
         sat_max_prec_amount = int(pow(10, sat_max_precision) * x)
         msat_max_prec_amount = int(pow(10, msat_max_precision) * x)
         self._amount = QEAmount(amount_sat=sat_max_prec_amount, amount_msat=msat_max_prec_amount)
         return self._amount
 
-    @pyqtSlot('quint64', result=float)
+    @pyqtSlot('quint64', result=str)
     def satsToUnits(self, satoshis):
-        return satoshis / pow(10, self.config.BTC_AMOUNTS_DECIMAL_POINT)
+        # Platurum (BR-99): exact digits (Decimal), never a float ("1e-08" for 1 sat in BTC)
+        return format_satoshis_plain(satoshis, decimal_point=self.config.BTC_AMOUNTS_DECIMAL_POINT)

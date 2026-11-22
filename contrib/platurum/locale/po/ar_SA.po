@@ -8640,10 +8640,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "إضافة فواصل الآلاف إلى مبالغ البيتكوين"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "العملة الورقية"
 
@@ -10322,3 +10318,7 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "إضافة فواصل الآلاف إلى مبالغ البيتكوين"

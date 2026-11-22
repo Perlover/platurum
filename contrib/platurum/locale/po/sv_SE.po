@@ -8545,10 +8545,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Lägg till tusentalsavgränsare i bitcoinbelopp"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Fiatvaluta"
 
@@ -10207,3 +10203,7 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Lägg till tusentalsavgränsare i bitcoinbelopp"

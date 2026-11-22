@@ -94,8 +94,9 @@ Item {
                 fit: true
                 role: 'bodyLarge'
                 spacing: m3.space8
-                amountText: root.finalizer.valid ? root.finalizer.feeRate : ''
-                unitText: root.finalizer.valid ? UI_UNIT_NAME.FEERATE_SAT_PER_VBYTE : ''
+                // Platurum (BR-102): the shown form ("12", "12.5") in the one unit of the phone; feeRate is data
+                amountText: root.finalizer.valid ? root.finalizer.feeRateText : ''
+                unitText: root.finalizer.valid ? UI_UNIT_NAME.FEERATE_SAT_PER_VB : ''
                 showUnit: true
             }
         }
@@ -209,7 +210,7 @@ Item {
             M3Text {
                 role: 'bodyLarge'
                 color: m3.surfaceVariantOn
-                text: UI_UNIT_NAME.FEERATE_SAT_PER_VBYTE
+                text: UI_UNIT_NAME.FEERATE_SAT_PER_VB
             }
         }
 
@@ -227,13 +228,16 @@ Item {
                 text: root.finalizer.userFee
                 field.color: root.finalizer.isUserFeerateLast ? m3.primary : m3.surfaceOn
                 inputMethodHints: Qt.ImhDigitsOnly
+                // Platurum (BR-99): a pasted "20 000" (a space, a no-break, narrow no-break or thin space between
+                // digits) is accepted; only the digits go to the fee. (A string, not a regex literal: the string's \u
+                // escapes become the characters; in a literal they reach the validator as "\u", which it refuses.)
                 validator: RegularExpressionValidator {
-                    regularExpression: /^[0-9]*$/
+                    regularExpression: new RegExp('^(?:[0-9](?:[ \u00a0\u202f\u2009](?=[0-9]))?)*$')
                 }
                 Connections {
                     target: absolute.field
                     function onTextEdited() {
-                        root.finalizer.userFee = absolute.text
+                        root.finalizer.userFee = absolute.text.replace(/[^0-9]/g, '')
                     }
                 }
             }

@@ -18,6 +18,7 @@ from electrum.wallet import CannotBumpFee, CannotDoubleSpendTx, CannotCPFP, Bump
 from electrum import keystore
 from electrum.plugin import run_hook
 from electrum.fee_policy import FeePolicy, FeeMethod
+from electrum.simple_config import short_fee_rate
 from electrum.network import NetworkException
 
 from electrum.gui import messages
@@ -134,7 +135,12 @@ class FeeSlider(QObject):
         self.sliderPosChanged.emit()
 
     def update_target(self):
-        self.target = self._fee_policy.get_target_text()
+        if self._fee_policy.method == FeeMethod.FEERATE:
+            # Platurum (BR-102): the rate in the phone's one form ("12 sat/vB"; get_target_text gives "12. sat/vbyte",
+            # kept for the desktop GUI and the CLI); SimpleConfig.format_fee_rate decides by the QML process's flag
+            self.target = self._config.format_fee_rate(self._fee_policy.value)
+        else:
+            self.target = self._fee_policy.get_target_text()
 
     def read_config(self):
         self._fee_policy = FeePolicy(self._config.FEE_POLICY)
@@ -193,6 +199,12 @@ class TxFeeSlider(FeeSlider):
         if self._feeRate != feeRate:
             self._feeRate = feeRate
             self.feeRateChanged.emit()
+
+    # Platurum (BR-102): what the screens show of the rate ("12" for "12.0"); feeRate itself stays the data the fee
+    # policy is made of (save_config, the Manual echo, the old rate of a bump), never shortened
+    @pyqtProperty(str, notify=feeRateChanged)
+    def feeRateText(self):
+        return short_fee_rate(self._feeRate)
 
     userFeeChanged = pyqtSignal()
     @pyqtProperty(str, notify=userFeeChanged)
@@ -696,6 +708,10 @@ class QETxRbfFeeBumper(TxFeeSlider, TxMonMixin):
             self._oldfee_rate = oldfeerate
             self.oldfeeRateChanged.emit()
 
+    @pyqtProperty(str, notify=oldfeeRateChanged)
+    def oldfeeRateText(self):  # Platurum (BR-102): shown; oldfeeRate is compared with the new rate
+        return short_fee_rate(self._oldfee_rate)
+
     bumpMethodChanged = pyqtSignal()
     @pyqtProperty(str, notify=bumpMethodChanged)
     def bumpMethod(self):
@@ -837,6 +853,10 @@ class QETxCanceller(TxFeeSlider, TxMonMixin):
             self._oldfee_rate = oldfeerate
             self.oldfeeRateChanged.emit()
 
+    @pyqtProperty(str, notify=oldfeeRateChanged)
+    def oldfeeRateText(self):  # Platurum (BR-102): shown; oldfeeRate is compared with the new rate
+        return short_fee_rate(self._oldfee_rate)
+
     def get_tx(self):
         assert self._txid
         self._orig_tx = self._wallet.wallet.db.get_transaction(self._txid)
@@ -969,6 +989,10 @@ class QETxCpfpFeeBumper(TxFeeSlider, TxMonMixin):
         if self._total_fee_rate != totalfeerate:
             self._total_fee_rate = totalfeerate
             self.totalFeeRateChanged.emit()
+
+    @pyqtProperty(str, notify=totalFeeRateChanged)
+    def totalFeeRateText(self):  # Platurum (BR-102): shown; totalFeeRate is the Manual echo of the fee policy
+        return short_fee_rate(self._total_fee_rate)
 
     inputAmountChanged = pyqtSignal()
     @pyqtProperty(QEAmount, notify=inputAmountChanged)

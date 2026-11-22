@@ -295,6 +295,44 @@ QtObject {
         return role in _scaledTypeScale ? _scaledTypeScale[role] : _scaledTypeScale['bodyMedium']
     }
 
+    // --- amounts in sat and BTC (Platurum, BR-31) ---
+    // Config.formatSats / formatMilliSats give the groups of digits with non-breaking spaces between them (the whole
+    // bitcoins together, then eight digits 2-3-3; below one bitcoin groups of three). satsParts splits such a text: the
+    // sign, the whole bitcoins (shown bold; '' below one bitcoin, for zero and for any other text), the rest, and a unit
+    // glued after the digits (' sat'). Any other text (MAX, <unknown amount>, mBTC, bits) is all `rest`.
+    function satsParts(text, unit) {
+        var s = text === undefined || text === null ? '' : String(text)
+        var suffix = ''
+        var glued = ' ' + unit
+        if (unit && s.length > glued.length && s.slice(-glued.length) === glued) {
+            suffix = glued
+            s = s.slice(0, -glued.length)
+        }
+        var m = unit === 'sat' ? /^([+-]?)([0-9]+)(\s[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\.[0-9]+)?)$/.exec(s)
+            : unit === 'BTC' ? /^([+-]?)([0-9]+)(\.[0-9]{2}\s[0-9]{3}\s[0-9]{3}(?:\s[0-9]{3})?)$/.exec(s) : null
+        if (!m || m[2] === '0')
+            return { sign: '', whole: '', rest: s, suffix: suffix }
+        return { sign: m[1], whole: m[2], rest: m[3], suffix: suffix }
+    }
+    // the non-breaking spaces between the groups as ordinary spaces: a line may break there (an amount alone on its
+    // line breaks only between groups); in a sentence the amount keeps them and is never split
+    function satsSpaces(text) {
+        return (text === undefined || text === null ? '' : String(text)).replace(/\u00a0/g, ' ')
+    }
+    function _styledEscape(text) {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    }
+    // the amount as Text.StyledText: the whole bitcoins in <b>, the rest as it is (escaped), spaces between groups
+    function satsMarkup(text, unit) {
+        var p = satsParts(text, unit)
+        return p.sign + (p.whole !== '' ? '<b>' + p.whole + '</b>' : '') + _styledEscape(satsSpaces(p.rest + p.suffix))
+    }
+    // what is drawn regular (the sign, the other digits, the unit) — measured apart from the bold whole bitcoins
+    function satsRegular(text, unit) {
+        var p = satsParts(text, unit)
+        return satsSpaces(p.sign + p.rest + p.suffix)
+    }
+
     // --- shapes ---
     readonly property int radiusXS: 4
     readonly property int radiusS: 8

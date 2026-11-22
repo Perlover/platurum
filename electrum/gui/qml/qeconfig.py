@@ -30,6 +30,9 @@ class QEConfig(AuthMixin, QObject):
             raise RuntimeError('There should only be one QEConfig instance')
         QEConfig.instance = self
         self.config = config
+        # Platurum (BR-31): in this process amounts in sat and BTC take the phone's look (whole bitcoins, then eight
+        # digits 2-3-3, non-breaking spaces between groups) — SimpleConfig.format_amount; a runtime flag, never stored
+        config.amt_grouped_sats = True
 
     @pyqtSlot(str, result=str)
     def shortDescFor(self, key) -> str:
@@ -531,10 +534,11 @@ class QEConfig(AuthMixin, QObject):
         assert isinstance(amount, QEAmount), f"unexpected type for amount: {type(amount)}"
         msats = amount.msatsInt
         precision = 3  # config.amt_precision_post_satoshi is not exposed in preferences
+        sats = Decimal(msats) / 1000  # Platurum (BR-31): exact (a float loses msat digits of large amounts)
         if with_unit:
-            return self.config.format_amount_and_units(msats/1000, precision=precision)
+            return self.config.format_amount_and_units(sats, precision=precision)
         else:
-            return self.config.format_amount(msats/1000, precision=precision)
+            return self.config.format_amount(sats, precision=precision)
 
     @pyqtSlot(str, result=QEAmount)
     def unitsToSats(self, unitAmount):

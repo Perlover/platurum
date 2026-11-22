@@ -112,7 +112,7 @@ M3FullScreenDialog {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
-                            text: model.percentage_fee + '% + ' + model.mining_fee + ' sat'
+                            text: model.percentage_fee + '% + ' + m3.satsSpaces(Config.formatSats(model.mining_fee)) + ' ' + Config.baseUnit  // (BR-31)
                         }
                         ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Last seen') }
                         M3Text {
@@ -126,14 +126,14 @@ M3FullScreenDialog {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
-                            text: Config.formatSats(model.max_forward_amount) + ' ' + Config.baseUnit
+                            text: m3.satsSpaces(Config.formatSats(model.max_forward_amount)) + ' ' + Config.baseUnit  // (BR-31: breaks between groups)
                         }
                         ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Max Reverse') }
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
-                            text: Config.formatSats(model.max_reverse_amount) + ' ' + Config.baseUnit
+                            text: m3.satsSpaces(Config.formatSats(model.max_reverse_amount)) + ' ' + Config.baseUnit  // (BR-31: breaks between groups)
                         }
                     }
 

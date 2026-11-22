@@ -108,7 +108,8 @@ class TestQEConfigTermsAndEditing(unittest.TestCase):
         q = self._qeconfig({'decimal_point': 0})
         self.assertEqual('123456', q.formatSatsForEditing(123456))
         self.assertTrue(q.btcAmountRegex.match('123456').hasMatch())
-        self.assertEqual('123456', q.formatSats(123456))
+        # the screen's look (track sats-display, BR-31: groups, non-breaking spaces); the editing text above stays plain
+        self.assertEqual('123\u00a0456', q.formatSats(123456))
         q = self._qeconfig({'decimal_point': 5})
         self.assertEqual('1.23456', q.formatSatsForEditing(123456))
 

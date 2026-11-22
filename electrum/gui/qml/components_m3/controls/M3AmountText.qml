@@ -18,6 +18,10 @@ import QtQuick.Controls
 // stacked: the unit always below the amount (the fallback of a page's main line, whose one-line form is the page's own).
 // The implicit width is the one-line width at the full size (whole px per text, as a layout sizes them). A parent gives
 // it at most that (it fills a layout cell up to that width); with less, it takes the lines it needs.
+// sats (Platurum, BR-31): an amount in the base unit (Config.formatSats / formatMilliSats): the whole bitcoins bold, the
+// other digits regular (400 whatever the role's or fontWeight's weight), its non-breaking spaces as spaces (it wraps
+// between groups); the text and every measure below are that markup (Text.StyledText). Off: the text as given (a fiat
+// value, a fee rate), as before.
 Item {
     id: root
 
@@ -37,6 +41,7 @@ Item {
         ? m3.typeScale[role].size : m3.textStyle(role).size)
     property int preferredPixelSize: minimumPixelSize
     property bool stacked: false
+    property bool sats: false
 
     // the unit is below the amount; the amount's digits wrap (they do not fit the width on one line)
     readonly property bool unitBelow: _hasUnit && (stacked || _wBeside + spacing + _unitWidth > width + 0.5)
@@ -45,6 +50,11 @@ Item {
     readonly property alias unitItem: unitLabel
 
     readonly property bool _hasUnit: showUnit
+    // what the amount's texts show and measure: the markup of an amount in sat / BTC, or the text as given
+    readonly property var _parts: sats ? m3.satsParts(amountText, Config.baseUnit) : null
+    readonly property string _shown: sats ? m3.satsMarkup(amountText, Config.baseUnit) : amountText
+    readonly property int _format: sats ? Text.StyledText : Text.PlainText
+    readonly property int _weight: sats ? Font.Normal : fontWeight
     readonly property int _fullSize: m3.textStyle(role).size
     // the floors of the digits (not fitted: the full size)
     readonly property int _min: fit ? Math.min(_fullSize, minimumPixelSize) : _fullSize
@@ -62,14 +72,19 @@ Item {
     readonly property bool _oneLine: _hasUnit && !unitBelow || _wPref <= _amountSpace + 0.5
     // its groups of digits (separated by spaces) and the longest of them: wrapped between groups at _pref when each
     // group fits the line there
-    readonly property var _groups: amountText.trim().split(/\s+/)
-    readonly property string _longestGroup: {
-        var longest = ''
-        for (var i = 0; i < _groups.length; i++)
-            if (_groups[i].length > longest.length)
-                longest = _groups[i]
+    readonly property var _groups: (sats ? m3.satsSpaces(amountText) : amountText).trim().split(/\s+/)
+    readonly property int _longestIndex: {
+        var longest = 0
+        for (var i = 1; i < _groups.length; i++)
+            if (_groups[i].length > _groups[longest].length)
+                longest = i
         return longest
     }
+    readonly property string _longestGroup: _groups[_longestIndex]
+    // the longest group as drawn: the whole bitcoins (the first group) bold
+    readonly property string _longestShown: !sats ? _longestGroup
+        : _longestIndex === 0 && _parts.whole !== '' ? _parts.sign + '<b>' + _parts.whole + '</b>'
+        : m3.satsMarkup(_longestGroup, '')
     readonly property bool _wrapGroups: _groups.length > 1 && Math.ceil(groupProbe.implicitWidth) <= _amountSpace + 0.5
     readonly property int _wrapSize: _wrapGroups ? _pref : _min
     readonly property bool _fitting: !wraps && _wFull > _amountSpace + 0.5
@@ -98,7 +113,8 @@ Item {
             // on one line at the full size: its implicit width, as in a row; fitted or wrapped: the room it has
             Layout.preferredWidth: root._fitting || root.wraps ? root._amountSpace : -1
             role: root.role
-            font.weight: root.fontWeight
+            font.weight: root._weight
+            textFormat: root._format
             // fitted: the size Qt's HorizontalFit finds (fitter below), set as a fixed size — a text with fontSizeMode
             // keeps the height of its full size, an empty band between the digits and a unit below them
             font.pixelSize: root.wraps ? root._wrapSize : root._fitting ? root._fittedSize : _full.size
@@ -112,7 +128,7 @@ Item {
                 : grid._hAlign === Qt.AlignRight ? Text.AlignRight
                 : grid._hAlign === Qt.AlignHCenter ? Text.AlignHCenter : Text.AlignLeft
             color: root.color
-            text: root.amountText
+            text: root._shown
         }
         M3Text {
             id: unitLabel
@@ -133,50 +149,56 @@ Item {
         id: fullAmount
         visible: false
         role: root.role
-        font.weight: root.fontWeight
-        text: root.amountText
+        font.weight: root._weight
+        textFormat: root._format
+        text: root._shown
     }
     M3Text {
         id: besideAmount
         visible: false
         role: root.role
-        font.weight: root.fontWeight
+        font.weight: root._weight
+        textFormat: root._format
         font.pixelSize: root._besideFloor
-        text: root._besideFloor !== root._fullSize ? root.amountText : ''
+        text: root._besideFloor !== root._fullSize ? root._shown : ''
     }
     M3Text {
         id: prefAmount
         visible: false
         role: root.role
-        font.weight: root.fontWeight
+        font.weight: root._weight
+        textFormat: root._format
         font.pixelSize: root._pref
-        text: root._pref !== root._besideFloor ? root.amountText : ''
+        text: root._pref !== root._besideFloor ? root._shown : ''
     }
     M3Text {
         id: minAmount
         visible: false
         role: root.role
-        font.weight: root.fontWeight
+        font.weight: root._weight
+        textFormat: root._format
         font.pixelSize: root._min
-        text: root._min !== root._pref ? root.amountText : ''
+        text: root._min !== root._pref ? root._shown : ''
     }
     M3Text {
         id: groupProbe
         visible: false
         role: root.role
-        font.weight: root.fontWeight
+        font.weight: root._weight
+        textFormat: root._format
         font.pixelSize: root._pref
-        text: root._groups.length > 1 ? root._longestGroup : ''
+        text: root._groups.length > 1 ? root._longestShown : ''
     }
     M3Text {
         id: fitter
         visible: false
         width: root._amountSpace
         role: root.role
-        font.weight: root.fontWeight
+        font.weight: root._weight
+        textFormat: root._format
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: root._fitFloor
-        text: root._fitting ? root.amountText : ''
+        text: root._fitting ? root._shown : ''
     }
     M3Text {
         id: fullUnit

@@ -55,7 +55,7 @@ M3FullScreenDialog {
 
                     M3DetailRow {
                         label: qsTranslate('RbfCancelDialog', 'Old fee rate')
-                        text: dialog.txcanceller.oldfeeRate + ' ' + UI_UNIT_NAME.FEERATE_SAT_PER_VB
+                        text: dialog.txcanceller.oldfeeRateText + ' ' + UI_UNIT_NAME.FEERATE_SAT_PER_VB
                     }
                 }
 

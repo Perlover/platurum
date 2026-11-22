@@ -8520,10 +8520,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "在比特幣金額中加入千分位分隔符號"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "法幣"
 
@@ -10177,3 +10173,7 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "在比特幣金額中加入千分位分隔符號"

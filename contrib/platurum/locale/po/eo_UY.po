@@ -8545,10 +8545,6 @@ msgid "Base unit"
 msgstr "Baza unuo"
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Aldoni milapartigilojn al bitmonaj sumoj"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Fiduca valuto"
 
@@ -10207,3 +10203,7 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Aldoni milapartigilojn al bitmonaj sumoj"

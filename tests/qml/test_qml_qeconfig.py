@@ -47,10 +47,12 @@ class TestConfig(QETestCase):
 
     @qt_test
     def test_satstounits(self):
+        # Platurum (track amount-units, plan v2 R1): exact digits as a string, never a float ("1e-08")
         self.q.config.BTC_AMOUNTS_DECIMAL_POINT = 5
-        self.assertEqual(self.q.satsToUnits(100_000), 1.0)
-        self.assertEqual(self.q.satsToUnits(1), 0.00001)
-        self.assertEqual(self.q.satsToUnits(0.001), 0.00000001)
+        self.assertEqual(self.q.satsToUnits(100_000), '1')
+        self.assertEqual(self.q.satsToUnits(1), '0.00001')
+        self.q.config.BTC_AMOUNTS_DECIMAL_POINT = 8
+        self.assertEqual(self.q.satsToUnits(1), '0.00000001')
 
     @qt_test
     def test_unitstosats(self):
@@ -222,3 +224,83 @@ class TestConfig(QETestCase):
         self.assertFalse(q.config.WRITE_LOGS_TO_DISK)
         self.assertFalse(q.logsAreWrittenToDisk)
         self.assertEqual([True, False], changes)  # (what the GUI reads when it is told)
+
+
+class TestPhoneUnits(QETestCase):
+    """Platurum, track amount-units (BR-100): the phone offers only BTC and sat. On Android a stored mBTC (5) or bits (2)
+    is rewritten to sat (0) once, in the file, with one log line; BTC, sat and an unset unit are left alone; elsewhere
+    (the QML GUI on a computer shares its config with the desktop GUI) nothing is rewritten. The setter refuses mBTC and
+    bits on Android only."""
+
+    def setUp(self):
+        super().setUp()
+        self.base = tempfile.mkdtemp(prefix='electrum-unittest-phone-units-')
+        self.addCleanup(shutil.rmtree, self.base)
+        saved = QEConfig.instance
+        self.addCleanup(setattr, QEConfig, 'instance', saved)
+
+    def _start(self, name, stored, android):
+        path = os.path.join(self.base, name)
+        if stored is not None:
+            os.makedirs(path, exist_ok=True)
+            with open(os.path.join(path, 'config'), 'w') as f:
+                f.write('{"decimal_point": %d, "config_version": 3}' % stored)
+        config = SimpleConfig({'electrum_path': path})
+        QEConfig.instance = None
+        with mock.patch('electrum.platform.is_android', return_value=android):
+            with self.assertLogs('electrum.gui.qml.qeconfig', level='INFO') as logs:
+                q = QEConfig(config)
+                q._logger.info('start done')  # (assertLogs needs one line at least)
+        return q, [r for r in logs.output if 'start done' not in r]
+
+    def _stored(self, name):
+        import json
+        with open(os.path.join(self.base, name, 'config')) as f:
+            return json.load(f).get('decimal_point')
+
+    @qt_test
+    def test_android_rewrites_mbtc_and_bits_once(self):
+        for stored in (5, 2):
+            with self.subTest(stored=stored):
+                name = 'a%d' % stored
+                q, lines = self._start(name, stored, True)
+                self.assertEqual('sat', q.baseUnit)
+                self.assertEqual(0, self._stored(name))
+                self.assertEqual(1, len(lines), lines)
+                self.assertIn('decimal_point %d -> 0' % stored, lines[0])
+                q, lines = self._start(name, None, True)  # the next start: nothing to do
+                self.assertEqual(('sat', []), (q.baseUnit, lines))
+
+    @qt_test
+    def test_android_leaves_btc_sat_and_unset(self):
+        for stored, unit in ((8, 'BTC'), (0, 'sat')):
+            with self.subTest(stored=stored):
+                q, lines = self._start('b%d' % stored, stored, True)
+                self.assertEqual((unit, []), (q.baseUnit, lines))
+                self.assertEqual(stored, self._stored('b%d' % stored))
+        q, lines = self._start('unset', None, True)
+        self.assertEqual(('sat', []), (q.baseUnit, lines))
+        q.config.save_user_config()
+        self.assertNotIn('decimal_point', q.config.user_config)
+
+    @qt_test
+    def test_not_android_leaves_mbtc(self):
+        q, lines = self._start('desk', 5, False)
+        self.assertEqual(('mBTC', []), (q.baseUnit, lines))
+        self.assertEqual(5, self._stored('desk'))
+
+    @qt_test
+    def test_the_setter(self):
+        q, _lines = self._start('setter', 0, True)
+        changes = []
+        q.baseUnitChanged.connect(lambda: changes.append(q.baseUnit))
+        with mock.patch('electrum.platform.is_android', return_value=True):
+            for unit in ('mBTC', 'bits'):
+                q.baseUnit = unit
+            self.assertEqual(('sat', []), (q.baseUnit, changes))
+            q.baseUnit = 'BTC'
+            q.baseUnit = 'sat'
+        self.assertEqual(['BTC', 'sat'], changes)
+        with mock.patch('electrum.platform.is_android', return_value=False):
+            q.baseUnit = 'mBTC'
+        self.assertEqual(('mBTC', ['BTC', 'sat', 'mBTC']), (q.baseUnit, changes))

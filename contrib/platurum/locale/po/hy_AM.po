@@ -8545,10 +8545,6 @@ msgid "Base unit"
 msgstr "Հիմնական միավոր"
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Ավելացնել հազարների բաժանիչներ բիթքոյն գումարներին"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Ֆիատ արժույթ"
 
@@ -10207,3 +10203,7 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Ավելացնել հազարների բաժանիչներ բիթքոյն գումարներին"

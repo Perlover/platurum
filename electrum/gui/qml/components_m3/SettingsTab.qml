@@ -25,7 +25,8 @@ import "controls"
 Item {
     id: root
 
-    readonly property var _baseunits: ['BTC', 'mBTC', 'bits', 'sat']
+    // Platurum (BR-100): bitcoin or sat only (the owner, 19.11: no mBTC); a stored mBTC or bits becomes sat (QEConfig)
+    readonly property var _baseunits: ['BTC', 'sat']
     readonly property var _fees: [500, 1000, 3000, 5000, 10000, 20000, 30000, 50000]
     readonly property bool _isAndroid: AppController.isAndroid()
 
@@ -227,13 +228,6 @@ Item {
                     model: root._baseunits
                     currentValue: Config.baseUnit
                     onSelected: (value) => { Config.baseUnit = value }
-                }
-
-                M3SwitchRow {
-                    headline: qsTranslate('Preferences', 'Add thousands separators to bitcoin amounts')
-                    headlineMaxLines: 2
-                    checked: Config.thousandsSeparator
-                    onUserToggled: (checked) => { Config.thousandsSeparator = checked }
                 }
 
                 M3SwitchRow {

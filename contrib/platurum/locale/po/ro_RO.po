@@ -8570,10 +8570,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Adaugă separatori de mii la sumele în bitcoin"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Monedă fiat"
 
@@ -10237,3 +10233,7 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Adaugă separatori de mii la sumele în bitcoin"

@@ -111,7 +111,8 @@ ApplicationWindow {
             var t = kids[i]
             if (t.text === Config.baseUnit && t.lineCount !== undefined) {
                 var p = t.mapToItem(app.contentItem, 0, 0)
-                return { x: p.x + t.leftPadding, y: p.y, w: t.contentWidth, pixelSize: t.fontInfo.pixelSize }
+                return { x: p.x + t.leftPadding, y: p.y, w: t.contentWidth, h: t.height,
+                         pixelSize: t.fontInfo.pixelSize }
             }
         }
         return null
@@ -144,12 +145,15 @@ class TestAmountFieldKeepsEightDigits(unittest.TestCase):
     def test_the_field_holds_eight_digits(self):
         for switch in SWITCHES:
             for unit in UNITS:
-                for setting, phone in ((125, 1.0), (150, 1.0), (200, 1.0), (200, 1.3)):
+                for setting, phone in ((125, 1.0), (150, 1.0), (200, 1.0), (200, 1.3), (150, 2.0)):
                     out = scene('amount-field-' + switch, _scene(switch), setting, phone, TYPED, unit)
                     f, sw = out['withSwitch'], out['sw']
                     eight = 8 * 0.6 * round(16 * setting / 100 * phone)
+                    # track amount-units (BR-99): 8 digits WITH their groups, `00 000 000` (at x3: 10 x 0.6 x 48 = 288)
+                    ten = 10 * 0.6 * round(16 * setting / 100 * phone)
                     with self.subTest(switch=switch, unit=unit, setting=setting, phone=phone):
                         self.assertGreaterEqual(f['inner'], eight - 0.5, out)
+                        self.assertGreaterEqual(f['inner'], ten - 0.5, out)
                         # the field, its unit and the switch inside the column 16..344
                         self.assertGreaterEqual(f['x'], 16 - 0.5, f)
                         self.assertLessEqual(f['x'] + f['w'], 344 + 0.5, f)
@@ -165,7 +169,34 @@ class TestAmountFieldKeepsEightDigits(unittest.TestCase):
                 f, sw = out['withSwitch'], out['sw']
                 with self.subTest(switch=switch, setting=setting, phone=phone):
                     self.assertGreaterEqual(sw['y'], f['y'] + f['h'] - 0.5, out)
-                    self.assertEqual(sw['x'], 16, sw)
+                    if (setting, phone) == (200, 1.0):
+                        self.assertEqual(sw['x'], 16, sw)
+                    else:
+                        self._assert_rows_below(switch, f, sw, out)
+
+    def _assert_rows_below(self, switch, f, sw, out):
+        # track amount-units, E12: the unit starts the row under the field; 'Max' follows it there, 'Максимум' (too
+        # wide beside it) has a row of its own at the left edge
+        unit = f['unit']
+        self.assertGreaterEqual(unit['y'], f['y'] + f['h'] - 0.5, out)
+        self.assertEqual(unit['x'], 16, unit)
+        if switch == 'Max':
+            self.assertGreaterEqual(sw['x'], unit['x'] + unit['w'] + 8 - 0.5, out)
+            self.assertGreaterEqual(sw['y'], f['y'] + f['h'] - 0.5, out)
+        else:
+            self.assertEqual(sw['x'], 16, sw)
+            self.assertGreaterEqual(sw['y'], unit['y'] + unit['h'] - 0.5, out)
+        self.assertLessEqual(sw['x'] + sw['w'], 344 + 0.5, sw)
+
+    def test_at_x3_the_field_has_the_row(self):
+        # track amount-units, E12 / S7: at x3 (150 % x 2.0) in the page column the field spans the row (296 inside)
+        for switch in SWITCHES:
+            for unit in UNITS:
+                out = scene('amount-field-' + switch, _scene(switch), 150, 2.0, TYPED, unit)
+                f, sw = out['withSwitch'], out['sw']
+                with self.subTest(switch=switch, unit=unit):
+                    self.assertEqual((f['x'], f['w'], f['inner']), (16, 328, 296), f)
+                    self._assert_rows_below(switch, f, sw, out)
 
 
 class TestAmountFieldAt100(unittest.TestCase):

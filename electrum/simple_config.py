@@ -156,6 +156,16 @@ class ConfigVarWithConfig:
         return self._config is other._config and self._config_var is other._config_var
 
 
+def short_fee_rate(rate) -> str:
+    """Platurum (BR-102): a fee rate as the phone shows it — the digits of `rate` (a number or its text, already rounded
+    by the caller) without the zeros of its fraction and without a bare point: '12.0' and '12.' -> '12', '12.50' ->
+    '12.5', '100.0' -> '100', '120' -> '120' (a text without a point is never touched), 0 -> '0'."""
+    text = str(rate)
+    if '.' in text:
+        text = text.rstrip('0').rstrip('.')
+    return text
+
+
 class SimpleConfig(Logger):
     """
     The SimpleConfig class is responsible for handling operations involving
@@ -562,7 +572,12 @@ class SimpleConfig(Logger):
 
     def format_fee_rate(self, fee_rate) -> str:
         """fee_rate is in sat/kvByte."""
-        return format_fee_satoshis(fee_rate/1000, num_zeros=self.num_zeros) + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VBYTE}"
+        text = format_fee_satoshis(fee_rate/1000, num_zeros=self.num_zeros)
+        if self.amt_grouped_sats:
+            # Platurum (BR-102): the phone's one form of a fee rate, "12 sat/vB" or "12.5 sat/vB" (the same rounded
+            # digits; the desktop GUI and the CLI never set the flag and keep "12. sat/vbyte")
+            return short_fee_rate(text) + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}"
+        return text + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VBYTE}"
 
     def get_base_unit(self):
         return decimal_point_to_base_unit_name(self.BTC_AMOUNTS_DECIMAL_POINT)

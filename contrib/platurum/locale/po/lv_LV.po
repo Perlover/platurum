@@ -8564,10 +8564,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Pievienot tūkstošu atdalītājus bitcoin summām"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Valsts nauda"
 
@@ -10231,3 +10227,7 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Pievienot tūkstošu atdalītājus bitcoin summām"

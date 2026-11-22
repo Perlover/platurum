@@ -25,9 +25,11 @@ import android.window.SplashScreenView;
  *
  * The system's splash covers the app until it is removed, so every way through here removes it: at the end of the
  * fade, at its cancel, in every catch, and once more after a bound; the listener is cleared at the first hand-over.
- * The band starts at most once, and never after Qt took its splash away (stop()). Loaded only on Android 12+.
+ * The band starts at most once, and never after Qt took its splash away (stop()). Loaded only on Android 12+: its
+ * interface is of Android 12, so LaunchMotion holds it as a LaunchMotion.Hand and names this class only where it
+ * makes one.
  */
-final class StartHandOver implements SplashScreen.OnExitAnimationListener {
+final class StartHandOver implements SplashScreen.OnExitAnimationListener, LaunchMotion.Hand {
     private static final String TAG = "LaunchMotion";
     // the fade of the system's splash; the band starts when it is removed
     static final long FADE_MS = 200;
@@ -56,12 +58,14 @@ final class StartHandOver implements SplashScreen.OnExitAnimationListener {
     }
 
     /** In onActivityCreated, before the first frame: the system hands its splash to this object. */
-    void listen() {
+    @Override
+    public void listen() {
         activity.getSplashScreen().setOnExitAnimationListener(this);
     }
 
     /** The band is in Qt's splash, at rest: it starts at the hand-over, or START_BOUND_MS after the first draw. */
-    void ready(AnimatedVectorDrawable mark, final View decor) {
+    @Override
+    public void ready(AnimatedVectorDrawable mark, final View decor) {
         motion = mark;
         decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
@@ -93,7 +97,8 @@ final class StartHandOver implements SplashScreen.OnExitAnimationListener {
     }
 
     /** Qt took its splash away (LaunchMotion's detach listener): the band must not start any more. */
-    void stop() {
+    @Override
+    public void stop() {
         stoppedByQt = true;
         handler.removeCallbacks(fallback);
     }

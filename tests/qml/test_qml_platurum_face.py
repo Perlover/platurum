@@ -21,7 +21,8 @@ skipped. Expected values are literals of plan v2 of track app-face.
   trigger, with the splash's own blue as an opaque colour, puts the background back on a false alarm, and has no
   animation, frame loop, surface or thread.
 - L12 (track exit-motion, plan v2 D5' kept by v3): StartHandOver.java always removes the system's splash, starts the
-  band at most once and never after Qt took its splash away; LaunchMotion waits for it only on Android 12+.
+  band at most once and never after Qt took its splash away; LaunchMotion waits for it only on Android 12+ and names
+  it only where it makes one (review F1: its interface is of Android 12).
 """
 import os
 import re
@@ -792,6 +793,8 @@ class TestExitMotionJava(unittest.TestCase):
         steps = ('if (!started) return;',
                  'if (!armed) { View qt = findQtSurface(decor); if (qt == null || !qt.isShown() || launchSplashShown()) '
                  'return;',
+                 # review N1 of track exit-motion: the line that arms the watch (without it the swap never comes)
+                 'surface = qt; armed = true; return; }',
                  'if (!surface.isAttachedToWindow() || !surface.isShown()) { original = decor.getBackground(); '
                  'activity.getWindow().setBackgroundDrawable(blue); hidden = true; armed = false; '
                  'Log.i(TAG, "exit mark hidden"); }')
@@ -869,6 +872,10 @@ class TestStartHandOverJava(unittest.TestCase):
         exit_ = self.body(code, 'public void onSplashScreenExit(final SplashScreenView view)')
         self.assertEqual(code.count('view.remove();'), 1)
         self.assertIn('if (removed[0]) return; removed[0] = true; try { view.remove(); } catch (Throwable e) {', exit_)
+        # review N1 of track exit-motion, plan v2 D5': the band starts when the system's splash is removed, whatever
+        # the removal did (without this line the fallback is cancelled at the hand-over and the band never starts)
+        self.assertIn('try { view.remove(); } catch (Throwable e) { Log.w(TAG, "launch hand-over failed: " + e); } '
+                      'startOnce("launch motion started"); } };', exit_)
         steps = ('handler.removeCallbacks(fallback);', 'activity.getSplashScreen().clearOnExitAnimationListener();',
                  'handler.postDelayed(remove, REMOVE_BOUND_MS);', 'view.animate().alpha(0f).setDuration(FADE_MS)')
         for step in steps:
@@ -899,6 +906,9 @@ class TestStartHandOverJava(unittest.TestCase):
         # the fallback is posted once
         code = self.code()
         ready = self.body(code, 'void ready(AnimatedVectorDrawable mark, final View decor)')
+        # own mutation of fix round 1 of track exit-motion (no cell went red): the mark handed over is kept, first,
+        # else startOnce finds no motion and the band never starts on Android 12+
+        self.assertTrue(ready.startswith('motion = mark; decor.getViewTreeObserver().addOnPreDrawListener('), ready[:120])
         self.assertIn('if (!drawn) { drawn = true; drawnAt = SystemClock.uptimeMillis(); '
                       'handler.postDelayed(fallback, START_BOUND_MS); decor.post(new Runnable() {', ready)
         self.assertEqual(code.count('removeOnPreDrawListener'), 1)
@@ -909,9 +919,35 @@ class TestStartHandOverJava(unittest.TestCase):
         created = ' '.join(launch[java_block(java_blocks(launch), 'public void onActivityCreated(Activity activity, '
                                                                  'Bundle state)')[1]:].split())
         self.assertTrue(created.startswith('if (Build.VERSION.SDK_INT < 31 || !(activity instanceof PythonActivity)) '
-                                           'return; try { StartHandOver hand = new StartHandOver(activity); '
+                                           'return; try { Hand hand = new StartHandOver(activity); '
                                            'hand.listen(); HANDS.put(activity, hand); } catch (Throwable e) {'),
                         created[:200])
+
+    def test_the_android_12_class_is_named_only_where_it_is_made(self):
+        # review F1 of track exit-motion: StartHandOver implements an interface of Android 12
+        # (SplashScreen.OnExitAnimationListener); any other use of its name in code that runs on Android 8 to 11 (a
+        # field, a local, a cast, a call) makes the runtime resolve the class there and throw NoClassDefFoundError,
+        # even for null. So outside StartHandOver.java its name appears only as `new StartHandOver(`, once, in
+        # onActivityCreated after the return below Android 12, and nothing of android.window is named; the hand-over
+        # is held as LaunchMotion.Hand
+        launch, exit_ = java_text(LAUNCH_MOTION_JAVA), java_text(EXIT_MOTION_JAVA)
+        self.assertEqual(re.findall(r'\bStartHandOver\b', exit_), [])
+        uses = [m.start() for m in re.finditer(r'\bStartHandOver\b', launch)]
+        made = [m.start() + len('new ') for m in re.finditer(r'\bnew StartHandOver\(', launch)]
+        self.assertEqual(len(made), 1, 'new StartHandOver( in LaunchMotion.java')
+        self.assertEqual(uses, made, 'StartHandOver named in LaunchMotion.java other than in new StartHandOver(')
+        created = java_block(java_blocks(launch), 'public void onActivityCreated(Activity activity, Bundle state)')
+        self.assertTrue(created[1] < made[0] < created[2], 'new StartHandOver( outside onActivityCreated')
+        before = ' '.join(launch[created[1]:made[0]].split())
+        self.assertTrue(before.startswith('if (Build.VERSION.SDK_INT < 31 || '), before)
+        self.assertEqual(before.count('return;'), 1, before)
+        for code in (launch, exit_):
+            self.assertNotRegex(code, r'android\.window|SplashScreen')
+        flat = ' '.join(launch.split())
+        self.assertIn('private static final Map<Activity, Hand> HANDS = new WeakHashMap<Activity, Hand>();', flat)
+        self.assertIn('final Hand hand = HANDS.get(activity);', flat)
+        self.assertIn('final class StartHandOver implements SplashScreen.OnExitAnimationListener, LaunchMotion.Hand {',
+                      ' '.join(self.code().split()))
 
 
 class TestLauncherComponent(unittest.TestCase):

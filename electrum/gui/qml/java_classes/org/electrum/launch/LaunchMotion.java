@@ -52,8 +52,11 @@ public final class LaunchMotion extends ContentProvider implements Application.A
     private static final String TAG = "LaunchMotion";
     // the activities already looked at: once per activity, whatever happens (a later onStart finds no splash)
     private final Set<Activity> seen = Collections.newSetFromMap(new WeakHashMap<Activity, Boolean>());
-    // Android 12+: per activity, the hand-over of the system's splash that starts the band (StartHandOver)
-    private static final Map<Activity, StartHandOver> HANDS = new WeakHashMap<Activity, StartHandOver>();
+    // Android 12+: per activity, the hand-over of the system's splash that starts the band (StartHandOver). Held as a
+    // Hand, a type every Android has: start() runs on every version, and a cast there to StartHandOver would make
+    // Android 8 to 11 resolve that class, whose interface (SplashScreen.OnExitAnimationListener) they lack, and throw
+    // NoClassDefFoundError even for null. StartHandOver is named only where it is made, on Android 12+.
+    private static final Map<Activity, Hand> HANDS = new WeakHashMap<Activity, Hand>();
     // what start() returns when the band waits for the hand-over
     private static final String WAITING = "waits for the system's splash";
 
@@ -113,7 +116,7 @@ public final class LaunchMotion extends ContentProvider implements Application.A
         final AnimatedVectorDrawable motion = (AnimatedVectorDrawable) mark;
         if (!splash.setDrawableByLayerId(layerId, motion))
             return "the splash has no layer for the mark";
-        final StartHandOver hand = HANDS.get(activity);
+        final Hand hand = HANDS.get(activity);
         View.OnAttachStateChangeListener stopper = new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -180,6 +183,18 @@ public final class LaunchMotion extends ContentProvider implements Application.A
         return hand == null ? null : WAITING;
     }
 
+    /** What LaunchMotion asks of the hand-over of the system's splash (StartHandOver); only types of every Android. */
+    interface Hand {
+        /** In onActivityCreated, before the first frame: take the system's splash over. */
+        void listen();
+
+        /** The band is in Qt's splash, at rest: start it when the system's splash is gone. */
+        void ready(AnimatedVectorDrawable mark, View decor);
+
+        /** Qt took its splash away: the band must not start any more. */
+        void stop();
+    }
+
     /** The ImageView under `v` whose drawable is a LayerDrawable with the knot's layer: Qt's launch splash. */
     static ImageView findSplash(View v, int layerId) {
         if (v instanceof ImageView) {
@@ -205,7 +220,7 @@ public final class LaunchMotion extends ContentProvider implements Application.A
         if (Build.VERSION.SDK_INT < 31 || !(activity instanceof PythonActivity))
             return;
         try {
-            StartHandOver hand = new StartHandOver(activity);
+            Hand hand = new StartHandOver(activity);
             hand.listen();
             HANDS.put(activity, hand);
         } catch (Throwable e) {

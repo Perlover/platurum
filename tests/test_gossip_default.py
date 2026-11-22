@@ -507,7 +507,9 @@ class TestLinters(ElectrumTestCase):
         item = _read(M3 + 'controls/M3ListItem.qml')
         # track light-batch (BR-60): the textFormats of the file are the invisible measuring probes', plain text (the
         # headline's; track max-and-history, fix round 1: the supporting text's); the shown texts (M3Text, PlainText)
-        # set none
+        # set none; track sats-rows (BR-111): besides them only the shown supporting text's, bound to
+        # supportingTextFormat whose default is Text.PlainText — a row that sets nothing (as every row of this dialog,
+        # checked below) shows plain text
         rest = item
         for probe_id in ('headlineProbe', 'supportingProbe'):
             probe = re.search(r'\n    Text \{\n        id: ' + probe_id + r'\n.*?\n    \}\n', item, re.S)
@@ -515,8 +517,12 @@ class TestLinters(ElectrumTestCase):
             self.assertIn('visible: false', probe.group(0))
             self.assertIn('textFormat: Text.PlainText', probe.group(0))
             rest = rest.replace(probe.group(0), '\n')
-        self.assertEqual(2, item.count('textFormat'))
-        self.assertNotIn('textFormat', rest)
+        self.assertEqual(3, item.count('textFormat'))
+        self.assertEqual(['textFormat: root._supportingStyled ? Text.StyledText : Text.PlainText'],
+                         re.findall(r'textFormat:[^\n]*', rest))
+        self.assertIn('property int supportingTextFormat: Text.PlainText', item)
+        self.assertNotIn('supportingTextFormat', dlg)
+        self.assertNotIn('StyledText', dlg)
         self.assertEqual(2, item.count('M3Text {'))
         lines = dlg.split('\n')
         shown = [n for n, line in enumerate(lines)

@@ -1,0 +1,487 @@
+"""Platurum, track sats-rows (BR-111, BR-112): the rows that show one amount draw its whole bitcoins bold, as every other
+amount of the app (BR-31); the amount inside a sentence is never split; the line of an amount alone breaks only between
+its groups.
+
+The scenes of test_qml_amounts_never_cut (offscreen Qt in a subprocess, the Material style, Roboto, a 360 dp window, a
+stub Config that formats every amount as the literal of the run); x3 is the brief's 150 % with the phone at 2.0.
+Expected values are literals written by hand from the brief and BR-31's rule, never taken from the code; U+00A0 is
+written as an escape.
+
+Behaviour (real QML components):
+- TestStyledTextHelpers: m3.styledText and m3.satsMarkupLine of M3Theme on literals — the amount as BR-31's markup, the
+  text around it escaped ('&', '<', '>'), a non-breaking space as '&nbsp;', a run of spaces as wide as in a plain text.
+- TestSharedRowsWithAnAmount: M3DetailRow (textFormat), M3ListItem and M3RadioRow (supportingTextFormat) and M3Text,
+  fed by m3.satsMarkupLine: the markup is shown (the whole bitcoins in <b>, the rest at weight 400), the characters
+  drawn are those of the plain row before (the gap before the fiat value: a non-breaking space and a space, as wide as
+  the two spaces); at x3 the line wraps and no group of the amount is cut (a group wider than the line alone excepted),
+  never elided; a row of M3ListItem whose markup is longer than its column but whose characters fit is one line high.
+- TestPlainConsumersUnchanged: the same elements left at their default show a text with '<', '&' and tags as written.
+- TestPhrasesKeepTheAmountWhole (BR-112): the sentences that hold an amount (the shapes of LnurlPayDialog,
+  LnurlWithdrawDialog, ReceiveRequestDialog, PaymentFlow) in their renderers (M3InfoText, MessageDialog, M3Banner) at
+  x3: every sentence is drawn as a plain text and wraps, no amount with its non-breaking spaces is split across
+  lines; the same sentences with breaking spaces split at least one amount (the cell can see a split).
+
+Linter (the rows are cut out of the product pages as text; the device screenshots of the report are the behaviour
+evidence for the pages):
+- TestTheRowsOfThePages: the amount row of ReceivePage, «Can send» of InvoicePage, the fee and both maximums of
+  NostrSwapServersDialog and the billing row of WalletDetailsPage show the markup (bold whole bitcoins at weight 400;
+  below one bitcoin nothing bold; unit BTC '1.50 000 000'), the fiat value of ReceivePage after it escaped; at x3 every
+  one of them wraps and no group of its amount is cut (a group wider than the line alone excepted: the narrow value
+  column of the Nostr dialog).
+"""
+import json
+import unittest
+
+from .test_qml_amounts_never_cut import _MEASURE, _Breaks, _component, _enclosing, scene
+
+NB = '\u00a0'
+
+
+def nb(text):
+    """a hand-written amount with its spaces as the formatter's non-breaking spaces"""
+    return text.replace(' ', NB)
+
+
+FONT_NORMAL = 400
+X3 = (150, 2.0)
+X1 = (100, 1.0)
+
+# the measure of test_qml_amounts_never_cut, reading also '&nbsp;' and '<br>' of a styled text as the characters drawn
+_MEASURE_STYLED = _MEASURE.replace(
+    """return t.text.replace(/<[^>]*>/g, '')""",
+    """return t.text.replace(/<br>/g, '\\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\\u00a0')""")
+assert _MEASURE_STYLED != _MEASURE
+# ... and a cut first group measured whole: its bold whole bitcoins and the rest of the group ('1.50' of '1.50 000 000
+# BTC': the measure of test_qml_amounts_never_cut takes the bold part alone)
+_MEASURE_STYLED_GROUP = _MEASURE_STYLED.replace(
+    """splitProbe.text = bold ? t.text.substring(0, t.text.indexOf('</b>') + 4) : group""",
+    """splitProbe.text = bold ? t.text.substring(0, t.text.indexOf('</b>') + 4)
+                + group.substring(t.text.substring(t.text.indexOf('<b>') + 3, t.text.indexOf('</b>')).length) : group""")
+assert _MEASURE_STYLED_GROUP != _MEASURE_STYLED
+_MEASURE_STYLED = _MEASURE_STYLED_GROUP
+# ... and only the texts (an item with a font and a contentWidth that has no fontInfo, as the banner's button, is not one)
+_MEASURE_TEXTS = _MEASURE.replace("item.contentWidth !== undefined && item.text !== ''",
+                                  "item.contentWidth !== undefined && item.fontInfo !== undefined && item.text !== ''")
+assert _MEASURE_TEXTS != _MEASURE
+
+_HEAD = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 6000
+    visible: true
+    property int statusBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    readonly property var amt: ({ satsInt: 150000000, msatsInt: 0, isEmpty: false, isMax: false })
+    readonly property string fiatText: Daemon.fx.fiatValue(0) + ' ' + Daemon.fx.fiatCurrency
+'''
+
+
+# --- the helpers -----------------------------------------------------------------------------------------------------
+
+_HELPER_CASES = [
+    # (before, amount as the formatter gives it, unit, after) -> the markup
+    (('', nb('1 50 000 000'), 'sat', ''), '<b>1</b> 50 000 000 sat'),
+    (('', nb('20 000'), 'sat', ''), '20 000 sat'),
+    (('', nb('1.50 000 000'), 'BTC', ''), '<b>1</b>.50 000 000 BTC'),
+    (('', nb('1 50 000 000.123'), 'sat', ''), '<b>1</b> 50 000 000.123 sat'),
+    (('', nb('23 00 000 000'), 'sat', '/tx'), '<b>23</b> 00 000 000 sat/tx'),
+    (('0.5% + ', nb('1 50 000 000'), 'sat', ''), '0.5% + <b>1</b> 50 000 000 sat'),
+    (('', nb('1 50 000 000'), 'sat', '  (' + nb('1 234,56') + ' CZK)'),
+     '<b>1</b> 50 000 000 sat&nbsp; (1&nbsp;234,56 CZK)'),
+    (('<b>x</b> & ', nb('20 000'), 'sat', ' <i>'), '&lt;b&gt;x&lt;/b&gt; &amp; 20 000 sat &lt;i&gt;'),
+    (('', 'MAX', 'sat', ''), 'MAX sat'),
+]
+_STYLED_CASES = [
+    ('a < b & c > d', 'a &lt; b &amp; c &gt; d'),
+    ('a' + NB + 'b', 'a&nbsp;b'),
+    ('a   b', 'a&nbsp;&nbsp; b'),
+    ('a\nb', 'a<br>b'),
+    ('', ''),
+]
+
+_SCENE_HELPERS = _HEAD + r'''
+    function measure() {
+        var cases = JSON.parse(Daemon.fx.fiatValue(0))
+        var lines = [], styled = []
+        for (var i = 0; i < cases.lines.length; i++) {
+            var c = cases.lines[i]
+            lines.push(m3.satsMarkupLine(c[0], c[1], c[2], c[3]))
+        }
+        for (var j = 0; j < cases.styled.length; j++)
+            styled.push(m3.styledText(cases.styled[j]))
+        return JSON.stringify({ lines: lines, styled: styled })
+    }
+}
+'''
+
+
+class TestStyledTextHelpers(unittest.TestCase):
+
+    def test_the_line_and_the_escape(self):
+        cases = {'lines': [list(args) for args, _ in _HELPER_CASES], 'styled': [t for t, _ in _STYLED_CASES]}
+        out = scene('rows-helpers', _SCENE_HELPERS, 100, 1.0, '0', 'sat', fiat=json.dumps(cases))
+        self.assertEqual(len(out['lines']), len(_HELPER_CASES))
+        for (args, expected), got in zip(_HELPER_CASES, out['lines']):
+            with self.subTest(args=args):
+                self.assertEqual(got, expected)
+        for (text, expected), got in zip(_STYLED_CASES, out['styled']):
+            with self.subTest(text=text):
+                self.assertEqual(got, expected)
+
+
+# --- the shared elements ---------------------------------------------------------------------------------------------
+
+_FIAT = nb('1 234 567,89')
+_CCY = 'CZK'
+_PLAIN_TEXT = '<b>Bob</b> & <i>Alice</i> 1 < 2'
+
+_SCENE_SHARED = _HEAD + r'''
+    Column {
+        width: parent.width
+        M3DetailRow {
+            id: detail; width: parent.width; label: 'Amount'; textFormat: Text.StyledText
+            text: m3.satsMarkupLine('', Config.formatSats(0), Config.baseUnit, '  (' + app.fiatText + ')')
+        }
+        M3ListItem {
+            id: listItem; width: parent.width; headline: 'Can send'; supportingMaxLines: 4
+            supportingTextFormat: Text.StyledText
+            supporting: m3.satsMarkupLine('', Config.formatSats(0), Config.baseUnit, '')
+        }
+        ColumnLayout {
+            width: parent.width
+            M3RadioRow {
+                id: radio; headline: '1 tx'; supportingTextFormat: Text.StyledText
+                supporting: m3.satsMarkupLine('', Config.formatSats(0), Config.baseUnit, '/tx')
+            }
+        }
+        M3Text {
+            id: feeText; width: parent.width; role: 'bodyMedium'; wrapMode: Text.Wrap; textFormat: Text.StyledText
+            text: m3.satsMarkupLine('0.5% + ', Config.formatSats(0), Config.baseUnit, '')
+        }
+        // the default format of each: a plain text as written
+        M3DetailRow { id: detailPlain; width: parent.width; label: 'Name'; text: app.plainText }
+        M3ListItem { id: listPlain; width: parent.width; headline: 'Name'; supporting: app.plainText }
+        ColumnLayout { width: parent.width; M3RadioRow { id: radioPlain; headline: 'Name'; supporting: app.plainText } }
+        M3DetailRow { id: detailAmountPlain; width: parent.width; label: 'Amount'; text: Config.formatSats(0) + ' sat' }
+        // a supporting markup longer than its column whose characters fit it: one line, the row 72 high
+        M3ListItem {
+            id: listFit; width: 300; headline: 'Can send'; supportingMaxLines: 4; supportingTextFormat: Text.StyledText
+            supporting: m3.satsMarkupLine('', Config.formatSats(0), Config.baseUnit, '  (' + app.fiatText + ')')
+        }
+    }
+    readonly property string plainText: '<b>Bob</b> & <i>Alice</i> 1 < 2'
+    TextMetrics { id: rawMarkup }
+''' + _MEASURE_STYLED + r'''
+    function measure() {
+        var col = listFit.contentItem.children[1]
+        var supportingText = col.children[1]
+        rawMarkup.font = supportingText.font
+        rawMarkup.text = listFit.supporting
+        return JSON.stringify({ textScale: m3.textScale, controls: {
+            detail: boxes(detail), listItem: boxes(listItem), radio: boxes(radio), text: boxes(feeText),
+            detailPlain: boxes(detailPlain), listPlain: boxes(listPlain), radioPlain: boxes(radioPlain),
+            detailAmountPlain: boxes(detailAmountPlain), listFit: boxes(listFit) },
+            listFit: { height: listFit.height, column: supportingText.width, markupWidth: rawMarkup.advanceWidth,
+                       drawn: supportingText.contentWidth, lines: supportingText.lineCount } })
+    }
+}
+'''
+
+# the amount of each run, the unit and the markup of the amount with its unit
+_RUNS = (
+    (nb('1 50 000 000'), 'sat', '<b>1</b> 50 000 000 sat'),
+    (nb('20 000'), 'sat', '20 000 sat'),
+    (nb('1.50 000 000'), 'BTC', '<b>1</b>.50 000 000 BTC'),
+    (nb('21000000 00 000 000'), 'sat', '<b>21000000</b> 00 000 000 sat'),
+)
+_FIAT_MARKUP = '&nbsp; (1&nbsp;234&nbsp;567,89 CZK)'
+_FIAT_SHOWN = '  (' + _FIAT + ' CZK)'
+
+
+def _line_starts(box):
+    """where each line starts, in the characters of a wrapped text (the probe of _MEASURE)"""
+    starts, at = [], 0
+    for line in box['split'] or [box['text']]:
+        starts.append(at)
+        at += len(line)
+    return starts
+
+
+def _breaks_inside_groups(box, amount):
+    """the line starts that fall inside the amount `amount` of `box` (its groups joined by spaces; found whether the
+    box shows them with spaces or non-breaking spaces) other than right after a space: a group of the rule (the whole
+    bitcoins, then 2-3-3; split at a space or a non-breaking space) cut in two"""
+    text = box['text']
+    rule = text.replace(NB, ' ')
+    i = rule.find(amount)
+    assert i >= 0, (amount, box)
+    bad = []
+    for s in _line_starts(box)[1:]:
+        if not i < s < i + len(amount) or text[s - 1] == ' ':
+            continue
+        # (a group of the rule that alone is wider than the line is cut wherever it must be: no break could keep it
+        # whole; the probe measures the group between two breaking spaces, so a run of groups glued by non-breaking
+        # spaces is never taken for one)
+        a, e = rule.rfind(' ', 0, s) + 1, rule.find(' ', s)
+        group = rule[a:e if e >= 0 else len(rule)]
+        if not any(c['group'] == group and c['width'] > box['inner'] + 0.5 for c in box['cuts']):
+            bad.append((s, group))
+    return bad
+
+
+def _plain(markup):
+    """the characters a markup draws (written for the literals of this file)"""
+    return markup.replace('<b>', '').replace('</b>', '').replace('&nbsp;', NB).replace('&lt;', '<') \
+        .replace('&gt;', '>').replace('&amp;', '&')
+
+
+class TestSharedRowsWithAnAmount(_Breaks):
+
+    SHAPES = {  # control: (before, after) of the markup
+        'detail': ('', _FIAT_MARKUP), 'listItem': ('', ''), 'radio': ('', '/tx'), 'text': ('0.5% + ', '')}
+
+    def _one(self, controls, name, markup):
+        found = [b for b in controls[name] if b['styled']]
+        self.assertEqual([b['markup'] for b in found], [markup], controls[name])
+        return found[0]
+
+    def test_the_markup_is_shown(self):
+        for amount, unit, amount_markup in _RUNS:
+            for setting, phone in (X1, X3):
+                controls = scene('rows-shared', _SCENE_SHARED, setting, phone, amount, unit, fiat=_FIAT,
+                                 ccy=_CCY)['controls']
+                for name, (before, after) in self.SHAPES.items():
+                    markup = before + amount_markup + after
+                    with self.subTest(amount=amount, setting=setting, control=name):
+                        b = self._one(controls, name, markup)
+                        self.assertEqual((b['text'], b['weight'], b['truncated']), (_plain(markup), FONT_NORMAL, False))
+
+    def test_the_fiat_value_keeps_its_gap_and_its_non_breaking_spaces(self):
+        # the plain row before BR-111 drew the amount's groups with spaces, two spaces, the fiat value with its
+        # non-breaking spaces; StyledText draws one space for a run, so the gap is a non-breaking space and a space —
+        # as wide, the line still breaks after it — and the fiat value keeps its non-breaking spaces
+        controls = scene('rows-shared', _SCENE_SHARED, 100, 1.0, _RUNS[0][0], 'sat', fiat=_FIAT, ccy=_CCY)['controls']
+        b = self._one(controls, 'detail', '<b>1</b> 50 000 000 sat' + _FIAT_MARKUP)
+        self.assertEqual(b['text'], '1 50 000 000 sat\u00a0 (1\u00a0234\u00a0567,89 CZK)')
+
+    def test_at_x3_the_line_breaks_between_groups(self):
+        for amount, unit, amount_markup in _RUNS:
+            out = scene('rows-shared', _SCENE_SHARED, X3[0], X3[1], amount, unit, fiat=_FIAT, ccy=_CCY)
+            self.assertEqual(out['textScale'], 3)
+            for name, (before, after) in self.SHAPES.items():
+                markup = before + amount_markup + after
+                with self.subTest(amount=amount, control=name):
+                    b = self._one(out['controls'], name, markup)
+                    if amount == nb('21000000 00 000 000') or name == 'detail':
+                        self.assertGreaterEqual(b['lines'], 2, b)  # the state is produced: the line wraps
+                    self.assertFalse(b['truncated'], b)
+                    if b['lines'] > 1:  # the probe lays the text out as the text itself does
+                        self.assertEqual((len(b['split']), ''.join(b['split'])), (b['lines'], b['text']), b)
+                    self.assertEqual(_breaks_inside_groups(b, amount.replace(NB, ' ') + ' ' + unit), [], b)
+
+    def test_a_list_row_is_measured_by_its_characters(self):
+        out = scene('rows-shared', _SCENE_SHARED, 100, 1.0, _RUNS[0][0], 'sat', fiat=_FIAT, ccy=_CCY)['listFit']
+        # the state: the characters fit the column, the markup as text would not
+        self.assertLess(out['drawn'], out['column'], out)
+        self.assertGreater(out['markupWidth'], out['column'], out)
+        self.assertEqual((out['lines'], out['height']), (1, 72), out)
+
+
+class TestPlainConsumersUnchanged(unittest.TestCase):
+
+    def test_a_plain_text_is_shown_as_written(self):
+        controls = scene('rows-shared', _SCENE_SHARED, 100, 1.0, _RUNS[0][0], 'sat', fiat=_FIAT, ccy=_CCY)['controls']
+        for name in ('detailPlain', 'listPlain', 'radioPlain'):
+            with self.subTest(control=name):
+                got = [(b['styled'], b['markup']) for b in controls[name] if b['text'] == _PLAIN_TEXT]
+                self.assertEqual(got, [(False, _PLAIN_TEXT)], controls[name])
+        got = [(b['styled'], b['markup']) for b in controls['detailAmountPlain'] if b['text'] != 'Amount']
+        self.assertEqual(got, [(False, nb('1 50 000 000') + ' sat')])
+
+
+# --- the sentences with an amount (BR-112) ---------------------------------------------------------------------------
+
+def _sentences(a):
+    """the English sentences of the app that hold an amount `a` (the source strings with their arguments, by hand)"""
+    return {
+        'lnurlPay': 'Amount must be between %s and %s sat' % (a, a),
+        'withdrawLow': ('Too little incoming liquidity to satisfy this withdrawal request.\n\nCan receive: %s sat\n'
+                        'Minimum withdrawal amount: %s sat\n\nDo a submarine swap in the \'Channels\' tab to get more '
+                        'incoming liquidity.') % (a, a),
+        'withdrawBetween': 'Amount must be between %s and %s sat' % (a, a),
+        'withdrawWarn': ('The maximum withdrawable amount (%s sat) is larger than what your channels can receive (%s '
+                         'sat). You may need to do a submarine swap to increase your incoming liquidity.') % (a, a),
+        'receiveDialog': ("You don't have channels with enough inbound liquidity to receive this payment. Request at "
+                          "least %s to open a channel just-in-time.") % a,
+        'banner': ('You do not have enough on-chain funds to protect your Lightning channels. You should have at least '
+                   '%s sat on-chain in order to be able to sweep channel outputs.') % a,
+    }
+
+
+_SCENE_PHRASES = _HEAD + r'''
+    readonly property var phrases: JSON.parse(Daemon.fx.fiatValue(0))
+    ColumnLayout {
+        x: 16
+        width: 328
+        M3InfoText { id: lnurlPay; Layout.fillWidth: true; compact: true; text: app.phrases.lnurlPay }
+        M3InfoText { id: withdrawLow; Layout.fillWidth: true; compact: true; text: app.phrases.withdrawLow
+                     iconStyle: M3InfoText.IconStyle.Error }
+        M3InfoText { id: withdrawBetween; Layout.fillWidth: true; compact: true; text: app.phrases.withdrawBetween }
+        M3InfoText { id: withdrawWarn; Layout.fillWidth: true; compact: true; text: app.phrases.withdrawWarn
+                     iconStyle: M3InfoText.IconStyle.Warn }
+        M3Banner { id: banner; Layout.fillWidth: true; Component.onCompleted: show(app.phrases.banner, function() {}) }
+    }
+    MessageDialog { id: dialog; text: app.phrases.receiveDialog; Component.onCompleted: open() }
+''' + _MEASURE_TEXTS + r'''
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, controls: {
+            lnurlPay: boxes(lnurlPay), withdrawLow: boxes(withdrawLow), withdrawBetween: boxes(withdrawBetween),
+            withdrawWarn: boxes(withdrawWarn), banner: boxes(banner), receiveDialog: boxes(dialog.contentItem) } })
+    }
+}
+'''
+
+_PHRASE_AMOUNTS = (nb('20 000 000'), nb('20 000'))
+# the amounts each sentence holds
+_AMOUNTS_PER_SENTENCE = {'lnurlPay': 2, 'withdrawLow': 2, 'withdrawBetween': 2, 'withdrawWarn': 2, 'receiveDialog': 1,
+                         'banner': 1}
+
+
+def _split_amounts(box, amount):
+    """per occurrence of `amount` in the text of `box`: True when its characters lie on more than one line"""
+    starts, at = [], 0
+    for line in box['split']:
+        starts.append(at)
+        at += len(line)
+    line_of = lambda i: max(k for k, s in enumerate(starts) if s <= i)
+    text, out, i = box['text'], [], box['text'].find(amount)
+    while i >= 0:
+        out.append(line_of(i) != line_of(i + len(amount) - 1))
+        i = text.find(amount, i + 1)
+    return out
+
+
+class TestPhrasesKeepTheAmountWhole(unittest.TestCase):
+
+    def _run(self, amount):
+        phrases = _sentences(amount)
+        out = scene('rows-phrases', _SCENE_PHRASES, X3[0], X3[1], '0', 'sat', fiat=json.dumps(phrases))
+        self.assertEqual(out['textScale'], 3)
+        found = {}
+        for name, text in phrases.items():
+            boxes = [b for b in out['controls'][name] if b['text'] == text]
+            self.assertEqual(len(boxes), 1, (name, out['controls'][name]))
+            # drawn as a plain text: a non-breaking space holds there (Text.StyledText lays a bare U+00A0 out as a
+            # breaking space — the probe of this track's log)
+            self.assertEqual(boxes[0]['styled'], False, boxes[0])
+            self.assertGreaterEqual(boxes[0]['lines'], 2, boxes[0])  # the state is produced: the sentence wraps
+            self.assertEqual(len(boxes[0]['split']), boxes[0]['lines'], boxes[0])  # the probe lays it out alike
+            found[name] = _split_amounts(boxes[0], amount)
+        return found
+
+    def test_no_amount_is_split(self):
+        for amount in _PHRASE_AMOUNTS:
+            found = self._run(amount)
+            for name, splits in found.items():
+                with self.subTest(amount=amount, sentence=name):
+                    self.assertEqual(splits, [False] * _AMOUNTS_PER_SENTENCE[name])
+
+    def test_with_breaking_spaces_an_amount_is_split(self):
+        # the cell can see a split: the same sentences with the groups joined by breaking spaces
+        found = self._run(nb('20 000 000').replace(NB, ' '))
+        self.assertIn(True, [s for splits in found.values() for s in splits], found)
+
+
+# --- the rows of the pages (linter) ----------------------------------------------------------------------------------
+
+def _pages_rows_scene():
+    receive = _enclosing('ReceivePage.qml', 'M3DetailRow', "label: qsTranslate('ReceiveDialog', 'Amount')")
+    can_send = _enclosing('InvoicePage.qml', 'InfoItem', "headline: qsTranslate('BalanceDetails', 'Can send')")
+    # (the scene's wallet stub has no isLightning: the row is shown as on a Lightning wallet)
+    can_send = can_send.replace('Daemon.currentWallet.isLightning', 'true')
+    nostr = _enclosing('NostrSwapServersDialog.qml', 'GridLayout', 'model.max_reverse_amount').replace('model.',
+                                                                                                    'nostrModel.')
+    billing = _enclosing('WalletDetailsPage.qml', 'M3RadioRow', 'modelData.sats_per_tx').replace(
+        'ButtonGroup.group: billinggroup', '').replace('delegate: M3RadioRow', 'M3RadioRow')
+    for block in (receive, can_send, nostr, billing):
+        assert block, 'a row was not found in its page'
+    return _HEAD + '\n'.join((_component('InvoicePage.qml', 'InfoItem'),
+                              _component('NostrSwapServersDialog.qml', 'ServerLabel'))) + r'''
+    QtObject { id: root; property bool _ready: true; property bool _isLightning: true; property string _fiatText: app.fiatText }
+    QtObject { id: request; property var amount: app.amt }
+    QtObject { id: nostrModel; property string server_pubkey: 'ab'.repeat(32); property real percentage_fee: 0.5
+               property var mining_fee: 1500; property string timestamp: '2026-11-22'; property var max_forward_amount: 1
+               property var max_reverse_amount: 1 }
+    QtObject { id: modelData; property string text: '1 tx'; property int value: 1; property var sats_per_tx: 1 }
+    Column {
+        x: 16
+        width: 328
+        ColumnLayout { id: receiveRow; width: parent.width
+''' + receive + r'''
+        }
+        ColumnLayout { id: canSendRow; width: parent.width
+''' + can_send + r'''
+        }
+        // the details grid of a server row: the full-screen dialog's row 360 wide, its paddings 16 + 16, the colour
+        // strip 8 and the spacing 16 before the grid
+        ColumnLayout { id: nostrRow; width: 304
+''' + nostr + r'''
+        }
+        ColumnLayout { id: billingRow; width: parent.width
+''' + billing + r'''
+        }
+    }
+''' + _MEASURE_STYLED + r'''
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, controls: {
+            receive: boxes(receiveRow), canSend: boxes(canSendRow), nostr: boxes(nostrRow), billing: boxes(billingRow) } })
+    }
+}
+'''
+
+
+class TestTheRowsOfThePages(_Breaks):
+    """linter (the rows are cut out of ReceivePage.qml, InvoicePage.qml, NostrSwapServersDialog.qml and
+    WalletDetailsPage.qml as text)"""
+
+    def _expected(self, amount_markup):
+        return {'receive': [amount_markup + _FIAT_MARKUP], 'canSend': [amount_markup],
+                'nostr': sorted(['0.5% + ' + amount_markup, amount_markup, amount_markup]),
+                'billing': [amount_markup + '/tx']}
+
+    def test_the_rows_show_the_markup(self):
+        """linter"""
+        for amount, unit, amount_markup in _RUNS:
+            for setting, phone in (X1, X3):
+                controls = scene('rows-pages', _pages_rows_scene(), setting, phone, amount, unit, fiat=_FIAT,
+                                 ccy=_CCY)['controls']
+                for name, markups in self._expected(amount_markup).items():
+                    with self.subTest(amount=amount, setting=setting, row=name):
+                        styled = [b for b in controls[name] if b['styled']]
+                        self.assertEqual(sorted(b['markup'] for b in styled), markups, controls[name])
+                        for b in styled:
+                            self.assertEqual((b['text'], b['weight'], b['truncated']),
+                                             (_plain(b['markup']), FONT_NORMAL, False))
+
+    def test_at_x3_the_rows_break_between_groups(self):
+        """linter"""
+        for amount, unit, amount_markup in _RUNS:
+            if amount == nb('20 000'):
+                continue  # (short: not every row wraps; its groups are whole in the cell above)
+            out = scene('rows-pages', _pages_rows_scene(), X3[0], X3[1], amount, unit, fiat=_FIAT, ccy=_CCY)
+            self.assertEqual(out['textScale'], 3)
+            for name, markups in self._expected(amount_markup).items():
+                with self.subTest(amount=amount, row=name):
+                    # the texts that show the amount, whatever their format (a plain one with the formatter's
+                    # non-breaking spaces included: the line then cannot break between the groups)
+                    shown = amount.replace(NB, ' ') + ' ' + unit
+                    texts = [b for b in out['controls'][name] if shown in b['text'].replace(NB, ' ')]
+                    self.assertEqual(len(texts), len(markups), out['controls'][name])
+                    for b in texts:
+                        self.assertGreaterEqual(b['lines'], 2, b)  # the state is produced: the line wraps
+                        self.assertFalse(b['truncated'], b)
+                        self.assertEqual((len(b['split']), ''.join(b['split'])), (b['lines'], b['text']), b)
+                        self.assertEqual(_breaks_inside_groups(b, amount.replace(NB, ' ') + ' ' + unit), [], b)

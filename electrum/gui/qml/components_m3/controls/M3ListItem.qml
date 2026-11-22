@@ -15,6 +15,10 @@ ItemDelegate {
     // true: a supporting text cut by supportingMaxLines (more than one line) ends with "…", shortened as a headline
     // (below); false (the default): the supporting text as before
     property bool supportingEllipsis: false
+    // Text.StyledText (BR-111): `supporting` is markup — a line with one amount, m3.satsMarkupLine (the whole bitcoins
+    // bold), everything else escaped by its author; measured for the row's height by its characters as drawn (tags
+    // dropped, entities read). supportingEllipsis shortens a plain text only. Default: the plain text as before
+    property int supportingTextFormat: Text.PlainText
     property int headlineMaxLines: 1  // > 1: a long headline wraps instead of being elided
     property Component leading
     property Component trailing
@@ -26,8 +30,13 @@ ItemDelegate {
     // the supporting text takes two lines when it has a line break or is wider than its column; measured with
     // TextMetrics, not with supportingText.lineCount (that one is updated inside the layout pass that reads
     // implicitHeight: binding loop). TextMetrics measures a text with '\n' as one line, so the break is checked apart.
+    readonly property bool _supportingStyled: supportingTextFormat === Text.StyledText
+    readonly property string _supportingPlain: _supportingStyled
+        ? supporting.replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+        : supporting
     readonly property bool _supportingWraps: supporting !== '' && supportingMaxLines > 1
-        && (supporting.indexOf('\n') >= 0 || supportingMetrics.advanceWidth > supportingText.width)
+        && (_supportingPlain.indexOf('\n') >= 0 || supportingMetrics.advanceWidth > supportingText.width)
     implicitHeight: Math.max(supporting === '' ? 56 : (_supportingWraps ? 88 : 72),
                              layout.implicitHeight + 2 * 8)
     leftPadding: m3.space16
@@ -83,7 +92,8 @@ ItemDelegate {
                 elide: Text.ElideRight
                 lineHeightMode: Text.ProportionalHeight
                 lineHeight: 1.0
-                text: root.supportingEllipsis ? root._supportingShown : root.supporting
+                textFormat: root._supportingStyled ? Text.StyledText : Text.PlainText
+                text: root.supportingEllipsis && !root._supportingStyled ? root._supportingShown : root.supporting
                 onWidthChanged: root._fitSupportingLater()
                 onFontChanged: root._fitSupportingLater()
             }
@@ -147,7 +157,7 @@ ItemDelegate {
             return shortened(lo)
         }
         root._headlineShown = fitted(root.headline, root.headlineMaxLines, headlineText.width, headlineProbe)
-        if (root.supportingEllipsis)
+        if (root.supportingEllipsis && !root._supportingStyled)
             root._supportingShown = fitted(root.supporting, root.supportingMaxLines, supportingText.width,
                                            supportingProbe)
     }
@@ -173,7 +183,7 @@ ItemDelegate {
     TextMetrics {
         id: supportingMetrics
         font: supportingText.font
-        text: root.supporting
+        text: root._supportingPlain
     }
 
     Component {

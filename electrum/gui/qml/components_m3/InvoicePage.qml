@@ -550,11 +550,13 @@ M3Page {
                         // on a third)
                         supportingMaxLines: 4
                         // formatted as the classic FormattedAmount (BalanceDetails.qml:194-197)
-                        // (an amount alone on its line: it may break between groups, BR-31)
-                        supporting: m3.satsSpaces(Daemon.currentWallet.lightningCanSend.msatsInt != 0
+                        // (an amount alone on its line: the whole bitcoins bold, it may break between groups, BR-31,
+                        // BR-111)
+                        supportingTextFormat: Text.StyledText
+                        supporting: m3.satsMarkupLine('', Daemon.currentWallet.lightningCanSend.msatsInt != 0
                                 ? Config.formatMilliSats(Daemon.currentWallet.lightningCanSend)
-                                : Config.formatSats(Daemon.currentWallet.lightningCanSend))
-                            + ' ' + Config.baseUnit
+                                : Config.formatSats(Daemon.currentWallet.lightningCanSend),
+                            Config.baseUnit, '')
                     }
                     M3ListItem {
                         id: techToggle

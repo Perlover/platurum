@@ -274,6 +274,7 @@ M3FullScreenDialog {
                 spacing: 0
                 M3AmountText {
                     id: swapValue
+                    sats: true  // the whole bitcoins bold, groups between which it wraps (BR-31)
                     Layout.alignment: Qt.AlignRight
                     Layout.fillWidth: false
                     Layout.preferredWidth: Math.min(implicitWidth, swapRowLayout.width)

@@ -309,6 +309,10 @@ msgstr "Platurum folosește copii de rezervă statice ale canalelor. Dacă pierz
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "În Platurum, folosește butonul „Trimite” pentru a scana acest cod QR."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Alt nod a deschis un canal către portofelul tău „{}”. Deschide acest portofel ca să salvezi copia de rezervă a canalului."
+
 msgid "Could not collect the log"
 msgstr "Nu s-a putut colecta jurnalul"
 
@@ -7210,14 +7214,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "ID-ul nodului Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Alte noduri pot deschide un canal către tine numai după ce te conectezi la ele cu „%1” bifat (Deschide canal → Conectează)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Permite acestui nod să deschidă un canal către mine"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Alte noduri pot deschide un canal către tine numai după ce te conectezi la ele (Deschide canal → Conectează)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9698,8 +9697,20 @@ msgid "Close Platurum?"
 msgstr "Vrei să închizi Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Canal deschis către tine"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Alt nod a deschis un canal către tine. Acest canal nu poate fi recuperat din fraza ta secretă."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Salvează copia de rezervă a canalului pe alt dispozitiv: fără ea, fondurile din acest canal se pot pierde odată cu acest dispozitiv."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Mai târziu"
 
 msgctxt "main|"
 msgid "Payment succeeded"

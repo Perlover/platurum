@@ -9,7 +9,7 @@ from copy import deepcopy
 
 from . import constants, util, invoices, platform
 from .util import base_units, base_unit_name_to_decimal_point, decimal_point_to_base_unit_name, UnknownBaseUnit, DECIMAL_POINT_DEFAULT
-from .util import format_satoshis, format_fee_satoshis, os_chmod
+from .util import format_satoshis, format_satoshis_grouped, format_fee_satoshis, os_chmod
 from .util import user_dir, make_dir
 from .util import is_valid_websocket_url
 from .lnutil import LN_MAX_FUNDING_SAT_LEGACY
@@ -222,6 +222,9 @@ class SimpleConfig(Logger):
         self.num_zeros = self.BTC_AMOUNTS_FORCE_NZEROS_AFTER_DECIMAL_POINT
         self.amt_precision_post_satoshi = self.BTC_AMOUNTS_PREC_POST_SAT
         self.amt_add_thousands_sep = self.BTC_AMOUNTS_ADD_THOUSANDS_SEP
+        # Platurum (BR-31): amounts in sat and BTC as the phone shows them (util.format_satoshis_grouped). Set only by
+        # the QML GUI (QEConfig.__init__) for its own process; never stored, the desktop GUI and the CLI never see it.
+        self.amt_grouped_sats = False
 
         self.warn_on_experimental_features()
         self._init_done = True
@@ -524,6 +527,16 @@ class SimpleConfig(Logger):
     ) -> str:
         if precision is None:
             precision = self.amt_precision_post_satoshi
+        if (self.amt_grouped_sats and add_thousands_sep is None and not whitespaces
+                and self.BTC_AMOUNTS_DECIMAL_POINT in (0, 8)):
+            # Platurum (BR-31): the phone's look of sat and BTC amounts; a caller that chooses the separators itself
+            # (formatSatsForEditing: the text of an amount field), a column (whitespaces), mBTC and bits keep Electrum's
+            return format_satoshis_grouped(
+                amount_sat,
+                decimal_point=self.BTC_AMOUNTS_DECIMAL_POINT,
+                precision=precision,
+                is_diff=is_diff,
+            )
         if add_thousands_sep is None:
             add_thousands_sep = self.amt_add_thousands_sep
         text = format_satoshis(

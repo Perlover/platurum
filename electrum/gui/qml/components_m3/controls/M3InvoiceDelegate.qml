@@ -137,6 +137,7 @@ ItemDelegate {
 
                 M3AmountText {
                     id: amount
+                    sats: true  // the whole bitcoins bold, groups between which it wraps (BR-31)
                     Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                     Layout.fillWidth: false
                     Layout.preferredWidth: Math.min(implicitWidth, root._textWidth)

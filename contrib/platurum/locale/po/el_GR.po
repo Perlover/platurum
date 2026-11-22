@@ -307,6 +307,10 @@ msgstr "Το Platurum χρησιμοποιεί στατικά αντίγραφα
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Στο Platurum, χρησιμοποιήστε το κουμπί «Αποστολή» για να σαρώσετε αυτόν τον κωδικό QR."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Ανοίξτε αυτό το πορτοφόλι για να αποθηκεύσετε το αντίγραφο ασφαλείας του καναλιού."
+
 msgid "Could not collect the log"
 msgstr "Δεν ήταν δυνατή η συλλογή του αρχείου καταγραφής"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Αναγνωριστικό κόμβου Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Άλλοι κόμβοι μπορούν να ανοίξουν κανάλι προς εσάς μόνο αφού συνδεθείτε μαζί τους με επιλεγμένο το «%1» (Άνοιγμα καναλιού → Σύνδεση)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Να επιτρέπεται σε αυτόν τον κόμβο να ανοίξει κανάλι προς εμένα"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Άλλοι κόμβοι μπορούν να ανοίξουν κανάλι προς εσάς μόνο αφού συνδεθείτε μαζί τους (Άνοιγμα καναλιού → Σύνδεση)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Κλείσιμο του Platurum;"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Άνοιξε κανάλι προς εσάς"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς εσάς. Αυτό το κανάλι δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά σας."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Αποθηκεύστε το αντίγραφο ασφαλείας του σε άλλη συσκευή: χωρίς αυτό, τα κεφάλαια σε αυτό το κανάλι μπορεί να χαθούν μαζί με αυτή τη συσκευή."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Αργότερα"
 
 msgctxt "main|"
 msgid "Payment succeeded"

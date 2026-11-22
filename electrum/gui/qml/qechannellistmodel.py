@@ -18,6 +18,19 @@ if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
 
 
+def is_unacknowledged_incoming(wallet: 'Abstract_Wallet', channel) -> bool:
+    """Platurum (BR-52, BR-78): opened by another node (never recoverable from the seed: no OP_RETURN of ours), not
+    closed, its window not acknowledged yet. Read by the channel model (GUI thread) and by the background notifier
+    (QEAppController's IncomingChannelNotifier, asyncio thread): it only reads (the db under its own lock)."""
+    if channel.is_backup() or channel.is_initiator() or channel.has_onchain_backup():
+        return False
+    if wallet.lnworker.get_channel_by_id(channel.channel_id) is not channel:
+        return False  # the acceptance's temporary channel object (saved before the stored one exists)
+    if channel.get_state() not in QEChannelListModel._INCOMING_STATES:
+        return False
+    return QEChannelListModel._incoming_key(channel) not in wallet.db.get('acknowledged_warnings', [])
+
+
 class QEChannelListModel(QAbstractListModel, QtEventListener):
     _logger = get_logger(__name__)
 
@@ -68,15 +81,7 @@ class QEChannelListModel(QAbstractListModel, QtEventListener):
         return QEChannelListModel.INCOMING_CHANNEL_KEY_PREFIX + channel.channel_id.hex()
 
     def _is_unacknowledged_incoming(self, channel) -> bool:
-        """opened by another node (never recoverable from the seed: no OP_RETURN of ours), not closed, its window not
-        acknowledged yet"""
-        if channel.is_backup() or channel.is_initiator() or channel.has_onchain_backup():
-            return False
-        if self.wallet.lnworker.get_channel_by_id(channel.channel_id) is not channel:
-            return False  # the acceptance's temporary channel object (saved before the stored one exists)
-        if channel.get_state() not in self._INCOMING_STATES:
-            return False
-        return self._incoming_key(channel) not in self.wallet.db.get('acknowledged_warnings', [])
+        return is_unacknowledged_incoming(self.wallet, channel)
 
     def _maybe_announce_incoming(self, channel) -> bool:
         if not self._is_unacknowledged_incoming(channel):

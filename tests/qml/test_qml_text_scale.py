@@ -517,7 +517,9 @@ ApplicationWindow {
             trailing: Component {
                 ColumnLayout {
                     spacing: 0
-                    M3Text { Layout.alignment: Qt.AlignRight; role: 'titleMedium'; text: '+' + Config.formatSats(0) }
+                    // (track sats-display, BR-31: the digits at weight 400 whatever the role's weight)
+                    M3Text { Layout.alignment: Qt.AlignRight; role: 'titleMedium'; font.weight: Font.Normal
+                             text: '+' + Config.formatSats(0) }
                 }
             }
         }

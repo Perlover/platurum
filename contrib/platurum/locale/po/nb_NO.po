@@ -307,6 +307,10 @@ msgstr "Platurum bruker statiske kanalsikkerhetskopier. Hvis du mister lommebokf
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "I Platurum bruker du 'Send'-knappen for å skanne denne QR-koden."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "En annen node åpnet en kanal til lommeboken din «{}». Åpne denne lommeboken for å lagre sikkerhetskopien av kanalen."
+
 msgid "Could not collect the log"
 msgstr "Kunne ikke hente loggen"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Lightning-node-ID"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Andre noder kan åpne en kanal til deg bare etter at du har koblet til dem med «%1» avkrysset (Åpne kanal → Koble til)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "La denne noden åpne en kanal til meg"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Andre noder kan åpne en kanal til deg bare etter at du har koblet til dem (Åpne kanal → Koble til)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Lukke Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Kanal åpnet til deg"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "En annen node åpnet en kanal til deg. Denne kanalen kan ikke gjenopprettes fra seeden din."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Lagre kanalens sikkerhetskopi på en annen enhet: uten den kan midlene i denne kanalen gå tapt sammen med denne enheten."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Senere"
 
 msgctxt "main|"
 msgid "Payment succeeded"

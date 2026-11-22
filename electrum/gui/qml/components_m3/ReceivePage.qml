@@ -214,7 +214,7 @@ M3Page {
                             valueColor: known && request.amount.isEmpty ? m3.surfaceVariantOn : m3.surfaceOn
                             text: !known ? '' : request.amount.isEmpty
                                 ? qsTranslate('ReceiveDialog', 'unspecified')
-                                : (request.amount.msatsInt != 0
+                                : m3.satsSpaces(request.amount.msatsInt != 0  // (alone on its line: breaks between groups, BR-31)
                                     ? Config.formatMilliSats(request.amount)
                                     : Config.formatSats(request.amount))
                                   + ' ' + Config.baseUnit

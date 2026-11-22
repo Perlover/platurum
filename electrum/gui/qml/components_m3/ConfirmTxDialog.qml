@@ -88,7 +88,8 @@ M3FullScreenDialog {
 
                     // the amount's font shrinks to fit the line, down to its size at 100 % and not below the unit's
                     // size; an amount that does not fit even then (a large text size) is shown by btcLines: the unit
-                    // below, the digits fitted or wrapped between groups — never cut
+                    // below, the digits fitted or wrapped between groups — never cut. The whole bitcoins bold, the other
+                    // digits regular (BR-31): measured as the two parts
                     Row {
                         id: btcRow
                         Layout.alignment: Qt.AlignHCenter
@@ -99,25 +100,34 @@ M3FullScreenDialog {
                         readonly property int minSize: Math.min(fullSize, m3.typeScale['headlineSmall'].size)
                         readonly property int besideSize: Math.min(fullSize,
                             Math.max(minSize, m3.textStyle('titleMedium').size))
-                        readonly property bool oneLine: btcMetrics.advanceWidth * besideSize / fullSize
+                        readonly property real amountAdvance: btcMetricsBold.advanceWidth + btcMetrics.advanceWidth
+                        readonly property bool oneLine: amountAdvance * besideSize / fullSize
                             + spacing + btcUnit.implicitWidth <= content.width
+                        TextMetrics {
+                            id: btcMetricsBold
+                            font.family: btcValue.font.family
+                            font.weight: Font.Bold
+                            font.pixelSize: btcRow.fullSize
+                            text: m3.satsParts(btcRow.amountText, Config.baseUnit).whole
+                        }
                         TextMetrics {
                             id: btcMetrics
                             font.family: btcValue.font.family
-                            font.weight: Font.Medium
+                            font.weight: Font.Normal
                             font.pixelSize: btcRow.fullSize
-                            text: btcRow.amountText
+                            text: m3.satsRegular(btcRow.amountText, Config.baseUnit)
                         }
                         M3Text {
                             id: btcValue
                             role: 'headlineSmall'
-                            font.weight: Font.Medium
+                            font.weight: Font.Normal
+                            textFormat: Text.StyledText
                             font.pixelSize: Math.max(btcRow.minSize, Math.min(btcRow.fullSize, Math.floor(btcRow.fullSize
                                 * (content.width - btcUnit.implicitWidth - btcRow.spacing)
-                                / Math.max(1, btcMetrics.advanceWidth))))
+                                / Math.max(1, btcRow.amountAdvance))))
                             // the line of a smaller font is smaller in proportion: its baseline stays on the unit's
                             lineHeight: Math.round(m3.textStyle('headlineSmall').line * font.pixelSize / btcRow.fullSize)
-                            text: btcRow.amountText
+                            text: m3.satsMarkup(btcRow.amountText, Config.baseUnit)
                         }
                         M3Text {
                             id: btcUnit
@@ -129,13 +139,13 @@ M3FullScreenDialog {
                     }
                     M3AmountText {
                         id: btcLines
+                        sats: true  // the whole bitcoins bold, groups between which it wraps (BR-31)
                         Layout.alignment: Qt.AlignHCenter
                         visible: !btcRow.oneLine
                         stacked: true
                         horizontalAlignment: Qt.AlignHCenter
                         fit: true
                         role: 'headlineSmall'
-                        fontWeight: Font.Medium
                         unitRole: 'titleMedium'
                         spacing: m3.space8
                         amountText: btcRow.amountText

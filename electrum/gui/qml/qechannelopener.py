@@ -489,9 +489,9 @@ class QEChannelOpener(QObject, AuthMixin):
         return node_id.hex()[:16]  # no '…': it would end the sentence with '….' (round 1, P2)
 
     @pyqtSlot()
-    @pyqtSlot(bool)
-    def connectPeer(self, allow_incoming: bool = False):
-        """allow_incoming (BR-52): the node may open one channel to the wallet; False revokes such an allowance"""
+    def connectPeer(self):
+        """Platurum (BR-78): Connect is the user's permission: the node may open ONE channel to the wallet while the core
+        refuses every other incoming channel (lnworker.has_recoverable_channels(), BR-52); each press gives one more"""
         # (1) refused without any effect
         if self._connecting or self._opening or not self.connectStrValid:
             return
@@ -515,16 +515,19 @@ class QEChannelOpener(QObject, AuthMixin):
         if node_id == lnworker.node_keypair.pubkey:
             self._set_connect_line('', self._msg_own_node())
             return
-        # Platurum (BR-52, plan v2 R3): before the coroutine is scheduled, so that an open_channel coming right after
-        # the handshake already finds it (read on the asyncio thread under the allowances' own lock)
-        lnworker.incoming_channel_allowances.set(node_id, bool(allow_incoming))
+        # Platurum (BR-52, plan v2 R3; BR-78): before the coroutine is scheduled, so that an open_channel coming right
+        # after the handshake already finds it (read on the asyncio thread under the allowances' own lock). Kept when
+        # the connection fails (BR-78 plan v1 R3: the wallet does not listen while the rule holds, so only our own next
+        # connection to this same node can use it)
+        lnworker.incoming_channel_allowances.set(node_id, True)
+        # the result line says what the allowance means: only while the core's rule holds (else any node may open one)
+        rule = bool(lnworker.has_recoverable_channels())
         # (3) busy before the coroutine is scheduled: a future done already calls its callback right here
         self._set_connect_line('', '')
         self._set_connecting(True)
         # (4)
         try:
-            fut = asyncio.run_coroutine_threadsafe(self._connect(lnworker, target, bool(allow_incoming)),
-                                                   get_asyncio_loop())
+            fut = asyncio.run_coroutine_threadsafe(self._connect(lnworker, target, rule), get_asyncio_loop())
         except Exception as e:
             self._logger.exception('could not start connecting')
             self._on_connect_done(target, False, self._msg_could_not_connect(e))
@@ -543,8 +546,9 @@ class QEChannelOpener(QObject, AuthMixin):
                 self._connectDone.emit(target, ok, text)
         fut.add_done_callback(done)
 
-    async def _connect(self, lnworker, target: str, allow_incoming: bool = False):
-        """(ok, text). Runs on the asyncio thread and reads no state of this QObject."""
+    async def _connect(self, lnworker, target: str, rule: bool = False):
+        """(ok, text). Runs on the asyncio thread and reads no state of this QObject. rule: the core accepts an incoming
+        channel only from a node allowed by Connect (read on the GUI thread when Connect was pressed)"""
         try:
             peer = await lnworker.lnpeermgr.add_peer(target)
         except ConnStringFormatError as e:
@@ -571,7 +575,7 @@ class QEChannelOpener(QObject, AuthMixin):
                 # Peer.is_initialized checks the same
                 return False, self._msg_no_answer()
         name = self._node_name(lnworker, peer.pubkey)
-        if allow_incoming:
+        if rule:
             return True, _('Connected to {}. It can now open a channel to you.').format(name)
         return True, _('Connected to {}. No channel was opened.').format(name)
 

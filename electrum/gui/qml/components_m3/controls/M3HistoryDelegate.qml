@@ -117,37 +117,54 @@ M3ListItem {
             M3HistoryAmount {
                 role: 'titleMedium'
                 color: root._incoming ? m3.success : m3.surfaceOn
-                text: root._valueText
+                sats: true
+                amountText: root._valueText
             }
             M3HistoryAmount {
-                visible: text !== ''
+                visible: amountText !== ''
                 role: 'bodySmall'
                 color: m3.surfaceVariantOn
-                text: root._fiatText
+                amountText: root._fiatText
             }
         }
     }
 
+    // sats (BR-31): the amount in the base unit — the whole bitcoins bold, the other digits regular whatever the role's
+    // weight (Text.StyledText of m3.satsMarkup), measured as its two parts; off (the fiat value): the text as given
     component M3HistoryAmount: M3Text {
         id: amount
+        property bool sats: false
+        property string amountText
+        text: sats ? m3.satsMarkup(amountText, Config.baseUnit) : amountText
+        textFormat: sats ? Text.StyledText : Text.PlainText
+        font.weight: sats ? Font.Normal : _style.weight
         Layout.alignment: Qt.AlignRight
         // (the implicit width stays the width of the whole text at the full size while the text is fitted; whole px,
         // as the layout sized the amount before the text size)
-        Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), Math.max(Math.ceil(baseMetrics.advanceWidth) + 1,
-                                                                           root._trailingMaxWidth))
+        Layout.preferredWidth: Math.min(Math.ceil(implicitWidth),
+                                        Math.max(Math.ceil(boldMetrics.advanceWidth + baseMetrics.advanceWidth) + 1,
+                                                 root._trailingMaxWidth))
         // fitted (narrower than its text at the full size): drawn at the right edge; else from the left of its own
         // width, as a label in the column (at 100 % exactly where it was before the text size)
         horizontalAlignment: implicitWidth > width + 0.5 ? Text.AlignRight : Text.AlignLeft
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: Math.min(m3.typeScale[role].size, font.pixelSize)
         TextMetrics {
+            id: boldMetrics
+            font.family: amount.font.family
+            font.pixelSize: m3.typeScale[amount.role].size
+            font.weight: Font.Bold
+            font.letterSpacing: amount.font.letterSpacing
+            text: amount.sats ? m3.satsParts(amount.amountText, Config.baseUnit).whole : ''
+        }
+        TextMetrics {
             id: baseMetrics
             font.family: amount.font.family
             font.pixelSize: m3.typeScale[amount.role].size
-            font.weight: m3.typeScale[amount.role].weight
+            font.weight: amount.sats ? Font.Normal : m3.typeScale[amount.role].weight
             // the letter spacing as drawn: fitting the text makes the letters smaller, not the spacing
             font.letterSpacing: amount.font.letterSpacing
-            text: amount.text
+            text: amount.sats ? m3.satsRegular(amount.amountText, Config.baseUnit) : amount.text
         }
     }
 

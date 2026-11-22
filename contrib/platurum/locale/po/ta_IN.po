@@ -307,6 +307,10 @@ msgstr "Platurum நிலையான சேனல் காப்புப்�
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Platurum-இல், இந்த QR குறியீட்டை ஸ்கேன் செய்ய 'அனுப்பு' பொத்தானைப் பயன்படுத்தவும்."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "மற்றொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்துள்ளது. சேனலின் காப்புப்பிரதியைச் சேமிக்க இந்த வாலட்டைத் திறக்கவும்."
+
 msgid "Could not collect the log"
 msgstr "பதிவைச் சேகரிக்க முடியவில்லை"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Lightning நோட் ஐடி"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "\"%1\" என்பதைத் தேர்வுசெய்து நீங்கள் மற்ற நோட்களுடன் இணைந்த பிறகே அவை உங்களுக்குச் சேனலைத் திறக்க முடியும் (சேனலைத் திற → இணை)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "இந்த நோட் எனக்குச் சேனலைத் திறக்க அனுமதி"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "நீங்கள் மற்ற நோட்களுடன் இணைந்த பிறகே அவை உங்களுக்குச் சேனலைத் திறக்க முடியும் (சேனலைத் திற → இணை)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Platurum-ஐ மூடவா?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "உங்களுக்குச் சேனல் திறக்கப்பட்டது"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "மற்றொரு நோட் உங்களுக்கு ஒரு சேனலைத் திறந்துள்ளது. இந்தச் சேனலை உங்கள் சீட் மூலம் மீட்டெடுக்க முடியாது."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "அதன் காப்புப்பிரதியை வேறொரு சாதனத்தில் சேமிக்கவும்: அது இல்லாவிட்டால், இந்தச் சேனலில் உள்ள நிதி இந்தச் சாதனத்துடன் சேர்ந்து இழக்கப்படலாம்."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "பிறகு"
 
 msgctxt "main|"
 msgid "Payment succeeded"

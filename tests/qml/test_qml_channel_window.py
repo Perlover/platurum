@@ -27,14 +27,17 @@ Behaviour (real objects; the expected values are literals from the brief or the 
   word the keyboard still composes (track node-search, BR-53), hidden with the cursor elsewhere, drawn pale, without
   the focus or without a completion; Enter emits accepted and the typed text never changes.
 - TestRecoverableChannelsOfTheWallet (track incoming-channels, fix round 1: review A Н2, review B N7): the real QEWallet
-  over real wallets without network; lightningHasRecoverableChannels, the condition of the check and of the Channels
-  tab's text, holds exactly while the core refuses incoming channels from nodes not allowed (deterministic node id,
-  not listening, the setting on).
+  over real wallets without network; lightningHasRecoverableChannels, the condition of the Channels tab's text, holds
+  exactly while the core refuses incoming channels from nodes not allowed (deterministic node id, not listening, the
+  setting on).
+- BR-78: Connect is the allowance (no check): every press allows one channel, a failed connect keeps it, the result
+  line follows the core's rule.
 
 Linters (they read product sources as text): TestChannelWindowLinters — the Connect block of the dialog, its gate and
-the Open button's, the check "Allow this node to open a channel to me" and the argument Connect passes (BR-52), the
-search's Enter and completion bindings, the hint without the capacity, the Channels tab's node id row and its two
-texts about incoming channels.
+the Open button's, what the press calls and in which order (BR-78: connectPeer, then the request for the permission to
+notify; no check), the search's Enter and completion bindings, the hint without the capacity, the Channels tab's node
+id row and its two texts about incoming channels; TestAllowanceWriters — every place of electrum/ that names the
+allowances (BR-78, plan v2 P1-3).
 """
 import asyncio
 import concurrent.futures
@@ -163,8 +166,10 @@ class _OpenerCase(unittest.TestCase):
         self.info = types.SimpleNamespace(alias='Kestrel')
         self.open_calls = []
         self.open_release = threading.Event()
+        self.rule = False  # lnworker.has_recoverable_channels(): the core's rule of incoming channels (BR-52)
         self.lnworker = types.SimpleNamespace(
             uses_trampoline=lambda: False,
+            has_recoverable_channels=lambda: self.rule,
             node_keypair=types.SimpleNamespace(pubkey=OWN),
             lnpeermgr=None,
             channel_db=types.SimpleNamespace(get_node_info_for_node_id=lambda node_id: self.info),
@@ -438,30 +443,44 @@ class TestConnect(_OpenerCase):
         self.assertEqual([], self.on_loop(lambda: list(mgr.calls)))
         self.assertEqual([], self.connecting_changes)
 
-    def test_connect_with_the_allowance(self):  # BR-52 plan v2, cell Я1
+    def test_connect_with_the_allowance(self):  # BR-52 plan v2, cell Я1; BR-78: Connect is the allowance
         allowances = self.lnworker.incoming_channel_allowances
+        self.rule = True
         self.use(FakePeerMgr(peer=self.peer(init=True)))
-        self.opener.connectPeer(True)
+        self.opener.connectPeer()
         self.settle(lambda: not self.opener.connecting, 'the connect to end')
         # the node's own id (bytes, as Peer.pubkey), written before the opener went busy, i.e. before the coroutine
         self.assertEqual([(PK, True, False)], allowances.calls)
         self.assertIs(True, allowances.is_allowed(PK))
         self.assertEqual(CONNECTED_ALLOWED, self.opener.connectResult)
-        # unchecked + Connect takes it back (Ф4)
-        self.opener.connectPeer(False)
-        self.settle(lambda: not self.opener.connecting, 'the connect to end')
-        self.assertEqual([(PK, True, False), (PK, False, False)], allowances.calls)
+        # the allowance is taken by a channel; a second press allows one more (one channel per press)
+        entry = allowances.take(PK)
+        self.assertIsNotNone(entry)
         self.assertIs(False, allowances.is_allowed(PK))
+        self.opener.connectPeer()
+        self.settle(lambda: not self.opener.connecting, 'the connect to end')
+        self.assertEqual([(PK, True, False), (PK, True, False)], allowances.calls)
+        self.assertIs(True, allowances.is_allowed(PK))
+        self.assertEqual(CONNECTED_ALLOWED, self.opener.connectResult)
+
+    def test_connect_allows_one_channel(self):  # BR-52 plan v2, cell Я2 → BR-78 (plan v1 R1, R4)
+        allowances = self.lnworker.incoming_channel_allowances
+        self.connect_and_finish(FakePeerMgr(peer=self.peer(init=True)))
+        self.assertEqual([(PK, True, False)], allowances.calls)
+        self.assertIs(True, allowances.is_allowed(PK))
+        # the rule off (any node may open a channel then): the line says Connect opened none
         self.assertEqual(CONNECTED, self.opener.connectResult)
 
-    def test_connect_without_an_argument_allows_nothing(self):  # BR-52 plan v2, cell Я2
+    def test_a_failed_connect_keeps_the_allowance(self):  # BR-78 plan v1 R3, surface P1-7
         allowances = self.lnworker.incoming_channel_allowances
-        allowances.set(PK, True)  # allowed earlier
-        allowances.calls.clear()
-        self.connect_and_finish(FakePeerMgr(peer=self.peer(init=True)))
-        self.assertEqual([(PK, False, False)], allowances.calls)
-        self.assertIs(False, allowances.is_allowed(PK))
-        self.assertEqual(CONNECTED, self.opener.connectResult)
+        self.rule = True
+        self.use(FakePeerMgr(exc=OSError('connection refused')))
+        self.opener.connectPeer()
+        self.settle(lambda: not self.opener.connecting, 'the connect to end')
+        self.assertEqual('', self.opener.connectResult)
+        self.assertNotEqual('', self.opener.connectError)
+        self.assertEqual([(PK, True, False)], allowances.calls)
+        self.assertIs(True, allowances.is_allowed(PK))
 
     def test_refused_connects_allow_nothing(self):  # BR-52 plan v2, cell Я3: the format and own-node refusals
         allowances = self.lnworker.incoming_channel_allowances
@@ -470,7 +489,7 @@ class TestConnect(_OpenerCase):
         for text in (OWN.hex() + '@127.0.0.1:9735', PK.hex() + '@host:abc'):
             with self.subTest(text=text):
                 self.opener.connectStr = text
-                self.opener.connectPeer(True)
+                self.opener.connectPeer()
         self.assertEqual([], allowances.calls)
         self.assertIs(False, allowances.is_allowed(PK))
         self.assertEqual([], self.on_loop(lambda: list(mgr.calls)))
@@ -1004,18 +1023,14 @@ class TestChannelWindowLinters(unittest.TestCase):
                                        '                    visible: Config.useGossip\n                    spacing: m3.space8')
         self.assertIn('enabled: channelopener.connectStrValid && !channelopener.connecting && !channelopener.opening\n',
                       block)
-        self.assertIn('onClicked: channelopener.connectPeer(allowIncoming.visible && allowIncoming.checked)\n', block)
-        # BR-52 (plan v2 R3): the check under the Connect row, before the result line, off by default, shown while
-        # the core refuses incoming channels
-        check = self._block_after(block, 'M3CheckRow {')
-        self.assertLess(block.index('BusyIndicator {'), block.index('M3CheckRow {'))
-        self.assertLess(block.index('M3CheckRow {'), block.index('M3Text {'))
-        for line in ('id: allowIncoming',
-                     'visible: Daemon.currentWallet.lightningHasRecoverableChannels',
-                     "text: qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me')",
-                     'checked: false'):
-            with self.subTest(line=line):
-                self.assertTrue(any(x.strip() == line for x in check.split('\n')), line)
+        # BR-78 (plan v2 R7', N5): the press is the allowance; the request for the permission to notify comes AFTER
+        # connectPeer, so that nothing of it can stop the Connect; no check any more
+        clicked = self._block_after(block, 'onClicked: {')
+        self.assertEqual(['onClicked: {', 'channelopener.connectPeer()', 'AppController.askNotificationPermissionOnce()'],
+                         [x.strip() for x in clicked.split('\n') if x.strip()])
+        self.assertNotIn('M3CheckRow', block)
+        self.assertNotIn('allowIncoming', dlg)
+        self.assertNotIn('Allow this node to open a channel to me', dlg)
         self.assertIn("? qsTranslate('OpenChannelDialog', 'Connecting…')\n", block)
         self.assertIn(": qsTranslate('OpenChannelDialog', 'Connect')\n", block)
         self.assertIn('visible: channelopener.connecting\n', block)  # the spinner
@@ -1063,8 +1078,7 @@ class TestChannelWindowLinters(unittest.TestCase):
                      'visible: root._lightning', 'monospace: true', 'shareable: true', 'customShare: true',
                      'var help = Daemon.currentWallet.lightningHasRecoverableChannels',
                      "? qsTranslate('Channels', 'Other nodes can open a channel to you only after you connect to them "
-                     "with \"%1\" checked (Open channel → Connect).')",
-                     ".arg(qsTranslate('OpenChannelDialog', 'Allow this node to open a channel to me'))",
+                     "(Open channel → Connect).')",
                      ": qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your "
                      "seed: save a backup of your wallet after it opens.')",
                      'text_help: help'):
@@ -1116,3 +1130,52 @@ class TestRecoverableChannelsOfTheWallet(ElectrumTestCase):
         wallet, qewallet = self._qewallet(address)
         self.assertIsNone(wallet.lnworker)
         self.assertIs(False, qewallet.lightningHasRecoverableChannels)
+
+
+class TestAllowanceWriters(unittest.TestCase):
+    """linter: reads every electrum/**/*.py as text (parsed): the places that name the incoming channel allowances
+    (BR-78, plan v2 P1-3) are exactly the closed list below — the store made in LNWallet.__init__, taken and finished by
+    the core's rule (Peer), set by the Connect button only. An alias, a new caller or a new method on it is red."""
+
+    EXPECTED = sorted([
+        ('electrum/gui/qml/qechannelopener.py', 'QEChannelOpener.connectPeer', 'set'),
+        ('electrum/lnpeer.py', 'Peer._on_open_channel', 'finish'),
+        ('electrum/lnpeer.py', 'Peer._on_open_channel', 'take'),
+        ('electrum/lnpeer.py', 'Peer.on_open_channel', 'finish'),
+        ('electrum/lnworker.py', 'LNWallet.__init__', 'IncomingChannelAllowances()'),
+        ('electrum/lnworker.py', 'LNWallet.__init__', 'store'),
+    ])
+
+    @staticmethod
+    def _uses(path, rel):
+        import ast
+        tree = ast.parse(open(path, encoding='utf-8').read())
+        found = []
+
+        def walk(node, scope, parent):
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                scope = scope + [node.name]
+            if isinstance(node, ast.Attribute) and node.attr == 'incoming_channel_allowances':
+                if isinstance(parent, ast.Attribute) and isinstance(parent.ctx, ast.Load):
+                    what = parent.attr
+                elif isinstance(node.ctx, ast.Store):
+                    what = 'store'
+                else:
+                    what = 'alias or other'
+                found.append((rel, '.'.join(scope), what))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                    and node.func.id == 'IncomingChannelAllowances':
+                found.append((rel, '.'.join(scope), 'IncomingChannelAllowances()'))
+            for child in ast.iter_child_nodes(node):
+                walk(child, scope, node)
+        walk(tree, [], None)
+        return found
+
+    def test_the_closed_list(self):
+        found = []
+        for base, _dirs, names in os.walk(os.path.join(ROOT, 'electrum')):
+            for name in names:
+                if name.endswith('.py'):
+                    path = os.path.join(base, name)
+                    found += self._uses(path, os.path.relpath(path, ROOT).replace(os.sep, '/'))
+        self.assertEqual(self.EXPECTED, sorted(found))

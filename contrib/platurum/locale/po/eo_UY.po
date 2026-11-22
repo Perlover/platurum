@@ -307,6 +307,10 @@ msgstr "Platurum uzas statikajn kanalajn savkopiojn. Se vi perdos vian monujan d
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "En Platurum, uzu la butonon 'Sendi' por skani ĉi tiun QR-kodon."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Alia nodo malfermis kanalon al via monujo “{}”. Malfermu ĉi tiun monujon por konservi la savkopion de la kanalo."
+
 msgid "Could not collect the log"
 msgstr "Ne eblis kolekti la protokolon"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Nod-identigilo de Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Aliaj nodoj povas malfermi kanalon al vi nur post kiam vi konektiĝis al ili kun markita \"%1\" (Malfermi kanalon → Konekti)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Permesi al ĉi tiu nodo malfermi kanalon al mi"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Aliaj nodoj povas malfermi kanalon al vi nur post kiam vi konektiĝis al ili (Malfermi kanalon → Konekti)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Ĉu fermi Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Kanalo malfermita al vi"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Alia nodo malfermis kanalon al vi. Ĉi tiu kanalo ne povas esti restarigita el via semo."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Konservu ĝian savkopion en alia aparato: sen ĝi, la monrimedoj en ĉi tiu kanalo povas perdiĝi kune kun ĉi tiu aparato."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Poste"
 
 msgctxt "main|"
 msgid "Payment succeeded"

@@ -149,6 +149,7 @@ ItemDelegate {
                     // never cut: it shrinks to fit the row, down to its 100 % size, then wraps (M3AmountText)
                     M3AmountText {
                         id: balanceText
+                        sats: true  // the whole bitcoins bold, groups between which it wraps (BR-31)
                         Layout.alignment: Qt.AlignTop | Qt.AlignRight
                         Layout.fillWidth: false
                         Layout.preferredWidth: Math.min(implicitWidth, delegate._textWidth)

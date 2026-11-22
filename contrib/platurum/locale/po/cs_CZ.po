@@ -8517,10 +8517,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr ""
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr ""
 

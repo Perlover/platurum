@@ -8520,10 +8520,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Thêm dấu phân cách hàng nghìn cho số tiền bitcoin"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Tiền pháp định"
 
@@ -10177,3 +10173,7 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Thêm dấu phân cách hàng nghìn cho số tiền bitcoin"

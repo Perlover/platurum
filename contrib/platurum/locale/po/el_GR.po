@@ -8545,10 +8545,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Προσθήκη διαχωριστικών χιλιάδων στα ποσά bitcoin"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Τοπικό νόμισμα"
 
@@ -10207,3 +10203,7 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Προσθήκη διαχωριστικών χιλιάδων στα ποσά bitcoin"

@@ -8478,10 +8478,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "ビットコインの金額に桁区切りを付ける"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr ""
 
@@ -10135,3 +10131,7 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "ビットコインの金額に桁区切りを付ける"

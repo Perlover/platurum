@@ -8512,10 +8512,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Tambahkan pemisah ribuan pada jumlah bitcoin"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Mata uang fiat"
 
@@ -10169,3 +10165,7 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Tambahkan pemisah ribuan pada jumlah bitcoin"

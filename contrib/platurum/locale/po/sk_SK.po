@@ -8561,10 +8561,6 @@ msgid "Base unit"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Add thousands separators to bitcoin amounts"
-msgstr "Pridať oddeľovače tisícov do súm v bitcoinoch"
-
-msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Fiat mena"
 
@@ -10228,3 +10224,7 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Add thousands separators to bitcoin amounts"
+#~ msgstr "Pridať oddeľovače tisícov do súm v bitcoinoch"

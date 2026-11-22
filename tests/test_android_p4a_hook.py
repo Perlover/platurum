@@ -5,8 +5,8 @@ README), plus the vector drawables that android.add_resources copies into res/dr
 contrib/android/res_platurum/drawable/). The hook runs as p4a runs it: after_apk_build(toolchain) with the dist dir
 as the current directory. Expected files are literals written for this test from the plan of track app-face (D5,
 D6') and the recorded build, never the hook's own constants; the sticky splash line from the plan of track
-launch-frame (D1); the id of the knot's layer, the LaunchMotion provider and the Android 14 theme from the plan of
-track launch-motion (D3, D2, D4).
+launch-frame (D1); the id of the knot's layer and the LaunchMotion provider from the plan of track launch-motion
+(D3, D2); the starting window without an animated icon from the owner's look at build v19 (22.11.2026).
 """
 import os
 import shutil
@@ -51,17 +51,6 @@ EXPECTED_APPTHEME_V31 = '''<?xml version="1.0" encoding="utf-8"?>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:windowSplashScreenBackground">#36618E</item>
-    </style>
-</resources>
-'''
-
-# Android 14+: the starting window shows the animated launch mark (track launch-motion, plan v1 D4)
-EXPECTED_APPTHEME_V34 = '''<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@drawable/splash</item>
-        <item name="android:windowSplashScreenBackground">#36618E</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/platurum_launch_mark_anim</item>
     </style>
 </resources>
 '''
@@ -208,10 +197,14 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(read(os.path.join(self.res, 'drawable', 'splash.xml')), EXPECTED_SPLASH)
         self.assertEqual(read(os.path.join(self.res, 'values-v31', 'apptheme.xml')), EXPECTED_APPTHEME_V31)
 
-    def test_android_14_starting_window_shows_the_animated_mark(self):
+    def test_no_animated_icon_in_the_starting_window(self):
+        # the starting window shows the still launcher icon on every Android version: with the animated mark as its
+        # icon (a values-v34 theme, build v19) Samsung's One UI showed no icon at all (the owner's look, 22.11.2026)
         self._run()
-        self.assertEqual(read(os.path.join(self.res, 'values-v34', 'apptheme.xml')), EXPECTED_APPTHEME_V34)
-        self.assertEqual(sorted(os.listdir(os.path.join(self.res, 'values-v34'))), ['apptheme.xml'])
+        self.assertEqual(sorted(d for d in os.listdir(self.res) if d.startswith('values')), ['values', 'values-v31'])
+        self.assertEqual(read(os.path.join(self.res, 'values-v31', 'apptheme.xml')), EXPECTED_APPTHEME_V31)
+        naming = sorted(p for p, data in tree_bytes(self.res).items() if b'windowSplashScreenAnimatedIcon' in data)
+        self.assertEqual(naming, [])
 
     def test_launcher_activity_unchanged(self):
         self._run()
@@ -232,12 +225,6 @@ class TestP4aHook(unittest.TestCase):
         with self.assertRaises(AssertionError) as ctx:
             self._run()
         self.assertEqual(str(ctx.exception), "LaunchMotion already declared?")
-
-    def test_refuses_when_p4a_wrote_values_v34(self):
-        os.makedirs(os.path.join(self.res, 'values-v34'))
-        with self.assertRaises(AssertionError) as ctx:
-            self._run()
-        self.assertEqual(str(ctx.exception), "p4a wrote values-v34 itself?")
 
     def test_refuses_when_the_animated_mark_is_missing(self):
         os.remove(os.path.join(self.res, 'drawable', 'platurum_launch_mark_anim.xml'))

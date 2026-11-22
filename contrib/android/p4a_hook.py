@@ -78,24 +78,13 @@ BOOTSTRAP_APPTHEME = '''<?xml version="1.0" encoding="utf-8"?>
 
 # Android 12+ shows its own starting window before the activity's window: its background is
 # windowSplashScreenBackground (the icon in it is the launcher icon). The same AppTheme plus that item.
+# The still icon on purpose, on every API (BR-94): AOSP 34 runs a windowSplashScreenAnimatedIcon, but Samsung One UI
+# showed no icon at all (owner's phone, 22.11.2026); with the system's animations off AOSP holds the loop's end frame.
 APPTHEME_V31 = '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:windowSplashScreenBackground">#36618E</item>
-    </style>
-</resources>
-'''
-
-# Android 14+ (API 34): the same, and the starting window shows the animated launch mark instead of the still
-# launcher icon; SystemUI runs it from its resting frame, which is the still mark. Not on 12-13: Android 12 stops the
-# icon's animation after at most a second (on a frame that is not the still mark), 13 was not measured (BR-94).
-APPTHEME_V34 = '''<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@drawable/splash</item>
-        <item name="android:windowSplashScreenBackground">#36618E</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/platurum_launch_mark_anim</item>
     </style>
 </resources>
 '''
@@ -183,8 +172,6 @@ def brand_resources():
     assert _read(os.path.join(RES, 'values', 'apptheme.xml')) == BOOTSTRAP_APPTHEME, \
         "values/apptheme.xml is not the bootstrap's"
     _write(os.path.join(RES, 'values-v31', 'apptheme.xml'), APPTHEME_V31)
-    assert not os.path.exists(os.path.join(RES, 'values-v34')), "p4a wrote values-v34 itself?"
-    _write(os.path.join(RES, 'values-v34', 'apptheme.xml'), APPTHEME_V34)
 
 
 def after_apk_build(toolchain):

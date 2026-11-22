@@ -27,9 +27,9 @@ opacity). This script never redraws them:
   (electrum/gui/qml/components_m3/controls/M3BusyIndicatorBand.frag.qsb: Qt loads only baked shaders).
 - The animated launch mark (contrib/android/res_platurum/drawable/platurum_launch_mark_anim.xml): the launcher icon's
   foreground, whose amber strand becomes the band of the waiting indicator travelling along the ribbon (the same
-  centreline, the same lap and length of the band, read from the control). Android's starting window (API 34+) and
-  the app's launch splash (electrum/gui/qml/java_classes/org/electrum/launch/LaunchMotion.java) run it; at rest it is
-  exactly the foreground.
+  centreline, the same lap and length of the band, read from the control). The app's launch splash
+  (electrum/gui/qml/java_classes/org/electrum/launch/LaunchMotion.java) runs it (not Android's starting window: see
+  APPTHEME_V31 in contrib/android/p4a_hook.py); at rest it is exactly the foreground.
 
 Run from the root of the tree, the PNG part in a container that has rsvg-convert and no network, e.g.:
     docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work brand-tools:1 \

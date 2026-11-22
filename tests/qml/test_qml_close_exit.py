@@ -6,7 +6,10 @@ Two parts of the change are measured here:
   Android): a name lookup of that executor no longer holds the end of the process, and a job of it cannot write a
   wallet file;
 - leave_android_screen (electrum/gui/qml/__init__.py): after the daemon has stopped, the window leaves the screen
-  (org.electrum.launch.CloseExit, faked here) before run_electrum ends the process.
+  (org.electrum.launch.CloseExit, faked here) before run_electrum ends the process;
+- track exit-anim (BR-103, BR-118, plan v2 D2b + edit E13 of its check): on every way out of leave_android_screen the
+  last call into the Java class is quiet(500) (the moving mark stops before the process ends), its answer in the last
+  log line; quiet_android_screen never raises.
 
 Behaviour cells run the real event loop of the app (util.create_and_start_event_loop), real threads, a real JsonDB and,
 for the end of the interpreter, a subprocess. Their expected values are literals of the plan (2500 for the wait after
@@ -14,7 +17,7 @@ the leave, the reason strings of the Java class, the thread name prefix 'asyncio
 test. A cell waits for an event with a hang guard only; what it asserts is state at return or the recorded calls.
 
 TestCloseExitLinters is a linter: it reads run_electrum, CloseExit.java, LaunchMotion.java and the Python sources of
-electrum/ as text. It is not behaviour coverage.
+electrum/ as text. It is not behaviour coverage (the Java runs only on the device: the track's device runs).
 """
 import asyncio
 import concurrent.futures
@@ -281,8 +284,10 @@ class _FakeCloseExit:
     """stands for org.electrum.launch.CloseExit; records calls, whether the daemon had stopped at the leave, and the
     activity listeners still bound then"""
 
-    def __init__(self, daemon, left='left', gone='stopped after 1200 ms', leave_raises=None, activity=None):
+    def __init__(self, daemon, left='left', gone='stopped after 1200 ms', leave_raises=None, activity=None,
+                 quiet_raises=None):
         self.daemon, self.left, self.gone, self.leave_raises = daemon, left, gone, leave_raises
+        self.quiet_raises = quiet_raises
         self.activity = activity
         self.calls = []
         self.bound_at_leave = None
@@ -298,6 +303,12 @@ class _FakeCloseExit:
         self.calls.append(('awaitGone', bound_ms))
         return self.gone
 
+    def quiet(self, bound_ms):
+        self.calls.append(('quiet', bound_ms))
+        if self.quiet_raises:
+            raise self.quiet_raises
+        return 'quiet'
+
 
 def _daemon(stopped: bool):
     event = threading.Event()
@@ -312,7 +323,8 @@ UNBOUND_LINE = 'closing: activity listeners unbound: on_new_intent'
 
 class TestLeaveTheScreen(unittest.TestCase):
     """C1, C6, E14, E18: leave_android_screen takes the activity listeners away once the stop is over (or given up on),
-    leaves only after the daemon stopped, waits after a real leave only, never raises."""
+    leaves only after the daemon stopped, waits after a real leave only, never raises. Track exit-anim (plan v2 D2b):
+    on every branch its last call into the Java class is quiet(500), whose answer ends the last line."""
 
     logger = get_logger('electrum.gui.qml')
 
@@ -324,13 +336,13 @@ class TestLeaveTheScreen(unittest.TestCase):
         threading.Timer(0.2, daemon._stopped_event.set).start()
         with self.assertLogs(self.logger, level='INFO') as logs:
             qml_gui.leave_android_screen(daemon, close_exit=java, android_activity=activity)
-        self.assertEqual([('leave', True), ('awaitGone', 2500)], java.calls)
+        self.assertEqual([('leave', True), ('awaitGone', 2500), ('quiet', 500)], java.calls)
         self.assertEqual([], java.bound_at_leave)  # E18: no listener left when the window leaves
         self.assertEqual(2, len(logs.records))
         self.assertEqual(UNBOUND_LINE, logs.records[0].getMessage())
         self.assertRegex(logs.records[1].getMessage(),
                          r'^closing: the daemon stopped \d+ ms after the main loop ended, the window: left, '
-                         r'stopped after 1200 ms$')
+                         r'stopped after 1200 ms; the mark: quiet$')
 
     def test_no_leave_when_the_stop_does_not_end(self):
         daemon = _daemon(stopped=False)
@@ -338,9 +350,10 @@ class TestLeaveTheScreen(unittest.TestCase):
         java = _FakeCloseExit(daemon, activity=activity)
         with mock.patch.object(qml_gui, 'STOP_WAIT_S', 0.05), self.assertLogs(self.logger, level='INFO') as logs:
             qml_gui.leave_android_screen(daemon, close_exit=java, android_activity=activity)
-        self.assertEqual([], java.calls)
+        self.assertEqual([('quiet', 500)], java.calls)
         self.assertEqual([], activity.bound())  # E18: also on this path
-        self.assertEqual([UNBOUND_LINE, 'closing: the daemon did not stop within 0.05 s, the window stays'],
+        self.assertEqual([UNBOUND_LINE,
+                          'closing: the daemon did not stop within 0.05 s, the window stays; the mark: quiet'],
                          [r.getMessage() for r in logs.records])
 
     def test_no_wait_without_a_leave(self):
@@ -350,8 +363,8 @@ class TestLeaveTheScreen(unittest.TestCase):
             java = _FakeCloseExit(daemon, left=left, activity=activity)
             with self.assertLogs(self.logger, level='INFO') as logs:
                 qml_gui.leave_android_screen(daemon, close_exit=java, android_activity=activity)
-            self.assertEqual([('leave', True)], java.calls, left)
-            self.assertTrue(logs.records[-1].getMessage().endswith(f'the window: {left}'), left)
+            self.assertEqual([('leave', True), ('quiet', 500)], java.calls, left)
+            self.assertTrue(logs.records[-1].getMessage().endswith(f'the window: {left}; the mark: quiet'), left)
 
     def test_a_failure_of_the_java_side_does_not_escape(self):
         daemon = _daemon(stopped=True)
@@ -362,9 +375,47 @@ class TestLeaveTheScreen(unittest.TestCase):
                 qml_gui.leave_android_screen(daemon, close_exit=java, android_activity=activity)
             except Exception as e:
                 self.fail(f'the failure escaped: {e!r}')
-        self.assertEqual([('leave', True)], java.calls)
-        self.assertEqual([UNBOUND_LINE, 'closing: the window could not leave the screen: RuntimeError: jnius'],
+        self.assertEqual([('leave', True), ('quiet', 500)], java.calls)
+        self.assertEqual([UNBOUND_LINE, 'closing: the window could not leave the screen: RuntimeError: jnius',
+                          'closing: the mark: quiet'],
                          [r.getMessage() for r in logs.records])
+
+    def test_quiet_after_a_leave_that_reached_its_bound(self):
+        # plan v2 D2b: the activity did not stop after the leave (a relaunch, a refused move): the band is stopped
+        # before the process ends
+        daemon = _daemon(stopped=True)
+        activity = _app_activity()
+        java = _FakeCloseExit(daemon, gone='bound 2500 ms', activity=activity)
+        with self.assertLogs(self.logger, level='INFO') as logs:
+            qml_gui.leave_android_screen(daemon, close_exit=java, android_activity=activity)
+        self.assertEqual([('leave', True), ('awaitGone', 2500), ('quiet', 500)], java.calls)
+        self.assertTrue(logs.records[-1].getMessage().endswith('the window: left, bound 2500 ms; the mark: quiet'))
+
+    def test_a_failing_quiet_does_not_escape(self):
+        # plan v2 D2b: "never raises"; the failure is the answer in the line
+        for left in ('left', 'not shown'):
+            daemon = _daemon(stopped=True)
+            activity = _app_activity()
+            java = _FakeCloseExit(daemon, left=left, activity=activity, quiet_raises=RuntimeError('jnius'))
+            with self.assertLogs(self.logger, level='INFO') as logs:
+                try:
+                    qml_gui.leave_android_screen(daemon, close_exit=java, android_activity=activity)
+                except Exception as e:
+                    self.fail(f'the failure escaped: {e!r}')
+            self.assertEqual('quiet', java.calls[-1][0], left)
+            self.assertTrue(logs.records[-1].getMessage().endswith('; the mark: failed: RuntimeError: jnius'), left)
+            self.assertEqual(1, sum(1 for c in java.calls if c[0] == 'quiet'), left)
+
+    def test_quiet_android_screen(self):
+        # plan v2 D2b: the bound is 500 ms; the Java class's answer comes back as it is; no Java class (off Android,
+        # jnius missing) is an answer, not an exception
+        java = _FakeCloseExit(_daemon(stopped=True))
+        self.assertEqual('quiet', qml_gui.quiet_android_screen(java))
+        self.assertEqual([('quiet', 500)], java.calls)
+        self.assertEqual(500, qml_gui.QUIET_BOUND_MS)
+        with mock.patch.dict(sys.modules, {'jnius': None}):
+            answer = qml_gui.quiet_android_screen()
+        self.assertTrue(answer.startswith('failed: ModuleNotFoundError: import of jnius halted'), answer)
 
     def test_the_bounds(self):
         # plan v2 D2': 15 s for the stop, 2500 ms for the stop of the activity after the leave
@@ -437,7 +488,10 @@ def _brace_block(code: str, start: int) -> str:
 
 
 class TestCloseExitLinters(unittest.TestCase):
-    """linter: C9 (the executor sites of electrum/), C10 (CloseExit.java, LaunchMotion.java), C11 (run_electrum)."""
+    """linter: C9 (the executor sites of electrum/), C10 (CloseExit.java, LaunchMotion.java), C11 (run_electrum);
+    track exit-anim plan v2: X2 (the band stops before the stop is counted), X3 (the restart: `ending` first in
+    leave(), the kill only after the fresh start, once), X4 (the Android version guards), E13 (`ended` written on
+    Python's thread before the post)."""
 
     JAVA_DIR = ('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch')
 
@@ -531,14 +585,21 @@ class TestCloseExitLinters(unittest.TestCase):
         # C10, E9, E14
         code = _read(*self.JAVA_DIR, 'CloseExit.java')
         self.assertIn('public final class CloseExit implements Application.ActivityLifecycleCallbacks {', code)
-        self.assertEqual(['android.app.Activity', 'android.app.Application', 'android.os.Bundle',
-                          'android.os.SystemClock', 'android.util.Log', 'org.kivy.android.PythonActivity'],
+        # classes every Android since 8 has (X4: no android.window.*, whose classes are of Android 12+)
+        self.assertEqual(['android.app.Activity', 'android.app.ActivityOptions', 'android.app.Application',
+                          'android.content.Intent', 'android.os.Build', 'android.os.Bundle', 'android.os.Handler',
+                          'android.os.Looper', 'android.os.Process', 'android.os.SystemClock', 'android.util.Log',
+                          'android.view.View', 'java.util.concurrent.CountDownLatch',
+                          'java.util.concurrent.TimeUnit', 'org.kivy.android.PythonActivity'],
                          re.findall(r'^import ([\w.]+);', code, re.M))
         leave = _brace_block(code, code.index('public static String leave() {'))
         gone = _brace_block(code, code.index('public static String awaitGone(long boundMs) {'))
         started = _brace_block(code, code.index('public void onActivityStarted(Activity activity) {'))
         stopped = _brace_block(code, code.index('public void onActivityStopped(Activity activity) {'))
-        for name, body in (('leave', leave), ('awaitGone', gone), ('started', started), ('stopped', stopped)):
+        resumed = _brace_block(code, code.index('public void onActivityResumed(Activity activity) {'))
+        quiet = _brace_block(code, code.index('public static String quiet(long boundMs) {'))
+        for name, body in (('leave', leave), ('awaitGone', gone), ('started', started), ('stopped', stopped),
+                           ('resumed', resumed), ('quiet', quiet)):
             self.assertTrue(body.split('{', 1)[1].lstrip().startswith('try {'), name)
             self.assertIn('catch (Throwable e)', body, name)
         # E14: the stops are counted at the leave, before the move is posted; the move only in leave's runnable
@@ -559,11 +620,92 @@ class TestCloseExitLinters(unittest.TestCase):
         spans = [(m.start(), m.start() + len(_brace_block(code, m.start())))
                  for m in re.finditer(r'synchronized \(LOCK\) \{', code)]
         writes = [m for m in re.finditer(r'(?<!static long )\b(started\+\+|started--|stops\+\+|stopsAtLeave = |'
-                                         r'shown = )', code)]
-        self.assertEqual(['stopsAtLeave = ', 'started++', 'shown = ', 'started--', 'shown = ', 'stops++'],
+                                         r'shown = |ending = |restarted = )', code)]
+        self.assertEqual(['ending = ', 'stopsAtLeave = ', 'restarted = ', 'started++', 'shown = ', 'started--',
+                          'shown = ', 'stops++'],
                          [m.group(0) for m in writes])
         for m in writes:
             self.assertTrue(any(a <= m.start() < b for a, b in spans), m.group(0))
+
+    def test_the_band_stops_before_the_end(self):
+        # X2: in onActivityStopped the band stops before the stop is counted (awaitGone returns on the count);
+        # E13: `ended` is written once, on Python's thread, in quiet() before it posts to the UI thread, and the
+        # posted runnable stops the band
+        code = _read(*self.JAVA_DIR, 'CloseExit.java')
+        stopped = _brace_block(code, code.index('public void onActivityStopped(Activity activity) {'))
+        self.assertIn('ExitMotion.quietAll("the activity stopped");', stopped)
+        self.assertLess(stopped.index('ExitMotion.quietAll('), stopped.index('stops++'))
+        self.assertLess(stopped.index('ExitMotion.quietAll('), stopped.index('synchronized (LOCK)'))
+        self.assertIn('static volatile boolean ended;', code)
+        self.assertEqual(1, len(re.findall(r'\bended = ', code)))
+        quiet = _brace_block(code, code.index('public static String quiet(long boundMs) {'))
+        self.assertIn('ended = true;', quiet)
+        self.assertIn('new Handler(Looper.getMainLooper()).post(', quiet)
+        self.assertLess(quiet.index('ended = true;'), quiet.index('.post('))
+        posted = quiet[quiet.index('.post('):]
+        self.assertIn('ExitMotion.quietAll("the app ends");', posted)
+        # the implementer's own mutation (0 red of 66 before this line): with a band stopped on a shown window the
+        # latch is counted down by the frame commit, not at once - the runnable returns after registering it
+        self.assertIn('decor.getViewTreeObserver().registerFrameCommitCallback(new Runnable() { @Override public void '
+                      'run() { done.countDown(); } }); return; }', ' '.join(posted.split()))
+        self.assertIn('return done.await(boundMs, TimeUnit.MILLISECONDS) ? "quiet" : "bound " + boundMs + " ms";',
+                      quiet)
+
+    def test_the_restart(self):
+        # X3 (plan v2 D3, E1; plan v3 D3', E17): leave() writes `ending` first, before any return; the restart runs
+        # only while ending, once (both under the lock; a resume that does nothing below Android 13 does not take the
+        # one restart), from the activity's start (stoppedBefore: kill only, the system restarts the activity) and
+        # resume (the fresh start, then the kill, not when asking failed); the two kills of the class
+        code = _read(*self.JAVA_DIR, 'CloseExit.java')
+        leave = _brace_block(code, code.index('public static String leave() {'))
+        self.assertIn('synchronized (LOCK) { ending = true;', ' '.join(leave.split()))
+        self.assertLess(leave.index('ending = true;'), leave.index('return '))
+        restart = _brace_block(code, code.index('private static void restartIfEnding(Activity activity, '
+                                                'boolean stoppedBefore) {'))
+        flat = ' '.join(restart.split())
+        self.assertIn('synchronized (LOCK) { if (!ending || restarted) return; '
+                      'if (!stoppedBefore && Build.VERSION.SDK_INT < 33) return; restarted = true; }', flat)
+        only = ('if (stoppedBefore) { Log.i(TAG, "a launch into the closing app (started): the process ends, the system '
+                'restarts the app"); Process.killProcess(Process.myPid()); return; }')
+        self.assertIn(only, flat)
+        self.assertLess(flat.index('restarted = true; }'), flat.index(only))
+        self.assertLess(flat.index(only), flat.index('activity.startActivity('))
+        self.assertIn('launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);', flat)
+        self.assertIn('Log.w(TAG, "a launch into the closing app, not restarted: " + e); return; }', flat)
+        self.assertEqual(2, code.count('Process.killProcess('))
+        self.assertEqual(2, restart.count('Process.killProcess('))
+        self.assertLess(restart.index('activity.startActivity(launch, options.toBundle());'),
+                        restart.rindex('Process.killProcess(Process.myPid());'))
+        self.assertTrue(flat.endswith('Process.killProcess(Process.myPid()); } }'), flat[-80:])
+        started = _brace_block(code, code.index('public void onActivityStarted(Activity activity) {'))
+        resumed = _brace_block(code, code.index('public void onActivityResumed(Activity activity) {'))
+        self.assertIn('restartIfEnding(activity, true);', started)
+        self.assertLess(started.index('started++'), started.index('restartIfEnding('))
+        self.assertIn('restartIfEnding(activity, false);', resumed)
+        self.assertEqual(3, code.count('restartIfEnding('))
+
+    def test_the_android_version_guards(self):
+        # X4 (plan v2 D2/D3, E9; plan v3 D3'): the frame-commit wait only on Android 10+ (API 29), the fresh start
+        # with the icon style only on Android 13+ (API 33); each call inside an `if` on SDK_INT of its own method; the
+        # kill-only branch after the stop on every Android (inside no `SDK_INT >=` block)
+        code = _read(*self.JAVA_DIR, 'CloseExit.java')
+        for call, level, method in (('registerFrameCommitCallback(', 29, 'public static String quiet(long boundMs) {'),
+                                    ('setSplashScreenStyle(', 33,
+                                     'private static void restartIfEnding(Activity activity, boolean stoppedBefore) {')):
+            body = _brace_block(code, code.index(method))
+            self.assertEqual(1, code.count(call), call)
+            self.assertIn(call, body, call)
+            guards = [m.start() for m in re.finditer(r'if \([^{]*Build\.VERSION\.SDK_INT >= (\d+)\) \{', body)
+                      if int(re.search(r'SDK_INT >= (\d+)', body[m.start():]).group(1)) == level]
+            self.assertTrue(any(body.index(call) < g + len(_brace_block(body, g)) and g < body.index(call)
+                                for g in guards), call)
+        self.assertNotIn('import android.window.', code)
+        restart = _brace_block(code, code.index('private static void restartIfEnding(Activity activity, '
+                                                'boolean stoppedBefore) {'))
+        kill_only = restart.index('if (stoppedBefore) {')
+        for m in re.finditer(r'if \([^{]*Build\.VERSION\.SDK_INT >= \d+\) \{', restart):
+            block = _brace_block(restart, m.start())
+            self.assertFalse(m.start() < kill_only < m.start() + len(block), 'the kill-only branch is guarded')
 
     def test_launch_motion_registers_close_exit(self):
         code = _read(*self.JAVA_DIR, 'LaunchMotion.java')
@@ -591,7 +733,13 @@ class TestCloseExitLinters(unittest.TestCase):
                       "                d.run_gui()\n"
                       "            except BaseException as e:\n"
                       "                _logger.exception('daemon.run_gui errored')\n"
-                      "                sys_exit(1)\n"
+                      "                if is_android:\n", code)
+        # track exit-anim plan v2 D2b: on Android the failure branch stops the moving mark before sys_exit(1)
+        failure = code[code.index("                _logger.exception('daemon.run_gui errored')\n"):]
+        failure = failure[:failure.index('                sys_exit(1)\n')]
+        self.assertIn("_logger.info(f'closing: the mark: {quiet_android_screen()}')", failure)
+        self.assertEqual(1, code.count('quiet_android_screen('))
+        self.assertIn("                sys_exit(1)\n"
                       "            else:\n"
                       "                if is_android:\n", code)
         branch = code[code.index("            else:\n                if is_android:\n"):]

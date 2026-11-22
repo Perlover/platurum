@@ -14,16 +14,21 @@ hand; never read from LIGHTNING_MAX_FUNDING_SAT or LN_UTXO_RESERVE.
 - TestMaxEstimate: the amount Max writes into the field (updateMaxAmount -> determine_max) above the limit, below it,
   at the edge, with a custom limit, on the zero-fee fallback without fee estimates, with the OP_RETURN output, below the
   minimum channel size, when every coin is frozen (a second Max on the same opener: the estimate drops, the earlier
-  transaction never leaks into it — edit E15); a typed amount keeps its old checks.
+  transaction never leaks into it — edit E15); Max before a node is chosen (the estimate's stand-in node; the
+  fixer's mutation M-F1); a typed amount keeps its old checks.
 - TestConfirmation: openChannel -> the real finalizer: "Channel capacity" (effectiveAmount) is the channel output, the
   channel follows the fee below the limit and stays at the limit above it (fee rate typed by the user, an absolute fee),
   the smaller of the two wins at the edge; the reserve warning; the fee warning reads the channel; the coin shapes where
   a free coin choice at the limit cannot keep the reserve (edit E14's fallback: the inputs of the everything-transaction
   forced); an unconfirmed coin stays out when the confirmed one is enough (edit E14); several change outputs; the open
-  receives the channel output as funding_sat.
+  receives the channel output as funding_sat; every build of Max (everything, the limit on coins chosen freely, the
+  forced inputs, also at a FIXED fee — edit E19) keeps RBF off and the deterministic locktime — the chain height made up so the locktime is live offline
+  (review A, F-A1); the funding transaction's OP_RETURN names the chosen peer, not the estimate's stand-in node (review
+  B, B1).
 - TestDefaultsUnchanged: a finalizer without the new amount_of (Send) still shows every output; mktx_for_open_channel
   without the new inputs still chooses its coins (edit E16).
 """
+import contextlib
 import os
 import threading
 import time
@@ -50,8 +55,14 @@ SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine si
 PK = bytes.fromhex('02' + '11' * 32)
 TARGET = PK.hex() + '@5.9.0.1:9735'
 MOD = 'electrum.gui.qml.qechannelopener'
-LIMIT = 16_777_215  # 2^24 - 1, the default channel size limit, by hand
 RESERVE_TEXT = 'Warning: Could not spend max: a security reserve of 10000 sat was kept for your Lightning channels.'
+
+
+def _fake_locktime(network, *, include_random_component=True):
+    """electrum.wallet.get_locktime_for_new_transaction with a made-up chain height, so the locktime is live offline
+    (without a network both locktimes are zero): one height for the deterministic locktime of a funding transaction,
+    another for a build that takes the wallet's own randomised locktime"""
+    return 899_993 if include_random_component else 900_000
 
 
 def _le(n: int, k: int) -> str:
@@ -83,8 +94,9 @@ class _MaxCase(ElectrumTestCase):
         self.config.FEE_POLICY = 'feerate:2000'
         self.open_calls = []
 
-    def make(self, coins, *, recoverable=False, same_address=False, gap_limit_for_change=1):
-        """coins: [(value, height)] with height 0 = unconfirmed; each coin in its own incoming transaction"""
+    def make(self, coins, *, recoverable=False, same_address=False, gap_limit_for_change=1, node=TARGET):
+        """coins: [(value, height)] with height 0 = unconfirmed; each coin in its own incoming transaction;
+        node None: the node field left empty"""
         self.config.LIGHTNING_USE_RECOVERABLE_CHANNELS = recoverable
         self.wallet = restore_wallet_from_text__for_unittest(
             SEED, path=None, config=self.config, gap_limit=len(coins) + 2,
@@ -104,7 +116,8 @@ class _MaxCase(ElectrumTestCase):
         self.opener = QEChannelOpener()
         self.addCleanup(delete_qobject, self.opener)
         self.opener.wallet = self.qewallet
-        self.opener.connectStr = TARGET
+        if node is not None:
+            self.opener.connectStr = node
         return self.opener
 
     def settle(self, cond, what):
@@ -140,6 +153,19 @@ class _MaxCase(ElectrumTestCase):
         fin = self.opener.finalizer
         self.assertIsInstance(fin, QETxFinalizer)
         return fin
+
+    @contextlib.contextmanager
+    def builds(self):
+        """every wallet.make_unsigned_transaction call while open, as (how many coins it may choose from, the sorted
+        values of the inputs it must spend or None); each call goes on to the real wallet"""
+        calls = []
+        real = self.wallet.make_unsigned_transaction
+
+        def recording(*, coins=None, inputs=None, **kw):
+            calls.append((len(coins or []), None if inputs is None else sorted(i.value_sats() for i in inputs)))
+            return real(coins=coins, inputs=inputs, **kw)
+        with mock.patch.object(self.wallet, 'make_unsigned_transaction', recording):
+            yield calls
 
     @staticmethod
     def channel(tx) -> int:
@@ -218,6 +244,19 @@ class TestMaxEstimate(_MaxCase):
         self.assertEqual(0, self.max_on())
         self.assertIs(False, self.opener.valid)
         self.assertEqual('Minimum required amount: 200000 sat\nNot enough funds (20000000 sat are frozen)', self.opener.warning)
+
+    async def test_max_before_a_node_is_chosen(self):  # К11 values [N]; fixer's mutation M-F1
+        # the Max switch works while the node field is empty (OpenChannelDialog.qml): the estimate builds with a
+        # stand-in node, never the chosen one (there is none yet, and [N] puts a node's backup data into the OP_RETURN)
+        for coin, estimate in ((20_000_000, 16_777_215), (5_000_000, 4_989_632)):  # К11
+            with self.subTest(coin=coin):
+                self.make([(coin, 0)], recoverable=True, node=None)
+                self.assertIsNone(self.opener._node_pubkey)  # no node chosen
+                self.assertEqual(estimate, self.max_on())
+                self.assertIs(False, self.opener.valid)  # Open waits for the node
+                self.opener.connectStr = TARGET  # the node chosen after Max
+                self.assertIs(True, self.opener.valid)
+                self.assertEqual(estimate, self.opener.amount.satsInt)
 
     async def test_typed_amounts_keep_their_checks(self):  # К10, acceptance 4
         self.make([(20_000_000, 0)])
@@ -383,6 +422,47 @@ class TestConfirmation(_MaxCase):
             self.settle(lambda: not self.opener.opening, 'the opening to end')
         self.assertEqual(16_777_215, self.open_calls[0]['funding_sat'])
         self.assertIs(fin._tx, self.open_calls[0]['funding_tx'])
+
+    async def test_every_build_keeps_rbf_off_and_the_deterministic_locktime(self):  # К15, К16 forced; review A F-A1
+        for shape, coins, same_address, policy, builds, channel, fee in (
+                ('everything', [(5_000_000, 0)], False, 'feerate:2000', [(1, None)], 4_989_694, 306),
+                ('the limit, coins chosen freely', [(20_000_000, 0)], False, 'feerate:2000',
+                 [(1, None), (1, None)], 16_777_215, 306),
+                ('К15: forced', [(16_777_559, 0), (10_000, 0)], True, 'feerate:2000',
+                 [(2, None), (2, None), (0, [16_777_559])], 16_777_215, 344),
+                ('К16: forced', [(16_777_865, 0), (9_990, 0)], False, 'feerate:2000',
+                 [(2, None), (2, None), (0, [9_990, 16_777_865])], 16_777_215, 442),
+                # E19 with a FIXED fee: '!' 16 787 855 - 500 - 10 000 reserve = 16 777 355 > L; the limit on every coin
+                # fails (NotEnoughFunds); forced: change 16 787 855 - L - 500 = 10 140, the reserve kept
+                ('К16 coins, a FIXED fee: forced', [(16_777_865, 0), (9_990, 0)], False, 'fixed:500',
+                 [(2, None), (2, None), (0, [9_990, 16_777_865])], 16_777_215, 500)):
+            with self.subTest(shape=shape):
+                self.config.FEE_POLICY = policy
+                self.make(coins, same_address=same_address)
+                self.max_on()
+                with mock.patch('electrum.wallet.get_locktime_for_new_transaction', _fake_locktime), \
+                        self.builds() as made:
+                    fin = self.confirm()
+                self.assertEqual(builds, made)  # the path: '!' [, the limit on every coin [, the inputs of '!' forced]]
+                self.assertIs(True, fin.valid)
+                self.assertEqual(channel, self.channel(fin._tx))
+                self.assertEqual(fee, fin._tx.get_fee())
+                self.assertEqual(900_000, fin._tx.locktime)  # the deterministic one: the funding key's entropy (lnpeer)
+                # no RBF (lnpeer sets it once more before signing; this is the transaction the screen shows)
+                self.assertEqual([0xfffffffe] * len(fin._tx.inputs()), [i.nsequence for i in fin._tx.inputs()])
+
+    async def test_the_op_return_names_the_chosen_peer(self):  # [N]; review B B1
+        # by hand: OP_RETURN 6a, a push of 0x14 bytes: CB_MAGIC_BYTES 00000000 (version 0) + the first 16 bytes of PK;
+        # the estimate builds with a stand-in node, the confirmation must build with the chosen one (lnpeer refuses
+        # "op_return output not found in funding tx" otherwise)
+        opret = '6a' + '14' + '00000000' + '02' + '11' * 15
+        for coin in (20_000_000, 5_000_000):  # the limit (coins chosen freely), and everything
+            with self.subTest(coin=coin):
+                self.make([(coin, 0)], recoverable=True)
+                self.max_on()
+                fin = self.confirm()
+                self.assertIs(True, fin.valid)
+                self.assertEqual([opret], [o.scriptpubkey.hex() for o in fin._tx.outputs() if o.value == 0])
 
 
 class TestDefaultsUnchanged(_MaxCase):

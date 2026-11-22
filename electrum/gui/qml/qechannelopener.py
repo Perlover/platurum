@@ -43,9 +43,12 @@ def _mktx_max_channel(lnworker, config, *, coins, node_id: bytes, fee_policy) ->
     '!' first; at most the limit -> that transaction. Above it: the limit with the coins chosen freely (the coin chooser
     prefers confirmed coins and leaves the rest alone); only when that choice cannot keep the reserve (NotEnoughFunds:
     an LN_UTXO_RESERVE-sized coin bucketed with a needed one, or coins just under the reserve left unspent while a
-    sub-dust change goes to the fee) -> the limit on the inputs of '!' as forced inputs. That build cannot fail while
-    the fee grows with the size and LN_UTXO_RESERVE is a multiple of the change-rounding step (the default is): those
-    inputs already paid more than the limit plus the '!' fee (edit E19)"""
+    sub-dust change goes to the fee) -> the limit on the inputs of '!' as forced inputs, through mktx_for_open_channel
+    like the other two builds (it keeps RBF off and the deterministic locktime, the funding key's entropy). That build
+    cannot fail while the fee is non-decreasing in size (a FIXED fee included) and LN_UTXO_RESERVE is a multiple of the
+    change-rounding step (the default is): those inputs already paid more than the limit plus the '!' fee (edit E19).
+    Falsifiers: test_the_reserve_coin_on_the_same_address and test_a_coin_just_under_the_reserve in
+    tests/qml/test_qml_max_channel.py, and the property sweep of review A of track max-channel"""
     tx_all = lnworker.mktx_for_open_channel(coins=coins, funding_sat='!', node_id=node_id, fee_policy=fee_policy)
     limit = config.LIGHTNING_MAX_FUNDING_SAT
     if _channel_sat(tx_all) <= limit:

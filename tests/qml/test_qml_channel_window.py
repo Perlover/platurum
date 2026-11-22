@@ -607,8 +607,8 @@ class TestConnect(_OpenerCase):
 
 
 class _FakeFinalizer:
-    def __init__(self, parent, make_tx, accept):
-        self.make_tx, self.accept = make_tx, accept
+    def __init__(self, parent, make_tx, accept, amount_of=None):  # amount_of: BR-79 (track max-channel)
+        self.make_tx, self.accept, self.amount_of = make_tx, accept, amount_of
 
 
 class _FakeTx:

@@ -17,6 +17,12 @@ skipped. Expected values are literals of plan v2 of track app-face.
   only as plan v1 D7 allows, and its guard of the system's animations, its start, its detach listener and its failure
   path have the shape plan v1 D6/D7 and finding 2 of the track's review ask (read as text: the Java is not run here);
   the spec keeps p4a's launcher activity.
+- L11 (track exit-motion, plan v3 + edit E15): ExitMotion.java hides the still mark on close only at the plan's
+  trigger, with the splash's own blue as an opaque colour, puts the background back on a false alarm, and has no
+  animation, frame loop, surface or thread.
+- L12 (track exit-motion, plan v2 D5' kept by v3): StartHandOver.java always removes the system's splash, starts the
+  band at most once and never after Qt took its splash away; LaunchMotion waits for it only on Android 12+ and names
+  it only where it makes one (review F1: its interface is of Android 12).
 """
 import os
 import re
@@ -318,6 +324,8 @@ LAUNCH_ANIM = os.path.join(ROOT, 'contrib', 'android', 'res_platurum', 'drawable
 FOREGROUND_SVG = os.path.join(ROOT, 'contrib', 'platurum', 'brand', 'foreground.svg')
 LAUNCH_MOTION_JAVA = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch',
                                   'LaunchMotion.java')
+EXIT_MOTION_JAVA = os.path.join(os.path.dirname(LAUNCH_MOTION_JAVA), 'ExitMotion.java')
+START_HAND_OVER_JAVA = os.path.join(os.path.dirname(LAUNCH_MOTION_JAVA), 'StartHandOver.java')
 # the brief of track launch-motion: one lap in 2 s, the band a fifth of the lap (the in-app indicator's figure);
 # plan v1 D5: the amber strand becomes the band in 500 ms; the band runs a -> b -> c
 LAP_MS, SPAN, INTRO_MS = 2000, 0.2, 500
@@ -584,6 +592,11 @@ def java_blocks(code):
     return blocks
 
 
+def java_text(path):
+    """The Java of `path` as text, `//` and `/* */` comments removed."""
+    return re.sub(r'/\*.*?\*/', '', '\n'.join(c for _n, c in code_lines(path, '//')), flags=re.S)
+
+
 def java_block(blocks, opener_end):
     """The one block whose opener ends with `opener_end`."""
     [found] = [b for b in blocks if b[0].endswith(opener_end)]
@@ -667,8 +680,10 @@ class TestLaunchMotionJava(unittest.TestCase):
         self.assertEqual(code.count('areAnimatorsEnabled'), 1)
 
     def test_the_motion_starts_after_the_view_and_the_listener(self):
-        # plan v1 D7: one try gives the view the fresh splash, adds the detach listener and starts the motion, in
-        # this order; start() then returns null, and onActivityStarted logs `launch motion started` for null only
+        # plan v1 D7, plan v2 D5' of track exit-motion (BR-104): one try gives the view the fresh splash, adds the
+        # detach listener and then starts the motion at once when there is no hand-over to wait for (hand == null:
+        # below Android 12, or no hand-over state for the activity), else hands it to StartHandOver; start() then
+        # returns null (started) or WAITING; onActivityStarted logs one line for each of the three outcomes
         code = self.code()
         blocks = java_blocks(code)
         start = java_block(blocks, 'private static String start(Activity activity)')
@@ -678,11 +693,23 @@ class TestLaunchMotionJava(unittest.TestCase):
         steps = [self.one(code, s, trying) for s in
                  ('view.setImageDrawable(splash);', 'view.addOnAttachStateChangeListener(stopper);', 'motion.start();')]
         self.assertEqual(steps, sorted(steps), 'the order: the view, the listener, the start')
+        self.assertIn('if (hand == null) motion.start(); else hand.ready(motion, decor);',
+                      ' '.join(code[trying[1]:trying[2]].split()))
         _name, failure = java_catch(code, blocks, trying)
-        self.assertRegex(code[failure[2] + 1:start[2]], r'^\s*return null;\s*$')
+        self.assertRegex(code[failure[2] + 1:start[2]], r'^\s*return hand == null \? null : WAITING;\s*$')
         entry = code[code.index('public void onActivityStarted'):]
-        self.assertIn('String reason = start(activity); if (reason != null) Log.w(TAG, "launch motion not started: "'
-                      ' + reason); else Log.i(TAG, "launch motion started");', ' '.join(entry.split()))
+        self.assertIn('String reason = start(activity); if (reason == null) Log.i(TAG, "launch motion started"); '
+                      'else if (reason.equals(WAITING)) Log.i(TAG, "launch motion " + WAITING); '
+                      'else Log.w(TAG, "launch motion not started: " + reason);', ' '.join(entry.split()))
+        self.assertIn('private static final String WAITING = "waits for the system\'s splash";', code)
+        # every start of the band in StartHandOver is guarded as well
+        hand = java_text(START_HAND_OVER_JAVA)
+        hand_blocks = java_blocks(hand)
+        starts = [m.start() for m in re.finditer(r'\bmotion\.start\(\);', hand)]
+        self.assertEqual(len(starts), 1, 'motion.start() calls in StartHandOver.java')
+        once = java_block(hand_blocks, 'private void startOnce(String line)')
+        self.assertIsNotNone(java_guard(hand, hand_blocks, starts[0], once),
+                             'motion.start() outside a try catching Throwable in StartHandOver.startOnce')
 
     def test_the_detach_listener_stops_the_motion_and_never_throws(self):
         # finding 2 of the review: the listener runs inside Qt's taking away of the splash, so every call in it is
@@ -724,6 +751,203 @@ class TestLaunchMotionJava(unittest.TestCase):
         self.all_guarded(code, blocks, failure, back, 'the failure path before the drawable is put back')
         self.assertRegex(code[back:failure[2]], r'return "the animation failed, the still mark is back: " \+ '
                          + name + r';\s*$')
+
+
+class TestExitMotionJava(unittest.TestCase):
+    """L11 (linter, track exit-motion, plan v3 + edit E15 of its check): ExitMotion.java hides the still mark when
+    the app closes (BR-103, path B) and draws nothing after that, read as text (comments skipped); no cell runs the
+    Java, the device runs of the track hold its behaviour. Expected values are the plan's decisions D1' (trigger),
+    D2'' (the plain blue, E15: the colour of the splash's first layer, an opaque ColorDrawable) and D3'' (failure and
+    false alarm)."""
+
+    def code(self):
+        return java_text(EXIT_MOTION_JAVA)
+
+    def body(self, code, opener_end):
+        block = java_block(java_blocks(code), opener_end)
+        return block, ' '.join(code[block[1]:block[2]].split())
+
+    def test_finds_qts_surface_by_its_class(self):
+        # plan v2 E6: Qt's own surface classes, not any SurfaceView (the system's splash view may hold one)
+        code = self.code()
+        _block, body = self.body(code, 'static View findQtSurface(View v)')
+        self.assertIn('if (name.equals("org.qtproject.qt.android.QtSurface") || '
+                      'name.equals("org.qtproject.qt.android.QtTextureView")) return v;', body)
+        self.assertNotRegex(code, r'instanceof (SurfaceView|TextureView)')
+
+    def test_every_entry_catches_everything(self):
+        code = self.code()
+        blocks = java_blocks(code)
+        for entry in ('public void onActivityStarted(Activity activity)',
+                      'public void onActivityStopped(Activity activity)', 'public boolean onPreDraw()'):
+            block = java_block(blocks, entry)
+            body = ' '.join(code[block[1]:block[2]].split())
+            self.assertTrue(body.startswith('try {'), entry)
+            self.assertIn('} catch (Throwable e) {', body, entry)
+
+    def test_hides_only_when_armed_started_and_qts_surface_is_gone(self):
+        # D1': the swap only at a pre-draw of a started activity whose watch is armed (Qt's surface was shown after
+        # the launch splash went), when that surface is detached or not shown; going to the background disarms
+        code = self.code()
+        _block, check = self.body(code, 'private void check()')
+        steps = ('if (!started) return;',
+                 'if (!armed) { View qt = findQtSurface(decor); if (qt == null || !qt.isShown() || launchSplashShown()) '
+                 'return;',
+                 # review N1 of track exit-motion: the line that arms the watch (without it the swap never comes)
+                 'surface = qt; armed = true; return; }',
+                 'if (!surface.isAttachedToWindow() || !surface.isShown()) { original = decor.getBackground(); '
+                 'activity.getWindow().setBackgroundDrawable(blue); hidden = true; armed = false; '
+                 'Log.i(TAG, "exit mark hidden"); }')
+        for step in steps:
+            self.assertIn(step, check)
+        order = [check.index(s) for s in steps]
+        self.assertEqual(order, sorted(order), 'started, then armed, then the swap')
+        self.assertEqual(code.count('setBackgroundDrawable(blue)'), 1)
+        _block, stopped = self.body(code, 'public void onActivityStopped(Activity activity)')
+        self.assertIn('watch.started = false; watch.armed = false;', stopped)
+
+    def test_every_start_counts(self):
+        # the implementer's own mutation of track exit-motion (no cell went red before this one): `started` set only at
+        # the first start would leave a close after Home -> back with the still mark; every onActivityStarted sets
+        # it, outside the block that creates the watch
+        code = self.code()
+        _block, started = self.body(code, 'public void onActivityStarted(Activity activity)')
+        self.assertIn('watches.put(activity, watch); } watch.started = true; } catch (Throwable e) {', started)
+
+    def test_puts_the_background_back_when_qt_draws_again(self):
+        # D3'': a shown Qt surface after the swap is a false alarm: the background the window had comes back
+        code = self.code()
+        _block, check = self.body(code, 'private void check()')
+        self.assertIn('if (hidden) { View again = findQtSurface(decor); if (again != null && again.isShown()) { '
+                      'activity.getWindow().setBackgroundDrawable(original); hidden = false; '
+                      'Log.i(TAG, "exit mark restored: the app drew again"); } return; }', check)
+
+    def test_the_blue_is_the_splash_colour_as_an_opaque_colour(self):
+        # E15: the drawable put on close is the one the experiment measured: a ColorDrawable (opaque), its colour
+        # read from the first layer of @drawable/splash, no literal colour in the file
+        code = self.code()
+        _block, blue = self.body(code, 'private Drawable plainBlue()')
+        for step in ('Drawable ground = ((LayerDrawable) splash).getDrawable(0);',
+                     'ColorStateList colour = ((GradientDrawable) ground).getColor();',
+                     'return new ColorDrawable(colour.getDefaultColor());'):
+            self.assertIn(step, blue)
+        self.assertNotRegex(code, r'0x[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{6}')
+        self.assertEqual(code.count('new ColorDrawable('), 1)
+
+    def test_draws_nothing_after_the_swap(self):
+        # plan v3 D3b: anything still drawing when the process ends races its teardown (E12: HWUI hit Qt's
+        # eglTerminate, a CPU-drawn surface hit exit()'s destroyed mutexes): no animation, frame loop, surface or
+        # thread of ours here
+        code = self.code()
+        for word in ('.start(', 'Animator', 'Animation', 'AnimatedVectorDrawable', 'Choreographer', 'SurfaceView',
+                     'Thread', 'postDelayed', 'postFrameCallback', 'invalidate', 'lockCanvas', 'addView'):
+            self.assertNotIn(word, code, word)
+
+
+class TestStartHandOverJava(unittest.TestCase):
+    """L12 (linter, track exit-motion, plan v2 D5' as kept by plan v3; BR-104): StartHandOver.java takes the
+    system's splash over on Android 12+ and starts the band when it is gone, read as text (comments skipped); no
+    cell runs the Java. The system's splash covers the app until it is removed, so every way removes it; the band
+    starts at most once and never after Qt took its splash away. Expected values are the plan's literals."""
+
+    def code(self):
+        return java_text(START_HAND_OVER_JAVA)
+
+    def body(self, code, opener_end):
+        block = java_block(java_blocks(code), opener_end)
+        return ' '.join(code[block[1]:block[2]].split())
+
+    def test_the_bounds(self):
+        # plan v2 D5': a 200 ms fade, a second removal at 700 ms, the band without a hand-over 600 ms after the
+        # first draw
+        code = ' '.join(self.code().split())
+        for line in ('static final long FADE_MS = 200;', 'static final long REMOVE_BOUND_MS = 700;',
+                     'static final long START_BOUND_MS = 600;'):
+            self.assertIn(line, code)
+
+    def test_the_systems_splash_is_always_removed(self):
+        # the listener cleared at the first hand-over; the view removed once, at the end of the fade, at its cancel,
+        # when the fade cannot be set up, and by the bound, whichever comes first
+        code = self.code()
+        exit_ = self.body(code, 'public void onSplashScreenExit(final SplashScreenView view)')
+        self.assertEqual(code.count('view.remove();'), 1)
+        self.assertIn('if (removed[0]) return; removed[0] = true; try { view.remove(); } catch (Throwable e) {', exit_)
+        # review N1 of track exit-motion, plan v2 D5': the band starts when the system's splash is removed, whatever
+        # the removal did (without this line the fallback is cancelled at the hand-over and the band never starts)
+        self.assertIn('try { view.remove(); } catch (Throwable e) { Log.w(TAG, "launch hand-over failed: " + e); } '
+                      'startOnce("launch motion started"); } };', exit_)
+        steps = ('handler.removeCallbacks(fallback);', 'activity.getSplashScreen().clearOnExitAnimationListener();',
+                 'handler.postDelayed(remove, REMOVE_BOUND_MS);', 'view.animate().alpha(0f).setDuration(FADE_MS)')
+        for step in steps:
+            self.assertIn(step, exit_)
+        order = [exit_.index(s) for s in steps]
+        self.assertEqual(order, sorted(order), 'the fallback cancelled, the listener cleared, the bound, then the fade')
+        for where in ('public void onAnimationEnd(Animator animation) { remove.run(); }',
+                      'public void onAnimationCancel(Animator animation) { remove.run(); }',
+                      'Log.w(TAG, "launch hand-over without the fade: " + e); remove.run(); }'):
+            self.assertIn(where, exit_)
+
+    def test_the_band_starts_once_and_never_after_qt(self):
+        code = self.code()
+        once = self.body(code, 'private void startOnce(String line)')
+        self.assertTrue(once.startswith('try { handler.removeCallbacks(fallback); if (motion == null || started || '
+                                        'stoppedByQt) return; started = true; motion.start(); Log.i(TAG, line); }'),
+                        once)
+        self.assertEqual(self.body(code, 'void stop()'), 'stoppedByQt = true; handler.removeCallbacks(fallback);')
+        # LaunchMotion's detach listener tells it, in a try of its own
+        launch = java_text(LAUNCH_MOTION_JAVA)
+        listener = ' '.join(launch[java_block(java_blocks(launch), 'public void onViewDetachedFromWindow(View v)')[1]:
+                                   java_block(java_blocks(launch), 'public void onViewDetachedFromWindow(View v)')[2]]
+                            .split())
+        self.assertIn('try { if (hand != null) hand.stop(); } catch (Throwable e) {', listener)
+
+    def test_the_first_draw_listener_goes_later(self):
+        # plan v2 E4: a pre-draw listener is not removed while the tree dispatches to it: the removal is posted;
+        # the fallback is posted once
+        code = self.code()
+        ready = self.body(code, 'void ready(AnimatedVectorDrawable mark, final View decor)')
+        # own mutation of fix round 1 of track exit-motion (no cell went red): the mark handed over is kept, first,
+        # else startOnce finds no motion and the band never starts on Android 12+
+        self.assertTrue(ready.startswith('motion = mark; decor.getViewTreeObserver().addOnPreDrawListener('), ready[:120])
+        self.assertIn('if (!drawn) { drawn = true; drawnAt = SystemClock.uptimeMillis(); '
+                      'handler.postDelayed(fallback, START_BOUND_MS); decor.post(new Runnable() {', ready)
+        self.assertEqual(code.count('removeOnPreDrawListener'), 1)
+        self.assertIn('public void run() { try { decor.getViewTreeObserver().removeOnPreDrawListener(self); }', ready)
+
+    def test_only_the_apps_activity_on_android_12_and_later(self):
+        launch = java_text(LAUNCH_MOTION_JAVA)
+        created = ' '.join(launch[java_block(java_blocks(launch), 'public void onActivityCreated(Activity activity, '
+                                                                 'Bundle state)')[1]:].split())
+        self.assertTrue(created.startswith('if (Build.VERSION.SDK_INT < 31 || !(activity instanceof PythonActivity)) '
+                                           'return; try { Hand hand = new StartHandOver(activity); '
+                                           'hand.listen(); HANDS.put(activity, hand); } catch (Throwable e) {'),
+                        created[:200])
+
+    def test_the_android_12_class_is_named_only_where_it_is_made(self):
+        # review F1 of track exit-motion: StartHandOver implements an interface of Android 12
+        # (SplashScreen.OnExitAnimationListener); any other use of its name in code that runs on Android 8 to 11 (a
+        # field, a local, a cast, a call) makes the runtime resolve the class there and throw NoClassDefFoundError,
+        # even for null. So outside StartHandOver.java its name appears only as `new StartHandOver(`, once, in
+        # onActivityCreated after the return below Android 12, and nothing of android.window is named; the hand-over
+        # is held as LaunchMotion.Hand
+        launch, exit_ = java_text(LAUNCH_MOTION_JAVA), java_text(EXIT_MOTION_JAVA)
+        self.assertEqual(re.findall(r'\bStartHandOver\b', exit_), [])
+        uses = [m.start() for m in re.finditer(r'\bStartHandOver\b', launch)]
+        made = [m.start() + len('new ') for m in re.finditer(r'\bnew StartHandOver\(', launch)]
+        self.assertEqual(len(made), 1, 'new StartHandOver( in LaunchMotion.java')
+        self.assertEqual(uses, made, 'StartHandOver named in LaunchMotion.java other than in new StartHandOver(')
+        created = java_block(java_blocks(launch), 'public void onActivityCreated(Activity activity, Bundle state)')
+        self.assertTrue(created[1] < made[0] < created[2], 'new StartHandOver( outside onActivityCreated')
+        before = ' '.join(launch[created[1]:made[0]].split())
+        self.assertTrue(before.startswith('if (Build.VERSION.SDK_INT < 31 || '), before)
+        self.assertEqual(before.count('return;'), 1, before)
+        for code in (launch, exit_):
+            self.assertNotRegex(code, r'android\.window|SplashScreen')
+        flat = ' '.join(launch.split())
+        self.assertIn('private static final Map<Activity, Hand> HANDS = new WeakHashMap<Activity, Hand>();', flat)
+        self.assertIn('final Hand hand = HANDS.get(activity);', flat)
+        self.assertIn('final class StartHandOver implements SplashScreen.OnExitAnimationListener, LaunchMotion.Hand {',
+                      ' '.join(self.code().split()))
 
 
 class TestLauncherComponent(unittest.TestCase):

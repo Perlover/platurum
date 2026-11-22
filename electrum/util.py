@@ -906,6 +906,46 @@ def format_satoshis(
     return result
 
 
+def format_satoshis_grouped(
+        x: Union[int, float, Decimal, str, None],  # amount in satoshis
+        *,
+        decimal_point: int,  # 0 (sat) or 8 (BTC)
+        precision: int = 0,  # extra digits after satoshi precision (3: msat)
+        is_diff: bool = False,  # if True, enforce a leading sign (+/-)
+        sep: str = '\u00a0',  # between groups of digits: a non-breaking space
+) -> str:
+    """Platurum (BR-31): an amount as the phone shows it (the owner's rule). In sat: below 1 BTC groups of three from
+    the right ('20 000'); from 1 BTC the whole bitcoins together, then exactly eight digits in groups 2-3-3
+    ('1234 56 789 012'). In BTC: the whole bitcoins, a point, eight digits 2-3-3 ('1.50 000 000'). Zero is '0' in both.
+    A sign goes right before the number. A fraction of a satoshi (precision > 0) is shown only when it is not zero: in
+    sat glued to the last group with its trailing zeros dropped ('1 234.5'), in BTC as one more group of `precision`
+    digits ('1.50 000 000 500'). None and max(...) as format_satoshis."""
+    if x is None or parse_max_spend(x):
+        return format_satoshis(x, decimal_point=decimal_point, precision=precision, is_diff=is_diff)
+    if decimal_point not in (0, 8):
+        raise ValueError(f"decimal_point must be 0 or 8, not {decimal_point!r}")
+    assert isinstance(x, (int, float, Decimal)), f"{x!r} should be a number"
+    x = to_decimal(x).quantize(Decimal(10) ** (-precision))
+    sign = '-' if x < 0 else '+' if is_diff else ''
+    x = abs(x)  # every split below is of the absolute value (a split of a signed Decimal truncates towards zero)
+    sats = int(x)
+    fraction = int((x - sats) * pow(10, precision)) if precision > 0 else 0
+    whole_btc, sat_digits = divmod(sats, 100_000_000)
+    eight = '%08d' % sat_digits
+    eight = eight[:2] + sep + eight[2:5] + sep + eight[5:]
+    if decimal_point == 0:
+        text = str(whole_btc) + sep + eight if whole_btc else '{:,}'.format(sats).replace(',', sep)
+        if fraction:
+            text += DECIMAL_POINT + ('%0*d' % (precision, fraction)).rstrip('0')
+    elif sats == 0 and fraction == 0:
+        text = '0'
+    else:
+        text = str(whole_btc) + DECIMAL_POINT + eight
+        if fraction:
+            text += sep + '%0*d' % (precision, fraction)
+    return sign + text
+
+
 FEERATE_PRECISION = 1  # num fractional decimal places for sat/byte fee rates
 _feerate_quanta = Decimal(10) ** (-FEERATE_PRECISION)
 UI_UNIT_NAME_FEERATE_SAT_PER_VBYTE = "sat/vbyte"

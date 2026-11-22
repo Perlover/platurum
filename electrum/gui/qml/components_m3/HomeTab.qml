@@ -454,6 +454,8 @@ Item {
     // 100 % and never below the unit's size; then the unit goes below (never larger than the digits) and the digits alone
     // keep at least their 100 % size, wrapping only between groups of digits; an amount of one group is fitted down to
     // minimumPixelSize and broken inside only when even that does not fit. At 100 % and below: as before.
+    // The whole bitcoins bold, the other digits regular whatever the role's weight (BR-31): the amount and every measure
+    // of it are the markup of m3.satsMarkup (Text.StyledText); at 100 % its width is the bold and the regular part's.
     component HomeFitAmount: Flow {
         id: fit
         property string amountText
@@ -464,10 +466,13 @@ Item {
         property color unitColor
 
         readonly property var _style: m3.textStyle(amountRole)
+        readonly property var _parts: m3.satsParts(amountText, Config.baseUnit)
+        readonly property string _shown: m3.satsMarkup(amountText, Config.baseUnit)
+        readonly property real _advance: boldMetrics.advanceWidth + metrics.advanceWidth
         readonly property real _available: width - unitLabel.implicitWidth - spacing
         readonly property int _pixelSize: _large ? _largeSize
-            : metrics.advanceWidth > 0 && _available > 0
-            ? Math.max(minimumPixelSize, Math.min(_style.size, Math.floor(_style.size * _available / metrics.advanceWidth)))
+            : _advance > 0 && _available > 0
+            ? Math.max(minimumPixelSize, Math.min(_style.size, Math.floor(_style.size * _available / _advance)))
             : _style.size
 
         // above 100 %: the floors of the digits (whole px; never above the full size) — minimumPixelSize, the role's
@@ -485,14 +490,17 @@ Item {
         readonly property bool _unitBelow: _large && Math.ceil(besideProbe.implicitWidth) + spacing + _unitWidth > _w + 0.5
         readonly property real _amountSpace: _unitBelow ? _w : _w - spacing - _unitWidth
         readonly property bool _oneLine: !_unitBelow || Math.ceil(prefProbe.implicitWidth) <= _w + 0.5
-        readonly property var _groups: amountText.trim().split(/\s+/)
-        readonly property string _longestGroup: {
-            var longest = ''
-            for (var i = 0; i < _groups.length; i++)
-                if (_groups[i].length > longest.length)
-                    longest = _groups[i]
+        readonly property var _groups: m3.satsSpaces(amountText).trim().split(/\s+/)
+        readonly property int _longestIndex: {
+            var longest = 0
+            for (var i = 1; i < _groups.length; i++)
+                if (_groups[i].length > _groups[longest].length)
+                    longest = i
             return longest
         }
+        // the longest group as drawn: the whole bitcoins (the first group) bold
+        readonly property string _longestShown: _longestIndex === 0 && _parts.whole !== ''
+            ? _parts.sign + '<b>' + _parts.whole + '</b>' : m3.satsMarkup(_groups[_longestIndex], '')
         readonly property bool _wrapGroups: _groups.length > 1 && Math.ceil(groupProbe.implicitWidth) <= _w + 0.5
         readonly property bool _wraps: _large && !_oneLine && (_wrapGroups || Math.ceil(minProbe.implicitWidth) > _w + 0.5)
         // one line: the size Qt's HorizontalFit finds down to the floor (fitter); wrapped: between groups at the 100 %
@@ -502,11 +510,18 @@ Item {
             : fitter.fontInfo.pixelSize > 0 ? fitter.fontInfo.pixelSize : _style.size
 
         TextMetrics {
+            id: boldMetrics
+            font.pixelSize: fit._style.size
+            font.weight: Font.Bold
+            font.letterSpacing: fit._style.tracking
+            text: fit._parts.whole
+        }
+        TextMetrics {
             id: metrics
             font.pixelSize: fit._style.size
-            font.weight: fit._style.weight
+            font.weight: Font.Normal
             font.letterSpacing: fit._style.tracking
-            text: fit.amountText
+            text: m3.satsRegular(fit.amountText, Config.baseUnit)
         }
 
         M3Text {
@@ -514,11 +529,13 @@ Item {
             // (the unit below: the whole line, so the unit starts the next one)
             width: fit._unitBelow ? fit._w : Math.min(implicitWidth, fit.width)
             role: fit.amountRole
+            font.weight: Font.Normal
+            textFormat: Text.StyledText
             font.pixelSize: fit._pixelSize
             lineHeight: Math.round(fit._style.line * fit._pixelSize / fit._style.size)
             wrapMode: fit._large ? Text.Wrap : Text.WrapAnywhere
             color: fit.color
-            text: fit.amountText
+            text: fit._shown
         }
         M3Text {
             id: unitLabel
@@ -538,18 +555,20 @@ Item {
         // unit at its size, the amount fitted to its line
         Item {
             visible: false
-            M3Text { id: besideProbe; role: fit.amountRole; font.pixelSize: fit._besideFloor; text: fit._large ? fit.amountText : '' }
-            M3Text { id: prefProbe; role: fit.amountRole; font.pixelSize: fit._pref; text: fit._large ? fit.amountText : '' }
-            M3Text { id: minProbe; role: fit.amountRole; font.pixelSize: fit._min; text: fit._large ? fit.amountText : '' }
-            M3Text { id: groupProbe; role: fit.amountRole; font.pixelSize: fit._pref; text: fit._large && fit._groups.length > 1 ? fit._longestGroup : '' }
+            M3Text { id: besideProbe; role: fit.amountRole; font.weight: Font.Normal; textFormat: Text.StyledText; font.pixelSize: fit._besideFloor; text: fit._large ? fit._shown : '' }
+            M3Text { id: prefProbe; role: fit.amountRole; font.weight: Font.Normal; textFormat: Text.StyledText; font.pixelSize: fit._pref; text: fit._large ? fit._shown : '' }
+            M3Text { id: minProbe; role: fit.amountRole; font.weight: Font.Normal; textFormat: Text.StyledText; font.pixelSize: fit._min; text: fit._large ? fit._shown : '' }
+            M3Text { id: groupProbe; role: fit.amountRole; font.weight: Font.Normal; textFormat: Text.StyledText; font.pixelSize: fit._pref; text: fit._large && fit._groups.length > 1 ? fit._longestShown : '' }
             M3Text { id: unitProbe; role: fit.unitRole; text: fit._large ? Config.baseUnit : '' }
             M3Text {
                 id: fitter
                 width: fit._amountSpace
                 role: fit.amountRole
+                font.weight: Font.Normal
+                textFormat: Text.StyledText
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: fit._fitFloor
-                text: fit._large && !fit._wraps ? fit.amountText : ''
+                text: fit._large && !fit._wraps ? fit._shown : ''
             }
         }
     }

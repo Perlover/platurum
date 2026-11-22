@@ -67,7 +67,7 @@ from .bitcoin import (
 from .keystore import (
     load_keystore, Hardware_KeyStore, KeyStore, KeyStoreWithMPK, AddressIndexGeneric, CannotDerivePubkey
 )
-from .simple_config import SimpleConfig
+from .simple_config import SimpleConfig, short_fee_rate
 from .fee_policy import FeePolicy, FixedFeePolicy, FEE_RATIO_HIGH_WARNING, FEERATE_WARNING_HIGH_FEE
 from .stored_dict import StorageEncryptionVersion
 from .storage import  WalletStorage
@@ -1843,7 +1843,10 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             if fee is not None:
                 size = tx.estimated_size()
                 fee_per_byte = Decimal(fee) / size
-                extra.append(format_fee_satoshis(fee_per_byte) + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}")
+                rate_str = format_fee_satoshis(fee_per_byte)
+                if self.config.amt_grouped_sats:
+                    rate_str = short_fee_rate(rate_str)  # Platurum (BR-102): the phone's form ("12", not "12.")
+                extra.append(rate_str + f" {util.UI_UNIT_NAME_FEERATE_SAT_PER_VB}")
             if fee is not None and height in (TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED) \
                and self.network and self.network.has_fee_mempool():
                 exp_n = self.network.mempool_fees.fee_to_depth(fee_per_byte)

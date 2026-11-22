@@ -189,3 +189,109 @@ class TestFlagWriter(_Configs):
         self.assertNotIn('amt_grouped_sats', q.config.user_config)
         with open(os.path.join(self.base, 'electrum', 'config'), encoding='utf-8') as f:
             self.assertNotIn('grouped', f.read())
+
+
+# --- track amount-units (BR-102): one form of a fee rate on the phone ------------------------------------------------
+# Expected values are literals written by hand from the brief (acceptance 5: "12 sat/vB" or "12.5 sat/vB"; desktop and
+# CLI unchanged: the outputs of 6fbd793da, recorded by the plan's probe p1.py) — never taken from the code.
+
+class TestShortFeeRate(unittest.TestCase):
+    """S13: the phone's form of a rate text — the zeros of the fraction and a bare point go, a text without a point is
+    never touched."""
+
+    def test_literals(self):
+        from electrum.simple_config import short_fee_rate
+        for given, shown in (('12.0', '12'), ('12.', '12'), ('12.5', '12.5'), ('12.50', '12.5'), ('0', '0'),
+                             ('0.', '0'), ('0.0', '0'), ('120', '120'), ('100.0', '100'), (0, '0'),
+                             (Decimal('12.0'), '12'), ('1234.6', '1234.6')):
+            with self.subTest(given=given):
+                self.assertEqual(shown, short_fee_rate(given))
+
+
+class TestFeeRateForms(_Configs):
+    """S12, S13, S15, S19: SimpleConfig.format_fee_rate, the slider's target in Feerate mode and the history line's
+    rate — the phone's form only with the QML process's flag, the desktop GUI and the CLI as at the base."""
+
+    def test_desktop_and_cli_keep_electrums_form(self):
+        config = self._config()
+        self.assertEqual('12. sat/vbyte', config.format_fee_rate(12000))
+        self.assertEqual('12.5 sat/vbyte', config.format_fee_rate(12500))
+        self.assertEqual('12.3 sat/vbyte', config.format_fee_rate(12345.6))
+
+    def test_the_phone_form(self):
+        config = self._qeconfig().config
+        self.assertEqual('12 sat/vB', config.format_fee_rate(12000))
+        self.assertEqual('12.5 sat/vB', config.format_fee_rate(12500))
+        self.assertEqual('0.1 sat/vB', config.format_fee_rate(100))
+        self.assertEqual('1234.6 sat/vB', config.format_fee_rate(1234567))
+        self.assertEqual('12.2 sat/vB', config.format_fee_rate(12250))  # the rounding of the base: 12.25 -> 12.2
+        self.assertEqual('100 sat/vB', config.format_fee_rate(100000))
+
+    def _slider(self, config, descriptor):
+        from electrum.fee_policy import FeePolicy
+        from electrum.gui.qml.qetxfinalizer import TxFeeSlider
+
+        from electrum.logging import get_logger
+
+        class Slider(TxFeeSlider):
+            _logger = get_logger(__name__)  # (as the finalizers of the app declare it)
+
+            def update(self):
+                self.update_manual_fields()  # what update_from_tx ends with
+        s = Slider()
+        s._config = config
+        s._fee_policy = FeePolicy(descriptor)
+        s._fee_method = Slider.FSMethod.from_fee_method(s._fee_policy.method)
+        return s
+
+    def test_the_target_in_feerate_mode(self):  # S15
+        s = self._slider(self._qeconfig().config, 'feerate:12000')
+        s.update_target()
+        self.assertEqual('12 sat/vB', s.target)
+        s = self._slider(self._config(), 'feerate:12000')
+        s.update_target()
+        self.assertEqual('12. sat/vbyte', s.target)
+
+    def test_the_shown_rates_and_the_data_beside_them(self):  # S14
+        from electrum.gui.qml.qetxfinalizer import QETxRbfFeeBumper, QETxCanceller, QETxCpfpFeeBumper
+        s = self._slider(self._qeconfig().config, 'feerate:12000')
+        s.feeRate = '12.0'
+        self.assertEqual(('12.0', '12'), (s.feeRate, s.feeRateText))
+        s.feeRate = '12.5'
+        self.assertEqual(('12.5', '12.5'), (s.feeRate, s.feeRateText))
+        for cls in (QETxRbfFeeBumper, QETxCanceller):
+            b = cls()
+            self.assertEqual(('0', '0'), (b.oldfeeRate, b.oldfeeRateText))
+            b.oldfeeRate = '7.0'
+            self.assertEqual(('7.0', '7'), (b.oldfeeRate, b.oldfeeRateText), cls)
+        c = QETxCpfpFeeBumper()
+        self.assertEqual('0', c.totalFeeRateText)  # the initial int 0
+        c.totalFeeRate = '21.0'
+        self.assertEqual(('21.0', '21'), (c.totalFeeRate, c.totalFeeRateText))
+
+    def test_manual_save_keeps_the_fixed_policy(self):  # S14b (K3)
+        # Manual with a fixed fee of 2405 sat for 200 vB (12.025 sat/vB, shown 12.0): saving keeps the fee the user
+        # set; an echo of the shortened rate would turn it into a rate of 12 sat/vB (2400 sat)
+        from electrum.gui.qml.qetypes import QEAmount
+        s = self._slider(self._qeconfig().config, 'fixed:2405')
+        s.fee = QEAmount(amount_sat=2405)
+        s.feeRate = '12.0'
+        s.save_config()
+        self.assertEqual('fixed:2405', s._fee_policy.get_descriptor())
+        self.assertIs(False, s.isUserFeerateLast)
+        self.assertEqual('12.0', s.userFeerate)
+
+    def test_the_history_line(self):  # S19
+        import types
+        from electrum.wallet import Abstract_Wallet
+        from electrum.util import TxMinedInfo
+        from electrum.address_synchronizer import TX_HEIGHT_LOCAL
+        tx = types.SimpleNamespace(is_complete=lambda: True, estimated_size=lambda: 200)
+
+        def status(config):
+            fake = types.SimpleNamespace(config=config, network=None,
+                                         db=types.SimpleNamespace(get_transaction=lambda h: tx),
+                                         adb=types.SimpleNamespace(get_tx_fee=lambda h: 2400))
+            return Abstract_Wallet.get_tx_status(fake, 'ab' * 32, TxMinedInfo(_height=TX_HEIGHT_LOCAL, conf=0))[1]
+        self.assertTrue(status(self._config()).endswith(' [12. sat/vB]'))
+        self.assertTrue(status(self._qeconfig().config).endswith(' [12 sat/vB]'))

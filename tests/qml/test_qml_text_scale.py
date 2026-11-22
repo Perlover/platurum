@@ -455,7 +455,7 @@ row = Row(args.get('label', 'Coffee with a friend'))
 ctx.setContextProperty('Daemon', daemon)
 ctx.setContextProperty('model', row)
 ctx.setContextProperty('FixedFont', 'PT Mono')
-ctx.setContextProperty('UI_UNIT_NAME', {'FEERATE_SAT_PER_VBYTE': 'sat/vbyte'})
+ctx.setContextProperty('UI_UNIT_NAME', {'FEERATE_SAT_PER_VBYTE': 'sat/vbyte', 'FEERATE_SAT_PER_VB': 'sat/vB'})
 
 def spin(ms):
     t0 = time.monotonic()
@@ -1239,6 +1239,7 @@ ApplicationWindow {
         property bool valid: true
         property var fee: app.amt
         property string feeRate: '150.2'
+        property string feeRateText: '150.2'  // what the picker shows (BR-102)
         property string target: 'Within 2 blocks'
         property int method: 1
         property int sliderSteps: 10
@@ -1285,7 +1286,7 @@ class TestFeePicker(unittest.TestCase):
     texts apart and inside the card: a value wider than half the row goes below its label."""
 
     def test_the_rows_keep_their_texts_apart_and_inside(self):
-        expected = ['Mining fee', '0.00031389', 'BTC', 'Fee rate', '150.2', 'sat/vbyte', 'Target', 'Within 2 blocks']
+        expected = ['Mining fee', '0.00031389', 'BTC', 'Fee rate', '150.2', 'sat/vB', 'Target', 'Within 2 blocks']
         for setting, phone in ((100, 1.0), (200, 1.0), (200, 1.3)):
             out = scene(setting, phone, amount='0.00031389', qml=_FEE_SCENE)
             boxes = out['boxes']

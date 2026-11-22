@@ -69,7 +69,7 @@ M3FullScreenDialog {
 
                     M3DetailRow {
                         label: qsTranslate('RbfBumpFeeDialog', 'Old fee rate')
-                        text: dialog.rbffeebumper.oldfeeRate + ' ' + UI_UNIT_NAME.FEERATE_SAT_PER_VB
+                        text: dialog.rbffeebumper.oldfeeRateText + ' ' + UI_UNIT_NAME.FEERATE_SAT_PER_VB
                     }
                 }
 

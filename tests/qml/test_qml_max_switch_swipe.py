@@ -42,7 +42,10 @@ RU = {
     ('InvoiceDialog', 'Max'): 'Максимум',
 }
 MAX_SATS = 1234567  # what the stand-ins answer for the max amount
-MAX_TEXT = '0.01234567'  # how the stand-in Config formats it for editing (BTC)
+# what the field shows of it (BTC; track amount-units, BR-99): in groups, or (plan v2 Q1-a) the same digits without
+# them where the groups are wider than the field — on both pages, with «Максимум» beside the field at x1 (102 px inside,
+# 12 x 0.6 x 16 px of groups) and at x4 (296 inside, 12 x 0.6 x 64): measured on 6fbd793da + the track's diff
+MAX_TEXT = {'x1': '0.01234567', 'x4': '0.01234567'}
 
 _SCRIPT = r'''
 import json, os, sys, time
@@ -90,6 +93,7 @@ class Config(QObject):
     def btcAmountRegexMsat(self): return QRegularExpression(r'^[0-9]*(\.[0-9]*)?$')
     @pyqtSlot(str, result=QEAmount)
     def unitsToSats(self, t):
+        t = ''.join(c for c in t if c not in ' \u00a0\u202f\u2009')  # the field's groups (BR-99)
         return QEAmount(amount_sat=int(round(float(t) * 1e8)) if t not in ('', '.') else 0, parent=self)
     @pyqtSlot('QVariant', result=str)
     def satsToUnits(self, v): return ''
@@ -97,7 +101,11 @@ class Config(QObject):
     def formatSatsForEditing(self, v): return '%.8f' % (v / 1e8)
     @pyqtSlot('QVariant', result=str)
     @pyqtSlot('QVariant', bool, result=str)
-    def formatSats(self, v, with_unit=True): return ''
+    def formatSats(self, v, with_unit=True):
+        # the app's BTC look, written by hand: whole bitcoins, the point, 8 digits 2-3-3 with no-break spaces
+        sats = v.satsInt if hasattr(v, 'satsInt') else int(v)
+        frac = '%08d' % (sats % 100000000)
+        return '%d.%s\u00a0%s\u00a0%s' % (sats // 100000000, frac[:2], frac[2:5], frac[5:])
 
 
 class Fx(QObject):
@@ -450,6 +458,21 @@ _GESTURES = r'''
         var g = JSON.parse(json)
         var sw = _switch()
         var fl = _flick(sw)
+        if (g.kind === 'flip') {
+            // track amount-units (В1, E20a): the switch off and back on in one JS turn, as BR-69's code puts a drifted
+            // knob back; counts the amounts the field handed out meanwhile
+            var fl0 = sw
+            while (fl0 && fl0.textAsSats === undefined)
+                fl0 = fl0.parent
+            var handed = 0
+            var count = function() { handed++ }
+            fl0.textAsSatsChanged.connect(count)
+            sw.checked = false
+            sw.checked = true
+            fl0.textAsSatsChanged.disconnect(count)
+            return JSON.stringify({ checked: sw.checked, moved: 0, y: 0, x: 0, contentY: fl.contentY, state: 'flip',
+                                    inView: true, amountText: fl0.text, readOnly: fl0.readOnly, handed: handed })
+        }
         if (g.start !== 'on') {
             sw.checked = false
             var f0 = sw
@@ -548,7 +571,9 @@ CASES = {
     ('open channel', 'x1', 100, 1.0, 420): ('bottom', 'middle'),  # a lower window: the content scrolls
     ('open channel', 'x4', 200, 2.0, 740): ('bottom', 'middle'),  # (the amount is near the end of the content)
     ('pay', 'x1', 100, 1.0, 740): ('fits',),
-    ('pay', 'x4', 200, 2.0, 740): ('top', 'middle'),  # (the amount is near the beginning)
+    # (the amount is near the beginning; the unit's row under the field puts Max on a third row, not whole in view at
+    # the top: track amount-units, E12)
+    ('pay', 'x4', 200, 2.0, 740): ('middle',),
 }
 SCENES = {'open channel': _OPEN_CHANNEL, 'pay': _PAY}
 
@@ -576,7 +601,9 @@ def _swipes_on(states):
     return out
 
 
-ON = {'checked': True, 'isMax': True, 'calls': [['updateMaxAmount']], 'amountText': MAX_TEXT, 'readOnly': True}
+def ON(name):
+    return {'checked': True, 'isMax': True, 'calls': [['updateMaxAmount']], 'amountText': MAX_TEXT[name],
+            'readOnly': True}
 
 
 class TestSwipeOnMaxDoesNotToggle(unittest.TestCase):
@@ -622,16 +649,32 @@ class TestSwipeOnMaxDoesNotToggle(unittest.TestCase):
             for g, r in zip(gestures, out['results']):
                 with self.subTest(page=page, scale=name, height=height, gesture=g):
                     # the state is produced: a real tap turned the switch on, the core's amount «max», the max shown
-                    self.assertEqual(r['start'], ON, r)
+                    self.assertEqual(r['start'], ON(name), r)
                     expected_state = 'fits' if states == ('fits',) else g['at']
                     self.assertEqual(r['state'], expected_state, r)
                     self.assertEqual(r['inView'], True, r)
                     self.assertEqual(r['checked'], True, r)  # still on
                     self.assertEqual(r['isMax'], True, r)  # the amount handed to the core is still «max»
                     self.assertEqual(r['calls'], [], r)  # nothing asked again
-                    self.assertEqual(r['amountText'], MAX_TEXT, r)  # the field keeps the maximum
+                    self.assertEqual(r['amountText'], MAX_TEXT[name], r)  # the field keeps the maximum
                     self.assertEqual(r['readOnly'], True, r)
                     self._assert_window(r, g)
+
+
+class TestMaxPutBackKeepsTheMaximum(unittest.TestCase):
+    """Track amount-units (В1, plan check E20a): a switch that is ON, turned off and back on in one JS turn (what the
+    code of BR-69 does to a knob dragged sideways): the amount handed to the core stays «max» and the amount field
+    hands no amount out meanwhile (its read-only state changed, its text did not)."""
+
+    def test_off_and_on_in_one_turn(self):
+        flip = _g('flip', 'knob', 'top', 0, 0, 'on')
+        for page in ('open channel', 'pay'):
+            out = run(SCENES[page], 100, 1.0, [flip])
+            (r,) = out['results']
+            with self.subTest(page=page):
+                self.assertEqual(r['start'], ON('x1'), r)
+                self.assertEqual((True, True, 0, MAX_TEXT['x1']),
+                                 (r['checked'], r['isMax'], r['handed'], r['amountText']), r)
 
 
 class TestTapStillToggles(unittest.TestCase):
@@ -649,10 +692,10 @@ class TestTapStillToggles(unittest.TestCase):
                     self.assertEqual(r['checked'], True, r)
                     self.assertEqual(r['isMax'], True, r)
                     self.assertEqual(r['calls'], [['updateMaxAmount']], r)
-                    self.assertEqual(r['amountText'], MAX_TEXT, r)
+                    self.assertEqual(r['amountText'], MAX_TEXT[name], r)
                     self.assertEqual(r['readOnly'], True, r)
                 # a tap on an «on» switch turns it off: the switch turned on first by a real tap (the core at «max»)
-                self.assertEqual(off['start'], ON, off)
+                self.assertEqual(off['start'], ON(name), off)
                 self.assertEqual(off['checked'], False, off)
                 self.assertEqual(off['isMax'], False, off)
                 self.assertEqual(off['calls'], [], off)

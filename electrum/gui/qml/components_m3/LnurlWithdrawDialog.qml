@@ -53,7 +53,12 @@ M3Dialog {
 
     Component.onCompleted: {
         dialog.walletCanReceive = wallet.lightningCanReceive.satsInt
+        amountBtc.text = Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
     }
+    // Platurum (BR-99): the field is filled here, not bound — M3AmountField rewrites its own text (groups while it is
+    // not edited), which would drop a binding; a new maximum (the wallet's capacity changed) fills it again, as the
+    // binding of the classic does
+    onEffectiveMaxWithdrawableChanged: amountBtc.text = Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
 
     Connections {
         // assign walletCanReceive directly to prevent a binding loop
@@ -137,7 +142,6 @@ M3Dialog {
             M3AmountField {
                 id: amountBtc
                 Layout.fillWidth: true
-                text: Config.formatSatsForEditing(dialog.effectiveMaxWithdrawable)
                 readOnly: !(!dialog.insufficientLiquidity && (dialog.providerMinWithdrawable != dialog.providerMaxWithdrawable))
             }
         }

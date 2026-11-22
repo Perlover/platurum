@@ -414,10 +414,14 @@ class QETxFinalizer(TxFeeSlider):
         *,
         make_tx: Callable[[int, FeePolicy], PartialTransaction] = None,
         accept: Callable[[PartialTransaction], None] = None,
+        amount_of: Callable[[PartialTransaction], int] = None,
     ):
         super().__init__(parent)
         self.f_make_tx = make_tx
         self.f_accept = accept
+        # Platurum (BR-79): with Max, the amount the transaction carries (shown as effectiveAmount, and the base of the fee
+        # warning); None = every output (tx.output_value()), as before
+        self.f_amount_of = amount_of
 
         self._address = ''
         self._amount = QEAmount()
@@ -526,7 +530,12 @@ class QETxFinalizer(TxFeeSlider):
 
         self._tx = tx
 
-        amount = self._amount.satsInt if not self._amount.isMax else tx.output_value()
+        if not self._amount.isMax:
+            amount = self._amount.satsInt
+        elif self.f_amount_of:
+            amount = self.f_amount_of(tx)
+        else:
+            amount = tx.output_value()
 
         self._effectiveAmount.satsInt = amount
         self.effectiveAmountChanged.emit()

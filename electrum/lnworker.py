@@ -2581,7 +2581,10 @@ class LNWallet(Logger):
             funding_sat: int,
             node_id: bytes,
             fee_policy: FeePolicy,
+            inputs: Optional[List[PartialTxInput]] = None,
     ) -> PartialTransaction:
+        """inputs: Platurum (BR-79) inputs the transaction must spend, handed on to make_unsigned_transaction as they are;
+        None (every caller but the Max of the QML Open Channel window) keeps the coin choice as it was"""
         from .wallet import get_locktime_for_new_transaction
 
         outputs = [PartialTxOutput.from_address_and_value(DummyAddress.CHANNEL, funding_sat)]
@@ -2590,6 +2593,7 @@ class LNWallet(Logger):
             outputs.append(PartialTxOutput(scriptpubkey=dummy_scriptpubkey, value=0))
         tx = self.wallet.make_unsigned_transaction(
             coins=coins,
+            inputs=inputs,
             outputs=outputs,
             fee_policy=fee_policy,
             is_anchor_channel_opening=not self.config.TEST_LN_OPEN_SRK_CHANNELS,

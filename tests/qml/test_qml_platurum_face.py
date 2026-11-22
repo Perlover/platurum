@@ -14,7 +14,9 @@ skipped. Expected values are literals of plan v2 of track app-face.
   (platurum_launch_mark_anim.xml) at rest is the foreground verbatim; its bands cover their strands and run inside
   them; its keyframes, read by an evaluator of this file, put the band where the brief's figure puts it at every
   keyframe and between; it is what contrib/platurum/make_icons.py makes; LaunchMotion.java touches Qt's splash view
-  only as plan v1 D7 allows; the spec keeps p4a's launcher activity.
+  only as plan v1 D7 allows, and its guard of the system's animations, its start, its detach listener and its failure
+  path have the shape plan v1 D6/D7 and finding 2 of the track's review ask (read as text: the Java is not run here);
+  the spec keeps p4a's launcher activity.
 """
 import os
 import re
@@ -554,11 +556,80 @@ class TestLaunchMarkAnim(unittest.TestCase):
             self.assertEqual(f.read(), make_icons.launch_mark_anim_xml(*timing))
 
 
+def java_blocks(code):
+    """The {...} blocks of Java text `code` (comments removed) as (opener, start, end): `opener` is the text between
+    the previous ';', '{' or '}' and the block's '{', whitespace collapsed ('try', 'catch (Throwable e)',
+    '@Override public void onViewDetachedFromWindow(View v)', ...); code[start:end] lies between the braces. Braces
+    in string and char literals are skipped. A reading of the text, not a Java parser."""
+    blocks, stack, quote, last, i = [], [], None, 0, 0
+    while i < len(code):
+        ch = code[i]
+        if quote:
+            if ch == '\\':
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch in '"\'':
+            quote = ch
+        elif ch == '{':
+            stack.append((' '.join(code[last:i].split()), i + 1))
+            last = i + 1
+        elif ch == '}':
+            opener, start = stack.pop()
+            blocks.append((opener, start, i))
+            last = i + 1
+        elif ch == ';':
+            last = i + 1
+        i += 1
+    return blocks
+
+
+def java_block(blocks, opener_end):
+    """The one block whose opener ends with `opener_end`."""
+    [found] = [b for b in blocks if b[0].endswith(opener_end)]
+    return found
+
+
+def java_guard(code, blocks, pos, within):
+    """The innermost try block around `pos`, inside the block `within`, that is followed by a catch of Throwable (a
+    throw at `pos` stays there), or None. A catch's own body is not guarded by its try."""
+    for b in sorted((b for b in blocks if b[1] <= pos < b[2]), key=lambda b: -b[1]):
+        if b[1:] == within[1:]:
+            break
+        if b[0] == 'try' and re.match(r'\s*catch \(Throwable \w+\)', code[b[2] + 1:]):
+            return b
+    return None
+
+
+def java_catch(code, blocks, trying):
+    """(the caught name, the block) of the catch of Throwable right after the try block `trying`."""
+    catch = re.match(r'\s*catch \(Throwable (\w+)\) \{', code[trying[2] + 1:])
+    [found] = [b for b in blocks if b[1] == trying[2] + 1 + catch.end()]
+    return catch.group(1), found
+
+
 class TestLaunchMotionJava(unittest.TestCase):
-    """L10 (linter): LaunchMotion.java against plan v1 D6/D7, read as text (comments skipped)."""
+    """L10 (linter): LaunchMotion.java against plan v1 D6/D7 and finding 2 of the review of track launch-motion
+    (nothing of ours may throw into Qt's hide; a failed start always gives the view back Qt's drawable), read as
+    text (comments skipped). No cell here compiles or runs the Java: it is compiled only into the APK and run only
+    on the device; these cells hold the shape of the code, the device runs hold its behaviour."""
 
     def code(self):
-        return '\n'.join(c for _n, c in code_lines(LAUNCH_MOTION_JAVA, '//'))
+        return re.sub(r'/\*.*?\*/', '', '\n'.join(c for _n, c in code_lines(LAUNCH_MOTION_JAVA, '//')), flags=re.S)
+
+    def one(self, code, statement, block):
+        """The offset of the one `statement` inside `block`."""
+        hits = [m.start() for m in re.finditer(re.escape(statement), code) if block[1] <= m.start() < block[2]]
+        self.assertEqual(len(hits), 1, f'{statement} inside {block[0]}')
+        return hits[0]
+
+    def all_guarded(self, code, blocks, block, until, where):
+        """Every call in `block` before the offset `until` (a name before '(' other than if and catch) sits in a try
+        of that block that catches Throwable."""
+        for call in re.finditer(r'([\w.]+)\s*\(', code[block[1]:until]):
+            if call.group(1) not in ('if', 'catch'):
+                self.assertIsNotNone(java_guard(code, blocks, block[1] + call.start(), block),
+                                     f'{call.group(1)}() outside a try catching Throwable in {where}')
 
     def test_touches_the_splash_view_only_as_allowed(self):
         code = self.code()
@@ -584,6 +655,75 @@ class TestLaunchMotionJava(unittest.TestCase):
             self.assertIn('catch (Throwable e)', body, entry)
         started = code[code.index('public void onActivityStarted'):]
         self.assertIn('!(activity instanceof PythonActivity) || !seen.add(activity)', started[:started.index('try {')])
+
+    def test_not_started_when_the_system_animations_are_off(self):
+        # plan v1 D6, acceptance 3: with the system's animations off the mark is not set in motion (a started
+        # animation would jump to its last frame); the check is the first statement of start(), in this direction
+        code = self.code()
+        start = java_block(java_blocks(code), 'private static String start(Activity activity)')
+        body = ' '.join(code[start[1]:start[2]].split())
+        self.assertEqual(body[:body.index(';') + 1],
+                         'if (!ValueAnimator.areAnimatorsEnabled()) return "the system\'s animations are off";')
+        self.assertEqual(code.count('areAnimatorsEnabled'), 1)
+
+    def test_the_motion_starts_after_the_view_and_the_listener(self):
+        # plan v1 D7: one try gives the view the fresh splash, adds the detach listener and starts the motion, in
+        # this order; start() then returns null, and onActivityStarted logs `launch motion started` for null only
+        code = self.code()
+        blocks = java_blocks(code)
+        start = java_block(blocks, 'private static String start(Activity activity)')
+        self.assertEqual(len(re.findall(r'\bmotion\.start\(\)', code)), 1, 'motion.start() calls')
+        trying = java_guard(code, blocks, code.index('motion.start();'), start)
+        self.assertIsNotNone(trying, 'motion.start() outside a try catching Throwable in start()')
+        steps = [self.one(code, s, trying) for s in
+                 ('view.setImageDrawable(splash);', 'view.addOnAttachStateChangeListener(stopper);', 'motion.start();')]
+        self.assertEqual(steps, sorted(steps), 'the order: the view, the listener, the start')
+        _name, failure = java_catch(code, blocks, trying)
+        self.assertRegex(code[failure[2] + 1:start[2]], r'^\s*return null;\s*$')
+        entry = code[code.index('public void onActivityStarted'):]
+        self.assertIn('String reason = start(activity); if (reason != null) Log.w(TAG, "launch motion not started: "'
+                      ' + reason); else Log.i(TAG, "launch motion started");', ' '.join(entry.split()))
+
+    def test_the_detach_listener_stops_the_motion_and_never_throws(self):
+        # finding 2 of the review: the listener runs inside Qt's taking away of the splash, so every call in it is
+        # in a try that catches Throwable; the stop and the removal of the listener in tries of their own (the
+        # listener goes whatever the stop does); one line `launch motion stopped` either way
+        code = self.code()
+        blocks = java_blocks(code)
+        listener = java_block(blocks, 'public void onViewDetachedFromWindow(View v)')
+        stop = java_guard(code, blocks, self.one(code, 'motion.stop();', listener), listener)
+        removal = java_guard(code, blocks, self.one(code, 'v.removeOnAttachStateChangeListener(this);', listener),
+                             listener)
+        self.assertIsNotNone(stop, 'motion.stop() outside a try catching Throwable in the detach listener')
+        self.assertIsNotNone(removal, 'the removal of the listener outside a try catching Throwable in the detach '
+                             'listener')
+        self.assertNotEqual(stop, removal, 'the stop and the removal of the listener share a try')
+        self.all_guarded(code, blocks, listener, listener[2], 'the detach listener')
+        self.assertEqual(re.findall(r'Log\.[iw]\(TAG, "([^"]*)"', code[listener[1]:listener[2]]),
+                         ['launch motion stopped', 'launch motion stopped, with an error: '])
+
+    def test_a_failed_start_gives_back_what_qt_gave(self):
+        # finding 2 of the review, plan v1 D6: the change of the view is in the try of the start; its catch stops the
+        # motion and removes the listener, each in a try of its own, and gives the view the drawable Qt gave it in
+        # the catch itself, with no unguarded call before it, so whatever the stop and the removal do it is put back
+        code = self.code()
+        blocks = java_blocks(code)
+        start = java_block(blocks, 'private static String start(Activity activity)')
+        trying = java_guard(code, blocks, self.one(code, 'view.setImageDrawable(splash);', start), start)
+        self.assertIsNotNone(trying, 'the change of the view outside a try catching Throwable in start()')
+        name, failure = java_catch(code, blocks, trying)
+        stop = java_guard(code, blocks, self.one(code, 'motion.stop();', failure), failure)
+        removal = java_guard(code, blocks, self.one(code, 'view.removeOnAttachStateChangeListener(stopper);', failure),
+                             failure)
+        self.assertIsNotNone(stop, 'motion.stop() outside a try catching Throwable in the failure path')
+        self.assertIsNotNone(removal, 'the removal of the listener outside a try catching Throwable in the failure path')
+        self.assertNotEqual(stop, removal, 'the stop and the removal of the listener share a try')
+        back = self.one(code, 'view.setImageDrawable(original);', failure)
+        inner = max((b for b in blocks if b[1] <= back < b[2]), key=lambda b: b[1])
+        self.assertEqual(inner, failure, 'the drawable is put back inside a nested block of the failure path')
+        self.all_guarded(code, blocks, failure, back, 'the failure path before the drawable is put back')
+        self.assertRegex(code[back:failure[2]], r'return "the animation failed, the still mark is back: " \+ '
+                         + name + r';\s*$')
 
 
 class TestLauncherComponent(unittest.TestCase):

@@ -101,20 +101,46 @@ public final class LaunchMotion extends ContentProvider implements Application.A
             public void onViewAttachedToWindow(View v) {
             }
 
+            // runs inside Qt's taking away of the splash: nothing may be thrown from here into Qt's hide, so every
+            // call is guarded, the listener goes whatever the stop does, and one line is logged either way
             @Override
             public void onViewDetachedFromWindow(View v) {
-                motion.stop();
-                v.removeOnAttachStateChangeListener(this);
-                Log.i(TAG, "launch motion stopped");
+                Throwable failure = null;
+                try {
+                    motion.stop();
+                } catch (Throwable e) {
+                    failure = e;
+                }
+                try {
+                    v.removeOnAttachStateChangeListener(this);
+                } catch (Throwable e) {
+                    if (failure == null)
+                        failure = e;
+                }
+                try {
+                    if (failure == null)
+                        Log.i(TAG, "launch motion stopped");
+                    else
+                        Log.w(TAG, "launch motion stopped, with an error: " + failure);
+                } catch (Throwable e) {
+                    // nothing is left to tell
+                }
             }
         };
-        view.setImageDrawable(splash);
         try {
+            view.setImageDrawable(splash);
             view.addOnAttachStateChangeListener(stopper);
             motion.start();
         } catch (Throwable e) {
-            motion.stop();
-            view.removeOnAttachStateChangeListener(stopper);
+            // whatever the stop and the removal of the listener do, the view gets back the drawable Qt gave it
+            try {
+                motion.stop();
+            } catch (Throwable ignored) {
+            }
+            try {
+                view.removeOnAttachStateChangeListener(stopper);
+            } catch (Throwable ignored) {
+            }
             view.setImageDrawable(original);
             return "the animation failed, the still mark is back: " + e;
         }

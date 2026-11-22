@@ -72,6 +72,10 @@ msgctxt	msgid	money	by	referent	reason
 	If you remain offline for more than {} blocks, the swap will be cancelled and you will lose the prepaid mining fees.	1	regex		MONEY_RE: more
 	You do not have enough on-chain funds to protect your Lightning channels.	1	regex		MONEY_RE: funds
 	You should have at least {} on-chain in order to be able to sweep channel outputs.	1	regex		MONEY_RE: at least
+	1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings
+	2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings
+	3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings
+	This is a translation for convenience. If it differs from the English text shown below, the English text applies.	1	implementer	terms	BR-64: the note of the translated Terms of Use (the English text applies): meaning checked as money strings
 	Auto-connect	0	agent		server setting
 	Manual server selection	0	agent		server setting
 	Connect only to a single server	0	agent		server setting
@@ -1190,7 +1194,6 @@ Preferences|	Language	0	agent		language setting
 Preferences|	Increase brightness when displaying QR codes	0	agent		display setting
 SettingsTab|	Amounts	1	regex		MONEY_RE: Amounts
 Preferences|	Base unit	1	agent	unit	BTC/sat display unit setting
-Preferences|	Add thousands separators to bitcoin amounts	1	regex		MONEY_RE: bitcoin
 Preferences|	Fiat Currency	1	agent	unit	fiat currency setting
 SettingsTab|	Currency	1	agent	unit	fiat currency selector
 Preferences|	Historic rates	1	agent	rate	historic exchange rates toggle

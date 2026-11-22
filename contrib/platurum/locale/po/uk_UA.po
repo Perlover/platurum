@@ -243,6 +243,18 @@ msgstr "У вас недостатньо ончейн-коштів, щоб за�
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Щоб мати змогу забрати кошти з виходів каналів, у вас має бути щонайменше {} ончейн."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum поширюється компанією Gracias Bitcoin S.A.S. de C.V. за ліцензією MIT. Він базується на Electrum. Насамперед це означає, що програма Platurum надається «як є» і без гарантії."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Ми не банк і не постачальник фінансових послуг. Крім того, ми не зберігаємо дані облікових записів користувачів і не є посередником у взаємодії нашої програми з блокчейном Bitcoin. Тому ми не маємо можливості заморозити кошти або скасувати шахрайську транзакцію."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Ми не надаємо користувачам приватної підтримки. Усі проблеми вирішуються публічно. Якщо хтось, видаючи себе за «підтримку Platurum», пропонує допомогти вам приватним каналом зв’язку, найімовірніше, це шахрай, який намагається вкрасти ваші біткоїни."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Це переклад для зручності. Якщо він розходиться з англійським текстом нижче, діє англійський текст."
+
 msgid "Auto-connect"
 msgstr "Автоматичне підключення"
 

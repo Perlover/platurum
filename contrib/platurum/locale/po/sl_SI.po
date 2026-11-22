@@ -245,6 +245,18 @@ msgstr "Nimate dovolj sredstev na verigi za zaščito svojih kanalov Lightning."
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Imeti morate vsaj {} na verigi, da boste lahko prenesli sredstva iz izhodov kanalov."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum distribuira družba Gracias Bitcoin S.A.S. de C.V. pod licenco MIT. Temelji na programu Electrum. To predvsem pomeni, da je programska oprema Platurum na voljo takšna, kot je, in brez garancije."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Nismo niti banka niti ponudnik finančnih storitev. Poleg tega ne hranimo podatkov uporabniških računov in nismo posrednik pri interakciji med našo programsko opremo in verigo blokov Bitcoin. Zato nimamo možnosti zamrzniti sredstev ali razveljaviti goljufive transakcije."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Ne nudimo zasebne podpore uporabnikom. Vse težave se rešujejo javno. Če vam nekdo, ki se predstavlja kot „podpora Platurum“, ponudi pomoč prek zasebnega kanala, je to najverjetneje prevarant, ki vam skuša ukrasti bitcoine."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "To je prevod za vaše udobje. Če se razlikuje od angleškega besedila spodaj, velja angleško besedilo."
+
 msgid "Auto-connect"
 msgstr "Samodejna povezava"
 

@@ -1,4 +1,5 @@
 import textwrap
+from typing import Optional, Tuple
 
 from electrum.i18n import _, ngettext
 from electrum.submarine_swaps import MIN_FINAL_CLTV_DELTA_FOR_CLIENT
@@ -121,16 +122,47 @@ MSG_LN_UTXO_RESERVE = (
     _("You should have at least {} on-chain in order to be able to sweep channel outputs.")
 )
 
-# not to be translated
 # Platurum (BR-16): Platurum's terms, shown by the desktop and the mobile GUI; accepted under its own config key
-# (SimpleConfig.TERMS_OF_USE_ACCEPTED), version 1 of Platurum's text
-MSG_TERMS_OF_USE = (
-"""1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty.
+# (SimpleConfig.TERMS_OF_USE_ACCEPTED), version 1 of Platurum's text.
+# Platurum (BR-64): the English text is the one that applies. The desktop shows MSG_TERMS_OF_USE as is (desktop
+# translations wait for BR-58); the phone shows terms_of_use_translation(): a translation for convenience, with a
+# note saying so and the English text below it. The paragraphs are written once, in _terms_of_use_paragraphs:
+# with str (the identity) they give the English text, with the app's _ its translation (each paragraph and the note
+# are catalog keys).
+def _terms_of_use_paragraphs(_) -> tuple:
+    return (
+        _("1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on "
+          "Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes "
+          "without warranty."),
+        _("2. We are neither a bank nor a financial service provider. In addition, we do not store user account "
+          "data, and we are not an intermediary in the interaction between our software and the Bitcoin "
+          "blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent "
+          "transaction."),
+        _("3. We do not provide private user support. All issue resolutions are public. If someone posing as "
+          "'Platurum support' proposes to help you via a private channel, this person is most likely an imposter "
+          "trying to steal your bitcoins."),
+    )
 
-2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction.
 
-3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."""
-)
+MSG_TERMS_OF_USE = '\n\n'.join(_terms_of_use_paragraphs(str))
+
+
+def _terms_of_use_note(_) -> str:
+    return _("This is a translation for convenience. If it differs from the English text shown below, the English "
+             "text applies.")
+
+
+def terms_of_use_translation() -> Optional[Tuple[str, str]]:
+    """BR-64: (note, terms) in the language the app runs in at the moment of the call, or None when that language is
+    English or its catalog lacks the note or any paragraph: a legal text is shown whole in one language, never half
+    translated (a part whose catalog text equals the English counts as untranslated)."""
+    english = (_terms_of_use_note(str),) + _terms_of_use_paragraphs(str)
+    translated = (_terms_of_use_note(_),) + _terms_of_use_paragraphs(_)
+    if any(t == e for t, e in zip(translated, english)):
+        return None
+    return translated[0], '\n\n'.join(translated[1:])
+
+
 TERMS_OF_USE_LATEST_VERSION : int = 1  # bump this if we want users re-prompted due to changes
 
 

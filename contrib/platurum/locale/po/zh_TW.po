@@ -239,6 +239,18 @@ msgstr "您沒有足夠的鏈上資金來保護您的 Lightning 通道。"
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "您應在鏈上保留至少 {}，才能清掃通道輸出。"
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum 由 Gracias Bitcoin S.A.S. de C.V. 依據 MIT 授權條款發布。它以 Electrum 為基礎。最重要的是，這表示 Platurum 軟體係依「現狀」提供，且不附帶保證。"
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. 我們既不是銀行，也不是金融服務提供者。此外，我們不儲存使用者帳戶資料，也不是我們的軟體與比特幣區塊鏈之間互動的中介。因此，我們無法凍結資金，也無法撤銷詐欺交易。"
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. 我們不提供私下的使用者支援。所有問題都公開解決。如果有人冒充「Platurum 客服」，提議透過私人管道協助您，此人很可能是企圖竊取您比特幣的詐騙者。"
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "此譯文僅為方便閱讀而提供。如與下方英文文本有出入，以英文文本為準。"
+
 msgid "Auto-connect"
 msgstr "自動連線"
 

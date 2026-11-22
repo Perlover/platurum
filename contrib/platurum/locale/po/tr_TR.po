@@ -241,6 +241,18 @@ msgstr "Lightning kanallarınızı korumak için yeterli zincir üstü paranız 
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Kanal çıktılarını süpürebilmek için zincir üstünde en az {} bulundurmalısınız."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum, Gracias Bitcoin S.A.S. de C.V. tarafından MIT lisansı altında dağıtılmaktadır. Electrum tabanlıdır. Bu, en başta, Platurum yazılımının olduğu gibi ve garanti olmadan sağlandığı anlamına gelir."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Biz ne bir bankayız ne de bir finansal hizmet sağlayıcısıyız. Ayrıca kullanıcı hesap verilerini saklamıyoruz ve yazılımımız ile Bitcoin blok zinciri arasındaki etkileşimde aracı değiliz. Bu nedenle fonları dondurma veya hileli bir işlemi geri alma imkânımız yoktur."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Özel kullanıcı desteği sağlamıyoruz. Tüm sorun çözümleri herkese açıktır. Kendini \"Platurum desteği\" olarak tanıtan biri size özel bir kanal üzerinden yardım etmeyi teklif ederse, bu kişi büyük olasılıkla bitcoinlerinizi çalmaya çalışan bir dolandırıcıdır."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Bu, kolaylık sağlamak amacıyla yapılmış bir çeviridir. Aşağıdaki İngilizce metinden farklı olması durumunda İngilizce metin geçerlidir."
+
 msgid "Auto-connect"
 msgstr "Otomatik bağlan"
 

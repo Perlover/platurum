@@ -122,7 +122,7 @@ from electrum.util import InvalidPassword
 from electrum.plugin import Plugins
 from electrum.commands import get_parser, get_simple_parser, known_commands, Commands, config_variables
 from electrum import daemon
-from electrum.util import create_and_start_event_loop, UserFacingException, JsonRPCError
+from electrum.util import create_and_start_event_loop, UserFacingException, JsonRPCError, DaemonThreadPoolExecutor
 from electrum.i18n import set_language
 from electrum import constants, platform
 
@@ -283,6 +283,7 @@ async def run_offline_command(config: 'SimpleConfig', config_options: dict, wall
 loop = None  # type: Optional[asyncio.AbstractEventLoop]
 stop_loop = None  # type: Optional[asyncio.Future]
 loop_thread = None  # type: Optional[threading.Thread]
+android_default_executor = None  # type: Optional[str]  # BR-110: what main() installed, or why not
 
 
 def sys_exit(i):
@@ -357,7 +358,7 @@ def parse_command_line(simple_parser=False) -> Dict:
 
 
 def main():
-    global loop, stop_loop, loop_thread
+    global loop, stop_loop, loop_thread, android_default_executor
     # The hook will only be used in the Qt GUI right now
     util.setup_thread_excepthook()
     # on macOS, delete Process Serial Number arg generated for apps launched in Finder
@@ -497,6 +498,9 @@ def main():
             os.dup2(se.fileno(), sys.stderr.fileno())
 
     loop, stop_loop, loop_thread = create_and_start_event_loop()
+    if is_android:
+        # BR-110: a name lookup of the default executor must not hold the end of the app (logged in handle_cmd)
+        android_default_executor = DaemonThreadPoolExecutor.install(loop) or 'daemon workers'
 
     try:
         handle_cmd(
@@ -530,12 +534,21 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
             # When running in GUI mode, only start a limited minimal RPC server, to limit attack surface.
             only_minimal_jsonrpc = not constants.net.TESTNET
             d = daemon.Daemon(config, fd, start_network=False, only_minimal_jsonrpc=only_minimal_jsonrpc)
+            if is_android:
+                _logger.info(f'default executor: {android_default_executor}')
             try:
                 d.run_gui()
             except BaseException as e:
                 _logger.exception('daemon.run_gui errored')
                 sys_exit(1)
             else:
+                if is_android:
+                    # BR-106, BR-110: the window leaves the screen once the daemon stopped, before the process ends
+                    try:
+                        from electrum.gui.qml import leave_android_screen
+                        leave_android_screen(d)
+                    except Exception:
+                        _logger.exception('closing: the window could not leave the screen')
                 sys_exit(0)
         else:
             try:

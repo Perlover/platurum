@@ -2,6 +2,7 @@ import os
 import signal
 import sys
 import threading
+import time
 from typing import TYPE_CHECKING
 
 try:
@@ -25,7 +26,7 @@ from PyQt6.QtGui import QGuiApplication
 
 from electrum.plugin import run_hook
 from electrum.util import profiler
-from electrum.logging import Logger
+from electrum.logging import Logger, get_logger
 from electrum.gui import BaseElectrumGui
 from electrum.gui.common_qt.i18n import ElectrumTranslator
 
@@ -137,6 +138,7 @@ class ElectrumGui(BaseElectrumGui, Logger):
 
         self.logger.info('Entering main loop')
         self.app.exec()
+        self.main_loop_ended = time.monotonic()  # leave_android_screen says how long the daemon took to stop after it
 
     def _handle_sigint(self):
         self.app.appController.wantClose = True
@@ -145,3 +147,63 @@ class ElectrumGui(BaseElectrumGui, Logger):
     def stop(self):
         self.logger.info('closing GUI')
         self.app.quit()
+
+
+# Platurum, Android (BR-106, BR-110): how long the app waits for the daemon's stop before it leaves the screen, and
+# for the activity to stop after it left (onStop came 1.2 s after HOME on the emulator, pre-plan run p4 of track
+# close-exit on 883f0351f)
+STOP_WAIT_S = 15
+GONE_BOUND_MS = 2500
+
+
+def unbind_android_activity_listeners(android_activity=None) -> None:
+    """Android, the app closing (BR-110, plan v2 edit E18): takes away every listener this process bound with p4a's
+    android.activity (on_new_intent: qeapp.QEAppController.bindIntent; on_activity_result: qebiometrics, while a
+    biometric prompt runs), so that an intent reaching the closing process - the user opening the app again while it
+    ends - calls no Python: Python may be finalizing then, and a call into it from Java aborts the process. Each
+    unbind in its own try; one log line says what was unbound. `android_activity` stands for p4a's module (tests)."""
+    logger = get_logger(__name__)
+    try:
+        if android_activity is None:
+            from android import activity as android_activity
+        bound = [(event, listener) for event in ('on_new_intent', 'on_activity_result')
+                 for listener in list(android_activity._callbacks.get(event, []))]
+    except Exception as e:
+        logger.warning(f'closing: the activity listeners could not be read: {type(e).__name__}: {e}')
+        return
+    unbound, failed = [], []
+    for event, listener in bound:
+        try:
+            android_activity.unbind(**{event: listener.callback})
+            unbound.append(event)
+        except Exception as e:
+            failed.append(f'{event} ({type(e).__name__}: {e})')
+    logger.info(f'closing: activity listeners unbound: {", ".join(unbound) or "none"}'
+                + (f'; not unbound: {", ".join(failed)}' if failed else ''))
+
+
+def leave_android_screen(daemon: 'Daemon', *, close_exit=None, android_activity=None) -> None:
+    """Android, after the GUI's main loop ended and daemon.stop() returned: once the daemon has stopped (its wallets
+    are saved), takes the activity listeners away (unbind_android_activity_listeners), moves the app's task to the
+    back, so the system animates the window away to the launcher, and waits until the activity has stopped. Then the
+    caller ends the process as before (sys_exit): it ends unseen, and no black frame of a dying window shows (BR-106).
+    When the daemon does not stop in time, only the listeners are taken away. Logs; never raises. `close_exit` stands
+    for the Java class org.electrum.launch.CloseExit, `android_activity` for p4a's module (tests)."""
+    logger = get_logger(__name__)
+    try:
+        stopped = daemon._stopped_event.wait(STOP_WAIT_S)
+        unbind_android_activity_listeners(android_activity)
+        if not stopped:
+            logger.warning(f'closing: the daemon did not stop within {STOP_WAIT_S} s, the window stays')
+            return
+        ended = getattr(getattr(daemon, 'gui_object', None), 'main_loop_ended', None)
+        stop_ms = f'{round((time.monotonic() - ended) * 1000)} ms' if ended is not None else 'an unknown time'
+        if close_exit is None:
+            from jnius import autoclass
+            close_exit = autoclass('org.electrum.launch.CloseExit')
+        left = close_exit.leave()
+        gone = close_exit.awaitGone(GONE_BOUND_MS) if left == 'left' else None
+        logger.info(f'closing: the daemon stopped {stop_ms} after the main loop ended, the window: {left}'
+                    + (f', {gone}' if gone is not None else ''))
+    except Exception as e:
+        logger.warning(f'closing: the window could not leave the screen: {type(e).__name__}: {e}')

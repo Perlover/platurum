@@ -1760,6 +1760,73 @@ def get_asyncio_loop() -> asyncio.AbstractEventLoop:
     raise Exception("event loop not created yet")
 
 
+class DaemonThreadPoolExecutor(concurrent.futures.ThreadPoolExecutor):
+    """Platurum (BR-110): asyncio's default executor in the Android app, whose end the jobs of this executor must not
+    hold. A job of the default executor is mostly a name lookup (asyncio's getaddrinfo), which can block for seconds;
+    with the stock executor the end of the process waits for it twice (asyncio's shutdown_default_executor, and the
+    interpreter's exit, which joins every worker of every ThreadPoolExecutor). Here the workers are daemon threads the
+    interpreter's exit does not join, and shutdown() wakes them but never waits. A daemon thread cannot write a wallet
+    file (json_db refuses it), so a job cut by the end of the process writes nothing.
+
+    _adjust_thread_count is CPython's own (concurrent/futures/thread.py, 3.11 and 3.12), less the registration for the
+    exit's join, with daemon=True; install() checks that this Python's thread pool is the one it was copied from.
+    """
+
+    @classmethod
+    def install(cls, loop: asyncio.AbstractEventLoop) -> Optional[str]:
+        """Makes a new executor of this class the default executor of `loop`. None when done, else why not (the loop
+        then keeps its stock executor)."""
+        if getattr(loop, '_default_executor', 'unknown') is not None:
+            return 'the loop already has a default executor, or is not an asyncio loop this class knows'
+        if not cls._thread_pool_is_known():
+            return "this Python's thread pool is not the one this class was written for"
+        loop.set_default_executor(cls(thread_name_prefix='asyncio'))
+        return None
+
+    @staticmethod
+    def _thread_pool_is_known() -> bool:
+        worker = getattr(concurrent.futures.thread, '_worker', None)
+        if worker is None or not isinstance(getattr(concurrent.futures.thread, '_threads_queues', None),
+                                            weakref.WeakKeyDictionary):
+            return False
+        try:
+            params = list(inspect.signature(worker).parameters)
+        except (TypeError, ValueError):
+            return False
+        if params != ['executor_reference', 'work_queue', 'initializer', 'initargs']:
+            return False
+        probe = concurrent.futures.ThreadPoolExecutor(max_workers=1)  # makes no thread until a job is submitted
+        try:
+            return all(hasattr(probe, a) for a in ('_idle_semaphore', '_work_queue', '_threads', '_max_workers',
+                                                    '_thread_name_prefix', '_initializer', '_initargs'))
+        finally:
+            probe.shutdown(wait=False)
+
+    def _adjust_thread_count(self):
+        # if idle threads are available, don't spin new threads
+        if self._idle_semaphore.acquire(timeout=0):
+            return
+
+        # When the executor gets lost, the weakref callback will wake up the worker threads.
+        def weakref_cb(_, q=self._work_queue):
+            q.put(None)
+
+        num_threads = len(self._threads)
+        if num_threads < self._max_workers:
+            thread_name = '%s_%d' % (self._thread_name_prefix or self, num_threads)
+            t = threading.Thread(name=thread_name, target=concurrent.futures.thread._worker,
+                                 args=(weakref.ref(self, weakref_cb), self._work_queue, self._initializer,
+                                       self._initargs),
+                                 daemon=True)
+            t.start()
+            self._threads.add(t)
+            # not in concurrent.futures.thread._threads_queues: the interpreter's exit does not join this thread
+
+    def shutdown(self, wait=True, *, cancel_futures=False):
+        # wakes the workers; never waits for a job (asyncio's shutdown_default_executor calls this with wait=True)
+        super().shutdown(wait=False, cancel_futures=cancel_futures)
+
+
 def create_and_start_event_loop() -> Tuple[asyncio.AbstractEventLoop,
                                            asyncio.Future,
                                            threading.Thread]:

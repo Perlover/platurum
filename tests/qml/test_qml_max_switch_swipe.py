@@ -574,6 +574,9 @@ CASES = {
     # (the amount is near the beginning; the unit's row under the field puts Max on a third row, not whole in view at
     # the top: track amount-units, E12)
     ('pay', 'x4', 200, 2.0, 740): ('middle',),
+    # (fix round 1, review B3: a taller window, 840, brings the whole switch into view at the top again — swTop 448 +
+    # 90 <= 612 — so a swipe on Max at x4 with the window at its top is measured again)
+    ('pay', 'x4', 200, 2.0, 840): ('top', 'middle'),
 }
 SCENES = {'open channel': _OPEN_CHANNEL, 'pay': _PAY}
 

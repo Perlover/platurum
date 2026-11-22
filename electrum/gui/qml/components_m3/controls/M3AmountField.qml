@@ -25,7 +25,8 @@ import org.electrum 1.0
 // cleaned to its digits. Otherwise (not focused, read-only as with Max, filled by the app): the amount in groups as the
 // app shows amounts (Config.formatSats / formatMilliSats, no bold); when that string is wider than the field, the same
 // digits without the separators (the msat fraction kept). The amount (textAsSats) is handed out on a change of the text
-// (a fresh parse; Config.unitsToSats deletes the object its previous call returned) and on a fiat quote only; a change
+// (a fresh parse of the text the field ends up showing; Config.unitsToSats deletes the object its previous call
+// returned), on a base unit change that leaves the text as it is, and on a fiat quote only; a change
 // of the look alone (focus, read-only, msat precision, width, paddings, font) rewrites the text from the live
 // textAsSats and hands nothing out — a Max switch put back in one turn (BR-69) must not see an amount — and parses
 // afresh only when textAsSats is gone (deleted by another parse). A base unit change converts from the unit the text
@@ -120,6 +121,10 @@ ColumnLayout {
             return
         var sats = Config.unitsToSats(amount.text)
         var shown = root._shown(sats)  // from this parse, before any handler of textAsSats runs
+        // while edited the text is cleaned to its digits: the amount is that of the text the field ends up showing (a
+        // pasted line's trailing newline passes the validator, and the raw text parses to nothing)
+        if (shown !== null && shown !== amount.text && root._edited())
+            sats = Config.unitsToSats(shown)
         amount.textAsSats = sats
         if (!amountFiat.activeFocus)
             amountFiat.text = amount.text == '' ? '' : Daemon.fx.fiatValue(amount.textAsSats)
@@ -185,12 +190,18 @@ ColumnLayout {
                     // from the unit the text is written in (Platurum BR-99: satsToUnits(textAsSats) gave '0' here)
                     var sats = Config.unitsToSats(amount.text, root._textUnit)
                     root._textUnit = Config.baseUnit
-                    if (sats.satsInt == 0 && sats.msatsInt == 0) {
-                        amount.text = ''
-                        return
+                    var text = ''
+                    if (sats.satsInt != 0 || sats.msatsInt != 0) {
+                        text = root._shownText(sats)
+                        if (root._edited())
+                            text = text.replace(/[^0-9.]/g, '')
                     }
-                    var text = root._shownText(sats)
-                    amount.text = root._edited() ? text.replace(/[^0-9.]/g, '') : text
+                    // the text written parses afresh (onTextChanged); a text left as it is (empty, or the same unit
+                    // again) hands out this parse, which deleted the object textAsSats held
+                    if (text === amount.text)
+                        amount.textAsSats = sats
+                    else
+                        amount.text = text
                 }
             }
 

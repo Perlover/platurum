@@ -13,17 +13,20 @@ Behaviour, against the REAL QEConfig (electrum/gui/qml/qeconfig.py) on a SimpleC
   stored thousands separators; the expectation is the amount itself.
 - TestSatsToUnits: exact digits as a string (1 sat in BTC is 0.00000001, never 1e-08).
 - TestTheField (S4, S5): the real controls/M3AmountField.qml in an offscreen window, the real QEConfig as Config, fake
-  Daemon.fx and AppController: a paste with each separator while editing gives plain digits and the amount; leaving
-  the field shows the groups (no-break spaces) with the same amount, coming back shows plain digits with the cursor on
-  the same digit; a fill by the app and a read-only field show groups; rubbish is refused; an msat amount keeps its
-  fraction through focus out and in; 1 sat in BTC; a base unit change converts the amount; the fiat field fills the
-  bitcoin field in groups; a call of Config.unitsToSats from elsewhere (it deletes the object textAsSats held) before
-  focus out, a unit change or a fiat quote changes nothing of the amount; a fill rewrites the text once.
-- TestTheFieldAtLargeSizes (E13, E14): at x3 in the page column (328) an msat amount whose groups do not fit shows its
-  plain digits with the fraction; in the dialog column (264) a prefill before the first layout shows groups at x2 and
-  plain digits at x3, and a change of the text size from x3 to x2 brings the groups back.
+  Daemon.fx and AppController: a paste with each separator (or with a trailing newline) while editing gives plain
+  digits and the amount; leaving the field shows the groups (no-break spaces) with the same amount, coming back shows
+  plain digits with the cursor on the same digit; a fill by the app and a read-only field show groups; rubbish is
+  refused; an msat amount keeps its fraction through focus out and in; 1 sat in BTC; a base unit change converts the
+  amount, and one that leaves the text as it is still leaves an amount; the fiat field fills the bitcoin field in
+  groups; a call of Config.unitsToSats from elsewhere (it deletes the object textAsSats held) before focus out, a unit
+  change or a fiat quote changes nothing of the amount; a fill rewrites the text once.
+- TestTheFieldAtLargeSizes (E13, E14): at x3 in the page column (328) 8 digits show their groups, and an msat amount
+  whose groups do not fit shows its plain digits with the fraction; in the dialog column (264) a prefill before the
+  first layout shows groups at x2 and plain digits at x3, and a change of the text size from x3 to x2 brings the
+  groups back.
 - TestLnurlWithdrawFollowsTheMaximum (S6): the real LnurlWithdrawDialog.qml — its field shows the maximum the wallet
   can receive, and a new capacity after opening fills it again.
+- TestTheShownRatesFollowTheTx (BR-102): the rate texts the screens bind follow each new transaction.
 """
 import json
 import os
@@ -563,6 +566,14 @@ class TestTheField(unittest.TestCase):
             sc[f'paste{i}'] = {'unit': 'sat', 'steps': [
                 ['focus'], ['clip', '20' + sep + '000'], ['paste'], S, ['blur'], S, ['focus'], S]}
         sc['trailing'] = {'unit': 'sat', 'steps': [['focus'], ['clip', '20 000 '], ['paste'], S]}
+        # fix round 1 (review A1): a line copied with its newline — the validator keeps it (Intermediate), the parse of
+        # the raw text is empty; the field hands out the amount of the text it ends up showing
+        sc['newline'] = {'unit': 'sat', 'steps': [['focus'], ['clip', '20000\n'], ['paste'], S, ['blur'], S]}
+        sc['newlineGrouped'] = {'unit': 'sat', 'steps': [['focus'], ['clip', '20 000\n'], ['paste'], S, ['blur'], S]}
+        # (review A4) a base unit change that leaves the text as it is (the same unit chosen again: Config emits the
+        # change all the same) — its parse deleted the object textAsSats held, and no text change follows
+        sc['sameUnitEmpty'] = {'unit': 'sat', 'steps': [['unit', 'sat'], S]}
+        sc['sameUnit'] = {'unit': 'sat', 'steps': [['set', '20000'], ['unit', 'sat'], S]}
         sc['rubbish'] = {'unit': 'sat', 'steps': [['focus'], ['clip', '20 0a0'], ['paste'], S]}
         # the cursor stays on its digit: '1 234 567' with the cursor after '1 234' (4 digits) -> after '1234'
         sc['cursor'] = {'unit': 'sat', 'steps': [['set', '1234567'], S, ['cursor', 5], ['focus'], S]}
@@ -602,6 +613,20 @@ class TestTheField(unittest.TestCase):
     def test_a_trailing_separator_is_cleaned_and_rubbish_refused(self):
         self.assertEqual(('20000', 20000), (self.out['trailing'][0]['text'], self.out['trailing'][0]['sats']))
         self.assertEqual(('', 0), (self.out['rubbish'][0]['text'], self.out['rubbish'][0]['sats']))
+
+    def test_a_paste_with_a_trailing_newline(self):
+        for name in ('newline', 'newlineGrouped'):
+            focused, out = self.out[name]
+            with self.subTest(case=name):
+                self.assertEqual(('20000', True, 20000), (focused['text'], focused['focus'], focused['sats']))
+                self.assertEqual(('20' + NB + '000', False, 20000), (out['text'], out['focus'], out['sats']))
+                self.assertEqual([20000, 20000000], [out['sats'], out['msats']])
+
+    def test_a_unit_change_that_keeps_the_text_keeps_an_amount(self):
+        for name, expected in (('sameUnitEmpty', ('', 0)), ('sameUnit', ('20' + NB + '000', 20000))):
+            (st,) = self.out[name]
+            with self.subTest(case=name):
+                self.assertEqual(expected, (st['text'], st['sats']))
 
     def test_the_cursor_stays_on_its_digit(self):
         grouped, editing = self.out['cursor']
@@ -697,7 +722,8 @@ class TestTheShownTextIsTheAmount(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        run = [['focus'], ['clip', '20 000.5'], ['paste'], S, ['blur'], S, ['focus'], S, ['blur'], S,
+        run = [['focus'], ['clip', '20 000.5'], ['paste'], S, ['clip', '20 000.5\n'], ['paste'], S, ['blur'], S,
+               ['focus'], S, ['blur'], S,
                ['scale', 150], S, ['scale', 100], S, ['readOnly', True], S, ['readOnly', False], S, ['quotes'], S,
                ['msat', False], S, ['unit', 'BTC'], S]
         sc = {
@@ -714,7 +740,7 @@ class TestTheShownTextIsTheAmount(unittest.TestCase):
 
     def test_every_step_of_the_run(self):
         states = self.out['run']
-        self.assertEqual(11, len(states))
+        self.assertEqual(12, len(states))
         for i, st in enumerate(states):
             with self.subTest(step=i, text=st['text']):
                 self.assertNotIn('unknown', st['text'])
@@ -742,6 +768,8 @@ class TestTheFieldAtLargeSizes(unittest.TestCase):
             # E13: x3 (150 % x 2.0) in the page column, an msat amount filled by the app: 13 characters do not fit
             'msat3': {'unit': 'sat', 'msat': True, 'setting': 150, 'system': 2.0, 'column': 328,
                       'steps': [['set', '1234567.891'], S]},
+            # (fix round 1, review B4) x3 in the page column: 8 digits with their groups fit (brief item 2)
+            'page3': {'unit': 'sat', 'setting': 150, 'system': 2.0, 'column': 328, 'steps': [['set', '12345678'], S]},
             # E14: a prefill before the first layout, the dialog column; x2 (100 % x 2.0) and x3, then x3 -> x2
             'dialog2': {'unit': 'sat', 'setting': 100, 'system': 2.0, 'column': 264, 'prefill': '12345678',
                         'steps': [S]},
@@ -755,6 +783,11 @@ class TestTheFieldAtLargeSizes(unittest.TestCase):
         self.assertEqual(3, st['textScale'])
         self.assertEqual(('1234567.891', 1234567891), (st['text'], st['msats']))
 
+    def test_the_page_column_at_x3_shows_groups(self):
+        (st,) = self.out['page3']
+        self.assertEqual(3, st['textScale'])
+        self.assertEqual(('12' + NB + '345' + NB + '678', 12345678), (st['text'], st['sats']))
+
     def test_the_dialog_column(self):
         (x2,) = self.out['dialog2']
         self.assertEqual(('12' + NB + '345' + NB + '678', 12345678), (x2['text'], x2['sats']))
@@ -763,6 +796,79 @@ class TestTheFieldAtLargeSizes(unittest.TestCase):
         self.assertEqual(('12345678', 12345678), (x3['text'], x3['sats']))
         self.assertEqual(2, back['textScale'])
         self.assertEqual(('12' + NB + '345' + NB + '678', 12345678), (back['text'], back['sats']))
+
+
+# --- the shown fee rates follow the transaction (BR-102; fix round 1, review B1) ------------------------------------
+
+_RATE_SCRIPT = r'''
+import json, os, sys, tempfile
+sys.path.insert(0, os.getcwd())
+from PyQt6.QtCore import QUrl
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlComponent, QQmlEngine
+app = QGuiApplication(sys.argv[:1])
+from electrum import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qetxfinalizer import TxFeeSlider, QETxRbfFeeBumper, QETxCanceller, QETxCpfpFeeBumper
+from electrum.gui.qml.qetypes import QEAmount
+from electrum.logging import get_logger
+QEConfig(SimpleConfig({'electrum_path': tempfile.mkdtemp(prefix='electrum-unittest-amount-units-')}))
+
+class Slider(TxFeeSlider):
+    _logger = get_logger(__name__)  # (as the finalizers of the app declare it)
+
+slider, bumper, canceller, cpfp = Slider(), QETxRbfFeeBumper(), QETxCanceller(), QETxCpfpFeeBumper()
+engine = QQmlEngine()
+ctx = engine.rootContext()
+for name, obj in (('slider', slider), ('bumper', bumper), ('canceller', canceller), ('cpfp', cpfp)):
+    ctx.setContextProperty(name, obj)
+c = QQmlComponent(engine)
+# the properties the screens bind (M3FeePicker, BumpFeeDialog, CancelTxDialog, CpfpDialog)
+c.setData(b"""import QtQml
+QtObject {
+    property string picker: slider.feeRateText
+    property string bump: bumper.oldfeeRateText
+    property string cancel: canceller.oldfeeRateText
+    property string total: cpfp.totalFeeRateText
+}""", QUrl())
+o = c.create()
+if o is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.exit(0)
+
+def tx(fee, rate):
+    # in the order of the app: update_from_tx sets the fee, then the rate; get_tx of the bumper and the canceller
+    # then copies them, the fee first (oldfee, oldfeeRate); the CPFP bumper's total fee and rate, the fee first
+    for obj in (slider, bumper, canceller):
+        obj.fee = QEAmount(amount_sat=fee)
+        obj.feeRate = rate
+    for obj in (bumper, canceller):
+        obj.oldfee = obj.fee
+        obj.oldfeeRate = obj.feeRate
+    cpfp.totalFee = QEAmount(amount_sat=fee)
+    cpfp.totalFeeRate = rate
+    app.processEvents()
+    return {k: o.property(k) for k in ('picker', 'bump', 'cancel', 'total')}
+
+out = {'first': tx(2400, '12.0'), 'second': tx(2700, '13.5')}
+print('JSON ' + json.dumps(out))
+'''
+
+
+class TestTheShownRatesFollowTheTx(unittest.TestCase):
+    """BR-102 (fix round 1, review B1): what the screens bind of a fee rate (feeRateText of the fee picker,
+    oldfeeRateText of Bump and Cancel, totalFeeRateText of CPFP: QML bindings in an engine, against the REAL
+    TxFeeSlider, QETxRbfFeeBumper, QETxCanceller and QETxCpfpFeeBumper) follows the rate of each new transaction, fed
+    in the order the app sets them (the fee first, then the rate): the short form of the second transaction's rate,
+    never the first's. (The CPFP bumper is fed through its setters; its own update() writes the total rate and then
+    emits validChanged, which CpfpDialog's binding reads as well.)"""
+
+    def test_each_new_rate_is_shown(self):
+        out = _run(_RATE_SCRIPT)
+        for place in ('picker', 'bump', 'cancel', 'total'):
+            with self.subTest(place=place):
+                self.assertEqual('12', out['first'][place])
+                self.assertEqual('13.5', out['second'][place])
 
 
 class TestAmountUnitsLinters(unittest.TestCase):

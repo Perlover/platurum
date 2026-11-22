@@ -1,30 +1,43 @@
 """Platurum, track terms-i18n (BR-64): the Terms of Use in the phone's language, with a note that the translation is for
 convenience and the English text applies; English, and a language without the translation, show the English text alone.
 
-Every expected value is a literal written by hand from the brief (acceptance 1-3, 5, 7), never taken from the code:
-the English text is tests/test_platurum_defaults.TERMS_TEXT (written for BR-16), the Russian texts below are the
-translation the brief asks for, the names are the brief's list. The catalog is the committed contrib/platurum/locale/po
-compiled by the shipped compiler (i18n_tool.compile_po) into a temporary directory, Electrum's catalog left empty, the
-language set by electrum.i18n.set_language as run_electrum does — all in a subprocess, so the language of this test
-process stays English.
+Where the expected values come from. From outside the code: the English text is
+tests/test_platurum_defaults.TERMS_TEXT (the hand-written literal of BR-16); the names are the brief's list
+(acceptance 3); the English note and the list of languages are written by hand in this file (the brief gives the
+note's meaning, and the directory and the count of the languages); the direction a text reads in comes from
+Python's unicodedata (a second implementation of the Unicode bidi classes, not Qt's). NOT from outside: NOTE_RU and
+TERMS_RU are the catalog's own Russian text pinned as of 773311011 — a regression trap that turns red on any change of
+the Russian text, not a proof of its meaning; the Russian meaning rests on
+contrib/platurum/locale/money-review/ru_RU.tsv (blind back translation and judge) and the coordinator's reading. The
+catalog is the committed contrib/platurum/locale/po compiled by the shipped compiler
+(i18n_tool.compile_po) into a temporary directory, Electrum's catalog left empty, the language set by
+electrum.i18n.set_language as run_electrum does — all in a subprocess, so the language of this test process stays
+English.
 
 Behaviour:
 - TestTermsInEveryLanguage: every language of the catalog (the language files of contrib/platurum/locale/po) gives the
   whole translation — the note and three numbered paragraphs, none equal to the English — with the names as written;
-  English gives None; Russian gives the hand-written Russian text; a catalog that lacks one paragraph gives None (the
-  English text alone, never half translated); the QML wizard's three properties follow the language set AT THE READ,
-  not at import; the desktop's constant stays English with Russian set before messages.py is executed.
+  in every language the note and the terms text start in the direction the language's script reads in (their first
+  strong character: it sets the base direction of the whole text, all paragraphs, in a QML Text; a right-to-left
+  text that starts with a Latin name is laid out left to right — review finding P1); English gives None; Russian
+  gives the pinned Russian text; a catalog that lacks any one part — the note or one paragraph — gives None (the
+  English text alone, never half translated; the state is produced for each part and checked to be that part alone
+  missing); the QML wizard's three properties follow the language set AT THE READ, not at import; the desktop's
+  constant stays English with Russian set before messages.py is executed.
 - TestTermsPage: the real WCTermsOfUseRequest.qml with the real QETermsOfUseWizard, in a phone-width window at the
   largest text (the phone's font 2.0 times "Text size" 150 %): in Russian the note is shown, then the translation, then
   the English text; in English neither the note nor the English card; in every language of the catalog the texts are
-  inside the window, wrap instead of running out, do not overlap, and the page scrolls to its last line. The cell
-  prints the page height per language (the longest one is the language of the emulator screenshots).
+  inside the window, wrap instead of running out, do not overlap, and the page scrolls to its last line; every text
+  below the heading is aligned by Qt to the side its script reads from (effectiveHorizontalAlignment: the rendering
+  side of P1). The cell prints the page height per language (the longest one is the language of the emulator
+  screenshots).
 """
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 
 from ..test_platurum_defaults import TERMS_TEXT
@@ -42,6 +55,9 @@ CATALOG_LANGUAGES = ['ar_SA', 'bg_BG', 'cs_CZ', 'da_DK', 'de_DE', 'el_GR', 'eo_U
 NAMES_OF_PARAGRAPH_1 = ['Platurum', 'Electrum', 'MIT', 'Gracias Bitcoin S.A.S. de C.V.']
 NOTE_EN = ('This is a translation for convenience. If it differs from the English text shown below, the English text '
            'applies.')
+# the four parts of the terms the all-or-nothing rule covers, in English (the catalog keys): the note and the paragraphs
+PARTS = [['note', NOTE_EN]] + [[f'paragraph {i}', p] for i, p in enumerate(TERMS_TEXT.split('\n\n'), 1)]
+# the catalog's Russian text pinned as of 773311011: a regression trap, not a proof of the meaning (see the docblock)
 NOTE_RU = 'Это перевод для удобства. Если он расходится с английским текстом ниже, действует английский текст.'
 TERMS_RU = (
     '1. Platurum распространяется компанией Gracias Bitcoin S.A.S. de C.V. по лицензии MIT. Он основан на Electrum. '
@@ -58,6 +74,33 @@ TERMS_RU = (
 
 # the scene of the page (brief acceptance 5): 360 dp wide, the phone's font 2.0, "Text size" 150 %
 WIDTH, HEIGHT, SYSTEM_FONT, TEXT_SIZE = 360, 640, 2.0, 150
+# Qt.AlignLeft and Qt.AlignRight (the values of Qt's enum, written by hand)
+ALIGN_LEFT, ALIGN_RIGHT = 1, 2
+LTR, RTL = 'left-to-right', 'right-to-left'
+
+
+def _bidi_strong(text):
+    """the bidi classes of the strong characters of the text, in order (L; R and AL: Hebrew, Arabic, Persian)"""
+    return [b for b in map(unicodedata.bidirectional, text) if b in ('L', 'R', 'AL')]
+
+
+def _first_strong(text):
+    return next((c for c in text if unicodedata.bidirectional(c) in ('L', 'R', 'AL')), '')
+
+
+def _base_direction(text):
+    """the direction of the first strong character: it sets the base direction of a plain text — of all of it, its
+    paragraphs included, in a QML Text (Qt's natural alignment follows it)"""
+    first = _first_strong(text)
+    return RTL if first and unicodedata.bidirectional(first) != 'L' else LTR
+
+
+def _script_direction(text):
+    """the direction most strong characters of the text read in, i.e. the language's script: the Latin names inside a
+    Persian or Arabic text are the minority"""
+    strong = _bidi_strong(text)
+    rtl = sum(b != 'L' for b in strong)
+    return RTL if rtl > len(strong) - rtl else LTR
 
 _COMMON = r'''
 import importlib.util, json, os, sys, tempfile
@@ -111,19 +154,23 @@ m2 = importlib.util.module_from_spec(spec2)
 spec2.loader.exec_module(m2)
 out['desktop_under_ru'] = m2.MSG_TERMS_OF_USE
 
-# a catalog that lacks paragraph 3 (the Russian file without it), compiled into its own directory
+# a catalog that lacks one part — the Russian file without the note, or without one paragraph — one catalog per part,
+# each compiled into its own directory; the parts (their English keys) come from the cell, never from messages.py;
+# 'translated' tells, part by part, whether the real loader translates it in that catalog (the state, checked)
 src = open(os.path.join('contrib', 'platurum', 'locale', 'po', 'ru_RU.po'), encoding='utf-8').read()
-key = 'msgid "3. We do not provide private user support.'
-start = src.index(key)
-end = src.index('\n\n', start)
-half = os.path.join(tmp, 'half.po')
-open(half, 'w', encoding='utf-8').write(src[:start] + src[end + 2:])
-half_dir = os.path.join(tmp, 'half')
-tool.compile_po(half, os.path.join(half_dir, 'ru_RU', 'LC_MESSAGES', 'platurum.mo'))
-i18n.FORK_LOCALE_DIR = half_dir
-i18n.set_language('ru_RU')
-out['half'] = messages.terms_of_use_translation()
-out['half_wizard'] = [w.termsOfUseText, w.termsOfUseNote, w.termsOfUseOriginal]
+out['partial'] = {}
+for name, english in args['parts']:
+    start = src.index('msgid "' + english[:40])
+    end = src.index('\n\n', start)
+    cut = os.path.join(tmp, 'without-' + name.replace(' ', '-') + '.po')
+    open(cut, 'w', encoding='utf-8').write(src[:start] + src[end + 2:])
+    cut_dir = os.path.join(tmp, 'without-' + name.replace(' ', '-'))
+    tool.compile_po(cut, os.path.join(cut_dir, 'ru_RU', 'LC_MESSAGES', 'platurum.mo'))
+    i18n.FORK_LOCALE_DIR = cut_dir
+    i18n.set_language('ru_RU')
+    out['partial'][name] = {'translated': [i18n._(e) != e for _n, e in args['parts']],
+                            'terms': messages.terms_of_use_translation(),
+                            'wizard': [w.termsOfUseText, w.termsOfUseNote, w.termsOfUseOriginal]}
 print('JSON ' + json.dumps(out, ensure_ascii=False))
 sys.stdout.flush()
 os._exit(0)
@@ -183,6 +230,7 @@ Window {
     color: 'white'
     property QtObject m3: M3Theme {}
     WCTermsOfUseRequest { id: page; anchors.fill: parent }
+    Item { id: twins; visible: false }  // outside the page: a twin never takes part in the page's layout
 
     function flickOf(item) {
         if (!item) return null
@@ -213,6 +261,25 @@ Window {
         if (item.contentItem && item.contentItem !== item) return infoShown(item.contentItem)
         return false
     }
+    function widestLine(t) {
+        // the natural width of the widest line Qt lays out for the text t: a twin Text (hidden, outside the page) with
+        // t's font, width, wrapping, line height, format and text, its lines read from lineLaidOut. Unlike
+        // t.contentWidth it does not depend on the alignment: for a right-aligned (right-to-left) text Qt's
+        // contentWidth also counts the blank advance after a line (review P1, fix round 1)
+        var twin = Qt.createQmlObject('import QtQuick; Text { property real widest: 0; '
+            + 'onLineLaidOut: (line) => { widest = Math.max(widest, line.implicitWidth) } }', twins)
+        twin.font = t.font
+        twin.wrapMode = t.wrapMode
+        twin.lineHeightMode = t.lineHeightMode
+        twin.lineHeight = t.lineHeight
+        twin.textFormat = t.textFormat
+        twin.width = t.width
+        twin.text = t.text
+        var lines = twin.lineCount
+        var widest = twin.widest
+        twin.destroy()
+        return lines > 0 ? widest : -1
+    }
     function measure() {
         var flick = flickOf(page)
         var list = texts(flick.contentItem, [])
@@ -223,7 +290,7 @@ Window {
             var w = t.mapToItem(null, 0, 0)
             out.push({ text: t.text, x: w.x, width: t.width, contentWidth: t.contentWidth, y: p.y,
                        height: t.height, contentHeight: t.contentHeight, truncated: t.truncated === true,
-                       wrap: t.wrapMode })
+                       wrap: t.wrapMode, align: t.effectiveHorizontalAlignment, widestLine: widestLine(t) })
         }
         var before = flick.contentY
         flick.contentY = Math.max(0, flick.contentHeight - flick.height)
@@ -278,7 +345,7 @@ class TestTermsInEveryLanguage(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.out = _run(_CATALOG_SCRIPT, {})
+        cls.out = _run(_CATALOG_SCRIPT, {'parts': PARTS})
 
     def test_the_catalog_has_the_languages_of_the_brief(self):
         self.assertEqual(CATALOG_LANGUAGES, self.out['compiled'])
@@ -303,6 +370,19 @@ class TestTermsInEveryLanguage(unittest.TestCase):
                     self.assertIn(name, paragraphs[0])
                 self.assertIn('Platurum', paragraphs[2])  # the impostor's label keeps the name
 
+    def test_every_language_starts_the_note_and_the_terms_in_the_direction_of_its_script(self):
+        # review P1: the first strong character sets the base direction of the whole terms text on the page; a
+        # Persian text that starts with «Platurum» is laid out left to right, its Latin names in the wrong order
+        for lang in CATALOG_LANGUAGES:
+            with self.subTest(lang=lang):
+                got = self.out['langs'][lang]
+                self.assertIsNotNone(got, f'{lang}: no translation of the terms')
+                note, terms = got
+                script = _script_direction(note + terms)
+                self.assertEqual([script, script], [_base_direction(note), _base_direction(terms)],
+                                 f'{lang}: the script reads {script}; the note starts with {_first_strong(note)!r}, '
+                                 f'the terms with {_first_strong(terms)!r}: {terms[:30]!r}')
+
     def test_english_shows_no_translation(self):
         self.assertIsNone(self.out['en'])
 
@@ -314,9 +394,15 @@ class TestTermsInEveryLanguage(unittest.TestCase):
                           ['ru_RU', TERMS_RU, NOTE_RU, TERMS_TEXT],
                           ['en_UK', TERMS_TEXT, '', '']], self.out['reads'])
 
-    def test_a_catalog_without_one_paragraph_shows_the_english_text_alone(self):
-        self.assertIsNone(self.out['half'])
-        self.assertEqual([TERMS_TEXT, '', ''], self.out['half_wizard'])
+    def test_a_catalog_without_any_one_part_shows_the_english_text_alone(self):
+        names = [name for name, _english in PARTS]
+        for name in names:
+            with self.subTest(part=name):
+                got = self.out['partial'][name]
+                # the state produced is the one meant: that part alone untranslated, the other three translated
+                self.assertEqual([n != name for n in names], got['translated'])
+                self.assertIsNone(got['terms'])
+                self.assertEqual([TERMS_TEXT, '', ''], got['wizard'])
 
     def test_the_desktop_constant_stays_english(self):
         self.assertEqual(TERMS_TEXT, self.out['desktop_under_ru'])
@@ -348,6 +434,17 @@ class TestTermsPage(unittest.TestCase):
         shown = [t['text'] for t in sorted(page['texts'], key=lambda t: t['y'])]
         self.assertEqual([TERMS_TEXT], shown[1:])
 
+    def test_every_text_is_aligned_to_the_side_its_script_reads_from(self):
+        # review P1 as Qt renders it: no text of the page sets its alignment, so Qt aligns each by its first strong
+        # character; a right-to-left text must come out right-aligned, a left-to-right one left-aligned
+        for lang, page in self.out['langs'].items():
+            with self.subTest(lang=lang):
+                shown = sorted(page['texts'], key=lambda t: t['y'])[1:]  # the heading is centred on purpose
+                self.assertGreater(len(shown), 0)
+                for t in shown:
+                    want = ALIGN_RIGHT if _script_direction(t['text']) == RTL else ALIGN_LEFT
+                    self.assertEqual(want, t['align'], f'{lang}: {t["text"][:40]!r}')
+
     def test_every_language_fits_the_width_wraps_and_scrolls(self):
         for lang, page in self.out['langs'].items():
             with self.subTest(lang=lang):
@@ -356,7 +453,9 @@ class TestTermsPage(unittest.TestCase):
                     self.assertFalse(t['truncated'], t['text'][:40])
                     self.assertGreaterEqual(t['x'], 0, t['text'][:40])
                     self.assertLessEqual(t['x'] + t['width'], WIDTH, t['text'][:40])
-                    self.assertLessEqual(t['contentWidth'], t['width'] + 1, t['text'][:40])
+                    # the widest line, not contentWidth: see widestLine (review P1, fix round 1)
+                    self.assertGreater(t['widestLine'], 0, t['text'][:40])
+                    self.assertLessEqual(t['widestLine'], t['width'] + 1, t['text'][:40])
                     self.assertLessEqual(t['contentHeight'], t['height'] + 1, t['text'][:40])
                 shown = sorted(page['texts'], key=lambda t: t['y'])
                 for a, b in zip(shown, shown[1:]):

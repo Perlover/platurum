@@ -218,6 +218,12 @@ ApplicationWindow
     property color _navigationBarBackgroundColor: 'transparent'
 
     property string pendingIntent: ""
+    // intent-replay: the payment flow has consumed the link (it empties pendingIntent): the app's inbox of links
+    // keeps it no longer (a link taken but never consumed comes back after the process dies)
+    onPendingIntentChanged: {
+        if (!pendingIntent)
+            AppController.linkShown()
+    }
 
     property variant activeDialogs: []
 

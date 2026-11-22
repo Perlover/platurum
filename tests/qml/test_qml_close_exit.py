@@ -491,7 +491,7 @@ class TestCloseExitLinters(unittest.TestCase):
     """linter: C9 (the executor sites of electrum/), C10 (CloseExit.java, LaunchMotion.java), C11 (run_electrum);
     track exit-anim plan v2: X2 (the band stops before the stop is counted), X3 (the restart: `ending` first in
     leave(), the kill only after the fresh start, once), X4 (the Android version guards), E13 (`ended` written on
-    Python's thread before the post)."""
+    Python's thread before the post); track intent-replay (review A1): the condition of the pre-resume kill."""
 
     JAVA_DIR = ('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch')
 
@@ -587,7 +587,8 @@ class TestCloseExitLinters(unittest.TestCase):
         self.assertIn('public final class CloseExit implements Application.ActivityLifecycleCallbacks {', code)
         # classes every Android since 8 has (X4: no android.window.*, whose classes are of Android 12+)
         self.assertEqual(['android.app.Activity', 'android.app.ActivityOptions', 'android.app.Application',
-                          'android.content.Intent', 'android.os.Build', 'android.os.Bundle', 'android.os.Handler',
+                          'android.content.Intent', 'android.net.Uri', 'android.os.Build', 'android.os.Bundle',
+                          'android.os.Handler',
                           'android.os.Looper', 'android.os.Process', 'android.os.SystemClock', 'android.util.Log',
                           'android.view.View', 'java.util.concurrent.CountDownLatch',
                           'java.util.concurrent.TimeUnit', 'org.kivy.android.PythonActivity'],
@@ -598,8 +599,12 @@ class TestCloseExitLinters(unittest.TestCase):
         stopped = _brace_block(code, code.index('public void onActivityStopped(Activity activity) {'))
         resumed = _brace_block(code, code.index('public void onActivityResumed(Activity activity) {'))
         quiet = _brace_block(code, code.index('public static String quiet(long boundMs) {'))
+        # intent-replay (check v2 E21): the pre-resume kill and the link's restart never throw either
+        pre_resumed = _brace_block(code, code.index('public void onActivityPreResumed(Activity activity) {'))
+        with_link = _brace_block(code, code.index('static boolean restartWithLink(Activity activity, String data) {'))
         for name, body in (('leave', leave), ('awaitGone', gone), ('started', started), ('stopped', stopped),
-                           ('resumed', resumed), ('quiet', quiet)):
+                           ('resumed', resumed), ('quiet', quiet), ('preResumed', pre_resumed),
+                           ('restartWithLink', with_link)):
             self.assertTrue(body.split('{', 1)[1].lstrip().startswith('try {'), name)
             self.assertIn('catch (Throwable e)', body, name)
         # E14: the stops are counted at the leave, before the move is posted; the move only in leave's runnable
@@ -620,9 +625,11 @@ class TestCloseExitLinters(unittest.TestCase):
         spans = [(m.start(), m.start() + len(_brace_block(code, m.start())))
                  for m in re.finditer(r'synchronized \(LOCK\) \{', code)]
         writes = [m for m in re.finditer(r'(?<!static long )\b(started\+\+|started--|stops\+\+|stopsAtLeave = |'
-                                         r'shown = |ending = |restarted = )', code)]
-        self.assertEqual(['ending = ', 'stopsAtLeave = ', 'restarted = ', 'started++', 'shown = ', 'started--',
-                          'shown = ', 'stops++'],
+                                         r'shown = |ending = |restarted = |stoppedStart = )', code)]
+        # intent-replay plan v2 D4: restartIfEnding (stoppedStart, restarted), restartWithLink (restarted after the
+        # start was asked), the counts, onActivityPreResumed (restarted before the kill)
+        self.assertEqual(['ending = ', 'stopsAtLeave = ', 'stoppedStart = ', 'restarted = ', 'restarted = ',
+                          'started++', 'shown = ', 'started--', 'shown = ', 'stops++', 'restarted = '],
                          [m.group(0) for m in writes])
         for m in writes:
             self.assertTrue(any(a <= m.start() < b for a, b in spans), m.group(0))
@@ -654,8 +661,9 @@ class TestCloseExitLinters(unittest.TestCase):
     def test_the_restart(self):
         # X3 (plan v2 D3, E1; plan v3 D3', E17): leave() writes `ending` first, before any return; the restart runs
         # only while ending, once (both under the lock; a resume that does nothing below Android 13 does not take the
-        # one restart), from the activity's start (stoppedBefore: kill only, the system restarts the activity) and
-        # resume (the fresh start, then the kill, not when asking failed); the two kills of the class
+        # one restart), from the activity's start (stoppedBefore: below Android 13 the kill only, the system restarts
+        # the activity; on 13+ the start is remembered and the kill comes at pre-resume, intent-replay plan v2 D4 a)
+        # and resume (the fresh start, then the kill, not when asking failed); the four kills of the class
         code = _read(*self.JAVA_DIR, 'CloseExit.java')
         leave = _brace_block(code, code.index('public static String leave() {'))
         self.assertIn('synchronized (LOCK) { ending = true;', ' '.join(leave.split()))
@@ -664,17 +672,22 @@ class TestCloseExitLinters(unittest.TestCase):
                                                 'boolean stoppedBefore) {'))
         flat = ' '.join(restart.split())
         self.assertIn('synchronized (LOCK) { if (!ending || restarted) return; '
-                      'if (!stoppedBefore && Build.VERSION.SDK_INT < 33) return; restarted = true; }', flat)
+                      'if (!stoppedBefore && Build.VERSION.SDK_INT < 33) return; '
+                      'if (stoppedBefore && Build.VERSION.SDK_INT >= 33) { stoppedStart = true; return; } '
+                      'restarted = true; }', flat)
         only = ('if (stoppedBefore) { Log.i(TAG, "a launch into the closing app (started): the process ends, the system '
                 'restarts the app"); Process.killProcess(Process.myPid()); return; }')
         self.assertIn(only, flat)
         self.assertLess(flat.index('restarted = true; }'), flat.index(only))
-        self.assertLess(flat.index(only), flat.index('activity.startActivity('))
-        self.assertIn('launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);', flat)
-        self.assertIn('Log.w(TAG, "a launch into the closing app, not restarted: " + e); return; }', flat)
-        self.assertEqual(2, code.count('Process.killProcess('))
+        self.assertLess(flat.index(only), flat.index('if (startFresh(activity, launch'))
+        fresh = _brace_block(code, code.index('private static boolean startFresh(Activity activity, Intent launch, '
+                                              'String line) {'))
+        fresh_flat = ' '.join(fresh.split())
+        self.assertIn('launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);', fresh_flat)
+        self.assertIn('Log.w(TAG, "a launch into the closing app, not restarted: " + e); return false; }', fresh_flat)
+        self.assertEqual(4, code.count('Process.killProcess('))
         self.assertEqual(2, restart.count('Process.killProcess('))
-        self.assertLess(restart.index('activity.startActivity(launch, options.toBundle());'),
+        self.assertLess(restart.index('if (startFresh(activity, launch'),
                         restart.rindex('Process.killProcess(Process.myPid());'))
         self.assertTrue(flat.endswith('Process.killProcess(Process.myPid()); } }'), flat[-80:])
         started = _brace_block(code, code.index('public void onActivityStarted(Activity activity) {'))
@@ -686,12 +699,15 @@ class TestCloseExitLinters(unittest.TestCase):
 
     def test_the_android_version_guards(self):
         # X4 (plan v2 D2/D3, E9; plan v3 D3'): the frame-commit wait only on Android 10+ (API 29), the fresh start
-        # with the icon style only on Android 13+ (API 33); each call inside an `if` on SDK_INT of its own method; the
-        # kill-only branch after the stop on every Android (inside no `SDK_INT >=` block)
+        # with the icon style only on Android 13+ (API 33); each call inside an `if` on SDK_INT of its own method. The
+        # kill-only branch after the stop is reached only below Android 13: the 13+ early return (the start is
+        # remembered) precedes it in the lock block, and it sits inside no `SDK_INT >=` block; the pre-resume kill
+        # sits under no `SDK_INT >=` guard of its own method (intent-replay plan v2 D4 a, check v2 E21)
         code = _read(*self.JAVA_DIR, 'CloseExit.java')
         for call, level, method in (('registerFrameCommitCallback(', 29, 'public static String quiet(long boundMs) {'),
                                     ('setSplashScreenStyle(', 33,
-                                     'private static void restartIfEnding(Activity activity, boolean stoppedBefore) {')):
+                                     'private static boolean startFresh(Activity activity, Intent launch, '
+                                     'String line) {')):
             body = _brace_block(code, code.index(method))
             self.assertEqual(1, code.count(call), call)
             self.assertIn(call, body, call)
@@ -706,6 +722,26 @@ class TestCloseExitLinters(unittest.TestCase):
         for m in re.finditer(r'if \([^{]*Build\.VERSION\.SDK_INT >= \d+\) \{', restart):
             block = _brace_block(restart, m.start())
             self.assertFalse(m.start() < kill_only < m.start() + len(block), 'the kill-only branch is guarded')
+        remembered = restart.index('if (stoppedBefore && Build.VERSION.SDK_INT >= 33) {')
+        self.assertIn('stoppedStart = true; return; }', ' '.join(_brace_block(restart, remembered).split()))
+        self.assertLess(remembered, kill_only)
+        pre_resumed = _brace_block(code, code.index('public void onActivityPreResumed(Activity activity) {'))
+        self.assertIn('Process.killProcess(Process.myPid());', pre_resumed)
+        self.assertNotIn('SDK_INT', pre_resumed)
+
+    def test_the_pre_resume_kill(self):
+        # intent-replay plan v2 D4 a, review A1: the pre-resume kill only for a start remembered after the stop
+        # (stoppedStart, set only on Android 13+), while ending, once; the restart taken under the lock before the
+        # kill. Without `!stoppedStart ||` a launch before the stop (the resumed branch: the MAIN fresh start that
+        # carries the waiting links) would be killed at its pre-resume, with no fresh start and no saved state
+        code = _read(*self.JAVA_DIR, 'CloseExit.java')
+        body = ' '.join(_brace_block(code, code.index('public void onActivityPreResumed(Activity activity) {')).split())
+        lock = 'synchronized (LOCK) { if (!stoppedStart || !ending || restarted) return; restarted = true; }'
+        kill = 'Process.killProcess(Process.myPid());'
+        self.assertIn(lock, body)
+        self.assertEqual(1, body.count(kill))
+        self.assertLess(body.index('if (!(activity instanceof PythonActivity)) return;'), body.index(lock))
+        self.assertLess(body.index(lock), body.index(kill))
 
     def test_launch_motion_registers_close_exit(self):
         code = _read(*self.JAVA_DIR, 'LaunchMotion.java')

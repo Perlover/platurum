@@ -47,6 +47,7 @@ import org.kivy.android.PythonActivity;
  * closes.
  * And CloseExit (BR-106, BR-110, BR-118), with which the window leaves the screen before the closing app's process
  * ends, the band stops before it ends, and a launch into the closing app is served by a fresh process.
+ * And IntentInbox (BR-124, BR-121), which keeps the payment links delivered to the app until they are shown.
  *
  * A ContentProvider only so that Android creates it at the start of the main process, before any activity (declared
  * by contrib/android/p4a_hook.py, not exported); it serves no data.
@@ -79,6 +80,11 @@ public final class LaunchMotion extends ContentProvider implements Application.A
             ((Application) getContext().getApplicationContext()).registerActivityLifecycleCallbacks(new CloseExit());
         } catch (Throwable e) {
             Log.w(TAG, "the window will not leave the screen on close: cannot watch the activities: " + e);
+        }
+        try {
+            ((Application) getContext().getApplicationContext()).registerActivityLifecycleCallbacks(new IntentInbox());
+        } catch (Throwable e) {
+            Log.w(TAG, "payment links will not be kept: cannot watch the activities: " + e);
         }
         return true;
     }

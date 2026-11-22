@@ -101,6 +101,35 @@ class TestDaemonDefaultExecutor(unittest.TestCase):
     async def _submit(loop, job):
         return loop.run_in_executor(None, job)
 
+    def test_two_blocked_jobs_run_at_once(self):
+        # review B-3: as wide as the stock executor, at least two workers: a second name lookup does not wait for a
+        # first one that blocks (with one worker the second job never starts while the first blocks)
+        loop, stop_loop, loop_thread = _app_loop()
+        blocker = threading.Event()
+        try:
+            self.assertIsNone(DaemonThreadPoolExecutor.install(loop))
+            names, both = [], threading.Barrier(3)
+
+            def job():
+                names.append(threading.current_thread().name)
+                try:
+                    both.wait(HANG_GUARD / 2)
+                except threading.BrokenBarrierError:
+                    pass
+                blocker.wait(HANG_GUARD)
+
+            for _ in range(2):
+                asyncio.run_coroutine_threadsafe(self._submit(loop, job), loop).result(HANG_GUARD)
+            try:
+                both.wait(HANG_GUARD / 2)  # hang guard only: returns when both jobs run
+            except threading.BrokenBarrierError:
+                pass
+            self.assertEqual(['asyncio_0', 'asyncio_1'], sorted(names))
+        finally:
+            blocker.set()
+            _end_loop_like_sys_exit(loop, stop_loop, loop_thread)
+            loop_thread.join(HANG_GUARD)
+
     def test_not_installed_over_an_executor_the_loop_already_has(self):
         loop = asyncio.new_event_loop()
         stock = concurrent.futures.ThreadPoolExecutor(max_workers=1)
@@ -168,17 +197,18 @@ loop, stop_loop, loop_thread = create_and_start_event_loop()
 assert DaemonThreadPoolExecutor.install(loop) is None
 started = threading.Event()
 
-def job(mono=time.monotonic, sleep=time.sleep, w=os.write):
-    w(fd, b'job %r\n' % mono())
+def job(sleep=time.sleep, w=os.write):
+    w(fd, b'job\n')
     started.set()
     sleep(d)  # releases the GIL; wakes while the interpreter finalizes, and must then end its thread quietly
+    w(fd, b'after\n')  # Python after the wake-up: never while the interpreter finalizes
 
-class Slow:  # deleted while the interpreter finalizes (see below); holds finalization open for 0.6 s
-    def __del__(self, mono=time.monotonic, sleep=time.sleep, w=os.write, finalizing=sys.is_finalizing):
-        t0 = mono()
+class Slow:  # deleted while the interpreter finalizes (see below); holds finalization open for a second
+    def __del__(self, sleep=time.sleep, w=os.write, listdir=os.listdir, finalizing=sys.is_finalizing):
+        before = len(listdir('/proc/self/task'))
         now = finalizing()
-        sleep(0.6)
-        w(fd, b'del %r %r %d\n' % (t0, mono(), now))
+        sleep(1.0)
+        w(fd, b'del %d %d %d\n' % (now, before, len(listdir('/proc/self/task'))))
 
 import types
 hold = types.ModuleType('close_exit_hold')  # a module of its own: cleared while the interpreter finalizes (a global
@@ -194,26 +224,26 @@ sys.exit(0)
 
 
 class TestTheEndWithAWorkerWaking(unittest.TestCase):
-    """E15: a daemon worker whose blocking call returns while the interpreter finalizes ends its thread quietly
-    (CPython 3.11: take_gil checks _PyThreadState_MustExit first, ceval_gil.h:200-207; the image's Python here):
-    exit code 0, no signal, for every offset of the sweep, and the wake-ups fell inside finalization."""
+    """E15: a daemon worker whose blocking call returns while the interpreter finalizes ends its thread quietly:
+    exit code 0, no signal, for every offset of the sweep. Observed, not computed: while finalization is held open
+    by a __del__, the process loses exactly the worker's thread (/proc/self/task before and after the hold), and the
+    worker runs no Python after its wake-up (its line after the sleep is never written). Runs the Python of the
+    image that runs the cells; this cell does not run CPython 3.11, the phone's. There take_gil checks
+    _PyThreadState_MustExit first (ceval_gil.h:200-207 of the 3.11.16 source in the p4a build tree), and review B of
+    track close-exit ran the same probe with p4a's hostpython 3.11.16: the threads went from two to one there too."""
 
     def test_the_sweep(self):
-        inside = 0
-        for d in (0.15, 0.25, 0.35, 0.45):
+        for d in (0.3, 0.45, 0.6, 0.75):
             with tempfile.TemporaryDirectory() as tmp:
-                out = os.path.join(tmp, 'times')
+                out = os.path.join(tmp, 'lines')
                 p = subprocess.run([sys.executable, '-c', _END_SCRIPT, str(d), out, ROOT],
                                    capture_output=True, timeout=60)
                 self.assertEqual(0, p.returncode, (d, p.stderr.decode(errors='replace')[-2000:]))
-                rows = dict((r.split(' ', 1)[0], r.split(' ')[1:]) for r in open(out).read().splitlines())
-                wake = float(rows['job'][0]) + d
-                del0, del1, finalizing = rows['del']
-                self.assertEqual('1', finalizing, d)  # the __del__ ran while the interpreter was finalizing
-                if float(del0) < wake < float(del1):
-                    inside += 1
-        # the cell is about wake-ups during finalization: every offset of the sweep lands inside the held window
-        self.assertEqual(4, inside)
+                with open(out) as f:
+                    lines = f.read().splitlines()
+                # the job started; the __del__ ran while finalizing (1), with the main thread and the worker (2),
+                # and after the hold only the main thread was left (1); the job wrote nothing after its sleep
+                self.assertEqual(['job', 'del 1 2 1'], lines, d)
 
 
 class _FakeP4aActivity:
@@ -412,12 +442,17 @@ class TestCloseExitLinters(unittest.TestCase):
     JAVA_DIR = ('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch')
 
     def test_the_executor_sites(self):
-        # C9: every place in electrum/ that makes an executor or gives it a job. The default executor's jobs are
-        # cut by the end of the process: lnrater only reads memory; lnworker.maintain_db only queues requests for
-        # the SQL thread (sql_db.py), which is not a daemon and is joined as before. The other executors are their
-        # own and keep the interpreter's join. A new site turns this cell red and asks whether its job writes.
+        # C9: every place in electrum/ that makes an executor or gives it a job, aiorpcx's run_in_thread (it is
+        # loop.run_in_executor(None, ...)) and asyncio's getaddrinfo included. The default executor's jobs are cut by
+        # the end of the process, and none of them writes a file: lnrater only reads memory; lnworker.maintain_db and
+        # the gossip jobs change channel_db in memory and queue requests for the SQL thread (sql_db.py), which is not
+        # a daemon and is joined as before (the gossip database, never a wallet file); the wallet's address
+        # derivation changes the wallet db in memory only (written by save_db, not on the executor; derived again
+        # at the next start); route finding reads memory; a name lookup writes nothing. The other executors are
+        # their own and keep the interpreter's join. A new site turns this cell red and asks whether its job writes.
         found = []
-        pattern = re.compile(r'run_in_executor\(|to_thread\(|ThreadPoolExecutor\(|ProcessPoolExecutor\(|\.submit\(')
+        pattern = re.compile(r'run_in_executor\(|to_thread\(|ThreadPoolExecutor\(|ProcessPoolExecutor\(|\.submit\(|'
+                             r'run_in_thread\(|\.getaddrinfo\(')
         for top, dirs, files in os.walk(os.path.join(ROOT, 'electrum')):
             dirs[:] = [x for x in dirs if x not in ('tests', '__pycache__')]
             for name in files:
@@ -432,6 +467,15 @@ class TestCloseExitLinters(unittest.TestCase):
         self.assertEqual(sorted([
             ('electrum/lnrater.py', 'run_in_executor('),            # default executor: reads memory
             ('electrum/lnworker.py', 'to_thread('),                 # default executor: queues SQL requests
+            ('electrum/lnworker.py', '.getaddrinfo('),              # default executor: add_peer's name lookup
+            ('electrum/lnworker.py', 'run_in_thread('),             # gossip: channels absent from peers -> SQL queue
+            ('electrum/lnworker.py', 'run_in_thread('),             # gossip: channel announcements -> SQL queue
+            ('electrum/lnworker.py', 'run_in_thread('),             # gossip: node announcements -> SQL queue
+            ('electrum/lnworker.py', 'run_in_thread('),             # gossip: channel updates -> SQL queue
+            ('electrum/lnworker.py', 'run_in_thread('),             # gossip: orphaned channels forgotten -> SQL queue
+            ('electrum/lnworker.py', 'run_in_thread('),             # route finding: reads memory
+            ('electrum/wallet.py', 'run_in_thread('),               # address derivation (the synchronize loop)
+            ('electrum/wallet.py', 'run_in_thread('),               # address derivation (adb up to date)
             ('electrum/util.py', 'ThreadPoolExecutor('),            # DaemonThreadPoolExecutor(...ThreadPoolExecutor)
             ('electrum/util.py', 'ThreadPoolExecutor('),            # its probe, no thread
             ('electrum/util.py', 'ProcessPoolExecutor('),           # nostr proof of work, own executor
@@ -447,12 +491,25 @@ class TestCloseExitLinters(unittest.TestCase):
         ]), sorted(found))
 
     def test_the_entries_from_java_into_python(self):
-        # E18: the listeners p4a's android.activity calls Python through are bound only here, and
-        # unbind_android_activity_listeners takes every one of its two events away; no other way for Java to call the
-        # app's Python (a PythonJavaClass, a lifecycle callback) exists in electrum/. A new one turns this cell red: it
-        # would call into a finalizing Python when an intent reaches the closing process.
+        # E18: every way for Java to call the app's Python, found in electrum/. A new one turns this cell red: it
+        # could call into a finalizing Python when it reaches the closing process (an intent did: SIGABRT).
+        # - the listeners of p4a's android.activity: taken away by unbind_android_activity_listeners, both events;
+        # - p4a's permission callback (android.permissions): its Java object, added to the activity at the first
+        #   request, is never removed (PythonActivity has no removal); Java calls it only when the system's
+        #   permission dialog this process opened is answered. The app asks from a Qt slot while its main loop runs,
+        #   and that dialog covers the app, so neither Back nor "Close?" can be reached before it is answered.
+        #   Unfalsifiable here, because only Android delivers that answer; on the device, a crash whose backtrace
+        #   holds onRequestPermissionsResult would falsify it;
+        # - p4a's run_on_ui_thread (android.runnable): Java calls a Python Runnable only for a call Python posted
+        #   to the UI thread; the app posts from Qt slots of QML handlers while its main loop runs (the QR image's
+        #   brightness, the system bars). A runnable posted before the leave runs on the UI thread's queue before the
+        #   activity's onStop, which leave_android_screen waits for before the process ends. Unfalsifiable when the
+        #   window did not leave (not shown, the bound, a stop that did not end) and for a QML handler that Qt might
+        #   run while the interpreter finalizes, because both need Android's UI thread; on the device, a crash whose
+        #   backtrace holds Runnable.run would falsify it.
         found = []
-        pattern = re.compile(r'activity\.bind\(\w+=|PythonJavaClass|java_method|register_activity_lifecycle_callbacks')
+        pattern = re.compile(r'activity\.bind\(\w+=|PythonJavaClass|java_method|register_activity_lifecycle_callbacks|'
+                             r'\.request_permissions?\(|@run_on_ui_thread\b|run_on_ui_thread\(')
         for top, dirs, files in os.walk(os.path.join(ROOT, 'electrum')):
             dirs[:] = [x for x in dirs if x not in ('tests', '__pycache__')]
             for name in files:
@@ -461,7 +518,11 @@ class TestCloseExitLinters(unittest.TestCase):
                     with open(os.path.join(top, name), encoding='utf-8') as f:
                         found += [(rel, m.group(0)) for line in f for m in pattern.finditer(line)]
         self.assertEqual(sorted([('electrum/gui/qml/qeapp.py', 'activity.bind(on_new_intent='),
-                                 ('electrum/gui/qml/qebiometrics.py', 'activity.bind(on_activity_result=')]),
+                                 ('electrum/gui/qml/qebiometrics.py', 'activity.bind(on_activity_result='),
+                                 ('electrum/gui/qml/qeapp.py', '.request_permission('),  # POST_NOTIFICATIONS
+                                 ('electrum/gui/qml/qeapp.py', '@run_on_ui_thread'),     # screen brightness
+                                 ('electrum/gui/qml/qeapp.py', 'run_on_ui_thread('),     # system bars painted
+                                 ('electrum/gui/qml/qeapp.py', 'run_on_ui_thread(')]),   # system bars restored
                          sorted(found))
         code = _read('electrum', 'gui', 'qml', '__init__.py')
         self.assertIn("for event in ('on_new_intent', 'on_activity_result')", code)

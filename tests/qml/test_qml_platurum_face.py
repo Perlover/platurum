@@ -17,9 +17,9 @@ skipped. Expected values are literals of plan v2 of track app-face.
   only as plan v1 D7 allows, and its guard of the system's animations, its start, its detach listener and its failure
   path have the shape plan v1 D6/D7 and finding 2 of the track's review ask (read as text: the Java is not run here);
   the spec keeps p4a's launcher activity.
-- L11 (track exit-motion, plan v3 + edit E15): ExitMotion.java hides the still mark on close only at the plan's
-  trigger, with the splash's own blue as an opaque colour, puts the background back on a false alarm, and has no
-  animation, frame loop, surface or thread.
+- L11 (track exit-motion, plan v3 + edit E15; track close-exit, edit E19): ExitMotion.java puts the still mark of
+  @drawable/splash on the window on close only at the plan's trigger, puts the background back on a false alarm, and
+  has no animation, frame loop, surface or thread.
 - L12 (track exit-motion, plan v2 D5' kept by v3): StartHandOver.java always removes the system's splash, starts the
   band at most once and never after Qt took its splash away; LaunchMotion waits for it only on Android 12+ and names
   it only where it makes one (review F1: its interface is of Android 12).
@@ -754,11 +754,12 @@ class TestLaunchMotionJava(unittest.TestCase):
 
 
 class TestExitMotionJava(unittest.TestCase):
-    """L11 (linter, track exit-motion, plan v3 + edit E15 of its check): ExitMotion.java hides the still mark when
-    the app closes (BR-103, path B) and draws nothing after that, read as text (comments skipped); no cell runs the
-    Java, the device runs of the track hold its behaviour. Expected values are the plan's decisions D1' (trigger),
-    D2'' (the plain blue, E15: the colour of the splash's first layer, an opaque ColorDrawable) and D3'' (failure and
-    false alarm)."""
+    """L11 (linter, track exit-motion, plan v3 + edit E15 of its check; track close-exit, edit E19): ExitMotion.java
+    shows the still mark of @drawable/splash when the app closes (BR-103: the owner rejected the plain blue of path B
+    and asked for the still mark as before) and draws nothing after that, read as text (comments skipped); no cell
+    runs the Java, the device runs of the tracks hold its behaviour. Expected values are the plan's decisions D1'
+    (trigger) and D3'' (failure and false alarm), and E19 (the drawable the activity's theme gives the window,
+    @drawable/splash, contrib/android/p4a_hook.py)."""
 
     def code(self):
         return java_text(EXIT_MOTION_JAVA)
@@ -796,13 +797,13 @@ class TestExitMotionJava(unittest.TestCase):
                  # review N1 of track exit-motion: the line that arms the watch (without it the swap never comes)
                  'surface = qt; armed = true; return; }',
                  'if (!surface.isAttachedToWindow() || !surface.isShown()) { original = decor.getBackground(); '
-                 'activity.getWindow().setBackgroundDrawable(blue); hidden = true; armed = false; '
-                 'Log.i(TAG, "exit mark hidden"); }')
+                 'activity.getWindow().setBackgroundDrawable(still); hidden = true; armed = false; '
+                 'Log.i(TAG, "exit mark still"); }')
         for step in steps:
             self.assertIn(step, check)
         order = [check.index(s) for s in steps]
         self.assertEqual(order, sorted(order), 'started, then armed, then the swap')
-        self.assertEqual(code.count('setBackgroundDrawable(blue)'), 1)
+        self.assertEqual(code.count('setBackgroundDrawable(still)'), 1)
         _block, stopped = self.body(code, 'public void onActivityStopped(Activity activity)')
         self.assertIn('watch.started = false; watch.armed = false;', stopped)
 
@@ -822,17 +823,23 @@ class TestExitMotionJava(unittest.TestCase):
                       'activity.getWindow().setBackgroundDrawable(original); hidden = false; '
                       'Log.i(TAG, "exit mark restored: the app drew again"); } return; }', check)
 
-    def test_the_blue_is_the_splash_colour_as_an_opaque_colour(self):
-        # E15: the drawable put on close is the one the experiment measured: a ColorDrawable (opaque), its colour
-        # read from the first layer of @drawable/splash, no literal colour in the file
+    def test_the_still_mark_is_the_splash_itself(self):
+        # E19 (track close-exit): the drawable put on close is a fresh @drawable/splash (the window background of the
+        # activity's theme, as v20 showed it on close), taken only when it holds the layer of the mark; not mutated,
+        # no layer of it replaced, no colour of our own
         code = self.code()
-        _block, blue = self.body(code, 'private Drawable plainBlue()')
-        for step in ('Drawable ground = ((LayerDrawable) splash).getDrawable(0);',
-                     'ColorStateList colour = ((GradientDrawable) ground).getColor();',
-                     'return new ColorDrawable(colour.getDefaultColor());'):
-            self.assertIn(step, blue)
+        _block, still = self.body(code, 'private Drawable stillMark()')
+        for step in ('int splashId = res.getIdentifier("splash", "drawable", activity.getPackageName());',
+                     'int markId = res.getIdentifier("platurum_launch_mark", "id", activity.getPackageName());',
+                     'Drawable splash = activity.getDrawable(splashId);'):
+            self.assertIn(step, still)
+        self.assertTrue(still.endswith('if (!(splash instanceof LayerDrawable) || '
+                                       '((LayerDrawable) splash).findDrawableByLayerId(markId) == null) return null; '
+                                       'return splash;'), still)
+        for word in ('ColorDrawable', 'GradientDrawable', 'mutate(', 'setDrawableByLayerId', 'setDrawable('):
+            self.assertNotIn(word, code, word)
         self.assertNotRegex(code, r'0x[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{6}')
-        self.assertEqual(code.count('new ColorDrawable('), 1)
+        self.assertEqual(1, code.count('still = stillMark();'))
 
     def test_draws_nothing_after_the_swap(self):
         # plan v3 D3b: anything still drawing when the process ends races its teardown (E12: HWUI hit Qt's

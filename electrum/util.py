@@ -1762,11 +1762,17 @@ def get_asyncio_loop() -> asyncio.AbstractEventLoop:
 
 class DaemonThreadPoolExecutor(concurrent.futures.ThreadPoolExecutor):
     """Platurum (BR-110): asyncio's default executor in the Android app, whose end the jobs of this executor must not
-    hold. A job of the default executor is mostly a name lookup (asyncio's getaddrinfo), which can block for seconds;
-    with the stock executor the end of the process waits for it twice (asyncio's shutdown_default_executor, and the
-    interpreter's exit, which joins every worker of every ThreadPoolExecutor). Here the workers are daemon threads the
-    interpreter's exit does not join, and shutdown() wakes them but never waits. A daemon thread cannot write a wallet
-    file (json_db refuses it), so a job cut by the end of the process writes nothing.
+    hold. What runs there: every name lookup of asyncio (loop.getaddrinfo, under each connection the app opens: its
+    servers, Lightning peers, aiohttp), which can block for seconds; the wallet's address derivation
+    (Abstract_Wallet.synchronize, through aiorpcx's run_in_thread, repeatedly while a wallet runs); lnworker's gossip
+    processing and route finding (run_in_thread), its maintain_db (to_thread) and lnrater's statistics. None of them
+    writes a file: the wallet's in memory changes are written by save_db outside the executor, and the gossip
+    database by its own SQL thread, which is not a daemon and is joined as before (tests/qml/test_qml_close_exit.py,
+    the executor sites, names each one). With the stock executor the end of the process waits for a running job
+    twice (asyncio's shutdown_default_executor, and the interpreter's exit, which joins every worker of every
+    ThreadPoolExecutor). Here the workers are daemon threads the interpreter's exit does not join, and shutdown()
+    wakes them but never waits. A daemon thread cannot write a wallet file (json_db refuses it), so a job cut by the
+    end of the process writes nothing.
 
     _adjust_thread_count is CPython's own (concurrent/futures/thread.py, 3.11 and 3.12), less the registration for the
     exit's join, with daemon=True; install() checks that this Python's thread pool is the one it was copied from.

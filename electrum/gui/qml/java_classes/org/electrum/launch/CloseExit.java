@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.Application;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,6 +39,15 @@ import org.kivy.android.PythonActivity;
  * this process is killed; below Android 13 such a start would show plain blue without the mark (measured on Android
  * 14 without the style the method sets), so nothing is done there, as before.
  *
+ * Track intent-replay (BR-121, plan v2 D4 and its check E20): a payment link that reaches the closing app is carried
+ * into a fresh process. For a stopped activity Android delivers the link (onNewIntent) only after onStart, and a
+ * process killed in onStart takes the link with it. So on Android 13+ the start after the stop is only remembered
+ * (stoppedStart); IntentInbox hands a link that arrives to restartWithLink, which starts the app afresh with it (and
+ * with the links the inbox still holds, the "carried" extra) and kills this process; without a link the kill comes in
+ * onActivityPreResumed, in the same restart, before the resume is reported, and the system restores the stopped
+ * activity as before. Below Android 13 the start after the stop kills at once, as before, and a link arriving then is
+ * lost, as before. Both fresh starts (the launcher's after a resume, a link's) go through startFresh.
+ *
  * Called from Python's thread (jnius): the methods are public and static, never throw, and return what happened.
  * The counts are written on the UI thread (activity callbacks) and read on Python's thread, under one lock. Only
  * classes every Android since 8 has are used. Registered by LaunchMotion (a ContentProvider, made before any
@@ -55,6 +65,9 @@ public final class CloseExit implements Application.ActivityLifecycleCallbacks {
     // under LOCK: leave() was called (after the daemon's stop), and the fresh start was asked (at most one)
     private static boolean ending;
     private static boolean restarted;
+    // under LOCK, Android 13+: a start of the activity after its stop while ending, waiting for the restart's link
+    // (restartWithLink) or its pre-resume (the kill)
+    private static boolean stoppedStart;
     // set once, on Python's thread, by quiet() before it posts to the UI thread (plan v2 check, E13): no band of
     // ExitMotion starts after it
     static volatile boolean ended;
@@ -146,9 +159,11 @@ public final class CloseExit implements Application.ActivityLifecycleCallbacks {
     }
 
     /** UI thread, a start (stoppedBefore) or a resume of the app's activity: after leave() (the data are saved), once,
-     * the launch is served by a fresh process. After the stop: this process is killed, the system restarts the stopped
-     * activity (plan v3 D3'). Before the stop, on Android 13+: the app's start with the icon in the system's splash,
-     * then this process is killed; if that start fails, nothing more is done (as before). No teardown runs. */
+     * the launch is served by a fresh process. After the stop: below Android 13 this process is killed at once, the
+     * system restarts the stopped activity (plan v3 D3'); on 13+ the start is only remembered, and the kill comes with
+     * the restart's link (restartWithLink) or at its pre-resume (intent-replay plan v2 D4 a). Before the stop, on
+     * Android 13+: the app's start with the icon in the system's splash (startFresh), then this process is killed; if
+     * that start fails, nothing more is done (as before). No teardown runs. */
     private static void restartIfEnding(Activity activity, boolean stoppedBefore) {
         // E17 (check of plan v3): a resume that does nothing below Android 13 must not use up the one restart
         synchronized (LOCK) {
@@ -156,6 +171,10 @@ public final class CloseExit implements Application.ActivityLifecycleCallbacks {
                 return;
             if (!stoppedBefore && Build.VERSION.SDK_INT < 33)
                 return;
+            if (stoppedBefore && Build.VERSION.SDK_INT >= 33) {
+                stoppedStart = true;
+                return;
+            }
             restarted = true;
         }
         if (stoppedBefore) {
@@ -164,20 +183,58 @@ public final class CloseExit implements Application.ActivityLifecycleCallbacks {
             return;
         }
         if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                Intent launch = new Intent(activity, activity.getClass());
-                launch.setAction(Intent.ACTION_MAIN);
-                launch.addCategory(Intent.CATEGORY_LAUNCHER);
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                ActivityOptions options = ActivityOptions.makeBasic();
-                options.setSplashScreenStyle(SPLASH_STYLE_ICON);
-                Log.i(TAG, "a launch into the closing app (resumed): a fresh start");
-                activity.startActivity(launch, options.toBundle());
-            } catch (Throwable e) {
-                Log.w(TAG, "a launch into the closing app, not restarted: " + e);
-                return;
+            Intent launch = new Intent(activity, activity.getClass());
+            launch.setAction(Intent.ACTION_MAIN);
+            launch.addCategory(Intent.CATEGORY_LAUNCHER);
+            if (startFresh(activity, launch, "a launch into the closing app (resumed): a fresh start"))
+                Process.killProcess(Process.myPid());
+        }
+    }
+
+    /** UI thread, IntentInbox's listener of onNewIntent: while ending, on Android 13+, a link that reached the closing
+     * app starts the app afresh with it (startFresh), then this process is killed; at most once (plan v2 D4 b). The
+     * restart is taken only once the start was asked (check v1 E7). True when it was; false when nothing was done (not
+     * ending, restarted already, below Android 13, or the start failed): the caller then files the link (check v2 E20). */
+    static boolean restartWithLink(Activity activity, String data) {
+        try {
+            synchronized (LOCK) {
+                if (!ending || restarted || Build.VERSION.SDK_INT < 33)
+                    return false;
+            }
+            Intent launch = new Intent(Intent.ACTION_VIEW, Uri.parse(data));
+            launch.setClass(activity, activity.getClass());
+            if (!startFresh(activity, launch, "a link into the closing app: a fresh start with it"))
+                return false;
+            synchronized (LOCK) {
+                restarted = true;
             }
             Process.killProcess(Process.myPid());
+            return true;
+        } catch (Throwable e) {
+            Log.w(TAG, "a link into the closing app, not restarted: " + e);
+            return false;
+        }
+    }
+
+    /** UI thread: asks a start of the app in a new task (NEW_TASK|CLEAR_TASK: the old task and its saved state go)
+     * with the links IntentInbox still holds (the "carried" extra; check v1 F18) and, on Android 13+, the icon in the
+     * system's splash; no grant flags. True when startActivity returned. */
+    private static boolean startFresh(Activity activity, Intent launch, String line) {
+        try {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            String[] carried = IntentInbox.carried();
+            if (carried.length > 0)
+                launch.putExtra(IntentInbox.CARRIED, carried);
+            ActivityOptions options = ActivityOptions.makeBasic();
+            if (Build.VERSION.SDK_INT >= 33) {
+                options.setSplashScreenStyle(SPLASH_STYLE_ICON);
+            }
+            Log.i(TAG, line + (carried.length > 0 ? ", carrying " + carried.length + " link(s)" : ""));
+            activity.startActivity(launch, options.toBundle());
+            return true;
+        } catch (Throwable e) {
+            Log.w(TAG, "a launch into the closing app, not restarted: " + e);
+            return false;
         }
     }
 
@@ -218,6 +275,27 @@ public final class CloseExit implements Application.ActivityLifecycleCallbacks {
 
     @Override
     public void onActivityCreated(Activity activity, Bundle state) {
+    }
+
+    /** Dispatched before onResume (Android 10+). On 13+, a start after the stop that brought no link (a link has
+     * ended the process in restartWithLink): this process is killed now, before the resume is reported, so the system
+     * still holds the activity's saved state and restores it in a new process (plan v2 D4 a). */
+    @Override
+    public void onActivityPreResumed(Activity activity) {
+        try {
+            if (!(activity instanceof PythonActivity))
+                return;
+            synchronized (LOCK) {
+                if (!stoppedStart || !ending || restarted)
+                    return;
+                restarted = true;
+            }
+            Log.i(TAG, "a launch into the closing app (started): the process ends before the resume, the system "
+                    + "restarts the app");
+            Process.killProcess(Process.myPid());
+        } catch (Throwable e) {
+            Log.w(TAG, "activity pre-resume not looked at: " + e);
+        }
     }
 
     @Override

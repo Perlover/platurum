@@ -420,10 +420,31 @@ def start_incoming_channel_notifier(post: Callable[[str], bool]) -> IncomingChan
     return notifier
 
 
+# the link schemes QML is given (uriReceived); org.electrum.launch.IntentInbox keeps the same ones (IntentInbox.SCHEMES)
+LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES)
+
+
+def take_links(inbox, emit: Callable[[str], None], log: Callable[[str], None]) -> int:
+    """Platurum (track intent-replay): takes every link waiting in `inbox` (org.electrum.launch.IntentInbox: take()
+    gives the oldest waiting link, None when none waits), oldest first; each taken link goes to `log`, and each link
+    of LINK_SCHEMES (the scheme in any case) to `emit`. Returns how many were taken."""
+    taken = 0
+    while True:
+        data = inbox.take()
+        if data is None:
+            return taken
+        taken += 1
+        data = str(data)
+        log(data)
+        if data.split(':', 1)[0].lower() in LINK_SCHEMES:
+            emit(data)
+
+
 class QEAppController(BaseCrashReporter, QObject):
     _dummy = pyqtSignal()
     _logFileReady = pyqtSignal(str, str)
     _fullLogReady = pyqtSignal()  # (carries nothing: what was collected waits in _full_log_result)
+    _linksWaiting = pyqtSignal()  # a new intent reached the activity: take the waiting payment links
     MAX_SHARED_LOG_SIZE = 20_000_000  # bytes read from the end of the newest log files, before filtering
     userNotify = pyqtSignal(str, str)
     uriReceived = pyqtSignal(str)
@@ -445,8 +466,11 @@ class QEAppController(BaseCrashReporter, QObject):
         self.config = QEConfig.instance.config
 
         self._crash_user_text = ''
-        self._app_started = False
-        self._intent = ''
+        # payment links (track intent-replay): the Material 3 root was created (ElectrumQmlApplication.objectCreated);
+        # IntentInbox, the Java class, once looked up; the take, woken from Android's UI thread, runs on this thread
+        self._m3_root = False
+        self._link_inbox = None
+        self._linksWaiting.connect(self._take_links, Qt.ConnectionType.QueuedConnection)
         self._secureWindow = False
         self._system_bars_painted = False  # setSystemBarColors has changed the system bars
         self._system_bars_disabled = False  # set by resetSystemBarColors: no more setSystemBarColors
@@ -638,10 +662,12 @@ class QEAppController(BaseCrashReporter, QObject):
         self.requestPermission(permission)
 
     def bindIntent(self):
+        """Android: the payment links wait in org.electrum.launch.IntentInbox (it decides which intent is a delivery:
+        not the one a restored activity still carries, track intent-replay); p4a's onNewIntent listener is only the
+        wake-up of the take (on_new_intent). Unbound when the app closes (gui/qml/__init__.py)."""
         if not self.isAndroid():
             return
         try:
-            self.on_new_intent(jpythonActivity.getIntent())
             activity.bind(on_new_intent=self.on_new_intent)
         except Exception as e:
             self.logger.error(f'unable to bind intent: {repr(e)}')
@@ -684,25 +710,46 @@ class QEAppController(BaseCrashReporter, QObject):
             permission_result_cb(grant_result)
 
     def on_new_intent(self, intent):
-        if not self._app_started:
-            self._intent = intent
-            return
+        """Android UI thread (p4a's listener): a new intent reached the activity. IntentInbox's own listener, registered
+        before this one, has kept its link; here only the take is woken, on the GUI thread (_take_links)."""
+        self._linksWaiting.emit()
 
-        data = str(intent.getDataString())
-        self.logger.debug(f'received intent: {repr(data)}')
-        scheme = str(intent.getScheme()).lower()
-        if scheme == BITCOIN_BIP21_URI_SCHEME \
-                or scheme == LIGHTNING_URI_SCHEME \
-                or scheme in SUPPORTED_LNURL_SCHEMES:
-            self.uriReceived.emit(data)
+    @pyqtSlot()
+    def _take_links(self):
+        """GUI thread: every link waiting in IntentInbox goes to QML (uriReceived), only into a live Material 3
+        window: after its root was created (_m3_root, set by ElectrumQmlApplication.objectCreated) and not while the
+        app closes (wantClose). A link not taken stays in the inbox (saved with the activity's state)."""
+        if not self._m3_root or self._want_close:
+            return
+        inbox = self._intent_inbox()
+        if inbox is None:
+            return
+        try:
+            take_links(inbox, self.uriReceived.emit, lambda data: self.logger.debug(f'received intent: {repr(data)}'))
+        except Exception as e:
+            self.logger.error(f'payment links not taken: {type(e).__name__}: {e}')
+
+    def _intent_inbox(self):
+        if self._link_inbox is None and self.isAndroid():
+            self._link_inbox = autoclass('org.electrum.launch.IntentInbox')
+        return self._link_inbox
+
+    @pyqtSlot()
+    def linkShown(self):
+        """main.qml: the link it held (pendingIntent) was consumed by the payment flow: IntentInbox keeps nothing in
+        flight any more (a link taken but not consumed comes back in the next process)."""
+        try:
+            inbox = self._intent_inbox()
+            if inbox is not None:
+                inbox.done()
+        except Exception as e:
+            self.logger.error(f'payment link not marked shown: {type(e).__name__}: {e}')
 
     def startup_finished(self):
-        self._app_started = True
         self.startupFinished.emit()
         for plugin_name in self._plugins.plugins.keys():
             self.pluginLoaded.emit(plugin_name)
-        if self._intent:
-            self.on_new_intent(self._intent)
+        self._take_links()
 
     @pyqtProperty(bool, notify=wantCloseChanged)
     def wantClose(self):
@@ -1286,6 +1333,9 @@ class ElectrumQmlApplication(QGuiApplication):
             # (components_m3/StartupError.qml) is loaded
             self.appController.resetSystemBarColors()
         else:
+            # intent-replay (plan v2 D3, check E19): payment links are taken only into the Material 3 root, never into
+            # the startup error screen (it has no handler; the links then wait for a later start)
+            self.appController._m3_root = QUrl(url).path().endswith('components_m3/main.qml')
             self.appController.startup_finished()
 
     def message_handler(self, line, funct, file):

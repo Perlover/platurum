@@ -90,3 +90,22 @@ class TestQEAddressCoinListModelLabels(ElectrumTestCase):
         self.wallet.set_label(self.addr_b, 'food')
         self.assertEqual('food', self._label(address=self.addr_b))
         self.assertEqual('food', self._label(outpoint=f'{self.txid_x}:1'))
+
+    async def test_amount_filter_finds_plain_digits_with_the_phones_look(self):
+        # Platurum, track sats-display (BR-31, plan v2 E7): in the QML process amounts are shown in groups with
+        # non-breaking spaces (QEConfig sets the flag); the search still compares the plain digits, as at the base —
+        # '20000' finds the coin of 20 000 sat (X:1), '20001' finds no coin
+        self.wallet.config.amt_grouped_sats = True
+        proxy = self.model.filterModel
+
+        def coins_found(text):
+            proxy.filterText = text
+            found = []
+            for row in range(proxy.rowCount()):
+                outpoint = proxy.data(proxy.index(row, 0), self.model._ROLE_RMAP['outpoint'])
+                if outpoint:
+                    found.append(outpoint)
+            return found
+
+        self.assertEqual([f'{self.txid_x}:1'], coins_found('20000'))
+        self.assertEqual([], coins_found('20001'))

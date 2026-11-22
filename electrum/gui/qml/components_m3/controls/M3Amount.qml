@@ -45,6 +45,7 @@ GridLayout {
 
     M3AmountText {
         id: amountText
+        sats: true  // the whole bitcoins bold, groups between which it wraps (BR-31)
         role: root.role
         unitRole: root.unitRole
         color: root.color

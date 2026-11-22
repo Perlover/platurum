@@ -222,17 +222,27 @@ M3Page {
                                 readonly property int besideSize: Math.min(heroSize,
                                     Math.max(preferredSize, m3.textStyle('titleLarge').size))
                                 // the amount fits beside its unit at besideSize (else amountLines below shows it)
-                                readonly property bool oneLine: amountMetrics.advanceWidth * besideSize / heroSize
+                                // the whole bitcoins bold, the other digits regular (BR-31): measured as the two parts
+                                readonly property real amountAdvance: amountMetricsBold.advanceWidth
+                                    + amountMetrics.advanceWidth
+                                readonly property bool oneLine: amountAdvance * besideSize / heroSize
                                     + spacing + unitLabel.implicitWidth <= content.width
 
                                 // long amounts get a smaller font, down to minSize, so that the row fits
                                 // (TextMetrics is not an Item: it has no parent, the row is named by id)
                                 TextMetrics {
+                                    id: amountMetricsBold
+                                    font.family: FixedFont
+                                    font.weight: Font.Bold
+                                    font.pixelSize: amountRow.heroSize
+                                    text: m3.satsParts(amountRow.amountText, Config.baseUnit).whole
+                                }
+                                TextMetrics {
                                     id: amountMetrics
                                     font.family: FixedFont
-                                    font.weight: m3.textStyle('amountHero').weight
+                                    font.weight: Font.Normal
                                     font.pixelSize: amountRow.heroSize
-                                    text: amountRow.amountText
+                                    text: m3.satsRegular(amountRow.amountText, Config.baseUnit)
                                 }
 
                                 M3Text {
@@ -242,7 +252,7 @@ M3Page {
                                     font.pixelSize: Math.max(amountRow.minSize,
                                         Math.min(amountRow.heroSize, Math.floor(amountRow.heroSize
                                             * (content.width - unitLabel.implicitWidth - amountRow.spacing)
-                                            / Math.max(1, amountMetrics.advanceWidth))))
+                                            / Math.max(1, amountRow.amountAdvance))))
                                     // above 100 % the line of a smaller font is smaller in proportion, so that its
                                     // baseline stays on the unit's (a large text size shrinks the amount far below
                                     // its line); at 100 % the line of the design, as before the text size
@@ -253,7 +263,9 @@ M3Page {
                                     // the unit is anchored to — by half the difference, which grows with the digits;
                                     // above 100 % drawn from the top of its line: on that baseline. At 100 % as before)
                                     verticalAlignment: m3.textScale > 1 ? Text.AlignTop : Text.AlignVCenter
-                                    text: amountRow.amountText
+                                    font.weight: Font.Normal
+                                    textFormat: Text.StyledText
+                                    text: m3.satsMarkup(amountRow.amountText, Config.baseUnit)
                                 }
                                 M3Text {
                                     id: unitLabel
@@ -266,6 +278,7 @@ M3Page {
                             // goes below, the digits fit their line or wrap between groups, centered — never cut
                             M3AmountText {
                                 id: amountLines
+                                sats: true  // the whole bitcoins bold, groups between which it wraps (BR-31)
                                 width: parent.width
                                 visible: !amountRow.oneLine
                                 stacked: true
@@ -537,7 +550,8 @@ M3Page {
                         // on a third)
                         supportingMaxLines: 4
                         // formatted as the classic FormattedAmount (BalanceDetails.qml:194-197)
-                        supporting: (Daemon.currentWallet.lightningCanSend.msatsInt != 0
+                        // (an amount alone on its line: it may break between groups, BR-31)
+                        supporting: m3.satsSpaces(Daemon.currentWallet.lightningCanSend.msatsInt != 0
                                 ? Config.formatMilliSats(Daemon.currentWallet.lightningCanSend)
                                 : Config.formatSats(Daemon.currentWallet.lightningCanSend))
                             + ' ' + Config.baseUnit

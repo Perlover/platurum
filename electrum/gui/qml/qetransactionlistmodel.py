@@ -312,10 +312,9 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
 
         self.clear()
 
-        txs = []
-        for i, (key, tx) in enumerate(reversed(history.items())):
-            m = self.tx_to_model(tx)
-            txs.append(m)
+        txs = [self.tx_to_model(tx) for key, tx in reversed(history.items())]
+        self._order_local_rows(txs)
+        for i, m in enumerate(txs):
             if 'txid' in m:
                 self._tx_positions[m['txid']] = i
             elif 'payment_hash' in m:
@@ -328,6 +327,28 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
         self.countChanged.emit()
 
         self._dirty = False
+
+    def _order_local_rows(self, txs: list) -> None:
+        """Platurum (BR-77): the rows of local transactions (not broadcast: LOCAL, and FUTURE — waiting for their
+        locktime) in an order that is the same on every start. The wallet orders them by nothing: no block, no time,
+        and the order it gives them comes from a set of addresses, whose order changes with every process
+        (AddressSynchronizer.get_history). The wallet does not know when a local tx was added either, so the rule is a
+        stable key: the tx's nLockTime, highest first (the wallet writes the chain tip into a tx it creates, so the
+        newer one usually comes first), then the txid. Only these rows move, and only among the places they already
+        take: every other row (mined, mempool, lightning, a group) keeps its place, and LOCAL rows stay before FUTURE
+        ones, as before."""
+        slots = [i for i, m in enumerate(txs)
+                 if not m['lightning'] and 'children' not in m and m.get('height') in (TX_HEIGHT_LOCAL, TX_HEIGHT_FUTURE)]
+        if len(slots) < 2:
+            return
+
+        def key(m):
+            tx = self.wallet.db.get_transaction(m['txid'])
+            locktime = tx.locktime if tx else 0
+            return m['height'] != TX_HEIGHT_LOCAL, -locktime, m['txid']
+
+        for i, m in zip(slots, sorted((txs[i] for i in slots), key=key)):
+            txs[i] = m
 
     def on_tx_verified(self, txid: str, info: TxMinedInfo):
         i = self._tx_positions.get(txid)

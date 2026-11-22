@@ -9,8 +9,9 @@ the brief and the plan, never taken from the code; U+00A0 written as an escape, 
 - TestBoldInTheRenderers: the amount renderers of the app (M3AmountText with sats, M3Amount, the history row, the
   address / coin / invoice / channel rows, the inputs and outputs of a transaction, TxAmountRow) show the markup with
   the whole bitcoins in <b>, the digits at weight 400 whatever the role's weight, drawn as wide as a second
-  implementation measures the two parts (a bold and a regular TextMetrics of the same font); a fiat value and an
-  M3AmountText without sats stay plain text at their role's weight.
+  implementation measures the two parts (a bold and a regular TextMetrics of the same font); at 100 % the history
+  row's amount is never narrowed below that width; a fiat value and an M3AmountText without sats stay plain text at
+  their role's weight. Linter in it: the one-line headers of InvoicePage and ConfirmTxDialog (cut out of the pages).
 
 Linters (read product sources as text; not behaviour coverage):
 - TestEveryCallSiteClassified: every Config.formatSats / formatMilliSats call of components_m3, per file, and the way
@@ -23,15 +24,17 @@ Linters (read product sources as text; not behaviour coverage):
 - TestEveryMeasureIsTheMarkup: every text of HomeFitAmount (cut out of HomeTab.qml) and of a fitted M3AmountText with
   sats, the hidden measures included, is the amount's markup at weight 400 (the track's own mutation: a measure on the
   plain text survived every other cell).
-Behaviour: TestBip21PlainWithTheFlag — a BIP21 link built in a QML process keeps the plain amount.
+Behaviour: TestBip21PlainWithTheFlag — a BIP21 link built in a QML process keeps the plain amount (a regression trap:
+the link never reads the config, see its docblock).
 """
+import math
 import os
 import re
 import shutil
 import tempfile
 import unittest
 
-from .test_qml_amounts_never_cut import M3, _MEASURE, _SCENE_ROWS, _component, scene
+from .test_qml_amounts_never_cut import M3, _MEASURE, _SCENE_ROWS, _component, _pages_scene, scene
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 NB = '\u00a0'
@@ -162,6 +165,8 @@ _BOLD_RUNS = (
     (nb('1234 56 789 012'), 'sat', '1234 56 789 012', '<b>1234</b> 56 789 012'),
     (nb('21000000 00 000 000'), 'sat', '21000000 00 000 000', '<b>21000000</b> 00 000 000'),
     (nb('1.50 000 000'), 'BTC', '1.50 000 000', '<b>1</b>.50 000 000'),
+    # (review A, fix round 1) an outgoing amount of more than one bitcoin: the sign regular, before the bold part
+    (nb('-1234 56 789 012'), 'sat', '-1234 56 789 012', '-<b>1234</b> 56 789 012'),
 )
 # the controls of the scene that show an amount in the base unit, and how (the address and coin rows glue the unit)
 _SATS_CONTROLS = ('satsText', 'address', 'coin', 'invoice', 'channel', 'history', 'txInput', 'txOutput',
@@ -195,7 +200,31 @@ class TestBoldInTheRenderers(unittest.TestCase):
                 with self.subTest(amount=shown, control=name):
                     b = self._amount_box(controls[name], shown, unit)
                     self.assertGreater(b['boldWidth'], 0, b)
-                    self.assertAlmostEqual(b['w'], b['ref'], delta=1.0, msg=b)
+                    self.assertAlmostEqual(b['w'], b['ref'], delta=0.5, msg=b)
+
+    def test_the_history_amount_is_never_narrowed_at_100(self):
+        # (review B, F3 of fix round 1) M3HistoryDelegate: at 100 % its amount's item is as wide as the amount drawn
+        # in whole px — the bold whole bitcoins and the regular rest measured apart, rounded up — never a px narrower
+        # (its own comment: «with 100 % text an amount is never narrowed»); a measure of the bold part at the regular
+        # weight narrows it by a px on eight whole digits ('21000000'; measured on 579f2929b), the text then runs past
+        # its item
+        for amount, unit, shown, markup in _BOLD_RUNS:
+            controls = scene('renderers', _SCENE_RENDERERS, 100, 1.0, amount, unit)['controls']
+            with self.subTest(amount=shown):
+                b = self._amount_box(controls['history'], shown, unit)
+                self.assertEqual((b['pixelSize'], b['inner']), (16, math.ceil(b['ref'])), b)
+
+    def test_the_one_line_headers_of_the_pages(self):
+        """linter (the headers are cut out of InvoicePage.qml and ConfirmTxDialog.qml as text, the pages scene of
+        test_qml_amounts_never_cut; review B, F1 of fix round 1): at 100 % the one-line header of InvoicePage (amountRow)
+        and of ConfirmTxDialog (btcValue) shows the amount as the markup — the whole bitcoins bold — at weight 400, the
+        role's Medium notwithstanding"""
+        for amount, unit, shown, markup in _BOLD_RUNS:
+            controls = scene('pages', _pages_scene(), 100, 1.0, amount, unit)['controls']
+            for name in ('invoicePage', 'confirmTx'):
+                with self.subTest(amount=shown, page=name):
+                    got = [(b['markup'], b['styled'], b['weight']) for b in controls[name] if b['text'] == shown]
+                    self.assertEqual(got, [(markup, True, FONT_NORMAL)], controls[name])
 
     def test_a_fiat_value_and_a_plain_amount_text_stay_plain(self):
         amount, unit, shown, _markup = _BOLD_RUNS[0]
@@ -374,6 +403,10 @@ class TestDataLeavingTheApp(unittest.TestCase):
 
 
 class TestBip21PlainWithTheFlag(unittest.TestCase):
+    """(review B, F6 of fix round 1) a regression trap, not the evidence of acceptance 7: bip21.create_bip21_uri builds
+    the amount with util.format_satoshis_plain and reads no config, so no change of this track can turn its second
+    half red; it keeps a later change of that path from taking the screen's grouped amount. Its first half — the flag
+    is on in a QML process — is a real check"""
 
     def test_the_link_keeps_the_plain_amount(self):
         from electrum import bip21

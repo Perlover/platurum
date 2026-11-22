@@ -35,6 +35,8 @@ Fix round 3 (reviewer A, N-1), linter as well: TestHomeBalanceDigits (the balanc
 digits not smaller than at 100 % nor than their unit) and TestHomeBalanceAt100 (at 100 % HomeFitAmount, cut out of the
 product file, draws as the component before the round, kept in this file as the reference), TestHomeBalanceHidden
 (hidden while offline, the balance settles — no endless relayout — and shown later draws as one shown from the start).
+Track sats-display (BR-31), at the end of the file: the bold amounts whole and wrapped between groups (rows, pages,
+M3AmountText), the balance bold at x3 and, fix round 1 (linter), at 100 % over widths (TestHomeBalanceBoldAt100).
 """
 import json
 import math
@@ -136,7 +138,10 @@ class Daemon(QObject):
     @pyqtProperty(QObject, constant=True)
     def currentWallet(self): return self._wallet
 
-AMOUNT = {'satsInt': 150000000, 'msatsInt': 0, 'isEmpty': False, 'isMax': False}
+# (the sign of the amount the run shows: a history row marks an incoming amount with '+' by satsInt > 0 — a negative
+# literal with a positive satsInt would be shown '+-…', a state the app never reaches; review A, fix round 1 of BR-31)
+AMOUNT = {'satsInt': -150000000 if args['amount'].startswith('-') else 150000000, 'msatsInt': 0, 'isEmpty': False,
+          'isMax': False}
 ROLES = dict(amount=AMOUNT, balance=AMOUNT, capacity=AMOUNT, value=AMOUNT, local_capacity=AMOUNT,
              remote_capacity=AMOUNT, can_send=AMOUNT, can_receive=AMOUNT, held=False, label='Coffee with a friend',
              outpoint='ab' * 32 + ':1', short_id='123x4x1', addridx=1, numtx=3, type='receive',
@@ -1295,9 +1300,10 @@ if __name__ == '__main__':
 # --- track sats-display (BR-31, plan v2): the whole bitcoins bold, the other digits regular ---------------------------
 # The amounts as the app formats them (the formatter's non-breaking spaces written as escapes, review edit E12): the
 # renderers show them with ordinary spaces (they wrap between groups) and the whole bitcoins in <b>. At 100 %, x2, x2.6,
-# x4 and x3 (the brief's 150 % with the phone at 2.0).
+# x4 and x3 (the brief's 150 % with the phone at 2.0). A negative amount of more than one bitcoin (review A, fix round 1:
+# an outgoing transaction; its sign regular, right before the bold whole bitcoins) — the history row shows it without '+'.
 BOLD_AMOUNTS = (('1234\u00a056\u00a0789\u00a0012', 'sat'), ('21000000\u00a000\u00a0000\u00a0000', 'sat'),
-                ('1.50\u00a0000\u00a0000', 'BTC'))
+                ('1.50\u00a0000\u00a0000', 'BTC'), ('-1234\u00a056\u00a0789\u00a0012', 'sat'))
 BOLD_SCALES = ((100, 1.0),) + SCALES + ((150, 2.0),)
 
 
@@ -1315,7 +1321,8 @@ class TestBoldAmountsAreWhole(_WholeTexts):
                 controls = scene('rows', _SCENE_ROWS, setting, phone, amount, unit)['controls']
                 expected = {
                     'address': [shown + ' ' + unit], 'coin': [shown + ' ' + unit],
-                    'invoice': [shown, unit, FIAT, 'EUR'], 'channel': [shown, unit], 'history': ['+' + shown, fiat],
+                    'invoice': [shown, unit, FIAT, 'EUR'], 'channel': [shown, unit],
+                    'history': [shown if shown.startswith('-') else '+' + shown, fiat],
                     'txInput': [shown, unit], 'txOutput': [shown, unit],
                     'txAmountRow': [shown, unit] + _fiat_shown(controls['txAmountRow'], FIAT, 'EUR'),
                     'hero': [shown, unit] + _fiat_shown(controls['hero'], FIAT, 'EUR'),
@@ -1428,3 +1435,85 @@ class TestHomeBalanceBold(unittest.TestCase):
                     self.assertLessEqual(d['x'] + d['w'], 320 + 0.5, d)
                     self.assertGreaterEqual(d['pixelSize'], floor, d)
                     self.assertGreaterEqual(d['pixelSize'], u['pixelSize'], (d, u))
+
+
+# the balance of HomeTab at 100 % with a bold amount, in every width from 200 to 360 (step 2): per width the size the
+# amount is drawn at, whether its unit is below it, and a second implementation of its width — the bold whole bitcoins
+# and the regular rest, each by its own TextMetrics of the drawn font — at that size, at 24 (the floor, headlineSmall)
+# and two px above it
+def _home_sweep_scene():
+    items = '\n'.join(
+        "        HomeFitAmount { width: %d; amountText: Config.formatSats(0); amountRole: 'amountHero';"
+        " unitRole: 'titleLarge'; minimumPixelSize: m3.typeScale['headlineSmall'].size; spacing: m3.space8 }" % w
+        for w in range(200, 361, 2))
+    return r'''
+ApplicationWindow {
+    id: app
+    width: 400
+    height: 9000
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+''' + _component('HomeTab.qml', 'HomeFitAmount') + r'''
+    TextMetrics { id: refBold }
+    TextMetrics { id: refRegular }
+    function ref(a, px) {
+        var whole = /<b>([^<]*)<\/b>/.exec(a.text)
+        refBold.font = a.font
+        refBold.font.pixelSize = px
+        refBold.font.weight = Font.Bold
+        refBold.text = whole ? whole[1] : ''
+        refRegular.font = a.font
+        refRegular.font.pixelSize = px
+        refRegular.font.weight = Font.Normal
+        refRegular.text = a.text.replace(/<b>[^<]*<\/b>/, '')
+        return refBold.advanceWidth + refRegular.advanceWidth
+    }
+    Column {
+        id: sweep
+        width: 400
+''' + items + r'''
+    }
+    function measure() {
+        var out = []
+        for (var i = 0; i < sweep.children.length; i++) {
+            var f = sweep.children[i], a = f.children[0], u = f.children[1]
+            out.push({ width: f.width, markup: a.text, px: a.font.pixelSize, drawn: a.contentWidth,
+                       room: f.width - f.spacing - u.implicitWidth, unitBelow: u.y > a.y + 1,
+                       ref: ref(a, a.font.pixelSize), refFloor: ref(a, 24), refAbove: ref(a, a.font.pixelSize + 2) })
+        }
+        return JSON.stringify({ textScale: m3.textScale, rows: out })
+    }
+}
+'''
+
+
+class TestHomeBalanceBoldAt100(unittest.TestCase):
+    """linter (review B, F2 of fix round 1: HomeFitAmount is cut out of HomeTab.qml as text): at 100 % the balance with
+    the bold amount '1234 56 789 012' sat, in every width from 200 to 360 — the unit stays beside the amount whenever
+    the amount fits there at its floor (24 px, headlineSmall), and goes below only when it does not; beside it, the
+    amount is drawn as wide as its bold and regular parts measured apart, not wider than the room the unit leaves it, at
+    the largest whole px that fits or one less (the floor of its size rule): a measure of the bold part at the regular
+    weight sizes the font for a narrower amount, and the unit falls to the next line (reviewer B's m1)"""
+
+    def test_the_unit_stays_beside_while_the_amount_fits(self):
+        """linter"""
+        out = scene('home-sweep', _home_sweep_scene(), 100, 1.0, '1234\u00a056\u00a0789\u00a0012', 'sat')
+        self.assertEqual(out['textScale'], 1)
+        rows = out['rows']
+        self.assertEqual([r['width'] for r in rows], list(range(200, 361, 2)))
+        # both states are produced: the narrowest widths put the unit below, the widest keep it beside
+        self.assertEqual((rows[0]['unitBelow'], rows[-1]['unitBelow']), (True, False))
+        for r in rows:
+            with self.subTest(width=r['width']):
+                self.assertEqual(r['markup'], '<b>1234</b> 56 789 012')
+                self.assertEqual(r['unitBelow'], r['refFloor'] > r['room'], r)
+                self.assertGreaterEqual(r['px'], 24, r)
+                self.assertLessEqual(r['px'], 40, r)
+                if r['unitBelow']:
+                    self.assertEqual(r['px'], 24, r)
+                    continue
+                self.assertAlmostEqual(r['drawn'], r['ref'], delta=0.5, msg=r)
+                self.assertLessEqual(r['ref'], r['room'], r)
+                if r['px'] + 2 <= 40:
+                    self.assertGreater(r['refAbove'], r['room'], r)

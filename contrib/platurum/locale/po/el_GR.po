@@ -241,6 +241,18 @@ msgstr "Δεν έχετε αρκετά κεφάλαια εντός αλυσίδ�
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Θα πρέπει να έχετε τουλάχιστον {} εντός αλυσίδας για να μπορείτε να σαρώσετε τις εκροές των καναλιών."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Το Platurum διανέμεται με την άδεια MIT από την Gracias Bitcoin S.A.S. de C.V. Βασίζεται στο Electrum. Αυτό σημαίνει κυρίως ότι το λογισμικό Platurum παρέχεται ως έχει και χωρίς εγγύηση."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Δεν είμαστε ούτε τράπεζα ούτε πάροχος χρηματοοικονομικών υπηρεσιών. Επιπλέον, δεν αποθηκεύουμε δεδομένα λογαριασμών χρηστών και δεν είμαστε ενδιάμεσος στην αλληλεπίδραση μεταξύ του λογισμικού μας και του blockchain του Bitcoin. Επομένως, δεν έχουμε τη δυνατότητα να παγώσουμε κεφάλαια ή να αναιρέσουμε μια δόλια συναλλαγή."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Δεν παρέχουμε ιδιωτική υποστήριξη χρηστών. Όλες οι επιλύσεις προβλημάτων είναι δημόσιες. Αν κάποιος που παριστάνει την «υποστήριξη Platurum» προτείνει να σας βοηθήσει μέσω ιδιωτικού καναλιού, το πιθανότερο είναι ότι πρόκειται για απατεώνα που προσπαθεί να κλέψει τα bitcoin σας."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Πρόκειται για μετάφραση για λόγους διευκόλυνσης. Αν διαφέρει από το αγγλικό κείμενο παρακάτω, ισχύει το αγγλικό κείμενο."
+
 msgid "Auto-connect"
 msgstr ""
 

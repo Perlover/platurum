@@ -235,6 +235,18 @@ msgstr "Vous n'avez pas assez de fonds sur la chaîne pour protéger vos canaux 
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Vous devriez avoir au moins {} sur la chaîne pour pouvoir balayer les sorties des canaux."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum est distribué sous licence MIT par Gracias Bitcoin S.A.S. de C.V. Il est basé sur Electrum. Cela signifie notamment que le logiciel Platurum est fourni en l'état et sans garantie."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Nous ne sommes ni une banque ni un prestataire de services financiers. De plus, nous ne stockons pas de données de comptes d'utilisateurs et nous ne sommes pas un intermédiaire dans l'interaction entre notre logiciel et la blockchain Bitcoin. Par conséquent, nous n'avons pas la possibilité de geler des fonds ni d'annuler une transaction frauduleuse."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Nous ne fournissons pas d'assistance privée aux utilisateurs. Toutes les résolutions de problèmes sont publiques. Si une personne se présentant comme « support Platurum » vous propose de l'aide par un canal privé, il s'agit très probablement d'un imposteur qui cherche à voler vos bitcoins."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Ceci est une traduction fournie pour plus de commodité. En cas de divergence avec le texte anglais ci-dessous, le texte anglais fait foi."
+
 msgid "Auto-connect"
 msgstr ""
 

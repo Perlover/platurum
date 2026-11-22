@@ -241,6 +241,18 @@ msgstr "உங்கள் Lightning சேனல்களைப் பாது
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "சேனல் வெளியீடுகளை ஸ்வீப் செய்ய, உங்களிடம் குறைந்தது {} ஆன்-செயினில் இருக்க வேண்டும்."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum, MIT உரிமத்தின் கீழ் Gracias Bitcoin S.A.S. de C.V. நிறுவனத்தால் விநியோகிக்கப்படுகிறது. இது Electrum அடிப்படையில் உருவாக்கப்பட்டது. குறிப்பாக, இதன் பொருள் என்னவென்றால், Platurum மென்பொருள் உள்ளது உள்ளபடியே வழங்கப்படுகிறது, மேலும் அதற்கு உத்தரவாதம் இல்லை."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. நாங்கள் வங்கியும் அல்ல, நிதிச் சேவை வழங்குநரும் அல்ல. மேலும், பயனர் கணக்குத் தரவை நாங்கள் சேமிப்பதில்லை; எங்கள் மென்பொருளுக்கும் Bitcoin பிளாக்செயினுக்கும் இடையிலான செயல்பாட்டில் நாங்கள் இடைத்தரகரும் அல்ல. எனவே, நிதியை உறையவைக்கவோ மோசடியான பரிவர்த்தனையை ரத்து செய்யவோ எங்களுக்கு வாய்ப்பு இல்லை."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. நாங்கள் தனிப்பட்ட பயனர் ஆதரவை வழங்குவதில்லை. அனைத்து சிக்கல் தீர்வுகளும் பொதுவெளியில் உள்ளன. \"Platurum ஆதரவு\" எனத் தன்னைக் காட்டிக்கொள்ளும் ஒருவர் தனிப்பட்ட சேனல் வழியாக உங்களுக்கு உதவ முன்வந்தால், அவர் பெரும்பாலும் உங்கள் பிட்காயின்களைத் திருட முயலும் மோசடியாளராகவே இருப்பார்."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "இது உங்கள் வசதிக்காக வழங்கப்பட்ட மொழிபெயர்ப்பு. கீழே காட்டப்பட்டுள்ள ஆங்கில உரையிலிருந்து இது மாறுபட்டால், ஆங்கில உரையே செல்லுபடியாகும்."
+
 msgid "Auto-connect"
 msgstr "தானியங்கு இணைப்பு"
 

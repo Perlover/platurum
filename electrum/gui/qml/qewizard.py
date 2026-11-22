@@ -174,7 +174,21 @@ class QETermsOfUseWizard(TermsOfUseWizard, QEAbstractWizard):
             'terms_of_use': {'gui': 'WCTermsOfUseRequest'},
         })
 
+    # Platurum (BR-64): the terms in the language the app runs in when the page reads them (set_language runs before
+    # the GUI starts; read at every call, never cached at import), with a note that this is a translation for
+    # convenience and the English text that applies below it; English, or a language whose catalog lacks any part,
+    # shows the English text alone, without the note (messages.terms_of_use_translation).
     termsOfUseChanged = pyqtSignal()
     @pyqtProperty(str, notify=termsOfUseChanged)
     def termsOfUseText(self):
-        return messages.MSG_TERMS_OF_USE
+        translation = messages.terms_of_use_translation()
+        return translation[1] if translation else messages.MSG_TERMS_OF_USE
+
+    @pyqtProperty(str, notify=termsOfUseChanged)
+    def termsOfUseNote(self):
+        translation = messages.terms_of_use_translation()
+        return translation[0] if translation else ''
+
+    @pyqtProperty(str, notify=termsOfUseChanged)
+    def termsOfUseOriginal(self):
+        return messages.MSG_TERMS_OF_USE if messages.terms_of_use_translation() else ''

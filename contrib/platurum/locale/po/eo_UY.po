@@ -241,6 +241,18 @@ msgstr "Vi ne havas sufiĉe da surĉenaj monrimedoj por protekti viajn Lightning
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Vi devus havi almenaŭ {} surĉene, por povi balai kanalajn eligojn."
 
+msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum estas distribuata laŭ la permesilo MIT fare de Gracias Bitcoin S.A.S. de C.V. Ĝi baziĝas sur Electrum. Ĉefe tio signifas, ke la programaro Platurum estas provizata tia, kia ĝi estas, kaj sen garantio."
+
+msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
+msgstr "2. Ni estas nek banko nek provizanto de financaj servoj. Krome, ni ne konservas datumojn de uzantokontoj, kaj ni ne estas peranto en la interago inter nia programaro kaj la blokĉeno de Bitcoin. Tial ni ne havas la eblon frostigi monrimedojn aŭ malfari fraŭdan transakcion."
+
+msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
+msgstr "3. Ni ne provizas privatan subtenon al uzantoj. Ĉiuj solvoj de problemoj estas publikaj. Se iu, kiu ŝajnigas sin «subteno de Platurum», proponas helpi vin per privata kanalo, tiu persono plej verŝajne estas trompanto, kiu provas ŝteli viajn bitmonojn."
+
+msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
+msgstr "Ĉi tio estas traduko por oportuneco. Se ĝi diferencas de la angla teksto sube, validas la angla teksto."
+
 msgid "Auto-connect"
 msgstr "Aŭtomata konektado"
 

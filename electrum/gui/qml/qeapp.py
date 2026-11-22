@@ -721,10 +721,12 @@ class QEAppController(BaseCrashReporter, QObject):
         app closes (wantClose). A link not taken stays in the inbox (saved with the activity's state)."""
         if not self._m3_root or self._want_close:
             return
-        inbox = self._intent_inbox()
-        if inbox is None:
-            return
         try:
+            # the lookup of the Java class too: its failure (an APK without it, jnius) must not escape into
+            # startup_finished and the root's objectCreated
+            inbox = self._intent_inbox()
+            if inbox is None:
+                return
             take_links(inbox, self.uriReceived.emit, lambda data: self.logger.debug(f'received intent: {repr(data)}'))
         except Exception as e:
             self.logger.error(f'payment links not taken: {type(e).__name__}: {e}')

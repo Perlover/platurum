@@ -491,7 +491,7 @@ class TestCloseExitLinters(unittest.TestCase):
     """linter: C9 (the executor sites of electrum/), C10 (CloseExit.java, LaunchMotion.java), C11 (run_electrum);
     track exit-anim plan v2: X2 (the band stops before the stop is counted), X3 (the restart: `ending` first in
     leave(), the kill only after the fresh start, once), X4 (the Android version guards), E13 (`ended` written on
-    Python's thread before the post)."""
+    Python's thread before the post); track intent-replay (review A1): the condition of the pre-resume kill."""
 
     JAVA_DIR = ('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch')
 
@@ -728,6 +728,20 @@ class TestCloseExitLinters(unittest.TestCase):
         pre_resumed = _brace_block(code, code.index('public void onActivityPreResumed(Activity activity) {'))
         self.assertIn('Process.killProcess(Process.myPid());', pre_resumed)
         self.assertNotIn('SDK_INT', pre_resumed)
+
+    def test_the_pre_resume_kill(self):
+        # intent-replay plan v2 D4 a, review A1: the pre-resume kill only for a start remembered after the stop
+        # (stoppedStart, set only on Android 13+), while ending, once; the restart taken under the lock before the
+        # kill. Without `!stoppedStart ||` a launch before the stop (the resumed branch: the MAIN fresh start that
+        # carries the waiting links) would be killed at its pre-resume, with no fresh start and no saved state
+        code = _read(*self.JAVA_DIR, 'CloseExit.java')
+        body = ' '.join(_brace_block(code, code.index('public void onActivityPreResumed(Activity activity) {')).split())
+        lock = 'synchronized (LOCK) { if (!stoppedStart || !ending || restarted) return; restarted = true; }'
+        kill = 'Process.killProcess(Process.myPid());'
+        self.assertIn(lock, body)
+        self.assertEqual(1, body.count(kill))
+        self.assertLess(body.index('if (!(activity instanceof PythonActivity)) return;'), body.index(lock))
+        self.assertLess(body.index(lock), body.index(kill))
 
     def test_launch_motion_registers_close_exit(self):
         code = _read(*self.JAVA_DIR, 'LaunchMotion.java')

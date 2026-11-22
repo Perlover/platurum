@@ -6,15 +6,21 @@ here as behaviour on the real functions of electrum/gui/qml/qeapp.py with a fake
 taken, oldest first, only the link schemes passed to QML), QEAppController's take gate (only into the Material 3 root,
 never while the app closes), its wake-up, linkShown (the inbox told that QML consumed the link), bindIntent (no read of
 the intent a restored activity still carries), and ElectrumQmlApplication.objectCreated, which says whether the root
-is the Material 3 one (driven by the engine's real sequence: Material 3 fails, the startup error screen loads). The
+is the Material 3 one (driven by the engine's real sequence: Material 3 fails, the startup error screen loads), with a
+failing lookup of the Java class too (review A3). TestTheWakeUpOnTheRealController builds the REAL QEAppController in a
+subprocess with a Qt core application (its own __init__ makes the wake-up's queued connection, review B1): a wake-up
+from a thread that is not Qt's takes nothing there, and the event loop then takes the link on Qt's main thread. The
 expected values are literals of the plan (the links, the order, the counts of calls), never read from the code.
 
 TestIntentInboxLinters is a linter: it reads IntentInbox.java, CloseExit.java, LaunchMotion.java and main.qml as
 text. It is not behaviour coverage: the Java runs only on the device (the track's device runs).
 """
+import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import types
 import unittest
@@ -248,6 +254,133 @@ class TestTheMaterial3Root(unittest.TestCase):
         self.assertEqual([LINK_A], _emitted(app.appController))
         self.assertEqual(2, inbox.takes)
 
+    def test_a_failing_lookup_of_the_inbox_does_not_escape(self):
+        # review A3: the lookup of the Java class fails (an APK without it, a jnius error) while the Material 3 root is
+        # created: the real objectCreated returns, startup_finished has run, nothing is taken, one error line says why
+        app = _FakeAppWithRealSlot(self.config, fail=())
+        c = _Controller(None)  # on Android, the inbox not looked up yet
+        app.appController = c
+        lookup = mock.Mock(side_effect=RuntimeError('Class not found'))
+        gui = types.SimpleNamespace(config=self.config, logger=get_logger('test_qml_intent_inbox'), app=app,
+                                    M3_MAIN_QML=ElectrumGui.M3_MAIN_QML, STARTUP_ERROR_QML=ElectrumGui.STARTUP_ERROR_QML)
+        with mock.patch.object(qeapp, 'autoclass', lookup, create=True), self.assertLogs(c.logger, 'ERROR') as said:
+            try:
+                ElectrumGui._load_main_qml(gui)
+            except Exception as e:
+                self.fail(f'the failing lookup escaped the creation of the root: {type(e).__name__}: {e}')
+        self.assertEqual(['payment links not taken: RuntimeError: Class not found'],
+                         [r.getMessage() for r in said.records])
+        self.assertEqual([mock.call('org.electrum.launch.IntentInbox')], lookup.call_args_list)
+        self.assertEqual([MATERIAL3], [x['path'] for x in app.engine.loads])
+        self.assertIs(True, c._m3_root)
+        self.assertEqual([()], c.startupFinished.emitted)
+        self.assertEqual([], _emitted(c))
+        self.assertIsNone(c._link_inbox)
+
+
+_WAKE_DRIVER = r'''
+import json, sys, threading, time, types
+sys.path.insert(0, sys.argv[1])
+from PyQt6.QtCore import QCoreApplication, QEventLoop, QObject, Qt, QUrl, pyqtSignal
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml import qeapp
+from electrum.gui.qml.qeconfig import QEConfig
+
+app = QCoreApplication(sys.argv[:1])
+QEConfig(SimpleConfig({'electrum_path': sys.argv[2]}))
+
+
+class Daemon(QObject):  # QEDaemon.instance: only what the controller's __init__ connects to
+    walletLoaded = pyqtSignal()
+
+
+qeapp.QEDaemon.instance = Daemon()
+
+
+class Inbox:  # the Java side (IntentInbox): the links it filed; each take() recorded: did it run on Qt's main thread
+    def __init__(self):
+        self.links = []
+        self.takes = []
+
+    def take(self):
+        self.takes.append(threading.current_thread() is threading.main_thread())
+        return self.links.pop(0) if self.links else None
+
+
+class Marker(QObject):  # posted after a wake-up: once it has run, the wake-up's own queued event has run too
+    ping = pyqtSignal()
+
+
+controller = qeapp.QEAppController(types.SimpleNamespace(), types.SimpleNamespace(plugins={}))  # the REAL __init__
+controller._link_inbox = inbox = Inbox()  # the lookup's answer (off Android there is no Java class to look up)
+emitted = []
+controller.uriReceived.connect(emitted.append)
+marker, seen = Marker(), []
+marker.ping.connect(lambda: seen.append(True), Qt.ConnectionType.QueuedConnection)
+
+
+def wake_up():  # p4a calls on_new_intent on Android's UI thread, never Qt's
+    android_ui = threading.Thread(target=controller.on_new_intent, args=(None,))
+    android_ui.start()
+    android_ui.join()
+
+
+def run_the_loop():  # the event loop, until the marker posted now has run
+    del seen[:]
+    marker.ping.emit()
+    t0 = time.monotonic()
+    while not seen and time.monotonic() - t0 < 5:  # a hang guard only
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
+
+
+class Application:  # what the REAL objectCreated uses of ElectrumQmlApplication
+    objectCreated = qeapp.ElectrumQmlApplication.objectCreated
+
+    def __init__(self):
+        self._valid = True
+        self.appController = controller
+        self.engine = types.SimpleNamespace(objectCreated=types.SimpleNamespace(disconnect=lambda slot: None))
+
+
+out = {}
+inbox.links.append(sys.argv[4])  # a link filed at the activity's creation (a cold start by a link)
+wake_up()
+run_the_loop()
+out['before_the_root'] = len(inbox.takes)
+Application().objectCreated(QObject(), QUrl(sys.argv[3]))  # the Material 3 root: the take at startup_finished
+out['at_startup'] = len(inbox.takes)
+inbox.links.append(sys.argv[5])  # a link IntentInbox's listener filed while the app is open
+wake_up()
+out['after_the_wake_up'] = len(inbox.takes)
+run_the_loop()
+out.update(after_the_events=len(inbox.takes), on_the_main_thread=inbox.takes, emitted=emitted, marker=len(seen))
+print('JSON ' + json.dumps(out), flush=True)
+'''
+
+
+class TestTheWakeUpOnTheRealController(unittest.TestCase):
+    """review B1: the wake-up's wiring is the product's (QEAppController.__init__ connects _linksWaiting to _take_links,
+    queued), not a double's; and the take gate starts closed in the product's own __init__ (the fixer's mutation). The
+    REAL controller in a subprocess (a Qt core application, a stub Java side): a link filed, the wake-up called from a
+    thread that is not Qt's (as p4a calls it from Android's UI thread) and the event loop run, all before the root
+    exists; the root created through the real objectCreated; a second link, a wake-up, the event loop."""
+
+    def test_a_link_before_the_root_and_a_link_while_the_app_is_open(self):
+        path = tempfile.mkdtemp(prefix='intent-inbox-data-')
+        self.addCleanup(shutil.rmtree, path)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+        proc = subprocess.run([sys.executable, '-c', _WAKE_DRIVER, ROOT, path, MATERIAL3, LINK_A, LINK_B],
+                              capture_output=True, text=True, env=env, timeout=240)
+        lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+        if not lines:
+            raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-4000:]}')
+        # nothing taken before the root, though the loop ran; at the root the first link and the empty answer; none on
+        # the waking thread; then, from the event loop, the second link and the empty answer; every take on Qt's main
+        # thread; the marker ran once after each run of the loop
+        self.assertEqual({'before_the_root': 0, 'at_startup': 2, 'after_the_wake_up': 2, 'after_the_events': 4,
+                          'on_the_main_thread': [True, True, True, True], 'emitted': [LINK_A, LINK_B], 'marker': 1},
+                         json.loads(lines[-1][5:]))
+
 
 def _read(*parts):
     with open(os.path.join(ROOT, *parts), encoding='utf-8') as f:
@@ -273,7 +406,20 @@ def _flat(text: str) -> str:
 
 
 class TestIntentInboxLinters(unittest.TestCase):
-    """linter: C5 (IntentInbox.java), C6 (CloseExit.java, the link's restart), C7 (LaunchMotion.java), C8 (main.qml)"""
+    """linter: C5 (IntentInbox.java), C6 (CloseExit.java, the link's restart), C7 (LaunchMotion.java), C8 (main.qml)
+
+    The two caps of the inbox (review B4) are pinned here as text only; no cell runs the Java, and no device run of
+    the track reached either. Their closure, each with what would falsify it on a device:
+    - MAX_LINKS (links kept, in flight and waiting). Links delivered before the take (a cold start, links sent during
+      the splash): the one beyond the cap drops the OLDEST waiting link with the line "... the oldest waiting
+      dropped", and QML receives every later link and not the first. Links taken while no wallet view consumes them
+      (all in flight): the one beyond the cap is itself not kept, with the line "a link not kept (...), ... in flight,
+      none waiting". A device run of MAX_LINKS + 1 links that shows a newer link lost, the first one shown, or a loss
+      with neither line falsifies it.
+    - MAX_SAVED_TOTAL (chars saved or carried in all) and MAX_SAVED_CHARS (one link): a link that does not fit is
+      skipped with the line "a link of ... chars is not saved" and the links after it are still saved, in order.
+      Links whose total exceeds MAX_SAVED_TOTAL, Home, the process killed, the app reopened from recents: a restore
+      whose "saved links" count is not the number of links that fit, or a skipped link with no line, falsifies it."""
 
     JAVA_DIR = ('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch')
 
@@ -288,7 +434,12 @@ class TestIntentInboxLinters(unittest.TestCase):
         state_block = _flat(_brace_block(created, created.index('if (state != null) {')))
         self.assertTrue(state_block.endswith('return; }'), state_block[-60:])
         self.assertNotIn('getIntent()', state_block)
-        self.assertIn('state.getStringArrayList(SAVED)', state_block)
+        # review A2: the saved links are read back at the first creation of the process only (plan v2 D2)
+        self.assertIn('ArrayList<String> saved = first ? state.getStringArrayList(SAVED) : null;', state_block)
+        latch = flat.index('boolean first; synchronized (LOCK) { first = !created; created = true; }')
+        self.assertLess(listener, latch)
+        self.assertLess(latch, restored)
+        self.assertEqual(1, len(re.findall(r'\bcreated = ', code)))
         history = flat.index('if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {')
         history_block = _flat(_brace_block(created, created.index('if ((intent.getFlags()')))
         self.assertTrue(history_block.endswith('return; }'), history_block[-60:])
@@ -326,6 +477,26 @@ class TestIntentInboxLinters(unittest.TestCase):
         self.assertIn('String data = waiting.remove(0); inFlight.add(data); return data;', take)
         done = _flat(_brace_block(code, code.index('public static void done() {')))
         self.assertIn('synchronized (LOCK) { inFlight.clear(); }', done)
+
+    def test_the_caps_drop_the_oldest_and_skip_what_does_not_fit(self):
+        # C5, review B4 (and A4): beyond MAX_LINKS the OLDEST waiting link goes (index 0 of the FIFO), or, when none
+        # waits, the new link is not kept, with a warning that counts and names no link; a saved or carried link
+        # that does not fit is skipped and the rest kept in order (continue, not break). The caps' values are pinned
+        # by test_the_keys_caps_and_schemes (literals of the plan, check v1 E8)
+        code = _read(*self.JAVA_DIR, 'IntentInbox.java')
+        offer = _flat(_brace_block(code, code.index('static void offer(String data, String how) {')))
+        self.assertIn('synchronized (LOCK) { if (waiting.size() + inFlight.size() >= MAX_LINKS) { '
+                      'if (waiting.isEmpty()) { '
+                      'Log.w(TAG, "a link not kept (" + how + "), " + inFlight.size() + " in flight, none waiting"); '
+                      'return; } '
+                      'waiting.remove(0); dropped = true; } '
+                      'waiting.add(data); kept = waiting.size(); }', offer)
+        self.assertIn('(dropped ? "; the oldest waiting dropped" : "")', offer)
+        kept =_flat(_brace_block(code, code.index('static ArrayList<String> kept() {')))
+        self.assertIn('for (String data : all) { '
+                      'if (data.length() > MAX_SAVED_CHARS || total + data.length() > MAX_SAVED_TOTAL) { '
+                      'Log.w(TAG, "a link of " + data.length() + " chars is not saved"); continue; } '
+                      'out.add(data); total += data.length(); }', kept)
 
     def test_the_closing_hand_over(self):
         # C5, check v2 E20: while the app closes the link goes to CloseExit unfiled; it is filed only when nothing

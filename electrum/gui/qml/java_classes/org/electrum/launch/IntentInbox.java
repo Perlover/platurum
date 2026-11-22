@@ -48,7 +48,8 @@ public final class IntentInbox implements Application.ActivityLifecycleCallbacks
     static final String CARRIED = "org.electrum.launch.IntentInbox.carried";
     // the schemes of the manifest's VIEW filter, as Python's uriReceived admits them (qeapp.py)
     static final String[] SCHEMES = {"bitcoin", "lightning", "lnurlp", "lnurlw"};
-    // at most so many links kept (in flight and waiting); a new one drops the oldest waiting
+    // at most so many links kept (in flight and waiting); a new one drops the oldest waiting, or, when none waits, is
+    // itself not kept (a warning line)
     static final int MAX_LINKS = 16;
     // a link longer than this (chars) is not saved or carried; nor is anything beyond MAX_SAVED_TOTAL in all
     static final int MAX_SAVED_CHARS = 4096;
@@ -84,8 +85,10 @@ public final class IntentInbox implements Application.ActivityLifecycleCallbacks
         boolean dropped = false;
         synchronized (LOCK) {
             if (waiting.size() + inFlight.size() >= MAX_LINKS) {
-                if (waiting.isEmpty())
+                if (waiting.isEmpty()) {
+                    Log.w(TAG, "a link not kept (" + how + "), " + inFlight.size() + " in flight, none waiting");
                     return;
+                }
                 waiting.remove(0);
                 dropped = true;
             }

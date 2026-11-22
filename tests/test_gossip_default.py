@@ -501,7 +501,9 @@ class TestLinters(ElectrumTestCase):
         PlainText) — the enclosing element found by walking back to the first unmatched `{`; and no M3InfoText (rich
         text) reads anything of channelopener's suggestion or search, or a search result. Track channel-window (edit
         E6): the line under Connect names the node too, so no M3InfoText reads channelopener.connect*, and the one
-        displaying binding of channelopener.connectResult / connectError sits directly in an M3Text."""
+        displaying binding of channelopener.connectResult / connectError sits directly in an M3Text. Track sats-rows
+        (fix round 1): M3ListItem's styled supporting text is switched by supportingTextFormat alone, and the channel
+        list row (M3ChannelDelegate) shows the node alias in an M3Text with no textFormat, no styled or rich text."""
         dlg = _read(M3 + 'OpenChannelDialog.qml')
         self.assertIn('textFormat: Text.PlainText', _read(M3 + 'controls/M3Text.qml'))
         item = _read(M3 + 'controls/M3ListItem.qml')
@@ -521,6 +523,11 @@ class TestLinters(ElectrumTestCase):
         self.assertEqual(['textFormat: root._supportingStyled ? Text.StyledText : Text.PlainText'],
                          re.findall(r'textFormat:[^\n]*', rest))
         self.assertIn('property int supportingTextFormat: Text.PlainText', item)
+        # sats-rows fix round 1 (review B, I-4): the styled switch follows supportingTextFormat alone — never guessed
+        # from the text (a row whose supporting text holds '<' stays plain); the whole binding, continuation lines too
+        styled = re.search(r'\n    readonly property bool _supportingStyled:(.*?)\n(?=    \S)', item, re.S)
+        self.assertIsNotNone(styled)
+        self.assertEqual('supportingTextFormat === Text.StyledText', styled.group(1).strip())
         self.assertNotIn('supportingTextFormat', dlg)
         self.assertNotIn('StyledText', dlg)
         self.assertEqual(2, item.count('M3Text {'))
@@ -538,6 +545,26 @@ class TestLinters(ElectrumTestCase):
                     break
             with self.subTest(line=lines[n].strip()):
                 self.assertIn(element, ('M3Text', 'M3ListItem'))
+        # sats-rows fix round 1 (review B, 5b): the channel list row names the node too — its alias sits directly in
+        # an M3Text (PlainText, asserted above) that sets no textFormat, and the file has no styled or rich text
+        chan = _read(M3 + 'controls/M3ChannelDelegate.qml')
+        self.assertNotIn('StyledText', chan)
+        self.assertNotIn('RichText', chan)
+        chan_lines = chan.split('\n')
+        alias = [n for n, line in enumerate(chan_lines)
+                 if re.match(r'\s*(text|headline|supporting):', line) and re.search(r'\bnode_alias\b', line)]
+        self.assertEqual(1, len(alias))
+        balance, opening = 0, None
+        for m in range(alias[0] - 1, -1, -1):
+            balance += chan_lines[m].count('}') - chan_lines[m].count('{')
+            if balance < 0:
+                opening = m
+                break
+        self.assertIsNotNone(opening)
+        self.assertEqual('M3Text', re.match(r'\s*(\w+)', chan_lines[opening]).group(1))
+        indent = re.match(r'\s*', chan_lines[opening]).group(0)
+        close = next(m for m in range(opening + 1, len(chan_lines)) if chan_lines[m] == indent + '}')
+        self.assertNotIn('textFormat', '\n'.join(chan_lines[opening:close + 1]))
         # a block ends at the closing brace with the indentation of its opening line (phone-fixes plan v3 §3: the
         # funding note sits at the outer level of the dialog, not inside the scrolled content)
         blocks = [m.group(0) for m in re.finditer(r'^( *)M3InfoText \{.*?\n\1\}', dlg, re.M | re.S)]

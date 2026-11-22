@@ -331,6 +331,8 @@ QtObject {
     // entities (never markup), a non-breaking space kept non-breaking ('&nbsp;': a bare U+00A0 is laid out as a breaking
     // space by StyledText), a run of spaces kept as wide (StyledText draws one space for a run: all but the last as
     // '&nbsp;', the line still breaks after the run), a line break as '<br>'
+    // its limit: only '&', '<', '>', U+00A0, runs of ASCII spaces and '\n' are made to draw as plain text; a tab, other
+    // Unicode spaces (U+202F, U+2007, U+2009) and a leading space are not handled (StyledText may collapse or drop them)
     function styledText(text) {
         var s = text === undefined || text === null ? '' : String(text)
         return _styledEscape(s).replace(/ (?= )/g, '\u00a0').replace(/\u00a0/g, '&nbsp;').replace(/\n/g, '<br>')

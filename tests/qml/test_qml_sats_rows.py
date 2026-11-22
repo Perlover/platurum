@@ -14,7 +14,9 @@ Behaviour (real QML components):
   fed by m3.satsMarkupLine: the markup is shown (the whole bitcoins in <b>, the rest at weight 400), the characters
   drawn are those of the plain row before (the gap before the fiat value: a non-breaking space and a space, as wide as
   the two spaces); at x3 the line wraps and no group of the amount is cut (a group wider than the line alone excepted),
-  never elided; a row of M3ListItem whose markup is longer than its column but whose characters fit is one line high.
+  never elided — in the full-width column and in a narrower one; a row of M3ListItem whose markup is longer than its
+  column but whose characters fit is one line high; the fiat value as the app builds it (no separators) after the
+  amount, shown as written and not cut.
 - TestPlainConsumersUnchanged: the same elements left at their default show a text with '<', '&' and tags as written.
 - TestPhrasesKeepTheAmountWhole (BR-112): the sentences that hold an amount (the shapes of LnurlPayDialog,
   LnurlWithdrawDialog, ReceiveRequestDialog, PaymentFlow) in their renderers (M3InfoText, MessageDialog, M3Banner) at
@@ -27,11 +29,19 @@ evidence for the pages):
   NostrSwapServersDialog and the billing row of WalletDetailsPage show the markup (bold whole bitcoins at weight 400;
   below one bitcoin nothing bold; unit BTC '1.50 000 000'), the fiat value of ReceivePage after it escaped; at x3 every
   one of them wraps and no group of its amount is cut (a group wider than the line alone excepted: the narrow value
-  column of the Nostr dialog).
+  column of the Nostr dialog); the amount row of ReceivePage and «Can send» take the text of formatMilliSats when the
+  amount has msat (the stub then gives a text of its own) and of formatSats when not; ReceivePage's «unspecified» is a
+  plain text.
 """
 import json
 import unittest
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest import mock
 
+from electrum.exchange_rate import FxThread
+
+from . import test_qml_amounts_never_cut as _never_cut
 from .test_qml_amounts_never_cut import _MEASURE, _Breaks, _component, _enclosing, scene
 
 NB = '\u00a0'
@@ -134,8 +144,13 @@ class TestStyledTextHelpers(unittest.TestCase):
 
 # --- the shared elements ---------------------------------------------------------------------------------------------
 
+# a fiat value with non-breaking spaces — NOT the app's shape (the app's fiat value has no separators: _FIAT_APP below);
+# it shows that a U+00A0 around the amount stays non-breaking in the styled row
 _FIAT = nb('1 234 567,89')
 _CCY = 'CZK'
+# the fiat value as the app builds it (qefx.fiatValue, plain: exchange_rate's ccy_amount_str without thousands
+# separators), from a value with more digits than CZK keeps
+_FIAT_APP = FxThread.ccy_amount_str(SimpleNamespace(ccy=_CCY), Decimal('1234567.891'), add_thousands_sep=False)
 _PLAIN_TEXT = '<b>Bob</b> & <i>Alice</i> 1 < 2'
 
 _SCENE_SHARED = _HEAD + r'''
@@ -189,6 +204,13 @@ _SCENE_SHARED = _HEAD + r'''
     }
 }
 '''
+# the same rows in a narrower column (review B, fix round 1: one width lets a line break land on a space by chance);
+# the window stays 360 dp
+_NARROW = 296
+_SCENE_SHARED_NARROW = _SCENE_SHARED.replace('    Column {\n        width: parent.width\n        M3DetailRow {',
+                                             '    Column {\n        width: %d\n        M3DetailRow {' % _NARROW)
+assert _SCENE_SHARED_NARROW != _SCENE_SHARED
+_SHARED_SCENES = (('rows-shared', _SCENE_SHARED), ('rows-shared-narrow', _SCENE_SHARED_NARROW))
 
 # the amount of each run, the unit and the markup of the amount with its unit
 _RUNS = (
@@ -260,20 +282,38 @@ class TestSharedRowsWithAnAmount(_Breaks):
                         self.assertEqual((b['text'], b['weight'], b['truncated']), (_plain(markup), FONT_NORMAL, False))
 
     def test_the_fiat_value_keeps_its_gap_and_its_non_breaking_spaces(self):
-        # the plain row before BR-111 drew the amount's groups with spaces, two spaces, the fiat value with its
-        # non-breaking spaces; StyledText draws one space for a run, so the gap is a non-breaking space and a space —
-        # as wide, the line still breaks after it — and the fiat value keeps its non-breaking spaces
+        # the plain row before BR-111 drew the amount's groups with spaces, then two spaces; StyledText draws one space
+        # for a run, so the gap is a non-breaking space and a space — as wide, the line still breaks after it — and a
+        # non-breaking space inside the fiat text stays one (_FIAT is not the app's shape: the case below is)
         controls = scene('rows-shared', _SCENE_SHARED, 100, 1.0, _RUNS[0][0], 'sat', fiat=_FIAT, ccy=_CCY)['controls']
         b = self._one(controls, 'detail', '<b>1</b> 50 000 000 sat' + _FIAT_MARKUP)
         self.assertEqual(b['text'], '1 50 000 000 sat\u00a0 (1\u00a0234\u00a0567,89 CZK)')
 
+    def test_the_fiat_value_as_the_app_builds_it(self):
+        # review B, fix round 1 (I-5): the fiat value as qefx.fiatValue gives it — no separators, a point
+        self.assertEqual(_FIAT_APP, '1234567.89')
+        for scene_name, qml in _SHARED_SCENES:
+            for setting, phone in (X1, X3):
+                with self.subTest(scene=scene_name, setting=setting):
+                    controls = scene(scene_name, qml, setting, phone, _RUNS[0][0], 'sat', fiat=_FIAT_APP,
+                                     ccy=_CCY)['controls']
+                    b = self._one(controls, 'detail', '<b>1</b> 50 000 000 sat&nbsp; (1234567.89 CZK)')
+                    self.assertEqual((b['text'], b['weight'], b['truncated']),
+                                     ('1 50 000 000 sat' + NB + ' (1234567.89 CZK)', FONT_NORMAL, False))
+                    if setting == X3[0]:
+                        self.assertGreaterEqual(b['lines'], 2, b)  # the state is produced: the line wraps
+                        self.assertEqual(_breaks_inside_groups(b, '1 50 000 000 sat'), [], b)
+                        # the fiat value is not cut either (by the same rule: a word that alone is wider than the
+                        # line is cut wherever it must be — the narrow column at x3; the full one keeps it whole)
+                        self.assertEqual(_breaks_inside_groups(b, '(1234567.89 CZK)'), [], b)
+
     def test_at_x3_the_line_breaks_between_groups(self):
-        for amount, unit, amount_markup in _RUNS:
-            out = scene('rows-shared', _SCENE_SHARED, X3[0], X3[1], amount, unit, fiat=_FIAT, ccy=_CCY)
+        for (scene_name, qml), (amount, unit, amount_markup) in [(s, r) for s in _SHARED_SCENES for r in _RUNS]:
+            out = scene(scene_name, qml, X3[0], X3[1], amount, unit, fiat=_FIAT, ccy=_CCY)
             self.assertEqual(out['textScale'], 3)
             for name, (before, after) in self.SHAPES.items():
                 markup = before + amount_markup + after
-                with self.subTest(amount=amount, control=name):
+                with self.subTest(scene=scene_name, amount=amount, control=name):
                     b = self._one(out['controls'], name, markup)
                     if amount == nb('21000000 00 000 000') or name == 'detail':
                         self.assertGreaterEqual(b['lines'], 2, b)  # the state is produced: the line wraps
@@ -443,9 +483,54 @@ def _pages_rows_scene():
 '''
 
 
+# the msat branch (review A, fix round 1): the stub of test_qml_amounts_never_cut with formatMilliSats giving a text of
+# its own (formatSats gives the run's amount) and the amounts of the scene carrying a given msatsInt
+_STUB_MSAT = "def formatMilliSats(self, v, with_unit=True): return args['amount']"
+_STUB_AMOUNT = "AMOUNT = {'satsInt': -150000000 if args['amount'].startswith('-') else 150000000, 'msatsInt': 0,"
+_HEAD_AMOUNT = "readonly property var amt: ({ satsInt: 150000000, msatsInt: 0,"
+_MSAT_TEXT = nb('1 50 000 000.123')
+
+
+def _run_msat(qml, msats_int):
+    """the pages scene at x1 with formatSats -> '1 50 000 000', formatMilliSats -> _MSAT_TEXT, msatsInt `msats_int` on
+    the request's amount (QML) and on «Can send» (the wallet stub)"""
+    script = _never_cut._SCRIPT
+    assert script.count(_STUB_MSAT) == 1 and script.count(_STUB_AMOUNT) == 1 and qml.count(_HEAD_AMOUNT) == 1
+    script = script.replace(_STUB_MSAT, _STUB_MSAT.replace("args['amount']", repr(_MSAT_TEXT))).replace(
+        _STUB_AMOUNT, _STUB_AMOUNT.replace("'msatsInt': 0,", "'msatsInt': %d," % msats_int))
+    qml = qml.replace(_HEAD_AMOUNT, _HEAD_AMOUNT.replace('msatsInt: 0,', 'msatsInt: %d,' % msats_int))
+    with mock.patch.object(_never_cut, '_SCRIPT', script):
+        return _never_cut.run_scene(qml, X1[0], X1[1], nb('1 50 000 000'), 'sat', fiat=_FIAT, ccy=_CCY)
+
+
 class TestTheRowsOfThePages(_Breaks):
     """linter (the rows are cut out of ReceivePage.qml, InvoicePage.qml, NostrSwapServersDialog.qml and
     WalletDetailsPage.qml as text)"""
+
+    def test_an_amount_with_msat_takes_the_msat_text(self):
+        """linter — the amount row of ReceivePage and «Can send» of InvoicePage: msatsInt not zero → the text of
+        formatMilliSats, zero → the text of formatSats (the two stubs give different texts)"""
+        for msats_int, amount_markup in ((150000000123, '<b>1</b> 50 000 000.123 sat'),
+                                         (0, '<b>1</b> 50 000 000 sat')):
+            controls = _run_msat(_pages_rows_scene(), msats_int)['controls']
+            with self.subTest(msatsInt=msats_int):
+                got = {name: [(b['markup'], b['text']) for b in controls[name] if b['styled']]
+                       for name in ('receive', 'canSend')}
+                self.assertEqual(got, {'receive': [(amount_markup + _FIAT_MARKUP,
+                                                    _plain(amount_markup + _FIAT_MARKUP))],
+                                       'canSend': [(amount_markup, _plain(amount_markup))]})
+
+    def test_an_unspecified_amount_stays_plain(self):
+        """linter — the amount row of ReceivePage for a request with no amount: 'unspecified' as a plain text"""
+        qml = _pages_rows_scene()
+        row = 'QtObject { id: request; property var amount: app.amt }'
+        self.assertEqual(qml.count(row), 1)
+        qml = qml.replace(row, 'QtObject { id: request; property var amount: '
+                               '({ satsInt: 0, msatsInt: 0, isEmpty: true, isMax: false }) }')
+        controls = scene('rows-pages-unspecified', qml, X1[0], X1[1], nb('1 50 000 000'), 'sat', fiat=_FIAT,
+                         ccy=_CCY)['controls']
+        self.assertEqual([(b['text'], b['markup'], b['styled']) for b in controls['receive']],
+                         [('Amount', 'Amount', False), ('unspecified', 'unspecified', False)])
 
     def _expected(self, amount_markup):
         return {'receive': [amount_markup + _FIAT_MARKUP], 'canSend': [amount_markup],

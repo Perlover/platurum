@@ -17,9 +17,11 @@ skipped. Expected values are literals of plan v2 of track app-face.
   only as plan v1 D7 allows, and its guard of the system's animations, its start, its detach listener and its failure
   path have the shape plan v1 D6/D7 and finding 2 of the track's review ask (read as text: the Java is not run here);
   the spec keeps p4a's launcher activity.
-- L11 (track exit-motion, plan v3 + edit E15; track close-exit, edit E19): ExitMotion.java puts the still mark of
-  @drawable/splash on the window on close only at the plan's trigger, puts the background back on a false alarm, and
-  has no animation, frame loop, surface or thread.
+- L11 (track exit-motion, plan v3 + edit E15; track close-exit, edit E19; track exit-anim, plan v2 D1/D2 + edits
+  E4, E5, E13): ExitMotion.java sets the launch's band in motion on the window on close only at the plan's trigger
+  (the still mark of @drawable/splash when the system's animations are off, after the end, or on a failure), stops
+  it without a latch when the activity stops, when Qt draws again and at the end, and has no frame loop, surface or
+  thread of its own.
 - L12 (track exit-motion, plan v2 D5' kept by v3): StartHandOver.java always removes the system's splash, starts the
   band at most once and never after Qt took its splash away; LaunchMotion waits for it only on Android 12+ and names
   it only where it makes one (review F1: its interface is of Android 12).
@@ -754,12 +756,14 @@ class TestLaunchMotionJava(unittest.TestCase):
 
 
 class TestExitMotionJava(unittest.TestCase):
-    """L11 (linter, track exit-motion, plan v3 + edit E15 of its check; track close-exit, edit E19): ExitMotion.java
-    shows the still mark of @drawable/splash when the app closes (BR-103: the owner rejected the plain blue of path B
-    and asked for the still mark as before) and draws nothing after that, read as text (comments skipped); no cell
-    runs the Java, the device runs of the tracks hold its behaviour. Expected values are the plan's decisions D1'
-    (trigger) and D3'' (failure and false alarm), and E19 (the drawable the activity's theme gives the window,
-    @drawable/splash, contrib/android/p4a_hook.py)."""
+    """L11 (linter, track exit-motion, plan v3 + edit E15 of its check; track close-exit, edit E19; track exit-anim,
+    plan v2 + edits E4, E5, E13 of its checks): ExitMotion.java sets the launch's band in motion when the app closes
+    (BR-103: the owner asked for the moving mark, the still mark as the fallback) and stops it before the process
+    ends, read as text (comments skipped); no cell runs the Java, the device runs of the tracks hold its behaviour.
+    Expected values are the plans' decisions: exit-motion D1' (trigger) and D3'' (failure and false alarm), E19 (the
+    still mark is the drawable the activity's theme gives the window, @drawable/splash, contrib/android/p4a_hook.py),
+    exit-anim D1 (the band), D2 (its stop), E4 (no latch on a stop), E5 (the band stopped when Qt draws again), E13
+    (no band after the end)."""
 
     def code(self):
         return java_text(EXIT_MOTION_JAVA)
@@ -797,13 +801,19 @@ class TestExitMotionJava(unittest.TestCase):
                  # review N1 of track exit-motion: the line that arms the watch (without it the swap never comes)
                  'surface = qt; armed = true; return; }',
                  'if (!surface.isAttachedToWindow() || !surface.isShown()) { original = decor.getBackground(); '
-                 'activity.getWindow().setBackgroundDrawable(still); hidden = true; armed = false; '
-                 'Log.i(TAG, "exit mark still"); }')
+                 'Drawable moving = null; String why; if (CloseExit.ended) why = "the app ends"; '
+                 'else if (!ValueAnimator.areAnimatorsEnabled()) why = "the system\'s animations are off"; '
+                 'else { try { moving = movingMark(); why = moving == null ? "no band for the mark" : null; } '
+                 'catch (Throwable e) { band = null; why = "the band failed: " + e; } } '
+                 'if (moving != null) { activity.getWindow().setBackgroundDrawable(moving); band.start(); '
+                 'Log.i(TAG, "exit mark moving"); } else { activity.getWindow().setBackgroundDrawable(still); '
+                 'Log.i(TAG, "exit mark still: " + why); } hidden = true; armed = false; }')
         for step in steps:
             self.assertIn(step, check)
         order = [check.index(s) for s in steps]
         self.assertEqual(order, sorted(order), 'started, then armed, then the swap')
-        self.assertEqual(code.count('setBackgroundDrawable(still)'), 1)
+        # the still mark: at the swap's fallback and when a band is stopped (quiet)
+        self.assertEqual(code.count('setBackgroundDrawable(still)'), 2)
         _block, stopped = self.body(code, 'public void onActivityStopped(Activity activity)')
         self.assertIn('watch.started = false; watch.armed = false;', stopped)
 
@@ -819,8 +829,9 @@ class TestExitMotionJava(unittest.TestCase):
         # D3'': a shown Qt surface after the swap is a false alarm: the background the window had comes back
         code = self.code()
         _block, check = self.body(code, 'private void check()')
+        # exit-anim E5: the band is stopped first (no latch, no still mark: the original background comes back)
         self.assertIn('if (hidden) { View again = findQtSurface(decor); if (again != null && again.isShown()) { '
-                      'activity.getWindow().setBackgroundDrawable(original); hidden = false; '
+                      'stopBand(); activity.getWindow().setBackgroundDrawable(original); hidden = false; '
                       'Log.i(TAG, "exit mark restored: the app drew again"); } return; }', check)
 
     def test_the_still_mark_is_the_splash_itself(self):
@@ -836,19 +847,49 @@ class TestExitMotionJava(unittest.TestCase):
         self.assertTrue(still.endswith('if (!(splash instanceof LayerDrawable) || '
                                        '((LayerDrawable) splash).findDrawableByLayerId(markId) == null) return null; '
                                        'return splash;'), still)
-        for word in ('ColorDrawable', 'GradientDrawable', 'mutate(', 'setDrawableByLayerId', 'setDrawable('):
+        for word in ('ColorDrawable', 'GradientDrawable', 'setDrawable('):
             self.assertNotIn(word, code, word)
+        # exit-anim D1: a fresh splash is mutated and its layer of the mark replaced only for the moving mark
+        _block, moving = self.body(code, 'private Drawable movingMark()')
+        for word in ('mutate(', 'setDrawableByLayerId'):
+            self.assertEqual(1, code.count(word), word)
+            self.assertIn(word, moving, word)
         self.assertNotRegex(code, r'0x[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{6}')
         self.assertEqual(1, code.count('still = stillMark();'))
 
     def test_draws_nothing_after_the_swap(self):
-        # plan v3 D3b: anything still drawing when the process ends races its teardown (E12: HWUI hit Qt's
-        # eglTerminate, a CPU-drawn surface hit exit()'s destroyed mutexes): no animation, frame loop, surface or
-        # thread of ours here
+        # exit-motion plan v3 D3b: anything still drawing when the process ends races its teardown (E12: HWUI hit
+        # Qt's eglTerminate, a CPU-drawn surface hit exit()'s destroyed mutexes). Exit-anim D1/D2: the one animation
+        # is the launch's band, drawn by the window (no frame loop, surface or thread of ours), started at one place
+        # (the swap, never after the end: test_hides_only_when_armed_started_and_qts_surface_is_gone) and stopped
+        # before the process ends (test_the_band_stops_without_a_latch)
         code = self.code()
-        for word in ('.start(', 'Animator', 'Animation', 'AnimatedVectorDrawable', 'Choreographer', 'SurfaceView',
-                     'Thread', 'postDelayed', 'postFrameCallback', 'invalidate', 'lockCanvas', 'addView'):
+        for word in ('Choreographer', 'SurfaceView', 'Thread', 'postDelayed', 'postFrameCallback', 'lockCanvas',
+                     'addView', 'Animation', 'invalidate'):
             self.assertNotIn(word, code, word)
+        self.assertEqual(1, code.count('.start('))
+        self.assertEqual(1, code.count('band.start();'))
+        self.assertEqual(1, code.count('getDrawable(markId)'))
+
+    def test_the_band_stops_without_a_latch(self):
+        # exit-anim D2 + E4: quiet() stops a running band and puts the still mark, does nothing without one, and
+        # never latches (no write of CloseExit.ended here: a stop on Home must not keep the next close still); the
+        # activity's stop quiets before it disarms; quietAll reaches every watch (a static map)
+        code = self.code()
+        _block, quiet = self.body(code, 'View quiet(String why)')
+        self.assertEqual('if (band == null) return null; stopBand(); '
+                         'activity.getWindow().setBackgroundDrawable(still); '
+                         'Log.i(TAG, "exit mark quiet: " + why); return decor;', quiet)
+        _block, stop = self.body(code, 'private void stopBand()')
+        self.assertEqual('AnimatedVectorDrawable running = band; band = null; if (running != null) running.stop();',
+                         stop)
+        self.assertNotRegex(code, r'\bended\s*=')
+        _block, stopped = self.body(code, 'public void onActivityStopped(Activity activity)')
+        self.assertIn('if (watch != null) { watch.quiet("the activity stopped"); watch.started = false; '
+                      'watch.armed = false; }', stopped)
+        self.assertIn('private static final Map<Activity, Watch> watches = new WeakHashMap<Activity, Watch>();', code)
+        _block, every = self.body(code, 'static View quietAll(String why)')
+        self.assertIn('for (Watch watch : watches.values()) { try { View decor = watch.quiet(why);', every)
 
 
 class TestStartHandOverJava(unittest.TestCase):

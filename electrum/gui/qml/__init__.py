@@ -187,14 +187,17 @@ def leave_android_screen(daemon: 'Daemon', *, close_exit=None, android_activity=
     are saved), takes the activity listeners away (unbind_android_activity_listeners), moves the app's task to the
     back, so the system animates the window away to the launcher, and waits until the activity has stopped. Then the
     caller ends the process as before (sys_exit): it ends unseen, and no black frame of a dying window shows (BR-106).
-    When the daemon does not stop in time, only the listeners are taken away. Logs; never raises. `close_exit` stands
-    for the Java class org.electrum.launch.CloseExit, `android_activity` for p4a's module (tests)."""
+    When the daemon does not stop in time, only the listeners are taken away. On every way out, the last step is
+    quiet_android_screen (the moving mark stops before the process ends, BR-103), its result in the last line. Logs;
+    never raises. `close_exit` stands for the Java class org.electrum.launch.CloseExit, `android_activity` for p4a's
+    module (tests)."""
     logger = get_logger(__name__)
     try:
         stopped = daemon._stopped_event.wait(STOP_WAIT_S)
         unbind_android_activity_listeners(android_activity)
         if not stopped:
-            logger.warning(f'closing: the daemon did not stop within {STOP_WAIT_S} s, the window stays')
+            logger.warning(f'closing: the daemon did not stop within {STOP_WAIT_S} s, the window stays; '
+                           f'the mark: {quiet_android_screen(close_exit)}')
             return
         ended = getattr(getattr(daemon, 'gui_object', None), 'main_loop_ended', None)
         stop_ms = f'{round((time.monotonic() - ended) * 1000)} ms' if ended is not None else 'an unknown time'
@@ -204,6 +207,26 @@ def leave_android_screen(daemon: 'Daemon', *, close_exit=None, android_activity=
         left = close_exit.leave()
         gone = close_exit.awaitGone(GONE_BOUND_MS) if left == 'left' else None
         logger.info(f'closing: the daemon stopped {stop_ms} after the main loop ended, the window: {left}'
-                    + (f', {gone}' if gone is not None else ''))
+                    + (f', {gone}' if gone is not None else '') + f'; the mark: {quiet_android_screen(close_exit)}')
     except Exception as e:
         logger.warning(f'closing: the window could not leave the screen: {type(e).__name__}: {e}')
+        logger.info(f'closing: the mark: {quiet_android_screen(close_exit)}')
+
+
+# Platurum, Android (BR-103, track exit-anim plan v2 D2b): how long Python waits for the moving mark to stop before
+# the process ends
+QUIET_BOUND_MS = 500
+
+
+def quiet_android_screen(close_exit=None) -> str:
+    """Android, the last step before the process ends: org.electrum.launch.CloseExit.quiet - no band of the moving
+    mark starts any more, the running one stops and the still mark is put (anything drawing when the process ends can
+    crash it). Returns its answer ("quiet", "bound <n> ms", "failed: ..."), or "failed: <error>" when it cannot be
+    called; never raises. `close_exit` stands for the Java class (tests)."""
+    try:
+        if close_exit is None:
+            from jnius import autoclass
+            close_exit = autoclass('org.electrum.launch.CloseExit')
+        return str(close_exit.quiet(QUIET_BOUND_MS))
+    except Exception as e:
+        return f'failed: {type(e).__name__}: {e}'

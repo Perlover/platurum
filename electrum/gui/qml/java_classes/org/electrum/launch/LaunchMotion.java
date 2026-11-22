@@ -43,9 +43,10 @@ import org.kivy.android.PythonActivity;
  *
  * On Android 12+ the band does not start in onStart, under the system's starting window, but when that window is
  * gone (StartHandOver, BR-104): the mark waits at rest, as the starting window's icon looks, so the hand-over shows no
- * jump. It also registers ExitMotion (BR-103), which puts the still mark of the splash on the window while the app
+ * jump. It also registers ExitMotion (BR-103), which sets the same band in motion on the window while the app
  * closes.
- * And CloseExit (BR-106, BR-110), with which the window leaves the screen before the closing app's process ends.
+ * And CloseExit (BR-106, BR-110, BR-118), with which the window leaves the screen before the closing app's process
+ * ends, the band stops before it ends, and a launch into the closing app is served by a fresh process.
  *
  * A ContentProvider only so that Android creates it at the start of the main process, before any activity (declared
  * by contrib/android/p4a_hook.py, not exported); it serves no data.

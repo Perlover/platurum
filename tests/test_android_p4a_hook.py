@@ -5,7 +5,8 @@ README), plus the vector drawables that android.add_resources copies into res/dr
 contrib/android/res_platurum/drawable/). The hook runs as p4a runs it: after_apk_build(toolchain) with the dist dir
 as the current directory. Expected files are literals written for this test from the plan of track app-face (D5,
 D6') and the recorded build, never the hook's own constants; the sticky splash line from the plan of track
-launch-frame (D1).
+launch-frame (D1); the id of the knot's layer and the LaunchMotion provider from the plan of track launch-motion
+(D3, D2); the starting window without an animated icon from the owner's look at build v19 (22.11.2026).
 """
 import os
 import shutil
@@ -40,7 +41,7 @@ EXPECTED_SPLASH = '''<?xml version="1.0" encoding="utf-8"?>
             <solid android:color="#FF36618E"/>
         </shape>
     </item>
-    <item android:width="288dp" android:height="288dp" android:gravity="center"
+    <item android:id="@+id/platurum_launch_mark" android:width="288dp" android:height="288dp" android:gravity="center"
           android:drawable="@drawable/platurum_icon_foreground"/>
 </layer-list>
 '''
@@ -60,7 +61,9 @@ EXPECTED_ICON_LINES = ('                 android:icon="@mipmap/icon"\n'
 
 # what '</application>' of the input becomes, as the recorded build has it (tests/fixtures_android/README.md): the
 # gossip services (electrum/gui/qml/java_classes/org/electrum/gossip/) before it. The OS runs the JobService only
-# if it requires BIND_JOB_SERVICE; GossipSyncService runs in its own process.
+# if it requires BIND_JOB_SERVICE; GossipSyncService runs in its own process. Then LaunchMotion
+# (electrum/gui/qml/java_classes/org/electrum/launch/), a provider not exported, its authority from the applicationId
+# that gradle puts in (track launch-motion, plan v1 D2).
 EXPECTED_SERVICES_AND_END = '''
         <service android:name="org.electrum.gossip.GossipSyncJobService"
                  android:permission="android.permission.BIND_JOB_SERVICE"
@@ -68,7 +71,18 @@ EXPECTED_SERVICES_AND_END = '''
         <service android:name="org.electrum.gossip.GossipSyncService"
                  android:process=":gossipsync"
                  android:exported="false" />
+        <provider android:name="org.electrum.launch.LaunchMotion"
+                  android:authorities="${applicationId}.launchmotion"
+                  android:exported="false" />
     </application>'''
+
+# the launcher activity of the recorded manifest (tests/fixtures_android/p4a_qt6_dist): the component the launcher
+# and a home screen icon start; an installed build updates onto the same one (track launch-motion, plan v1 D2)
+EXPECTED_LAUNCHER_ACTIVITY = '        <activity android:name="org.kivy.android.PythonActivity"\n'
+EXPECTED_LAUNCHER_FILTER = '''            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>'''
 
 
 # the splash meta-data of the activity as the recorded manifest has it, and after the hook: Qt's splash made sticky,
@@ -182,6 +196,42 @@ class TestP4aHook(unittest.TestCase):
         self._run()
         self.assertEqual(read(os.path.join(self.res, 'drawable', 'splash.xml')), EXPECTED_SPLASH)
         self.assertEqual(read(os.path.join(self.res, 'values-v31', 'apptheme.xml')), EXPECTED_APPTHEME_V31)
+
+    def test_no_animated_icon_in_the_starting_window(self):
+        # the starting window shows the still launcher icon on every Android version: with the animated mark as its
+        # icon (a values-v34 theme, build v19) Samsung's One UI showed no icon at all (the owner's look, 22.11.2026)
+        self._run()
+        self.assertEqual(sorted(d for d in os.listdir(self.res) if d.startswith('values')), ['values', 'values-v31'])
+        self.assertEqual(read(os.path.join(self.res, 'values-v31', 'apptheme.xml')), EXPECTED_APPTHEME_V31)
+        naming = sorted(p for p, data in tree_bytes(self.res).items() if b'windowSplashScreenAnimatedIcon' in data)
+        self.assertEqual(naming, [])
+
+    def test_launcher_activity_unchanged(self):
+        self._run()
+        manifest = read(os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml'))
+        self.assertEqual(manifest.count('<activity '), 2)    # the launcher activity and BiometricActivity
+        self.assertEqual(manifest.count(EXPECTED_LAUNCHER_ACTIVITY), 1)
+        self.assertEqual(manifest.count(EXPECTED_LAUNCHER_FILTER), 1)
+        at = manifest.index(EXPECTED_LAUNCHER_ACTIVITY)
+        self.assertLess(at, manifest.index(EXPECTED_LAUNCHER_FILTER))
+        self.assertLess(manifest.index(EXPECTED_LAUNCHER_FILTER), manifest.index('</activity>', at))
+
+    def test_refuses_a_manifest_that_already_declares_launch_motion(self):
+        path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+        text = read(path).replace('</application>', '<provider android:name="org.electrum.launch.LaunchMotion"/>\n'
+                                  '</application>')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "LaunchMotion already declared?")
+
+    def test_refuses_when_the_animated_mark_is_missing(self):
+        os.remove(os.path.join(self.res, 'drawable', 'platurum_launch_mark_anim.xml'))
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception),
+                         "platurum_launch_mark_anim.xml missing in res/drawable (android.add_resources of the spec)")
 
     def test_writes_nothing_into_p4a_own_directories(self):
         before = {d: tree_bytes(os.path.join(self.dist, d)) for d in ('src/res_initial', 'templates')}

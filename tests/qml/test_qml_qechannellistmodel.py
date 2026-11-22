@@ -17,14 +17,17 @@ Behaviour (real objects; the expected values are literals from the brief or the 
 - TestTheDetection (BR-78): is_unacknowledged_incoming, the one condition the model and the background notifier
   share, on an incoming, an own and an acknowledged channel.
 
-Linter (reads a product source as text, then RUNS it): TestOnceWindowWiring (cells Ш1, Ш3-Ш9, Ш11; edits E5 and E8 of
+Linter harness that EXECUTES (reads a product source as text, then RUNS it — behaviour of the cut code, not only its
+text): TestOnceWindowWiring (cells Ш1, Ш3-Ш9, Ш11, review B hb5; edits E5 and E8 of
 incoming-channels, BR-78 plan v2 R5'/R6' and edits E3, E4, E8, E14) — the blocks of components_m3/main.qml that make
 the once-window (its queue, the functions, the Connections on the current wallet's channel model, the Connections on
 Daemon with onWalletLoaded) cut out as text and loaded by a real QQmlEngine over a stand-in Daemon whose
 currentWallet has walletLoaded as its notify signal (as qedaemon.py), real models of two wallets, and a recorder in
 place of the windows and of AppController: the key is written only when a button closes the window, into the wallet of
 the announcement; one window at a time, the next after the share window closed; an announcement again while it is
-open, a window that could not be made, a wallet destroyed meanwhile.
+open, a window that could not be made, a wallet destroyed meanwhile (and its window again on the next load). Every
+cell also asserts that the engine reported no QML error. Not measured: the window as a QML object (the Component is a
+stand-in), main.qml as a whole.
 Linter (text only): TestTheWindowItself (cell Ш10) — the window's Component.
 """
 import asyncio
@@ -402,10 +405,11 @@ QtObject {
 
 
 class TestOnceWindowWiring(_Case):
-    """linter: reads components_m3/main.qml as text (the once-window's blocks), then runs them in a QQmlEngine over a
-    stand-in Daemon, real models of two wallets (A gets the incoming channels), a recorder in place of the windows and of
-    AppController. A button of the window is pressed by calling the function it calls (its own linter cell checks that
-    it calls exactly that function)."""
+    """linter harness that executes: reads components_m3/main.qml as text (the once-window's blocks), then RUNS the cut
+    functions and Connections in a real QQmlEngine over a stand-in Daemon, real models of two wallets (A gets the
+    incoming channels), a recorder in place of the windows and of AppController — the cells measure the behaviour of
+    the cut code, not only its text. A button of the window is pressed by calling the function it calls (its own
+    linter cell checks that it calls exactly that function)."""
 
     async def asyncSetUp(self):
         await super().asyncSetUp()
@@ -525,6 +529,7 @@ class TestOnceWindowWiring(_Case):
         self.settle()
         self.assertEqual(2, len(self.signals_a))  # the model did announce it twice (the event, the load)
         self.assertEqual(['window', 'open'], self.kinds())  # one window all the same
+        self.assertEqual([], self.qml_errors)
 
     async def test_two_channels_one_window_at_a_time(self):  # Ш5
         self.daemon.load(self.wallet_a)
@@ -560,6 +565,7 @@ class TestOnceWindowWiring(_Case):
         model, signals = self.model(self.wallet)
         model.announceIncomingChannels()
         self.assertEqual([inc.channel_id.hex()], [s[0] for s in signals])
+        self.assertEqual([], self.qml_errors)
 
     async def test_the_key_goes_to_the_wallet_of_the_announcement(self):  # Ш7
         self.daemon.load(self.wallet_a)
@@ -578,6 +584,7 @@ class TestOnceWindowWiring(_Case):
                           ('ack', KEY_PREFIX + inc2.channel_id.hex(), 'A')], acks)
         self.assertEqual([], [k for k in self.alice_lw.wallet.db.get('acknowledged_warnings', [])
                               if k.startswith(KEY_PREFIX)])
+        self.assertEqual([], self.qml_errors)
 
     async def test_a_window_that_could_not_be_made_comes_again(self):  # Ш8
         self.root.setProperty('failCreates', 1)
@@ -595,6 +602,7 @@ class TestOnceWindowWiring(_Case):
         self.settle()
         self.assertEqual(['window', 'open'], self.kinds())
         self.assertEqual(KEY_PREFIX + inc.channel_id.hex(), self.log()[0][1])
+        self.assertEqual([], self.qml_errors)
 
     async def test_a_wallet_gone_meanwhile_does_not_stop_the_queue(self):  # Ш9 (edit E14)
         gone = WalletStandIn(self.wallet, self.model_a, self.recorder, 'gone')
@@ -615,7 +623,28 @@ class TestOnceWindowWiring(_Case):
         self.assertEqual(['window', 'open', 'cancel', 'window', 'open'], self.kinds())
         self.assertEqual(KEY_PREFIX + inc2.channel_id.hex(), self.log()[3][1])
         self.assertEqual([], self.acked())
+        self.assertEqual([], self.qml_errors)
 
+    async def test_a_window_closed_without_a_write_comes_again_on_the_next_load(self):  # review B N5, hb5 (plan v2 R6')
+        gone = WalletStandIn(self.wallet, self.model_a, self.recorder, 'gone')
+        self.daemon.load(gone)
+        self.settle()
+        inc = self.incoming()
+        await self.fire(self.wallet, inc)
+        self.settle()
+        self.assertEqual(['window', 'open'], self.kinds())
+        self.daemon.load(self.wallet_b)
+        self.settle()
+        delete_qobject(gone)
+        self.settle()
+        self.press('later')  # nothing written: its wallet is gone; the key leaves the set all the same
+        self.assertEqual([], self.acked())
+        # the wallet loaded again (a new QEWallet over it): not acknowledged, so its window again
+        self.daemon.load(self.wallet_a)
+        self.settle()
+        self.assertEqual(['window', 'open', 'cancel', 'window', 'open'], self.kinds())
+        self.assertEqual(KEY_PREFIX + inc.channel_id.hex(), self.log()[3][1])
+        self.assertEqual([], self.qml_errors)
 
     async def test_a_new_channel_after_the_window_was_closed(self):  # Ш11 (the implementer's own mutation: k = 0)
         self.daemon.load(self.wallet_a)
@@ -631,6 +660,8 @@ class TestOnceWindowWiring(_Case):
         self.settle()
         self.assertEqual(['window', 'open', 'ack', 'cancel', 'window', 'open'], self.kinds())
         self.assertEqual(KEY_PREFIX + inc2.channel_id.hex(), self.log()[4][1])
+        self.assertEqual([], self.qml_errors)
+
 
 class TestTheWindowItself(unittest.TestCase):
     """linter: reads components_m3/main.qml as text — the window's Component (Ш10): only its two buttons close it,

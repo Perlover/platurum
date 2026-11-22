@@ -578,11 +578,18 @@ class QEAppController(BaseCrashReporter, QObject):
 
     def _post_incoming_channel_notification(self, message: str) -> bool:
         """Platurum (BR-78): the incoming channel notifier's post, on the asyncio thread (the GUI thread may be stopped
-        in the background). True when the notification was posted; no permission or an error: False, logged."""
+        in the background). True when the notification was posted; notifications off or an error: False, logged.
+        Android: decided by NotificationManager.areNotificationsEnabled (API 24+; on Android 13+ False while
+        POST_NOTIFICATIONS is not granted, before 13 False only when the user turned the app's notifications off), not
+        by the permission: before Android 13 POST_NOTIFICATIONS does not exist and checkSelfPermission reports it
+        denied (fix round 1, review A-1)."""
         try:
             if self.isAndroid():
-                if not self.hasPermission(permissions.Permission.POST_NOTIFICATIONS):
-                    self.logger.info('incoming channel: no permission to notify')
+                jContext = autoclass('android.content.Context')
+                jNotificationManager = autoclass('android.app.NotificationManager')
+                nm = cast(jNotificationManager, jpythonActivity.getSystemService(jContext.NOTIFICATION_SERVICE))
+                if not nm.areNotificationsEnabled():
+                    self.logger.info('incoming channel: notifications of the app are off')
                     return False
                 self._notify_android('Platurum', message, large_icon=_notification_icon(),
                                      notification_id=IncomingChannelNotifier.NOTIFICATION_ID)

@@ -28,7 +28,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
 
 from electrum.gui import messages
 from electrum.gui.qml import qeapp, platurum_messages
@@ -37,6 +37,7 @@ from electrum.gui.qml.qeconfig import QEConfig
 from electrum.gui.qml.qechannellistmodel import QEChannelListModel
 from electrum.gui.qml.qechanneldetails import QEChannelDetails
 
+from ..lnhelpers import create_test_channels
 from .test_qml_qechannellistmodel import _Case as _ChannelCase, KEY_PREFIX
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -170,11 +171,30 @@ class _Signal:
 PERMISSION = 'android.permission.POST_NOTIFICATIONS'
 
 
+class _GuiAppStandIn(QObject):
+    """stands for QGuiApplication in qeapp (the tests run a bare QCoreApplication, which has no application state): the
+    class (instance(), applicationState()) and its one instance with the signal applicationStateChanged (review B, N1)"""
+    applicationStateChanged = pyqtSignal(Qt.ApplicationState)
+    state = Qt.ApplicationState.ApplicationActive
+    the = None
+
+    @classmethod
+    def instance(cls):
+        return cls.the
+
+    @classmethod
+    def applicationState(cls):
+        return cls.state
+
+
 class TestIncomingChannelNotifier(_ChannelCase):
     """BR-78 plan v2 R7' (cells Ув1-Ув3, Ув5): the notifier made by the same factory as QEAppController.__init__
     (start_incoming_channel_notifier), registered through the core's real util.register_callback and fired through the
     real util.trigger_callback on the running loop, over real channels of a real mock lightning wallet; the post is a
-    recorder. Not measured here: that Android delivers Inactive/Suspended before Qt stops (device, plan v2 O2/У2)."""
+    recorder. Ув1-Ув3 set the state by calling on_application_state; the cells of review B (hb1-hb3) run the factory under
+    a stand-in QGuiApplication, so its branch is executed: the initial state read from the application and the
+    notifier following the signal applicationStateChanged. Not measured here: that Android delivers Inactive/Suspended
+    before Qt stops (device, plan v2 O2/У2)."""
 
     def text(self):
         return ('Another node opened a channel to your wallet "%s". Open this wallet to save the backup of the channel.'
@@ -248,6 +268,37 @@ class TestIncomingChannelNotifier(_ChannelCase):
                 notifier.on_application_state(state)
                 self.assertIs(in_front, notifier.in_front)
 
+    def start_in(self, initial):
+        """the factory under a stand-in QGuiApplication whose state is `initial` (review B hb1-hb3)"""
+        _GuiAppStandIn.state = initial
+        _GuiAppStandIn.the = _GuiAppStandIn()
+        self.addCleanup(setattr, _GuiAppStandIn, 'the', None)
+        with mock.patch.object(qeapp, 'QGuiApplication', _GuiAppStandIn):
+            return self.start()
+
+    async def test_the_notifier_follows_the_application_state(self):  # review B N1, hb1
+        notifier = self.start_in(Qt.ApplicationState.ApplicationActive)
+        _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)
+        await self.fire(self.wallet, self.incoming())
+        self.assertEqual([self.text()], self.posts)  # the signal of the application, not a call of the cell
+        _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
+        await self.fire(self.wallet, self.incoming())
+        self.assertEqual([self.text()], self.posts)  # in front again: the window says it
+        del notifier
+
+    async def test_in_front_at_the_start_nothing(self):  # review B N1, hb2
+        notifier = self.start_in(Qt.ApplicationState.ApplicationActive)
+        await self.fire(self.wallet, self.incoming())
+        self.assertEqual([], self.posts)
+        del notifier
+
+    async def test_nothing_for_a_channel_object_that_is_not_the_stored_one(self):  # review B N3, hb3 (plan v2 P2-10)
+        notifier = self.start_in(Qt.ApplicationState.ApplicationSuspended)
+        _alice_side, stray = create_test_channels(alice_lnwallet=self.alice_lw, bob_lnwallet=self.bob_lw)
+        await self.fire(self.wallet, stray)  # incoming, but not stored in the wallet's lightning worker
+        self.assertEqual([], self.posts)
+        del notifier
+
 
 class TestIncomingChannelNotificationSlots(unittest.TestCase):
     """BR-78: QEAppController's post (asyncio thread), the cancel (edit E12) and the request of the permission to notify
@@ -284,13 +335,37 @@ class TestIncomingChannelNotificationSlots(unittest.TestCase):
                     QEAppController.askNotificationPermissionOnce(fake)
                 self.assertEqual([], requests)
 
-    def test_the_post(self):
-        for granted, posted, notifies_expected in ((True, True, [('Platurum', 'text', 1)]), (False, False, [])):
-            with self.subTest(granted=granted):
-                fake, _, notifies = self._fake(granted=granted)
-                with self._permissions():
+    def test_the_post(self):  # review A-1 (fix round 1); review B hb4: the real _notify_android, the channel's id
+        """decided by NotificationManager.areNotificationsEnabled, not by the permission (before Android 13 there is no
+        POST_NOTIFICATIONS and checkSelfPermission says denied); the real _notify_android under stand-ins of the Android
+        classes: the notification goes out with the channel's id 1 (a transaction's is 0, TestNotification)"""
+        for what, granted, enabled, posted, ids, texts, info in (
+                ('Android 8-12L: no such permission, notifications on', False, True, True, [1], ['text'], []),
+                ('notifications off (by the user; on 13+ also the permission not granted)', False, False, False, [], [],
+                 [mock.call('incoming channel: notifications of the app are off')]),
+                ('Android 13+: the permission granted', True, True, True, [1], ['text'], [])):
+            with self.subTest(what=what):
+                fake, _, _ = self._fake(granted=granted)
+                fake._notify_android = lambda title, message, *, large_icon, notification_id=0, fake=fake: \
+                    QEAppController._notify_android(fake, title, message, large_icon=large_icon,
+                                                    notification_id=notification_id)
+                android = _AndroidClasses()
+                activity = mock.MagicMock(name='PythonActivity.mActivity')
+                activity.getPackageName.return_value = PACKAGE
+                activity.getResources.return_value.getIdentifier.return_value = 2131165300
+                nm = activity.getSystemService.return_value
+                nm.areNotificationsEnabled.return_value = enabled
+                with self._permissions(), \
+                        mock.patch.object(qeapp, 'autoclass', android.autoclass, create=True), \
+                        mock.patch.object(qeapp, 'cast', lambda _cls, obj: obj, create=True), \
+                        mock.patch.object(qeapp, 'jString', lambda s: s, create=True), \
+                        mock.patch.object(qeapp, 'jpythonActivity', activity, create=True):
                     self.assertIs(posted, QEAppController._post_incoming_channel_notification(fake, 'text'))
-                self.assertEqual(notifies_expected, notifies)
+                self.assertEqual(ids, [c.args[0] for c in nm.notify.call_args_list])
+                self.assertEqual(info, fake.logger.info.call_args_list)
+                fake.logger.exception.assert_not_called()
+                builder = android.autoclass('android.app.Notification$Builder').return_value
+                self.assertEqual(texts, [c.args[0] for c in builder.setContentText.call_args_list])
 
     def test_the_cancel(self):  # edit E12
         android = _AndroidClasses()

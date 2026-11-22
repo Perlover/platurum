@@ -12,7 +12,7 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 from electrum.i18n import _
 from electrum.gui import messages
 from electrum.gui.common_qt.util import ignore_if_destroyed
-from electrum.util import bfh, get_asyncio_loop
+from electrum.util import bfh, get_asyncio_loop, NotEnoughFunds
 from electrum.lnutil import MIN_FUNDING_SAT
 from electrum.lntransport import extract_nodeid, split_host_port, ConnStringFormatError, LNPeerAddr
 from electrum.bitcoin import DummyAddress
@@ -28,6 +28,33 @@ from .qetypes import QEAmount
 from .qewallet import QEWallet
 from .qepeersuggestion import (MapNotLoaded, NodeEntry, top_candidates, pick, build_alias_index, search, tor_proxy_of,
                                completion_of)
+
+
+def _channel_sat(tx: PartialTransaction) -> int:
+    """the channel's size in a funding transaction: its channel output (not every output: the change and the
+    LN_UTXO_RESERVE output stay the wallet's)"""
+    return tx.output_value_for_address(DummyAddress.CHANNEL)
+
+
+def _mktx_max_channel(lnworker, config, *, coins, node_id: bytes, fee_policy) -> PartialTransaction:
+    """Platurum (BR-79, plan v2 + edit E14 of track max-channel): the funding transaction of Max: the lesser of
+    everything (minus the fee and the LN_UTXO_RESERVE the wallet keeps) and the channel size limit, at this one
+    fee_policy object, so every rebuild of the confirmation screen applies it again.
+    '!' first; at most the limit -> that transaction. Above it: the limit with the coins chosen freely (the coin chooser
+    prefers confirmed coins and leaves the rest alone); only when that choice cannot keep the reserve (NotEnoughFunds:
+    an LN_UTXO_RESERVE-sized coin bucketed with a needed one, or coins just under the reserve left unspent while a
+    sub-dust change goes to the fee) -> the limit on the inputs of '!' as forced inputs. That build cannot fail while
+    the fee grows with the size and LN_UTXO_RESERVE is a multiple of the change-rounding step (the default is): those
+    inputs already paid more than the limit plus the '!' fee (edit E19)"""
+    tx_all = lnworker.mktx_for_open_channel(coins=coins, funding_sat='!', node_id=node_id, fee_policy=fee_policy)
+    limit = config.LIGHTNING_MAX_FUNDING_SAT
+    if _channel_sat(tx_all) <= limit:
+        return tx_all
+    try:
+        return lnworker.mktx_for_open_channel(coins=coins, funding_sat=limit, node_id=node_id, fee_policy=fee_policy)
+    except NotEnoughFunds:
+        return lnworker.mktx_for_open_channel(coins=[], inputs=list(tx_all.inputs()), funding_sat=limit,
+                                              node_id=node_id, fee_policy=fee_policy)
 
 
 class QEChannelOpener(QObject, AuthMixin):
@@ -591,7 +618,7 @@ class QEChannelOpener(QObject, AuthMixin):
             self._opening = False
             self.openingChanged.emit()
 
-    # FIXME "max" button in amount_dialog should enforce LIGHTNING_MAX_FUNDING_SAT
+    # Platurum (BR-79): Max is held to LIGHTNING_MAX_FUNDING_SAT by _mktx_max_channel (Electrum's FIXME stood here)
     @pyqtSlot()
     @pyqtSlot(bool)
     def openChannel(self, confirm_backup_conflict=False):
@@ -612,15 +639,22 @@ class QEChannelOpener(QObject, AuthMixin):
 
         coins = self._wallet.wallet.get_spendable_coins(None, nonlocal_only=True)
 
-        mktx = lambda amt, fee_policy: lnworker.mktx_for_open_channel(
-            coins=coins,
-            funding_sat=amt,
-            node_id=self._node_pubkey,
-            fee_policy=fee_policy)
+        config = self._wallet.wallet.config
+
+        def mktx(amt, fee_policy):
+            if amt == '!':  # Platurum (BR-79): Max, at every rebuild of the confirmation screen
+                return _mktx_max_channel(lnworker, config, coins=coins, node_id=self._node_pubkey,
+                                         fee_policy=fee_policy)
+            return lnworker.mktx_for_open_channel(
+                coins=coins,
+                funding_sat=amt,
+                node_id=self._node_pubkey,
+                fee_policy=fee_policy)
 
         acpt = lambda tx: self.do_open_channel(tx, self._connect_str_resolved, self._wallet.password)
 
-        self._finalizer = QETxFinalizer(self, make_tx=mktx, accept=acpt)
+        # Platurum (BR-79): "Channel capacity" is the channel output, not the change and the reserve with it
+        self._finalizer = QETxFinalizer(self, make_tx=mktx, accept=acpt, amount_of=_channel_sat)
         self._finalizer.canRbf = False
         self._finalizer.amount = self._amount
         self._finalizer.wallet = self._wallet
@@ -698,14 +732,20 @@ class QEChannelOpener(QObject, AuthMixin):
             try:
                 coins = self._wallet.wallet.get_spendable_coins(None, nonlocal_only=True)
                 dummy_nodeid = ecc.GENERATOR.get_public_key_bytes(compressed=True)
-                make_tx = lambda fee_policy: self._wallet.wallet.lnworker.mktx_for_open_channel(
-                    coins=coins,
-                    funding_sat='!',
-                    node_id=dummy_nodeid,
-                    fee_policy=fee_policy)
+                lnworker = self._wallet.wallet.lnworker
+                config = self._wallet.wallet.config
+                # Platurum (BR-79): the transaction determine_max read, local to this run (plan v2, edit E15): its
+                # amount is every output, the estimate is the channel output
+                built = {'tx': None}
+
+                def make_tx(fee_policy):
+                    built['tx'] = None
+                    tx = _mktx_max_channel(lnworker, config, coins=coins, node_id=dummy_nodeid, fee_policy=fee_policy)
+                    built['tx'] = tx
+                    return tx
 
                 amount, self._determine_max_message = self._wallet.determine_max(mktx=make_tx)
-                self._amount.satsInt = amount if amount else 0
+                self._amount.satsInt = _channel_sat(built['tx']) if amount is not None and built['tx'] is not None else 0
             finally:
                 self._updating_max = False
                 with ignore_if_destroyed(self):

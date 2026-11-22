@@ -15,7 +15,8 @@ the brief and the plan, never taken from the code; U+00A0 written as an escape, 
 
 Linters (read product sources as text; not behaviour coverage):
 - TestEveryCallSiteClassified: every Config.formatSats / formatMilliSats call of components_m3, per file, and the way
-  it is shown — a bold renderer, an amount alone on its line (m3.satsSpaces) or an amount inside a sentence (the
+  it is shown — a bold renderer, an amount alone on its line (m3.satsSpaces; since BR-111 m3.satsMarkupLine, the
+  line's markup) or an amount inside a sentence (the
   non-breaking spaces of the formatter) — against a table written by hand; every M3AmountText fed by an amount in the
   base unit has `sats: true`. A new call site or a renderer without sats turns it red.
 - TestDataLeavingTheApp: the copy / share / QR outputs of ReceivePage, ShareDialog and ExportTxDialog never take a
@@ -244,7 +245,7 @@ def _read(rel):
 
 
 # per file: the calls of Config.formatSats( / formatMilliSats( and how many of them are shown alone on their line
-# (inside m3.satsSpaces) or inside a sentence; the rest feed a bold renderer
+# (inside m3.satsSpaces or m3.satsMarkupLine) or inside a sentence; the rest feed a bold renderer
 _CALLS = {
     # file: (calls, alone on the line, in a sentence)
     'ConfirmTxDialog.qml': (2, 0, 0),
@@ -316,7 +317,7 @@ class TestEveryCallSiteClassified(unittest.TestCase):
             if not calls:
                 continue
             alone = sum(len(_CALL.findall(_balanced(src, m.end() - 1)))
-                        for m in re.finditer(r'm3\.satsSpaces\(', src))
+                        for m in re.finditer(r'm3\.sats(?:Spaces|MarkupLine)\(', src))
             # a sentence: a qsTranslate(...).arg(...) chain or a [ ... ].join(' ') holding the call
             sentence = 0
             for m in _CALL.finditer(src):

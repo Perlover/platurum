@@ -212,13 +212,16 @@ M3Page {
                             readonly property bool known: root._ready && !!request.amount
                             visible: known
                             valueColor: known && request.amount.isEmpty ? m3.surfaceVariantOn : m3.surfaceOn
+                            // the amount alone on its line: the whole bitcoins bold, breaks between groups (BR-31,
+                            // BR-111); the fiat value after it escaped, as drawn before
+                            textFormat: known && !request.amount.isEmpty ? Text.StyledText : Text.PlainText
                             text: !known ? '' : request.amount.isEmpty
                                 ? qsTranslate('ReceiveDialog', 'unspecified')
-                                : m3.satsSpaces(request.amount.msatsInt != 0  // (alone on its line: breaks between groups, BR-31)
+                                : m3.satsMarkupLine('', request.amount.msatsInt != 0
                                     ? Config.formatMilliSats(request.amount)
-                                    : Config.formatSats(request.amount))
-                                  + ' ' + Config.baseUnit
-                                  + (Daemon.fx.enabled && root._fiatText ? '  (' + root._fiatText + ')' : '')
+                                    : Config.formatSats(request.amount),
+                                  Config.baseUnit,
+                                  Daemon.fx.enabled && root._fiatText ? '  (' + root._fiatText + ')' : '')
                         }
                         M3DetailRow {
                             label: qsTranslate('ReceiveDialog', 'Message')

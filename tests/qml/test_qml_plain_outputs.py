@@ -5,14 +5,18 @@ Behaviour:
 - TestNotificationLogIsPlain (BR-101): a transaction notification made by the wallet in a QML process (the grouped
   amounts of BR-31 on) goes through QEAppController.on_wallet_usernotify and doNotify; both lines they log carry every
   amount as a plain number ('150000000 sat', '1.50000000 BTC'), while the text shown by the system notification keeps
-  the grouped look. Expected texts are written by hand (U+00A0 as an escape).
+  the grouped look. Expected texts are written by hand (U+00A0 as an escape). Only a non-breaking space between two
+  digits leaves the logged text: one before a unit or after a word stays.
 - TestRequestOutputsArePlain (BR-101): a payment request made by QEWallet.createRequest with the grouped amounts on —
   its BIP21 link (what ReceivePage copies, shares and puts in the QR code: QERequestDetails.bip21) carries the plain
   amount in BTC.
 - TestLocalRowsKeepTheirOrder (BR-77): QETransactionListModel built twice from one wallet, the second time with the
   wallet's on-chain history handed over in the reverse order (the order of the local rows came from a set of
   addresses, which changes with every process); the rows come out in the same order both times, the order written by
-  hand: local rows by nLockTime, highest first, then by txid; the mempool and mined rows keep their places.
+  hand: local rows by nLockTime, highest first, then by txid; the mempool and mined rows keep their places. With a
+  FUTURE row (waiting for its block) and a second mempool row: the FUTURE row comes after every LOCAL row whatever its
+  nLockTime, and the mempool rows keep the order they had before the change (newest first, the reverse of the order
+  the wallet hands them over in).
 
 Linters (read product sources as text; not behaviour coverage):
 - TestEveryAmountInTheLogIsClassified (BR-101, acceptance 1): the log lines of the QML process that could carry a
@@ -143,6 +147,20 @@ class TestNotificationLogIsPlain(ElectrumTestCase):
         ], logged)
         self.assertEqual(message, shown)
 
+    def test_only_a_space_between_two_digits_goes(self):
+        """_plain_for_log keeps a non-breaking space that is not between two digits: before a unit, after a word,
+        before a number"""
+        from electrum.gui.qml.qeapp import _plain_for_log
+        cases = [
+            ('received 1' + NB + '50' + NB + '000' + NB + 'sat', 'received 150000' + NB + 'sat'),
+            ('Wallet' + NB + '2:' + NB + 'sent 0.00' + NB + '020' + NB + '000' + NB + 'BTC',
+             'Wallet' + NB + '2:' + NB + 'sent 0.00020000' + NB + 'BTC'),
+            ('fee 12 345 sat', 'fee 12 345 sat'),  # ordinary spaces: not the formatter's, untouched
+        ]
+        for text, logged in cases:
+            with self.subTest(text=text):
+                self.assertEqual(logged, _plain_for_log(text))
+
 
 # --- BR-101: the BIP21 link of a payment request ------------------------------------------------------------------------
 
@@ -251,6 +269,42 @@ class TestLocalRowsKeepTheirOrder(ElectrumTestCase):
         self.assertEqual(expected, self._keys(reverse_history=False))
         self.assertEqual(expected, self._keys(reverse_history=True))
 
+    def _keys_handed(self, order: list) -> list:
+        """the model built from the wallet's on-chain history handed over in the given order of txids"""
+        original = self.wallet.get_onchain_history
+
+        def handed(*args, **kwargs):
+            items = original(*args, **kwargs)
+            self.assertEqual(sorted(order), sorted(items))
+            return {txid: items[txid] for txid in order}
+
+        with patch.object(self.wallet, 'get_onchain_history', handed):
+            return self._keys(reverse_history=False)
+
+    async def test_future_rows_after_local_ones_and_mempool_rows_untouched(self):
+        addrs = self.wallet.get_receiving_addresses()
+        # a second mempool row, and a FUTURE one (waiting for block 300; the tip is 200) whose nLockTime (250) is higher
+        # than every local row's
+        mp_lo, mp_hi = sorted((self.mempool, receive_incoming_tx(self.wallet, '34', [(addrs[2], 13_000)])))
+        future = _add_local_tx(self.wallet, '46', addrs[3], 30_000, 250)
+        self.wallet.adb.set_future_tx(future, wanted_height=300)
+        loc = self.local
+        lo, hi = sorted((loc['lt195a'], loc['lt195b']))  # equal nLockTime: by txid
+        # the two mempool rows are handed over in one order, oldest first (mp_lo, then mp_hi), every other row in two
+        # different orders: as the wallet sorts them, and reversed
+        as_the_wallet = [self.mined_1, self.mined_2, mp_lo, mp_hi, future,
+                         loc['lt0'], loc['lt190'], loc['lt195a'], loc['lt195b'], loc['lt199']]
+        reversed_but_the_mempool = [loc['lt199'], loc['lt195b'], loc['lt195a'], loc['lt190'], loc['lt0'],
+                                    future, mp_lo, mp_hi, self.mined_2, self.mined_1]
+        for name, order in (('as the wallet', as_the_wallet), ('reversed', reversed_but_the_mempool)):
+            with self.subTest(handed=name):
+                keys = self._keys_handed(order)
+                # LOCAL rows (by nLockTime, highest first, then txid), then the FUTURE one, whatever its nLockTime
+                self.assertEqual([loc['lt199'], lo, hi, loc['lt190'], loc['lt0'], future], keys[:6])
+                # the mempool rows as before the change: newest first, the reverse of the order the wallet gave them
+                self.assertEqual([mp_hi, mp_lo], keys[6:8])
+                self.assertEqual([self.mined_2, self.mined_1], keys[8:])
+
 
 # --- BR-101, acceptance 1: every log line of the QML process that could carry a formatted amount (linter) ------------
 
@@ -316,8 +370,11 @@ _AMOUNT_NAME = re.compile(r'amount|amt|sats|value|balance|fee|reserve|total|delt
 
 # signature 2: every format_amount* call of the code that runs in the QML process, per file, and where its text goes
 _FORMAT_SITES = {
-    'electrum/wallet.py': 9,  # notifications (5: screen + the two log lines of qeapp, plain since BR-101); the help
-    # text of a receive request and the frozen balance (4: read only by the desktop GUI, electrum/gui/qt)
+    'electrum/wallet.py': 9,  # notifications (get_user_notifications_for_new_txns: screen + the two log lines of qeapp,
+    # plain since BR-101); «Not enough funds (… are frozen)» (get_text_not_enough_funds_mentioning_frozen: the phone's
+    # screen — QEWallet.determine_max → QEInvoice.maxAmountMessage and QEChannelOpener.setWarning, and
+    # QETxFinalizer.warning; never logged); the help text of a receive request (get_help_texts_for_receive_request)
+    # and the frozen balance (get_frozen_balance_str): read only by the desktop GUI, electrum/gui/qt
     'electrum/submarine_swaps.py': 6,  # the group labels of swaps (3: the History row's headline, screen only — see
     # the report of plain-outputs); the message on swap change (3: read only by the desktop GUI)
     'electrum/simple_config.py': 1,  # format_amount_and_units calls format_amount

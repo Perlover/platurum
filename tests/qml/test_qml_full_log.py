@@ -1638,8 +1638,9 @@ REVIEWED_WHOLE_OBJECTS = {
     'electrum/gui/qml/qeaddresslistmodel.py :: self._logger.debug(repr(modelitem))': 'an address and its balance',
     "electrum/gui/qml/qeaddresslistmodel.py :: self._logger.debug(f'set frozen to {freeze} for {items!r}')":
         'addresses',
-    "electrum/gui/qml/qeapp.py :: self.logger.debug(f'sending push notification to OS: {message=!r}')":
-        'the text of a notification',
+    "electrum/gui/qml/qeapp.py :: self.logger.debug(f'sending push notification to OS: "
+    "message={_plain_for_log(message)!r}')":
+        'the text of a notification (its amounts plain, BR-101)',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'requesting {permissionFqcn=}')": 'a permission',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'on_request_permissions_result, len={len(permissions)}, "
     "p={repr(permissions)}, g={repr(grant_results)}')": 'permissions',

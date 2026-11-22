@@ -342,6 +342,15 @@ def _share_file(uri, title: str) -> None:
     jpythonActivity.startActivity(it)
 
 
+def _plain_for_log(text: str) -> str:
+    """Platurum (BR-101): the text of a notification as the log keeps it — every amount a plain number. On the screen
+    an amount is grouped with non-breaking spaces between its digits (SimpleConfig.format_amount, BR-31); off the
+    screen (the log goes out with "Share log file") the owner's rule is a plain number: '1 50 000 000 sat' is logged as
+    '150000000 sat'. Only a non-breaking space between two digits goes; the space before the unit and every other
+    character stay."""
+    return re.sub(r'(?<=\d) (?=\d)', '', text)
+
+
 def _notification_icon() -> str:
     """the large icon of a system notification"""
     if os.name == 'nt':
@@ -490,7 +499,7 @@ class QEAppController(BaseCrashReporter, QObject):
         qewallet.userNotify.connect(self.on_wallet_usernotify)
 
     def on_wallet_usernotify(self, wallet, message):
-        self.logger.debug(message)
+        self.logger.debug(_plain_for_log(message))
         self.user_notification_queue.put((wallet, message))
         if not self.notification_timer.isActive():
             self.logger.debug('starting app notification timer')
@@ -522,7 +531,7 @@ class QEAppController(BaseCrashReporter, QObject):
             pass
 
     def doNotify(self, wallet_name, message):
-        self.logger.debug(f'sending push notification to OS: {message=!r}')
+        self.logger.debug(f'sending push notification to OS: message={_plain_for_log(message)!r}')
         icon = _notification_icon()
         try:
             if self.isAndroid():

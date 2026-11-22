@@ -301,7 +301,8 @@ M3Page {
                             ButtonGroup.group: billinggroup
                             property string value: modelData.value
                             headline: modelData.text
-                            supporting: m3.satsSpaces(Config.formatSats(modelData.sats_per_tx)) + ' ' + Config.baseUnit + '/tx'  // (BR-31)
+                            supportingTextFormat: Text.StyledText  // (the whole bitcoins bold, BR-31, BR-111)
+                            supporting: m3.satsMarkupLine('', Config.formatSats(modelData.sats_per_tx), Config.baseUnit, '/tx')
                             checked: modelData.value == Config.trustedcoinPrepay
                         }
                     }

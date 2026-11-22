@@ -327,6 +327,23 @@ QtObject {
         var p = satsParts(text, unit)
         return p.sign + (p.whole !== '' ? '<b>' + p.whole + '</b>' : '') + _styledEscape(satsSpaces(p.rest + p.suffix))
     }
+    // a plain text as Text.StyledText that draws as the same text with Text.PlainText (BR-111): '&', '<' and '>' as
+    // entities (never markup), a non-breaking space kept non-breaking ('&nbsp;': a bare U+00A0 is laid out as a breaking
+    // space by StyledText), a run of spaces kept as wide (StyledText draws one space for a run: all but the last as
+    // '&nbsp;', the line still breaks after the run), a line break as '<br>'
+    // its limit: only '&', '<', '>', U+00A0, runs of ASCII spaces and '\n' are made to draw as plain text; a tab, other
+    // Unicode spaces (U+202F, U+2007, U+2009) and a leading space are not handled (StyledText may collapse or drop them)
+    function styledText(text) {
+        var s = text === undefined || text === null ? '' : String(text)
+        return _styledEscape(s).replace(/ (?= )/g, '\u00a0').replace(/\u00a0/g, '&nbsp;').replace(/\n/g, '<br>')
+    }
+    // a line that shows one amount among plain text (BR-111: the amount alone on its line, M3DetailRow / M3ListItem /
+    // M3RadioRow / M3Text with Text.StyledText): `before` and `after` as styledText, the amount with its unit glued
+    // after it as satsMarkup — the whole bitcoins bold, spaces between the groups (the line breaks only there)
+    function satsMarkupLine(before, amountText, unit, after) {
+        var a = amountText === undefined || amountText === null ? '' : String(amountText)
+        return styledText(before) + satsMarkup(a + ' ' + unit, unit) + styledText(after)
+    }
     // what is drawn regular (the sign, the other digits, the unit) — measured apart from the bold whole bitcoins
     function satsRegular(text, unit) {
         var p = satsParts(text, unit)

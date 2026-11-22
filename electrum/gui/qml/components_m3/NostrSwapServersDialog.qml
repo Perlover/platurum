@@ -112,7 +112,8 @@ M3FullScreenDialog {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
-                            text: model.percentage_fee + '% + ' + m3.satsSpaces(Config.formatSats(model.mining_fee)) + ' ' + Config.baseUnit  // (BR-31)
+                            textFormat: Text.StyledText  // (the amount's whole bitcoins bold, BR-31, BR-111)
+                            text: m3.satsMarkupLine(model.percentage_fee + '% + ', Config.formatSats(model.mining_fee), Config.baseUnit, '')
                         }
                         ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Last seen') }
                         M3Text {
@@ -126,14 +127,16 @@ M3FullScreenDialog {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
-                            text: m3.satsSpaces(Config.formatSats(model.max_forward_amount)) + ' ' + Config.baseUnit  // (BR-31: breaks between groups)
+                            textFormat: Text.StyledText  // (bold whole bitcoins, breaks between groups: BR-31, BR-111)
+                            text: m3.satsMarkupLine('', Config.formatSats(model.max_forward_amount), Config.baseUnit, '')
                         }
                         ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Max Reverse') }
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
-                            text: m3.satsSpaces(Config.formatSats(model.max_reverse_amount)) + ' ' + Config.baseUnit  // (BR-31: breaks between groups)
+                            textFormat: Text.StyledText  // (bold whole bitcoins, breaks between groups: BR-31, BR-111)
+                            text: m3.satsMarkupLine('', Config.formatSats(model.max_reverse_amount), Config.baseUnit, '')
                         }
                     }
 

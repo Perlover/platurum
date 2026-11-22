@@ -15,6 +15,9 @@ RadioDelegate {
 
     property string headline
     property string supporting
+    // Text.StyledText (BR-111): `supporting` is markup — a line with one amount, m3.satsMarkupLine (the whole bitcoins
+    // bold), everything else escaped by its author. Default: the plain text as before
+    property int supportingTextFormat: Text.PlainText
     property string leadingIconName
 
     readonly property string _headline: headline !== '' ? headline : text
@@ -77,6 +80,7 @@ RadioDelegate {
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.ProportionalHeight
                 lineHeight: 1.0
+                textFormat: root.supportingTextFormat
                 text: root.supporting
             }
         }

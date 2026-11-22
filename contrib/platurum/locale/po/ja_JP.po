@@ -297,6 +297,10 @@ msgstr "Platurumは静的チャネルバックアップを使用します。ウ�
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Platurumでは、「送信」ボタンを使ってこのQRコードをスキャンしてください。"
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "他のノードがウォレット「{}」へのチャネルをオープンしました。チャネルのバックアップを保存するには、このウォレットを開いてください。"
+
 msgid "Could not collect the log"
 msgstr "ログを収集できませんでした"
 
@@ -7137,14 +7141,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "他のノードがあなたへのチャネルをオープンできるのは、「%1」にチェックを入れてそのノードに接続した後だけです（チャネルのオープン → 接続）。"
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "このノードからのチャネルのオープンを許可する"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "他のノードがあなたへのチャネルをオープンできるのは、そのノードに接続した後だけです（チャネルのオープン → 接続）。"
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9598,8 +9597,20 @@ msgid "Close Platurum?"
 msgstr "Platurumを終了しますか？"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "あなたへのチャネルがオープンされました"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "他のノードがあなたへのチャネルをオープンしました。このチャネルはシードから回復できません。"
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "チャネルのバックアップを別のデバイスに保存してください：バックアップがないと、このチャネルの資金がこのデバイスとともに失われる可能性があります。"
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "後で"
 
 msgctxt "main|"
 msgid "Payment succeeded"

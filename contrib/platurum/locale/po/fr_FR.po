@@ -301,6 +301,10 @@ msgstr "Platurum utilise des sauvegardes de canaux statiques. Si vous perdez vot
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Dans Platurum, utilisez le bouton « Envoyer » pour scanner ce code QR."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Un autre nœud a ouvert un canal vers votre portefeuille « {} ». Ouvrez ce portefeuille pour enregistrer la sauvegarde du canal."
+
 msgid "Could not collect the log"
 msgstr "Impossible de récupérer le journal"
 
@@ -7171,14 +7175,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "ID de nœud Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Les autres nœuds ne peuvent ouvrir un canal vers vous qu'après que vous vous êtes connecté à eux avec « %1 » coché (Ouvrir un canal → Se connecter)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Autoriser ce nœud à ouvrir un canal vers moi"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Les autres nœuds ne peuvent ouvrir un canal vers vous qu'après que vous vous êtes connecté à eux (Ouvrir un canal → Se connecter)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9647,8 +9646,20 @@ msgid "Close Platurum?"
 msgstr "Fermer Platurum ?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Canal ouvert vers vous"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Un autre nœud a ouvert un canal vers vous. Ce canal ne peut pas être récupéré à partir de votre graine."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Enregistrez sa sauvegarde sur un autre appareil : sans elle, les fonds de ce canal peuvent être perdus avec cet appareil."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Plus tard"
 
 msgctxt "main|"
 msgid "Payment succeeded"

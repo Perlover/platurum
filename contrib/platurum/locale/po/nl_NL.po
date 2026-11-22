@@ -299,6 +299,10 @@ msgstr "Platurum gebruikt statische kanaalback-ups. Als je je portemonneebestand
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Gebruik in Platurum de knop 'Verzenden' om deze QR-code te scannen."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Een andere node heeft een kanaal naar je portemonnee “{}” geopend. Open deze portemonnee om de back-up van het kanaal op te slaan."
+
 msgid "Could not collect the log"
 msgstr "Kan de log niet verzamelen"
 
@@ -7140,14 +7144,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Andere nodes kunnen pas een kanaal naar jou openen nadat je met ze verbinding hebt gemaakt met \"%1\" aangevinkt (Kanaal openen → Verbinden)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Deze node toestaan een kanaal naar mij te openen"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Andere nodes kunnen pas een kanaal naar jou openen nadat je met ze verbinding hebt gemaakt (Kanaal openen → Verbinden)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9613,8 +9612,20 @@ msgid "Close Platurum?"
 msgstr "Platurum sluiten?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Kanaal naar jou geopend"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Een andere node heeft een kanaal naar jou geopend. Dit kanaal kan niet worden hersteld vanuit je seed."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Sla de back-up van het kanaal op een ander apparaat op: zonder die back-up kan het geld in dit kanaal samen met dit apparaat verloren gaan."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Later"
 
 msgctxt "main|"
 msgid "Payment succeeded"

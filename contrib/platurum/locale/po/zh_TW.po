@@ -305,6 +305,10 @@ msgstr "Platurum 使用靜態通道備份。若您遺失錢包檔案，您需要
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "在 Platurum 中，使用「發送」按鈕掃描此 QR 碼。"
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "另一個節點已向您的錢包「{}」開啟通道。請開啟此錢包以儲存該通道的備份。"
+
 msgid "Could not collect the log"
 msgstr "無法收集日誌"
 
@@ -7176,14 +7180,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Lightning 節點 ID"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "其他節點只有在您勾選「%1」並連線到它們之後（開啟通道 → 連線），才能向您開啟通道。"
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "允許此節點向我開啟通道"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "其他節點只有在您連線到它們之後，才能向您開啟通道（開啟通道 → 連線）。"
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9640,8 +9639,20 @@ msgid "Close Platurum?"
 msgstr "要關閉 Platurum 嗎？"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "通道已向您開啟"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "另一個節點已向您開啟通道。此通道無法從您的種苗復原。"
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "請將該通道的備份儲存在另一台裝置上：如果沒有備份，此通道中的資金可能會隨此裝置一同遺失。"
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "稍後"
 
 msgctxt "main|"
 msgid "Payment succeeded"

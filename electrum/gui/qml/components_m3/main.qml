@@ -879,18 +879,126 @@ ApplicationWindow
         showWarning(0)
     }
 
-    // Platurum (BR-52, plan v2 R6): once per channel another node opened to the wallet, its backup at once (such a
-    // channel cannot be recovered from the seed). Acknowledged BEFORE the window opens: the next channel event or
-    // announceIncomingChannels() finds the key and does not show it again.
+    // Platurum (BR-52; BR-78 plan v2 R5'/R6'): once per channel another node opened to the wallet (such a channel
+    // cannot be recovered from the seed), a window "a channel was opened to you" with Backup (the share window of its
+    // backup: QR, Copy, Share) and Later. One window at a time: the announcements wait in a queue. The key is
+    // acknowledged when the user closes the window with either button — not before it is seen: a process killed in the
+    // background leaves it unacknowledged and the next load of the wallet announces it again. The wallet is taken when
+    // the channel is announced (the signal comes from the current wallet's own model), not when the window closes.
+    QtObject {
+        id: incomingChannels
+        property var queue: []  // [{key, backup, wallet}] waiting for their window
+        property var keys: ({})  // key -> true while queued or shown: an announcement again meanwhile is dropped
+        property bool showing: false  // a window (or the share window after Backup) is open
+    }
+
     function showIncomingChannelBackup(cid, backup, key) {
-        Daemon.currentWallet.acknowledgeWarning(key)
-        var dialog = app.genericShareDialog.createObject(app, {
-            title: qsTranslate('ChannelOpenProgressDialog', 'Save Channel Backup'),
-            text_qr: backup,
-            text_help: qsTranslate('Channels', 'Another node opened a channel to you. This channel cannot be recovered from your seed.')
-                + ' ' + qsTranslate('ChannelOpenProgressDialog', 'To prevent fund losses, please save this backup on another device.')
-        })
-        dialog.open()
+        if (incomingChannels.keys[key])
+            return
+        incomingChannels.keys[key] = true
+        incomingChannels.queue.push({ key: key, backup: backup, wallet: Daemon.currentWallet })
+        if (!incomingChannels.showing)
+            showNextIncomingChannel()
+    }
+
+    function showNextIncomingChannel() {
+        incomingChannels.showing = false
+        while (incomingChannels.queue.length > 0) {
+            var item = incomingChannels.queue.shift()
+            var dialog = null
+            try {
+                dialog = incomingChannelDialog.createObject(app, { item: item })
+            } catch (e) {
+                console.warn('incoming channel window: could not be made')
+            }
+            if (dialog) {
+                incomingChannels.showing = true
+                dialog.open()
+                return
+            }
+            delete incomingChannels.keys[item.key]  // not shown: its next announcement shows it
+        }
+    }
+
+    // the key into the wallet of the announcement (gone meanwhile: nothing is written, the window still closes), the
+    // notification of the channel off the shade (edit E12)
+    function acknowledgeIncomingChannel(item) {
+        try {
+            item.wallet.acknowledgeWarning(item.key)
+        } catch (e) {
+            console.warn('incoming channel window: could not acknowledge (the wallet is gone)')
+        }
+        try {
+            AppController.cancelIncomingChannelNotification()
+        } catch (e) {
+            console.warn('incoming channel window: could not cancel the notification')
+        }
+        delete incomingChannels.keys[item.key]
+    }
+
+    function incomingChannelLaterChosen(item) {
+        try {
+            acknowledgeIncomingChannel(item)
+        } finally {
+            showNextIncomingChannel()
+        }
+    }
+
+    // the next window only after the share window is closed, never over it
+    function incomingChannelBackupChosen(item) {
+        var share = null
+        try {
+            acknowledgeIncomingChannel(item)
+            share = app.genericShareDialog.createObject(app, {
+                title: qsTranslate('ChannelOpenProgressDialog', 'Save Channel Backup'),
+                text_qr: item.backup,
+                text_help: qsTranslate('ChannelOpenProgressDialog', 'To prevent fund losses, please save this backup on another device.')
+            })
+        } catch (e) {
+            console.warn('incoming channel window: the share window could not be made')
+        }
+        if (share) {
+            share.closed.connect(showNextIncomingChannel)
+            share.open()
+        } else {
+            showNextIncomingChannel()
+        }
+    }
+
+    // the window: only its two buttons close it (no Back, no tap outside: a stray touch must not count as seen); each
+    // button only calls its function above
+    Component {
+        id: incomingChannelDialog
+        M3Dialog {
+            id: incomingDialog
+            property var item
+            allowClose: false
+            iconName: 'warning'
+            title: qsTranslate('Channels', 'Channel opened to you')
+            text: qsTranslate('Channels', 'Another node opened a channel to you. This channel cannot be recovered from your seed.')
+                + ' ' + qsTranslate('Channels', 'Save its backup on another device: without it, the funds in this channel can be lost together with this device.')
+            buttons: [
+                M3Button {
+                    variant: 'text'
+                    text: qsTranslate('ChannelDetails', 'Backup')
+                    onClicked: {
+                        var item = incomingDialog.item
+                        incomingDialog.close()
+                        app.incomingChannelBackupChosen(item)
+                    }
+                },
+                M3Button {
+                    variant: 'text'
+                    text: qsTranslate('Channels', 'Later')
+                    onClicked: {
+                        var item = incomingDialog.item
+                        incomingDialog.close()
+                        app.incomingChannelLaterChosen(item)
+                    }
+                }
+            ]
+            onClosed: destroy()
+        }
     }
 
     // the current wallet's channel model (made here when the wallet loads, it is lazy): its incoming channels

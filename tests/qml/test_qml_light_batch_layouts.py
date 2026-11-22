@@ -50,7 +50,6 @@ RU = {
     ('OpenChannelDialog', 'Connect'): 'Подключиться',
     ('OpenChannelDialog', 'Suggest a node'): 'Предложить узел',
     ('OpenChannelDialog', 'Another node'): 'Другой узел',
-    ('OpenChannelDialog', 'Allow this node to open a channel to me'): 'Разрешить этому узлу открыть канал со мной',
     ('OpenChannelDialog', 'Max'): 'Максимум',
     ('OpenChannelDialog', 'Search a node by name'): 'Поиск узла по имени',
     ('OpenChannelDialog', 'Node names are chosen by their owners and are not verified: check the node id.'):

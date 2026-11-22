@@ -309,6 +309,10 @@ msgstr "Platurum izmanto statiskas kanālu rezerves kopijas. Ja pazaudēsiet mac
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Lietotnē Platurum izmantojiet pogu 'Sūtīt', lai skenētu šo QR kodu."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Cits mezgls atvēra kanālu ar jūsu maciņu „{}“. Atveriet šo maciņu, lai saglabātu kanāla rezerves kopiju."
+
 msgid "Could not collect the log"
 msgstr "Neizdevās savākt žurnālu"
 
@@ -7204,14 +7208,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Lightning mezgla ID"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Citi mezgli var atvērt kanālu ar jums tikai pēc tam, kad būsiet ar tiem savienojušies, atzīmējot \"%1\" (Atvērt kanālu → Savienot)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Atļaut šim mezglam atvērt kanālu ar mani"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Citi mezgli var atvērt kanālu ar jums tikai pēc tam, kad būsiet ar tiem savienojušies (Atvērt kanālu → Savienot)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9692,8 +9691,20 @@ msgid "Close Platurum?"
 msgstr "Aizvērt Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Ar jums atvērts kanāls"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Cits mezgls atvēra kanālu ar jums. Šo kanālu nevar atgūt no jūsu sēklas."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Saglabājiet tā rezerves kopiju citā ierīcē: bez tās līdzekļi šajā kanālā var tikt zaudēti kopā ar šo ierīci."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Vēlāk"
 
 msgctxt "main|"
 msgid "Payment succeeded"

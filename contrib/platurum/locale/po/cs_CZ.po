@@ -301,6 +301,10 @@ msgstr "Platurum používá statické zálohy kanálů. Pokud ztratíte soubor p
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "V aplikaci Platurum naskenujte tento QR kód tlačítkem 'Odeslat'."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Jiný uzel otevřel kanál k vaší peněžence „{}“. Otevřete tuto peněženku a uložte zálohu kanálu."
+
 msgid "Could not collect the log"
 msgstr "Log se nepodařilo shromáždit"
 
@@ -7160,14 +7164,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Ostatní uzly k vám mohou otevřít kanál, teprve když se k nim připojíte se zaškrtnutou volbou „%1“ (Otevřít kanál → Připojit)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Povolit tomuto uzlu otevřít ke mně kanál"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Ostatní uzly k vám mohou otevřít kanál, teprve když se k nim připojíte (Otevřít kanál → Připojit)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9645,8 +9644,20 @@ msgid "Close Platurum?"
 msgstr "Zavřít Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Byl k vám otevřen kanál"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Jiný uzel k vám otevřel kanál. Tento kanál nelze obnovit z vašeho seedu."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Uložte jeho zálohu na jiné zařízení: bez ní můžete o prostředky v tomto kanálu přijít spolu s tímto zařízením."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Později"
 
 msgctxt "main|"
 msgid "Payment succeeded"

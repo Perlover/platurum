@@ -307,6 +307,10 @@ msgstr "Platurum статикалык каналдын камдык көчүрм
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Platurum-да бул QR-кодду сканерлөө үчүн 'Жөнөтүү' баскычын колдонуңуз."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Башка түйүн сиздин «{}» капчыгыңызга канал ачты. Каналдын камдык көчүрмөсүн сактоо үчүн бул капчыкты ачыңыз."
+
 msgid "Could not collect the log"
 msgstr "Журналды чогултуу мүмкүн болгон жок"
 
@@ -7193,14 +7197,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "Lightning түйүн ID"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Сиз аларга \"%1\" белгиленген абалда туташкандан кийин гана башка түйүндөр сизге канал ача алат (Каналды ачуу → Туташуу)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Бул түйүнгө мага канал ачууга уруксат берүү"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Сиз аларга туташкандан кийин гана башка түйүндөр сизге канал ача алат (Каналды ачуу → Туташуу)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9669,8 +9668,20 @@ msgid "Close Platurum?"
 msgstr "Platurum жабылсынбы?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Сизге канал ачылды"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Башка түйүн сизге канал ачты. Бул каналды Seed-иңиз аркылуу калыбына келтирүүгө болбойт."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Анын камдык көчүрмөсүн башка түзмөккө сактаңыз: ансыз бул каналдагы каражат ушул түзмөк менен кошо жоголуп кетиши мүмкүн."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Кийинчерээк"
 
 msgctxt "main|"
 msgid "Payment succeeded"

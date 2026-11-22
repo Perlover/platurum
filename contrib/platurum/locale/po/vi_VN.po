@@ -305,6 +305,10 @@ msgstr "Platurum dùng bản sao lưu kênh tĩnh. Nếu bạn mất tệp ví, 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Trong Platurum, dùng nút 'Gửi' để quét mã QR này."
 
+#, python-brace-format
+msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Hãy mở ví này để lưu bản sao lưu kênh."
+
 msgid "Could not collect the log"
 msgstr "Không thể thu thập nhật kí"
 
@@ -7176,14 +7180,9 @@ msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr "ID nút Lightning"
 
-#, qt-format
 msgctxt "Channels|"
-msgid "Other nodes can open a channel to you only after you connect to them with \"%1\" checked (Open channel → Connect)."
-msgstr "Các nút khác chỉ có thể mở kênh tới bạn sau khi bạn kết nối với họ và đánh dấu ô \"%1\" (Mở kênh → Kết nối)."
-
-msgctxt "OpenChannelDialog|"
-msgid "Allow this node to open a channel to me"
-msgstr "Cho phép nút này mở kênh tới tôi"
+msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
+msgstr "Các nút khác chỉ có thể mở kênh tới bạn sau khi bạn kết nối với họ (Mở kênh → Kết nối)."
 
 msgctxt "Channels|"
 msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
@@ -9640,8 +9639,20 @@ msgid "Close Platurum?"
 msgstr "Đóng Platurum?"
 
 msgctxt "Channels|"
+msgid "Channel opened to you"
+msgstr "Kênh được mở tới bạn"
+
+msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr "Một nút khác đã mở kênh tới bạn. Kênh này không thể khôi phục từ hạt giống của bạn."
+
+msgctxt "Channels|"
+msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+msgstr "Hãy lưu bản sao lưu của kênh này trên một thiết bị khác: nếu không có nó, tiền trong kênh này có thể bị mất cùng với thiết bị này."
+
+msgctxt "Channels|"
+msgid "Later"
+msgstr "Để sau"
 
 msgctxt "main|"
 msgid "Payment succeeded"

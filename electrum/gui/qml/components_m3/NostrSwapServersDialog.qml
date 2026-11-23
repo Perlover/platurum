@@ -72,22 +72,21 @@ M3FullScreenDialog {
                 }
 
                 // Platurum (BR-76): a swipe up or down that starts on a row chooses no provider (the list stands still
-                // at its top, at its bottom and when it fits): the row's mask shrinks to nothing once M3SwipeGuard sees
-                // the swipe, Qt ends the press with canceled instead of clicked, and the mask comes back when the
-                // finger is lifted (as M3ListItem)
+                // at its top, at its bottom and when it fits): once M3SwipeGuard sees the swipe the row's mask shrinks
+                // to nothing while the finger stays down, and Qt ends the press with canceled instead of clicked. The
+                // mask is whole again once the finger is lifted, whatever `swiped` is then, and every press and lift
+                // clears `swiped`; a row that moves under a finger that stays still is a tap (as M3ListItem)
                 M3SwipeGuard {
                     id: swipeGuard
                     button: row
                 }
                 containmentMask: Item {
-                    width: swipeGuard.swiped ? 0 : row.width
-                    height: swipeGuard.swiped ? 0 : row.height
+                    width: swipeGuard.swiped && fingerDown.active ? 0 : row.width
+                    height: swipeGuard.swiped && fingerDown.active ? 0 : row.height
                 }
                 PointHandler {
-                    onActiveChanged: {
-                        if (!active)
-                            swipeGuard.swiped = false
-                    }
+                    id: fingerDown
+                    onActiveChanged: swipeGuard.swiped = false
                 }
 
                 background: Rectangle {

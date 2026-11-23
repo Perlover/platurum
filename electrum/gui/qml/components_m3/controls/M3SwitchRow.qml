@@ -8,6 +8,9 @@ import QtQuick.Controls.Material
 // nothing. The handler writes the backend; the binding updates the row.
 // Platurum (BR-72): a swipe up or down that starts on the row or on its switch scrolls, it never toggles
 // (M3SwipeGuard: one guard for a press on the row, one for a press on the switch).
+// The row's guard is also cleared when the finger is lifted (M3ListItem's _fingerDown): a swipe the window takes ends
+// with no canceled (M3ListItem lets the row go first, BR-76), and a guard left set would make the next click without a
+// press (TalkBack's double tap, accessiblePressAction) toggle nothing.
 M3ListItem {
     id: root
 
@@ -23,6 +26,7 @@ M3ListItem {
         id: rowGuard
         button: root
     }
+    on_FingerDownChanged: rowGuard.swiped = false
 
     trailing: Component {
         Switch {

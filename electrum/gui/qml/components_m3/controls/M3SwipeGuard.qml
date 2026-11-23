@@ -20,7 +20,8 @@ import QtQuick.Controls
 // - M3SegmentedButton's segments: not checkable, and their onClicked emits no activated(); it still re-binds the
 //   segment's `checked` to `selected` (unseen: a segment is drawn by `selected`, which the swipe does not change).
 // - M3ListItem (every row built on it, BR-76) and the rows of NostrSwapServersDialog: the row's containment mask
-//   shrinks to nothing, so Qt ends the press with canceled and emits no clicked at all (see M3ListItem.qml).
+//   shrinks to nothing while the finger stays down, so Qt ends that press with canceled instead of clicked (a swipe
+//   the window takes: with neither); a row that moves under a still finger is a tap (see M3ListItem.qml).
 // (The same rule as the two «Максимум» switches of BR-69, OpenChannelDialog.qml and InvoicePage.qml. A slider has its
 // own guard, M3SliderSwipeGuard.qml, BR-80: it is not an AbstractButton.)
 QtObject {

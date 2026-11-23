@@ -13,12 +13,14 @@ Expected values are literals computed by hand: input minus vsize x feerate minus
 taken from the recorded shape of test_qml_max_channel (channel output P2WSH) minus the size difference of a P2WPKH
 output; never read from LN_UTXO_RESERVE or the code under test.
 - TestSendMax: the field (pasted address, bitcoin: URI), the confirmation screen, the fee warning with the reserve note
-  after it (edit E1), a fee change, a coin frozen between the two screens, the zero-fee fallback without fee estimates
-  (edit E2), the 2FA billing output (the real trustedcoin make_unsigned_transaction), Max switched off after the
-  estimate (edit E3).
-- TestUnchanged (regression traps, green before the change by design): no channels, an input of exactly the reserve
-  (the note still shown — edit E6), an own address, a typed amount, determine_max without amount_of, and the channel
-  dialog's confirmation keeping its warning text in the band where a fee warning and the reserve meet (E1 narrowed).
+  after it (edit E1) — with a reserve output and with a reserve-sized coin left alone, a fee change, a coin frozen
+  between the two screens, the zero-fee fallback without fee estimates (edit E2), the 2FA billing output (the real
+  trustedcoin make_unsigned_transaction) kept out of the field, the confirmation and the fee warning's base, Max
+  switched off after the estimate: the invoice page lets it pay and the confirmation sends it (edit E3).
+- TestUnchanged (regression traps, green before the change by design): no channels — also with a fee warning, which
+  stays alone; an input of exactly the reserve (the note still shown — edit E6), an own address, a typed amount,
+  determine_max without amount_of, and the channel dialog's confirmation keeping its warning text in the band where a
+  fee warning and the reserve meet (E1 narrowed).
 """
 import threading
 import types
@@ -163,6 +165,20 @@ class TestSendMax(_SendCase):
         self.assertEqual(4_718, fin.effectiveAmount.satsInt)
         self.assertEqual(HIGH_FEE.format('5.98') + '\n' + RESERVE_TEXT, fin.warning)
 
+    async def test_an_input_of_exactly_the_reserve_with_a_fee_warning(self):  # E1, its second branch (review A2)
+        # the reserve-sized coin is left alone (no reserve output); 2 200 / 37 800 = 5.82 %
+        self.config.FEE_POLICY = 'feerate:20000'  # 20 sat/vB
+        self.make([40_000, 10_000])
+        parser = self.invoice(self.outside)
+        amount, _messages = self.max_on(parser)
+        self.assertEqual(37_800, amount)  # 40 000 - 2 200 (110 vB x 20)
+        fin = self.confirm(parser)
+        self.assertIs(True, fin.valid)
+        self.assertEqual(37_800, fin.effectiveAmount.satsInt)
+        self.assertEqual([40_000], sorted(i.value_sats() for i in fin._tx.inputs()))
+        self.assertEqual([37_800], [o.value for o in fin._tx.outputs()])
+        self.assertEqual(HIGH_FEE.format('5.82') + '\n' + RESERVE_TEXT, fin.warning)
+
     async def test_a_fee_change_on_the_confirmation(self):  # S4
         self.make([5_000_000])
         parser = self.invoice(self.outside)
@@ -215,6 +231,23 @@ class TestSendMax(_SendCase):
         self.assertEqual([4_998_718], self.to(fin._tx, self.outside))
         self.assertEqual([1_000], self.to(fin._tx, billing))
 
+    async def test_the_2fa_fee_warning_reads_the_recipient(self):  # S9b (review B2)
+        # 282 / 5 000 = 5.64 %; recipient + billing would be 282 / 6 000 = 4.70 %: no warning
+        from electrum.plugins.trustedcoin.trustedcoin import Wallet_2fa
+        self.make([6_282], anchor=False)
+        billing = bitcoin.script_to_address(bytes.fromhex('0014' + '33' * 20))
+        self.wallet.extra_fee = lambda: 1_000
+        self.wallet.billing_info = {'billing_address_segwit': billing}
+        self.wallet.make_unsigned_transaction = types.MethodType(Wallet_2fa.make_unsigned_transaction, self.wallet)
+        parser = self.invoice(self.outside)
+        amount, _messages = self.max_on(parser)
+        self.assertEqual(5_000, amount)  # 6 282 - 1 000 billing - 282 (141 vB x 2)
+        fin = self.confirm(parser)
+        self.assertIs(True, fin.valid)
+        self.assertEqual(5_000, fin.effectiveAmount.satsInt)
+        self.assertEqual([1_000], self.to(fin._tx, billing))
+        self.assertEqual(HIGH_FEE.format('5.64'), fin.warning)
+
     async def test_max_switched_off_keeps_the_estimate_as_an_amount(self):  # E3
         # InvoicePage.qml: switching Max off sets isMax false and leaves the text: the estimate becomes a typed amount
         self.make([5_000_000])
@@ -223,8 +256,13 @@ class TestSendMax(_SendCase):
         self.assertEqual(4_989_718, amount)
         parser.amountOverride.isMax = False
         self.assertEqual(4_989_718, parser.amountOverride.satsInt)
+        # the invoice page's Pay gate (check_can_pay_amount) holds the amount against the spendable balance, which
+        # deducts the reserve: 5 000 000 - 10 000 = 4 990 000. Before the change the estimate counted the reserve
+        # (4 999 718): Pay stayed off with 'Insufficient balance', the confirmation was never reached
+        self.assertIs(True, parser.canPay)
+        self.assertEqual('', parser.userinfo)
         fin = self.confirm(parser)
-        self.assertIs(True, fin.valid)  # before the change: the estimate counted the reserve -> Not enough funds
+        self.assertIs(True, fin.valid)
         self.assertEqual(4_989_718, fin.effectiveAmount.satsInt)
         self.assertEqual([4_989_718], self.to(fin._tx, self.outside))
         self.assertEqual([10_000], sorted(o.value for o in fin._tx.outputs() if o.address != self.outside))
@@ -242,6 +280,21 @@ class TestUnchanged(_SendCase):
         fin = self.confirm(parser)
         self.assertEqual(4_999_780, fin.effectiveAmount.satsInt)
         self.assertEqual('', fin.warning)
+
+    async def test_a_fee_warning_without_channels(self):  # review B3
+        """Max on Send, no anchor channel, a coin small against the fee rate, so the fee warning fires: since edit E1
+        the note block is entered on Send whatever other warning stands, and with no reserve kept the warning stays the
+        fee warning alone — no reserve note, no line break. A regression trap: green before the change too."""
+        # (a coin under the unconfirmed-coin freeze threshold would be frozen, hence the fee rate, not a smaller coin)
+        self.config.FEE_POLICY = 'feerate:20000'  # 20 sat/vB
+        self.make([42_200], anchor=False)
+        parser = self.invoice(self.outside)
+        amount, _messages = self.max_on(parser)
+        self.assertEqual(40_000, amount)  # 42 200 - 2 200 (110 vB x 20)
+        fin = self.confirm(parser)
+        self.assertIs(True, fin.valid)
+        self.assertEqual(40_000, fin.effectiveAmount.satsInt)
+        self.assertEqual(HIGH_FEE.format('5.50'), fin.warning)  # 2 200 / 40 000 = 5.50 %
 
     async def test_an_input_of_exactly_the_reserve(self):  # S6, edit E6: the note still shown
         self.make([5_000_000, 10_000])

@@ -14,6 +14,14 @@ Every cell is behaviour, on real MockLNWallet objects and real test channels (te
 - K6: who the repeat closes — a fresh Connect allowance keeps its node, and a busy channel keeps its peer, once per
   busy term (edit E2): unsettled HTLC, pending change, our add signed and not revoked.
 - K7: the redial of a fresh Connect allowance in the REAL loop, with fakes only at lnworker's LNTransport and Peer.
+- A1 (review round 1): a payment the user starts counts from the start of pay_invoice (before its pay session exists,
+  while it waits for the chain tip) to its end, through the real pay_invoice over a real channel; a mark of
+  inflight_payments no payment runs for keeps nothing.
+- A2 (review round 1): a pause that lands while a real outgoing connection is still connecting (real sockets on the
+  loopback, both wallets' real peer managers); the repeat closes it once it is up, and the node is reachable after the
+  return.
+A peer of these cells stands for a live connection, so it is initialized (pause_peers leaves one still connecting to
+the repeat, A2).
 The expected values are written here by hand from the plans' decisions, never read from the module.
 """
 import asyncio
@@ -21,15 +29,17 @@ import time
 from types import SimpleNamespace
 from unittest import mock
 
-from electrum import bitcoin, lnworker
+from electrum import bitcoin, lntransport, lnworker
+from electrum.invoices import LN_EXPIRY_NEVER, PR_INFLIGHT, PR_PAID
 from electrum.lnchannel import ChannelState, PeerState
 from electrum.lntransport import LNPeerAddr
-from electrum.lnutil import UpdateAddHtlc
-from electrum.lnworker import ErrorAddingPeer
+from electrum.lnutil import LnFeatures, SENT, UpdateAddHtlc
+from electrum.lnworker import ErrorAddingPeer, PaymentInfo
 from electrum_ecc import ECPrivkey
 
 from . import ElectrumTestCase
-from .lnhelpers import create_test_channels, prepare_chans_and_peers_in_graph, PeerInTests, PutIntoOthersQueueTransport
+from .lnhelpers import (create_test_channels, prepare_chans_and_peers_in_graph, prepare_invoice, PeerInTests,
+                        PutIntoOthersQueueTransport)
 
 _real_sleep = asyncio.sleep
 
@@ -53,6 +63,13 @@ class _FastSleep:
 def _htlc(n: int) -> UpdateAddHtlc:
     preimage = bytes([n]) * 32
     return UpdateAddHtlc(payment_hash=bitcoin.sha256(preimage), amount_msat=100_000_000, cltv_abs=5, timestamp=0)
+
+
+def _up(*peers):
+    """the peers' handshake and init are done: a live connection (lnhelpers builds them without running main_loop)"""
+    for peer in peers:
+        peer.initialized.set_result(True)
+    return peers[0] if len(peers) == 1 else peers
 
 
 def _transition(chan_a, chan_b):
@@ -158,6 +175,7 @@ class TestPauseClosesThePeers(ElectrumTestCase):
     async def asyncSetUp(self):
         await super().asyncSetUp()
         self.graph = prepare_chans_and_peers_in_graph(self)
+        _up(*self.graph.peers.values())
         self.alice = self.graph.workers['alice']
         self.bob_id = self.graph.workers['bob'].node_keypair.pubkey
         self.chan = self.graph.channels[('alice', 'bob')][0]
@@ -177,7 +195,7 @@ class TestPauseClosesThePeers(ElectrumTestCase):
         self.assertTrue(mgr.paused)
         self.assertEqual({}, dict(mgr.peers))
         self.assertEqual(PeerState.DISCONNECTED, self.chan.peer_state)
-        late = PeerInTests(self.alice, self.bob_id, PutIntoOthersQueueTransport(self.alice.node_keypair, 'late'))
+        late = _up(PeerInTests(self.alice, self.bob_id, PutIntoOthersQueueTransport(self.alice.node_keypair, 'late')))
         mgr._peers[self.bob_id] = late  # a connection made while paused (another path)
         self.assertEqual(1, self.alice.pause_peers())
         self.assertEqual({}, dict(mgr.peers))
@@ -287,6 +305,209 @@ class TestWhyPeersAreNeeded(ElectrumTestCase):
             with self.subTest(state=state), mock.patch.object(self.alice, 'get_state', return_value=state):
                 self.assertEqual(reason, self.alice_lw.why_peers_are_needed())
 
+    async def test_a1_a_payment_waiting_only_on_a_closing_channel_keeps_nothing(self):
+        """review round 1, A1 with the F1 rule (the fixer's own mutation found it unmeasured): pay_invoice still runs (its
+        hash marked as pay_invoice marks it) and its only HTLC sits on the channel; the payment keeps the peers only while
+        that channel can settle off-chain, as K4b for a pay session"""
+        htlc = _htlc(3)
+        self.alice.add_htlc(htlc)
+        self.bob.receive_htlc(htlc)
+        _transition(self.alice, self.bob)
+        self.alice_lw._paying.add(htlc.payment_hash)
+        for state, reason in ((ChannelState.OPEN, 'a sent HTLC is unresolved'),
+                              (ChannelState.SHUTDOWN, 'a sent HTLC is unresolved'),
+                              (ChannelState.FORCE_CLOSING, None),
+                              (ChannelState.CLOSED, None)):
+            with self.subTest(state=state), mock.patch.object(self.alice, 'get_state', return_value=state):
+                self.assertEqual(reason, self.alice_lw.why_peers_are_needed())
+
+    async def test_a1_a_mark_no_payment_runs_for_keeps_nothing(self):
+        """review round 1, A1 (the bound): LNWallet.__init__ marks in flight every hash with an unresolved sent HTLC. When
+        that HTLC is fulfilled while the payment's status is PR_PAID already (an earlier part of it was fulfilled before
+        the app stopped), _set_sent_payment_succeeded changes nothing and the mark stays for the life of the process. No
+        pay_invoice runs for it, so it keeps no peer."""
+        preimage = bytes([7]) * 32
+        htlc = UpdateAddHtlc(payment_hash=bitcoin.sha256(preimage), amount_msat=100_000_000, cltv_abs=5, timestamp=0)
+        htlc_id = self.alice.add_htlc(htlc).htlc_id
+        self.bob.receive_htlc(htlc)
+        _transition(self.alice, self.bob)
+        self.alice_lw.save_payment_info(PaymentInfo(
+            payment_hash=htlc.payment_hash, amount_msat=200_000_000, direction=SENT, status=PR_PAID,
+            min_final_cltv_delta=144, expiry_delay=LN_EXPIRY_NEVER, invoice_features=LnFeatures(0)), write_to_disk=False)
+        for payment_hash in self.alice_lw.get_payments_with_unresolved_sent_htlcs():  # as LNWallet.__init__ does
+            self.alice_lw.set_invoice_status(payment_hash.hex(), PR_INFLIGHT)
+        self.bob.settle_htlc(preimage, htlc_id)
+        self.alice.receive_htlc_settle(preimage, htlc_id)
+        _transition(self.bob, self.alice)  # alice learns it irrevocably: htlc_fulfilled
+        self.assertEqual({htlc.payment_hash.hex()}, self.alice_lw.inflight_payments)  # the mark stays
+        self.assertEqual(set(), self.alice_lw.get_payments_with_unresolved_sent_htlcs())
+        self.assertIsNone(self.alice_lw.why_peers_are_needed())
+
+
+class TestAPaymentFromItsStartToItsEnd(ElectrumTestCase):
+    """A1 (review round 1): pay_invoice marks the payment in flight, then waits for the chain tip before pay_to_node makes
+    its pay session; the payment counts from its start. Real graph, real peers whose message loops and HTLC switches run,
+    the real pay_invoice; the server's height is set two blocks ahead of ours, so the wait lasts until the cell lets the
+    headers arrive."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.graph = prepare_chans_and_peers_in_graph(self)
+        self.alice = self.graph.workers['alice']
+        self.bob = self.graph.workers['bob']
+        self.loops = [asyncio.ensure_future(self._quiet(c)) for p in self.graph.peers.values()
+                      for c in (p._message_loop(), p.htlc_switch())]
+        height = self.alice.network.get_local_height()
+        self.alice.network.get_server_height = lambda: height + 2  # two headers still on their way
+
+    async def asyncTearDown(self):
+        for t in self.loops:
+            t.cancel()
+        await super().asyncTearDown()
+
+    @staticmethod
+    async def _quiet(coro):
+        try:
+            await coro
+        except Exception:
+            pass
+
+    async def start(self, amount_msat=100_000_000):
+        """the payment started, and inside the wait for the chain tip"""
+        _lnaddr, invoice = prepare_invoice(self.bob, amount_msat=amount_msat)
+        task = asyncio.ensure_future(self.alice.pay_invoice(invoice))
+        for _ in range(500):  # a hang guard
+            if self.alice.inflight_payments:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual({invoice.rhash}, self.alice.inflight_payments)
+        self.assertEqual({}, self.alice._paysessions)  # no pay session yet
+        return task
+
+    def headers_arrive(self):
+        self.alice.network.blockchain()._height += 2
+
+    async def settled(self):
+        for _ in range(500):  # a hang guard: the last revocations of the payment
+            if not self.alice.get_payments_with_unresolved_sent_htlcs():
+                return
+            await asyncio.sleep(0.01)
+
+    async def test_a1_counted_while_it_waits_for_the_chain_tip_then_paid(self):
+        task = await self.start()
+        self.assertEqual('a payment is being sent', self.alice.why_peers_are_needed())
+        self.headers_arrive()
+        success, _log = await asyncio.wait_for(task, 10)  # a hang guard
+        self.assertTrue(success)
+        await self.settled()
+        self.assertIsNone(self.alice.why_peers_are_needed())
+
+    async def test_a1_not_counted_after_a_failure(self):
+        task = await self.start(amount_msat=10 ** 16)  # more than the channel can send: no route
+        self.assertEqual('a payment is being sent', self.alice.why_peers_are_needed())
+        self.headers_arrive()
+        success, _log = await asyncio.wait_for(task, 10)  # a hang guard
+        self.assertFalse(success)
+        self.assertEqual(set(), self.alice.inflight_payments)
+        self.assertIsNone(self.alice.why_peers_are_needed())
+
+    async def test_a1_not_counted_after_a_cancellation(self):
+        task = await self.start()
+        self.assertEqual('a payment is being sent', self.alice.why_peers_are_needed())
+        task.cancel()
+        outcome, = await asyncio.gather(task, return_exceptions=True)
+        self.assertIsInstance(outcome, asyncio.CancelledError)
+        self.assertEqual(set(), self.alice.inflight_payments)
+        self.assertIsNone(self.alice.why_peers_are_needed())
+
+
+class TestAPauseDuringAHandshake(ElectrumTestCase):
+    """A2 (review round 1, reviewer A's probes P2/P2b): alice dials bob, who listens on the loopback; the TCP connect is
+    held until the cell lets it go (a slow network), and the pause lands meanwhile. Real sockets, real LNTransport
+    handshake, both wallets' real peer managers (main_loop runs)."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.alice = self.create_mock_lnwallet(name='alice')
+        self.bob = self.create_mock_lnwallet(name='bob')
+        for w in (self.alice, self.bob):
+            w.lnpeermgr.network.daemon = None  # is_our_lnwallet reads it; MockNetwork has none
+        self.tasks = [asyncio.ensure_future(w.lnpeermgr.main_loop()) for w in (self.alice, self.bob)]
+        import socket
+        s = socket.socket()
+        s.bind(('127.0.0.1', 0))
+        self.port = s.getsockname()[1]
+        s.close()
+        self.bob.config.LIGHTNING_LISTEN = f'127.0.0.1:{self.port}'
+        await self.bob.lnpeermgr.maybe_listen()  # asserted in the cells: a failing asyncSetUp keeps the tests' lock
+        self.bob_id = self.bob.node_keypair.pubkey
+
+    async def asyncTearDown(self):
+        for w in (self.alice, self.bob):
+            for p in list(w.lnpeermgr.peers.values()):
+                p.close_and_cleanup()
+            if w.lnpeermgr.listen_server:
+                w.lnpeermgr.listen_server.close()
+            await w.lnpeermgr.taskgroup.cancel_remaining()
+        for t in self.tasks:
+            t.cancel()
+        await super().asyncTearDown()
+
+    async def paused_while_connecting(self):
+        """alice's peer once its handshake is done, the pause having landed while it was connecting; and what that pause
+        closed"""
+        gate = asyncio.Event()
+        real_open = asyncio.open_connection
+
+        async def slow_open(*args, **kwargs):
+            await gate.wait()
+            return await real_open(*args, **kwargs)
+        mgr = self.alice.lnpeermgr
+        self.assertIsNotNone(self.bob.lnpeermgr.listen_server)
+        with mock.patch.object(lntransport.asyncio, 'open_connection', slow_open):
+            peer = await mgr._add_peer('127.0.0.1', self.port, self.bob_id)
+            self.assertIn(self.bob_id, mgr.peers)
+            self.assertFalse(peer.is_initialized())
+            first = self.alice.pause_peers()
+            gate.set()
+            await asyncio.wait_for(asyncio.shield(peer.initialized), 5)  # a hang guard
+        self.assertTrue(peer.is_initialized())
+        return peer, first
+
+    async def test_a2_the_repeat_closes_it_once_it_is_up(self):
+        peer, first = await self.paused_while_connecting()
+        self.assertEqual(1, self.alice.pause_peers())  # the repeat (the decider's, every tick while paused)
+        self.assertTrue(peer.transport.is_closing())
+        self.assertNotIn(self.bob_id, self.alice.lnpeermgr.peers)
+        self.assertEqual(0, first)  # the pause left it, still connecting, to the repeat
+
+    async def test_a2_after_the_return_the_node_is_reachable_again(self):
+        """an Electrum node keeps its initialized connection and refuses a new one from the same node
+        (_add_peer_from_transport): an orphan left alive by the pause would keep the return from reconnecting"""
+        await self.paused_while_connecting()
+        self.alice.pause_peers()  # the repeat
+        alice_id = self.alice.node_keypair.pubkey
+        for _ in range(500):  # a hang guard: bob sees the close while the app is still away
+            if alice_id not in self.bob.lnpeermgr.peers:
+                break
+            await asyncio.sleep(0.01)
+        self.assertNotIn(alice_id, self.bob.lnpeermgr.peers)
+        self.alice.resume_peers()
+        mgr = self.alice.lnpeermgr
+        usable = False
+        for _ in range(20):  # a hang guard: the return's dials, as the reconnect loop makes them
+            p = mgr.peers.get(self.bob_id)
+            if p is not None and p.is_initialized() and not p.transport.is_closing():
+                usable = True
+                break
+            if p is None:
+                try:
+                    await mgr._add_peer('127.0.0.1', self.port, self.bob_id)
+                except Exception:
+                    pass
+            await asyncio.sleep(0.5)
+        self.assertTrue(usable)
+
 
 class TestNotStored(ElectrumTestCase):
 
@@ -313,6 +534,7 @@ class TestWhoTheRepeatCloses(ElectrumTestCase):
         self.graph = prepare_chans_and_peers_in_graph(self)
         self.alice_lw = self.graph.workers['alice']
         self.bob_id = self.graph.workers['bob'].node_keypair.pubkey
+        _up(self.alice_lw.lnpeermgr.peers[self.bob_id])
         self.alice = self.graph.channels[('alice', 'bob')][0]
         self.bob = self.graph.channels[('bob', 'alice')][0]
         self.allowances = self.alice_lw.incoming_channel_allowances
@@ -397,6 +619,39 @@ class TestWhoTheRepeatCloses(ElectrumTestCase):
         self.allowances._allowed[self.bob_id].created = time.time() - 601
         self.assertEqual(0, self.alice_lw.pause_peers())
         self.assertTrue(self.connected())
+
+    def halves(self):
+        """the four tests of a busy channel, each alone: unsettled HTLC, a change pending in our commitment, a change
+        pending in theirs, our add not irrevocably removed"""
+        return (self.alice.has_unsettled_htlcs(),
+                self.alice.has_pending_changes(lnworker.LOCAL), self.alice.has_pending_changes(lnworker.REMOTE),
+                bool(self.alice.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=lnworker.LOCAL)))
+
+    async def test_k6_busy_a_change_pending_only_in_their_commitment(self):
+        """review round 1, B-F5: our fee update (alice opened the channel, so she pays its fee), not yet signed: only
+        bob's next commitment changes"""
+        await self.spent_and_paused()
+        feerate = self.alice.get_latest_feerate(lnworker.LOCAL) * 2
+        self.alice.update_fee(feerate, from_us=True)
+        self.bob.update_fee(feerate, from_us=False)
+        self.assertEqual((False, False, True, False), self.halves())  # only the REMOTE half of the second term
+        self.assertEqual(0, self.alice_lw.pause_peers())
+        self.assertTrue(self.connected())
+
+    async def test_k6_busy_counts_only_while_the_channel_can_settle_offchain(self):
+        """review round 1, A3 (reviewer A's scope cell): the same unsettled HTLC keeps the peer while the channel is
+        OPEN or SHUTDOWN, not once it is force-closing (it waits for the chain, not for the peer)"""
+        await self.spent_and_paused()
+        preimage = bytes([9]) * 32
+        htlc = UpdateAddHtlc(payment_hash=bitcoin.sha256(preimage), amount_msat=100_000_000, cltv_abs=5, timestamp=0)
+        self.bob.add_htlc(htlc)
+        self.alice.receive_htlc(htlc)
+        _transition(self.bob, self.alice)
+        self.assertEqual((True, False, False), self.terms())
+        for state, closed in ((ChannelState.OPEN, 0), (ChannelState.SHUTDOWN, 0), (ChannelState.FORCE_CLOSING, 1)):
+            with self.subTest(state=state), mock.patch.object(self.alice, 'get_state', return_value=state):
+                self.assertEqual(closed, self.alice_lw.pause_peers())
+                self.assertEqual(closed == 0, self.connected())
 
 
 class _FakeTransport:
@@ -513,6 +768,15 @@ class TestTheRedialOfAConnectAllowance(_LoopCase):
         self.lnw.lnpeermgr._last_tried_addr[self.addr] = (time.time() - 1000, attempts)  # the backoff has passed
         await self.rounds(3)
         self.assertEqual(2, len(self.dials))
+
+    async def test_k7_vi_of_two_addresses_the_last_tried_is_dialled(self):
+        """review round 1, B-F6: Connect dialled the node at one address, then at another"""
+        self.allow(tried_ago=100.0)  # 10.0.2.2:9735
+        newer = LNPeerAddr('10.0.2.3', 9736, self.node)
+        self.lnw.lnpeermgr._last_tried_addr[newer] = (time.time() - 10.0, 0)
+        self.start_loop()
+        await self.rounds(3)
+        self.assertEqual([('10.0.2.3', 9736, self.node)], self.dials)
 
     async def test_k7_v_stale_spent_or_paused_is_not_dialled(self):
         stale, spent, paused_node = _node(10), _node(11), _node(12)

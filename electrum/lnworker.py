@@ -1832,6 +1832,10 @@ class LNWallet(Logger):
         # Platurum (BR-141): our channel opens in progress, from their add_peer to their end (opener thread, loop)
         self._opens = 0
         self._opens_lock = threading.Lock()
+        # Platurum (BR-141, review round 1 A1): the payment hashes pay_invoice is paying now, from before its wait for the
+        # chain tip to its end (its pay session comes only after that wait). Not inflight_payments: a mark there can
+        # outlive every payment (a hash marked at load whose status is PR_PAID already, or of a forwarded HTLC).
+        self._paying = set()  # type: Set[bytes]
         self.sent_htlcs_info = dict()                   # type: Dict[SentHtlcKey, SentHtlcInfo]
         self.received_mpp_htlcs = self.db.get_dict('received_mpp_htlcs')   # type: Dict[str, ReceivedMPPStatus]  # payment_key -> ReceivedMPPStatus
         self._channel_sending_capacity_lock = asyncio.Lock()
@@ -2814,6 +2818,7 @@ class LNWallet(Logger):
         final_cltv_buffer = max(0, min(
             MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE - min_final_cltv_delta))
         success, reason = False, _("unknown")
+        self._paying.add(payment_hash)  # Platurum (BR-141)
         try:
             await self._wait_for_chain_tip()
             await self.pay_to_node(
@@ -2834,6 +2839,7 @@ class LNWallet(Logger):
             self.logger.info(f'payment failure: {e!r}')
             reason = str(e)
         finally:
+            self._paying.discard(payment_hash)  # Platurum (BR-141)
             self.logger.info(f"pay_invoice ending session for RHASH={payment_hash.hex()}. {success=}")
             if not success:
                 # stays PR_INFLIGHT until the htlcs resolve, else PR_UNPAID (allows retries)
@@ -4850,10 +4856,14 @@ class LNWallet(Logger):
                     unresolved_offchain.add(htlc.payment_hash)
         if unresolved_offchain:
             return 'a sent HTLC is unresolved'
-        if self._paysessions:
+        if self._paying or self._paysessions:
             unresolved_anywhere = self.get_payments_with_unresolved_sent_htlcs()
+            # a payment that waits only for HTLCs on channels which left OPEN/SHUTDOWN waits for the chain; one that
+            # pay_invoice runs counts before its pay session exists too (review round 1, A1)
+            for payment_hash in list(self._paying):
+                if payment_hash not in unresolved_anywhere:
+                    return 'a payment is being sent'
             for paysession in list(self._paysessions.values()):
-                # a session that waits only for HTLCs on channels which left OPEN/SHUTDOWN waits for the chain
                 if paysession.payment_hash not in unresolved_anywhere:
                     return 'a payment is being sent'
         with self._opens_lock:
@@ -4863,8 +4873,9 @@ class LNWallet(Logger):
 
     def pause_peers(self) -> int:
         """The app is away: no peer connection is kept nor made until resume_peers(). Sets the pause first, then
-        closes every peer, except the node of a fresh Connect allowance and a peer with a busy channel. Called again
-        while paused, it closes what appeared or became idle since. On the event loop. Returns how many it closed."""
+        closes every peer, except the node of a fresh Connect allowance, a peer with a busy channel, and a connection
+        still connecting. Called again while paused, it closes what appeared, came up or became idle since. On the event
+        loop. Returns how many it closed."""
         mgr = self.lnpeermgr
         if not mgr.paused:
             mgr.paused = True
@@ -4872,6 +4883,12 @@ class LNWallet(Logger):
         kept = self.incoming_channel_allowances.fresh()
         closed = 0
         for node_id, peer in list(mgr.peers.items()):
+            # still connecting (review round 1, A2): before its TCP connect returns there is no socket to close, and
+            # the handshake would finish with the connection alive and out of _peers. Left here, it is closed by the
+            # next repeat once it is up, or ends by itself when its handshake times out; the paused loop never
+            # reestablishes its channels.
+            if not peer.is_initialized():
+                continue
             if node_id in kept or self._peer_is_busy(node_id):
                 continue
             peer.close_and_cleanup()

@@ -12,6 +12,10 @@ Kinds of cells:
   real Peer of a real mock Lightning wallet, fired by the core's real pause (LNWallet.pause_peers), with its controls:
   the 'channel' events are counted, the same close with the wallet not paused posts (edit E1), a channel of the kept
   Connect peer (not disconnected) posts.
+- Review round 1: the real decider over a real mock Lightning wallet while its real pay_invoice waits for the chain tip
+  (A1); the decider with a REAL PaymentHold in each of its phases, produced by the hold's own transitions (B-F1); the
+  wiring's own list of the loaded wallets, read through a stand-in daemon (B-F2); the real scheduler with the real tick
+  and grace, on a virtual clock that the scheduler's own sleeps advance (B-F3).
 - L, linters (rule 3: they read product source as text): L1 AwayClock.java, L2 its registration in LaunchMotion.java,
   L3 the decider started on Android only.
 
@@ -30,15 +34,18 @@ from unittest import mock
 from PyQt6.QtCore import Qt
 
 from electrum import util
+from electrum.invoices import PR_PAID
 from electrum.lnchannel import PeerState
 from electrum.util import register_callback, unregister_callback
 
 from electrum.gui.qml import qeapp, qeawaypeers
 from electrum.gui.qml.qeapp import QEAppController, start_incoming_channel_notifier
 from electrum.gui.qml.qeawaypeers import AndroidAwayClock, AwayPeers
+from electrum.gui.qml.qepaymenthold import PaymentHold, Phase
 
 from .. import ElectrumTestCase
-from ..lnhelpers import PeerInTests, PutIntoOthersQueueTransport
+from ..lnhelpers import PeerInTests, PutIntoOthersQueueTransport, prepare_chans_and_peers_in_graph, prepare_invoice
+from .test_payment_hold import FakeJava
 from .test_qml_platurum_name import _GuiAppStandIn
 from .test_qml_qechannellistmodel import _Case as _ChannelCase
 
@@ -282,6 +289,145 @@ class TestTheDecider(_Decider):
         self.assertEqual(5, self.clock.reads)
 
 
+class TestTheDeciderWithARealHold(_Decider):
+    """B-F1 (review round 1): the hold is a REAL PaymentHold with a recording stand-in for its Java side
+    (test_payment_hold.FakeJava); the decider reads it through its default argument, PaymentHold.instance(). Each phase is
+    produced by the hold's own transitions: a request page shown (holding), away for the hold's bound with a payment in
+    flight (ending), the request paid (settling), the payment settled (idle)."""
+
+    def test_bf1_each_phase_of_a_running_hold_pauses_nothing(self):
+        java = FakeJava()
+        now = [1000.0]
+        in_flight = [True]  # the hold's own `busy`: a payment in flight, then settling
+        hold = PaymentHold(java, post=lambda f: f(), start_ticking=lambda: None, clock=lambda: now[0],
+                           wall=lambda: 1_800_000_000.0, busy=lambda w: in_flight[0])
+        wallet = object()
+        self.clock.away = 5000
+        with mock.patch.object(PaymentHold, '_instance', hold):
+            peers = AwayPeers(self.clock, get_wallets=lambda: list(self.wallets), post=lambda f: f(),
+                              start_ticking=lambda: None, in_front=False, busy=lambda w: False)
+
+            def pauses_in(phase):
+                self.assertEqual(phase, hold._phase)
+                self.log.clear()
+                for w in (self.a, self.b):
+                    w.lnworker.lnpeermgr.paused = False
+                peers.tick()
+                return self.pauses()
+            hold.hold(wallet, 'k1', 0)
+            with self.subTest(phase='holding'):
+                self.assertEqual([], pauses_in(Phase.HOLDING))
+            java.away = 600_000  # ten minutes away
+            now[0] += 600
+            hold.tick()
+            with self.subTest(phase='ending'):
+                self.assertEqual([], pauses_in(Phase.ENDING))
+            hold.on_request_status(wallet, 'k1', PR_PAID)
+            with self.subTest(phase='settling'):
+                self.assertEqual([], pauses_in(Phase.SETTLING))
+            in_flight[0] = False
+            now[0] += 1
+            hold.tick()
+            with self.subTest(phase='idle'):
+                self.assertEqual(['a', 'b'], pauses_in(Phase.IDLE))
+
+
+class TestTheDeciderAndAPaymentStarting(ElectrumTestCase):
+    """A1 (review round 1): the real decider ticks while the real pay_invoice of a real mock Lightning wallet waits for the
+    chain tip, before its pay session exists (real graph, the peers' message loops and HTLC switches run; the server's
+    height is two blocks ahead until the cell lets the headers arrive). The `busy` of the decider is its default, the real
+    channels_busy."""
+
+    async def test_a1_a_payment_waiting_for_the_chain_tip_is_not_cut(self):
+        graph = prepare_chans_and_peers_in_graph(self)
+        alice, bob = graph.workers['alice'], graph.workers['bob']
+        bob_id = bob.node_keypair.pubkey
+
+        async def quiet(coro):
+            try:
+                await coro
+            except Exception:
+                pass
+        loops = [asyncio.ensure_future(quiet(c)) for p in graph.peers.values() for c in (p._message_loop(), p.htlc_switch())]
+        height = alice.network.get_local_height()
+        alice.network.get_server_height = lambda: height + 2
+        clock = FakeClock()
+        clock.away = 5000
+        peers = AwayPeers(clock, get_wallets=lambda: [SimpleNamespace(lnworker=alice)], post=lambda f: f(),
+                          start_ticking=lambda: None, in_front=False, hold=lambda: None)
+        try:
+            _lnaddr, invoice = prepare_invoice(bob)
+            task = asyncio.ensure_future(alice.pay_invoice(invoice))
+            for _ in range(500):  # a hang guard
+                if alice.inflight_payments:
+                    break
+                await asyncio.sleep(0.01)
+            self.assertEqual({invoice.rhash}, alice.inflight_payments)
+            self.assertEqual({}, alice._paysessions)  # the window: no pay session yet
+            peers.tick()
+            self.assertFalse(alice.lnpeermgr.paused)
+            self.assertIn(bob_id, alice.lnpeermgr.peers)
+            alice.network.blockchain()._height += 2  # the headers arrive
+            success, _log = await asyncio.wait_for(task, 10)  # a hang guard
+            self.assertTrue(success)
+            for _ in range(500):  # a hang guard: the last revocations
+                if not alice.get_payments_with_unresolved_sent_htlcs():
+                    break
+                await asyncio.sleep(0.01)
+            peers.tick()
+            self.assertTrue(alice.lnpeermgr.paused)  # nothing needs the peers any more
+        finally:
+            for t in loops:
+                t.cancel()
+
+
+class TestTheRealTickPeriod(ElectrumTestCase):
+    """B-F3 (review round 1): the REAL scheduler of start_for_android_app with the real TICK_S and GRACE_MS. Time is
+    virtual: each sleep the scheduler asks for advances it by its delay, and the away clock reads it (the app left at
+    virtual zero). The expected moment comes from plan v1 D3: a grace of two seconds, a tick every second."""
+
+    async def test_bf3_the_pause_lands_on_the_first_tick_past_the_grace(self):
+        real_sleep = asyncio.sleep
+        virtual = [0.0]
+        delays = []
+
+        async def sleep(delay, *args, **kwargs):
+            delays.append(delay)
+            virtual[0] += delay
+            await real_sleep(0)
+
+        class Clock:
+            @staticmethod
+            def away_ms():
+                return int(virtual[0] * 1000)
+        log = []
+        wallet = SimpleNamespace(lnworker=FakeLNWorker('a', log))
+        paused_at = []
+        real_pause = wallet.lnworker.pause_peers
+
+        def pause():
+            paused_at.append(virtual[0])
+            return real_pause()
+        wallet.lnworker.pause_peers = pause
+        loop = asyncio.get_running_loop()
+        with mock.patch.object(AndroidAwayClock, 'for_android_app', classmethod(lambda cls: Clock())), \
+                mock.patch.object(AwayPeers, '_instance', None), mock.patch.object(PaymentHold, '_instance', None):
+            peers = AwayPeers.start_for_android_app(loop, get_wallets=lambda: [wallet], in_front=True)
+            with mock.patch.object(qeawaypeers.asyncio, 'sleep', sleep):
+                peers.on_app_state(False)
+                for _ in range(2000):  # a hang guard (real time does not matter here)
+                    if paused_at:
+                        break
+                    await real_sleep(0)
+                peers.on_app_state(True)
+                for _ in range(2000):
+                    if not TestTheRealTickScheduler.tick_loops():
+                        break
+                    await real_sleep(0)
+        self.assertEqual(2.0, paused_at[0])  # leave at 0; ticks at 1 (1000 ms, under the grace) and 2 (2000 ms)
+        self.assertEqual([1, 1], delays[:2])
+
+
 class TestTheRealTickScheduler(ElectrumTestCase):
     """D15: the REAL scheduler of start_for_android_app on a real asyncio loop. The waits are hang guards."""
 
@@ -364,6 +510,36 @@ class TestTheWiring(unittest.TestCase):
         self.assertEqual([True, False], made.states)
         stand_in.aboutToQuit.connect.assert_called_once_with(made.on_closing)
 
+    def test_bf2_the_wirings_wallet_list_reaches_the_decider(self):
+        """review round 1, B-F2: the REAL start_for_android_app (only the Java clock and the asyncio loop are stand-ins)
+        gets the wiring's own list of the loaded wallets, read from a stand-in daemon; a tick away pauses the wallet the
+        daemon has loaded"""
+        log = []
+        wallet = SimpleNamespace(lnworker=FakeLNWorker('loaded', log))
+        daemon = SimpleNamespace(get_wallets=lambda: {'/wallets/loaded': wallet})
+        clock = FakeClock()
+        clock.away = 5000
+        loop = SimpleNamespace(call_soon_threadsafe=lambda f: None, create_task=mock.Mock())
+        stand_in = _GuiAppStandIn()
+        stand_in.aboutToQuit = mock.Mock()
+
+        class Controller:
+            logger = mock.Mock()
+            _away_peers = None
+        controller = Controller()
+        controller._on_state_for_away_peers = types.MethodType(QEAppController._on_state_for_away_peers, controller)
+        with mock.patch.object(qeapp, 'QGuiApplication', _GuiAppStandIn), \
+                mock.patch.object(_GuiAppStandIn, 'the', stand_in), \
+                mock.patch.object(_GuiAppStandIn, 'state', Qt.ApplicationState.ApplicationSuspended), \
+                mock.patch.object(qeapp, 'get_asyncio_loop', return_value=loop), \
+                mock.patch.object(AndroidAwayClock, 'for_android_app', classmethod(lambda cls: clock)), \
+                mock.patch.object(AwayPeers, '_instance', None), mock.patch.object(PaymentHold, '_instance', None), \
+                mock.patch.object(qeapp.QEDaemon, 'instance', SimpleNamespace(daemon=daemon)):
+            QEAppController._start_away_peers(controller)
+            controller.logger.warning.assert_not_called()
+            controller._away_peers.tick()
+        self.assertEqual([('pause', 'loaded')], log)
+
 
 class TestTheNotifierIsSilentForThePause(_ChannelCase):
     """K8 (plan v4 D8'', edit E1): bob's wallet has a channel alice opened to it (not acknowledged), and a real Peer
@@ -375,6 +551,7 @@ class TestTheNotifierIsSilentForThePause(_ChannelCase):
         self.alice_id = self.alice_lw.node_keypair.pubkey
         self.peer = PeerInTests(self.bob_lw, self.alice_id,
                                 PutIntoOthersQueueTransport(self.bob_lw.node_keypair, 'bob->alice'))
+        self.peer.initialized.set_result(True)  # a live connection (pause_peers leaves one still connecting, A2)
         self.bob_lw.lnpeermgr._peers[self.alice_id] = self.peer
         self.inc.peer_state = PeerState.GOOD
         self.posts = []

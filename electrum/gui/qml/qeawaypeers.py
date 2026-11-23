@@ -102,7 +102,8 @@ class AwayPeers(Logger):
         self._post(lambda: self._on_app_state(active))
 
     def on_closing(self) -> None:
-        """Qt is about to quit: nothing is paused any more (the daemon stops the wallets, which need their peers)"""
+        """Qt is about to quit: from now on no tick runs, so no wallet is paused any more; one already paused is not
+        resumed here (the daemon then stops the wallets: a stopping wallet's reconnect loop ends on stopping_soon)"""
         self._closing = True
 
     # --- on the asyncio thread ---

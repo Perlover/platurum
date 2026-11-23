@@ -9,7 +9,7 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, 
 
 from electrum.logging import get_logger
 from electrum.i18n import _
-from electrum.bitcoin import DummyAddress
+from electrum.bitcoin import DummyAddress, address_to_script
 from electrum.transaction import PartialTxOutput, PartialTransaction, Transaction, TxOutpoint
 from electrum.util import (
     NotEnoughFunds, profiler, quantize_feerate, UserFacingException, NoDynamicFeeEstimates, event_listener
@@ -24,7 +24,7 @@ from electrum.network import NetworkException
 from electrum.gui import messages
 from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
 
-from .qewallet import QEWallet
+from .qewallet import QEWallet, recipient_sat
 from .qetypes import QEAmount
 
 if TYPE_CHECKING:
@@ -420,7 +420,8 @@ class QETxFinalizer(TxFeeSlider):
         self.f_make_tx = make_tx
         self.f_accept = accept
         # Platurum (BR-79): with Max, the amount the transaction carries (shown as effectiveAmount, and the base of the fee
-        # warning); None = every output (tx.output_value()), as before
+        # warning); None = the recipient's output when the default builder (no make_tx) makes the transaction (Send,
+        # BR-129), every output (tx.output_value()) under a make_tx of its own
         self.f_amount_of = amount_of
 
         self._address = ''
@@ -534,6 +535,10 @@ class QETxFinalizer(TxFeeSlider):
             amount = self._amount.satsInt
         elif self.f_amount_of:
             amount = self.f_amount_of(tx)
+        elif not self.f_make_tx:
+            # Platurum (BR-129): the default builder pays '!' to self.address: the recipient's output, without the
+            # LN_UTXO_RESERVE change and the 2FA billing output
+            amount = recipient_sat(tx, address_to_script(self.address))
         else:
             amount = tx.output_value()
 
@@ -549,17 +554,20 @@ class QETxFinalizer(TxFeeSlider):
 
         self.update_fee_warning_from_tx(tx=tx, invoice_amt=amount)
 
-        if self._amount.isMax and not self.warning:
+        # Platurum (BR-129 on Send, BR-144 in the channel dialog): the reserve note follows any other warning instead of
+        # giving way to it — a high-fee warning must not hide why the amount is short of the balance
+        if self._amount.isMax:
             if reserve_sats := self._wallet.wallet.tx_keeps_ln_utxo_reserve(
                 tx,
                 gui_spend_max=self._amount.isMax
             ):
                 reserve_str = self._config.format_amount_and_units(reserve_sats)
-                self.warning = ' '.join([
+                reserve_note = ' '.join([
                     _('Warning') + ':',
                     _('Could not spend max: a security reserve of {} was kept for your Lightning channels.')
                     .format(reserve_str)
                 ])
+                self.warning = self.warning + '\n' + reserve_note if self.warning else reserve_note
 
         self._valid = True
         self.validChanged.emit()

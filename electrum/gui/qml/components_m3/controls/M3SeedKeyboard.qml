@@ -78,6 +78,7 @@ Rectangle {
                     M3Chip {
                         required property string modelData
                         focusPolicy: Qt.NoFocus
+                        swipeGuarded: false  // a tap that slides up or down picks the word, as on a key (BR-149)
                         text: modelData
                         onClicked: {
                             var words = root.target.text.split(' ')

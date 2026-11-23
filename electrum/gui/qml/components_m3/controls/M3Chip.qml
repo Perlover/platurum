@@ -34,6 +34,32 @@ AbstractButton {
     rightPadding: 16
     opacity: enabled ? 1 : m3.disabledContentOpacity
 
+    // Platurum (BR-149): a swipe up or down that starts on the chip (a chip of Home or Settings, in a scrollable window)
+    // opens nothing; the same three blocks as M3ListItem.qml (BR-76; its comment says how they work). M3SwipeGuard sees
+    // the swipe; while it does and the finger is down (fingerDown, a passive PointHandler) the containment mask is
+    // empty, so Qt ends the press with canceled instead of clicked. The mask is whole again once the finger is lifted
+    // (or the window took the swipe), so the next press always hits the chip. A tap, a mouse click and a drag more
+    // sideways than up or down are as before. A CHECKABLE chip is not guarded by this: Qt sets its check state on the
+    // release (toggled) when the point is inside it, and the PointHandler has given the mask back by then.
+    // swipeGuarded: false leaves the chip exactly as it was before the guard (no guard, no mask, no PointHandler):
+    // the suggestions of the seed keyboard, where a tap whose finger slides up or down still picks the word, as the
+    // keys beside them do. No PointHandler of its own on a chip: Qt gives a press to one PointHandler of an item only.
+    property bool swipeGuarded: true
+    M3SwipeGuard {
+        id: swipeGuard
+        button: root.swipeGuarded ? root : null
+    }
+    readonly property Item _swipeMask: Item {
+        width: swipeGuard.swiped && fingerDown.active ? 0 : root.width
+        height: swipeGuard.swiped && fingerDown.active ? 0 : root.height
+    }
+    containmentMask: swipeGuarded ? _swipeMask : null
+    PointHandler {
+        id: fingerDown
+        enabled: root.swipeGuarded
+        onActiveChanged: swipeGuard.swiped = false
+    }
+
     background: Rectangle {
         radius: m3.radiusS
         color: root.pressed

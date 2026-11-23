@@ -29,10 +29,11 @@ if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
 
 
-def wants_hold(shown: bool, bolt11: str, status: int) -> bool:
-    """whether a request page asks for the hold: it is the shown page, it shows a Lightning invoice (an on-chain page
-    holds nothing), and the request is unpaid (not paid, not expired, not in progress)"""
-    return bool(shown) and bool(bolt11) and status == PR_UNPAID
+def wants_hold(shown: bool, lightning, status: int) -> bool:
+    """whether a request page asks for the hold: it is the shown page, it shows a Lightning invoice (`lightning`, as
+    decided when the page's details loaded; an on-chain page holds nothing), and the request is unpaid (not paid, not
+    expired, not in progress)"""
+    return bool(shown) and bool(lightning) and status == PR_UNPAID
 
 
 def channels_busy(wallet: 'Abstract_Wallet') -> bool:

@@ -158,6 +158,14 @@ public final class CloseExit implements Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /** How many of the app's PythonActivity are started now, as counted since the process started (track invoice-hold,
+     * review round 1 A2: the payment hold's own count starts from this one). */
+    public static int startedActivities() {
+        synchronized (LOCK) {
+            return started;
+        }
+    }
+
     /** UI thread, a start (stoppedBefore) or a resume of the app's activity: after leave() (the data are saved), once,
      * the launch is served by a fresh process. After the stop: below Android 13 this process is killed at once, the
      * system restarts the stopped activity (plan v3 D3'); on 13+ the start is only remembered, and the kill comes with

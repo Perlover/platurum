@@ -1,6 +1,5 @@
 package org.electrum.hold;
 
-import android.app.ActivityManager;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Notification;
@@ -21,6 +20,7 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
 
+import org.electrum.launch.CloseExit;
 import org.kivy.android.PythonActivity;
 
 /**
@@ -35,7 +35,8 @@ import org.kivy.android.PythonActivity;
  * start a foreground service); Python (electrum/gui/qml/qepaymenthold.py) decides every end of the hold: paid, the
  * page closed, 10 minutes after leaving, the request expired, the app closing. This class only:
  *  - runs the foreground service with its notification ("Waiting for payment..."), and stops it when asked;
- *  - counts the app's started activities, so that Python can read how long the app has been away (awayMillis);
+ *  - counts the app's started PythonActivity (as CloseExit counts it, from whose count it starts), so that Python can
+ *    read how long the app has been away (awayMillis);
  *  - while the app is away, holds a partial wake lock, and stops itself HARD_CAP_AFTER_LEAVING_S after leaving
  *    whatever Python does (the backstop: the hold always ends).
  *
@@ -66,12 +67,15 @@ public class PaymentHoldService extends Service {
     private static long generation = 0;   // of the last start()
     private static long stoppedGen = 0;   // the highest generation a stop() was called for
     private static long activeGen = 0;    // the generation of a hold requested and not yet stopped, refused or ended
-    private static boolean registered = false;  // the activity counting
-    private static int started = 0;       // the app's started activities
+    private static boolean registered = false;  // the activity counting was asked for (it starts on the main thread)
+    private static boolean counting = false;    // the activity counting runs: started and awaySince are valid
+    private static int started = 0;       // the app's started PythonActivity
     private static long awaySince = 0;    // elapsedRealtime when started fell to 0
     private static volatile boolean appRunning = false;
     // set by Python when Qt is about to quit («Close? → Yes» and every other quit of the GUI loop, plan check E7 W2):
-    // the daemon's stop, which saves the wallets, follows; the process ends by itself after it
+    // the close then runs its own way to the end of the process, and the self-kill below stays out of it. That does
+    // not promise the close finishes: the service is stopWithTask (E8), so a task removed during the close is left
+    // to the system, which stops the service; what it does to the process then was not measured (review round 1, A8)
     private static volatile boolean closing = false;
 
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -93,6 +97,8 @@ public class PaymentHoldService extends Service {
     private static final Application.ActivityLifecycleCallbacks COUNTING = new Application.ActivityLifecycleCallbacks() {
         @Override
         public void onActivityStarted(Activity activity) {
+            if (!(activity instanceof PythonActivity))
+                return;  // counted as CloseExit counts, whose count this one starts from
             synchronized (LOCK) {
                 started += 1;
             }
@@ -101,6 +107,8 @@ public class PaymentHoldService extends Service {
 
         @Override
         public void onActivityStopped(Activity activity) {
+            if (!(activity instanceof PythonActivity))
+                return;
             synchronized (LOCK) {
                 started = Math.max(0, started - 1);
                 if (started == 0)
@@ -137,8 +145,8 @@ public class PaymentHoldService extends Service {
          * service existed. The finishing paths of PythonActivity (plan check E7 §3): a removed task (this); «Close? →
          * Yes» never finishes it (moveTaskToBack, then C exit()); Back at the root is consumed by Qt; CloseExit's
          * restarts kill the process themselves before the destroy is delivered; a config change or a system destroy is
-         * not finishing; BiometricActivity is another class. Not while Qt is quitting (closing): the daemon's stop runs
-         * then, and the process ends after it.
+         * not finishing; BiometricActivity is another class. Not while Qt is quitting (closing): the close then runs its
+         * own way to the end of the process; a task removed during it is left to the system (see `closing`).
          */
         @Override
         public void onActivityDestroyed(Activity activity) {
@@ -230,10 +238,11 @@ public class PaymentHoldService extends Service {
         }
     }
 
-    /** How long the app has been away, in ms: 0 while an activity of it is started, -1 before the first start(). */
+    /** How long the app has been away, in ms: 0 while its PythonActivity is started, -1 until the counting runs (on
+     * the main thread, right after the first start()). */
     public static long awayMillis() {
         synchronized (LOCK) {
-            if (!registered)
+            if (!counting)
                 return -1;
             if (started > 0)
                 return 0;
@@ -242,20 +251,32 @@ public class PaymentHoldService extends Service {
     }
 
     private static void register(Context context) {
+        final Application app = (Application) context.getApplicationContext();
         synchronized (LOCK) {
             if (registered)
                 return;
             registered = true;
-            // start() is called while the request page is shown, so the app's activity was started before we count:
-            // it counts as one if the process is in front now (plan check v3, H1)
-            ActivityManager.RunningAppProcessInfo info = new ActivityManager.RunningAppProcessInfo();
-            ActivityManager.getMyMemoryState(info);
-            boolean inFront = info.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
-            started = inFront ? 1 : 0;
-            awaySince = SystemClock.elapsedRealtime();
-            Log.i(TAG, "counting the activities from now; in front: " + inFront);
         }
-        ((Application) context.getApplicationContext()).registerActivityLifecycleCallbacks(COUNTING);
+        // start() is called while the request page is shown, so the app's activity was started before we count. The
+        // count starts from CloseExit's, kept since the process started (LaunchMotion registers it before any
+        // activity), and on the main thread, where the activity callbacks run: no start or stop of an activity comes
+        // between that read and our registration (review round 1, A2: an importance read on Python's thread could miss
+        // one, and a count stuck one too high never reads «away», so the hard cap never arms; plan check v3, H1)
+        mainHandler.post(() -> {
+            try {
+                app.registerActivityLifecycleCallbacks(COUNTING);
+                int shown = CloseExit.startedActivities();
+                synchronized (LOCK) {
+                    started = shown;
+                    awaySince = SystemClock.elapsedRealtime();  // none started: away since now
+                    counting = true;
+                }
+                Log.i(TAG, "counting the activities from now; started: " + shown);
+            } catch (Throwable e) {
+                Log.w(TAG, "the activities are not counted: " + e);
+            }
+            onAwayChanged();  // a service started before this follows «away» now
+        });
     }
 
     // on the main thread (lifecycle callbacks)

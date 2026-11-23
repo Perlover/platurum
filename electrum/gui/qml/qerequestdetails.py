@@ -59,6 +59,10 @@ class QERequestDetails(QObject, QtEventListener):
         # the page shows an unpaid Lightning invoice (wants_hold), see qepaymenthold.py
         self._hold_while_shown = False
         self._holding_key = None  # the key this object asked the hold for, until it releases it
+        # whether the page shows a Lightning invoice: decided when the details load (initRequest), as the page reads
+        # bolt11 only then; never on a status update (review round 1, A1: what the channels can receive drops while a
+        # payment's own parts are held, or while the peer is not connected, and bolt11 then reads empty)
+        self._shows_lightning = False
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -123,7 +127,7 @@ class QERequestDetails(QObject, QtEventListener):
         """asks the hold, or releases it, as wants_hold says for this request now"""
         try:
             wants = (self._req is not None and self._wallet is not None
-                     and wants_hold(self._hold_while_shown, self.bolt11, self.status))
+                     and wants_hold(self._hold_while_shown, self._shows_lightning, self.status))
             if wants and self._holding_key != self._key:
                 self._release_hold()
                 hold = PaymentHold.instance()
@@ -140,6 +144,14 @@ class QERequestDetails(QObject, QtEventListener):
         hold = PaymentHold.instance()
         if key is not None and hold is not None:
             hold.release(key)
+
+    def _reads_lightning(self) -> bool:
+        """whether bolt11 reads a Lightning invoice now (what the page shows after detailsChanged)"""
+        try:
+            return bool(self.bolt11)
+        except Exception as e:
+            self._logger.warning(f'payment hold: {type(e).__name__}: {e}')
+            return False
 
     @pyqtProperty(int, notify=statusChanged)
     def status(self):
@@ -219,6 +231,7 @@ class QERequestDetails(QObject, QtEventListener):
             return
 
         self._req = self._wallet.wallet.get_request(self._key)
+        self._shows_lightning = False
 
         if self._req is None:
             self._logger.error(f'payment request key {self._key} unknown in wallet {self._wallet.name}')
@@ -226,6 +239,8 @@ class QERequestDetails(QObject, QtEventListener):
 
         self._amount = QEAmount(from_invoice=self._req)
 
+        # BR-134 (A1): read with the details the page reads, just before it reads them
+        self._shows_lightning = self._reads_lightning()
         self.detailsChanged.emit()
         self.statusChanged.emit()
         self.set_status_timer()

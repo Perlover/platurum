@@ -6,19 +6,23 @@ Kinds of cells:
 - C1, behaviour: PaymentHold's state machine with a recording stand-in for the Java side, a clock and a wall clock the
   cell sets, and `busy` the cell sets; tick() is called by the cell (in the app it runs every second on the asyncio
   thread). Every expected number is written here by hand from plan v3 D3 (600 s away, 150 s of waiting for a payment
-  in flight, 30 s of settling, 800 s of the Java backstop), never read from the module.
+  in flight, 30 s of settling, 800 s of the Java backstop), never read from the module. One row (review round 1, A4)
+  runs the real tick scheduler of start_for_android_app on a real asyncio loop instead.
 - C2a, behaviour: wants_hold, table-driven; and the wiring of QERequestDetails (hold on the transition, release when it
-  stops wanting, release on destroy), on its real methods with a stand-in object.
+  stops wanting, release on destroy), on its real methods with a stand-in object; and (review round 1: A1, A3, B-F1) on
+  a real QERequestDetails, through its setters, its status timer's slot and its destroy, with the real PaymentHold.
 - busy on REAL channels (plan check v2, G5): a pair of test channels, an HTLC added, signed, revoked, fulfilled; the
   receiver's wallet is busy until both sides revoked the commitments that still held it, and a closed channel is not.
 - C2b, a cut-out (linter, rule 3: it reads ReceivePage.qml as text): the shipped line `holdWhileShown: ...` evaluated
   in a real StackView, in a subprocess (offscreen), with a recording stand-in for RequestDetails.
 - C3, linters: the one writer of holdWhileShown; the end in leave_android_screen after the stop's wait; the Java
-  backstop against Python's constants; START_NOT_STICKY; the permissions; no peer is driven (G1).
+  backstop against Python's constants; START_NOT_STICKY; the permissions; no peer is driven (G1); the away count
+  starts from CloseExit's on the main thread (review round 1, A2).
 
 What only a device shows: that the service keeps the process from being frozen, the notification, the wake lock, the
 Java generation rule under fast start/stop, Android's own ends (the track's report, runs DR1-DR19).
 """
+import asyncio
 import json
 import os
 import re
@@ -26,8 +30,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
+
+from PyQt6 import sip
 
 from electrum import bitcoin
 from electrum.invoices import PR_EXPIRED, PR_INFLIGHT, PR_PAID, PR_UNCONFIRMED, PR_UNPAID, PR_UNKNOWN, LN_EXPIRY_NEVER
@@ -35,10 +42,11 @@ from electrum.lnchannel import ChannelState
 from electrum.lnutil import UpdateAddHtlc
 
 from electrum.gui.qml import qepaymenthold
-from electrum.gui.qml.qepaymenthold import PaymentHold, Phase, channels_busy, wants_hold
+from electrum.gui.qml.qepaymenthold import AndroidHoldService, PaymentHold, Phase, channels_busy, wants_hold
 
 from .. import ElectrumTestCase
 from ..lnhelpers import create_test_channels
+from .qt_util import create_qcoreapplication, delete_qobject
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -298,6 +306,7 @@ class TestPaymentHold(_Hold):
         self.hold.on_app_active()
         self.assertEqual(2, len(self.java.starts()))
         self.assertEqual(Phase.HOLDING, self.hold._phase)
+        self.assertEqual(2, self.ticking)  # the return ticks the new hold again (review round 1, B-F2)
 
     def test_a_return_while_holding_starts_nothing(self):
         self.hold.hold(WALLET, 'k1', 0)
@@ -399,7 +408,7 @@ class TestRequestDetailsWiring(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.req = SimpleNamespace(get_expiration_date=lambda: 1_800_000_600)
         self.obj = SimpleNamespace(_req=self.req, _wallet=SimpleNamespace(wallet=WALLET), _key='k1',
-                                   _hold_while_shown=False, bolt11='LNBCRT1...', status=PR_UNPAID,
+                                   _hold_while_shown=False, _shows_lightning=True, status=PR_UNPAID,
                                    _holding_key=None, _logger=mock.Mock())
         self.obj._release_hold = lambda: self.cls._release_hold(self.obj)
 
@@ -420,7 +429,7 @@ class TestRequestDetailsWiring(unittest.TestCase):
 
     def test_an_on_chain_page_asks_nothing(self):  # S5
         self.obj._hold_while_shown = True
-        self.obj.bolt11 = ''
+        self.obj._shows_lightning = False
         self.update()
         self.assertEqual([], self.calls)
 
@@ -444,6 +453,128 @@ class TestRequestDetailsWiring(unittest.TestCase):
         self.cls._release_hold(self.obj)
         self.cls._release_hold(self.obj)
         self.assertEqual([('hold', WALLET, 'k1', 1_800_000_600), ('release', 'k1')], self.calls)
+
+
+class TestRequestDetailsForReal(unittest.TestCase):
+    """C2a on a REAL QERequestDetails (review round 1: A1, A3, B-F1): its key setter (initRequest, as ReceivePage sets
+    the key), holdWhileShown written through Qt's property system (as the page's binding writes it), its status timer's
+    slot and its destroy; the real PaymentHold over the recording Java stand-in; a stand-in wallet whose Lightning
+    liquidity (what num_sats_can_receive answers) the cell sets, and the REAL bolt11 getter reading it"""
+
+    @classmethod
+    def setUpClass(cls):
+        create_qcoreapplication(cls)
+
+    def setUp(self):
+        from electrum.gui.qml.qerequestdetails import QERequestDetails
+        self.java = FakeJava()
+        self.busy = False
+        self.hold = PaymentHold(self.java, post=lambda f: f(), start_ticking=lambda: None, busy=lambda w: self.busy)
+        patcher = mock.patch.object(PaymentHold, '_instance', self.hold)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.can_receive = 150_000  # sat; the request asks 100 000 sat
+        # a Lightning request (it has a payment hash) whatever the channels can receive: is_lightning() stays true
+        self.req = SimpleNamespace(get_amount_sat=lambda: 100_000, get_amount_msat=lambda: 100_000_000,
+                                   get_expiration_date=lambda: 0, is_lightning=lambda: True)
+        lnworker = SimpleNamespace(num_sats_can_receive=lambda: Decimal(self.can_receive),
+                                   receive_requires_jit_channel=lambda amount_msat: False)
+        self.wallet = SimpleNamespace(lnworker=lnworker, get_request=lambda key: self.req if key == 'k1' else None,
+                                      get_bolt11_invoice=lambda req: 'lnbcrt1k1', get_invoice_status=lambda req: PR_UNPAID)
+        self.obj = QERequestDetails()
+        self.addCleanup(self._delete)
+        self.obj._wallet = SimpleNamespace(wallet=self.wallet, name='w')  # the wallet setter takes only a QEWallet
+        self.obj.key = 'k1'
+
+    def _delete(self):
+        if not sip.isdeleted(self.obj):
+            delete_qobject(self.obj)
+
+    def show(self, shown: bool):
+        self.assertTrue(self.obj.setProperty('holdWhileShown', shown))
+
+    def test_the_page_binding_reaches_the_hold_through_the_setter(self):  # B-F1
+        # the key was set first: not shown yet, nothing asked
+        self.assertEqual([], self.java.starts())
+        self.show(True)
+        self.assertEqual([('start', 'Platurum', 'Waiting for payment…', 'Payment requests')], self.java.starts())
+        self.assertEqual(('k1', 0), (self.hold._wanted.key, self.hold._wanted.expiry))
+        self.assertIs(self.wallet, self.hold._wanted.wallet)
+        self.show(False)
+        self.assertEqual([('stop', 'the request page is closed')], self.java.stops())
+
+    def test_a_payment_arriving_keeps_the_hold_of_the_shown_page(self):  # A1
+        self.show(True)
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+        # the first parts of a payment are held in the channel, and what it can still receive falls below the amount:
+        # the live getter reads no invoice now, while the page keeps the one it read with the details
+        self.busy = True
+        self.can_receive = 50_000
+        self.assertEqual('', self.obj.bolt11)
+        self.obj.updateStatusString()  # the page's status timer
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+        self.assertEqual([], self.java.stops())
+        # the peer not connected for a moment (after a return): nothing can be received at all
+        self.can_receive = 0
+        self.obj.updateStatusString()
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+        self.assertEqual([], self.java.stops())
+        # the page closed: released at once
+        self.show(False)
+        self.assertEqual([('stop', 'the request page is closed')], self.java.stops())
+
+    def test_a_page_that_loaded_without_an_invoice_holds_nothing(self):  # A1, S5: as the page shows it
+        self.can_receive = 0
+        self.obj.initRequest()  # the details again: the page now shows the on-chain request
+        self.show(True)
+        self.can_receive = 150_000
+        self.assertEqual('LNBCRT1K1', self.obj.bolt11)
+        self.obj.updateStatusString()
+        self.assertEqual([], self.java.starts())
+
+    def test_deleting_the_object_releases_its_hold(self):  # A3 (E3, E9: the page popped, the object destroyed)
+        self.show(True)
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+        delete_qobject(self.obj)
+        self.assertEqual([('stop', 'the request page is closed')], self.java.stops())
+        self.assertIsNone(self.hold._wanted)
+
+
+class TestTheRealTickScheduler(ElectrumTestCase):
+    """C1 with the REAL tick scheduler of start_for_android_app on a real asyncio loop (review round 1, A4); every other
+    row calls tick() itself. The waits are hang guards; the cells assert the state."""
+
+    @staticmethod
+    def tick_loops():
+        return [t for t in asyncio.all_tasks() if getattr(t.get_coro(), '__qualname__', '') == 'PaymentHold._tick_loop']
+
+    async def wait_for(self, condition):
+        for _ in range(500):
+            if condition():
+                return
+            await asyncio.sleep(0.01)
+
+    async def test_a_second_hold_after_the_first_ended_ticks_and_ends_by_itself(self):
+        java = FakeJava()
+        loop = asyncio.get_running_loop()
+        with mock.patch.object(AndroidHoldService, 'for_android_app', classmethod(lambda cls: java)), \
+                mock.patch.object(qepaymenthold, 'register_callback'), \
+                mock.patch.object(PaymentHold, 'TICK_S', 0.01), \
+                mock.patch.object(PaymentHold, '_instance', None):
+            hold = PaymentHold.start_for_android_app(loop)
+            self.assertIs(hold, PaymentHold.instance())
+            hold.hold(WALLET, 'k1', 0)
+            await self.wait_for(lambda: len(self.tick_loops()) == 1)
+            self.assertEqual(1, len(self.tick_loops()))
+            hold.release('k1')
+            await self.wait_for(lambda: not self.tick_loops())
+            self.assertEqual([], self.tick_loops())  # the first tick loop saw IDLE and ended
+            hold.hold(WALLET, 'k2', 0)
+            await self.wait_for(lambda: hold._phase == Phase.HOLDING)
+            java.away = 600_000  # ten minutes away; WALLET has no Lightning, so nothing is busy
+            await self.wait_for(lambda: hold._phase == Phase.IDLE)
+        self.assertEqual(Phase.IDLE, hold._phase)
+        self.assertEqual([('stop', 'the request page is closed'), ('stop', 'the hold ends')], java.stops())
 
 
 def _force_state_transition(chan_a, chan_b):
@@ -508,7 +639,8 @@ class TestBusyOnRealChannels(ElectrumTestCase):
 
     async def test_an_outgoing_add_not_yet_signed_is_busy(self):
         # the app's own update, proposed and not yet signed: seen only as a pending change of the remote's commitment
-        # (the implementer's mutation «busy without has_pending_changes(REMOTE)» survived every other row: 0 red of 44)
+        # (the implementer's mutation «busy without has_pending_changes(REMOTE)» survived every other row; its count is
+        # in the track's report)
         self.bob.add_htlc(self.htlc)
         self.alice.receive_htlc(self.htlc)
         self.assertTrue(channels_busy(self.wallet))
@@ -701,6 +833,32 @@ class TestLinters(unittest.TestCase):
         source = _read('electrum', 'gui', 'qml', 'qepaymenthold.py')
         for word in ('paused', 'close_and_cleanup', 'lnpeermgr', 'add_peer'):
             self.assertNotIn(word, source)
+
+    def test_the_away_count_starts_from_close_exit_on_the_main_thread(self):
+        """linter — review round 1, A2: the count of started activities starts from CloseExit's (kept since the process
+        started), read and registered in one runnable on the main thread, where no activity callback can come between;
+        it counts what CloseExit counts (PythonActivity); no importance read"""
+        java = _read('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'hold', 'PaymentHoldService.java')
+        self.assertEqual(0, java.count('getMyMemoryState'))
+        self.assertEqual(0, java.count('IMPORTANCE_FOREGROUND'))
+        register = java[java.index('private static void register(Context context) {'):]
+        register = register[:register.index('\n    }\n')]
+        self.assertEqual(1, register.count('mainHandler.post(() -> {'))
+        post = register[register.index('mainHandler.post(() -> {'):]
+        steps = ['app.registerActivityLifecycleCallbacks(COUNTING);', 'int shown = CloseExit.startedActivities();',
+                 'started = shown;']
+        self.assertEqual([1, 1, 1], [post.count(step) for step in steps])
+        at = [post.index(step) for step in steps]
+        self.assertEqual(sorted(at), at)  # registered, then read, then counted: all in the one runnable
+        self.assertEqual(1, java.count('registerActivityLifecycleCallbacks('))
+        counting = java[java.index('public void onActivityStarted(Activity activity) {'):
+                        java.index('public void onActivityCreated(Activity activity, Bundle savedInstanceState) {')]
+        self.assertEqual(2, counting.count('if (!(activity instanceof PythonActivity))'))
+        close_exit = _read('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'launch', 'CloseExit.java')
+        getter = close_exit[close_exit.index('public static int startedActivities() {'):]
+        getter = getter[:getter.index('\n    }\n')]
+        self.assertEqual('public static int startedActivities() { synchronized (LOCK) { return started; }',
+                         ' '.join(getter.split()))
 
 
 if __name__ == '__main__':

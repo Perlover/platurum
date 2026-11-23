@@ -793,3 +793,35 @@ class TestTheRedialOfAConnectAllowance(_LoopCase):
         await self.rounds(3)
         self.assertEqual([], self.dials)
 
+
+
+class TestWhatPayInvoiceMarks(TestAPaymentFromItsStartToItsEnd):
+    """Reviewer A, round 1 (its own mutation «pay_invoice marks the hex key» survived the suite): what pay_invoice
+    itself puts into LNWallet._paying must be what the F1 rule compares with the unresolved hashes. The real
+    pay_invoice; bob holds the HTLC (dont_settle_htlcs), so the payment runs with its only HTLC sent; then that
+    channel leaves OPEN — a payment waiting only on a closing channel keeps nothing."""
+
+    async def test_f1_through_the_real_pay_invoice(self):
+        task = await self.start()
+        payment_hash = bytes.fromhex(next(iter(self.alice.inflight_payments)))
+        self.bob.dont_settle_htlcs[payment_hash.hex()] = None  # bob holds it
+        self.headers_arrive()
+        for _ in range(500):  # a hang guard: the HTLC is out and unresolved
+            if payment_hash in self.alice.get_payments_with_unresolved_sent_htlcs() and self.alice._paysessions:
+                break
+            await asyncio.sleep(0.01)
+        chan = self.graph.channels[('alice', 'bob')][0]
+        try:
+            for state, reason in ((ChannelState.OPEN, 'a sent HTLC is unresolved'),
+                                  (ChannelState.FORCE_CLOSING, None)):
+                with self.subTest(state=state), mock.patch.object(chan, 'get_state', return_value=state):
+                    self.assertFalse(task.done())  # pay_invoice still runs
+                    self.assertEqual(reason, self.alice.why_peers_are_needed())
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    # the inherited cells run once, in the base class
+    test_a1_counted_while_it_waits_for_the_chain_tip_then_paid = None
+    test_a1_not_counted_after_a_failure = None
+    test_a1_not_counted_after_a_cancellation = None

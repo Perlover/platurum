@@ -28,7 +28,7 @@ import queue
 from typing import TYPE_CHECKING, NamedTuple, Optional, TypedDict
 from types import TracebackType
 
-from .version import ELECTRUM_VERSION
+from .version import ELECTRUM_VERSION, PLATURUM_VERSION
 from . import constants
 from .i18n import _
 from .util import make_aiohttp_session, error_text_str_to_safe_str
@@ -60,6 +60,7 @@ class BaseCrashReporter(Logger):
 
 <h2>Additional information</h2>
 <ul>
+  <li>Platurum version: {platurum_version}</li>
   <li>Electrum version: {app_version}</li>
   <li>Python version: {python_version}</li>
   <li>Operating system: {os}</li>
@@ -201,6 +202,9 @@ class BaseCrashReporter(Logger):
 
     def get_report_string(self):
         info = self.get_additional_info()
+        # Platurum: only in the text SHOWN to the user, never in get_additional_info (the desktop POSTs that dict to
+        # Electrum's crash server, BR-147)
+        info["platurum_version"] = PLATURUM_VERSION
         info["traceback"] = self._get_traceback_str_to_display()
         return self.issue_template.format(**info)
 

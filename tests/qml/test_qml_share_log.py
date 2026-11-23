@@ -71,6 +71,26 @@ class TestShareLogFile(unittest.TestCase):
                 self.assertNotEqual(first, self._share(other))
 
 
+class TestTheSharedLogNamesTheBuild(unittest.TestCase):
+    """The header the app writes at the start of a log file (the real _log_versions, through set_file_logging), as the
+    Share button hands it on: the version of Platurum and that of Electrum (BR-142)."""
+
+    def test_the_shared_file_has_both_versions(self):
+        from electrum import logging as electrum_logging
+        if electrum_logging.get_logfile_path() is not None:
+            raise unittest.SkipTest('the test process writes logs to a file already')
+        with tempfile.TemporaryDirectory() as path:
+            config = SimpleConfig({'electrum_path': path})
+            electrum_logging.set_file_logging(config, True)
+            try:
+                shared = share_log_file(path)
+            finally:
+                electrum_logging.set_file_logging(config, False)
+        lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
+        self.assertIn('Platurum version: 0.1.0', lines)
+        self.assertIn('Electrum version: 4.8.4 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
+
+
 class TestNetworkChannelCount(unittest.TestCase):
 
     def test_network_screen_shows_the_usable_channels(self):

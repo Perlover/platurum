@@ -6,6 +6,10 @@ Network.get_instance replaced by recorders (the Thread recorder never runs its t
 thread is started, and the failure signal carries the literal text of plan v2 of track app-face (§4), without any
 link to upstream's GitHub.
 
+TestTheShownReportNamesTheBuild (behaviour) calls the real crashData slot on a crash reporter without its Qt object:
+the shown text has the Platurum and the Electrum versions, the dict a desktop would send keeps its upstream keys
+(BR-142).
+
 TestNoSendPath is a linter (it reads product sources as text): no packaged Python module (electrum/**/*.py minus the
 spec's source.exclude_dirs) calls send_report / do_post or names the crash server outside the definitions in
 base_crash_reporter.py; the Material 3 crash dialog has the honest text and none of the removed send texts; no
@@ -63,6 +67,36 @@ class TestSendReportRefuses(unittest.TestCase):
         text = fake.sendingBugreportFailure.emitted[0][0].lower()
         self.assertNotIn('github', text)
         self.assertNotIn('spesmilo', text)
+
+
+class _Reporter(qeapp.BaseCrashReporter):
+    """the report text of the crash reporter the app's controller inherits, without the Qt object around it"""
+
+    def get_user_description(self):
+        return ''
+
+    def get_wallet_type(self):
+        return 'standard'
+
+
+class TestTheShownReportNamesTheBuild(unittest.TestCase):
+    """What "Show report contents" shows (crashData of the real controller slot, its reportstring) carries the
+    version of Platurum and still that of Electrum; the dict a desktop would send keeps its upstream keys (BR-142)."""
+
+    def test_both_versions_are_shown_and_the_sent_dict_is_unchanged(self):
+        try:
+            raise ValueError('boom')
+        except ValueError as e:
+            reporter = _Reporter(type(e), e, e.__traceback__)
+        with mock.patch('electrum.base_crash_reporter.get_git_version', return_value=None):
+            data = QEAppController.crashData(reporter)
+        shown = data['reportstring']
+        self.assertIn('<li>Platurum version: 0.1.0</li>', shown)
+        self.assertIn('<li>Electrum version: 4.8.4</li>', shown)
+        self.assertIn('ValueError: boom', shown)
+        self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},
+                         set(data['extra']))
+        self.assertEqual('4.8.4', data['extra']['app_version'])
 
 
 def _strip_comment(line, marker):

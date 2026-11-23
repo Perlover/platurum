@@ -377,6 +377,11 @@ class TestSetFileLogging(ElectrumTestCase):
         logger = electrum_logging.get_logger('test_file_logging')
         logger.warning('written to the file')
         self.assertIn('Electrum version', path.read_text(encoding='utf-8'))  # (what the developers want to know)
+        # the build of the app, next to the number of Electrum (BR-142)
+        header = [line.split(' | ', 3)[3] for line in path.read_text(encoding='utf-8').splitlines()
+                  if ' | logging | ' in line and 'version' in line]
+        self.assertEqual('Platurum version: 0.1.0', header[0])
+        self.assertTrue(header[1].startswith('Electrum version: 4.8.4 - https://electrum.org - '), header[1])
         set_file_logging(self.config, True)  # again: nothing changes
         self.assertEqual(path, electrum_logging.get_logfile_path())
         set_file_logging(self.config, False)

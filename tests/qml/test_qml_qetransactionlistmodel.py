@@ -227,6 +227,20 @@ class TestQETransactionListModelDateLanguage(ElectrumTestCase):
             self.assertEqual(self._dates(''), ('Do. 15, 14:30', 'Do. 15, 14:30'))
         self.assertEqual([c.kwargs for c in detect.call_args_list], [{'gui_name': 'qml'}])
 
+    async def test_default_on_a_phone_with_a_regional_locale(self):
+        # Platurum (BR-127): a phone set to Austrian German ("de_AT", a region no catalogue spells out) shows the dates
+        # in German, the language the rest of the app reads (the real get_default_language, only Java's class stood in)
+        class AustrianPhone:
+            def getDefault(self):
+                return self
+
+            def toString(self):
+                return 'de_AT'
+        with patch('electrum.gui.default_lang.jLocale', AustrianPhone()):
+            qetlm._default_language.cache_clear()
+            self.addCleanup(qetlm._default_language.cache_clear)
+            self.assertEqual(self._dates(''), ('Do. 15, 14:30', 'Do. 15, 14:30'))
+
 
 class TestQETransactionListModelLabels(ElectrumTestCase):
     TESTNET = True

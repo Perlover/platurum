@@ -2181,7 +2181,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                     raise NotEnoughFunds()
                 distr_amount = 0
                 for (weight, i) in i_max:
-                    # fixme: this does not check that value >= dust_threshold
+                    # (a share below dust_threshold is refused after the last distribution: Platurum, BR-143)
                     val = int((amount/i_max_sum) * weight)
                     outputs[i].value = val
                     distr_amount += val
@@ -2224,6 +2224,12 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 fee = fee_estimator(tx.estimated_size())
                 distribute_amount(to_distribute - fee)
 
+            # Platurum (BR-143): a '!' output below the dust limit is refused like too small a balance; every '!' share
+            # is checked, not only one, and only '!' outputs (a fixed output beside them, an OP_RETURN of 0 included, is
+            # not this rule's). The limit is the wallet's own, as for change and for sweep(): the highest of the
+            # standard scripts' limits, so a segwit recipient's 294-545 sat is refused too
+            if any(outputs[i].value < self.dust_threshold() for (_weight, i) in i_max):
+                raise NotEnoughFunds()
             tx = PartialTransaction.from_io(list(tx_inputs), list(outputs))
 
         assert len(tx.outputs()) > 0, "any bitcoin tx must have at least 1 output by consensus"

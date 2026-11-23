@@ -25,6 +25,9 @@ hand; never read from LIGHTNING_MAX_FUNDING_SAT or LN_UTXO_RESERVE.
   forced inputs, also at a FIXED fee — edit E19) keeps RBF off and the deterministic locktime — the chain height made up so the locktime is live offline
   (review A, F-A1); the funding transaction's OP_RETURN names the chosen peer, not the estimate's stand-in node (review
   B, B1).
+- Track max-leftovers: a channel output that would be below the dust limit at the fee (BR-143: the core refuses it, the
+  estimate takes the zero-fee figure, the open stays refused); the reserve note after the fee warning when the
+  reserve-sized coin is left alone (BR-144).
 - TestDefaultsUnchanged: a finalizer with a make_tx of its own and without amount_of still shows every output (Send's
   default builder shows the recipient's output since BR-129: test_qml_send_max); mktx_for_open_channel without the new
   inputs still chooses its coins (edit E16).
@@ -227,6 +230,17 @@ class TestMaxEstimate(_MaxCase):
         self.assertIs(False, self.opener.valid)
         self.assertEqual('Minimum required amount: 200000 sat', self.opener.warning)
 
+    async def test_a_channel_output_below_dust(self):  # C1 (track max-leftovers, BR-143)
+        # 2 sat/vB, the reserve kept: at the fee the channel output would be 294 [P] (10 600 - 306) / 532 [N]
+        # (10 900 - 368), under the dust limit, so the core refuses it and determine_max takes the zero-fee figure (as it
+        # does below "reserve + fee"); the window refuses the open as before
+        for coin, recoverable, estimate in ((10_600, False, 600), (10_900, True, 900)):
+            with self.subTest(coin=coin, recoverable=recoverable):
+                self.make([(coin, 0)], recoverable=recoverable)
+                self.assertEqual(estimate, self.max_on())
+                self.assertIs(False, self.opener.valid)
+                self.assertEqual('Minimum required amount: 200000 sat', self.opener.warning)
+
     async def test_the_free_choice_failing_shapes_still_give_the_limit(self):  # К15, К16 (estimate), К16neg
         self.make([(16_777_559, 0), (10_000, 0)], same_address=True)
         self.assertEqual(16_777_215, self.max_on())
@@ -404,6 +418,20 @@ class TestConfirmation(_MaxCase):
         fin = self.confirm()
         self.assertEqual(207_304, fin.effectiveAmount.satsInt)
         self.assertIn('(6.12% of amount)', fin.warning)  # 12 696 / 207 304; with every output it would be 5.84%
+
+    async def test_a_reserve_coin_left_alone_with_a_fee_warning(self):  # C2 (track max-leftovers, BR-144) [N]
+        # the reserve-sized coin stays out (no reserve output): 153 vB x 80 = 12 240; 230 000 - 12 240 = 217 760;
+        # 12 240 / 217 760 = 5.62 %. Before BR-144 the fee warning stood alone
+        self.config.FEE_POLICY = 'feerate:80000'
+        self.make([(230_000, 0), (10_000, 0)], recoverable=True)
+        self.max_on()
+        fin = self.confirm()
+        self.assertIs(True, fin.valid)
+        self.assertEqual(217_760, fin.effectiveAmount.satsInt)
+        self.assertEqual([230_000], self.input_values(fin._tx))
+        self.assertEqual([], [o.value for o in fin._tx.outputs() if o.is_utxo_reserve])
+        self.assertEqual('Warning: The fee for this transaction seems unusually high. (5.62% of amount)\n'
+                         + RESERVE_TEXT, fin.warning)
 
     async def test_the_open_gets_the_channel_output(self):  # К12 [N], acceptance 1
         self.make([(20_000_000, 0)], recoverable=True)

@@ -308,16 +308,29 @@ M3FullScreenDialog {
         readonly property real barHeight: Math.max(72, footerRow.implicitHeight + 2 * m3.space8)
         implicitHeight: barHeight + navStrip.height
 
-        RowLayout {
+        // «Cancel» (only without the top bar, on the first page) and the main button side by side; when the two do
+        // not fit (a large text size, a long translation) the main button the full width on top, «Cancel» below it
+        // (BR-126)
+        GridLayout {
             id: footerRow
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, m3.maxContentWidth + 2 * m3.screenMargin(parent.width))
                 - 2 * m3.screenMargin(parent.width)
             height: parent.barHeight
-            spacing: m3.space8
+            readonly property Item _main: finishButton.visible ? finishButton : nextButton
+            // (side by side the row holds «Cancel», the spacer and the main button: two spacings)
+            readonly property bool _stacked: cancelButton.visible
+                && cancelButton.implicitWidth + 2 * columnSpacing + _main.implicitWidth > width
+            columns: _stacked ? 1 : 3
+            columnSpacing: m3.space8
+            rowSpacing: 0
 
             M3Button {
+                id: cancelButton
+                Layout.row: footerRow._stacked ? 1 : 0
+                Layout.column: 0
+                Layout.fillWidth: footerRow._stacked
                 variant: 'text'
                 focusPolicy: Qt.NoFocus
                 visible: !wizard.topBarVisible && pages.currentIndex <= 0  // M3: <= 0: also the empty wizard
@@ -326,11 +339,21 @@ M3FullScreenDialog {
             }
 
             Item {
+                Layout.row: 0
+                Layout.column: 1
+                visible: !footerRow._stacked
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
             }
 
             M3Button {
+                id: nextButton
+                Layout.row: 0
+                Layout.column: footerRow._stacked ? 0 : 2
+                Layout.fillWidth: footerRow._stacked
+                // full width: the padding of a text button, so that a long label (ta at x3) still fits whole
+                leftPadding: footerRow._stacked ? m3.space12 : 24
+                rightPadding: footerRow._stacked ? m3.space12 : 24
                 text: qsTranslate('Wizard', 'Next')
                 focusPolicy: Qt.NoFocus
                 visible: !pages.lastpage
@@ -342,6 +365,12 @@ M3FullScreenDialog {
             }
             M3Button {
                 id: finishButton
+                Layout.row: 0
+                Layout.column: footerRow._stacked ? 0 : 2
+                Layout.fillWidth: footerRow._stacked
+                // full width: the padding of a text button, so that a long label (ta at x3) still fits whole
+                leftPadding: footerRow._stacked ? m3.space12 : 24
+                rightPadding: footerRow._stacked ? m3.space12 : 24
                 text: qsTranslate('Wizard', 'Finish')
                 focusPolicy: Qt.NoFocus
                 visible: pages.lastpage

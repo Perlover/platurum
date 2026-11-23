@@ -1,5 +1,5 @@
-"""Platurum, track plain-outputs (BR-101, BR-77): what leaves the screen carries plain numbers; the «Local» rows of
-History keep one order.
+"""Platurum, track plain-outputs (BR-101, BR-77, BR-114): what leaves the screen carries plain numbers; the «Local» and
+mempool rows of History keep one order.
 
 Behaviour:
 - TestNotificationLogIsPlain (BR-101): a transaction notification made by the wallet in a QML process (the grouped
@@ -14,9 +14,12 @@ Behaviour:
   wallet's on-chain history handed over in the reverse order (the order of the local rows came from a set of
   addresses, which changes with every process); the rows come out in the same order both times, the order written by
   hand: local rows by nLockTime, highest first, then by txid; the mempool and mined rows keep their places. With a
-  FUTURE row (waiting for its block) and a second mempool row: the FUTURE row comes after every LOCAL row whatever its
-  nLockTime, and the mempool rows keep the order they had before the change (newest first, the reverse of the order
-  the wallet hands them over in).
+  FUTURE row (waiting for its block) and a second mempool row, every row handed over in two orders: the FUTURE row
+  comes after every LOCAL row whatever its nLockTime, and the two mempool rows (BR-114) come by the same stable key,
+  in one order whatever order the wallet hands them over in.
+- TestMempoolRowsAcrossStarts (BR-114): three starts of the history list, each a process of its own with another
+  PYTHONHASHSEED; the cell checks that the wallet hands the mempool rows over in a different order in each start, and
+  that the list shows them in one order, written by hand.
 
 Linters (read product sources as text; not behaviour coverage):
 - TestEveryAmountInTheLogIsClassified (BR-101, acceptance 1): the log lines of the QML process that could carry a
@@ -35,6 +38,7 @@ import queue
 import re
 import shutil
 import tempfile
+import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlparse
@@ -281,7 +285,7 @@ class TestLocalRowsKeepTheirOrder(ElectrumTestCase):
         with patch.object(self.wallet, 'get_onchain_history', handed):
             return self._keys(reverse_history=False)
 
-    async def test_future_rows_after_local_ones_and_mempool_rows_untouched(self):
+    async def test_future_rows_after_local_ones_and_mempool_rows_by_a_stable_key(self):
         addrs = self.wallet.get_receiving_addresses()
         # a second mempool row, and a FUTURE one (waiting for block 300; the tip is 200) whose nLockTime (250) is higher
         # than every local row's
@@ -290,20 +294,93 @@ class TestLocalRowsKeepTheirOrder(ElectrumTestCase):
         self.wallet.adb.set_future_tx(future, wanted_height=300)
         loc = self.local
         lo, hi = sorted((loc['lt195a'], loc['lt195b']))  # equal nLockTime: by txid
-        # the two mempool rows are handed over in one order, oldest first (mp_lo, then mp_hi), every other row in two
-        # different orders: as the wallet sorts them, and reversed
+        # every row handed over in two different orders: as the wallet sorts them, and reversed
         as_the_wallet = [self.mined_1, self.mined_2, mp_lo, mp_hi, future,
                          loc['lt0'], loc['lt190'], loc['lt195a'], loc['lt195b'], loc['lt199']]
-        reversed_but_the_mempool = [loc['lt199'], loc['lt195b'], loc['lt195a'], loc['lt190'], loc['lt0'],
-                                    future, mp_lo, mp_hi, self.mined_2, self.mined_1]
-        for name, order in (('as the wallet', as_the_wallet), ('reversed', reversed_but_the_mempool)):
+        for name, order in (('as the wallet', as_the_wallet), ('reversed', as_the_wallet[::-1])):
             with self.subTest(handed=name):
                 keys = self._keys_handed(order)
                 # LOCAL rows (by nLockTime, highest first, then txid), then the FUTURE one, whatever its nLockTime
                 self.assertEqual([loc['lt199'], lo, hi, loc['lt190'], loc['lt0'], future], keys[:6])
-                # the mempool rows as before the change: newest first, the reverse of the order the wallet gave them
-                self.assertEqual([mp_hi, mp_lo], keys[6:8])
+                # the mempool rows (BR-114): both have nLockTime 0, so by txid, whatever order they come in
+                self.assertEqual([mp_lo, mp_hi], keys[6:8])
                 self.assertEqual([self.mined_2, self.mined_1], keys[8:])
+
+
+# a whole start of the app's history list, in a process of its own: the wallet restored from SEED, two mempool
+# transactions (nLockTime 190 and 199) and two more with the same nLockTime (0), each at an address of its own; prints
+# the rows of the list
+_START = r"""
+import asyncio, sys
+from unittest.mock import patch
+from PyQt6.QtCore import QCoreApplication
+from electrum import SimpleConfig, constants, util
+from electrum.gui.qml.qetransactionlistmodel import QETransactionListModel
+from tests import restore_wallet_from_text__for_unittest
+from tests.qml.test_qml_plain_outputs import SEED, _mempool_tx
+
+async def main():
+    util._asyncio_event_loop = asyncio.get_running_loop()  # as ElectrumTestCase does: callbacks need a running loop
+    wallet = restore_wallet_from_text__for_unittest(
+        SEED, path=None, config=SimpleConfig({'electrum_path': sys.argv[1]}), gap_limit=8)['wallet']
+    addrs = wallet.get_receiving_addresses()
+    with patch.object(wallet.adb, 'get_local_height', return_value=200):
+        txids = [_mempool_tx(wallet, b, addrs[i], 10_000 + i, lt) for i, (b, lt) in enumerate(
+            (('51', 190), ('52', 199), ('53', 0), ('54', 0)))]
+        model = QETransactionListModel(wallet)
+        model.initModel(True)
+        print('TXIDS', ' '.join(txids))
+        print('HANDED', ' '.join(t for t in wallet.get_onchain_history() if t in txids))
+        print('ROWS', ' '.join(item['key'] for item in model.tx_history))
+
+constants.BitcoinTestnet.set_as_network()
+app = QCoreApplication([])
+asyncio.run(main())
+"""
+
+
+def _mempool_tx(wallet, prevout_byte: str, addr: str, value: int, locktime: int) -> str:
+    """an unconfirmed (mempool) tx paying `addr`, with one dummy (not ismine) input and the given nLockTime"""
+    from electrum.address_synchronizer import TX_HEIGHT_UNCONFIRMED
+    spk = address_to_script(addr)
+    tx = Transaction(
+        '02000000' + '01' + prevout_byte * 32 + '00000000' + '00' + 'fdffffff'
+        + '01' + value.to_bytes(8, 'little').hex() + bytes([len(spk)]).hex() + spk.hex()
+        + locktime.to_bytes(4, 'little').hex())
+    wallet.adb.receive_tx_callback(tx, tx_height=TX_HEIGHT_UNCONFIRMED)
+    return tx.txid()
+
+
+class TestMempoolRowsAcrossStarts(unittest.TestCase):
+    """BR-114: three starts of the history list, each a process with another PYTHONHASHSEED (the order of a set of
+    addresses changes with it, and with it the order the wallet hands its mempool rows over in): the four mempool rows
+    come out in one order every time, the order written by hand — nLockTime 199, 190, then the two with nLockTime 0 by
+    txid. The seeds are ones under which the wallet hands the rows over in different orders (printed by the cell)."""
+
+    SEEDS = ('1', '2', '3')
+
+    def _start(self, seed: str) -> tuple:
+        import subprocess, sys
+        with tempfile.TemporaryDirectory() as path:
+            env = dict(os.environ, PYTHONHASHSEED=seed, QT_QPA_PLATFORM='offscreen')
+            out = subprocess.run([sys.executable, '-c', _START, path], cwd=ROOT, env=env, capture_output=True,
+                                 text=True, timeout=300)
+        self.assertEqual(0, out.returncode, out.stderr[-3000:])
+        lines = dict(line.split(' ', 1) for line in out.stdout.splitlines() if line.startswith(('TXIDS ', 'HANDED ', 'ROWS ')))
+        return tuple(lines['TXIDS'].split()), tuple(lines['HANDED'].split()), tuple(lines['ROWS'].split())
+
+    def test_the_same_order_on_three_starts(self):
+        starts = [self._start(seed) for seed in self.SEEDS]
+        lt190, lt199, a, b = starts[0][0]
+        lo, hi = sorted((a, b))  # equal nLockTime: by txid
+        handed = [h for _t, h, _r in starts]
+        print('handed over by the wallet, per seed:', handed)
+        # the starts differ where the bug lives: the wallet hands the rows over in another order under another seed
+        self.assertEqual(len(self.SEEDS), len(set(handed)))
+        for seed, (txids, _handed, rows) in zip(self.SEEDS, starts):
+            with self.subTest(seed=seed):
+                self.assertEqual((lt190, lt199, a, b), txids)  # the same transactions in every start
+                self.assertEqual((lt199, lt190, lo, hi), rows)
 
 
 # --- BR-101, acceptance 1: every log line of the QML process that could carry a formatted amount (linter) ------------

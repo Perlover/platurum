@@ -31,6 +31,9 @@ msgstr "عنوان URL الخاص بالتقرير مفقود."
 msgid "Thanks for reporting this issue!"
 msgstr "شكرًا على الإبلاغ عن هذه المشكلة!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "حاول أحد نظراء القناة الغش بنشر حالة قديمة للقناة. افتح المحفظة لكي تتمكن من المطالبة بأموال القناة."
+
 msgid "Unexpected password hash version"
 msgstr "إصدار غير متوقع لتجزئة كلمة المرور"
 

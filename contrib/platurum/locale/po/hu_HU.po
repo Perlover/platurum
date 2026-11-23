@@ -31,6 +31,9 @@ msgstr ""
 msgid "Thanks for reporting this issue!"
 msgstr ""
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Egy csatornapartner csalni próbált a csatorna egy régi állapotának közzétételével. Nyisd meg a tárcát, hogy begyűjtsd a csatornában lévő pénzt."
+
 msgid "Unexpected password hash version"
 msgstr ""
 

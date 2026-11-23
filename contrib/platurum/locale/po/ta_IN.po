@@ -31,6 +31,9 @@ msgstr "அறிக்கை URL இல்லை."
 msgid "Thanks for reporting this issue!"
 msgstr "இந்தச் சிக்கலைப் புகாரளித்ததற்கு நன்றி!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "சேனலின் பியர் ஒருவர் சேனலின் பழைய நிலையை வெளியிட்டு ஏமாற்ற முயன்றார். சேனலின் நிதியை வாலட் எடுத்துக்கொள்ள, வாலட்டைத் திறக்கவும்."
+
 msgid "Unexpected password hash version"
 msgstr "எதிர்பாராத கடவுச்சொல் ஹாஷ் பதிப்பு"
 

@@ -31,6 +31,9 @@ msgstr "Brak adresu URL raportu."
 msgid "Thanks for reporting this issue!"
 msgstr "Dziękujemy za zgłoszenie problemu!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Peer kanału próbował oszukać, publikując stary stan kanału. Otwórz portfel, aby odebrać środki z kanału."
+
 msgid "Unexpected password hash version"
 msgstr "Nieoczekiwana wersja skrótu hasła"
 

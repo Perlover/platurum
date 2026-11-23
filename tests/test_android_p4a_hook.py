@@ -75,6 +75,12 @@ EXPECTED_SERVICES_AND_END = '''
                  android:foregroundServiceType="dataSync"
                  android:stopWithTask="true"
                  android:exported="false" />
+        <service android:name="org.electrum.watch.ChannelWatchJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE"
+                 android:exported="true" />
+        <service android:name="org.electrum.watch.ChannelWatchService"
+                 android:process=":channelwatch"
+                 android:exported="false" />
         <provider android:name="org.electrum.launch.LaunchMotion"
                   android:authorities="${applicationId}.launchmotion"
                   android:exported="false" />
@@ -154,6 +160,8 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncJobService"'), 1)
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncService"'), 1)
         self.assertEqual(manifest.count('<service android:name="org.electrum.hold.PaymentHoldService"'), 1)
+        self.assertEqual(manifest.count('<service android:name="org.electrum.watch.ChannelWatchJobService"'), 1)
+        self.assertEqual(manifest.count('<service android:name="org.electrum.watch.ChannelWatchService"'), 1)
         self.assertEqual(manifest.count('</application>'), 1)
         self.assertEqual(manifest.count('android.app.splash_screen_sticky'), 1)
         self.assertEqual(manifest.count(EXPECTED_SPLASH_META_OUT), 1)

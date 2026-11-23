@@ -179,3 +179,57 @@ class TestLightningJITTrampoline(TestLightningJIT):
             'use_gossip': 'false',
         }
     }
+
+
+# Platurum (BR-135): the background check of the channels (electrum/channel_watch.py), run for bob while his daemon
+# is stopped (tests/regtest/regtest.sh, the channel_watch_* scenarios)
+BOB_WITH_STORE = {
+    'lightning_listen': 'localhost:9735',
+    'lightning_channel_watch_store': 'true',
+}
+
+
+class TestChannelWatch(TestLightning):
+    agents = {
+        'alice': {},
+        'bob': BOB_WITH_STORE,
+    }
+
+    def test_channel_watch_ctn0(self):
+        self.run_shell(['channel_watch_ctn0'])
+
+    def test_channel_watch_no_breach(self):
+        self.run_shell(['channel_watch_no_breach'])
+
+    def test_channel_watch_unspent_htlc(self):
+        self.run_shell(['channel_watch_unspent_htlc'])
+
+
+class TestChannelWatchBackfill(TestLightning):
+    agents = {
+        'alice': {},
+        'bob': dict(BOB_WITH_STORE, lightning_channel_watch_store='false'),
+    }
+
+    def test_channel_watch_backfill(self):
+        self.run_shell(['channel_watch_backfill'])
+
+
+class TestChannelWatchLongDelay(TestLightning):
+    agents = {
+        'alice': {},
+        'bob': dict(BOB_WITH_STORE, lightning_to_self_delay='576'),
+    }
+
+    def test_channel_watch_replace(self):
+        self.run_shell(['channel_watch_replace'])
+
+
+class TestChannelWatchSRK(TestLightning):
+    agents = {
+        'alice': {'test_ln_open_srk_channels': 'true'},
+        'bob': dict(BOB_WITH_STORE, lightning_to_self_delay='576', test_ln_open_srk_channels='true'),
+    }
+
+    def test_channel_watch_spent_htlc(self):
+        self.run_shell(['channel_watch_spent_htlc'])

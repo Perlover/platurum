@@ -31,6 +31,9 @@ msgstr "Հաշվետվության URL-ը բացակայում է։"
 msgid "Thanks for reporting this issue!"
 msgstr "Շնորհակալություն այս խնդրի մասին հայտնելու համար!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Ալիքի գործընկերը փորձեց խաբել՝ հրապարակելով ալիքի հին վիճակը։ Բացեք դրամապանակը, որպեսզի այն կարողանա պահանջել ալիքի միջոցները։"
+
 msgid "Unexpected password hash version"
 msgstr "Գաղտնաբառի հեշի անսպասելի տարբերակ"
 

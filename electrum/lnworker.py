@@ -1723,6 +1723,8 @@ class IncomingChannelAllowances:
 
 
 class LNWallet(Logger):
+    # Platurum (BR-135): keeps the store of the check in the background up to date, if enabled (channel_watch.py)
+    channel_watch_filler = None  # type: Optional[channel_watch.StoreFiller]
 
     lnwatcher: Optional['LNWatcher']
     MPP_EXPIRY = 120
@@ -1991,10 +1993,22 @@ class LNWallet(Logger):
         self.lnrater = LNRater(self, network)
         self.onion_message_manager.start_network(network=network)
 
-        for coro in [
-                self.reestablish_peers_and_channels(),
-                self.sync_with_remote_watchtower(),
-        ]:
+        coros = [
+            self.reestablish_peers_and_channels(),
+            self.sync_with_remote_watchtower(),
+        ]
+        # Platurum (BR-135): the penalties of our channels, for the check in the background (channel_watch.py)
+        from . import channel_watch
+        if channel_watch.is_store_enabled(self.config):
+            try:
+                self.channel_watch_filler = channel_watch.StoreFiller(
+                    self, channel_watch.ChannelWatchStore.for_config(self.config))
+            except Exception as e:
+                # e.g. the directory cannot be written: Lightning starts, without the store
+                self.logger.warning(f"the store of the background check cannot be used: {e!r}")
+            else:
+                coros.append(self.channel_watch_filler.run())
+        for coro in coros:
             tg_coro = self.taskgroup.spawn(coro)
             asyncio.run_coroutine_threadsafe(tg_coro, get_asyncio_loop())
 
@@ -4725,6 +4739,9 @@ class LNWallet(Logger):
             self.db.get('channels').pop(chan_id.hex())
         self.lnwatcher.remove_callback(chan.funding_outpoint.to_str())
         self.wallet.set_reserved_addresses_for_chan(chan, reserved=False)
+        if self.channel_watch_filler is not None:  # Platurum (BR-135)
+            asyncio.run_coroutine_threadsafe(
+                self.channel_watch_filler.forget_channel(chan.funding_outpoint.to_str()), get_asyncio_loop())
 
         util.trigger_callback('channels_updated', self.wallet)
         util.trigger_callback('wallet_updated', self.wallet)
@@ -4900,6 +4917,9 @@ class LNWallet(Logger):
             self._channel_backups.pop(channel_id)
         self.lnwatcher.remove_callback(chan.funding_outpoint.to_str())
         self.wallet.set_reserved_addresses_for_chan(chan, reserved=False)
+        if self.channel_watch_filler is not None:  # Platurum (BR-135)
+            asyncio.run_coroutine_threadsafe(
+                self.channel_watch_filler.forget_channel(chan.funding_outpoint.to_str()), get_asyncio_loop())
         self.wallet.save_db()
         util.trigger_callback('channels_updated', self.wallet)
 

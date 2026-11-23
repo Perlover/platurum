@@ -22,11 +22,13 @@
 # Many of these unit tests are heavily based on unit tests in lnd
 # (around commit 42de4400bff5105352d0552155f73589166d162b).
 
+import hashlib
 import unittest
 from unittest import mock
 import os
 import logging
 import dataclasses
+from typing import Dict, Tuple
 import time
 
 import electrum_ecc as ecc
@@ -34,7 +36,7 @@ import electrum_ecc as ecc
 from electrum import bitcoin
 from electrum import lnchannel
 from electrum import lnutil
-from electrum.crypto import sha256
+from electrum.crypto import hash_160, sha256
 from electrum.lnutil import (
     SENT, LOCAL, REMOTE, RECEIVED, UpdateAddHtlc, ChannelType,
     effective_htlc_tx_weight, ZEROCONF_TIMEOUT,
@@ -1509,3 +1511,151 @@ def force_state_transition(chanA: Channel, chanB: Channel) -> None:
     chanA.receive_revocation(rev)
     chanA.receive_new_commitment(bob_sig, bob_htlc_sigs)
     chanB.receive_revocation(chanA.revoke_current_commitment())
+
+
+# ---- Platurum (BR-135): the penalties signed in advance for the background check (electrum/channel_watch.py)
+
+PENALTY_FEERATES = (1, 3, 10, 30, 100, 300, 1000)
+PAYMENT_SAT = 50_000
+
+
+def pay_alice_to_bob(alice: Channel, bob: Channel, preimage: bytes) -> Tuple[int, int]:
+    htlc = UpdateAddHtlc(payment_hash=sha256(preimage), amount_msat=PAYMENT_SAT * 1000, cltv_abs=5, timestamp=0)
+    alice_htlc_id = alice.add_htlc(htlc).htlc_id
+    bob_htlc_id = bob.receive_htlc(htlc).htlc_id
+    force_state_transition(alice, bob)
+    return alice_htlc_id, bob_htlc_id
+
+
+def build_breachable_history(alice: Channel, bob: Channel) -> Dict[int, Transaction]:
+    """Four states of bob that alice then holds revoked: 0 the initial one, 1 with an HTLC in flight, 2 after it got
+    settled, 3 after a fee update. Returns bob's own commitments, each saved while it was bob's latest — the transaction
+    bob could broadcast — taken from bob's side, not from the rebuild alice does."""
+    seen = {bob.get_latest_ctn(LOCAL): bob.get_latest_commitment(LOCAL)}
+
+    def save():
+        seen[bob.get_latest_ctn(LOCAL)] = bob.get_latest_commitment(LOCAL)
+    preimage = b'\x01' * 32
+    alice_htlc_id, bob_htlc_id = pay_alice_to_bob(alice, bob, preimage)
+    save()
+    bob.settle_htlc(preimage, bob_htlc_id)
+    alice.receive_htlc_settle(preimage, alice_htlc_id)
+    force_state_transition(bob, alice)
+    save()
+    alice.update_fee(1111, True)
+    bob.update_fee(1111, False)
+    force_state_transition(alice, bob)
+    save()
+    pay_alice_to_bob(alice, bob, b'\x02' * 32)  # revokes the state with the new fee
+    save()
+    return seen
+
+
+def _sha256d(data: bytes) -> bytes:
+    return hashlib.sha256(hashlib.sha256(data).digest()).digest()
+
+
+def bip143_digest(tx: Transaction, *, witness_script: bytes, value_in: int) -> bytes:
+    """BIP143 written out here, a second implementation (not Transaction.serialize_preimage): the digest that a
+    SIGHASH_ALL signature of the only input of `tx` signs, for an output of `value_in` locked to `witness_script`."""
+    txin = tx.inputs()[0]
+    outpoint = txin.prevout.txid[::-1] + txin.prevout.out_idx.to_bytes(4, 'little')
+    sequence = txin.nsequence.to_bytes(4, 'little')
+    outputs = b''.join(
+        o.value.to_bytes(8, 'little') + bitcoin.var_int(len(o.scriptpubkey)) + o.scriptpubkey for o in tx.outputs())
+    return _sha256d(
+        tx.version.to_bytes(4, 'little') + _sha256d(outpoint) + _sha256d(sequence) + outpoint
+        + bitcoin.var_int(len(witness_script)) + witness_script + value_in.to_bytes(8, 'little') + sequence
+        + _sha256d(outputs) + tx.locktime.to_bytes(4, 'little') + (1).to_bytes(4, 'little'))
+
+
+class TestPenaltyTxs(ElectrumTestCase):
+    """Channel.create_penalty_txs: the penalties alice signs in advance for the old states of bob. The expected
+    commitments are bob's own, saved while each was current (plan v2 edit E5). Each penalty's signature is checked
+    against the key its script names, over the BIP143 digest written out here (review B1)."""
+
+    def assert_signed(self, tx: Transaction, kind: str, *, value_in: int, label: str) -> bytes:
+        """Returns the witness script."""
+        sig, middle, witness_script = tx.inputs()[0].witness_elements()
+        if kind == 'htlc':
+            # BOLT 3, an HTLC output: OP_DUP OP_HASH160 <hash160 of the revocation key> OP_EQUAL ...; the key itself
+            # is in the witness
+            self.assertEqual(witness_script[:3], bytes([0x76, 0xa9, 0x14]), label)
+            self.assertEqual(witness_script[3:23], hash_160(middle), label)
+            pubkey = middle
+        else:
+            # to_local, or the output of an HTLC transaction: OP_IF <the revocation key> ...; the witness takes OP_IF
+            self.assertEqual(witness_script[:2], bytes([0x63, 0x21]), label)
+            self.assertEqual(middle, b'\x01', label)
+            pubkey = witness_script[2:35]
+        self.assertEqual(sig[-1], 0x01, label)  # SIGHASH_ALL
+        digest = bip143_digest(tx, witness_script=witness_script, value_in=value_in)
+        self.assertTrue(ecc.ECPubkey(pubkey).ecdsa_verify(ecc.ecdsa_sig64_from_der_sig(sig[:-1]), digest), label)
+        return witness_script
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.alice_lnwallet = self.create_mock_lnwallet(name="alice")
+        self.bob_lnwallet = self.create_mock_lnwallet(name="bob")
+
+    async def test_penalties_spend_the_commitments_bob_had(self):
+        alice, bob = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet)
+        seen = build_breachable_history(alice, bob)
+        self.assertEqual(alice.get_oldest_unrevoked_ctn(REMOTE), 4)
+        sweep_address = alice._fallback_sweep_address  # p2wpkh
+        with_htlc = ['to_local', 'htlc'] if self.TEST_ANCHOR_CHANNELS else ['to_local', 'htlc', 'htlc_2nd']
+        for ctn in range(4):
+            ctx_txid, outputs = alice.create_penalty_txs(ctn, PENALTY_FEERATES, sweep_address=sweep_address)
+            ctx = seen[ctn]
+            self.assertEqual(ctx_txid, ctx.txid(), f"ctn {ctn}")
+            self.assertEqual([kind for kind, _levels in outputs], with_htlc if ctn == 1 else ['to_local'], f"ctn {ctn}")
+            for kind, levels in outputs:
+                for feerate, raw_tx in levels.items():
+                    label = f"ctn {ctn} {kind} at {feerate}"
+                    tx = Transaction(raw_tx.hex())
+                    self.assertTrue(tx.is_complete())
+                    self.assertEqual(len(tx.inputs()), 1)
+                    self.assertEqual(tx.outputs()[0].address, sweep_address)
+                    prevout = tx.inputs()[0].prevout
+                    if kind == 'htlc_2nd':
+                        self.assertNotEqual(prevout.txid.hex(), ctx.txid())
+                        # the output of bob's HTLC-success transaction (no anchors), BOLT 3: the 50 000 sat of the
+                        # HTLC less 6000 sat/kw (the channel's feerate at ctn 1) * weight 703 / 1000 = 4 218 sat
+                        self.assert_signed(tx, kind, value_in=50_000 - 4_218, label=label)
+                        continue
+                    self.assertEqual(prevout.txid.hex(), ctx.txid(), f"ctn {ctn} {kind}")
+                    spent = ctx.outputs()[prevout.out_idx]  # the output of bob's own commitment
+                    witness_script = self.assert_signed(tx, kind, value_in=spent.value, label=label)
+                    # that output is locked to the script the witness gives: p2wsh = OP_0 <sha256 of the script>
+                    self.assertEqual(spent.scriptpubkey, b'\x00\x20' + hashlib.sha256(witness_script).digest(), label)
+                    value_in = spent.value
+                    if kind == 'htlc':
+                        self.assertEqual(value_in, PAYMENT_SAT)
+                        continue
+                    # to_local, swept with the revocation key: 82 bytes without the witness, a witness of 155 with a
+                    # signature of 73 (the to_local script of 75 bytes with a delay of 5): weight 483, 121 vbytes
+                    self.assertEqual(value_in - tx.outputs()[0].value, 121 * feerate, f"ctn {ctn} at {feerate}")
+                if kind == 'to_local':
+                    self.assertEqual(sorted(levels), list(PENALTY_FEERATES))
+        with self.assertRaises(Exception):
+            alice.create_penalty_txs(4, PENALTY_FEERATES, sweep_address=sweep_address)  # bob's current state
+
+    async def test_a_level_that_leaves_less_than_dust_is_left_out(self):
+        alice, bob = create_test_channels(
+            alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet,
+            local_msat=1_000_000 * 1000, remote_msat=20_000 * 1000)
+        ctx0 = bob.get_latest_commitment(LOCAL)
+        pay_alice_to_bob(alice, bob, b'\x03' * 32)
+        sweep_address = alice._fallback_sweep_address
+        ctx_txid, outputs = alice.create_penalty_txs(0, PENALTY_FEERATES, sweep_address=sweep_address)
+        self.assertEqual(ctx_txid, ctx0.txid())
+        self.assertEqual(len(outputs), 1)
+        kind, levels = outputs[0]
+        self.assertEqual(kind, 'to_local')
+        # bob's 20 000 sat: at 300 sat/vB the fee (36 300) is more than that; at 100 (12 100) 7 900 are left
+        self.assertEqual(sorted(levels), [1, 3, 10, 30, 100])
+        self.assertEqual(Transaction(levels[100].hex()).outputs()[0].value, 7_900)
+
+
+class TestPenaltyTxsNoAnchors(TestPenaltyTxs):
+    TEST_ANCHOR_CHANNELS = False

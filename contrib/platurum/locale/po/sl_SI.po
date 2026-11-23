@@ -31,6 +31,9 @@ msgstr "Manjka URL za poročilo."
 msgid "Thanks for reporting this issue!"
 msgstr "Hvala, ker ste prijavili to težavo!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Soležnik kanala je poskušal goljufati z objavo starega stanja kanala. Odprite denarnico, da bo lahko prevzela sredstva kanala."
+
 msgid "Unexpected password hash version"
 msgstr "Nepričakovana različica zgoščene vrednosti gesla"
 

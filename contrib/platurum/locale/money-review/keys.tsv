@@ -11,6 +11,7 @@ msgctxt	msgid	money	by	referent	reason
 	Do not enter sensitive/private information here. The report will be visible on the public issue tracker.	0	agent		crash report text
 	Missing report URL.	0	agent		crash report text
 	Thanks for reporting this issue!	0	agent		crash report text
+	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	1	regex		MONEY_RE: funds
 	Unexpected password hash version	0	agent		password hash error
 	You are most likely using an outdated version of Electrum. Please update.	0	agent		version update notice
 	Unsupported password hash version	0	agent		password hash error

@@ -31,6 +31,9 @@ msgstr ""
 msgid "Thanks for reporting this issue!"
 msgstr "Paldies, ka ziņojāt par šo problēmu!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Kanāla dalībnieks mēģināja krāpties, publicējot vecu kanāla stāvokli. Atveriet maciņu, lai pieprasītu kanāla līdzekļus."
+
 msgid "Unexpected password hash version"
 msgstr "Negaidīta paroles jaucējsummas versija"
 

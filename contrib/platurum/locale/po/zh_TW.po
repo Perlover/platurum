@@ -31,6 +31,9 @@ msgstr "缺少報告網址。"
 msgid "Thanks for reporting this issue!"
 msgstr "感謝您回報此問題！"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "一個通道對等節點試圖透過發布舊的通道狀態進行詐騙。請開啟錢包，以便錢包領回通道中的資金。"
+
 msgid "Unexpected password hash version"
 msgstr "未預期的密碼雜湊版本"
 

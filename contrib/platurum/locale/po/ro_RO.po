@@ -31,6 +31,9 @@ msgstr "Lipsește adresa URL pentru raport."
 msgid "Thanks for reporting this issue!"
 msgstr "Îți mulțumim că ai raportat această problemă!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Un partener al canalului a încercat să trișeze publicând o stare veche a canalului. Deschide portofelul ca să revendici fondurile canalului."
+
 msgid "Unexpected password hash version"
 msgstr "Versiune neașteptată a hash-ului parolei"
 

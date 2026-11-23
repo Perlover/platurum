@@ -666,3 +666,4 @@ Channels|	Channel opened to you	both	99bc9fa1c8140c698cd8e3be6ab5e4a203eda00c8c6
 	This is a translation for convenience. If it differs from the English text shown below, the English text applies.	both	570433eaa8a0b1aaedb0fe35dcbcc52b468922601d3239c2494165d952dea14d	fork	OK	terms	This is a translation for convenience. If it diverges from the English text below, the English text is what applies.
 	Payment requests	both	a45eccd810b282a5756e9c0be87b73dfabea3a16ab6fa43873cc5647f6b5162a	fork	OK	label	Requests for payment
 	Waiting for payment…	both	0c40be4a018da66a9ee258ac2f2ea04765deeaac37c39ae6222efc3a0d346f01	fork	OK	status	Waiting for payment…
+	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	a7d3410e74c142232f7c9b997d095130dd1c8df8ef25c6b2f51575d8a908b221	fork	OK		The channel partner tried to cheat by publishing an old state of the channel. Open the wallet to take the channel funds.

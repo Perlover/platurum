@@ -1804,6 +1804,56 @@ class Channel(AbstractChannel):
             txs.append(sweep_tx)
         return txs
 
+    def create_penalty_txs(
+            self, ctn: int, feerates: Sequence[int], *, sweep_address: str,
+    ) -> Tuple[str, List[Tuple[str, Dict[int, bytes]]]]:
+        """Platurum (BR-135): the penalty transactions for the REVOKED commitment `ctn` of the remote, signed for
+        each of `feerates` (sat/vbyte), for a background check that has no keys (electrum/channel_watch.py).
+
+        Returns the txid of that commitment, and per output of it we can take (and per output of a second-stage
+        HTLC transaction of it, if those are known in advance: not with anchors) its kind — 'to_local', 'htlc' or
+        'htlc_2nd' — and the raw transaction per feerate. A feerate whose fee would leave less than dust is left out.
+        The fee is the feerate times the size with a signature of 73 bytes, so the real feerate is never lower.
+        """
+        from .lnsweep import sweep_their_ctx_watchtower
+        from .transaction import PartialTxOutput, PartialTransaction, check_scriptpubkey_template_and_dust
+        from .bitcoin import opcodes
+        if ctn >= self.get_oldest_unrevoked_ctn(REMOTE):
+            raise Exception(f"ctn {ctn} of the remote is not revoked")
+        secret, ctx = self.get_secret_and_commitment(REMOTE, ctn=ctn)
+        ctx_txid = ctx.txid()
+        outputs = []
+        for txin in sweep_their_ctx_watchtower(self, ctx, secret):
+            if txin.prevout.txid.hex() != ctx_txid:
+                kind = 'htlc_2nd'
+            elif txin.witness_script[0] == opcodes.OP_IF:
+                kind = 'to_local'  # BOLT 3: the to_local script starts with OP_IF, those of HTLCs with OP_DUP
+            else:
+                kind = 'htlc'
+            value = txin.value_sats()
+            # the size does not depend on the amount: measure it once, with a signature of the largest size
+            tx = PartialTransaction.from_io(
+                [txin], [PartialTxOutput.from_address_and_value(sweep_address, value)], version=2)
+            txin.witness = txin.make_witness(bytes(73))
+            full = bytes.fromhex(tx.serialize_to_network())
+            stripped = bytes.fromhex(tx.serialize_to_network(include_sigs=False, force_legacy=True))
+            vsize = Transaction.virtual_size_from_weight(3 * len(stripped) + len(full))
+            levels = {}  # type: Dict[int, bytes]
+            for feerate in feerates:
+                out_value = value - feerate * vsize
+                output = PartialTxOutput.from_address_and_value(sweep_address, max(out_value, 0))
+                try:
+                    check_scriptpubkey_template_and_dust(output.scriptpubkey, out_value)
+                except Exception:
+                    continue
+                tx = PartialTransaction.from_io([txin], [output], version=2)
+                sig = tx.sign_txin(0, txin.privkey)
+                txin.witness = txin.make_witness(sig)
+                levels[feerate] = bytes.fromhex(tx.serialize_to_network())
+            if levels:
+                outputs.append((kind, levels))
+        return ctx_txid, outputs
+
     def get_oldest_unrevoked_ctn(self, subject: HTLCOwner) -> int:
         return self.hm.ctn_oldest_unrevoked(subject)
 

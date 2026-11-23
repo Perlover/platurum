@@ -1326,6 +1326,7 @@ class ElectrumQmlApplication(QGuiApplication):
         self.context.setContextProperty('QRIP', self.qr_ip_h)
         self.context.setContextProperty('Biometrics', self.biometrics)
         self.context.setContextProperty('BUILD', {
+            'app_version': version.PLATURUM_VERSION,  # Platurum: the app's own version (About)
             'electrum_version': version.ELECTRUM_VERSION,
             'protocol_version': f"[{version.PROTOCOL_VERSION_MIN}, {version.PROTOCOL_VERSION_MAX}]",
             'qt_version': QT_VERSION_STR,

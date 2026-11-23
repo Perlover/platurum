@@ -437,30 +437,36 @@ class StoreFiller(Logger, EventListener):
         errors = []  # each said in a line of its own
         store_errors = []  # said by the running filler only, in the one line of the pass (BR-146 R1)
         for chan in list(self.lnworker.channels.values()):
-            if chan.is_backup():
-                continue
-            outpoint = chan.funding_outpoint.to_str()
             # a store error of one channel here does not keep the others from being written either: a damaged page
-            # under the rows of a swept channel fails its removal in every pass (BR-153)
-            if chan.get_state() == ChannelState.REDEEMED:
-                # all its money is swept: the peer cannot cheat any more
-                if outpoint in stored:
-                    try:
-                        await store.remove_channel(outpoint, self.wallet_key)
-                    except (StoreUnavailable, sqlite3.Error) as e:
-                        store_errors.append(e)  # nothing of it removed; a later pass removes it
-                        continue
-                    changed = True
-                continue
-            if outpoint not in stored:
-                try:
-                    await store.add_channel(outpoint, self.wallet_key, chan.get_funding_address())
-                except (StoreUnavailable, sqlite3.Error) as e:
-                    store_errors.append(e)  # not in the store: nothing of it is written; a later pass adds it
+            # under the rows of a swept channel fails its removal in every pass (BR-153) - nor an error of the channel
+            # itself, as in the loop of the writes below
+            try:
+                if chan.is_backup():
                     continue
-                stored[outpoint] = -1
-                changed = True
-            channels[outpoint] = chan
+                outpoint = chan.funding_outpoint.to_str()
+                if chan.get_state() == ChannelState.REDEEMED:
+                    # all its money is swept: the peer cannot cheat any more
+                    if outpoint in stored:
+                        try:
+                            await store.remove_channel(outpoint, self.wallet_key)
+                        except (StoreUnavailable, sqlite3.Error) as e:
+                            store_errors.append(e)  # nothing of it removed; a later pass removes it
+                            continue
+                        changed = True
+                    continue
+                if outpoint not in stored:
+                    try:
+                        await store.add_channel(outpoint, self.wallet_key, chan.get_funding_address())
+                    except (StoreUnavailable, sqlite3.Error) as e:
+                        store_errors.append(e)  # not in the store: nothing of it is written; a later pass adds it
+                        continue
+                    stored[outpoint] = -1
+                    changed = True
+                channels[outpoint] = chan
+            except Exception as e:
+                # nothing of it is written in this pass; a later pass tries it again
+                self.logger.warning(f"could not write the old states of a channel: {e!r}")
+                errors.append(e)
         if changed:
             trigger_callback('channel_watch_channels')
         for outpoint, chan in channels.items():

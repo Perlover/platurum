@@ -7,11 +7,13 @@ import QtQuick
 // and Qt then sets the slider to the point where the finger is released (and emits moved).
 // The first axis on which the finger passes Qt.styleHints.startDragDistance from the press wins (the same distance and
 // the same decision as Qt's: the slider takes the finger on the sideways one, the window on the vertical one); on the
-// same move the farther one. `swiped` is true when that was the vertical axis; it stays true after the release (Qt
-// sets the value and emits moved on the release) and is cleared by the next press. A tap on the track (also one whose
-// finger moves less than startDragDistance) and a drag that goes along the track first are not affected, also when
-// they go up or down later. The slider's owner reads `swiped` where it passes the value on (the moved signal, or a
-// valueChanged of a user move) and, while it is true, passes nothing on and puts the value it had back.
+// same move the farther one. `swiped` is true when that was the vertical axis; it stays true through the release
+// (this handler lets the finger go first, then Qt sets the slider's value and emits moved) and is cleared right after
+// the release has been handled (a deferred call), so a later keyboard step moves the slider as before; the next press
+// clears it too. A tap on the track (also one whose finger moves less than startDragDistance) and a drag that goes
+// along the track first are not affected, also when they go up or down later. The slider's owner reads `swiped` where
+// it passes the value on (the moved signal, or a valueChanged of a user move) and, while it is true, passes nothing on
+// and puts the value it had back.
 // A mouse press on a desktop Slider moves it at once (before any move): mouse drags are as without this guard.
 PointHandler {
     id: guard
@@ -27,7 +29,14 @@ PointHandler {
             guard._start = guard.point.pressPosition
             guard.swiped = false
             guard._decided = false
+        } else {
+            Qt.callLater(guard._released)
         }
+    }
+    // (after the event that lifted the finger; a new press that came first keeps its own decision)
+    function _released() {
+        if (!guard.active)
+            guard.swiped = false
     }
     onPointChanged: {
         if (!guard.active || guard._decided)

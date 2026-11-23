@@ -19,7 +19,8 @@ under the finger only while it can move that way; at its top a swipe down, at it
 while the content fits, stayed with the slider, and Qt set the slider to the point where the finger was released and
 emitted moved: the fee rate (and the saved fee policy), the Lightning fee limit, the swap amount changed.
 
-- TestFeePickerSwipe: each scale (x1 = 100 % with the phone at 1.0, x3 = 150 % x 2.0), each window kind (the Settings
+- TestFeePickerSwipe: each scale (x1 = 100 % with the phone at 1.0, x3 = 150 % x 2.0: the «Text size» setting is
+  stored in the cell's config and every class asserts the theme's m3.textScale), each window kind (the Settings
   tab's: always interactive; the dialogs': interactive while the content is taller) and each position the window can
   stand in (at its top, at its bottom, content that fits): a swipe of +20, -20, +300 and -300 px, the finger put down
   quickly or held first (a long touch), started on the fee slider's track at the place of position 1: the slider stays
@@ -35,6 +36,9 @@ emitted moved: the fee rate (and the saved fee policy), the Lightning fee limit,
   a drag that goes along the track first and then up or down. The swap slider (TestSwapSliderSwipe): from the range's
   left end (-1000), a tap at the middle of the track and a drag along it to the middle (also one that goes down after)
   write 0 (the middle of a symmetric range, whatever the handle's size), the tap once.
+- TestAfterASwipe: after a vertical swipe (the one the slider keeps, the one the window takes) a keyboard step and a
+  tap on the same slider act as without the swipe (the guard's decision is cleared once the release is handled).
+- TestDiagonalInOneMove: a first move past startDragDistance on both axes at once: the farther axis decides.
 """
 import json
 import os
@@ -122,6 +126,7 @@ qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
 qmlRegisterType(FeeSlider, 'org.electrum', 1, 0, 'FeeSlider')
 qmlRegisterType(QESwapHelper, 'org.electrum', 1, 0, 'SwapHelper')
 sc = SimpleConfig({'electrum_path': args['path']})
+sc.set_key('qml_m3_text_scale', args['setting'], save=True)  # the "Text size" setting, stored as the user stores it
 config = QEConfig(sc)
 finalizer = Finalizer()
 finalizer._config = sc
@@ -177,11 +182,12 @@ print('JSON ' + json.dumps({'results': results}), flush=True)
 os._exit(0)
 '''
 
-# the gesture every scene includes: a press at (x0, y0), a hold of `hold` ms (a long touch), then 20 moves along the
-# legs of `path` ([[dx, dy], ...], each leg relative to the end of the one before), a release at the end
+# the gesture every scene includes: a press at (x0, y0), a hold of `hold` ms (a long touch), then 20 moves (or `steps`)
+# along each of the legs of `path` ([[dx, dy], ...], each leg relative to the end of the one before), a release at the
+# end
 _DRAG = r'''
     TestCase { id: tc; when: false; name: 'gestures' }
-    function _drag(x0, y0, path, hold) {
+    function _drag(x0, y0, path, hold, steps) {
         var target = app.contentItem
         var s = tc.touchEvent(target)
         s.press(0, target, x0, y0); s.commit()
@@ -189,7 +195,7 @@ _DRAG = r'''
             tc.wait(hold)
         var x = x0, y = y0
         for (var leg = 0; leg < path.length; leg++) {
-            var steps = 20
+            steps = steps || 20
             var bx = x, by = y
             for (var i = 1; i <= steps; i++) {
                 tc.wait(8)
@@ -227,6 +233,21 @@ _DRAG = r'''
     function _slider(item) {
         return _find(item, function (it) { return it.snapMode !== undefined && it.stepSize !== undefined
                                                   && it.visualPosition !== undefined })
+    }
+    // g.after: what the gesture is followed by on the same slider — 'key' (the slider gets the keyboard focus, one
+    // Left arrow), 'tap' (a tap at g.tapAt of the track, or where the gesture started); the answer: the value between
+    function _after(slider, g) {
+        var between = slider.value
+        if (g.after === 'key') {
+            slider.forceActiveFocus()
+            tc.wait(20)
+            tc.keyClick(Qt.Key_Left)
+            tc.wait(100)
+        } else if (g.after === 'tap') {
+            var q = _onTrack(slider, g.tapAt !== undefined ? g.tapAt : g.pos)
+            _drag(q.x, q.y, [], 0)
+        }
+        return between
     }
 '''
 
@@ -285,13 +306,18 @@ ApplicationWindow {
         tc.wait(50)
         var slider = _slider(g.show === 'fee' ? fee : row)
         var p = _onTrack(slider, g.pos)
+        if (g.leg !== undefined)  // one leg: [a fraction of the track, px up or down]
+            g.path = [[g.leg[0] * slider.availableWidth, g.leg[1]]]
         var state = _state(fl, maxY)
         var y0 = fl.contentY
         var before = { value: slider.value, backing: row.backing }
-        _drag(p.x, p.y, g.path, g.hold)
+        _drag(p.x, p.y, g.path, g.hold, g.steps)
+        var moved = fl.contentY - y0
+        var between = _after(slider, g)
         return JSON.stringify({ before: before, value: slider.value, backing: row.backing, n: row.n,
-                                state: state, moved: fl.contentY - y0, drag: Qt.styleHints.startDragDistance,
-                                inView: p.y > 0 && p.y < fl.height })
+                                state: state, moved: moved, drag: Qt.styleHints.startDragDistance,
+                                inView: p.y > 0 && p.y < fl.height, textScale: m3.textScale, between: between,
+                                path: g.path })
     }
 }
 '''
@@ -365,15 +391,19 @@ ApplicationWindow {
         var before = { value: slider.value, sliderPos: helper.sliderPos }
         var flTop = fl.mapToItem(app.contentItem, 0, 0).y
         _drag(p.x, p.y, g.path, g.hold)
+        var moved = fl.contentY - y0
+        var between = _after(slider, g)
         return JSON.stringify({ before: before, value: slider.value, swapPos: helper.sliderPos, writes: helper.writes,
                                 window: app.height,
-                                state: state, moved: fl.contentY - y0, drag: Qt.styleHints.startDragDistance,
-                                inView: p.y > flTop && p.y < flTop + fl.height })
+                                state: state, moved: moved, drag: Qt.styleHints.startDragDistance,
+                                inView: p.y > flTop && p.y < flTop + fl.height, textScale: m3.textScale,
+                                between: between })
     }
 }
 '''
 
 SCALES = {'x1': (100, 1.0), 'x3': (150, 2.0)}  # the brief: x1 and x3 (150 % x 2.0, as test_qml_icon_themes)
+TEXT_SCALE = {'x1': 1, 'x3': 3}  # m3.textScale of each: the setting times the phone's scale (by hand)
 PAD = 3000  # room that makes the window scrollable past the slider (px)
 EDGE = 400  # room between the slider and the window's end it stands at: a long swipe ends inside the window (px)
 # the swipes of the brief (px, up is negative) and the touch: put down and moved at once, or held first
@@ -457,8 +487,10 @@ class _SliderScenes(unittest.TestCase):
         return [(scale, kind, at, g, r) for (scale, kind, at), (gestures, results) in self.results.items()
                 for g, r in zip(gestures, results)]
 
-    def _window(self, kind, at, g, r):
-        # the state is produced: the window stands where the scene put it, the finger starts on the slider in view
+    def _window(self, scale, kind, at, g, r):
+        # the state is produced: the text at the scale's size, the window stands where the scene put it, the finger
+        # starts on the slider in view
+        self.assertEqual(r['textScale'], TEXT_SCALE[scale])
         expected_state = 'fits' if at == 'fits' else at
         self.assertEqual(r['state'], expected_state)
         self.assertTrue(r['inView'])
@@ -476,7 +508,7 @@ class TestFeePickerSwipe(_SliderScenes):
     def test_a_vertical_swipe_writes_no_fee(self):
         for scale, kind, at, g, r in self._each():
             with self.subTest(scale=scale, kind=kind, at=at, dy=g['dy'], hold=g['hold']):
-                self._window(kind, at, g, r)
+                self._window(scale, kind, at, g, r)
                 self.assertEqual(r['before']['value'], 5)
                 self.assertEqual({k: r[k] for k in FEE_UNCHANGED}, FEE_UNCHANGED)
 
@@ -488,7 +520,7 @@ class TestSliderRowSwipe(_SliderScenes):
     def test_a_vertical_swipe_emits_no_moved(self):
         for scale, kind, at, g, r in self._each():
             with self.subTest(scale=scale, kind=kind, at=at, dy=g['dy'], hold=g['hold']):
-                self._window(kind, at, g, r)
+                self._window(scale, kind, at, g, r)
                 self.assertEqual(r['before'], {'value': 2, 'backing': 2})
                 self.assertEqual((r['value'], r['backing'], r['n']), (2, 2, 0))
 
@@ -520,7 +552,7 @@ class TestSwapSliderSwipe(unittest.TestCase):
                 if 'name' not in g:
                     continue  # (the swipes: the test below)
                 with self.subTest(scale=scale, gesture=g['name']):
-                    self.assertEqual(r['state'], 'fits')
+                    self.assertEqual((r['textScale'], r['state']), (TEXT_SCALE[scale], 'fits'))
                     self.assertEqual(r['before'], {'value': -1000, 'sliderPos': -1000})
                     self.assertEqual((r['value'], r['swapPos']), (0, 0))
                     if g['name'] == 'tap':
@@ -532,7 +564,7 @@ class TestSwapSliderSwipe(unittest.TestCase):
                 if 'name' in g:
                     continue  # (the taps and drags along: the test above)
                 with self.subTest(scale=scale, height=height, at=g['at'], dy=g['dy'], hold=g['hold']):
-                    self.assertEqual(r['state'], g['at'])
+                    self.assertEqual((r['textScale'], r['state']), (TEXT_SCALE[scale], g['at']))
                     self.assertTrue(r['inView'])
                     self.assertGreater(abs(g['dy']), r['drag'])
                     self.assertEqual(r['moved'] != 0, _can_move('dialog', g['at'], g['dy']))
@@ -591,6 +623,7 @@ class TestTapAndDragStillSet(unittest.TestCase):
             scale, kind, at, show = scene
             for g, r in zip(self.planned[scene], results):
                 with self.subTest(scale=scale, kind=kind, at=at, show=show, gesture=g['name']):
+                    self.assertEqual(r['textScale'], TEXT_SCALE[scale])
                     tap = 'tap' in g['name']
                     if show == 'fee':
                         self.assertEqual(r['before']['value'], 5)
@@ -602,6 +635,101 @@ class TestTapAndDragStillSet(unittest.TestCase):
                         self.assertEqual((r['value'], r['backing']), (8, 8))
                         if tap:
                             self.assertEqual(r['n'], 1)
+
+
+# a keyboard step from the start values: Qt's Slider takes the Left arrow as decrease(), one stepSize down (0.1 where
+# the slider sets no stepSize, as the swap slider): fee position 5 -> 4 = 5 blocks («eta:5», saved once), row 2 -> 1
+# (moved once), swap 0 -> -0.1 (written once)
+FEE_KEY = {'value': 4, 'sliderPos': 4, 'saves': 1, 'policy': 'eta:5', 'onDisk': 'eta:5'}
+
+
+class TestAfterASwipe(unittest.TestCase):
+    """The guard's decision belongs to the gesture it saw (review findings A-F2, B-F1, B-F3). After a vertical swipe on
+    a slider — one the slider keeps (content that fits, a swipe down) and one the window takes (Settings at its top, a
+    swipe up) — the next keyboard step on the same slider moves it and is passed on as without the swipe (the fee
+    saved, the row's moved, the swap's position written), and the next tap sets the value at the finger."""
+    SCENES = [('dialog', 'fits', 20), ('settings', 'top', -20)]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.planned = {}
+        for scale in SCALES:
+            for kind, at, dy in cls.SCENES:
+                cls.planned[(scale, kind, at)] = [dict(_swipe(dy, 0, start, show), after=after)
+                                                  for show, start in (('fee', FEE_START), ('row', ROW_START))
+                                                  for after in ('key', 'tap')]
+        # the swap slider in a window where its content fits: from 0 a keyboard step; from the range's left end a
+        # tap at the middle of the track (the zero of the symmetric range, as TestSwapSliderSwipe's tap)
+        swipe = _swipe(20, 0, TestSwapSliderSwipe.SWAP_START)
+        cls.swap_planned = [dict(swipe, at='fits', start=0, after='key'),
+                            dict(swipe, at='fits', start=-1000, after='tap', tapAt=0.5)]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futures = {s: pool.submit(run_sliders, s[0], s[1], s[2], g) for s, g in cls.planned.items()}
+            swaps = {scale: pool.submit(run_swap, scale, 2400, cls.swap_planned) for scale in SCALES}
+            cls.results = {s: f.result() for s, f in futures.items()}
+            cls.swap = {scale: f.result() for scale, f in swaps.items()}
+
+    def test_a_keyboard_step_and_a_tap_after_a_swipe_act_as_without_it(self):
+        for (scale, kind, at), results in self.results.items():
+            for g, r in zip(self.planned[(scale, kind, at)], results):
+                with self.subTest(scale=scale, kind=kind, at=at, show=g['show'], after=g['after']):
+                    self.assertEqual((r['textScale'], r['state'], r['inView']), (TEXT_SCALE[scale], at, True))
+                    self.assertGreater(abs(g['dy']), r['drag'])
+                    self.assertEqual(r['moved'] != 0, _can_move(kind, at, g['dy']), r['moved'])
+                    if g['show'] == 'fee':
+                        self.assertEqual(r['between'], 5)  # (the swipe changed nothing)
+                        want = FEE_KEY if g['after'] == 'key' else FEE_TAPPED
+                        self.assertEqual({k: r[k] for k in want}, want)
+                    else:
+                        self.assertEqual(r['between'], 2)
+                        self.assertEqual((r['value'], r['backing'], r['n']),
+                                         (1, 1, 1) if g['after'] == 'key' else (8, 8, 1))
+        for scale, results in self.swap.items():
+            for g, r in zip(self.swap_planned, results):
+                with self.subTest(scale=scale, show='swap', after=g['after']):
+                    self.assertEqual((r['textScale'], r['state'], r['inView'], r['moved']),
+                                     (TEXT_SCALE[scale], 'fits', True, 0))
+                    self.assertEqual(r['between'], g['start'])
+                    self.assertEqual((r['value'], r['swapPos'], r['writes']),
+                                     (-0.1, -0.1, 1) if g['after'] == 'key' else (0, 0, 1))
+
+
+class TestDiagonalInOneMove(unittest.TestCase):
+    """The axis rule's «on the same move the farther one» (review finding B-F4): the finger's first move passes
+    startDragDistance on BOTH axes at once (one move of the touch, content that fits). Farther up or down than
+    sideways (16 px sideways, 60 px down): vertical, the slider keeps its value. Farther sideways (along the track
+    from the current value to the start's place, 16 px down): a drag along the track, the value set at the finger."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.planned = []
+        for show, start, back in (('fee', FEE_START, 5 / 6), ('row', ROW_START, 0.2)):
+            cls.planned += [{'show': show, 'pos': start, 'path': [[16, 60]], 'steps': 1, 'hold': 0, 'name': 'steeper'},
+                            {'show': show, 'pos': back, 'leg': [start - back, 16], 'path': [], 'steps': 1, 'hold': 0,
+                             'name': 'flatter'}]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = {scale: pool.submit(run_sliders, scale, 'dialog', 'fits', cls.planned) for scale in SCALES}
+            cls.results = {scale: f.result() for scale, f in futures.items()}
+
+    def test_the_farther_axis_of_the_first_move_wins(self):
+        for scale, results in self.results.items():
+            for g, r in zip(self.planned, results):
+                with self.subTest(scale=scale, show=g['show'], gesture=g['name']):
+                    self.assertEqual((r['textScale'], r['state'], r['inView'], r['moved']),
+                                     (TEXT_SCALE[scale], 'fits', True, 0))
+                    [(dx, dy)] = r['path']  # the one move, in px
+                    self.assertGreater(min(abs(dx), abs(dy)), r['drag'])
+                    self.assertEqual(abs(dy) > abs(dx), g['name'] == 'steeper', (dx, dy))
+                    if g['show'] == 'fee' and g['name'] == 'steeper':
+                        self.assertEqual({k: r[k] for k in FEE_UNCHANGED}, FEE_UNCHANGED)
+                    elif g['show'] == 'fee':
+                        # (a drag writes each position it passes: the saves are counted for the taps only)
+                        want = {k: FEE_TAPPED[k] for k in FEE_TAPPED if k != 'saves'}
+                        self.assertEqual({k: r[k] for k in want}, want)
+                    elif g['name'] == 'steeper':
+                        self.assertEqual((r['value'], r['backing'], r['n']), (2, 2, 0))
+                    else:
+                        self.assertEqual((r['value'], r['backing']), (8, 8))
 
 
 if __name__ == '__main__':

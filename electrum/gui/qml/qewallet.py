@@ -38,6 +38,13 @@ if TYPE_CHECKING:
     from electrum.invoices import Invoice
 
 
+def recipient_sat(tx: PartialTransaction, scriptpubkey: bytes) -> int:
+    """Platurum (BR-129, track send-max): what the recipient of a Max on-chain payment gets — the outputs paying its
+    script, without the LN_UTXO_RESERVE change the wallet keeps for its anchor channels (is_utxo_reserve) and without
+    any other output (the 2FA billing output); tx.output_value() counts them all"""
+    return sum(o.value for o in tx.outputs() if o.scriptpubkey == scriptpubkey and not o.is_utxo_reserve)
+
+
 class QEWallet(AuthMixin, QObject, QtEventListener):
     __instances = []
 
@@ -891,8 +898,15 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         result = base64.b64encode(sig).decode('ascii')
         self.messageSigned.emit(result)
 
-    def determine_max(self, *, mktx: Callable[[FeePolicy], PartialTransaction]) -> Tuple[Optional[int], Optional[str]]:
+    def determine_max(
+            self, *,
+            mktx: Callable[[FeePolicy], PartialTransaction],
+            amount_of: Callable[[PartialTransaction], int] = None,
+    ) -> Tuple[Optional[int], Optional[str]]:
         # TODO: merge with SendTab.spend_max() and move to backend wallet
+        # Platurum (BR-129): amount_of = the amount the transaction carries (Send: the recipient's output, on both the
+        # estimated fee and the zero-fee fallback); None = every output (tx.output_value()), as the channel dialog
+        # reads it
         amount = message = None
         try:
             try:
@@ -903,7 +917,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 # if so, still provide opportunity to set lower fees.
                 fee_policy = FixedFeePolicy(0)
                 tx = mktx(fee_policy)
-            amount = tx.output_value()
+            amount = amount_of(tx) if amount_of else tx.output_value()
         except NotEnoughFunds as e:
             self._logger.debug(str(e))
             message = self.wallet.get_text_not_enough_funds_mentioning_frozen(for_amount='!')

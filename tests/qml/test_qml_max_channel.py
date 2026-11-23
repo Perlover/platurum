@@ -25,8 +25,9 @@ hand; never read from LIGHTNING_MAX_FUNDING_SAT or LN_UTXO_RESERVE.
   forced inputs, also at a FIXED fee — edit E19) keeps RBF off and the deterministic locktime — the chain height made up so the locktime is live offline
   (review A, F-A1); the funding transaction's OP_RETURN names the chosen peer, not the estimate's stand-in node (review
   B, B1).
-- TestDefaultsUnchanged: a finalizer without the new amount_of (Send) still shows every output; mktx_for_open_channel
-  without the new inputs still chooses its coins (edit E16).
+- TestDefaultsUnchanged: a finalizer with a make_tx of its own and without amount_of still shows every output (Send's
+  default builder shows the recipient's output since BR-129: test_qml_send_max); mktx_for_open_channel without the new
+  inputs still chooses its coins (edit E16).
 """
 import contextlib
 import os
@@ -467,7 +468,7 @@ class TestConfirmation(_MaxCase):
 
 class TestDefaultsUnchanged(_MaxCase):
 
-    async def test_a_finalizer_without_amount_of_shows_every_output(self):  # К9c (Send)
+    async def test_a_finalizer_without_amount_of_shows_every_output(self):  # К9c (own make_tx; Send: send_max)
         self.make([(5_000_000, 0)])
         lnworker = self.wallet.lnworker
         fin = QETxFinalizer(make_tx=lambda amt, fp: lnworker.mktx_for_open_channel(

@@ -1,7 +1,6 @@
 """Platurum, track send-max (BR-129): Max on the Send screen shows what the recipient's output carries — not the
 LN_UTXO_RESERVE change the wallet keeps for its anchor channels, nor any other output — in the amount field, on the
-confirmation screen and in the fee warning. Plan v1 of the track + edits E1-E6 of its check (E1 narrowed to Send by the
-coordinator).
+confirmation screen and in the fee warning. Plan v1 of the track + edits E1-E6 of its check.
 
 Behaviour (real objects, no network): a wallet restored from a seed, its real LNWallet, a real QEWallet, the real
 QEInvoiceParser fed a pasted address or a bitcoin: URI (what the Send screen does), its updateMaxAmount (the Max
@@ -24,7 +23,8 @@ output; never read from LN_UTXO_RESERVE or the code under test.
   meet, shows the fee warning and then the reserve note (until BR-144 the fee warning stood alone there).
 - TestMaxDust (track max-leftovers, BR-143): a Max whose recipient output would be below the dust limit is refused like
   too small a balance — the field (both attempts of determine_max), the confirmation, a fee raised on it, no channels,
-  an own address, the reserve-sized coin left alone, 2FA; the smallest coin that still pays passes.
+  an own address, the reserve-sized coin left alone, a single coin of exactly the reserve, 2FA (its retry grafted onto a
+  standard wallet), the sweep window; the smallest coin that still pays passes.
 """
 import threading
 import types
@@ -35,12 +35,13 @@ from PyQt6.QtCore import QCoreApplication
 from electrum import SimpleConfig, bitcoin
 from electrum.address_synchronizer import TX_HEIGHT_UNCONFIRMED
 from electrum.gui.qml.qeinvoice import QEInvoiceParser
-from electrum.gui.qml.qetxfinalizer import QETxFinalizer
+from electrum.gui.qml.qetxfinalizer import QETxFinalizer, QETxSweepFinalizer
 from electrum.gui.qml.qetypes import QEAmount
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.payment_identifier import PaymentIdentifier
 from electrum.transaction import PartialTxOutput, Transaction
 from electrum.util import TxMinedInfo
+from electrum.wallet import sweep_preparations
 
 from .. import ElectrumTestCase, restore_wallet_from_text__for_unittest
 from .qt_util import create_qcoreapplication, delete_qobject
@@ -364,7 +365,8 @@ NOT_ENOUGH = 'Not enough funds'
 class TestMaxDust(_SendCase):
     """BR-143 (track max-leftovers): Max never offers a transaction whose recipient output is below the dust limit
     (the wallet's own dust_threshold): such a Max is refused like too small a balance — on the field, on the confirmation,
-    after a fee change, without channels, to an own address, with the reserve-sized coin left alone, with 2FA. When
+    after a fee change, without channels, to an own address, with the reserve-sized coin left alone, with a single coin
+    of exactly the reserve, with 2FA's retry, in the sweep window. When
     only the estimated fee makes the output dust, the field takes the zero-fee figure (determine_max's fallback, as
     below "reserve + fee") and the confirmation at the fee refuses."""
 
@@ -436,6 +438,10 @@ class TestMaxDust(_SendCase):
         self.refused(self.confirm(parser))
 
     async def test_2fa(self):  # D6: with the billing output, then without it (trustedcoin retries, then raises)
+        """Not a real 2FA wallet: a standard wallet (with its Lightning worker) with the real trustedcoin
+        make_unsigned_transaction grafted on, which measures the retry without the billing output. A real 2FA wallet is
+        a multisig one with no Lightning worker; the rule without a Lightning worker is measured in the core
+        (test_wallet_vertical: W2 with lnworker None, W3 an imported watch-only wallet; review A, A1)."""
         from electrum.plugins.trustedcoin.trustedcoin import Wallet_2fa
         self.config.FEE_POLICY = 'feerate:32000'  # 141 vB x 32 = 4 512: 6 000 - 1 000 - 4 512 = 488
         self.make([6_000], anchor=False)
@@ -447,3 +453,46 @@ class TestMaxDust(_SendCase):
         amount, _messages = self.max_on(parser)
         self.assertEqual(5_000, amount)  # the zero-fee figure: 6 000 - 1 000
         self.refused(self.confirm(parser))
+
+    async def test_a_single_coin_of_exactly_the_reserve(self):  # D8 (review A, A4)
+        # the only coin is the reserve itself, so it is left alone and nothing is left to send even at a zero fee
+        # (before BR-143 the zero-fee fallback built a transaction with no inputs and a recipient output of 0 —
+        # review A's probe on the base; the field then stayed at 0 with no message)
+        self.make([10_000])
+        parser = self.invoice(self.outside)
+        amount, messages = self.max_on(parser)
+        self.assertEqual([NOT_ENOUGH], messages)
+        self.assertEqual(0, amount)
+        self.assertIs(False, parser.amountOverride.isMax)
+
+    async def test_the_sweep_window(self):  # D9 (review B, B2): QETxSweepFinalizer, as PaymentFlow.qml makes it
+        # one P2WPKH input, one P2WPKH output to the wallet: 110 vB x 2 = 220 fee
+        wif = 'p2wpkh:cVcwSp488C8Riguq55Tuktgi6TpzuyLdDwUxkBDBz3yzV7FW4af2'  # a test key of test_wallet_vertical
+        swept = bitcoin.address_from_private_key(wif)
+        self.make([], anchor=False)
+
+        async def sweep(coin, seed):
+            raw = _funding_raw([(coin, swept)], seed=seed)
+
+            class OneCoin:  # sweep_preparations' two questions, answered from the made-up transaction (no network)
+                async def listunspent_for_scripthash(self, scripthash):
+                    return [{'tx_hash': Transaction(raw).txid(), 'tx_pos': 0, 'height': 0}]
+
+                async def get_transaction(self, txid):
+                    return raw
+            fin = QETxSweepFinalizer()
+            self.addCleanup(delete_qobject, fin)
+            fin.wallet = self.qewallet
+            fin.canRbf = True
+            # what the privateKeys setter and its fetch thread do, without the network: the keys, then the coins and
+            # the key pairs, then the signal that runs update()
+            fin._private_keys = wif
+            fin._txins = await sweep_preparations([wif], OneCoin())
+            fin.txinsRetrieved.emit()
+            return fin
+        self.refused(await sweep(765, seed=1))  # 765 - 220 = 545
+        fin = await sweep(100_000, seed=2)
+        self.assertIs(True, fin.valid)
+        self.assertEqual(99_780, fin.effectiveAmount.satsInt)  # 100 000 - 220
+        self.assertEqual([99_780], [o.value for o in fin._tx.outputs()])
+        self.assertEqual('', fin.warning)

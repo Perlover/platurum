@@ -86,6 +86,13 @@ public final class LaunchMotion extends ContentProvider implements Application.A
         } catch (Throwable e) {
             Log.w(TAG, "payment links will not be kept: cannot watch the activities: " + e);
         }
+        // Platurum (BR-141): how long the app has been away, for the pause of the Lightning peers (AwayClock)
+        try {
+            ((Application) getContext().getApplicationContext()).registerActivityLifecycleCallbacks(
+                    new AwayClock(getContext()));
+        } catch (Throwable e) {
+            Log.w(TAG, "the peers will not be paused while away: cannot watch the activities: " + e);
+        }
         return true;
     }
 

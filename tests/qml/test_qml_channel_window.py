@@ -1135,7 +1135,8 @@ class TestRecoverableChannelsOfTheWallet(ElectrumTestCase):
 class TestAllowanceWriters(unittest.TestCase):
     """linter: reads every electrum/**/*.py as text (parsed): the places that name the incoming channel allowances
     (BR-78, plan v2 P1-3) are exactly the closed list below — the store made in LNWallet.__init__, taken and finished by
-    the core's rule (Peer), set by the Connect button only. An alias, a new caller or a new method on it is red."""
+    the core's rule (Peer), set by the Connect button only, read (fresh) by the pause of the peers and the reconnect loop
+    (BR-141). An alias, a new caller or a new method on it is red."""
 
     EXPECTED = sorted([
         ('electrum/gui/qml/qechannelopener.py', 'QEChannelOpener.connectPeer', 'set'),
@@ -1144,6 +1145,9 @@ class TestAllowanceWriters(unittest.TestCase):
         ('electrum/lnpeer.py', 'Peer.on_open_channel', 'finish'),
         ('electrum/lnworker.py', 'LNWallet.__init__', 'IncomingChannelAllowances()'),
         ('electrum/lnworker.py', 'LNWallet.__init__', 'store'),
+        # BR-141 (track away-peers plan v3 D7'): the node of a fresh allowance is kept by the pause and redialled
+        ('electrum/lnworker.py', 'LNWallet.pause_peers', 'fresh'),
+        ('electrum/lnworker.py', 'LNWallet.reestablish_peers_and_channels', 'fresh'),
     ])
 
     @staticmethod

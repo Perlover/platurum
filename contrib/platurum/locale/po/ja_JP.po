@@ -530,6 +530,12 @@ msgstr "ルートが見つかりません：ライトニングネットワーク
 msgid "{} (connecting…)"
 msgstr "{}（接続中…）"
 
+msgid "Waiting for payment…"
+msgstr "支払いを待っています…"
+
+msgid "Payment requests"
+msgstr "支払い請求"
+
 msgid "Could not resolve address"
 msgstr ""
 

@@ -533,6 +533,12 @@ msgstr "Nessun percorso trovato: la mappa della rete Lightning è ancora in down
 msgid "{} (connecting…)"
 msgstr "{} (connessione…)"
 
+msgid "Waiting for payment…"
+msgstr "In attesa del pagamento…"
+
+msgid "Payment requests"
+msgstr "Richieste di pagamento"
+
 msgid "Could not resolve address"
 msgstr ""
 

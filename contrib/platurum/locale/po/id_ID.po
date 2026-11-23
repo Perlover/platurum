@@ -530,6 +530,12 @@ msgstr "Rute tidak ditemukan: peta Jaringan Lightning masih diunduh. Coba lagi d
 msgid "{} (connecting…)"
 msgstr "{} (menghubungkan…)"
 
+msgid "Waiting for payment…"
+msgstr "Menunggu pembayaran…"
+
+msgid "Payment requests"
+msgstr "Permintaan pembayaran"
+
 msgid "Could not resolve address"
 msgstr "Tidak dapat memproses alamat"
 

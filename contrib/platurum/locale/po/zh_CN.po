@@ -530,6 +530,12 @@ msgstr "未找到路由：闪电网络地图仍在下载中。请过几分钟再
 msgid "{} (connecting…)"
 msgstr "{}（正在连接…）"
 
+msgid "Waiting for payment…"
+msgstr "正在等待付款…"
+
+msgid "Payment requests"
+msgstr "支付请求"
+
 msgid "Could not resolve address"
 msgstr ""
 

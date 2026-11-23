@@ -547,6 +547,12 @@ msgstr "Pot ni najdena: zemljevid omrežja Lightning se še prenaša. Poskusite 
 msgid "{} (connecting…)"
 msgstr "{} (povezovanje…)"
 
+msgid "Waiting for payment…"
+msgstr "Čakanje na plačilo…"
+
+msgid "Payment requests"
+msgstr "Zahtevki za plačilo"
+
 msgid "Could not resolve address"
 msgstr "Naslova ni bilo mogoče razrešiti"
 

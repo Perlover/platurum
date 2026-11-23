@@ -340,6 +340,10 @@ M3Page {
     RequestDetails {
         id: request
         wallet: Daemon.currentWallet
+        // Platurum (BR-134): while this page is the shown page, an unpaid Lightning request keeps the app reachable
+        // for its peer when the user switches to another app (qepaymenthold.py). `root.`: the attached StackView of
+        // the page, not of this object
+        holdWhileShown: root._ready && root.StackView.status === StackView.Active
         onStatusChanged: {
             if (!root._ready)
                 return

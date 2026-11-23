@@ -541,6 +541,12 @@ msgstr "வழித்தடம் கிடைக்கவில்லை: Lig
 msgid "{} (connecting…)"
 msgstr "{} (இணைக்கிறது…)"
 
+msgid "Waiting for payment…"
+msgstr "கட்டணத்திற்காகக் காத்திருக்கிறது…"
+
+msgid "Payment requests"
+msgstr "கட்டணக் கோரிக்கைகள்"
+
 msgid "Could not resolve address"
 msgstr "முகவரியைக் கண்டறிய முடியவில்லை"
 

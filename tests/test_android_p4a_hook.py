@@ -71,6 +71,10 @@ EXPECTED_SERVICES_AND_END = '''
         <service android:name="org.electrum.gossip.GossipSyncService"
                  android:process=":gossipsync"
                  android:exported="false" />
+        <service android:name="org.electrum.hold.PaymentHoldService"
+                 android:foregroundServiceType="dataSync"
+                 android:stopWithTask="true"
+                 android:exported="false" />
         <provider android:name="org.electrum.launch.LaunchMotion"
                   android:authorities="${applicationId}.launchmotion"
                   android:exported="false" />
@@ -149,6 +153,7 @@ class TestP4aHook(unittest.TestCase):
         self.assertEqual(manifest.count(EXPECTED_ICON_LINES), 1)
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncJobService"'), 1)
         self.assertEqual(manifest.count('<service android:name="org.electrum.gossip.GossipSyncService"'), 1)
+        self.assertEqual(manifest.count('<service android:name="org.electrum.hold.PaymentHoldService"'), 1)
         self.assertEqual(manifest.count('</application>'), 1)
         self.assertEqual(manifest.count('android.app.splash_screen_sticky'), 1)
         self.assertEqual(manifest.count(EXPECTED_SPLASH_META_OUT), 1)
@@ -225,6 +230,16 @@ class TestP4aHook(unittest.TestCase):
         with self.assertRaises(AssertionError) as ctx:
             self._run()
         self.assertEqual(str(ctx.exception), "LaunchMotion already declared?")
+
+    def test_refuses_a_manifest_that_already_declares_the_payment_hold(self):
+        path = os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+        text = read(path).replace('</application>', '<service android:name="org.electrum.hold.PaymentHoldService"/>\n'
+                                  '</application>')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), "the payment hold service already declared?")
 
     def test_refuses_when_the_animated_mark_is_missing(self):
         os.remove(os.path.join(self.res, 'drawable', 'platurum_launch_mark_anim.xml'))

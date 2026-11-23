@@ -27,7 +27,7 @@ from electrum.base_crash_reporter import BaseCrashReporter, EarlyExceptionsQueue
 from electrum.network import Network
 from electrum.plugin import run_hook
 from electrum.gui.common_qt.util import get_font_id, break_qt_network
-from electrum.util import profiler, register_callback
+from electrum.util import profiler, register_callback, get_asyncio_loop
 from electrum.lnurl import SUPPORTED_LNURL_SCHEMES
 
 from .qeconfig import QEConfig
@@ -505,6 +505,27 @@ class QEAppController(BaseCrashReporter, QObject):
         # Platurum (BR-78): kept as an attribute — the registry of events holds it weakly
         self._notification_permission_asked = False
         self._incoming_channel_notifier = start_incoming_channel_notifier(self._post_incoming_channel_notification)
+
+        # Platurum (BR-134): the hold of an unpaid Lightning request while the user is in another app; kept as an
+        # attribute — the registry of events holds it weakly
+        self._payment_hold = None
+        if self.isAndroid():
+            self._start_payment_hold()
+
+    def _start_payment_hold(self):
+        try:
+            from .qepaymenthold import PaymentHold
+            self._payment_hold = PaymentHold.start_for_android_app(get_asyncio_loop())
+            app = QGuiApplication.instance()
+            if isinstance(app, QGuiApplication):
+                app.applicationStateChanged.connect(self._on_state_for_payment_hold)
+                app.aboutToQuit.connect(self._payment_hold.on_closing)  # before the daemon's stop (E7 W2)
+        except Exception as e:
+            self.logger.warning(f'payment hold: not available: {type(e).__name__}: {e}')
+
+    def _on_state_for_payment_hold(self, state):
+        if state == Qt.ApplicationState.ApplicationActive and self._payment_hold is not None:
+            self._payment_hold.on_app_active()
 
     def on_wallet_loaded(self):
         qewallet = QEDaemon.instance.currentWallet

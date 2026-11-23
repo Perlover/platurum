@@ -533,6 +533,12 @@ msgstr "Keine Route gefunden: Die Karte des Lightning-Netzwerks wird noch herunt
 msgid "{} (connecting…)"
 msgstr "{} (Verbindungsaufbau…)"
 
+msgid "Waiting for payment…"
+msgstr "Warten auf Zahlung…"
+
+msgid "Payment requests"
+msgstr "Zahlungsaufforderungen"
+
 msgid "Could not resolve address"
 msgstr ""
 

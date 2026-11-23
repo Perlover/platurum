@@ -541,6 +541,12 @@ msgstr "Rota bulunamadı: Lightning Ağı haritası hâlâ indiriliyor. Birkaç 
 msgid "{} (connecting…)"
 msgstr "{} (bağlanıyor…)"
 
+msgid "Waiting for payment…"
+msgstr "Ödeme bekleniyor…"
+
+msgid "Payment requests"
+msgstr "Ödeme talepleri"
+
 msgid "Could not resolve address"
 msgstr "Adres çözümlenemedi"
 

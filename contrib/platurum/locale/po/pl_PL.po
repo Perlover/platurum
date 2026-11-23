@@ -544,6 +544,12 @@ msgstr "Nie znaleziono trasy: mapa sieci Lightning wciąż się pobiera. Spróbu
 msgid "{} (connecting…)"
 msgstr "{} (łączenie…)"
 
+msgid "Waiting for payment…"
+msgstr "Oczekiwanie na płatność…"
+
+msgid "Payment requests"
+msgstr "Żądania płatności"
+
 msgid "Could not resolve address"
 msgstr "Nie udało się rozwiązać adresu"
 

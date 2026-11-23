@@ -541,6 +541,12 @@ msgstr "مسیری پیدا نشد: نقشهٔ شبکهٔ Lightning هنوز د�
 msgid "{} (connecting…)"
 msgstr "{} (در حال اتصال…)"
 
+msgid "Waiting for payment…"
+msgstr "در انتظار پرداخت…"
+
+msgid "Payment requests"
+msgstr "درخواست‌های پرداخت"
+
 msgid "Could not resolve address"
 msgstr "شناسایی آدرس ممکن نشد"
 

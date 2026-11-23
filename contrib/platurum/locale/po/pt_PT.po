@@ -541,6 +541,12 @@ msgstr "Nenhuma rota encontrada: o mapa da rede Lightning ainda está a ser tran
 msgid "{} (connecting…)"
 msgstr "{} (a ligar…)"
 
+msgid "Waiting for payment…"
+msgstr "A aguardar pagamento…"
+
+msgid "Payment requests"
+msgstr "Pedidos de pagamento"
+
 msgid "Could not resolve address"
 msgstr "Não foi possível resolver o endereço"
 

@@ -216,6 +216,9 @@ class ChannelWatchStore(SqlDB):
         c.execute("CREATE INDEX IF NOT EXISTS penalties_by_channel ON penalties (funding_outpoint, wallet_key)")
         c.execute("""CREATE TABLE IF NOT EXISTS breaches (
             hint BLOB PRIMARY KEY, funding_outpoint TEXT NOT NULL, first_seen INTEGER NOT NULL)""")
+        # the breaches the user was told about: a table of its own, not a column of `breaches`, so that a store of
+        # this version written before it keeps every row, and an older app or check still reads the store
+        c.execute("CREATE TABLE IF NOT EXISTS breaches_notified (hint BLOB PRIMARY KEY)")
         if version < STORE_VERSION:
             c.execute(f"PRAGMA user_version = {STORE_VERSION}")
         self.conn.commit()
@@ -272,9 +275,10 @@ class ChannelWatchStore(SqlDB):
     @sql
     def remove_channel(self, funding_outpoint: str, wallet_key: str) -> None:
         self._check_open()
-        self.conn.execute(
-            "DELETE FROM breaches WHERE hint IN "
-            "(SELECT hint FROM penalties WHERE funding_outpoint=? AND wallet_key=?)", (funding_outpoint, wallet_key))
+        for table in ('breaches', 'breaches_notified'):
+            self.conn.execute(
+                f"DELETE FROM {table} WHERE hint IN "
+                "(SELECT hint FROM penalties WHERE funding_outpoint=? AND wallet_key=?)", (funding_outpoint, wallet_key))
         self.conn.execute(
             "DELETE FROM penalties WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
         self.conn.execute(
@@ -313,6 +317,19 @@ class ChannelWatchStore(SqlDB):
             (hint, funding_outpoint, first_seen))
         self.conn.commit()
         return c.rowcount == 1
+
+    @sql
+    def is_breach_notified(self, hint: bytes) -> bool:
+        self._check_open()
+        return self.conn.execute("SELECT 1 FROM breaches_notified WHERE hint=?", (hint,)).fetchone() is not None
+
+    @sql
+    def mark_breaches_notified(self, hints: Sequence[bytes]) -> None:
+        """Only once the notification was posted: until then, every check tries again."""
+        self._check_open()
+        for hint in hints:
+            self.conn.execute("INSERT OR IGNORE INTO breaches_notified (hint) VALUES (?)", (hint,))
+        self.conn.commit()
 
 
 def count_watched_channels(config: 'SimpleConfig') -> Optional[int]:
@@ -394,7 +411,6 @@ class StoreFiller(Logger, EventListener):
 
     async def reconcile(self) -> None:
         from .lnchannel import ChannelState
-        from .lnutil import REMOTE
         self.num_passes += 1
         store = self.store
         stored = await store.list_wallet_channels(self.wallet_key)
@@ -417,27 +433,39 @@ class StoreFiller(Logger, EventListener):
                 changed = True
         if changed:
             trigger_callback('channel_watch_channels')
+        errors = []
         for outpoint, chan in channels.items():
-            ctn_done = stored[outpoint]
-            last_revoked = chan.get_oldest_unrevoked_ctn(REMOTE) - 1
-            if ctn_done >= last_revoked:
-                continue
-            sweep_address = chan.get_sweep_address()
-            t0, cpu, num = time.monotonic(), 0.0, 0
-            for ctn in range(ctn_done + 1, last_revoked + 1):
-                t_ctn = time.monotonic()
-                rows = make_penalty_rows(chan, ctn, sweep_address=sweep_address)
-                cpu += time.monotonic() - t_ctn  # the time the event loop is held for this state
-                if not await store.write_ctn(outpoint, self.wallet_key, ctn, rows):
-                    break
-                num += 1
-                self.num_ctns_written += 1
-                await asyncio.sleep(0)  # the payments go on meanwhile
-            if num:
-                self.logger.info(
-                    f"store: {num} old states of a channel written in {time.monotonic() - t0:.1f} s, "
-                    f"{1000 * cpu / num:.1f} ms each on the event loop; {len(chan.hm.all_htlcs_ever())} HTLCs in its "
-                    f"history; store file {os.path.getsize(store.path)} bytes")
+            # one channel that fails does not keep the others from being written
+            try:
+                await self._write_channel(outpoint, chan, stored[outpoint])
+            except Exception as e:
+                self.logger.warning(f"could not write the old states of a channel: {e!r}")
+                errors.append(e)
+        if errors:
+            raise errors[0]  # the running filler tries again after RETRY_INTERVAL
+
+    async def _write_channel(self, outpoint: str, chan: 'Channel', ctn_done: int) -> None:
+        from .lnutil import REMOTE
+        store = self.store
+        last_revoked = chan.get_oldest_unrevoked_ctn(REMOTE) - 1
+        if ctn_done >= last_revoked:
+            return
+        sweep_address = chan.get_sweep_address()
+        t0, cpu, num = time.monotonic(), 0.0, 0
+        for ctn in range(ctn_done + 1, last_revoked + 1):
+            t_ctn = time.monotonic()
+            rows = make_penalty_rows(chan, ctn, sweep_address=sweep_address)
+            cpu += time.monotonic() - t_ctn  # the time the event loop is held for this state
+            if not await store.write_ctn(outpoint, self.wallet_key, ctn, rows):
+                break
+            num += 1
+            self.num_ctns_written += 1
+            await asyncio.sleep(0)  # the payments go on meanwhile
+        if num:
+            self.logger.info(
+                f"store: {num} old states of a channel written in {time.monotonic() - t0:.1f} s, "
+                f"{1000 * cpu / num:.1f} ms each on the event loop; {len(chan.hm.all_htlcs_ever())} HTLCs in its "
+                f"history; store file {os.path.getsize(store.path)} bytes")
 
     async def forget_channel(self, funding_outpoint: str) -> None:
         """For a channel removed from the wallet."""
@@ -491,6 +519,7 @@ async def check(
     estimates = fee_estimates_of(network)
     tip = network.get_server_height()
     num_checked = num_broadcast = num_calls = num_new_breaches = 0
+    to_notify = []  # type: List[bytes]  # the breaches of this run the user was not told about yet
     for outpoint, address in channels:
         try:
             history = await network.get_history_for_scripthash(address_to_scripthash(address))
@@ -515,8 +544,11 @@ async def check(
             confirmations = tip - height + 1 if height > 0 and tip >= height else 0
             remaining = to_self_delay - confirmations
             _logger.warning(f"a channel peer published an old state. blocks left: {remaining}")
-            if await store.add_breach(hint_for_txid(txid), outpoint, int(now())):
+            hint = hint_for_txid(txid)
+            if await store.add_breach(hint, outpoint, int(now())):
                 num_new_breaches += 1
+            if not await store.is_breach_notified(hint):
+                to_notify.append(hint)
             for kind, levels in outputs:
                 feerate = choose_feerate(kind, list(levels), estimates, remaining)
                 tx = Transaction(levels[feerate].hex())
@@ -530,11 +562,16 @@ async def check(
                 num_broadcast += 1
                 _logger.info(f"penalty {kind} at {feerate} sat/vB broadcast: {tx.txid()}")
     _logger.info(f"channels checked: {num_checked} channels, {num_broadcast} penalties broadcast")
-    if num_new_breaches and notify is not None:
+    if to_notify and notify is not None:
+        # marked only once posted (as BR-78, qeapp.py): notifications off, a failed post or a process killed before
+        # it got posted leave the breach to the next run
+        posted = False
         try:
-            notify()
+            posted = bool(notify())
         except Exception as e:
             _logger.warning(f"could not notify about the breach: {e!r}")
+        if posted:
+            await store.mark_breaches_notified(to_notify)
     return {'channels': num_checked, 'penalties': num_broadcast, 'broadcast_calls': num_calls,
             'new_breaches': num_new_breaches}
 

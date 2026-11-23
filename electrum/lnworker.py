@@ -2000,9 +2000,14 @@ class LNWallet(Logger):
         # Platurum (BR-135): the penalties of our channels, for the check in the background (channel_watch.py)
         from . import channel_watch
         if channel_watch.is_store_enabled(self.config):
-            self.channel_watch_filler = channel_watch.StoreFiller(
-                self, channel_watch.ChannelWatchStore.for_config(self.config))
-            coros.append(self.channel_watch_filler.run())
+            try:
+                self.channel_watch_filler = channel_watch.StoreFiller(
+                    self, channel_watch.ChannelWatchStore.for_config(self.config))
+            except Exception as e:
+                # e.g. the directory cannot be written: Lightning starts, without the store
+                self.logger.warning(f"the store of the background check cannot be used: {e!r}")
+            else:
+                coros.append(self.channel_watch_filler.run())
         for coro in coros:
             tg_coro = self.taskgroup.spawn(coro)
             asyncio.run_coroutine_threadsafe(tg_coro, get_asyncio_loop())

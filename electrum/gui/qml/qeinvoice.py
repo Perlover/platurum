@@ -24,7 +24,7 @@ from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
 
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
-from .qewallet import QEWallet
+from .qewallet import QEWallet, recipient_sat
 from .util import status_update_timer_interval
 
 
@@ -448,13 +448,16 @@ class QEInvoice(QObject, QtEventListener):
         @ignore_if_destroyed(self)
         def calc_max(address):
             try:
-                outputs = [PartialTxOutput(scriptpubkey=address_to_script(address), value='!')]
+                spk = address_to_script(address)
+                outputs = [PartialTxOutput(scriptpubkey=spk, value='!')]
                 make_tx = lambda fee_policy, *, confirmed_only=False: self._wallet.wallet.make_unsigned_transaction(
                     coins=self._wallet.wallet.get_spendable_coins(None),
                     outputs=outputs,
                     fee_policy=fee_policy,
                     is_sweep=False)
-                amount, message = self._wallet.determine_max(mktx=make_tx)
+                # Platurum (BR-129): the field shows the recipient's output, not every output (the LN_UTXO_RESERVE
+                # change and the 2FA billing output stay out of it)
+                amount, message = self._wallet.determine_max(mktx=make_tx, amount_of=lambda tx: recipient_sat(tx, spk))
                 if amount is None:
                     self._amountOverride.isMax = False
                 else:

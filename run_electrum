@@ -114,6 +114,7 @@ from electrum import util
 from electrum.payment_identifier import PaymentIdentifier
 from electrum import SimpleConfig
 from electrum import gossip_catch_up
+from electrum import channel_watch
 from electrum.wallet_db import WalletDB
 from electrum.wallet import Wallet
 from electrum.storage import WalletStorage
@@ -406,6 +407,8 @@ def main():
         SimpleConfig.set_chain_config_opt_based_on_android_packagename(config_options)
         # did the OS start us in the background, without the GUI, only to catch up on gossip?
         gossip_catch_up.set_config_options_for_android_service(config_options)
+        # or only to check the channels (Platurum, BR-135)?
+        channel_watch.set_config_options_for_android_service(config_options)
     else:
         # save sys args for next parser
         saved_sys_argv = sys.argv[:]
@@ -521,6 +524,12 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
         # nothing is left to clean up, and other threads must not keep the process alive
         os._exit(0)
 
+    if cmdname == channel_watch.CMD_NAME:
+        # not to a file, as the catch-up on gossip
+        configure_logging(config, log_to_file=False)
+        channel_watch.run(config)
+        os._exit(0)
+
     if cmdname == 'gui':
         configure_logging(config)
         if is_android:
@@ -529,6 +538,11 @@ def handle_cmd(*, cmdname: str, config: 'SimpleConfig', config_options: dict):
                 gossip_catch_up.BackgroundCatchUpManager.for_android_app(config).on_app_start()
             except Exception:
                 _logger.exception("could not set up the catch-ups on gossip in the background")
+            # Platurum (BR-135): the same for the check of the channels in the background
+            try:
+                channel_watch.ChannelWatchManager.for_android_app(config).on_app_start()
+            except Exception:
+                _logger.exception("could not set up the channel checks in the background")
         fd = daemon.get_file_descriptor(config)
         if fd is not None:
             # When running in GUI mode, only start a limited minimal RPC server, to limit attack surface.

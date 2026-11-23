@@ -7,6 +7,8 @@ See electrum/gui/qml/java_classes/org/electrum/gossip/.
 Platurum (BR-134): and the foreground service that keeps the app reachable while a Lightning request waits
 (org.electrum.hold.PaymentHoldService; its type dataSync is required by Android 14+, see buildozer_qml.spec for the
 permissions; stopWithTask: Android stops it itself when the user removes the app's task, track invoice-hold edit E8).
+Platurum (BR-135): and the JobService and the python process of the channel check in the background
+(org.electrum.watch, electrum/channel_watch.py), declared as the gossip ones.
 
 Platurum: the hook also puts the Platurum face on the app (see brand_resources below): the adaptive launcher
 icon with a monochrome layer, the round icon, and the launch screen in the brand blue. And it makes Qt's launch
@@ -25,6 +27,12 @@ SERVICES = '''
         <service android:name="org.electrum.hold.PaymentHoldService"
                  android:foregroundServiceType="dataSync"
                  android:stopWithTask="true"
+                 android:exported="false" />
+        <service android:name="org.electrum.watch.ChannelWatchJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE"
+                 android:exported="true" />
+        <service android:name="org.electrum.watch.ChannelWatchService"
+                 android:process=":channelwatch"
                  android:exported="false" />
 '''
 
@@ -130,6 +138,7 @@ def _write(path, text):
 def add_services(manifest: str) -> str:
     assert 'org.electrum.gossip' not in manifest, "services already declared?"
     assert 'org.electrum.hold' not in manifest, "the payment hold service already declared?"
+    assert 'org.electrum.watch' not in manifest, "the channel check services already declared?"
     assert manifest.count('</application>') == 1, "unexpected manifest"
     return manifest.replace('</application>', SERVICES + '    </application>')
 

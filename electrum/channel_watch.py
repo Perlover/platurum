@@ -1,0 +1,869 @@
+# Copyright (C) 2026 The Electrum developers
+# Distributed under the MIT software license, see the accompanying
+# file LICENCE or http://www.opensource.org/licenses/mit-license.php
+"""Platurum (BR-135): punishes a channel peer that publishes an old channel state while the app is not running.
+
+The wallet file is encrypted with a password that only the user can give, so nothing can open the wallet in the
+background. Instead, while a wallet is open, the app keeps a store of penalty transactions next to it, signed in
+advance for every revoked state of the remote (StoreFiller). The store has no keys: each set of penalties is
+encrypted with the txid of the old state it punishes, which nobody knows until the peer publishes that state.
+The OS runs a check from time to time (see ChannelWatchJobService.java), also when the app is not running: it asks
+an Electrum server what spent each funding output, and if that is a state the store knows, it broadcasts the penalties
+(run, check). If the app is alive when the check is due, the app runs it (ChannelWatchManager).
+"""
+import asyncio
+import copy
+import json
+import os
+import shutil
+import sqlite3
+import struct
+import time
+from typing import TYPE_CHECKING, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+
+from .crypto import chacha20_poly1305_decrypt, chacha20_poly1305_encrypt, sha256
+from .gossip_catch_up import GossipDbLock
+from .i18n import _
+from .logging import Logger, get_logger
+from .sql_db import SqlDB, sql
+from .util import EventListener, event_listener, get_asyncio_loop, trigger_callback
+
+if TYPE_CHECKING:
+    from .lnchannel import Channel
+    from .lnworker import LNWallet
+    from .network import Network
+    from .simple_config import SimpleConfig
+
+
+_logger = get_logger(__name__)
+
+STORE_FILE_NAME = 'channel_watch.sqlite'
+LOCK_FILE_NAME = 'channel_watch.lock'
+# the directory of the background check's own network files (headers, certificates, recent servers): the app's are
+# not touched by it, nor by the background process of the gossip, which may run at the same time
+NETWORK_DIR_NAME = 'channel_watch'
+HISTORY_FILE_NAME = 'channel_watch_history'
+NUM_HISTORY_ENTRIES_KEEP = 50
+STORE_VERSION = 1
+BLOB_VERSION = 1
+
+# the feerates the penalties get signed for, in sat/vbyte. Each is about 3 times the one before: a replacement must pay
+# more than what it replaces, by at least the relay fee.
+FEERATE_LEVELS = (1, 3, 10, 30, 100, 300, 1000)
+# what we assume when the server gives no estimate, in sat/vbyte
+FEERATE_NO_ESTIMATE = 30
+# Fee targets, in blocks. Only the HTLC outputs of the old state are a race: the peer can spend them with an HTLC
+# transaction. Its to_local output, and the outputs of its HTLC transactions, are locked for it by to_self_delay.
+TARGET_FAST = 2
+TARGET_SLOW = 25
+# How many blocks may be left before the peer can take what we did not punish yet. The OS may run the check up to
+# about 39 hours apart (an interval of 12 h, its flex of 3 h, and up to a day of delay once the app has not been used
+# for a while), so each zone is wider than that.
+REMAINING_STEP_UP = 504
+REMAINING_TOP = 288
+
+KIND_TO_LOCAL = 'to_local'
+KIND_HTLC = 'htlc'
+KIND_HTLC_2ND = 'htlc_2nd'
+_KIND_CODES = {KIND_TO_LOCAL: 0, KIND_HTLC: 1, KIND_HTLC_2ND: 2}
+_KIND_NAMES = {v: k for k, v in _KIND_CODES.items()}
+
+# what ChannelWatchService.java passes to python, to tell that it should only run the check
+ANDROID_SERVICE_ARGUMENT = 'channel_watch'
+CMD_NAME = 'channel_watch'
+# Python stops by itself before ChannelWatchJobService.java stops the job, which the OS stops after about ten minutes
+DEFAULT_TIMEOUT = 4 * 60  # seconds
+CONNECT_TIMEOUT = 60  # seconds
+FEE_ESTIMATES_TIMEOUT = 10  # seconds
+
+
+def store_path(config: 'SimpleConfig') -> str:
+    return os.path.join(config.path, STORE_FILE_NAME)
+
+
+def is_store_enabled(config: 'SimpleConfig') -> bool:
+    value = config.LIGHTNING_CHANNEL_WATCH_STORE
+    if value is None:
+        return 'ANDROID_DATA' in os.environ
+    return bool(value)
+
+
+def wallet_key(lnworker: 'LNWallet') -> str:
+    """Which wallet a channel of the store belongs to: the same after the wallet file got renamed."""
+    return sha256(b'channel_watch' + lnworker.node_keypair.pubkey)[:16].hex()
+
+
+# ---- the penalties of one old state, encrypted with its txid
+
+def hint_for_txid(txid: str) -> bytes:
+    return bytes.fromhex(txid)[:16]
+
+
+def _key_for_txid(txid: str) -> bytes:
+    return sha256(bytes.fromhex(txid))
+
+
+def encode_penalties(to_self_delay: int, outputs: Sequence[Tuple[str, Mapping[int, bytes]]]) -> bytes:
+    parts = [struct.pack('>BIH', BLOB_VERSION, to_self_delay, len(outputs))]
+    for kind, levels in outputs:
+        parts.append(struct.pack('>BB', _KIND_CODES[kind], len(levels)))
+        for feerate, raw_tx in sorted(levels.items()):
+            parts.append(struct.pack('>II', feerate, len(raw_tx)))
+            parts.append(raw_tx)
+    return b''.join(parts)
+
+
+def decode_penalties(data: bytes) -> Tuple[int, List[Tuple[str, Dict[int, bytes]]]]:
+    version, to_self_delay, num_outputs = struct.unpack_from('>BIH', data, 0)
+    if version != BLOB_VERSION:
+        raise ValueError(f"unknown version of the penalties: {version}")
+    pos = struct.calcsize('>BIH')
+    outputs = []
+    for _i in range(num_outputs):
+        kind_code, num_levels = struct.unpack_from('>BB', data, pos)
+        pos += 2
+        levels = {}
+        for _j in range(num_levels):
+            feerate, size = struct.unpack_from('>II', data, pos)
+            pos += 8
+            levels[feerate] = data[pos:pos + size]
+            if len(levels[feerate]) != size:
+                raise ValueError("truncated penalties")
+            pos += size
+        outputs.append((_KIND_NAMES[kind_code], levels))
+    if pos != len(data):
+        raise ValueError("trailing bytes after the penalties")
+    return to_self_delay, outputs
+
+
+def encrypt_penalties(
+        ctx_txid: str, to_self_delay: int, outputs: Sequence[Tuple[str, Mapping[int, bytes]]],
+) -> Tuple[bytes, bytes, bytes]:
+    """Returns (hint, nonce, blob): the blob can only be read by whoever knows the txid of the old state."""
+    hint = hint_for_txid(ctx_txid)
+    nonce = os.urandom(12)
+    blob = chacha20_poly1305_encrypt(
+        key=_key_for_txid(ctx_txid), nonce=nonce, associated_data=hint,
+        data=encode_penalties(to_self_delay, outputs))
+    return hint, nonce, blob
+
+
+def decrypt_penalties(
+        ctx_txid: str, nonce: bytes, blob: bytes,
+) -> Tuple[int, List[Tuple[str, Dict[int, bytes]]]]:
+    data = chacha20_poly1305_decrypt(
+        key=_key_for_txid(ctx_txid), nonce=nonce, associated_data=hint_for_txid(ctx_txid), data=blob)
+    return decode_penalties(data)
+
+
+def make_penalty_rows(chan: 'Channel', ctn: int, *, sweep_address: str) -> List[Tuple[bytes, bytes, bytes]]:
+    """The rows of the store for the revoked state `ctn` of the remote: none if it has nothing we could take."""
+    from .lnutil import LOCAL
+    ctx_txid, outputs = chan.create_penalty_txs(ctn, FEERATE_LEVELS, sweep_address=sweep_address)
+    if not outputs:
+        return []
+    # the delay in the peer's to_local is the one we require of it (lnsweep.sweep_their_ctx_watchtower)
+    return [encrypt_penalties(ctx_txid, chan.config[LOCAL].to_self_delay, outputs)]
+
+
+# ---- the store
+
+class StoreUnavailable(Exception):
+    pass
+
+
+class ChannelWatchStore(SqlDB):
+    """The penalties of the channels of all wallets on the device. Written by the app (StoreFiller), read by the
+    check, which writes only what it saw (breaches). Never dropped: a wallet that is not opened for a while would
+    lose its penalties."""
+
+    _instances = {}  # type: Dict[str, ChannelWatchStore]  # the store of the app, by path
+
+    def __init__(self, asyncio_loop: asyncio.AbstractEventLoop, path: str):
+        self.open_error = None  # type: Optional[str]
+        super().__init__(asyncio_loop, path)
+
+    @classmethod
+    def for_config(cls, config: 'SimpleConfig') -> 'ChannelWatchStore':
+        """The store of this process, created the first time: in the app, the fillers and the check share it."""
+        path = store_path(config)
+        store = cls._instances.get(path)
+        if store is None:
+            store = cls(get_asyncio_loop(), path)
+            cls._instances[path] = store
+        return store
+
+    def create_database(self):
+        try:
+            self._open()
+        except Exception as e:
+            # (a sql thread that raises here would stop, and every request would wait forever)
+            self.open_error = repr(e)
+            self.logger.warning(f"the store cannot be used: {self.open_error}")
+
+    def _open(self):
+        c = self.conn.cursor()
+        version = c.execute("PRAGMA user_version").fetchone()[0]
+        if version > STORE_VERSION:
+            raise StoreUnavailable(f"the store is of a newer version: {version}")
+        # (a channel between two wallets of the device is in it twice: each side punishes the other's old states)
+        c.execute("""CREATE TABLE IF NOT EXISTS channels (
+            funding_outpoint TEXT NOT NULL, wallet_key TEXT NOT NULL, funding_address TEXT NOT NULL,
+            ctn_done INTEGER NOT NULL, PRIMARY KEY (funding_outpoint, wallet_key))""")
+        c.execute("""CREATE TABLE IF NOT EXISTS penalties (
+            hint BLOB PRIMARY KEY, funding_outpoint TEXT NOT NULL, wallet_key TEXT NOT NULL,
+            nonce BLOB NOT NULL, blob BLOB NOT NULL)""")
+        c.execute("CREATE INDEX IF NOT EXISTS penalties_by_channel ON penalties (funding_outpoint, wallet_key)")
+        c.execute("""CREATE TABLE IF NOT EXISTS breaches (
+            hint BLOB PRIMARY KEY, funding_outpoint TEXT NOT NULL, first_seen INTEGER NOT NULL)""")
+        if version < STORE_VERSION:
+            c.execute(f"PRAGMA user_version = {STORE_VERSION}")
+        self.conn.commit()
+        self.open_error = None
+
+    def _check_open(self):
+        if self.open_error is not None:
+            self.create_database()  # a later attempt: the disk may have had no space
+        if self.open_error is not None:
+            raise StoreUnavailable(self.open_error)
+
+    @sql
+    def list_wallet_channels(self, wallet_key: str) -> Dict[str, int]:
+        self._check_open()
+        c = self.conn.execute("SELECT funding_outpoint, ctn_done FROM channels WHERE wallet_key=?", (wallet_key,))
+        return {r[0]: r[1] for r in c.fetchall()}
+
+    @sql
+    def add_channel(self, funding_outpoint: str, wallet_key: str, funding_address: str) -> bool:
+        """Returns whether the channel is new to the store."""
+        self._check_open()
+        c = self.conn.execute(
+            "INSERT OR IGNORE INTO channels (funding_outpoint, wallet_key, funding_address, ctn_done) "
+            "VALUES (?,?,?,-1)", (funding_outpoint, wallet_key, funding_address))
+        self.conn.commit()
+        return c.rowcount == 1
+
+    @sql
+    def write_ctn(
+            self, funding_outpoint: str, wallet_key: str, ctn: int, rows: Sequence[Tuple[bytes, bytes, bytes]],
+    ) -> bool:
+        """Stores the penalties of the state `ctn` and marks it done, in one transaction. Returns False, writing
+        nothing, if the state before it is not done (another copy of the wallet got further, or the channel is gone)."""
+        self._check_open()
+        try:
+            r = self.conn.execute(
+                "SELECT ctn_done FROM channels WHERE funding_outpoint=? AND wallet_key=?",
+                (funding_outpoint, wallet_key)).fetchone()
+            if r is None or r[0] != ctn - 1:
+                return False
+            for hint, nonce, blob in rows:
+                self.conn.execute(
+                    "INSERT OR REPLACE INTO penalties (hint, funding_outpoint, wallet_key, nonce, blob) "
+                    "VALUES (?,?,?,?,?)", (hint, funding_outpoint, wallet_key, nonce, blob))
+            self.conn.execute(
+                "UPDATE channels SET ctn_done=? WHERE funding_outpoint=? AND wallet_key=?",
+                (ctn, funding_outpoint, wallet_key))
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+        return True
+
+    @sql
+    def remove_channel(self, funding_outpoint: str, wallet_key: str) -> None:
+        self._check_open()
+        self.conn.execute(
+            "DELETE FROM breaches WHERE hint IN "
+            "(SELECT hint FROM penalties WHERE funding_outpoint=? AND wallet_key=?)", (funding_outpoint, wallet_key))
+        self.conn.execute(
+            "DELETE FROM penalties WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
+        self.conn.execute(
+            "DELETE FROM channels WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
+        self.conn.commit()
+
+    @sql
+    def list_channels(self) -> List[Tuple[str, str]]:
+        """(funding outpoint, funding address) of each channel watched, once even if two wallets have it."""
+        self._check_open()
+        c = self.conn.execute(
+            "SELECT DISTINCT funding_outpoint, funding_address FROM channels ORDER BY funding_outpoint")
+        return [(r[0], r[1]) for r in c.fetchall()]
+
+    @sql
+    def get_penalty(self, hint: bytes) -> Optional[Tuple[str, bytes, bytes]]:
+        self._check_open()
+        r = self.conn.execute(
+            "SELECT funding_outpoint, nonce, blob FROM penalties WHERE hint=?", (hint,)).fetchone()
+        return (r[0], r[1], r[2]) if r else None
+
+    @sql
+    def count_penalties(self, wallet_key: Optional[str] = None) -> int:
+        self._check_open()
+        if wallet_key is None:
+            return self.conn.execute("SELECT count(*) FROM penalties").fetchone()[0]
+        return self.conn.execute(
+            "SELECT count(*) FROM penalties WHERE wallet_key=?", (wallet_key,)).fetchone()[0]
+
+    @sql
+    def add_breach(self, hint: bytes, funding_outpoint: str, first_seen: int) -> bool:
+        """Returns whether the breach is new."""
+        self._check_open()
+        c = self.conn.execute(
+            "INSERT OR IGNORE INTO breaches (hint, funding_outpoint, first_seen) VALUES (?,?,?)",
+            (hint, funding_outpoint, first_seen))
+        self.conn.commit()
+        return c.rowcount == 1
+
+
+def count_watched_channels(config: 'SimpleConfig') -> Optional[int]:
+    """How many channels the store watches, read directly: 0 without a store, None if it cannot be read."""
+    path = store_path(config)
+    if not os.path.exists(path):
+        return 0
+    try:
+        conn = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
+        try:
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            if version > STORE_VERSION:
+                _logger.warning(f"the store is of a newer version: {version}")
+                return None
+            if version == 0:
+                return 0  # created, not filled yet
+            return conn.execute("SELECT count(DISTINCT funding_outpoint) FROM channels").fetchone()[0]
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        _logger.warning(f"could not read the store: {e!r}")
+        return None
+
+
+# ---- the app's side: keeping the store up to date
+
+class StoreFiller(Logger, EventListener):
+    """Writes the penalties of the channels of one open wallet into the store: of every state the remote revoked,
+    from the first (ctn 0) on, so also those of channels opened before this version. Woken up when a channel
+    changes, which is when a revocation was received and the wallet saved (LNWallet.save_channel)."""
+
+    RETRY_INTERVAL = 60  # seconds, after a pass that failed
+
+    def __init__(self, lnworker: 'LNWallet', store: ChannelWatchStore):
+        self.lnworker = lnworker
+        Logger.__init__(self)
+        self.store = store
+        self.wallet_key = wallet_key(lnworker)
+        self._wake = asyncio.Event()
+        self.num_ctns_written = 0
+        self.num_passes = 0
+
+    def diagnostic_name(self):
+        return self.lnworker.diagnostic_name()
+
+    def wake_up(self) -> None:
+        self._wake.set()
+
+    @event_listener
+    def on_event_channel(self, wallet, chan) -> None:
+        if wallet is self.lnworker.wallet:
+            self.wake_up()
+
+    @event_listener
+    def on_event_channels_updated(self, wallet) -> None:
+        if wallet is self.lnworker.wallet:
+            self.wake_up()
+
+    async def run(self) -> None:
+        self.register_callbacks()
+        try:
+            while True:
+                self._wake.clear()
+                try:
+                    await self.reconcile()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:
+                    # e.g. a full disk or a broken file: what is not written gets written by a later pass
+                    self.logger.warning(f"could not update the store of the background check: {e!r}")
+                    try:
+                        await asyncio.wait_for(self._wake.wait(), self.RETRY_INTERVAL)
+                    except asyncio.TimeoutError:
+                        pass
+                    continue
+                await self._wake.wait()
+        finally:
+            self.unregister_callbacks()
+
+    async def reconcile(self) -> None:
+        from .lnchannel import ChannelState
+        from .lnutil import REMOTE
+        self.num_passes += 1
+        store = self.store
+        stored = await store.list_wallet_channels(self.wallet_key)
+        channels = {}  # type: Dict[str, Channel]
+        changed = False
+        for chan in list(self.lnworker.channels.values()):
+            if chan.is_backup():
+                continue
+            outpoint = chan.funding_outpoint.to_str()
+            if chan.get_state() == ChannelState.REDEEMED:
+                # all its money is swept: the peer cannot cheat any more
+                if outpoint in stored:
+                    await store.remove_channel(outpoint, self.wallet_key)
+                    changed = True
+                continue
+            channels[outpoint] = chan
+            if outpoint not in stored:
+                await store.add_channel(outpoint, self.wallet_key, chan.get_funding_address())
+                stored[outpoint] = -1
+                changed = True
+        if changed:
+            trigger_callback('channel_watch_channels')
+        for outpoint, chan in channels.items():
+            ctn_done = stored[outpoint]
+            last_revoked = chan.get_oldest_unrevoked_ctn(REMOTE) - 1
+            if ctn_done >= last_revoked:
+                continue
+            sweep_address = chan.get_sweep_address()
+            t0, cpu, num = time.monotonic(), 0.0, 0
+            for ctn in range(ctn_done + 1, last_revoked + 1):
+                t_ctn = time.monotonic()
+                rows = make_penalty_rows(chan, ctn, sweep_address=sweep_address)
+                cpu += time.monotonic() - t_ctn  # the time the event loop is held for this state
+                if not await store.write_ctn(outpoint, self.wallet_key, ctn, rows):
+                    break
+                num += 1
+                self.num_ctns_written += 1
+                await asyncio.sleep(0)  # the payments go on meanwhile
+            if num:
+                self.logger.info(
+                    f"store: {num} old states of a channel written in {time.monotonic() - t0:.1f} s, "
+                    f"{1000 * cpu / num:.1f} ms each on the event loop; {len(chan.hm.all_htlcs_ever())} HTLCs in its "
+                    f"history; store file {os.path.getsize(store.path)} bytes")
+
+    async def forget_channel(self, funding_outpoint: str) -> None:
+        """For a channel removed from the wallet."""
+        try:
+            await self.store.remove_channel(funding_outpoint, self.wallet_key)
+        except Exception as e:
+            self.logger.warning(f"could not remove a channel from the store of the background check: {e!r}")
+            return
+        trigger_callback('channel_watch_channels')
+
+
+# ---- the check
+
+def choose_feerate(
+        kind: str, levels: Sequence[int], estimates: Mapping[int, Optional[float]], remaining: int,
+) -> int:
+    """The level to broadcast now, out of the `levels` signed for one output (ascending).
+    `estimates`: sat/vbyte by target in blocks, as the server tells. `remaining`: blocks until the peer can take it."""
+    levels = sorted(levels)
+    top = levels[-1]
+    target = TARGET_FAST if kind == KIND_HTLC else TARGET_SLOW
+    estimate = estimates.get(target)
+    needed = estimate if estimate is not None else FEERATE_NO_ESTIMATE
+    at_least = [level for level in levels if level >= needed]
+    if not at_least or remaining <= REMAINING_TOP:
+        return top
+    base = at_least[0]
+    if remaining <= REMAINING_STEP_UP:
+        return levels[min(levels.index(base) + 1, len(levels) - 1)]
+    return base
+
+
+def fee_estimates_of(network: 'Network') -> Dict[int, Optional[float]]:
+    """sat/vbyte by target, as the server reported it (the data of FeeTimeEstimates is in sat/kbyte)."""
+    out = {}
+    for target in (TARGET_FAST, TARGET_SLOW):
+        fee = network.fee_estimates.data.get(target)
+        out[target] = fee / 1000 if fee is not None and fee > 0 else None
+    return out
+
+
+async def check(
+        network: 'Network', store: ChannelWatchStore, *,
+        notify: Optional[Callable[[], bool]] = None, now: Callable[[], float] = time.time,
+) -> dict:
+    """Looks at what spent the funding output of each channel of the store; broadcasts the penalties if it is an old
+    state. Returns numbers of the run (no amounts, no txids of others)."""
+    from .bitcoin import address_to_scripthash
+    from .transaction import Transaction
+    channels = await store.list_channels()
+    estimates = fee_estimates_of(network)
+    tip = network.get_server_height()
+    num_checked = num_broadcast = num_calls = num_new_breaches = 0
+    for outpoint, address in channels:
+        try:
+            history = await network.get_history_for_scripthash(address_to_scripthash(address))
+        except Exception as e:
+            _logger.info(f"could not get the history of a channel: {e!r}")
+            continue
+        num_checked += 1
+        funding_txid = outpoint.split(':')[0]
+        for item in history:
+            txid, height = item['tx_hash'], item['height']
+            if txid == funding_txid:
+                continue
+            row = await store.get_penalty(hint_for_txid(txid))
+            if row is None or row[0] != outpoint:
+                continue  # not an old state: a cooperative close, the latest state, our own close
+            try:
+                to_self_delay, outputs = decrypt_penalties(txid, row[1], row[2])
+            except Exception as e:
+                _logger.warning(f"penalties that cannot be read: {e!r}")
+                continue
+            # the server's tip: our own headers may lag behind it (E1 of the plan's second check)
+            confirmations = tip - height + 1 if height > 0 and tip >= height else 0
+            remaining = to_self_delay - confirmations
+            _logger.warning(f"a channel peer published an old state. blocks left: {remaining}")
+            if await store.add_breach(hint_for_txid(txid), outpoint, int(now())):
+                num_new_breaches += 1
+            for kind, levels in outputs:
+                feerate = choose_feerate(kind, list(levels), estimates, remaining)
+                tx = Transaction(levels[feerate].hex())
+                num_calls += 1
+                try:
+                    await network.broadcast_transaction(tx)
+                except Exception as e:
+                    # e.g. an HTLC transaction of the peer that is not there (yet), or a level that got mined
+                    _logger.info(f"penalty {kind} at {feerate} sat/vB not accepted: {tx.txid()}: {e!r}")
+                    continue
+                num_broadcast += 1
+                _logger.info(f"penalty {kind} at {feerate} sat/vB broadcast: {tx.txid()}")
+    _logger.info(f"channels checked: {num_checked} channels, {num_broadcast} penalties broadcast")
+    if num_new_breaches and notify is not None:
+        try:
+            notify()
+        except Exception as e:
+            _logger.warning(f"could not notify about the breach: {e!r}")
+    return {'channels': num_checked, 'penalties': num_broadcast, 'broadcast_calls': num_calls,
+            'new_breaches': num_new_breaches}
+
+
+def notification_text() -> str:
+    return _("A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the "
+             "channel's funds.")
+
+
+_java = {}  # the java classes and objects the notification needs, looked up on the main thread
+
+
+def preload_java_classes() -> None:
+    """To be called on the main thread. jnius finds the app's own classes only from there: from the event loop's thread,
+    which posts the notification, the lookup fails (ClassNotFoundException, measured on the emulator)."""
+    if 'ANDROID_DATA' not in os.environ:
+        return
+    from jnius import autoclass
+    _java['job_service'] = autoclass('org.electrum.watch.ChannelWatchJobService')
+    try:
+        _java['service'] = autoclass('org.kivy.android.PythonService').mService  # None in the app's own process
+    except Exception as e:
+        _logger.info(f"no python service: {e!r}")
+
+
+def post_penalty_notification(context=None) -> bool:
+    """Shows the notification of a breach (Android). `context`: the activity in the app, else the service."""
+    if 'ANDROID_DATA' not in os.environ:
+        _logger.info("no notification: not on Android")
+        return False
+    if context is None:
+        context = _java.get('service')
+    job_service = _java.get('job_service')
+    if job_service is None or context is None:
+        _logger.warning("no notification: the java classes were not looked up on the main thread")
+        return False
+    posted = bool(job_service.postPenaltyNotification(context, 'Platurum', notification_text()))
+    _logger.info(f"notification of the breach posted: {posted}")
+    return posted
+
+
+async def wait_until_connected(network: 'Network', *, timeout: Optional[float] = None) -> bool:
+    deadline = time.monotonic() + (CONNECT_TIMEOUT if timeout is None else timeout)
+    while not (network.is_connected() and network.get_server_height() > 0):
+        if time.monotonic() >= deadline:
+            return False
+        await asyncio.sleep(0.5)
+    return True
+
+
+async def wait_for_fee_estimates(network: 'Network', *, timeout: Optional[float] = None) -> None:
+    deadline = time.monotonic() + (FEE_ESTIMATES_TIMEOUT if timeout is None else timeout)
+    while not network.fee_estimates.has_data() and time.monotonic() < deadline:
+        await asyncio.sleep(0.5)
+
+
+# ---- the background process
+
+class ChannelWatchLock(GossipDbLock):
+    """Held by the background check for all its run, and by the app for all its life: they never run together."""
+
+    def __init__(self, config: 'SimpleConfig'):
+        super().__init__(config)
+        self.path = os.path.join(config.path, LOCK_FILE_NAME)
+
+
+def _history_path(config: 'SimpleConfig') -> str:
+    return os.path.join(config.path, HISTORY_FILE_NAME)
+
+
+def read_history(config: 'SimpleConfig') -> List[dict]:
+    entries = []
+    try:
+        with open(_history_path(config), encoding='utf-8') as f:
+            for line in f:
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(entry, dict) and isinstance(entry.get('started'), int):
+                    entries.append(entry)
+    except OSError:
+        pass
+    return entries
+
+
+def save_history_entry(config: 'SimpleConfig', entry: dict) -> None:
+    entries = [e for e in read_history(config) if e['started'] != entry['started']] + [entry]
+    entries = entries[-NUM_HISTORY_ENTRIES_KEEP:]
+    path = _history_path(config)
+    tmp_path = path + '.tmp'
+    with open(tmp_path, 'w', encoding='utf-8') as f:
+        for e in entries:
+            f.write(json.dumps(e, sort_keys=True) + '\n')
+    os.replace(tmp_path, path)
+
+
+def set_config_options_for_android_service(config_options: dict) -> bool:
+    """If the OS started us as the background check (ChannelWatchService.java), sets the options for that."""
+    if os.environ.get('PYTHON_SERVICE_ARGUMENT') != ANDROID_SERVICE_ARGUMENT:
+        return False
+    from .simple_config import SimpleConfig
+    config_options['cmd'] = CMD_NAME
+    # the config file belongs to the app
+    config_options[SimpleConfig.CONFIG_FORGET_CHANGES.key()] = True
+    return True
+
+
+def make_network_config(config: 'SimpleConfig') -> 'SimpleConfig':
+    """The config of the check's network: the user's settings as they are (server, auto_connect or a pinned server,
+    proxy), read in memory, and its own directory for the files the network writes. Nothing is forced on top of them:
+    with auto_connect, forcing oneserver would make the Network reset the server to localhost:1:s
+    (network.py _init_parameters_from_config; coordinator's decision of 23.11, option A)."""
+    from .simple_config import SimpleConfig
+    options = {k: v for k, v in config.cmdline_options.items() if k not in ('electrum_path', 'cmd')}
+    options['electrum_path'] = os.path.join(config.path, NETWORK_DIR_NAME)
+    options[SimpleConfig.CONFIG_FORGET_CHANGES.key()] = True
+    user_config = copy.deepcopy(config.user_config)
+    return SimpleConfig(options, read_user_config_function=lambda _path: copy.deepcopy(user_config))
+
+
+def copy_pinned_certificates(config: 'SimpleConfig', network_config: 'SimpleConfig') -> int:
+    """The app pinned the certificates of self-signed servers when it first connected to them: so does the check."""
+    src = os.path.join(config.path, 'certs')
+    dst = os.path.join(network_config.path, 'certs')
+    if not os.path.isdir(src):
+        return 0
+    os.makedirs(dst, exist_ok=True)
+    num = 0
+    for name in os.listdir(src):
+        path = os.path.join(src, name)
+        if os.path.isfile(path):
+            shutil.copyfile(path, os.path.join(dst, name))
+            num += 1
+    return num
+
+
+def _set_language(config: 'SimpleConfig') -> None:
+    from .i18n import set_language
+    lang = config.LOCALIZATION_LANGUAGE
+    if not lang:
+        try:
+            from .gui.default_lang import get_default_language
+            lang = get_default_language(gui_name='qml')
+        except Exception as e:
+            _logger.info(f"no default language: {e!r}")
+    set_language(lang)
+
+
+async def _check_in_background(network: 'Network', store: ChannelWatchStore, *, timeout: float) -> dict:
+    async def go():
+        network.start()
+        if not await wait_until_connected(network):
+            raise Exception("no server could be reached")
+        await wait_for_fee_estimates(network)
+        return await check(network, store, notify=post_penalty_notification)
+    try:
+        return await asyncio.wait_for(go(), timeout)
+    finally:
+        try:
+            await network.stop(full_shutdown=True)
+        finally:
+            store.stop()
+            await store.stopped_event.wait()
+
+
+def run(config: 'SimpleConfig', *, timeout: Optional[float] = None) -> dict:
+    """Runs the check once and records the outcome. To be called with the event loop running, in a process that
+    does nothing else. Opens no wallet."""
+    from .network import Network
+    timeout = DEFAULT_TIMEOUT if timeout is None else timeout
+    lock = ChannelWatchLock(config)
+    if not lock.acquire():
+        _logger.info("the app is running. nothing to do")
+        return {}
+    entry = {'started': int(time.time())}
+    try:
+        if not os.path.exists(store_path(config)):
+            _logger.info("no store: no channel to check")
+            _logger.info("channels checked: 0 channels, 0 penalties broadcast")
+            return {}
+        _set_language(config)
+        try:
+            preload_java_classes()  # (run() is called on the main thread)
+        except Exception as e:
+            _logger.warning(f"could not look up the java classes: {e!r}")
+        save_history_entry(config, entry)
+        t0 = time.monotonic()
+        try:
+            network_config = make_network_config(config)
+            copy_pinned_certificates(config, network_config)
+            network = Network(network_config)
+            store = ChannelWatchStore(get_asyncio_loop(), store_path(config))
+            entry.update(Network.run_from_another_thread(
+                _check_in_background(network, store, timeout=timeout), timeout=timeout + 30))
+        except BaseException as e:
+            _logger.exception("the check failed")
+            _logger.info("channels checked: 0 channels, 0 penalties broadcast")
+            entry['error'] = repr(e)
+        entry['seconds'] = round(time.monotonic() - t0)
+        entry['finished'] = int(time.time())
+        save_history_entry(config, entry)
+        _logger.info(f"done: {json.dumps(entry, sort_keys=True)}")
+        return entry
+    finally:
+        lock.release()
+
+
+# ---- the app's side on Android: the schedule, and the check when the app is alive
+
+class ChannelWatchManager(EventListener):
+    """`job_service` is the java class ChannelWatchJobService, which has the details."""
+
+    LOCK_TIMEOUT = 10  # seconds
+    MIN_INTERVAL = 15  # minutes
+    POLL_INTERVAL = 5  # seconds
+    WALLETS_SYNC_TIMEOUT = 120  # seconds
+    NUM_HISTORY_ENTRIES_TO_LOG = 30
+
+    _android_app_instance = None  # type: Optional[ChannelWatchManager]
+
+    def __init__(self, config: 'SimpleConfig', *, job_service, context,
+                 post_notification: Optional[Callable[[], bool]] = None):
+        self.config = config
+        self.job_service = job_service
+        self.context = context
+        self.post_notification = post_notification
+        self.lock = ChannelWatchLock(config)
+        self.is_started = False
+        self.get_wallets = lambda: []  # type: Callable[[], Sequence]  # the loaded wallets; set by the GUI
+        self._job_seen = False
+        self._job_task = None  # type: Optional[asyncio.Task]
+        self.register_callbacks()
+
+    @classmethod
+    def for_android_app(cls, config: 'SimpleConfig') -> 'ChannelWatchManager':
+        if cls._android_app_instance is None:
+            from jnius import autoclass
+            preload_java_classes()  # (called on the main thread, run_electrum)
+            activity = autoclass('org.kivy.android.PythonActivity').mActivity
+            cls._android_app_instance = cls(
+                config,
+                job_service=autoclass('org.electrum.watch.ChannelWatchJobService'),
+                context=activity,
+                post_notification=lambda: post_penalty_notification(activity))
+        return cls._android_app_instance
+
+    def on_app_start(self) -> None:
+        """To be called when the app starts, before it uses its files."""
+        self.is_started = True
+        self.job_service.onAppStarted(self.context)  # stops the background check if it runs
+        if not self.lock.acquire(timeout=self.LOCK_TIMEOUT):
+            # should not happen. The store is sqlite, the check's network files are its own: harmless
+            _logger.warning("could not get the lock of the background check: is it still running?")
+        try:
+            for entry in read_history(self.config)[-self.NUM_HISTORY_ENTRIES_TO_LOG:]:
+                _logger.info(f"channel check in the background: {json.dumps(entry, sort_keys=True)}")
+        except Exception as e:
+            _logger.warning(f"could not read the history of the channel checks: {e!r}")
+        self.update_schedule()
+
+    def update_schedule(self) -> None:
+        num = count_watched_channels(self.config)
+        if num is None:
+            return  # the store cannot be read now: the job stays as it is
+        if num > 0:
+            interval = max(self.MIN_INTERVAL, self.config.LIGHTNING_CHANNEL_WATCH_INTERVAL)
+            is_scheduled = self.job_service.schedule(self.context, interval)
+            _logger.info(f"channel check in the background every {interval} minutes, "
+                         f"for {num} channels. {is_scheduled=}")
+        else:
+            self.job_service.cancel(self.context)
+            _logger.info("no channel to check in the background")
+
+    @event_listener
+    def on_event_channel_watch_channels(self) -> None:
+        try:
+            self.update_schedule()
+        except Exception as e:
+            _logger.warning(f"could not update the schedule of the channel check: {e!r}")
+
+    def poll(self, network: Optional['Network']) -> None:
+        if not self.job_service.isJobRunningInApp():
+            self._job_seen = False
+            return
+        if self._job_seen:
+            return
+        self._job_seen = True
+        self._job_task = asyncio.ensure_future(self.run_job_in_app(network))
+
+    async def run_job_in_app(self, network: Optional['Network']) -> dict:
+        """The OS woke the app up to check the channels: it does so on its own network, lets the loaded wallets
+        catch up (their lnwatcher has keys: it can sweep what the store cannot), and tells the OS it is done."""
+        entry = {'started': int(time.time()), 'in_app': True}
+        t0 = time.monotonic()
+        try:
+            if network is not None and os.path.exists(store_path(self.config)):
+                if await wait_until_connected(network):
+                    await wait_for_fee_estimates(network)
+                    store = ChannelWatchStore.for_config(self.config)
+                    entry.update(await check(network, store, notify=self.post_notification))
+                else:
+                    entry['error'] = 'no server could be reached'
+                    _logger.info("channels checked: 0 channels, 0 penalties broadcast")
+            deadline = time.monotonic() + self.WALLETS_SYNC_TIMEOUT
+            while time.monotonic() < deadline:
+                wallets = list(self.get_wallets())
+                if all(w.is_up_to_date() for w in wallets):
+                    break
+                await asyncio.sleep(1)
+            entry['wallets_up_to_date'] = all(w.is_up_to_date() for w in self.get_wallets())
+        except Exception as e:
+            _logger.warning(f"the channel check in the app failed: {e!r}")
+            entry['error'] = repr(e)
+        finally:
+            entry['seconds'] = round(time.monotonic() - t0)
+            entry['finished'] = int(time.time())
+            try:
+                save_history_entry(self.config, entry)
+            except Exception as e:
+                _logger.warning(f"could not record the channel check: {e!r}")
+            _logger.info(f"woken up to check the channels: {json.dumps(entry, sort_keys=True)}")
+            self.job_service.finishJobInApp()
+        return entry
+
+    async def poll_loop(self, network: Optional['Network']) -> None:
+        while True:
+            await asyncio.sleep(self.POLL_INTERVAL)
+            try:
+                self.poll(network)
+            except Exception as e:
+                _logger.warning(f"poll failed: {e!r}")

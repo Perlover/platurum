@@ -31,6 +31,9 @@ msgstr "نشانی (URL) گزارش وجود ندارد."
 msgid "Thanks for reporting this issue!"
 msgstr "از گزارش این مشکل سپاسگزاریم!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "یکی از همتاهای کانال با انتشار یک وضعیت قدیمی کانال سعی کرد تقلب کند. کیف پول را باز کنید تا وجوه کانال را مطالبه کنید."
+
 msgid "Unexpected password hash version"
 msgstr "نسخهٔ غیرمنتظرهٔ هش گذرواژه"
 

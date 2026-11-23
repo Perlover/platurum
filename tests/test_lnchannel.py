@@ -27,6 +27,7 @@ from unittest import mock
 import os
 import logging
 import dataclasses
+from typing import Dict, Tuple
 import time
 
 import electrum_ecc as ecc
@@ -1509,3 +1510,105 @@ def force_state_transition(chanA: Channel, chanB: Channel) -> None:
     chanA.receive_revocation(rev)
     chanA.receive_new_commitment(bob_sig, bob_htlc_sigs)
     chanB.receive_revocation(chanA.revoke_current_commitment())
+
+
+# ---- Platurum (BR-135): the penalties signed in advance for the background check (electrum/channel_watch.py)
+
+PENALTY_FEERATES = (1, 3, 10, 30, 100, 300, 1000)
+PAYMENT_SAT = 50_000
+
+
+def pay_alice_to_bob(alice: Channel, bob: Channel, preimage: bytes) -> Tuple[int, int]:
+    htlc = UpdateAddHtlc(payment_hash=sha256(preimage), amount_msat=PAYMENT_SAT * 1000, cltv_abs=5, timestamp=0)
+    alice_htlc_id = alice.add_htlc(htlc).htlc_id
+    bob_htlc_id = bob.receive_htlc(htlc).htlc_id
+    force_state_transition(alice, bob)
+    return alice_htlc_id, bob_htlc_id
+
+
+def build_breachable_history(alice: Channel, bob: Channel) -> Dict[int, Transaction]:
+    """Four states of bob that alice then holds revoked: 0 the initial one, 1 with an HTLC in flight, 2 after it got
+    settled, 3 after a fee update. Returns bob's own commitments, each saved while it was bob's latest — the transaction
+    bob could broadcast — taken from bob's side, not from the rebuild alice does."""
+    seen = {bob.get_latest_ctn(LOCAL): bob.get_latest_commitment(LOCAL)}
+
+    def save():
+        seen[bob.get_latest_ctn(LOCAL)] = bob.get_latest_commitment(LOCAL)
+    preimage = b'\x01' * 32
+    alice_htlc_id, bob_htlc_id = pay_alice_to_bob(alice, bob, preimage)
+    save()
+    bob.settle_htlc(preimage, bob_htlc_id)
+    alice.receive_htlc_settle(preimage, alice_htlc_id)
+    force_state_transition(bob, alice)
+    save()
+    alice.update_fee(1111, True)
+    bob.update_fee(1111, False)
+    force_state_transition(alice, bob)
+    save()
+    pay_alice_to_bob(alice, bob, b'\x02' * 32)  # revokes the state with the new fee
+    save()
+    return seen
+
+
+class TestPenaltyTxs(ElectrumTestCase):
+    """Channel.create_penalty_txs: the penalties alice signs in advance for the old states of bob. The expected
+    commitments are bob's own, saved while each was current (plan v2 edit E5)."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.alice_lnwallet = self.create_mock_lnwallet(name="alice")
+        self.bob_lnwallet = self.create_mock_lnwallet(name="bob")
+
+    async def test_penalties_spend_the_commitments_bob_had(self):
+        alice, bob = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet)
+        seen = build_breachable_history(alice, bob)
+        self.assertEqual(alice.get_oldest_unrevoked_ctn(REMOTE), 4)
+        sweep_address = alice._fallback_sweep_address  # p2wpkh
+        with_htlc = ['to_local', 'htlc'] if self.TEST_ANCHOR_CHANNELS else ['to_local', 'htlc', 'htlc_2nd']
+        for ctn in range(4):
+            ctx_txid, outputs = alice.create_penalty_txs(ctn, PENALTY_FEERATES, sweep_address=sweep_address)
+            ctx = seen[ctn]
+            self.assertEqual(ctx_txid, ctx.txid(), f"ctn {ctn}")
+            self.assertEqual([kind for kind, _levels in outputs], with_htlc if ctn == 1 else ['to_local'], f"ctn {ctn}")
+            for kind, levels in outputs:
+                for feerate, raw_tx in levels.items():
+                    tx = Transaction(raw_tx.hex())
+                    self.assertTrue(tx.is_complete())
+                    self.assertEqual(len(tx.inputs()), 1)
+                    self.assertEqual(tx.outputs()[0].address, sweep_address)
+                    prevout = tx.inputs()[0].prevout
+                    if kind == 'htlc_2nd':
+                        self.assertNotEqual(prevout.txid.hex(), ctx.txid())
+                        continue
+                    self.assertEqual(prevout.txid.hex(), ctx.txid(), f"ctn {ctn} {kind}")
+                    value_in = ctx.outputs()[prevout.out_idx].value
+                    if kind == 'htlc':
+                        self.assertEqual(value_in, PAYMENT_SAT)
+                        continue
+                    # to_local, swept with the revocation key: 82 bytes without the witness, a witness of 155 with a
+                    # signature of 73 (the to_local script of 75 bytes with a delay of 5): weight 483, 121 vbytes
+                    self.assertEqual(value_in - tx.outputs()[0].value, 121 * feerate, f"ctn {ctn} at {feerate}")
+                if kind == 'to_local':
+                    self.assertEqual(sorted(levels), list(PENALTY_FEERATES))
+        with self.assertRaises(Exception):
+            alice.create_penalty_txs(4, PENALTY_FEERATES, sweep_address=sweep_address)  # bob's current state
+
+    async def test_a_level_that_leaves_less_than_dust_is_left_out(self):
+        alice, bob = create_test_channels(
+            alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet,
+            local_msat=1_000_000 * 1000, remote_msat=20_000 * 1000)
+        ctx0 = bob.get_latest_commitment(LOCAL)
+        pay_alice_to_bob(alice, bob, b'\x03' * 32)
+        sweep_address = alice._fallback_sweep_address
+        ctx_txid, outputs = alice.create_penalty_txs(0, PENALTY_FEERATES, sweep_address=sweep_address)
+        self.assertEqual(ctx_txid, ctx0.txid())
+        self.assertEqual(len(outputs), 1)
+        kind, levels = outputs[0]
+        self.assertEqual(kind, 'to_local')
+        # bob's 20 000 sat: at 300 sat/vB the fee (36 300) is more than that; at 100 (12 100) 7 900 are left
+        self.assertEqual(sorted(levels), [1, 3, 10, 30, 100])
+        self.assertEqual(Transaction(levels[100].hex()).outputs()[0].value, 7_900)
+
+
+class TestPenaltyTxsNoAnchors(TestPenaltyTxs):
+    TEST_ANCHOR_CHANNELS = False

@@ -805,3 +805,319 @@ if [[ $1 == "unixsockets" ]]; then
     ./run_electrum --regtest daemon -d --rpcsock=tcp
     ./run_electrum --regtest stop
 fi
+
+
+# ---- Platurum (BR-135): the background check of the channels (electrum/channel_watch.py), run for bob while his
+# daemon is stopped, as the Android job runs it: no wallet opened, the penalties come from the store bob's wallet
+# filled while it was open. bob has lightning_channel_watch_store true (tests/regtest.py TestChannelWatch*).
+
+channel_watch_check="python3 tests/regtest/channel_watch_check.py"
+
+# runs a command until it succeeds (a daemon that was just restarted reconnects to its peer first)
+function retry()
+{
+    for _ in $(seq 1 30); do
+        if "$@"; then return 0; fi
+        sleep 2
+    done
+    echo "failed 30 times: $*"
+    exit 1
+}
+
+function wait_until_penalty_stored()
+{
+    msg="wait until $1 stored the penalties of $2"
+    declare -i timeout_sec=120
+    declare -i elapsed_sec=0
+    while ! $channel_watch_check has /tmp/$1 $2; do
+        if ((elapsed_sec > timeout_sec)); then
+            printf "Timeout of %i s exceeded\n" "$elapsed_sec"
+            exit 1
+        fi
+        sleep 1
+        elapsed_sec=$((elapsed_sec + 1))
+        msg="$msg."
+        printf "$msg\r"
+    done
+    printf "\n"
+}
+
+# runs the check of $1, prints its outcome, and fails unless it made $2 broadcast calls
+function run_channel_watch()
+{
+    t0=$(date +%s)
+    out=$($channel_watch_check run /tmp/$1 2>&1)
+    echo "$out" | grep -E "channel_watch|penalt" || true
+    entry=$(echo "$out" | tail -1)
+    echo "check of $1 took $(( $(date +%s) - t0 )) s: $entry"
+    calls=$(echo "$entry" | jq '.broadcast_calls')
+    if [[ "$calls" != "$2" ]]; then
+        echo "expected $2 broadcast calls, got $calls"
+        exit 1
+    fi
+}
+
+function wait_until_open_channels()
+{
+    declare -i elapsed_sec=0
+    while [[ $(./run_electrum --regtest -D /tmp/$1 list_channels | jq '[.[] | select(.state == "OPEN")] | length') != "$2" ]]; do
+        if ((elapsed_sec > 120)); then
+            echo "Timeout: $1 does not see $2 open channels"
+            exit 1
+        fi
+        sleep 1
+        elapsed_sec=$((elapsed_sec + 1))
+    done
+}
+
+# the output of the largest value of a transaction: the cheater's to_local in these scenarios
+function largest_output()
+{
+    $bitcoin_cli decoderawtransaction $1 | jq '.vout | max_by(.value) | .n'
+}
+
+function assert_confirmed_spent()
+{
+    spender=$($bitcoin_cli gettxspendingprevout "[{\"txid\":\"$1\",\"vout\":$2}]" | jq -r '.[0].spendingtxid')
+    if [[ "$spender" == "null" ]]; then
+        echo "$1:$2 is not spent"
+        exit 1
+    fi
+    confirmations=$($bitcoin_cli getrawtransaction $spender true | jq '.confirmations // 0')
+    if (( confirmations < 1 )); then
+        echo "$1:$2 is spent by $spender, not confirmed"
+        exit 1
+    fi
+    echo "$1:$2 spent by $spender ($confirmations confirmations)"
+}
+
+# R1: bob requires a delay of 576 blocks (tests/regtest.py). The first run sends the base level; 288 EMPTY blocks
+# follow (generateblock with no transactions), so it stays unconfirmed; the second run is in the last zone: the top
+# level replaces it in the mempool, and confirms.
+if [[ $1 == "channel_watch_replace" ]]; then
+    wait_for_balance alice 1
+    echo "alice opens channel"
+    bob_node=$($bob nodeid)
+    channel=$($alice open_channel $bob_node 0.15 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    $alice lnpay $request
+    ctx=$($alice get_channel_ctx $channel --iknowwhatimdoing)
+    ctx_id=$($bitcoin_cli decoderawtransaction $ctx | jq -r '.txid')
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    $alice lnpay $request
+    wait_until_penalty_stored bob $ctx_id
+    echo "stopping alice and bob"
+    $bob stop
+    $alice stop
+    $bitcoin_cli sendrawtransaction $ctx
+    echo "alice breaches with old ctx: $ctx_id"
+    new_blocks 1
+    run_channel_watch bob 1
+    penalty1=$($bitcoin_cli getrawmempool | jq -r '.[0]')
+    echo "first penalty: $penalty1, left in the mempool: 288 empty blocks"
+    empty_to=$($bitcoin_cli getnewaddress)
+    for _ in $(seq 1 288); do $bitcoin_cli generateblock $empty_to "[]" > /dev/null; done
+    to_local=$(largest_output $ctx)
+    if [[ -z "$($bitcoin_cli gettxout $ctx_id $to_local false)" ]]; then  # (true would count the mempool spend)
+        echo "to_local already spent in a block before the second run"
+        exit 1
+    fi
+    run_channel_watch bob 1
+    new_blocks 1
+    assert_confirmed_spent $ctx_id $to_local
+    if [[ "$spender" == "$penalty1" ]]; then
+        echo "the first penalty confirmed, not its replacement"
+        exit 1
+    fi
+    echo "replacement confirmed: $spender"
+    $bob daemon -d
+    $bob load_wallet
+    wait_until_channel_state bob CLOSED
+    wait_for_balance bob 1.14
+fi
+
+# R2: the initial state (ctn 0), which upstream's watchtower client never sends
+if [[ $1 == "channel_watch_ctn0" ]]; then
+    wait_for_balance alice 1
+    echo "alice opens channel"
+    bob_node=$($bob nodeid)
+    channel=$($alice open_channel $bob_node 0.15 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    ctx=$($alice get_channel_ctx $channel --iknowwhatimdoing)
+    ctx_id=$($bitcoin_cli decoderawtransaction $ctx | jq -r '.txid')
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    $alice lnpay $request
+    wait_until_penalty_stored bob $ctx_id
+    $bob stop
+    $alice stop
+    $bitcoin_cli sendrawtransaction $ctx
+    echo "alice breaches with her initial state: $ctx_id"
+    new_blocks 1
+    run_channel_watch bob 1
+    new_blocks 1
+    assert_confirmed_spent $ctx_id $(largest_output $ctx)
+    $bob daemon -d
+    $bob load_wallet
+    wait_until_channel_state bob CLOSED
+    wait_for_balance bob 1.14
+fi
+
+# R3: a channel opened before the update: bob's wallet filled no store then; the first start with it fills it
+if [[ $1 == "channel_watch_backfill" ]]; then
+    wait_for_balance alice 1
+    echo "alice opens channel, bob keeps no store"
+    bob_node=$($bob nodeid)
+    channel=$($alice open_channel $bob_node 0.15 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    $alice lnpay $request
+    ctx=$($alice get_channel_ctx $channel --iknowwhatimdoing)
+    ctx_id=$($bitcoin_cli decoderawtransaction $ctx | jq -r '.txid')
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    $alice lnpay $request
+    $bob stop
+    if [[ -e /tmp/bob/regtest/channel_watch.sqlite ]]; then
+        echo "bob has a store before the update"
+        exit 1
+    fi
+    echo "the update: bob starts with the store"
+    $bob setconfig --offline lightning_channel_watch_store true
+    $bob daemon -d
+    $bob load_wallet
+    wait_until_penalty_stored bob $ctx_id
+    $bob stop
+    $alice stop
+    $bitcoin_cli sendrawtransaction $ctx
+    new_blocks 1
+    run_channel_watch bob 1
+    new_blocks 1
+    assert_confirmed_spent $ctx_id $(largest_output $ctx)
+    $bob daemon -d
+    $bob load_wallet
+    wait_until_channel_state bob CLOSED
+    wait_for_balance bob 1.14
+fi
+
+# R4: closes that are not a breach: nothing broadcast
+if [[ $1 == "channel_watch_no_breach" ]]; then
+    wait_for_balance alice 1
+    bob_node=$($bob nodeid)
+    echo "1. an unchanged channel"
+    channel=$($alice open_channel $bob_node 0.05 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    $alice lnpay $request
+    $bob stop
+    run_channel_watch bob 0
+    $bob daemon -d
+    $bob load_wallet
+    echo "2. a cooperative close"
+    retry $alice close_channel $channel
+    new_blocks 1
+    $bob stop
+    run_channel_watch bob 0
+    $bob daemon -d
+    $bob load_wallet
+    echo "3. alice force-closes with her latest state"
+    channel=$($alice open_channel $bob_node 0.05 --password='')
+    new_blocks 3
+    wait_until_open_channels alice 1
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    retry $alice lnpay $request
+    $bob stop
+    $alice close_channel $channel --force
+    new_blocks 1
+    run_channel_watch bob 0
+    $bob daemon -d
+    $bob load_wallet
+    echo "4. bob force-closes"
+    channel=$($alice open_channel $bob_node 0.05 --password='')
+    new_blocks 3
+    wait_until_open_channels alice 1
+    wait_until_open_channels bob 1
+    request=$($bob add_request 0.01 --lightning | jq -r ".lightning_invoice")
+    retry $alice lnpay $request
+    bob_channel=$($bob list_channels | jq -r '.[] | select(.state == "OPEN") | .channel_point')
+    $bob close_channel $bob_channel --force
+    $bob stop
+    new_blocks 1
+    run_channel_watch bob 0
+fi
+
+# R5: a breach with an HTLC in flight in the old state (anchors): the first-stage penalty of the HTLC output too
+if [[ $1 == "channel_watch_unspent_htlc" ]]; then
+    $bob enable_htlc_settle false
+    wait_for_balance alice 1
+    bob_node=$($bob nodeid)
+    channel=$($alice open_channel $bob_node 0.15 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    invoice=$($bob add_request 0.04 --lightning --memo "test" | jq -r ".lightning_invoice")
+    $alice lnpay $invoice --timeout=1 || true
+    ctx=$($alice get_channel_ctx $channel --iknowwhatimdoing)
+    ctx_id=$($bitcoin_cli decoderawtransaction $ctx | jq -r '.txid')
+    unsettled=$($alice list_channels | jq '.[] | .local_unsettled_sent')
+    if [[ "$unsettled" == "0" ]]; then
+        echo "enable_htlc_settle did not work"
+        exit 1
+    fi
+    $bob enable_htlc_settle true
+    wait_until_htlcs_settled alice
+    wait_until_penalty_stored bob $ctx_id
+    $bob stop
+    $alice stop
+    $bitcoin_cli sendrawtransaction $ctx
+    new_blocks 1
+    run_channel_watch bob 2
+    new_blocks 1
+    htlc=$($bitcoin_cli decoderawtransaction $ctx | jq '[.vout[] | select(.value == 0.04)][0].n')
+    assert_confirmed_spent $ctx_id $(largest_output $ctx)
+    assert_confirmed_spent $ctx_id $htlc
+    $bob daemon -d
+    $bob load_wallet
+    wait_until_channel_state bob CLOSED
+fi
+
+# R6: static-remotekey channels, bob requires 576 blocks: alice's HTLC-timeout transaction confirms first; the
+# second-stage penalty, signed in advance, takes its output
+if [[ $1 == "channel_watch_spent_htlc" ]]; then
+    $bob enable_htlc_settle false
+    wait_for_balance alice 1
+    bob_node=$($bob nodeid)
+    channel=$($alice open_channel $bob_node 0.15 --password='')
+    new_blocks 3
+    wait_until_channel_open alice
+    invoice=$($bob add_request 0.04 --lightning --memo "test" | jq -r ".lightning_invoice")
+    $alice lnpay $invoice --timeout=1 || true
+    ctx=$($alice get_channel_ctx $channel --iknowwhatimdoing)
+    ctx_id=$($bitcoin_cli decoderawtransaction $ctx | jq -r '.txid')
+    cp /tmp/alice/regtest/wallets/default_wallet /tmp/alice/regtest/wallets/toxic_wallet
+    $bob enable_htlc_settle true
+    wait_until_htlcs_settled alice
+    wait_until_penalty_stored bob $ctx_id
+    echo "bob goes offline"
+    $bob stop
+    $bitcoin_cli sendrawtransaction $ctx
+    new_blocks 1
+    echo "wait for the cltv of the HTLC"
+    new_blocks 150
+    $alice stop
+    $alice daemon -d
+    $alice load_wallet -w /tmp/alice/regtest/wallets/toxic_wallet
+    htlc=$($bitcoin_cli decoderawtransaction $ctx | jq '[.vout[] | select(.value == 0.04)][0].n')
+    wait_until_spent $ctx_id $htlc
+    new_blocks 1
+    htlc_tx=$($bitcoin_cli gettxspendingprevout "[{\"txid\":\"$ctx_id\",\"vout\":$htlc}]" | jq -r '.[0].spendingtxid')
+    echo "alice's HTLC transaction: $htlc_tx"
+    $alice stop
+    # to_local and the first stage of the HTLC (refused: spent), and the second stage
+    run_channel_watch bob 3
+    new_blocks 1
+    assert_confirmed_spent $htlc_tx 0
+    assert_confirmed_spent $ctx_id $(largest_output $ctx)
+fi

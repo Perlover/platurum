@@ -660,3 +660,4 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	This is a translation for convenience. If it differs from the English text shown below, the English text applies.	both	82d71326ed23a97b6cbc594a460548eb78aef3b1bbe5855cbe19fae4c4c319f4	fork	OK	terms	This is a translation for convenience. If it differs from the English text below, the English text applies.
 	Payment requests	both	871de316d892e9527e247abdc3c22b11ebffc6aac44e4f77a2b05cb1c84d5873	fork	OK	label	Requests for payment
 	Waiting for payment…	both	00f915c6975540d703dc1ddb41c8f0c392d313eed6c5653f217ea293fb521ac7	fork	OK	status	Waiting for payment…
+	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	2638c4f0c4eabbdb37d2933de934104c1d955719ce28a9631edc9f55a0a0449d	fork	OK		The channel's peer tried to cheat by publishing an old state of the channel. Open the wallet so that it can obtain the channel's funds.

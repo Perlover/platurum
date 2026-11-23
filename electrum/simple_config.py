@@ -816,6 +816,11 @@ With this option, the app updates the graph every few hours while it is not in u
         'lightning_gossip_background_sync_charging_only', default=False, type_=bool,
         short_desc=lambda: _("Only while charging"),
     )
+    # Platurum (BR-135): whether a loaded wallet keeps the penalties of its channels in the store of the background check
+    # (electrum/channel_watch.py). None: only on Android, where the check runs.
+    LIGHTNING_CHANNEL_WATCH_STORE = ConfigVar('lightning_channel_watch_store', default=None, type_=bool)
+    # how often the OS runs that check, in minutes (15 at least: the OS does not run periodic jobs more often)
+    LIGHTNING_CHANNEL_WATCH_INTERVAL = ConfigVar('lightning_channel_watch_interval', default=12 * 60, type_=int)
     LIGHTNING_USE_RECOVERABLE_CHANNELS = ConfigVar(
         'use_recoverable_channels', default=True, type_=bool,
         short_desc=lambda: _("Create recoverable channels"),

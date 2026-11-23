@@ -31,6 +31,9 @@ msgstr "Λείπει το URL της αναφοράς."
 msgid "Thanks for reporting this issue!"
 msgstr ""
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Ένας ομότιμος κόμβος καναλιού προσπάθησε να εξαπατήσει δημοσιεύοντας μια παλιά κατάσταση του καναλιού. Ανοίξτε το πορτοφόλι για να διεκδικήσετε τα κεφάλαια του καναλιού."
+
 msgid "Unexpected password hash version"
 msgstr "Μη αναμενόμενη έκδοση κατακερματισμού κωδικού πρόσβασης"
 

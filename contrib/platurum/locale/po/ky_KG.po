@@ -31,6 +31,9 @@ msgstr "Отчеттун URL дареги жок."
 msgid "Thanks for reporting this issue!"
 msgstr "Бул көйгөй тууралуу кабарлаганыңыз үчүн рахмат!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Каналдын өнөктөшү каналдын эски абалын жарыялап, алдоого аракет кылды. Каналдын каражатын алуу үчүн капчыкты ачыңыз."
+
 msgid "Unexpected password hash version"
 msgstr "Сырсөз хэшинин күтүлбөгөн версиясы"
 

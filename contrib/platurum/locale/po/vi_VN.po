@@ -31,6 +31,9 @@ msgstr "Thiếu URL báo cáo."
 msgid "Thanks for reporting this issue!"
 msgstr "Cảm ơn bạn đã báo cáo sự cố này!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Một nút ngang hàng của kênh đã cố gian lận bằng cách công bố một trạng thái cũ của kênh. Hãy mở ví để ví có thể nhận về tiền của kênh."
+
 msgid "Unexpected password hash version"
 msgstr "Phiên bản mã băm mật khẩu không mong đợi"
 

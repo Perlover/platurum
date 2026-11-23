@@ -31,6 +31,9 @@ msgstr "Mankas la URL de la raporto."
 msgid "Thanks for reporting this issue!"
 msgstr "Dankon pro la raporto pri ĉi tiu problemo!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Kunulo de kanalo provis trompi, publikigante malnovan staton de la kanalo. Malfermu la monujon, por ke ĝi povu postuli la monrimedojn de la kanalo."
+
 msgid "Unexpected password hash version"
 msgstr "Neatendita versio de pasvorta haketo"
 

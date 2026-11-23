@@ -31,6 +31,9 @@ msgstr "Mangler rapport-URL."
 msgid "Thanks for reporting this issue!"
 msgstr "Takk for at du rapporterte dette problemet!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "En kanalmotpart prøvde å jukse ved å publisere en gammel kanaltilstand. Åpne lommeboken for å hente kanalens midler."
+
 msgid "Unexpected password hash version"
 msgstr "Uventet versjon av passord-hash"
 

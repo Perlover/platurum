@@ -17,6 +17,7 @@ from electrum.interface import ServerAddr
 from electrum.fee_policy import FEERATE_DEFAULT_RELAY
 from electrum.util import event_listener, age
 from electrum.gossip_catch_up import BackgroundCatchUpManager
+from electrum.channel_watch import ChannelWatchManager
 
 from electrum.gui.common_qt.util import QtEventListener
 
@@ -229,6 +230,10 @@ class QENetwork(QObject, QtEventListener):
                 self._init_background_catch_up()
             except Exception:
                 self._logger.exception("could not set up the catch-ups on gossip in the background")
+            try:
+                self._init_channel_watch()
+            except Exception:
+                self._logger.exception("could not set up the channel checks in the background")
 
     def _init_background_catch_up(self):
         """Lets android update the gossip db from time to time while the app is not in use."""
@@ -244,6 +249,20 @@ class QENetwork(QObject, QtEventListener):
         app = QGuiApplication.instance()
         if app is not None:
             app.applicationStateChanged.connect(self._on_application_state_changed)
+
+    def _init_channel_watch(self):
+        """Platurum (BR-135): when the OS wakes the app up to check the channels, the check runs on this network,
+        and the loaded wallets get time to catch up (see electrum/channel_watch.py)."""
+        manager = ChannelWatchManager.for_android_app(self.network.config)
+
+        def loaded_wallets():
+            from .qedaemon import QEDaemon
+            daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
+            return list(daemon.get_wallets().values()) if daemon else []
+        manager.get_wallets = loaded_wallets
+        if not manager.is_started:  # normally done already, before the daemon got created
+            manager.on_app_start()
+        asyncio.run_coroutine_threadsafe(manager.poll_loop(self.network), self.network.asyncio_loop)
 
     def _on_application_state_changed(self, state):
         """the user left the app, or came back to it"""

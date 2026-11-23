@@ -31,6 +31,9 @@ msgstr "Rapor URL'si eksik."
 msgid "Thanks for reporting this issue!"
 msgstr "Bu sorunu bildirdiğiniz için teşekkürler!"
 
+msgid "A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds."
+msgstr "Bir kanal eşi, kanalın eski bir durumunu yayınlayarak hile yapmaya çalıştı. Kanalın fonlarını talep etmek için cüzdanı açın."
+
 msgid "Unexpected password hash version"
 msgstr "Beklenmeyen şifre karması sürümü"
 

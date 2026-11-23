@@ -1,0 +1,807 @@
+"""Platurum (BR-135, track channel-watch, plan v2 + edits E1-E5 of its second check): penalties signed in advance in a
+store outside the encrypted wallet, and a check that publishes them without the wallet (electrum/channel_watch.py).
+
+Kinds of cells:
+- the store and its filler (C2, C3) on a REAL pair of test channels: alice holds bob's old states revoked; the expected
+  commitments are bob's own, saved while each was his latest (test_lnchannel.build_breachable_history), never alice's
+  rebuild. Every count below is written by hand from that history: 4 states revoked (0 initial, 1 with an HTLC, 2 after
+  the settle, 3 after a fee update), bob's 5th state current; alice's to_self_delay 5, bob's 4 (lnhelpers).
+- the check (C4, C6) with a recording stand-in for the network: what it broadcasts, counted as CALLS.
+- the fee level (C5): choose_feerate, table-driven, every boundary of the plan's zones written here by hand.
+- the background process (C7, C-lock, C-path) through the real run() and a real Network that reaches no server
+  (the container has no network): no wallet opened, the network files in their own directory.
+- the schedule and the job in the app (C8, C9) with a recording stand-in for the java class.
+- a store of a newer version or broken (C14).
+- linters (rule 3: they read product files as text): the contract between the java classes, python and the manifest.
+
+What only a device or regtest shows (the track's report): that a penalty is valid for bitcoind and confirms, the OS
+running the job, the notification, the process being killed by the app.
+"""
+import asyncio
+import os
+import re
+import sqlite3
+from types import SimpleNamespace
+from unittest import mock
+
+from electrum import channel_watch, util
+from electrum.bitcoin import address_to_script
+from electrum.channel_watch import (
+    ChannelWatchLock, ChannelWatchManager, ChannelWatchStore, StoreFiller, StoreUnavailable, choose_feerate,
+    count_watched_channels, decrypt_penalties, encrypt_penalties, hint_for_txid, make_network_config, read_history,
+    store_path,
+)
+from electrum.lnchannel import ChannelState
+from electrum.lnutil import LOCAL, REMOTE
+from electrum.simple_config import SimpleConfig
+from electrum.transaction import Transaction
+
+from . import ElectrumTestCase
+from .lnhelpers import create_test_channels
+from .test_lnchannel import PENALTY_FEERATES, build_breachable_history, force_state_transition, pay_alice_to_bob
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JAVA_DIR = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum')
+LOG = 'electrum.channel_watch'
+
+
+class FakeNetwork:
+    """What the check uses of a Network: the history of an address, the tips, fee estimates, broadcasting."""
+
+    def __init__(self, history, *, tip, local_height=None, estimates=None, fail=False):
+        self.history = history
+        self.tip = tip
+        self.local_height = tip if local_height is None else local_height
+        self.fee_estimates = SimpleNamespace(data=dict(estimates or {}), has_data=lambda: bool(estimates))
+        self.fail = fail
+        self.broadcast = []  # type: list[Transaction]
+
+    def get_server_height(self):
+        return self.tip
+
+    def get_local_height(self):
+        return self.local_height
+
+    def is_connected(self):
+        return True
+
+    async def get_history_for_scripthash(self, sh):
+        if self.fail:
+            raise Exception("not connected")
+        return self.history
+
+    async def broadcast_transaction(self, tx):
+        self.broadcast.append(tx)
+
+
+class FakeJobService:
+    """A recording stand-in for org.electrum.watch.ChannelWatchJobService."""
+
+    def __init__(self, order=None):
+        self.calls = [] if order is None else order
+        self.running = False
+
+    def schedule(self, context, interval_minutes):
+        self.calls.append(('schedule', interval_minutes))
+        return True
+
+    def cancel(self, context):
+        self.calls.append(('cancel',))
+
+    def onAppStarted(self, context):
+        self.calls.append(('onAppStarted',))
+
+    def isJobRunningInApp(self):
+        return self.running
+
+    def finishJobInApp(self):
+        self.calls.append('finish')
+
+
+class _ChannelsBase(ElectrumTestCase):
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.alice_lnwallet = self.create_mock_lnwallet(name="alice")
+        self.bob_lnwallet = self.create_mock_lnwallet(name="bob")
+        self.alice, self.bob = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet)
+        self.alice_lnwallet._add_channel(self.alice)
+        self.bob_lnwallet._add_channel(self.bob)
+        self.outpoint = self.alice.funding_outpoint.to_str()
+        self.stores = []
+        self.store = self.new_store(os.path.join(self.electrum_path, channel_watch.STORE_FILE_NAME))
+        self.filler = StoreFiller(self.alice_lnwallet, self.store)
+
+    def new_store(self, path):
+        store = ChannelWatchStore(util.get_asyncio_loop(), path)
+        self.stores.append(store)
+        return store
+
+    async def asyncTearDown(self):
+        for store in self.stores + list(ChannelWatchStore._instances.values()):
+            store.stop()
+            await store.stopped_event.wait()
+        ChannelWatchStore._instances.clear()
+        await super().asyncTearDown()
+
+    async def ctn_done(self, filler=None):
+        filler = filler or self.filler
+        return (await self.store.list_wallet_channels(filler.wallet_key)).get(self.outpoint)
+
+
+class TestStoreFiller(_ChannelsBase):
+    """C2, C3: what the filler writes, keeps and drops."""
+
+    async def test_every_revoked_state_gets_its_penalties_and_nothing_else(self):
+        seen = build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        self.assertEqual(await self.ctn_done(), 3)
+        self.assertEqual(await self.store.count_penalties(), 4)
+        self.assertEqual(self.filler.num_ctns_written, 4)
+        for ctn in range(4):
+            txid = seen[ctn].txid()
+            row = await self.store.get_penalty(hint_for_txid(txid))
+            self.assertIsNotNone(row, f"ctn {ctn}")
+            to_self_delay, outputs = decrypt_penalties(txid, row[1], row[2])
+            self.assertEqual(to_self_delay, 5)  # alice's: the delay of bob's to_local; bob's own is 4
+            for _kind, levels in outputs:
+                for raw in levels.values():
+                    self.assertEqual(Transaction(raw.hex()).inputs()[0].prevout.txid.hex() == txid,
+                                     _kind != 'htlc_2nd')
+        # bob's current state, and alice's own, are not punishable
+        self.assertIsNone(await self.store.get_penalty(hint_for_txid(seen[4].txid())))
+        self.assertIsNone(await self.store.get_penalty(hint_for_txid(self.alice.get_latest_commitment(LOCAL).txid())))
+        # a second pass writes nothing more
+        await self.filler.reconcile()
+        self.assertEqual(self.filler.num_ctns_written, 4)
+
+    async def test_the_store_reveals_no_transaction_and_no_address(self):
+        build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        with open(self.store.path, 'rb') as f:
+            data = f.read()
+        conn = sqlite3.connect(self.store.path)
+        hints = [r[0] for r in conn.execute("SELECT hint FROM penalties")]
+        conn.close()
+        self.assertEqual(len(hints), 4)
+        for hint in hints:
+            self.assertIn(hint, data)  # control: the bytes of the file hold what the table holds
+        sweep_script = address_to_script(self.alice.get_sweep_address())
+        self.assertNotIn(sweep_script, data)
+        for ctn in range(4):
+            ctx_txid, outputs = self.alice.create_penalty_txs(
+                ctn, PENALTY_FEERATES, sweep_address=self.alice.get_sweep_address())
+            self.assertNotIn(bytes.fromhex(ctx_txid), data)  # the full txid: only its hint is there
+            for _kind, levels in outputs:
+                for raw in levels.values():
+                    self.assertNotIn(raw[-60:], data)
+
+    async def test_a_state_with_nothing_to_take_writes_no_row_but_is_done(self):
+        carol = self.create_mock_lnwallet(name="carol")
+        dave = self.create_mock_lnwallet(name="dave")
+        c_chan, d_chan = create_test_channels(
+            alice_lnwallet=carol, bob_lnwallet=dave, local_msat=1_000_000 * 1000, remote_msat=0)
+        carol._add_channel(c_chan)
+        filler = StoreFiller(carol, self.store)
+        outpoint = c_chan.funding_outpoint.to_str()
+        preimage = b'\x05' * 32
+        carol_htlc_id, dave_htlc_id = pay_alice_to_bob(c_chan, d_chan, preimage)  # dave's state 0 revoked: empty
+        await filler.reconcile()
+        self.assertEqual(await self.store.list_wallet_channels(filler.wallet_key), {outpoint: 0})
+        self.assertEqual(await self.store.count_penalties(), 0)
+        d_chan.settle_htlc(preimage, dave_htlc_id)
+        c_chan.receive_htlc_settle(preimage, carol_htlc_id)
+        force_state_transition(d_chan, c_chan)  # dave's state 1 revoked: the HTLC only
+        await filler.reconcile()
+        self.assertEqual(await self.store.list_wallet_channels(filler.wallet_key), {outpoint: 1})
+        self.assertEqual(await self.store.count_penalties(), 1)
+
+    async def test_rows_stay_while_closing_and_go_when_redeemed(self):
+        build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        for state in (ChannelState.SHUTDOWN, ChannelState.CLOSING, ChannelState.FORCE_CLOSING,
+                      ChannelState.REQUESTED_FCLOSE, ChannelState.WE_ARE_TOXIC, ChannelState.CLOSED):
+            self.alice._state = state
+            await self.filler.reconcile()
+            self.assertEqual(await self.store.count_penalties(), 4, state.name)
+            self.assertEqual(len(await self.store.list_channels()), 1, state.name)
+        self.alice._state = ChannelState.REDEEMED
+        await self.filler.reconcile()
+        self.assertEqual(await self.store.count_penalties(), 0)
+        self.assertEqual(await self.store.list_channels(), [])
+
+    async def test_a_removed_channel_leaves_the_store(self):
+        build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        self.alice_lnwallet.channel_watch_filler = self.filler
+        self.alice._state = ChannelState.REDEEMED
+        self.alice_lnwallet.db.get('channels')[self.alice.channel_id.hex()] = {}
+        self.alice_lnwallet.remove_channel(self.alice.channel_id)
+        await self.wait_until(lambda: self.alice.channel_id not in self.alice_lnwallet.channels)
+        for _i in range(100):
+            if not await self.store.list_channels():
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(await self.store.list_channels(), [])
+        self.assertEqual(await self.store.count_penalties(), 0)
+
+    async def test_backups_are_not_written(self):
+        build_breachable_history(self.alice, self.bob)
+        with mock.patch.object(self.alice, 'is_backup', return_value=True):
+            await self.filler.reconcile()
+        self.assertEqual(await self.store.list_channels(), [])
+        self.assertEqual(await self.store.count_penalties(), 0)
+
+    async def test_a_failed_write_is_retried_and_nothing_half_written(self):
+        build_breachable_history(self.alice, self.bob)
+        original = self.store.write_ctn
+        attempts = []
+
+        def flaky(*args, **kwargs):
+            attempts.append(args[2])
+            if len(attempts) == 1:
+                raise OSError("no space left on device")
+            return original(*args, **kwargs)
+        with mock.patch.object(self.store, 'write_ctn', side_effect=flaky):
+            with self.assertRaises(OSError):
+                await self.filler.reconcile()
+            self.assertEqual(await self.ctn_done(), -1)
+            self.assertEqual(await self.store.count_penalties(), 0)
+            # the running filler tries again by itself
+            with mock.patch.object(StoreFiller, 'RETRY_INTERVAL', 0.05):
+                task = asyncio.ensure_future(self.filler.run())
+                try:
+                    await self.wait_until(lambda: self.filler.num_ctns_written == 4)
+                finally:
+                    task.cancel()
+        self.assertEqual(await self.ctn_done(), 3)
+        self.assertEqual(attempts, [0, 0, 1, 2, 3])
+
+    async def test_rows_and_the_done_mark_are_written_together(self):
+        await self.store.add_channel(self.outpoint, self.filler.wallet_key, self.alice.get_funding_address())
+        good = (b'h' * 16, b'n' * 12, b'blob')
+        bad = (b'i' * 16, b'n' * 12, object())  # sqlite cannot store it: the write fails after the first row
+        with self.assertRaises(Exception):
+            await self.store.write_ctn(self.outpoint, self.filler.wallet_key, 0, [good, bad])
+        self.assertEqual(await self.store.count_penalties(), 0)
+        self.assertEqual(await self.ctn_done(), -1)
+        # and a state out of order writes nothing
+        self.assertFalse(await self.store.write_ctn(self.outpoint, self.filler.wallet_key, 1, [good]))
+        self.assertEqual(await self.store.count_penalties(), 0)
+
+    async def test_the_backfill_lets_others_run_and_catches_a_revocation_meanwhile(self):
+        build_breachable_history(self.alice, self.bob)
+        order = []
+        original = self.store.write_ctn
+
+        def recording(outpoint, wallet_key, ctn, rows):
+            order.append(('write', ctn))
+            if ctn == 0:  # a payment, so a new revocation, while the backfill runs
+                pay_alice_to_bob(self.alice, self.bob, b'\x09' * 32)
+                self.filler.wake_up()
+            return original(outpoint, wallet_key, ctn, rows)
+
+        async def ticker():
+            while True:
+                order.append('tick')
+                await asyncio.sleep(0)
+        tick_task = asyncio.ensure_future(ticker())
+        with mock.patch.object(self.store, 'write_ctn', side_effect=recording):
+            task = asyncio.ensure_future(self.filler.run())
+            try:
+                await self.wait_until(lambda: self.filler.num_ctns_written == 5)
+            finally:
+                task.cancel()
+                tick_task.cancel()
+        self.assertEqual(self.alice.get_oldest_unrevoked_ctn(REMOTE), 5)
+        self.assertEqual(await self.ctn_done(), 4)
+        writes = [i for i, x in enumerate(order) if x != 'tick']
+        self.assertEqual([order[i][1] for i in writes], [0, 1, 2, 3, 4])
+        for a, b in zip(writes, writes[1:]):
+            self.assertIn('tick', order[a + 1:b], f"nothing else ran between {order[a]} and {order[b]}")
+
+    async def test_both_sides_of_a_channel_in_one_store(self):
+        build_breachable_history(self.alice, self.bob)
+        bob_filler = StoreFiller(self.bob_lnwallet, self.store)
+        await self.filler.reconcile()
+        await bob_filler.reconcile()
+        self.assertNotEqual(self.filler.wallet_key, bob_filler.wallet_key)
+        self.assertEqual(await self.store.count_penalties(self.filler.wallet_key), 4)
+        self.assertEqual(await self.store.count_penalties(bob_filler.wallet_key), 4)
+        self.assertEqual(len(await self.store.list_channels()), 1)
+        self.alice._state = ChannelState.REDEEMED
+        await self.filler.reconcile()
+        self.assertEqual(await self.store.count_penalties(), 4)
+        self.assertEqual(await self.store.count_penalties(bob_filler.wallet_key), 4)
+        self.assertEqual(len(await self.store.list_channels()), 1)
+
+
+class TestStoreFillerNoAnchors(TestStoreFiller):
+    TEST_ANCHOR_CHANNELS = False
+
+
+class TestCheck(_ChannelsBase):
+    """C4, C6: what the check broadcasts for what spent the funding output."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.seen = build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        self.funding_txid = self.outpoint.split(':')[0]
+
+    def network_with_spender(self, txid, height=100, tip=100, **kwargs):
+        history = [{'tx_hash': self.funding_txid, 'height': 90}]
+        if txid is not None:
+            history.append({'tx_hash': txid, 'height': height})
+        return FakeNetwork(history, tip=tip, **kwargs)
+
+    async def test_an_old_state_gets_its_penalty(self):
+        network = self.network_with_spender(self.seen[0].txid())
+        with self.assertLogs(LOG, level='INFO') as logs:
+            result = await channel_watch.check(network, self.store)
+        self.assertEqual(result['broadcast_calls'], 1)
+        self.assertEqual(result['penalties'], 1)
+        self.assertEqual(result['channels'], 1)
+        self.assertIn(f"INFO:{LOG}:channels checked: 1 channels, 1 penalties broadcast", logs.output)
+        tx = network.broadcast[0]
+        prevout = tx.inputs()[0].prevout
+        self.assertEqual(prevout.txid.hex(), self.seen[0].txid())
+        value_in = self.seen[0].outputs()[prevout.out_idx].value
+        # 4 blocks left of alice's delay of 5: the top level, 1000 sat/vB for 121 vbytes
+        self.assertEqual(value_in - tx.outputs()[0].value, 121_000)
+        self.assertTrue(self.alice_lnwallet.wallet.is_mine(tx.outputs()[0].address))
+
+    async def test_an_old_state_with_an_htlc_gets_a_penalty_per_output(self):
+        network = self.network_with_spender(self.seen[1].txid())
+        result = await channel_watch.check(network, self.store)
+        self.assertEqual(result['broadcast_calls'], 2 if self.TEST_ANCHOR_CHANNELS else 3)
+        spent = sorted(tx.inputs()[0].prevout.txid.hex() == self.seen[1].txid() for tx in network.broadcast)
+        self.assertEqual(spent, [True, True] if self.TEST_ANCHOR_CHANNELS else [False, True, True])
+
+    async def test_nothing_is_broadcast_for_a_legitimate_close(self):
+        cases = {
+            'cooperative close': 'ab' * 32,
+            "bob's latest state": self.seen[4].txid(),
+            "alice's own force close": self.alice.get_latest_commitment(LOCAL).txid(),
+            'unchanged channel': None,
+        }
+        for name, txid in cases.items():
+            network = self.network_with_spender(txid)
+            with self.assertLogs(LOG, level='INFO') as logs:
+                result = await channel_watch.check(network, self.store)
+            self.assertEqual(result['broadcast_calls'], 0, name)
+            self.assertEqual(network.broadcast, [], name)
+            self.assertIn(f"INFO:{LOG}:channels checked: 1 channels, 0 penalties broadcast", logs.output, name)
+
+    async def test_no_network_checks_nothing(self):
+        network = self.network_with_spender(self.seen[0].txid(), fail=True)
+        with self.assertLogs(LOG, level='INFO') as logs:
+            result = await channel_watch.check(network, self.store)
+        self.assertEqual(result['channels'], 0)
+        self.assertEqual(result['broadcast_calls'], 0)
+        self.assertIn(f"INFO:{LOG}:channels checked: 0 channels, 0 penalties broadcast", logs.output)
+
+    async def test_one_notification_per_breach(self):
+        notified = []
+        network = self.network_with_spender(self.seen[0].txid())
+        await channel_watch.check(network, self.store, notify=lambda: notified.append(1) or True)
+        await channel_watch.check(network, self.store, notify=lambda: notified.append(1) or True)
+        self.assertEqual(len(notified), 1)
+        self.assertEqual(len(network.broadcast), 2)  # it is broadcast again: that is harmless, a replacement may be due
+        # another old state of the same channel is another breach
+        network = self.network_with_spender(self.seen[2].txid())
+        await channel_watch.check(network, self.store, notify=lambda: notified.append(1) or True)
+        self.assertEqual(len(notified), 2)
+
+
+class TestCheckNoAnchors(TestCheck):
+    TEST_ANCHOR_CHANNELS = False
+
+
+class TestFeeLevel(_ChannelsBase):
+    """C5: the level chosen, and E1 of the plan's second check: blocks left are counted from the server's tip."""
+
+    LEVELS = [1, 3, 10, 30, 100, 300, 1000]
+
+    def test_choose_feerate(self):
+        none = {2: None, 25: None}
+        rows = [
+            # kind, levels, estimates (sat/vB), remaining -> level
+            ('to_local', self.LEVELS, none, 1000, 30),             # no estimate: 30
+            ('to_local', self.LEVELS, {2: 50, 25: 7}, 1000, 10),  # the slow target for to_local
+            ('htlc', self.LEVELS, {2: 50, 25: 7}, 1000, 100),     # the fast one for an HTLC output
+            ('htlc_2nd', self.LEVELS, {2: 50, 25: 7}, 1000, 10),  # the slow one for a second stage
+            ('to_local', self.LEVELS, {2: 50, 25: 30}, 1000, 30), # an estimate equal to a level
+            ('to_local', self.LEVELS, {2: 50, 25: 7}, 505, 10),
+            ('to_local', self.LEVELS, {2: 50, 25: 7}, 504, 30),   # one level up
+            ('to_local', self.LEVELS, {2: 50, 25: 7}, 289, 30),
+            ('to_local', self.LEVELS, {2: 50, 25: 7}, 288, 1000), # the top affordable
+            ('to_local', self.LEVELS, {2: 50, 25: 2000}, 1000, 1000),  # an estimate above every level
+            ('to_local', [1, 3, 10, 30, 100], {2: 50, 25: 7}, 100, 100),  # the top of what this output affords
+            ('to_local', [1, 3, 10, 30, 100], {2: 50, 25: 7}, 400, 30),
+            ('to_local', [1, 3, 10, 30, 100], {2: 50, 25: 500}, 1000, 100),
+            ('to_local', [1], none, 1000, 1),
+        ]
+        for kind, levels, estimates, remaining, expected in rows:
+            self.assertEqual(choose_feerate(kind, levels, estimates, remaining), expected,
+                             (kind, levels, estimates, remaining))
+
+    async def test_blocks_left_are_counted_from_the_servers_tip(self):
+        build_breachable_history(self.alice, self.bob)
+        _ctx_txid, outputs = self.alice.create_penalty_txs(0, PENALTY_FEERATES, sweep_address=self.alice.get_sweep_address())
+        kind, levels = outputs[0]
+        self.assertEqual(kind, 'to_local')
+        breach_txid = 'cd' * 32
+        funding_outpoint = 'ef' * 32 + ':0'
+        hint, nonce, blob = encrypt_penalties(breach_txid, 1008, [('to_local', levels)])
+        await self.store.add_channel(funding_outpoint, 'k', self.alice.get_funding_address())
+        self.assertTrue(await self.store.write_ctn(funding_outpoint, 'k', 0, [(hint, nonce, blob)]))
+        rows = [
+            # breach height, server tip, our own headers, estimates (sat/kB) -> level
+            (201, 1000, 500, {}, 1000),   # 800 confirmations by the server: 208 left. by our headers it would be 30
+            (0, 1000, 1000, {}, 30),      # still in the mempool: the whole delay left
+            (498, 1000, 1000, {25: 7000}, 10),  # 503 confirmations: 505 left
+            (497, 1000, 1000, {25: 7000}, 30),  # 504 left: one level up
+        ]
+        for height, tip, local, estimates, expected in rows:
+            history = [{'tx_hash': 'ef' * 32, 'height': 10}, {'tx_hash': breach_txid, 'height': height}]
+            network = FakeNetwork(history, tip=tip, local_height=local, estimates=estimates)
+            await channel_watch.check(network, self.store)
+            self.assertEqual(len(network.broadcast), 1, (height, tip))
+            self.assertEqual(bytes.fromhex(network.broadcast[0].serialize()), levels[expected], (height, tip))
+
+
+class TestStoreVersion(ElectrumTestCase):
+    """C14: a store of a newer version, or a broken one, is never read nor dropped."""
+
+    async def test_a_newer_or_broken_store(self):
+        config = SimpleConfig({'electrum_path': self.electrum_path})
+        path = store_path(config)
+        self.assertEqual(count_watched_channels(config), 0)  # no store
+        conn = sqlite3.connect(path)
+        conn.execute("CREATE TABLE channels (funding_outpoint TEXT)")
+        conn.execute("INSERT INTO channels VALUES ('x:0')")
+        conn.execute("PRAGMA user_version = 2")
+        conn.commit()
+        conn.close()
+        self.assertIsNone(count_watched_channels(config))
+        store = ChannelWatchStore(util.get_asyncio_loop(), path)
+        try:
+            with self.assertRaises(StoreUnavailable):
+                await store.list_channels()
+        finally:
+            store.stop()
+            await store.stopped_event.wait()
+        conn = sqlite3.connect(path)
+        self.assertEqual(conn.execute("SELECT count(*) FROM channels").fetchone()[0], 1)  # not dropped
+        conn.close()
+        with open(path, 'wb') as f:
+            f.write(b'not a database' * 100)
+        self.assertIsNone(count_watched_channels(config))
+        store = ChannelWatchStore(util.get_asyncio_loop(), path)
+        try:
+            with self.assertRaises(StoreUnavailable):
+                await store.list_channels()
+        finally:
+            store.stop()
+            await store.stopped_event.wait()
+
+
+class TestBackgroundProcess(ElectrumTestCase):
+    """C7, C-lock, C-path: the real run(), with a real Network that reaches no server."""
+
+    def setUp(self):
+        super().setUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+
+    async def make_store_with_a_channel(self):
+        store = ChannelWatchStore(util.get_asyncio_loop(), store_path(self.config))
+        try:
+            await store.add_channel('ef' * 32 + ':0', 'k', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')
+        finally:
+            store.stop()
+            await store.stopped_event.wait()
+
+    async def test_the_check_opens_no_wallet_and_keeps_to_its_own_files(self):
+        import electrum.network
+        await self.make_store_with_a_channel()
+        wallet_dir = os.path.join(self.config.path, 'wallets')
+        os.makedirs(wallet_dir)
+        wallet_path = os.path.join(wallet_dir, 'default_wallet')
+        with open(wallet_path, 'wb') as f:
+            f.write(b'an encrypted wallet')
+        certs = os.path.join(self.config.path, 'certs')
+        os.makedirs(certs)
+        with open(os.path.join(certs, 'example.org'), 'wb') as f:
+            f.write(b'the pinned certificate')
+        opened = mock.MagicMock(side_effect=AssertionError("a wallet got opened"))
+        try:
+            with mock.patch('electrum.wallet_db.WalletDB.__init__', opened), \
+                    mock.patch('electrum.storage.WalletStorage.__init__', opened), \
+                    mock.patch('electrum.daemon.Daemon.__init__', opened), \
+                    mock.patch.object(channel_watch, 'CONNECT_TIMEOUT', 1):
+                entry = await asyncio.to_thread(channel_watch.run, self.config, timeout=30)
+        finally:
+            electrum.network._INSTANCE = None
+        self.assertEqual(opened.call_count, 0)
+        self.assertIn('no server could be reached', entry['error'])
+        with open(wallet_path, 'rb') as f:
+            self.assertEqual(f.read(), b'an encrypted wallet')
+        history = read_history(self.config)
+        self.assertEqual(len(history), 1)
+        self.assertIn('finished', history[0])
+        # the network files of the check are in its own directory, none in the app's
+        net_dir = os.path.join(self.config.path, channel_watch.NETWORK_DIR_NAME)
+        self.assertTrue(os.path.exists(os.path.join(net_dir, 'blockchain_headers')))
+        self.assertFalse(os.path.exists(os.path.join(self.config.path, 'blockchain_headers')))
+        self.assertFalse(os.path.exists(os.path.join(self.config.path, 'recent_servers')))
+        with open(os.path.join(net_dir, 'certs', 'example.org'), 'rb') as f:
+            self.assertEqual(f.read(), b'the pinned certificate')
+
+    def test_the_network_config_reads_the_users_settings_in_memory(self):
+        self.config.NETWORK_SERVER = 'electrum.example.org:50002:s'
+        self.config.NETWORK_PROXY = 'socks5:127.0.0.1:9050'
+        net_config = make_network_config(self.config)
+        self.assertEqual(net_config.path, os.path.join(self.config.path, 'channel_watch'))
+        self.assertEqual(net_config.NETWORK_SERVER, 'electrum.example.org:50002:s')
+        self.assertEqual(net_config.NETWORK_PROXY, 'socks5:127.0.0.1:9050')
+        self.assertFalse(net_config.NETWORK_ONESERVER)  # the user's default, not forced
+        net_config.NETWORK_SERVER = 'other.example.org:50002:s'  # the check's changes are forgotten
+        self.assertEqual(self.config.NETWORK_SERVER, 'electrum.example.org:50002:s')
+        self.assertFalse(os.path.exists(os.path.join(net_config.path, 'config')))
+
+    async def test_the_server_the_checks_network_picks(self):
+        """coordinator's decision of 23.11 (D4, option A): the user's server settings as they are. The server a
+        Network built on the check's config actually picks, not only the config values."""
+        import electrum.network
+        from electrum import constants
+        cases = []
+        try:
+            # a fresh install: auto_connect, no server pinned -> one of the chain's servers, not localhost:1:s
+            network = electrum.network.Network(make_network_config(self.config))
+            cases.append(('default', network.default_server, network.auto_connect, network.oneserver))
+        finally:
+            electrum.network._INSTANCE = None
+        default_server = cases[0][1]
+        self.assertNotEqual(str(default_server), 'localhost:1:s')
+        self.assertIn(default_server.host, constants.net.DEFAULT_SERVERS)
+        self.assertEqual(cases[0][2:], (True, False))
+        # a user who pinned one server -> exactly that server, alone
+        self.config.NETWORK_AUTO_CONNECT = False
+        self.config.NETWORK_ONESERVER = True
+        self.config.NETWORK_SERVER = 'electrum.example.org:50002:s'
+        try:
+            network = electrum.network.Network(make_network_config(self.config))
+            self.assertEqual(str(network.default_server), 'electrum.example.org:50002:s')
+            self.assertEqual((network.auto_connect, network.oneserver), (False, True))
+        finally:
+            electrum.network._INSTANCE = None
+
+    async def test_histories_are_asked_only_through_the_main_interface(self):
+        """the check asks the history of each funding address as the app does: through the main interface alone."""
+        import electrum.network
+        asked = []
+
+        class Interface:
+            def __init__(self, name):
+                self.name = name
+                self.ready = asyncio.get_running_loop().create_future()
+                self.ready.set_result(1)
+                self.got_disconnected = asyncio.Event()
+
+            async def get_history_for_scripthash(self, sh):
+                asked.append(self.name)
+                return []
+        try:
+            network = electrum.network.Network(make_network_config(self.config))
+            main, other = Interface('main'), Interface('other')
+            network.interface = main
+            network.interfaces = {'main': main, 'other': other}
+            self.assertEqual(await network.get_history_for_scripthash('ab' * 32), [])
+        finally:
+            electrum.network._INSTANCE = None
+        self.assertEqual(asked, ['main'])
+
+    async def test_nothing_runs_while_the_app_holds_the_lock(self):
+        await self.make_store_with_a_channel()
+        lock = ChannelWatchLock(self.config)
+        self.assertTrue(lock.acquire())
+        try:
+            with mock.patch('electrum.network.Network') as network_class:
+                result = await asyncio.to_thread(channel_watch.run, self.config, timeout=5)
+            self.assertEqual(result, {})
+            self.assertEqual(network_class.call_count, 0)
+            self.assertEqual(read_history(self.config), [])
+        finally:
+            lock.release()
+
+    async def test_no_store_no_network(self):
+        with mock.patch('electrum.network.Network') as network_class:
+            with self.assertLogs(LOG, level='INFO') as logs:
+                result = await asyncio.to_thread(channel_watch.run, self.config, timeout=5)
+        self.assertEqual(result, {})
+        self.assertEqual(network_class.call_count, 0)
+        self.assertIn(f"INFO:{LOG}:channels checked: 0 channels, 0 penalties broadcast", logs.output)
+
+
+class TestManager(ElectrumTestCase):
+    """C8, C9: the schedule, and the job when the app is alive."""
+
+    def setUp(self):
+        super().setUp()
+        self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.job = FakeJobService()
+
+    async def asyncTearDown(self):
+        for store in list(ChannelWatchStore._instances.values()):
+            store.stop()
+            await store.stopped_event.wait()
+        ChannelWatchStore._instances.clear()
+        await super().asyncTearDown()
+
+    async def add_channel(self):
+        store = ChannelWatchStore.for_config(self.config)
+        await store.add_channel('ef' * 32 + ':0', 'k', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')
+
+    def manager(self):
+        return ChannelWatchManager(self.config, job_service=self.job, context='context')
+
+    async def test_scheduled_only_with_channels_and_regardless_of_gossip(self):
+        manager = self.manager()
+        manager.update_schedule()
+        self.assertEqual(self.job.calls, [('cancel',)])
+        await self.add_channel()
+        self.job.calls.clear()
+        manager.update_schedule()
+        self.assertEqual(self.job.calls, [('schedule', 720)])
+        self.config.LIGHTNING_USE_GOSSIP = False
+        self.config.LIGHTNING_GOSSIP_BACKGROUND_SYNC = False
+        self.config.LIGHTNING_GOSSIP_BACKGROUND_SYNC_UNMETERED_ONLY = True
+        self.job.calls.clear()
+        manager.update_schedule()
+        self.assertEqual(self.job.calls, [('schedule', 720)])
+        self.config.LIGHTNING_CHANNEL_WATCH_INTERVAL = 5
+        self.job.calls.clear()
+        manager.update_schedule()
+        self.assertEqual(self.job.calls, [('schedule', 15)])
+
+    async def test_the_store_changing_its_channels_updates_the_schedule(self):
+        manager = self.manager()
+        await self.add_channel()
+        util.trigger_callback('channel_watch_channels')
+        await self.wait_until(lambda: self.job.calls)
+        self.assertEqual(self.job.calls, [('schedule', 720)])
+        del manager
+
+    async def test_an_unreadable_store_leaves_the_job_as_it_is(self):
+        with open(store_path(self.config), 'wb') as f:
+            f.write(b'not a database' * 100)
+        self.manager().update_schedule()
+        self.assertEqual(self.job.calls, [])
+
+    async def test_the_app_start_stops_the_background_process_then_takes_the_lock(self):
+        await self.add_channel()
+        manager = self.manager()
+        manager.on_app_start()
+        try:
+            self.assertEqual(self.job.calls, [('onAppStarted',), ('schedule', 720)])
+            self.assertFalse(ChannelWatchLock(self.config).acquire())
+        finally:
+            manager.lock.release()
+
+    async def test_the_job_in_the_app_checks_lets_the_wallets_catch_up_and_finishes(self):
+        await self.add_channel()
+        order = []
+        self.job = FakeJobService(order)
+        manager = self.manager()
+
+        class Wallet:
+            def __init__(self):
+                self.n = 0
+
+            def is_up_to_date(self):
+                self.n += 1
+                order.append('wallet')
+                return self.n > 2
+        wallet = Wallet()
+        manager.get_wallets = lambda: [wallet]
+
+        async def fake_check(network, store, **kwargs):
+            order.append('check')
+            return {'channels': 1, 'penalties': 0, 'broadcast_calls': 0, 'new_breaches': 0}
+
+        async def connected(network, **kwargs):
+            return True
+
+        async def no_wait(network, **kwargs):
+            return None
+        self.job.running = True
+        with mock.patch.object(channel_watch, 'check', fake_check), \
+                mock.patch.object(channel_watch, 'wait_until_connected', connected), \
+                mock.patch.object(channel_watch, 'wait_for_fee_estimates', no_wait):
+            manager.poll(object())
+            manager.poll(object())  # the same job: no second check
+            entry = await manager._job_task
+        self.assertEqual(order[0], 'check')
+        self.assertEqual(order[-1], 'finish')
+        self.assertEqual(order.count('check'), 1)
+        self.assertEqual(order.count('finish'), 1)
+        self.assertEqual(order[1:-1], ['wallet'] * (len(order) - 2))
+        self.assertTrue(entry['wallets_up_to_date'])
+        self.assertTrue(entry['in_app'])
+
+
+class TestNotificationFromTheLoopThread(ElectrumTestCase):
+    """The notification is posted from the event loop's thread; jnius finds the app's classes only on the main thread
+    (ClassNotFoundException on the emulator, device run 1). A stand-in jnius whose autoclass fails off the main thread."""
+
+    def setUp(self):
+        super().setUp()
+        channel_watch._java.clear()
+
+    def tearDown(self):
+        channel_watch._java.clear()
+        super().tearDown()
+
+    async def test_classes_looked_up_on_the_main_thread_serve_the_post(self):
+        import sys
+        import threading
+        posted = []
+
+        class JobService:
+            @staticmethod
+            def postPenaltyNotification(context, title, text):
+                posted.append((context, title, text, threading.current_thread() is threading.main_thread()))
+                return True
+
+        def autoclass(name):
+            if threading.current_thread() is not threading.main_thread():
+                raise Exception(f"ClassNotFoundException: {name}")
+            return {'org.electrum.watch.ChannelWatchJobService': JobService,
+                    'org.kivy.android.PythonService': SimpleNamespace(mService='the service')}[name]
+        jnius = SimpleNamespace(autoclass=autoclass)
+        with mock.patch.dict(os.environ, {'ANDROID_DATA': '/data'}), mock.patch.dict(sys.modules, {'jnius': jnius}):
+            # without the lookup on the main thread: no notification, and no lookup off it
+            self.assertFalse(await asyncio.to_thread(channel_watch.post_penalty_notification))
+            self.assertEqual(posted, [])
+            self.assertIs(threading.current_thread(), threading.main_thread())
+            channel_watch.preload_java_classes()
+            self.assertTrue(await asyncio.to_thread(channel_watch.post_penalty_notification))
+        self.assertEqual(posted, [('the service', 'Platurum', channel_watch.notification_text(), False)])
+
+
+class TestJavaContractLinter(ElectrumTestCase):
+    """linter (rule 3: reads product files as text): the java classes, python and the manifest agree."""
+
+    def read(self, *parts):
+        with open(os.path.join(*parts), encoding='utf-8') as f:
+            return f.read()
+
+    def test_the_contract(self):
+        job = self.read(JAVA_DIR, 'watch', 'ChannelWatchJobService.java')
+        service = self.read(JAVA_DIR, 'watch', 'ChannelWatchService.java')
+        gossip_job = self.read(JAVA_DIR, 'gossip', 'GossipSyncJobService.java')
+        hook = self.read(ROOT, 'contrib', 'android', 'p4a_hook.py')
+        self.assertIn('PYTHON_ARGUMENT = "channel_watch"', service)
+        self.assertEqual(channel_watch.ANDROID_SERVICE_ARGUMENT, 'channel_watch')
+        self.assertIn('PROCESS_NAME_SUFFIX = ":channelwatch"', service)
+        self.assertIn('android:process=":channelwatch"', hook)
+        self.assertIn('JOB_ID = 7615;', job)
+        self.assertIn('JOB_ID = 7614;', gossip_job)
+        self.assertIn('NOTIFICATION_ID = 3;', job)
+        self.assertIn('.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)', job)
+        self.assertIn('builder.setPersisted(true);', job)
+        self.assertNotIn('setRequiresCharging', job)
+        self.assertNotIn('setRequiresBatteryNotLow', job)
+        self.assertNotIn('getApkUpdateTime', job)  # it runs after an update too (plan v2 D4)
+        # an unchanged pending job is left alone: scheduling it again would restart its interval
+        schedule = job[job.index('public static boolean schedule('):job.index('public static void cancel(')]
+        early = schedule.index('return true;')
+        self.assertLess(early, schedule.index('scheduler.schedule('))
+        self.assertIn('getPendingJob(JOB_ID)', schedule[:early])
+        self.assertIn('postPenaltyNotification(Context context, String title, String text)', job)
+        # the python side looks the class up by this name (on the main thread, preload_java_classes)
+        self.assertRegex(channel_watch.preload_java_classes.__code__.co_consts.__repr__(),
+                         re.escape("'org.electrum.watch.ChannelWatchJobService'"))
+        self.assertIn('package org.electrum.watch;', job)
+        self.assertIn('public class ChannelWatchJobService extends JobService', job)

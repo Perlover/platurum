@@ -13,11 +13,15 @@ Behaviour (real QML components):
 - TestSharedRowsWithAnAmount: M3DetailRow (textFormat), M3ListItem and M3RadioRow (supportingTextFormat) and M3Text,
   fed by m3.satsMarkupLine: the markup is shown (the whole bitcoins in <b>, the rest at weight 400), the characters
   drawn are those of the plain row before (the gap before the fiat value: a non-breaking space and a space, as wide as
-  the two spaces); at x3 the line wraps and no group of the amount is cut (a group wider than the line alone excepted),
-  never elided — in the full-width column and in a narrower one; a row of M3ListItem whose markup is longer than its
+  the two spaces); at x3 the line wraps and no group of the amount is cut (no exception: BR-115), never elided — in the
+  full-width column and in a narrower one; a row of M3ListItem whose markup is longer than its
   column but whose characters fit is one line high; the fiat value as the app builds it (no separators) after the
   amount, shown as written and not cut.
 - TestPlainConsumersUnchanged: the same elements left at their default show a text with '<', '&' and tags as written.
+- TestTheBillingUnitStaysWhole (BR-116): rows of M3RadioRow fed by m3.satsMarkupLine with the tail of the 2FA billing
+  row, at x3: with a WORD JOINER after the slash no row breaks inside 'sat/tx' or 'BTC/tx'; with the bare '/tx' at
+  least one row does (the cell can see the break); the joiner draws no glyph (a width within a pixel of the text
+  without it).
 - TestPhrasesKeepTheAmountWhole (BR-112): the sentences that hold an amount (the shapes of LnurlPayDialog,
   LnurlWithdrawDialog, ReceiveRequestDialog, PaymentFlow) in their renderers (M3InfoText, MessageDialog, M3Banner) at
   x3: every sentence is drawn as a plain text and wraps, no amount with its non-breaking spaces is split across
@@ -27,9 +31,10 @@ Linter (the rows are cut out of the product pages as text; the device screenshot
 evidence for the pages):
 - TestTheRowsOfThePages: the amount row of ReceivePage, «Can send» of InvoicePage, the fee and both maximums of
   NostrSwapServersDialog and the billing row of WalletDetailsPage show the markup (bold whole bitcoins at weight 400;
-  below one bitcoin nothing bold; unit BTC '1.50 000 000'), the fiat value of ReceivePage after it escaped; at x3 every
-  one of them wraps and no group of its amount is cut (a group wider than the line alone excepted: the narrow value
-  column of the Nostr dialog); the amount row of ReceivePage and «Can send» take the text of formatMilliSats when the
+  below one bitcoin nothing bold; unit BTC '1.50 000 000'; the billing row's '/tx' with a WORD JOINER after the slash,
+  BR-116), the fiat value of ReceivePage after it escaped; at x3 every one of them wraps and no group of its amount is
+  cut (no exception, BR-115); the details grid of a Nostr server keeps two columns at x1 and puts each label above its
+  value at x3 (BR-115); the amount row of ReceivePage and «Can send» take the text of formatMilliSats when the
   amount has msat (the stub then gives a text of its own) and of formatSats when not; ReceivePage's «unspecified» is a
   plain text.
 """
@@ -232,10 +237,14 @@ def _line_starts(box):
     return starts
 
 
-def _breaks_inside_groups(box, amount):
+def _breaks_inside_groups(box, amount, word_wider_than_the_line_may_be_cut=False):
     """the line starts that fall inside the amount `amount` of `box` (its groups joined by spaces; found whether the
     box shows them with spaces or non-breaking spaces) other than right after a space: a group of the rule (the whole
-    bitcoins, then 2-3-3; split at a space or a non-breaking space) cut in two"""
+    bitcoins, then 2-3-3; split at a space or a non-breaking space) cut in two. For an amount there is no exception
+    (BR-115): a group wider than its line is a cut too. Only a text that is not an amount (the fiat value) may pass
+    `word_wider_than_the_line_may_be_cut`: a word of it that alone is wider than the line is cut wherever it must be
+    (the probe measures the word between two breaking spaces, so a run glued by non-breaking spaces is never taken for
+    one)."""
     text = box['text']
     rule = text.replace(NB, ' ')
     i = rule.find(amount)
@@ -244,12 +253,10 @@ def _breaks_inside_groups(box, amount):
     for s in _line_starts(box)[1:]:
         if not i < s < i + len(amount) or text[s - 1] == ' ':
             continue
-        # (a group of the rule that alone is wider than the line is cut wherever it must be: no break could keep it
-        # whole; the probe measures the group between two breaking spaces, so a run of groups glued by non-breaking
-        # spaces is never taken for one)
         a, e = rule.rfind(' ', 0, s) + 1, rule.find(' ', s)
         group = rule[a:e if e >= 0 else len(rule)]
-        if not any(c['group'] == group and c['width'] > box['inner'] + 0.5 for c in box['cuts']):
+        if not (word_wider_than_the_line_may_be_cut
+                and any(c['group'] == group and c['width'] > box['inner'] + 0.5 for c in box['cuts'])):
             bad.append((s, group))
     return bad
 
@@ -303,9 +310,11 @@ class TestSharedRowsWithAnAmount(_Breaks):
                     if setting == X3[0]:
                         self.assertGreaterEqual(b['lines'], 2, b)  # the state is produced: the line wraps
                         self.assertEqual(_breaks_inside_groups(b, '1 50 000 000 sat'), [], b)
-                        # the fiat value is not cut either (by the same rule: a word that alone is wider than the
-                        # line is cut wherever it must be — the narrow column at x3; the full one keeps it whole)
-                        self.assertEqual(_breaks_inside_groups(b, '(1234567.89 CZK)'), [], b)
+                        # the fiat value is not cut either (a text, not an amount: a word of it that alone is wider
+                        # than the line is cut wherever it must be — the narrow column at x3; the full one keeps it
+                        # whole)
+                        self.assertEqual(_breaks_inside_groups(b, '(1234567.89 CZK)',
+                                                               word_wider_than_the_line_may_be_cut=True), [], b)
 
     def test_at_x3_the_line_breaks_between_groups(self):
         for (scene_name, qml), (amount, unit, amount_markup) in [(s, r) for s in _SHARED_SCENES for r in _RUNS]:
@@ -340,6 +349,98 @@ class TestPlainConsumersUnchanged(unittest.TestCase):
                 self.assertEqual(got, [(False, _PLAIN_TEXT)], controls[name])
         got = [(b['styled'], b['markup']) for b in controls['detailAmountPlain'] if b['text'] != 'Amount']
         self.assertEqual(got, [(False, nb('1 50 000 000') + ' sat')])
+
+
+# --- the unit of the 2FA billing row (BR-116) -------------------------------------------------------------------------
+
+WJ = '⁠'  # WORD JOINER: no line break on either side of it
+# the per-tx amounts of the billing rows, as the formatter gives them (sat and BTC), from short to long
+_BILLING_AMOUNTS = (nb('500'), nb('2 500'), nb('5 000'), nb('25 000'), nb('50 000'), nb('2 50 000'), nb('1 50 000 000'),
+                    nb('0.00 002 500'), nb('0.00 050 000'))
+
+_SCENE_BILLING = _HEAD + r"""
+    readonly property var cases: JSON.parse(Daemon.fx.fiatValue(0))
+    Column {
+        id: rows
+        x: 16
+        width: 328
+        Repeater {
+            model: app.cases.rows
+            delegate: ColumnLayout {
+                width: rows.width
+                M3RadioRow {
+                    headline: 'Pay every 20 transactions'; supportingTextFormat: Text.StyledText
+                    supporting: m3.satsMarkupLine('', modelData[0], modelData[1], modelData[2])
+                }
+            }
+        }
+    }
+    // the joiner draws nothing: the same width with and without it, at the font of the row's supporting line
+    M3Text { id: withJoiner; role: 'bodyMedium'; textFormat: Text.StyledText; text: m3.styledText('sat/' + app.cases.wj + 'tx') }
+    M3Text { id: withoutJoiner; role: 'bodyMedium'; textFormat: Text.StyledText; text: m3.styledText('sat/tx') }
+""" + _MEASURE_STYLED + r"""
+    function measure() {
+        return JSON.stringify({ textScale: m3.textScale, rows: boxes(rows),
+                                joiner: { with: withJoiner.contentWidth, without: withoutJoiner.contentWidth,
+                                          text: withJoiner.text, lines: withJoiner.lineCount } })
+    }
+}
+"""
+
+
+def _billing_rows(tail):
+    return [[a, 'BTC' if '.' in a else 'sat', tail] for a in _BILLING_AMOUNTS]
+
+
+def _unit_split(box, unit_with_tail):
+    """True when the characters of `unit_with_tail` (the unit and its '/tx') lie on more than one line of `box`"""
+    starts, at = [], 0
+    for line in box['split'] or [box['text']]:
+        starts.append(at)
+        at += len(line)
+    i = box['text'].rfind(unit_with_tail)
+    assert i >= 0, (unit_with_tail, box)
+    line_of = lambda k: max(n for n, st in enumerate(starts) if st <= k)
+    return line_of(i) != line_of(i + len(unit_with_tail) - 1)
+
+
+class TestTheBillingUnitStaysWhole(unittest.TestCase):
+    """BR-116: the per-tx unit of the 2FA billing row ('sat/tx', 'BTC/tx') at x3 in M3RadioRow rows 328 wide, fed by
+    m3.satsMarkupLine as WalletDetailsPage feeds it: with a WORD JOINER after the slash no row breaks inside the unit;
+    without it at least one row breaks after the slash (the cell can see the break); the joiner draws no glyph."""
+
+    def _run(self, tail):
+        out = scene('rows-billing', _SCENE_BILLING, X3[0], X3[1], '0', 'sat',
+                    fiat=json.dumps({'rows': _billing_rows(tail), 'wj': WJ}))
+        self.assertEqual(out['textScale'], 3)
+        found = []
+        for amount, unit, _tail in _billing_rows(tail):
+            text = amount + ' ' + unit + tail
+            boxes = [b for b in out['rows'] if b['styled'] and b['text'].replace(NB, ' ') == text.replace(NB, ' ')]
+            self.assertEqual(len(boxes), 1, (text, out['rows']))
+            b = boxes[0]
+            self.assertFalse(b['truncated'], b)
+            if b['lines'] > 1:  # the probe lays the text out as the text itself does
+                self.assertEqual((len(b['split']), ''.join(b['split'])), (b['lines'], b['text']), b)
+            found.append((amount, b['lines'], _unit_split(b, unit + tail)))
+        return out, found
+
+    def test_with_the_joiner_the_unit_is_never_split(self):
+        out, found = self._run('/' + WJ + 'tx')
+        print('billing rows with the joiner (amount, lines, unit split):', found)
+        self.assertEqual([split for _a, _l, split in found], [False] * len(_BILLING_AMOUNTS), found)
+        self.assertGreaterEqual(max(lines for _a, lines, _s in found), 2, found)  # the state: rows do wrap
+        joiner = out['joiner']
+        print('sat/tx with and without the joiner (px):', joiner['with'], joiner['without'])
+        self.assertEqual((joiner['text'], joiner['lines']), ('sat/' + WJ + 'tx', 1), joiner)
+        # it draws no glyph: the width differs by less than a pixel (the kerning of '/' and 't'), a missing-glyph box
+        # would be as wide as a letter
+        self.assertLess(abs(joiner['with'] - joiner['without']), 1, joiner)
+
+    def test_without_the_joiner_a_unit_is_split(self):
+        _out, found = self._run('/tx')
+        print('billing rows without the joiner (amount, lines, unit split):', found)
+        self.assertIn(True, [split for _a, _l, split in found], found)
 
 
 # --- the sentences with an amount (BR-112) ---------------------------------------------------------------------------
@@ -477,7 +578,19 @@ def _pages_rows_scene():
 ''' + _MEASURE_STYLED + r'''
     function measure() {
         return JSON.stringify({ textScale: m3.textScale, controls: {
-            receive: boxes(receiveRow), canSend: boxes(canSendRow), nostr: boxes(nostrRow), billing: boxes(billingRow) } })
+            receive: boxes(receiveRow), canSend: boxes(canSendRow), nostr: boxes(nostrRow), billing: boxes(billingRow) },
+            nostrGrid: nostrGridOf(nostrRow) })
+    }
+    // the details grid of the server row: its columns, and the x of each text (a label above its value: the same x)
+    function nostrGridOf(item) {
+        var grid = null
+        for (var i = 0; i < item.children.length && !grid; i++)
+            if (item.children[i].columns !== undefined)
+                grid = item.children[i]
+        var xs = []
+        for (var j = 0; j < grid.children.length; j++)
+            xs.push(Math.round(grid.children[j].x))
+        return { columns: grid.columns, xs: xs }
     }
 }
 '''
@@ -535,7 +648,7 @@ class TestTheRowsOfThePages(_Breaks):
     def _expected(self, amount_markup):
         return {'receive': [amount_markup + _FIAT_MARKUP], 'canSend': [amount_markup],
                 'nostr': sorted(['0.5% + ' + amount_markup, amount_markup, amount_markup]),
-                'billing': [amount_markup + '/tx']}
+                'billing': [amount_markup + '/' + WJ + 'tx']}
 
     def test_the_rows_show_the_markup(self):
         """linter"""
@@ -550,6 +663,25 @@ class TestTheRowsOfThePages(_Breaks):
                         for b in styled:
                             self.assertEqual((b['text'], b['weight'], b['truncated']),
                                              (_plain(b['markup']), FONT_NORMAL, False))
+
+    def test_the_nostr_grid_puts_the_label_above_its_value_only_at_x3(self):
+        """linter — BR-115: the details grid of a Nostr server row (cut out of NostrSwapServersDialog.qml) keeps its
+        two columns at x1 (the label left, the value right of it) and stacks at x3 (each text at the left edge, the
+        label above its value)"""
+        for amount, unit, _markup in _RUNS:
+            for (setting, phone), columns in ((X1, 2), (X3, 1)):
+                grid = scene('rows-pages', _pages_rows_scene(), setting, phone, amount, unit, fiat=_FIAT,
+                             ccy=_CCY)['nostrGrid']
+                with self.subTest(amount=amount, setting=setting):
+                    self.assertEqual(grid['columns'], columns, grid)
+                    # five labels and five values; at x1 the values right of the labels, at x3 all at x 0
+                    self.assertEqual(len(grid['xs']), 10, grid)
+                    if columns == 1:
+                        self.assertEqual(set(grid['xs']), {0}, grid)
+                    else:
+                        self.assertEqual(set(grid['xs'][0::2]), {0}, grid)
+                        self.assertEqual(len(set(grid['xs'][1::2])), 1, grid)
+                        self.assertGreater(grid['xs'][1], 0, grid)
 
     def test_at_x3_the_rows_break_between_groups(self):
         """linter"""

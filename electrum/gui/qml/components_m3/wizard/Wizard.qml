@@ -308,16 +308,41 @@ M3FullScreenDialog {
         readonly property real barHeight: Math.max(72, footerRow.implicitHeight + 2 * m3.space8)
         implicitHeight: barHeight + navStrip.height
 
-        RowLayout {
+        // «Cancel» (only without the top bar, on the first page) at the left, the main button at the right; when the
+        // row does not hold them (a large text size, a long translation) one column: the main button the full width
+        // on top, «Cancel» (if shown) below it, as wide — also the main button alone, when it does not fit beside
+        // the spacer (BR-126)
+        GridLayout {
             id: footerRow
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, m3.maxContentWidth + 2 * m3.screenMargin(parent.width))
                 - 2 * m3.screenMargin(parent.width)
             height: parent.barHeight
-            spacing: m3.space8
+            readonly property Item _main: finishButton.visible ? finishButton : nextButton
+            // the side padding of the main button in the row (a filled button's); in one column a text button's
+            readonly property int _rowPadding: 24
+            // the width of the main button in the row, from its content and the row's padding (Button's own
+            // implicitWidth formula): never its implicitWidth, whose padding follows the decision below — a binding
+            // loop, and a footer that depends on the order of evaluation (BR-126, review round 1)
+            readonly property real _mainRowWidth: Math.max(
+                _main.implicitBackgroundWidth + _main.leftInset + _main.rightInset,
+                _main.implicitContentWidth + 2 * _rowPadding)
+            // the row holds «Cancel» (if shown) and a spacing, the spacer, a spacing and the main button, each button
+            // as wide as the layout makes it: its implicit width rounded up to a whole pixel (unrounded, a row one
+            // pixel too narrow passed and the main button went a pixel into the margin)
+            readonly property bool _oneColumn:
+                (cancelButton.visible ? Math.ceil(cancelButton.implicitWidth) + columnSpacing : 0)
+                + columnSpacing + Math.ceil(_mainRowWidth) > width
+            columns: _oneColumn ? 1 : 3
+            columnSpacing: m3.space8
+            rowSpacing: 0
 
             M3Button {
+                id: cancelButton
+                Layout.row: footerRow._oneColumn ? 1 : 0
+                Layout.column: 0
+                Layout.fillWidth: footerRow._oneColumn
                 variant: 'text'
                 focusPolicy: Qt.NoFocus
                 visible: !wizard.topBarVisible && pages.currentIndex <= 0  // M3: <= 0: also the empty wizard
@@ -326,11 +351,21 @@ M3FullScreenDialog {
             }
 
             Item {
+                Layout.row: 0
+                Layout.column: 1
+                visible: !footerRow._oneColumn
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
             }
 
             M3Button {
+                id: nextButton
+                Layout.row: 0
+                Layout.column: footerRow._oneColumn ? 0 : 2
+                Layout.fillWidth: footerRow._oneColumn
+                // full width: the padding of a text button, so that a long label (ta at x3) still fits whole
+                leftPadding: footerRow._oneColumn ? m3.space12 : footerRow._rowPadding
+                rightPadding: footerRow._oneColumn ? m3.space12 : footerRow._rowPadding
                 text: qsTranslate('Wizard', 'Next')
                 focusPolicy: Qt.NoFocus
                 visible: !pages.lastpage
@@ -342,6 +377,12 @@ M3FullScreenDialog {
             }
             M3Button {
                 id: finishButton
+                Layout.row: 0
+                Layout.column: footerRow._oneColumn ? 0 : 2
+                Layout.fillWidth: footerRow._oneColumn
+                // full width: the padding of a text button, so that a long label (ta at x3) still fits whole
+                leftPadding: footerRow._oneColumn ? m3.space12 : footerRow._rowPadding
+                rightPadding: footerRow._oneColumn ? m3.space12 : footerRow._rowPadding
                 text: qsTranslate('Wizard', 'Finish')
                 focusPolicy: Qt.NoFocus
                 visible: pages.lastpage

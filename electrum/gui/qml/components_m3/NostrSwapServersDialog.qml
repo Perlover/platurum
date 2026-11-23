@@ -92,12 +92,20 @@ M3FullScreenDialog {
                     }
 
                     GridLayout {
+                        id: serverGrid
                         Layout.fillWidth: true
-                        columns: 2
+                        // with large text the label above its value (BR-115): two columns leave the values a column
+                        // too narrow for one group of an amount; at the default size two columns, as before
+                        readonly property real _labelsWidth: Math.max(labelPubkey.implicitWidth, labelFee.implicitWidth,
+                            labelSeen.implicitWidth, labelForward.implicitWidth, labelReverse.implicitWidth)
+                        readonly property real _amountsWidth: Math.max(valueFee.implicitWidth, valueForward.implicitWidth,
+                            valueReverse.implicitWidth)
+                        columns: m3.textScale > 1 && (_amountsWidth > width / 2
+                            || _labelsWidth + columnSpacing + _amountsWidth > width) ? 1 : 2
                         rowSpacing: 2
                         columnSpacing: m3.space12
 
-                        ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Pubkey') }
+                        ServerLabel { id: labelPubkey; text: qsTranslate('NostrSwapServersDialog', 'Pubkey') }
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
@@ -107,31 +115,34 @@ M3FullScreenDialog {
                             text: model.server_pubkey.substring(0,32)
                             wrapMode: Text.WrapAnywhere
                         }
-                        ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Fee') }
+                        ServerLabel { id: labelFee; text: qsTranslate('NostrSwapServersDialog', 'Fee') }
                         M3Text {
+                            id: valueFee
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
                             textFormat: Text.StyledText  // (the amount's whole bitcoins bold, BR-31, BR-111)
                             text: m3.satsMarkupLine(model.percentage_fee + '% + ', Config.formatSats(model.mining_fee), Config.baseUnit, '')
                         }
-                        ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Last seen') }
+                        ServerLabel { id: labelSeen; text: qsTranslate('NostrSwapServersDialog', 'Last seen') }
                         M3Text {
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             text: model.timestamp
                             wrapMode: Text.Wrap
                         }
-                        ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Max Forward') }
+                        ServerLabel { id: labelForward; text: qsTranslate('NostrSwapServersDialog', 'Max Forward') }
                         M3Text {
+                            id: valueForward
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap
                             textFormat: Text.StyledText  // (bold whole bitcoins, breaks between groups: BR-31, BR-111)
                             text: m3.satsMarkupLine('', Config.formatSats(model.max_forward_amount), Config.baseUnit, '')
                         }
-                        ServerLabel { text: qsTranslate('NostrSwapServersDialog', 'Max Reverse') }
+                        ServerLabel { id: labelReverse; text: qsTranslate('NostrSwapServersDialog', 'Max Reverse') }
                         M3Text {
+                            id: valueReverse
                             Layout.fillWidth: true
                             role: 'bodyMedium'
                             wrapMode: Text.Wrap

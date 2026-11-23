@@ -7,7 +7,8 @@ from PyQt6.QtCore import Qt, QAbstractListModel, QModelIndex, QLocale
 
 from electrum.logging import get_logger
 from electrum.util import Satoshis, TxMinedInfo
-from electrum.address_synchronizer import TX_HEIGHT_FUTURE, TX_HEIGHT_LOCAL
+from electrum.address_synchronizer import (TX_HEIGHT_FUTURE, TX_HEIGHT_LOCAL, TX_HEIGHT_UNCONF_PARENT,
+                                          TX_HEIGHT_UNCONFIRMED)
 from electrum.invoices import PR_PAID
 
 from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
@@ -328,24 +329,28 @@ class QETransactionListModel(QAbstractListModel, QtEventListener):
 
         self._dirty = False
 
+    # the rows _order_local_rows puts in a stable order, by class in the order they take in the list (the wallet
+    # sorts them by these heights, the list shows it reversed)
+    _UNMINED_CLASSES = (TX_HEIGHT_LOCAL, TX_HEIGHT_FUTURE, TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED)
+
     def _order_local_rows(self, txs: list) -> None:
-        """Platurum (BR-77): the rows of local transactions (not broadcast: LOCAL, and FUTURE — waiting for their
-        locktime) in an order that is the same on every start. The wallet orders them by nothing: no block, no time,
-        and the order it gives them comes from a set of addresses, whose order changes with every process
-        (AddressSynchronizer.get_history). The wallet does not know when a local tx was added either, so the rule is a
-        stable key: the tx's nLockTime, highest first (the wallet writes the chain tip into a tx it creates, so the
-        newer one usually comes first), then the txid. Only these rows move, and only among the places they already
-        take: every other row (mined, mempool, lightning, a group) keeps its place, and LOCAL rows stay before FUTURE
-        ones, as before."""
+        """Platurum (BR-77, BR-114): the rows of transactions not in a block — local ones (not broadcast: LOCAL, and
+        FUTURE — waiting for their locktime) and those in the mempool (UNCONF_PARENT, UNCONFIRMED) — in an order that
+        is the same on every start. The wallet orders them by nothing: no block, no time, and the order it gives them
+        comes from a set of addresses, whose order changes with every process (AddressSynchronizer.get_history). The
+        wallet does not know when such a tx was added either, so the rule is a stable key: the tx's nLockTime, highest
+        first (a wallet writes the chain tip into a tx it creates, so the newer one usually comes first), then the
+        txid. Only these rows move, and only among the places they already take: every other row (mined, lightning,
+        a group) keeps its place, and the classes keep their order: LOCAL, FUTURE, UNCONF_PARENT, UNCONFIRMED."""
         slots = [i for i, m in enumerate(txs)
-                 if not m['lightning'] and 'children' not in m and m.get('height') in (TX_HEIGHT_LOCAL, TX_HEIGHT_FUTURE)]
+                 if not m['lightning'] and 'children' not in m and m.get('height') in self._UNMINED_CLASSES]
         if len(slots) < 2:
             return
 
         def key(m):
             tx = self.wallet.db.get_transaction(m['txid'])
             locktime = tx.locktime if tx else 0
-            return m['height'] != TX_HEIGHT_LOCAL, -locktime, m['txid']
+            return self._UNMINED_CLASSES.index(m['height']), -locktime, m['txid']
 
         for i, m in zip(slots, sorted((txs[i] for i in slots), key=key)):
             txs[i] = m

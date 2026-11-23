@@ -302,7 +302,8 @@ M3Page {
                             property string value: modelData.value
                             headline: modelData.text
                             supportingTextFormat: Text.StyledText  // (the whole bitcoins bold, BR-31, BR-111)
-                            supporting: m3.satsMarkupLine('', Config.formatSats(modelData.sats_per_tx), Config.baseUnit, '/tx')
+                            // a WORD JOINER after the slash: the unit 'sat/tx' never breaks after '/' (BR-116)
+                            supporting: m3.satsMarkupLine('', Config.formatSats(modelData.sats_per_tx), Config.baseUnit, '/\u2060tx')
                             checked: modelData.value == Config.trustedcoinPrepay
                         }
                     }

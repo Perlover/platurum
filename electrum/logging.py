@@ -356,6 +356,8 @@ def configure_logging(config: 'SimpleConfig', *, log_to_file: Optional[bool] = N
 def _log_versions() -> None:
     from . import ELECTRUM_VERSION
     from .constants import GIT_REPO_URL
+    from .version import PLATURUM_VERSION
+    _logger.info(f"Platurum version: {PLATURUM_VERSION}")  # Platurum: tells the builds apart (BR-142)
     _logger.info(f"Electrum version: {ELECTRUM_VERSION} - https://electrum.org - {GIT_REPO_URL}")
     _logger.info(f"Python version: {sys.version}. On platform: {describe_os_version()}")
 

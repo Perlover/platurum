@@ -1,8 +1,6 @@
 import asyncio
 import base64
-import queue
 import threading
-import time
 from typing import TYPE_CHECKING, Callable, Optional, Any, Tuple
 from functools import partial
 
@@ -60,10 +58,6 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         return i
 
     _logger = get_logger(__name__)
-
-    # emitted when wallet wants to display a user notification
-    # actual presentation should be handled on app or window level
-    userNotify = pyqtSignal(object, object)
 
     # shared signal for many static wallet properties
     dataChanged = pyqtSignal()
@@ -123,14 +117,6 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._seed_passphrase = ''
 
         self._otp_on_submit = None  # type: Callable[[str], None]
-
-        self.tx_notification_queue = queue.Queue()
-        self.tx_notification_last_time = 0
-
-        self.notification_timer = QTimer(self)
-        self.notification_timer.setSingleShot(False)
-        self.notification_timer.setInterval(500)  # msec
-        self.notification_timer.timeout.connect(self.notify_transactions)
 
         self.sync_progress_timer = QTimer(self)
         self.sync_progress_timer.setSingleShot(False)
@@ -206,8 +192,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @qt_event_listener
     def on_event_new_transaction(self, wallet: 'Abstract_Wallet', tx: Transaction):
         if wallet == self.wallet:
+            # (its notification: qeapp.TxNotifier, on the asyncio thread — BR-108)
             self._logger.debug(f'new transaction {tx.txid()}')
-            self.add_tx_notification(tx)
             if self.wallet.is_up_to_date():
                 # don't update during sync as this recomputes the balance on each new tx, blocking the UI thread.
                 # on_event_wallet_updated emits balanceChanged once we are up-to-date.
@@ -256,36 +242,6 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             return
         QEWallet.__instances.remove(self)
         self.unregister_callbacks()
-
-    def add_tx_notification(self, tx: Transaction):
-        self._logger.debug('new transaction event')
-        self.tx_notification_queue.put(tx)
-        if not self.notification_timer.isActive():
-            self._logger.debug('starting wallet notification timer')
-            self.notification_timer.start()
-
-    def notify_transactions(self):
-        if self.tx_notification_queue.qsize() == 0:
-            self._logger.debug('queue empty, stopping wallet notification timer')
-            self.notification_timer.stop()
-            return
-        if not self.wallet.is_up_to_date():
-            return  # no notifications while syncing
-        now = time.time()
-        rate_limit = 20  # seconds
-        if self.tx_notification_last_time + rate_limit > now:
-            return
-        self.tx_notification_last_time = now
-        self._logger.info("Notifying app about new transactions")
-        txns = []
-        while True:
-            try:
-                txns.append(self.tx_notification_queue.get_nowait())
-            except queue.Empty:
-                break
-
-        for notification in self.wallet.get_user_notifications_for_new_txns(txns):
-            self.userNotify.emit(self.wallet, notification)
 
     def update_sync_progress(self):
         if self.wallet.network and self.wallet.network.is_connected():

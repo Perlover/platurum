@@ -477,6 +477,10 @@ _FORMAT_SITES = {
 _LOGGED_NAMES = [
     ('electrum/gui/qml/qeapp.py', '_plain_for_log(message)'),  # a notification, plain (BR-101)
     ('electrum/gui/qml/qeapp.py', '_plain_for_log(message)'),  # a notification, plain (BR-101)
+    # BR-108: TxNotifier (notified / kept for the app in front) and QEAppController._post_tx_notification
+    ('electrum/gui/qml/qeapp.py', '_plain_for_log(message)'),  # a notification, plain (BR-101)
+    ('electrum/gui/qml/qeapp.py', '_plain_for_log(message)'),  # a notification, plain (BR-101)
+    ('electrum/gui/qml/qeapp.py', '_plain_for_log(message)'),  # a notification, plain (BR-101)
     ('electrum/gui/qml/qebiometrics.py', 'action.value'),  # the name of an action
     ('electrum/gui/qml/qechanneldetails.py', 'messages.MSG_NON_TRAMPOLINE_CHANNEL_FROZEN_WITHOUT_GOSSIP'),  # no amount
     ('electrum/gui/qml/qechanneldetails.py', 'messages.MSG_NON_TRAMPOLINE_CHANNEL_FROZEN_WITHOUT_GOSSIP'),

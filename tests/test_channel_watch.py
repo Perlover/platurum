@@ -18,6 +18,7 @@ What only a device or regtest shows (the track's report): that a penalty is vali
 running the job, the notification, the process being killed by the app.
 """
 import asyncio
+import contextlib
 import hashlib
 import os
 import re
@@ -397,18 +398,22 @@ class TestStoreFillerLogVolume(_ChannelsBase):
     RETRY_INTERVAL; each failed pass writes ONE line at WARNING or above, of any electrum logger, whatever the number of
     channels and wherever the store fails (opening it again, or a write of each channel). And review A F1 of BR-146:
     a store error of one channel does not keep the other channels from being written - every channel is tried in
-    every pass. The store errors here are sqlite's own, met by the real store (its writes recorded, never replaced)."""
+    every pass. The store errors here are sqlite's own, met by the real store (its writes recorded, never replaced).
+    BR-153: the same for the store's errors where a pass adds a channel to the store or removes a swept one from it -
+    an add or a removal that fails changes nothing and leaves no transaction open - and for a channel that fails on its
+    own there."""
 
     PASSES = 10
 
     async def asyncSetUp(self):
         await super().asyncSetUp()
+        self.damaged_stores = []
         carol = self.create_mock_lnwallet(name="carol")
-        self.a2, c2 = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=carol)
+        self.a2, self.c2 = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=carol)
         self.alice_lnwallet._add_channel(self.a2)
         self.outpoint2 = self.a2.funding_outpoint.to_str()
         build_breachable_history(self.alice, self.bob)  # bob's states 0..3 revoked
-        pay_alice_to_bob(self.a2, c2, b'\x11' * 32)  # carol's state 0 revoked: both channels have a state to write
+        pay_alice_to_bob(self.a2, self.c2, b'\x11' * 32)  # carol's state 0 revoked: both channels have a state to write
         # the order the filler goes through them: bob's channel (A) first, carol's (B) second
         self.assertEqual(list(self.alice_lnwallet.channels.values()), [self.alice, self.a2])
 
@@ -619,6 +624,310 @@ class TestStoreFillerLogVolume(_ChannelsBase):
             self.filler_line("OperationalError('attempt to write a readonly database')"),
         ] * 10)
         self.assertEqual(tried, ['B'] * 10)  # bob's channel fails before its write
+
+    # ---- BR-153: the store's errors where a pass adds or removes a channel
+
+    async def asyncTearDown(self):
+        # a store left with a transaction open (a failed removal before BR-153) never completes its stop: the last
+        # commit of its SQL thread fails. Waited for with a bound here, so that this reads as the red of the cell that
+        # asserts the stop, not as a hang of the others
+        for store in self.damaged_stores:
+            await self.stop_store(store)
+        await super().asyncTearDown()
+
+    async def stop_store(self, store):
+        store.stop()
+        waiter = asyncio.ensure_future(store.stopped_event.wait())
+        await asyncio.wait({waiter}, timeout=10)  # a hang guard: what is asserted is the event
+        waiter.cancel()
+
+    def named(self, stored):
+        return {('A' if k == self.outpoint else 'B' if k == self.outpoint2 else k): v for k, v in stored.items()}
+
+    async def stored(self):
+        return self.named(await self.store.list_wallet_channels(self.filler.wallet_key))
+
+    async def in_transaction(self):
+        def read(store):
+            return store.conn.in_transaction
+        return await sql(read)(self.store)
+
+    async def damage_a_and_give_b_a_new_state(self):
+        """Probe P5 of review A round 1 of watch-alive: a REAL damaged page under the rows of ONE channel - the
+        leftmost leaf of the penalties table, which holds the first state of bob's channel (A) alone. A's rows are then
+        unreadable; carol's channel (B) gets a new state to write, which goes to another page."""
+        await self.filler.reconcile()  # bob's states 0..3, carol's state 0
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        pay_alice_to_bob(self.a2, self.c2, b'\x22' * 32)  # carol's state 1 revoked
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        root = conn.execute("SELECT rootpage FROM sqlite_master WHERE type='table' AND name='penalties'").fetchone()[0]
+        first_hint = conn.execute("SELECT hint FROM penalties ORDER BY rowid LIMIT 1").fetchone()[0]
+        a_hints = [r[0] for r in conn.execute("SELECT hint FROM penalties WHERE funding_outpoint=?", (self.outpoint,))]
+        conn.close()
+        self.assertIn(first_hint, a_hints)  # the first row is A's
+        self.a_first_hint = first_hint
+        with open(self.store.path, 'r+b') as f:
+            f.seek((root - 1) * page_size)
+            page = f.read(page_size)
+            self.assertEqual(page[0], 0x05)  # the root of penalties is an interior page: its leaves are pages apart
+            first_cell = struct.unpack('>H', page[12:14])[0]
+            leftmost = struct.unpack('>I', page[first_cell:first_cell + 4])[0]
+            f.seek((leftmost - 1) * page_size)
+            f.write(b'\xff' * page_size)
+            f.seek(24)  # the file change counter: the store's connection drops what it cached of the file
+            counter = struct.unpack('>I', f.read(4))[0]
+            f.seek(24)
+            f.write(struct.pack('>I', counter + 1))
+        self.stores.remove(self.store)
+        self.damaged_stores.append(self.store)
+
+    async def refuse_to_add_a(self, refuse=True):
+        """sqlite refuses to insert bob's channel (A) only - a trigger of the store's own file, its error sqlite's"""
+        def change(store):
+            if refuse:
+                store.conn.execute(
+                    "CREATE TRIGGER refuse_a BEFORE INSERT ON channels WHEN NEW.funding_outpoint = "
+                    f"'{self.outpoint}' BEGIN SELECT RAISE(ABORT, 'no room for this one'); END")
+            else:
+                store.conn.execute("DROP TRIGGER refuse_a")
+            store.conn.commit()
+        await sql(change)(self.store)
+
+    async def refuse_to_remove_a(self):
+        """sqlite refuses to delete the row of bob's channel (A) in `channels` only - the last statement of a removal,
+        after its breaches and penalties were deleted in the same transaction"""
+        def change(store):
+            store.conn.execute(
+                "CREATE TRIGGER refuse_removing_a BEFORE DELETE ON channels WHEN OLD.funding_outpoint = "
+                f"'{self.outpoint}' BEGIN SELECT RAISE(ABORT, 'cannot remove this one'); END")
+            store.conn.commit()
+        await sql(change)(self.store)
+
+    def committed(self, query, *args):
+        """what another connection sees of the store's file: only what was committed"""
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        try:
+            return conn.execute(query, args).fetchall()
+        finally:
+            conn.close()
+
+    def rows_of_a(self):
+        """A's penalties, and the breaches and notified breaches (all of them A's here), as committed"""
+        return (self.committed("SELECT count(*) FROM penalties WHERE funding_outpoint=?", self.outpoint)[0][0],
+                self.committed("SELECT count(*) FROM breaches")[0][0],
+                self.committed("SELECT count(*) FROM breaches_notified")[0][0])
+
+    async def no_busy_wait(self):
+        """the store's connection does not wait for a lock another connection holds (sqlite3 of python waits for it
+        by default): sqlite says 'database is locked' at once"""
+        def change(store):
+            store.conn.execute("PRAGMA busy_timeout = 0")
+        await sql(change)(self.store)
+
+    @contextlib.contextmanager
+    def another_reader(self):
+        """another connection reads the store and keeps its shared lock until the end of its transaction: a write of the
+        store's own connection goes through, its COMMIT cannot take the file"""
+        reader = sqlite3.connect(self.store.path, isolation_level=None)
+        try:
+            reader.execute("BEGIN")
+            self.assertEqual(reader.execute("SELECT count(*) FROM channels").fetchone()[0], 2)
+            yield
+        finally:
+            if reader.in_transaction:
+                reader.execute("ROLLBACK")
+            reader.close()
+
+    async def test_control_a_damaged_page_under_a_channel_with_nothing_to_write(self):
+        """control of P5: A not swept, nothing new to write for it - B's new state goes in despite the damaged page,
+        which is there all the same: A's first row cannot be read (review B F4 of BR-153)"""
+        await self.damage_a_and_give_b_a_new_state()
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+        with self.assertRaises(sqlite3.DatabaseError) as cm:
+            await self.store.get_penalty(self.a_first_hint)
+        self.assertEqual(repr(cm.exception), "DatabaseError('database disk image is malformed')")
+
+    async def test_a_swept_channel_on_a_damaged_page_lets_the_others_be_written(self):
+        """P5: A swept (REDEEMED), its removal reads its damaged rows and fails in every pass; B's new state is written
+        all the same, in the first pass"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.alice._state = ChannelState.REDEEMED
+        errors = []
+        for _ in range(3):  # three passes
+            with self.assertRaises(sqlite3.DatabaseError) as cm:
+                await self.filler.reconcile()
+            errors.append(repr(cm.exception))
+        self.assertEqual(errors, ["DatabaseError('database disk image is malformed')"] * 3)
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})  # A stays, removed by a pass that can
+
+    async def test_a_failed_removal_leaves_no_transaction_and_the_store_stops(self):
+        """the failed removal is rolled back: no transaction is left open, the next request of the SQL thread (another
+        channel's breach) is committed - seen by another connection - and the store's stop completes. Two passes: in
+        the second, B has nothing left to write, so the removal is the last request of the pass (in the first, B's
+        write after it would roll back on its own failure and hide a removal without its own rollback)"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.alice._state = ChannelState.REDEEMED
+        for _ in range(2):  # two passes
+            with self.assertRaises(sqlite3.DatabaseError):
+                await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+        self.assertIs(await self.in_transaction(), False)
+        self.assertIs(await self.store.add_breach(b'\x33' * 32, self.outpoint2, 1234), True)
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        try:
+            seen = conn.execute("SELECT funding_outpoint, first_seen FROM breaches").fetchall()
+        finally:
+            conn.close()
+        self.assertEqual(seen, [(self.outpoint2, 1234)])
+        await self.stop_store(self.store)
+        self.assertIs(self.store.stopped_event.is_set(), True)
+
+    async def test_a_channel_the_store_cannot_add_lets_the_others_in_and_catches_up(self):
+        """the store refuses to add A: B is added and written in the same pass, A is tried again in the next pass, with
+        no line of its own (the running filler says the pass); once the store takes it, A catches up"""
+        await self.refuse_to_add_a()
+        with self.assertNoLogs('electrum', level='WARNING'):
+            for _ in range(2):  # two passes
+                with self.assertRaises(sqlite3.IntegrityError) as cm:
+                    await self.filler.reconcile()
+                self.assertEqual(repr(cm.exception), "IntegrityError('no room for this one')")
+        self.assertEqual(await self.stored(), {'B': 0})
+        self.assertEqual(await self.store.count_penalties(), 1)  # carol's state 0: her to_local
+        self.assertIs(await self.in_transaction(), False)
+        await self.refuse_to_add_a(refuse=False)
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        self.assertEqual(await self.store.count_penalties(), 5)  # bob's 4 states and carol's 1
+
+    async def test_a_failed_removal_is_one_line_of_the_pass(self):
+        """the running filler, the removal of A failing in every pass: one line per pass, B written in the first"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.alice._state = ChannelState.REDEEMED
+        tried, writes = self.tried_writes()
+        with writes:
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [self.filler_line("DatabaseError('database disk image is malformed')")] * 10)
+        self.assertEqual(tried, ['B'])  # B's new state, in the first pass; then nothing is left to write
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+
+    async def test_a_failed_add_is_one_line_of_the_pass(self):
+        """the running filler, the store refusing to add A in every pass: one line per pass, B written in the first"""
+        await self.refuse_to_add_a()
+        tried, writes = self.tried_writes()
+        with writes:
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [self.filler_line("IntegrityError('no room for this one')")] * 10)
+        self.assertEqual(tried, ['B'])
+        self.assertEqual(await self.stored(), {'B': 0})
+
+    async def test_a_channel_added_in_a_pass_where_another_add_failed_gets_the_job_scheduled(self):
+        """review A F1 / review B F5 of BR-153: a pass that adds B while the store refuses to add A tells that the store's
+        channels changed, so the background job gets scheduled (the real ChannelWatchManager, a recording stand-in for
+        the java class): on the store with no channel yet the job is cancelled, after the pass it is scheduled"""
+        config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.assertEqual(store_path(config), self.store.path)
+        job = FakeJobService()
+        manager = ChannelWatchManager(config, job_service=job, context='context')
+        try:
+            await self.refuse_to_add_a()
+            manager.update_schedule()
+            with self.assertRaises(sqlite3.IntegrityError):
+                await self.filler.reconcile()
+            self.assertEqual(await self.stored(), {'B': 0})
+            self.assertEqual(job.calls, [('cancel',), ('schedule', 720)])
+        finally:
+            manager.unregister_callbacks()
+
+    async def test_a_removal_refused_at_its_last_statement_removes_nothing(self):
+        """review A F2 of BR-153, all of a removal or nothing: sqlite refuses to delete A's row of `channels` (the last
+        statement), after A's breaches and penalties went in the same transaction - none of A's rows is gone, as another
+        connection sees it, and no transaction is left open; B's new state is written. Two passes: in the second, B has
+        nothing left to write, so the removal is the last request of the pass"""
+        await self.filler.reconcile()  # bob's states 0..3, carol's state 0
+        hint = self.committed("SELECT hint FROM penalties WHERE funding_outpoint=? ORDER BY hint", self.outpoint)[0][0]
+        self.assertIs(await self.store.add_breach(hint, self.outpoint, 1234), True)
+        await self.store.mark_breaches_notified([hint])
+        self.assertEqual(self.rows_of_a(), (4, 1, 1))  # before: bob's 4 states, a breach of one, told
+        pay_alice_to_bob(self.a2, self.c2, b'\x22' * 32)  # carol's state 1 revoked
+        await self.refuse_to_remove_a()
+        self.alice._state = ChannelState.REDEEMED
+        errors = []
+        for _ in range(2):  # two passes
+            with self.assertRaises(sqlite3.IntegrityError) as cm:
+                await self.filler.reconcile()
+            errors.append(repr(cm.exception))
+        self.assertEqual(errors, ["IntegrityError('cannot remove this one')"] * 2)
+        self.assertIs(await self.in_transaction(), False)
+        self.assertEqual(self.rows_of_a(), (4, 1, 1))
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+
+    async def test_a_removal_whose_commit_fails_leaves_no_transaction(self):
+        """review B F1 of BR-153 (its probe PB1): the statements of a removal go through, its COMMIT fails (another
+        connection reads the store) - rolled back: no transaction left open, nothing removed"""
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        await self.no_busy_wait()
+        with self.another_reader():
+            with self.assertRaises(sqlite3.OperationalError) as cm:
+                await self.store.remove_channel(self.outpoint, self.filler.wallet_key)
+        self.assertEqual(repr(cm.exception), "OperationalError('database is locked')")
+        self.assertIs(await self.in_transaction(), False)
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+
+    async def test_an_add_whose_commit_fails_leaves_no_transaction(self):
+        """the same for the other writer of the first loop (BR-153 round 1, the fixer's own mutation: add_channel's
+        commit out of its guarded block): the INSERT of an add goes through, its COMMIT fails - rolled back: no
+        transaction left open, the channel not added"""
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        await self.no_busy_wait()
+        with self.another_reader():
+            with self.assertRaises(sqlite3.OperationalError) as cm:
+                await self.store.add_channel(
+                    'ef' * 32 + ':0', self.filler.wallet_key, 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq')
+        self.assertEqual(repr(cm.exception), "OperationalError('database is locked')")
+        self.assertIs(await self.in_transaction(), False)
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+
+    async def test_a_channel_forgotten_on_a_damaged_page_leaves_no_transaction(self):
+        """review A F4 of BR-153: A removed from the wallet while its rows sit on the damaged page of P5 - the store
+        cannot forget it (one line), no transaction is left open, and B's next state is written and committed"""
+        await self.damage_a_and_give_b_a_new_state()
+        with self.alice_lnwallet.lock:
+            self.alice_lnwallet._channels.pop(self.alice.channel_id)  # as LNWallet.remove_channel does
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            await self.filler.forget_channel(self.outpoint)
+        self.assertEqual(logs.output, [
+            "WARNING:electrum.channel_watch.StoreFiller.[alice]:could not remove a channel from the store of the "
+            "background check: DatabaseError('database disk image is malformed')"])
+        self.assertIs(await self.in_transaction(), False)
+        await self.filler.reconcile()
+        self.assertEqual(self.named(dict(self.committed("SELECT funding_outpoint, ctn_done FROM channels"))),
+                         {'A': 3, 'B': 1})
+
+    async def test_a_channel_that_fails_on_its_own_before_the_store_lets_the_others_be_written(self):
+        """report element 8 of BR-153 (review A D2): A, new to the store, fails on its own before the store is asked
+        (what tells whether it is a backup, its state, its funding address): it has its own line and is skipped for
+        the pass; B is added and written in the same pass; once A's fault is gone, A catches up"""
+        for method in ('is_backup', 'get_state', 'get_funding_address'):
+            with self.subTest(method):
+                store = self.new_store(os.path.join(self.electrum_path, f'{method}.sqlite'))
+                filler = StoreFiller(self.alice_lnwallet, store)
+                with mock.patch.object(self.alice, method, side_effect=ValueError(f"no {method} today")):
+                    with self.assertLogs('electrum', level='WARNING') as logs:
+                        with self.assertRaises(ValueError) as cm:
+                            await filler.reconcile()
+                self.assertEqual(repr(cm.exception), f"ValueError('no {method} today')")
+                self.assertEqual(logs.output, [
+                    "WARNING:electrum.channel_watch.StoreFiller.[alice]:could not write the old states of a channel: "
+                    f"ValueError('no {method} today')"])
+                self.assertEqual(self.named(await store.list_wallet_channels(filler.wallet_key)), {'B': 0})
+                await filler.reconcile()
+                self.assertEqual(self.named(await store.list_wallet_channels(filler.wallet_key)), {'A': 3, 'B': 0})
 
 
 class TestStoreFillerNoAnchors(TestStoreFiller):

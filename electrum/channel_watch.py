@@ -194,12 +194,16 @@ class ChannelWatchStore(SqlDB):
         return store
 
     def create_database(self):
+        previous = self.open_error
         try:
             self._open()
         except Exception as e:
             # (a sql thread that raises here would stop, and every request would wait forever)
             self.open_error = repr(e)
-            self.logger.warning(f"the store cannot be used: {self.open_error}")
+            # said once: every request tries to open it again (_check_open), and the filler fails each pass
+            # (BR-146 R1); a different error, or the same one after the store was usable, is said again
+            if self.open_error != previous:
+                self.logger.warning(f"the store cannot be used: {self.open_error}")
 
     def _open(self):
         c = self.conn.cursor()
@@ -438,6 +442,10 @@ class StoreFiller(Logger, EventListener):
             # one channel that fails does not keep the others from being written
             try:
                 await self._write_channel(outpoint, chan, stored[outpoint])
+            except (StoreUnavailable, sqlite3.Error):
+                # the store itself fails, not this channel: the others would fail the same way. The pass ends here,
+                # in one line of the running filler (BR-146 R1)
+                raise
             except Exception as e:
                 self.logger.warning(f"could not write the old states of a channel: {e!r}")
                 errors.append(e)

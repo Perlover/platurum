@@ -146,7 +146,8 @@ public class ChannelWatchJobService extends JobService {
 
     /**
      * Shows that a peer published an old channel state. Callable from the app and from the background process.
-     * Returns whether it got shown (not if the user turned off the notifications of the app).
+     * Returns whether it got shown: not if the user turned off the notifications of the app, nor if the user turned off
+     * only their channel (BR-146 R2) - the breach then stays to be told by a later check.
      */
     public static boolean postPenaltyNotification(Context context, String title, String text) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -158,6 +159,10 @@ public class ChannelWatchJobService extends JobService {
         // title as its name), which keeps the user's settings of it
         nm.createNotificationChannel(
                 new NotificationChannel(packageName, title, NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationChannel channel = nm.getNotificationChannel(packageName);
+        if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+            return false;
+        }
         int icon = context.getResources().getIdentifier("platurum_notification_icon", "drawable", packageName);
         if (icon == 0) {
             icon = context.getApplicationInfo().icon;

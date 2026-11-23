@@ -1,3 +1,4 @@
+import asyncio
 import math
 import re
 import queue
@@ -6,6 +7,7 @@ import os
 import sys
 import html
 import threading
+import weakref
 from functools import partial
 from typing import TYPE_CHECKING, Set, List, Optional, Callable
 
@@ -426,6 +428,168 @@ def start_incoming_channel_notifier(post: Callable[[str], bool]) -> IncomingChan
     return notifier
 
 
+def _android_notifications_off(nm, package_name: str) -> str:
+    """Platurum (BR-151, as BR-146 R2 in ChannelWatchJobService.postPenaltyNotification): why a notification of the app
+    would not be shown — '' when it would. Off: the app's notifications (NotificationManager.areNotificationsEnabled;
+    on Android 13+ also while POST_NOTIFICATIONS is not granted), or only the app's notification channel (its id is
+    the package name, _notify_android) turned off by the user (importance IMPORTANCE_NONE). No channel yet: shown —
+    _notify_android creates it with IMPORTANCE_DEFAULT."""
+    if not nm.areNotificationsEnabled():
+        return 'notifications of the app are off'
+    channel = nm.getNotificationChannel(package_name)
+    if channel is not None and channel.getImportance() == autoclass('android.app.NotificationManager').IMPORTANCE_NONE:
+        return 'the notification channel of the app is off'
+    return ''
+
+
+class TxNotifier(Logger):
+    """Platurum (BR-108, plan v1 R1-R4 + edits E1, E2, E7 of its check): the one owner of the notifications of new
+    transactions. Runs on the asyncio thread (a plain callback of the event 'new_transaction'), so it works while Qt's
+    GUI thread is stopped in the background (measured: plan v1, acceptance 0 (a)/(b)).
+
+    The wallet stage is the one QEWallet had: a list per wallet, a tick every TICK s while the list is not empty, no
+    batch while the wallet syncs (it waits), one batch per RATE_LIMIT s per wallet; a batch becomes the messages of
+    wallet.get_user_notifications_for_new_txns. Each message takes one route, chosen when its batch is made:
+    - in front, or not on Android: handed to Qt (to_front: a queued signal to QEAppController.on_wallet_usernotify —
+      the app's queue, the request of POST_NOTIFICATIONS, the snackbar and the system notification, as before);
+    - in the background on Android: the background queue — the first message at once, then one per RATE_LIMIT s (as the
+      app's queue spaces them). A message leaves it by exactly one path: in front by then -> handed to Qt; else posted
+      (post_background, id 0); not shown (notifications or their channel off, no permission) or failed -> handed to Qt,
+      which runs it when the app is back in front.
+    in_front is written on the GUI thread (applicationStateChanged, Active only) and read here. Nothing is stored: the
+    lists live in this process."""
+
+    TICK = 0.5  # seconds, as QEWallet's notification_timer was
+    RATE_LIMIT = 20  # seconds, as the wallet stage and the app's queue (QEAppController.on_notification_timer)
+
+    def __init__(self, *, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
+                 is_android: Callable[[], bool], now: Callable[[], float] = time.time):
+        Logger.__init__(self)
+        self._to_front = to_front  # thread-safe: the GUI thread runs it, at once or when it runs again
+        self._post_background = post_background  # True when the notification was posted
+        self._is_android = is_android
+        self._now = now
+        self._lock = threading.Lock()
+        # per wallet: [pending transactions, time of its last batch, handle of its next tick]; weak keys: a wallet
+        # that is gone leaves no entry (edit E7)
+        self._wallets = weakref.WeakKeyDictionary()
+        self._background = []  # [(wallet, message)] waiting for the background post
+        self._background_last = 0
+        self._background_handle = None
+        self.in_front = True
+
+    def on_application_state(self, state) -> None:
+        self.in_front = state == Qt.ApplicationState.ApplicationActive
+
+    def on_new_transaction(self, wallet, tx) -> None:
+        """the event, on the asyncio thread, inline in adb.add_transaction under adb.lock: only queue and schedule
+        (edit E1); nothing escapes into the emitter"""
+        try:
+            loop = asyncio.get_running_loop()
+            with self._lock:
+                entry = self._wallets.get(wallet)
+                if entry is None:
+                    entry = self._wallets[wallet] = [[], 0, None]
+                entry[0].append(tx)
+                if entry[2] is None:
+                    entry[2] = loop.call_later(self.TICK, self._wallet_tick, wallet)
+        except Exception:
+            self.logger.exception('could not queue the notification of a new transaction')
+
+    def _wallet_tick(self, wallet) -> None:
+        with self._lock:
+            entry = self._wallets.get(wallet)
+            if entry is None:
+                return
+            entry[2] = None  # cleared first: a failure below never leaves the wallet without ticks (edit E2)
+        try:
+            self._wallet_batch(wallet, entry)
+        except Exception:
+            self.logger.exception('could not notify about new transactions')  # this batch is lost, as before
+        finally:
+            with self._lock:
+                if self._wallets.get(wallet) is entry and entry[0] and entry[2] is None:
+                    entry[2] = asyncio.get_running_loop().call_later(self.TICK, self._wallet_tick, wallet)
+
+    def _wallet_batch(self, wallet, entry) -> None:
+        taskgroup = wallet.taskgroup
+        if taskgroup is None or taskgroup.joined:
+            # stopped (Abstract_Wallet.stop sets None; then is_up_to_date may still say True) or never started
+            # (offline: never up to date) — the wallet leaves no entry (edit E7)
+            with self._lock:
+                self._wallets.pop(wallet, None)
+            self.logger.info(f'new transactions not notified: the wallet is stopped ({len(entry[0])})')
+            return
+        if not wallet.is_up_to_date():
+            return  # no notifications while syncing: the list waits
+        now = self._now()
+        with self._lock:
+            if entry[1] + self.RATE_LIMIT > now:
+                return
+            entry[1] = now
+            txns, entry[0] = entry[0], []
+        self.logger.info('notifying about new transactions')
+        for message in wallet.get_user_notifications_for_new_txns(txns):
+            self._route(wallet, message)
+
+    def _route(self, wallet, message: str) -> None:
+        if self.in_front or not self._is_android():
+            self._to_front(wallet, message)
+            return
+        with self._lock:
+            self._background.append((wallet, message))
+            if self._background_handle is None:
+                self._background_handle = asyncio.get_running_loop().call_soon(self._background_tick)
+
+    def _background_tick(self) -> None:
+        item = None
+        with self._lock:
+            self._background_handle = None
+            now = self._now()
+            if self._background and self._background_last + self.RATE_LIMIT <= now:
+                self._background_last = now
+                item = self._background.pop(0)
+        try:
+            if item is not None:
+                self._deliver_in_background(*item)
+        except Exception:
+            self.logger.exception('could not notify about new transactions in the background')
+        finally:
+            with self._lock:
+                if self._background and self._background_handle is None:
+                    self._background_handle = asyncio.get_running_loop().call_later(self.TICK, self._background_tick)
+
+    def _deliver_in_background(self, wallet, message: str) -> None:
+        if self.in_front:
+            self._to_front(wallet, message)
+            return
+        try:
+            posted = self._post_background(message)
+        except Exception:
+            self.logger.exception('could not post the notification of new transactions')
+            posted = False
+        if posted:
+            self.logger.info(f'notified in the background: {_plain_for_log(message)!r}')
+        else:
+            self.logger.info(f'not notified in the background, kept for the app in front: {_plain_for_log(message)!r}')
+            self._to_front(wallet, message)
+
+
+def start_tx_notifier(*, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
+                      is_android: Callable[[], bool]) -> TxNotifier:
+    """the notifier of new transactions, registered for the event 'new_transaction' and following the application
+    state. No event loop, jnius or daemon is touched here (edit E5): the cells that build the real QEAppController
+    without a loop (test_qml_intent_inbox, test_qml_full_log) guard it. The registry of events keeps a WEAK reference:
+    the caller keeps the notifier."""
+    notifier = TxNotifier(to_front=to_front, post_background=post_background, is_android=is_android)
+    register_callback(notifier.on_new_transaction, ['new_transaction'])
+    app = QGuiApplication.instance()
+    if isinstance(app, QGuiApplication):  # (a bare QCoreApplication has no application state)
+        notifier.on_application_state(QGuiApplication.applicationState())
+        app.applicationStateChanged.connect(notifier.on_application_state)
+    return notifier
+
+
 # the link schemes QML is given (uriReceived); org.electrum.launch.IntentInbox keeps the same ones (IntentInbox.SCHEMES)
 LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES)
 
@@ -451,6 +615,7 @@ class QEAppController(BaseCrashReporter, QObject):
     _logFileReady = pyqtSignal(str, str)
     _fullLogReady = pyqtSignal()  # (carries nothing: what was collected waits in _full_log_result)
     _linksWaiting = pyqtSignal()  # a new intent reached the activity: take the waiting payment links
+    _txNotify = pyqtSignal(object, str)  # BR-108: a message of new transactions for the app in front (TxNotifier)
     MAX_SHARED_LOG_SIZE = 20_000_000  # bytes read from the end of the newest log files, before filtering
     userNotify = pyqtSignal(str, str)
     uriReceived = pyqtSignal(str)
@@ -512,6 +677,13 @@ class QEAppController(BaseCrashReporter, QObject):
         self._notification_permission_asked = False
         self._incoming_channel_notifier = start_incoming_channel_notifier(self._post_incoming_channel_notification)
 
+        # Platurum (BR-108): the notifications of new transactions, owned by a notifier on the asyncio thread; what it
+        # hands to the app in front reaches the app's queue on this thread (queued: at once, or when Qt runs again).
+        # Kept as an attribute — the registry of events holds it weakly
+        self._txNotify.connect(self.on_wallet_usernotify, Qt.ConnectionType.QueuedConnection)
+        self._tx_notifier = start_tx_notifier(
+            to_front=self._txNotify.emit, post_background=self._post_tx_notification, is_android=self.isAndroid)
+
         # Platurum (BR-134): the hold of an unpaid Lightning request while the user is in another app; kept as an
         # attribute — the registry of events holds it weakly
         self._payment_hold = None
@@ -567,14 +739,7 @@ class QEAppController(BaseCrashReporter, QObject):
 
         # register wallet in Exception_Hook
         Exception_Hook.maybe_setup(wallet=qewallet.wallet)
-
-        # attach to the wallet user notification events
-        # connect only once
-        try:
-            qewallet.userNotify.disconnect(self.on_wallet_usernotify)
-        except Exception:
-            pass
-        qewallet.userNotify.connect(self.on_wallet_usernotify)
+        # (the notifications of new transactions come from TxNotifier, for every loaded wallet: BR-108)
 
     def on_wallet_usernotify(self, wallet, message):
         self.logger.debug(_plain_for_log(message))
@@ -675,8 +840,9 @@ class QEAppController(BaseCrashReporter, QObject):
                 jContext = autoclass('android.content.Context')
                 jNotificationManager = autoclass('android.app.NotificationManager')
                 nm = cast(jNotificationManager, jpythonActivity.getSystemService(jContext.NOTIFICATION_SERVICE))
-                if not nm.areNotificationsEnabled():
-                    self.logger.info('incoming channel: notifications of the app are off')
+                off = _android_notifications_off(nm, jpythonActivity.getPackageName())
+                if off:  # BR-151: the app's channel turned off counts as off too
+                    self.logger.info(f'incoming channel: {off}')
                     return False
                 self._notify_android('Platurum', message, large_icon=_notification_icon(),
                                      notification_id=IncomingChannelNotifier.NOTIFICATION_ID)
@@ -689,6 +855,23 @@ class QEAppController(BaseCrashReporter, QObject):
         except Exception:
             self.logger.exception('could not notify about an incoming channel')
             return False
+
+    def _post_tx_notification(self, message: str) -> bool:
+        """Platurum (BR-108): TxNotifier's post of new transactions while the app is in the background, on the asyncio
+        thread; Android only (the notifier never posts in the background elsewhere). The same notification as doNotify
+        (id 0). True when it was posted; False when it would not be shown (the app's notifications or their channel
+        off, POST_NOTIFICATIONS not granted on Android 13+) — the notifier then hands the message to the app in front,
+        where the permission may be asked. Errors go to the caller."""
+        jContext = autoclass('android.content.Context')
+        jNotificationManager = autoclass('android.app.NotificationManager')
+        nm = cast(jNotificationManager, jpythonActivity.getSystemService(jContext.NOTIFICATION_SERVICE))
+        off = _android_notifications_off(nm, jpythonActivity.getPackageName())
+        if off:
+            self.logger.info(f'new transactions: {off}')
+            return False
+        self.logger.debug(f'sending push notification to OS: message={_plain_for_log(message)!r}')
+        self._notify_android('Platurum', message, large_icon=_notification_icon())
+        return True
 
     @pyqtSlot()
     def cancelIncomingChannelNotification(self):

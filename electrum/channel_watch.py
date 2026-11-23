@@ -328,12 +328,18 @@ class ChannelWatchStore(SqlDB):
 
     @sql
     def add_breach(self, hint: bytes, funding_outpoint: str, first_seen: int) -> bool:
-        """Returns whether the breach is new."""
+        """Returns whether the breach is new. A write that fails leaves no transaction open: in the app the fillers share
+        this SQL thread, and in the background process the thread's last commit would fail, so the store never stops
+        (BR-154)."""
         self._check_open()
-        c = self.conn.execute(
-            "INSERT OR IGNORE INTO breaches (hint, funding_outpoint, first_seen) VALUES (?,?,?)",
-            (hint, funding_outpoint, first_seen))
-        self.conn.commit()
+        try:
+            c = self.conn.execute(
+                "INSERT OR IGNORE INTO breaches (hint, funding_outpoint, first_seen) VALUES (?,?,?)",
+                (hint, funding_outpoint, first_seen))
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
         return c.rowcount == 1
 
     @sql
@@ -343,11 +349,16 @@ class ChannelWatchStore(SqlDB):
 
     @sql
     def mark_breaches_notified(self, hints: Sequence[bytes]) -> None:
-        """Only once the notification was posted: until then, every check tries again."""
+        """Only once the notification was posted: until then, every check tries again. All of them or none: a write that
+        fails marks none and leaves no transaction open (as add_breach, BR-154)."""
         self._check_open()
-        for hint in hints:
-            self.conn.execute("INSERT OR IGNORE INTO breaches_notified (hint) VALUES (?)", (hint,))
-        self.conn.commit()
+        try:
+            for hint in hints:
+                self.conn.execute("INSERT OR IGNORE INTO breaches_notified (hint) VALUES (?)", (hint,))
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
 
 
 def count_watched_channels(config: 'SimpleConfig') -> Optional[int]:
@@ -553,14 +564,17 @@ async def check(
         notify: Optional[Callable[[], bool]] = None, now: Callable[[], float] = time.time,
 ) -> dict:
     """Looks at what spent the funding output of each channel of the store; broadcasts the penalties if it is an old
-    state. Returns numbers of the run (no amounts, no txids of others)."""
+    state. Returns numbers of the run (no amounts, no txids of others); with `store_errors` and `store_error` (the
+    first) if the store failed in it - which never keeps the penalties of a breach found from being broadcast, nor the
+    other channels from being checked, nor the user from being told (BR-154)."""
     from .bitcoin import address_to_scripthash
     from .transaction import Transaction
-    channels = await store.list_channels()
+    channels = await store.list_channels()  # (without it there is nothing to check: the run fails)
     estimates = fee_estimates_of(network)
     tip = network.get_server_height()
     num_checked = num_broadcast = num_calls = num_new_breaches = 0
     to_notify = []  # type: List[bytes]  # the breaches of this run the user was not told about yet
+    store_errors = []  # said in one line of the run (as BR-146 R1), and kept in its numbers
     for outpoint, address in channels:
         try:
             history = await network.get_history_for_scripthash(address_to_scripthash(address))
@@ -573,7 +587,13 @@ async def check(
             txid, height = item['tx_hash'], item['height']
             if txid == funding_txid:
                 continue
-            row = await store.get_penalty(hint_for_txid(txid))
+            hint = hint_for_txid(txid)
+            try:
+                row = await store.get_penalty(hint)
+            except (StoreUnavailable, sqlite3.Error) as e:
+                # e.g. a damaged page under the rows of a swept channel (BR-153): its penalties are that row
+                store_errors.append(e)
+                continue
             if row is None or row[0] != outpoint:
                 continue  # not an old state: a cooperative close, the latest state, our own close
             try:
@@ -585,11 +605,8 @@ async def check(
             confirmations = tip - height + 1 if height > 0 and tip >= height else 0
             remaining = to_self_delay - confirmations
             _logger.warning(f"a channel peer published an old state. blocks left: {remaining}")
-            hint = hint_for_txid(txid)
-            if await store.add_breach(hint, outpoint, int(now())):
-                num_new_breaches += 1
-            if not await store.is_breach_notified(hint):
-                to_notify.append(hint)
+            # the penalties first, what the store keeps of the breach after them: a store that cannot record it (a full
+            # disk) does not withhold them
             for kind, levels in outputs:
                 feerate = choose_feerate(kind, list(levels), estimates, remaining)
                 tx = Transaction(levels[feerate].hex())
@@ -602,6 +619,18 @@ async def check(
                     continue
                 num_broadcast += 1
                 _logger.info(f"penalty {kind} at {feerate} sat/vB broadcast: {tx.txid()}")
+            try:
+                if await store.add_breach(hint, outpoint, int(now())):
+                    num_new_breaches += 1
+            except (StoreUnavailable, sqlite3.Error) as e:
+                store_errors.append(e)  # not recorded: the next run finds it again, as new
+            try:
+                notified = await store.is_breach_notified(hint)
+            except (StoreUnavailable, sqlite3.Error) as e:
+                store_errors.append(e)
+                notified = False  # told once more rather than never
+            if not notified:
+                to_notify.append(hint)
     _logger.info(f"channels checked: {num_checked} channels, {num_broadcast} penalties broadcast")
     if to_notify and notify is not None:
         # marked only once posted (as BR-78, qeapp.py): notifications off, a failed post or a process killed before
@@ -612,9 +641,18 @@ async def check(
         except Exception as e:
             _logger.warning(f"could not notify about the breach: {e!r}")
         if posted:
-            await store.mark_breaches_notified(to_notify)
-    return {'channels': num_checked, 'penalties': num_broadcast, 'broadcast_calls': num_calls,
-            'new_breaches': num_new_breaches}
+            try:
+                await store.mark_breaches_notified(to_notify)
+            except (StoreUnavailable, sqlite3.Error) as e:
+                store_errors.append(e)  # none marked: the next run tells it again
+    result = {'channels': num_checked, 'penalties': num_broadcast, 'broadcast_calls': num_calls,
+              'new_breaches': num_new_breaches}
+    if store_errors:
+        # the background process logs to logcat only: the numbers of the run, kept in its history, say it too
+        _logger.warning(f"store errors in this check: {len(store_errors)}, the first: {store_errors[0]!r}")
+        result['store_errors'] = len(store_errors)
+        result['store_error'] = repr(store_errors[0])
+    return result
 
 
 def notification_text() -> str:

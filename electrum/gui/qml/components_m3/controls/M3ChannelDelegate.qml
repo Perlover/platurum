@@ -30,6 +30,25 @@ ItemDelegate {
                             || model.state_code == ChannelDetails.Redeemed
     readonly property color _mainColor: _closed ? m3.surfaceVariantOn : m3.surfaceOn
 
+    // Platurum (BR-149): a swipe up or down that starts on the row opens nothing; the same three blocks as M3ListItem.qml
+    // (BR-76; its comment says how they work). M3SwipeGuard sees the swipe; while it does and the finger is down
+    // (fingerDown, a passive PointHandler) the containment mask is empty, so Qt ends the press with canceled instead of
+    // clicked. The mask is whole again once the finger is lifted (or the window took the swipe), so the next press
+    // always hits the row. A tap, a long press, a mouse click and a drag more sideways than up or down are as before.
+    // No PointHandler of its own on the row: Qt gives a press to one PointHandler of an item only.
+    M3SwipeGuard {
+        id: swipeGuard
+        button: root
+    }
+    containmentMask: Item {
+        width: swipeGuard.swiped && fingerDown.active ? 0 : root.width
+        height: swipeGuard.swiped && fingerDown.active ? 0 : root.height
+    }
+    PointHandler {
+        id: fingerDown
+        onActiveChanged: swipeGuard.swiped = false
+    }
+
     background: Rectangle {
         color: root.down
             ? Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.statePressed)

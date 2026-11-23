@@ -532,6 +532,18 @@ class TestRequestDetailsForReal(unittest.TestCase):
         self.obj.updateStatusString()
         self.assertEqual([], self.java.starts())
 
+    def test_an_uncovered_page_holds_again_while_a_payment_lowers_the_liquidity(self):  # review A round 1, R-1
+        # the flag is decided with the details, never later: a page covered and uncovered while the parts of an arriving
+        # payment lower what can be received still shows its invoice, and holds again
+        self.show(True)
+        self.show(False)  # covered (a page pushed over it): released in front
+        self.assertEqual([('stop', 'the request page is closed')], self.java.stops())
+        self.busy = True
+        self.can_receive = 50_000
+        self.show(True)  # uncovered
+        self.assertEqual(2, len(self.java.starts()))
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+
     def test_deleting_the_object_releases_its_hold(self):  # A3 (E3, E9: the page popped, the object destroyed)
         self.show(True)
         self.assertEqual(Phase.HOLDING, self.hold._phase)

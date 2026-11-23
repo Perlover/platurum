@@ -25,7 +25,7 @@ import "controls"
 // secondaryContainer, the chosen part primary, the voids outline, the zero mark outline), side icons
 // `bolt` for Lightning and `account_balance_wallet` for on-chain (no bitcoin glyph in Material
 // Symbols), Ok / Cancel in the bar at the bottom. The slider writes sliderPos on onMoved (a user move only, as the
-// classic onValueChanged + activeFocus).
+// classic onValueChanged + activeFocus), and not on a vertical swipe started on it (M3SliderSwipeGuard, BR-80).
 // Strings keep the translation context of the classic file (qsTranslate('SwapDialog', ...)).
 M3FullScreenDialog {
     id: root
@@ -369,8 +369,16 @@ M3FullScreenDialog {
                 }
             }
 
+            // Platurum (BR-80): a vertical swipe started on the slider (M3SliderSwipeGuard) writes no position; the
+            // value goes back to the helper's
             onMoved: {
-                sliderRoot.helper.sliderPos = value
+                if (swipeGuard.swiped)
+                    value = sliderRoot.helper.sliderPos
+                else
+                    sliderRoot.helper.sliderPos = value
+            }
+            M3SliderSwipeGuard {
+                id: swipeGuard
             }
         }
     }

@@ -4,7 +4,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 
 // List row with a slider under the headline and the value text on the right.
-// `value` is meant to be bound; moved(value) is emitted on user action only.
+// `value` is meant to be bound; moved(value) is emitted on user action only (not on a vertical swipe started on the
+// slider, BR-80).
 Pane {
     id: root
 
@@ -56,10 +57,16 @@ Pane {
             id: slider
             Layout.fillWidth: true
             value: root.value
+            // Platurum (BR-80): a vertical swipe started on the slider (M3SliderSwipeGuard) emits no moved; the value
+            // goes back to root.value
             onMoved: {
                 var v = slider.value
-                root.moved(v)
+                if (!swipeGuard.swiped)
+                    root.moved(v)
                 slider.value = Qt.binding(function() { return root.value })
+            }
+            M3SliderSwipeGuard {
+                id: swipeGuard
             }
         }
     }

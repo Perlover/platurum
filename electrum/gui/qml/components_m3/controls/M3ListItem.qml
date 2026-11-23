@@ -45,6 +45,33 @@ ItemDelegate {
     bottomPadding: 8
     text: headline
 
+    // Platurum (BR-76): a swipe up or down that starts on the row opens, navigates and chooses nothing, whatever the
+    // consumer's onClicked does (M3SelectRow's dialog, a page, a value). Once M3SwipeGuard sees the swipe, the row's
+    // containment mask shrinks to nothing while the finger stays down (fingerDown, a passive PointHandler): Qt then
+    // takes the row as left by the finger (it is no longer pressed, its tint goes off) and ends the press with canceled
+    // instead of clicked, also when the finger comes back into the row before it is released. The mask is whole again
+    // once the finger is lifted (or the window took the swipe) whatever `swiped` is then, and `swiped` is cleared at
+    // every press and lift, so the next press always hits the row. A row that moves under a finger that stays still
+    // (a row inserted above it, a layout change) is a tap: on the lift Qt measures the press point in the row's new
+    // place, which may set `swiped` after the finger is up, and the row emits clicked as it did before this guard.
+    // A tap (also one whose finger moves less than Qt.styleHints.startDragDistance), a mouse click and a drag more
+    // sideways than up or down are not affected.
+    // A row built on this one reads _fingerDown and declares no PointHandler of its own on the row: Qt gives a press
+    // to one PointHandler of an item only, and fingerDown would see no finger.
+    readonly property bool _fingerDown: fingerDown.active
+    M3SwipeGuard {
+        id: swipeGuard
+        button: root
+    }
+    containmentMask: Item {
+        width: swipeGuard.swiped && fingerDown.active ? 0 : root.width
+        height: swipeGuard.swiped && fingerDown.active ? 0 : root.height
+    }
+    PointHandler {
+        id: fingerDown
+        onActiveChanged: swipeGuard.swiped = false
+    }
+
     background: Rectangle {
         color: root.down
             ? Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.statePressed)

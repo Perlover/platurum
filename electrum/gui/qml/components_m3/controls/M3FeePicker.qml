@@ -14,7 +14,8 @@ import org.electrum 1.0
 // set on user choice only).
 // Differences: Material 3 look; the method is a segmented button instead of the combo box (the same model and
 // the same "only on user action" rule: M3SegmentedButton.activated); the value rows are label (left) and value
-// (right) rows; the manual fields are outlined text fields with the unit beside them.
+// (right) rows; the manual fields are outlined text fields with the unit beside them; a vertical swipe started on the
+// slider writes no fee (M3SliderSwipeGuard, BR-80; the classic slider takes it as a tap on the track).
 // Strings keep the translation context of the classic files (qsTranslate('FeePicker' / 'FeeMethodComboBox', ...)).
 Item {
     id: root
@@ -150,9 +151,19 @@ Item {
             from: 0
             to: root.finalizer.sliderSteps
 
+            // Platurum (BR-80): a vertical swipe started on the slider (M3SliderSwipeGuard) writes no fee: Qt sets the
+            // value where the finger is released, the fee is not written and the value is put back (on moved, after
+            // that valueChanged); the fee policy the finalizer saves for later sends stays as it was
             onValueChanged: {
-                if (activeFocus)
+                if (activeFocus && !swipeGuard.swiped)
                     root.finalizer.sliderPos = value
+            }
+            onMoved: {
+                if (swipeGuard.swiped)
+                    feeslider.value = root.finalizer.sliderPos
+            }
+            M3SliderSwipeGuard {
+                id: swipeGuard
             }
             Component.onCompleted: {
                 value = root.finalizer.sliderPos

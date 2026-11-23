@@ -200,8 +200,9 @@ class ChannelWatchStore(SqlDB):
         except Exception as e:
             # (a sql thread that raises here would stop, and every request would wait forever)
             self.open_error = repr(e)
-            # said once: every request tries to open it again (_check_open), and the filler fails each pass
-            # (BR-146 R1); a different error, or the same one after the store was usable, is said again
+            # said at the first failure and when the cause changes, not again for the same one: while the store
+            # cannot be opened, every request tries to open it again (_check_open) and the filler fails each pass
+            # (BR-146 R1). Once opened, this is not called again: a later error comes from the request itself
             if self.open_error != previous:
                 self.logger.warning(f"the store cannot be used: {self.open_error}")
 
@@ -437,20 +438,23 @@ class StoreFiller(Logger, EventListener):
                 changed = True
         if changed:
             trigger_callback('channel_watch_channels')
-        errors = []
+        errors = []  # each said in a line of its own
+        store_errors = []  # said by the running filler only, in the one line of the pass (BR-146 R1)
         for outpoint, chan in channels.items():
-            # one channel that fails does not keep the others from being written
+            # one channel that fails does not keep the others from being written - an error of the store neither:
+            # it can hit some writes only (a full disk fails a big write and lets a smaller one in; a damaged page
+            # fails the writes that touch it), BR-146 review A F1
             try:
                 await self._write_channel(outpoint, chan, stored[outpoint])
-            except (StoreUnavailable, sqlite3.Error):
-                # the store itself fails, not this channel: the others would fail the same way. The pass ends here,
-                # in one line of the running filler (BR-146 R1)
-                raise
+            except (StoreUnavailable, sqlite3.Error) as e:
+                store_errors.append(e)
             except Exception as e:
                 self.logger.warning(f"could not write the old states of a channel: {e!r}")
                 errors.append(e)
-        if errors:
-            raise errors[0]  # the running filler tries again after RETRY_INTERVAL
+        if store_errors or errors:
+            # the running filler says it and tries again after RETRY_INTERVAL; an error of the store first, as it has
+            # no line of its own
+            raise (store_errors + errors)[0]
 
     async def _write_channel(self, outpoint: str, chan: 'Channel', ctn_done: int) -> None:
         from .lnutil import REMOTE

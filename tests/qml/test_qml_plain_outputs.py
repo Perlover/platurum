@@ -286,25 +286,36 @@ class TestLocalRowsKeepTheirOrder(ElectrumTestCase):
             return self._keys(reverse_history=False)
 
     async def test_future_rows_after_local_ones_and_mempool_rows_by_a_stable_key(self):
+        from electrum.address_synchronizer import TX_HEIGHT_UNCONF_PARENT
         addrs = self.wallet.get_receiving_addresses()
         # a second mempool row, and a FUTURE one (waiting for block 300; the tip is 200) whose nLockTime (250) is higher
         # than every local row's
         mp_lo, mp_hi = sorted((self.mempool, receive_incoming_tx(self.wallet, '34', [(addrs[2], 13_000)])))
         future = _add_local_tx(self.wallet, '46', addrs[3], 30_000, 250)
         self.wallet.adb.set_future_tx(future, wanted_height=300)
+        # a mempool row whose parent is unconfirmed too (UNCONF_PARENT, as the server reports it; nLockTime 0, as the
+        # UNCONFIRMED ones), with a txid that sorts after theirs: only its class can put it before them
+        parent = receive_incoming_tx(self.wallet, '9d', [(addrs[2], 14_000)])
+        self.wallet.adb.add_unverified_or_unconfirmed_tx(parent, TX_HEIGHT_UNCONF_PARENT)
+        self.assertEqual(TX_HEIGHT_UNCONF_PARENT, self.wallet.adb.get_tx_height(parent).height())
+        self.assertGreater(parent, mp_hi)
         loc = self.local
         lo, hi = sorted((loc['lt195a'], loc['lt195b']))  # equal nLockTime: by txid
         # every row handed over in two different orders: as the wallet sorts them, and reversed
-        as_the_wallet = [self.mined_1, self.mined_2, mp_lo, mp_hi, future,
+        as_the_wallet = [self.mined_1, self.mined_2, mp_lo, mp_hi, parent, future,
                          loc['lt0'], loc['lt190'], loc['lt195a'], loc['lt195b'], loc['lt199']]
         for name, order in (('as the wallet', as_the_wallet), ('reversed', as_the_wallet[::-1])):
             with self.subTest(handed=name):
                 keys = self._keys_handed(order)
                 # LOCAL rows (by nLockTime, highest first, then txid), then the FUTURE one, whatever its nLockTime
                 self.assertEqual([loc['lt199'], lo, hi, loc['lt190'], loc['lt0'], future], keys[:6])
+                # the UNCONF_PARENT row between FUTURE and the UNCONFIRMED ones: the order the wallet gives the classes
+                # (Electrum sorts unconfirmed, then unconfirmed parent, then future, then local; the list shows it
+                # reversed), whatever order the rows come in
+                self.assertEqual(parent, keys[6])
                 # the mempool rows (BR-114): both have nLockTime 0, so by txid, whatever order they come in
-                self.assertEqual([mp_lo, mp_hi], keys[6:8])
-                self.assertEqual([self.mined_2, self.mined_1], keys[8:])
+                self.assertEqual([mp_lo, mp_hi], keys[7:9])
+                self.assertEqual([self.mined_2, self.mined_1], keys[9:])
 
 
 # a whole start of the app's history list, in a process of its own: the wallet restored from SEED, two mempool

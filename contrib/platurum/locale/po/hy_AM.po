@@ -541,6 +541,12 @@ msgstr "Երթուղի չի գտնվել: Lightning ցանցի քարտեզը դ
 msgid "{} (connecting…)"
 msgstr "{} (միացում…)"
 
+msgid "Waiting for payment…"
+msgstr "Սպասում է վճարման…"
+
+msgid "Payment requests"
+msgstr "Վճարման հարցումներ"
+
 msgid "Could not resolve address"
 msgstr "Չհաջողվեց պարզել հասցեն"
 

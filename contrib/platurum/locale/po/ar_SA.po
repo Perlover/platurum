@@ -551,6 +551,12 @@ msgstr "لم يُعثر على مسار: لا تزال خريطة شبكة Light
 msgid "{} (connecting…)"
 msgstr "{} (جارٍ الاتصال…)"
 
+msgid "Waiting for payment…"
+msgstr "في انتظار الدفع…"
+
+msgid "Payment requests"
+msgstr "طلبات الدفع"
+
 msgid "Could not resolve address"
 msgstr "تعذّر تحليل العنوان"
 

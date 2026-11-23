@@ -536,6 +536,12 @@ msgstr "Trasa nenalezena: mapa sítě Lightning se stále stahuje. Zkuste to zno
 msgid "{} (connecting…)"
 msgstr "{} (připojování…)"
 
+msgid "Waiting for payment…"
+msgstr "Čekání na platbu…"
+
+msgid "Payment requests"
+msgstr "Žádosti o platbu"
+
 msgid "Could not resolve address"
 msgstr ""
 

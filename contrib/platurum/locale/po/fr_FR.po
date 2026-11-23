@@ -535,6 +535,12 @@ msgstr "Aucune route trouvée : la carte du réseau Lightning est encore en cour
 msgid "{} (connecting…)"
 msgstr "{} (connexion…)"
 
+msgid "Waiting for payment…"
+msgstr "En attente du paiement…"
+
+msgid "Payment requests"
+msgstr "Demandes de paiement"
+
 msgid "Could not resolve address"
 msgstr "Impossible de résoudre l'adresse"
 

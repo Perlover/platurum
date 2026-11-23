@@ -541,6 +541,12 @@ msgstr "Не е намерен маршрут: картата на Lightning м�
 msgid "{} (connecting…)"
 msgstr "{} (свързване…)"
 
+msgid "Waiting for payment…"
+msgstr "Изчакване на плащане…"
+
+msgid "Payment requests"
+msgstr "Заявки за плащане"
+
 msgid "Could not resolve address"
 msgstr "Адресът не можа да бъде разпознат"
 

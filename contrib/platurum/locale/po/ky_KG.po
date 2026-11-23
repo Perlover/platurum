@@ -541,6 +541,12 @@ msgstr "Маршрут табылган жок: Lightning тармагынын �
 msgid "{} (connecting…)"
 msgstr "{} (туташууда…)"
 
+msgid "Waiting for payment…"
+msgstr "Төлөм күтүлүүдө…"
+
+msgid "Payment requests"
+msgstr "Төлөм сурамдары"
+
 msgid "Could not resolve address"
 msgstr "Даректи аныктоо мүмкүн болгон жок"
 

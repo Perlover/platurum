@@ -188,12 +188,20 @@ def leave_android_screen(daemon: 'Daemon', *, close_exit=None, android_activity=
     back, so the system animates the window away to the launcher, and waits until the activity has stopped. Then the
     caller ends the process as before (sys_exit): it ends unseen, and no black frame of a dying window shows (BR-106).
     When the daemon does not stop in time, only the listeners are taken away. On every way out, the last step is
-    quiet_android_screen (the moving mark stops before the process ends, BR-103), its result in the last line. Logs;
+    quiet_android_screen (the moving mark stops before the process ends, BR-103), its result in the last line. Once the
+    stop is over (or given up on), the hold of a payment request ends (BR-134, qepaymenthold.end_payment_hold). Logs;
     never raises. `close_exit` stands for the Java class org.electrum.launch.CloseExit, `android_activity` for p4a's
     module (tests)."""
     logger = get_logger(__name__)
     try:
         stopped = daemon._stopped_event.wait(STOP_WAIT_S)
+        # BR-134: the hold of a payment request ends once the daemon stopped (while it stops, the hold keeps the
+        # process from being frozen); only posted, silent without a hold, never raises
+        try:
+            from .qepaymenthold import end_payment_hold
+            end_payment_hold('the app closes')
+        except Exception:
+            pass
         unbind_android_activity_listeners(android_activity)
         if not stopped:
             logger.warning(f'closing: the daemon did not stop within {STOP_WAIT_S} s, the window stays; '

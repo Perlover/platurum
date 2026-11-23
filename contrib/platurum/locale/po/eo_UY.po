@@ -541,6 +541,12 @@ msgstr "Neniu vojo trovita: la mapo de la Lightning-reto ankoraŭ elŝutiĝas. P
 msgid "{} (connecting…)"
 msgstr "{} (konektiĝante…)"
 
+msgid "Waiting for payment…"
+msgstr "Atendado de pago…"
+
+msgid "Payment requests"
+msgstr "Pagopetoj"
+
 msgid "Could not resolve address"
 msgstr "Ne eblis solvi la adreson"
 

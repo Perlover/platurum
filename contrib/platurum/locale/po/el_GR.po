@@ -541,6 +541,12 @@ msgstr "Δεν βρέθηκε διαδρομή: ο χάρτης του δικτ�
 msgid "{} (connecting…)"
 msgstr "{} (σύνδεση…)"
 
+msgid "Waiting for payment…"
+msgstr "Αναμονή πληρωμής…"
+
+msgid "Payment requests"
+msgstr "Αιτήσεις πληρωμής"
+
 msgid "Could not resolve address"
 msgstr "Δεν ήταν δυνατή η επίλυση της διεύθυνσης"
 

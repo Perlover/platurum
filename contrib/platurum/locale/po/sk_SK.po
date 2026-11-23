@@ -544,6 +544,12 @@ msgstr "Nenašla sa trasa: mapa siete Lightning sa ešte sťahuje. Skúste to zn
 msgid "{} (connecting…)"
 msgstr "{} (pripájanie…)"
 
+msgid "Waiting for payment…"
+msgstr "Čaká sa na platbu…"
+
+msgid "Payment requests"
+msgstr "Žiadosti o platbu"
+
 msgid "Could not resolve address"
 msgstr "Adresu sa nepodarilo vyhodnotiť"
 

@@ -533,6 +533,12 @@ msgstr "Nem található útvonal: a Lightning hálózat térképe még töltődi
 msgid "{} (connecting…)"
 msgstr "{} (csatlakozás…)"
 
+msgid "Waiting for payment…"
+msgstr "Várakozás a fizetésre…"
+
+msgid "Payment requests"
+msgstr "Fizetési kérelmek"
+
 msgid "Could not resolve address"
 msgstr ""
 

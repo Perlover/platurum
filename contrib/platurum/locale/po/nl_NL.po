@@ -533,6 +533,12 @@ msgstr "Geen route gevonden: de kaart van het Lightning-netwerk wordt nog gedown
 msgid "{} (connecting…)"
 msgstr "{} (verbinden…)"
 
+msgid "Waiting for payment…"
+msgstr "Wachten op betaling…"
+
+msgid "Payment requests"
+msgstr "Betaalverzoeken"
+
 msgid "Could not resolve address"
 msgstr ""
 

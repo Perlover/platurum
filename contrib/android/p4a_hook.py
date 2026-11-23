@@ -4,6 +4,9 @@ The manifest template of p4a can only declare the services that p4a itself gener
 cannot have a permission. We need a JobService, which the OS only runs if it requires the
 permission BIND_JOB_SERVICE, and a service that runs python when it gets bound.
 See electrum/gui/qml/java_classes/org/electrum/gossip/.
+Platurum (BR-134): and the foreground service that keeps the app reachable while a Lightning request waits
+(org.electrum.hold.PaymentHoldService; its type dataSync is required by Android 14+, see buildozer_qml.spec for the
+permissions; stopWithTask: Android stops it itself when the user removes the app's task, track invoice-hold edit E8).
 
 Platurum: the hook also puts the Platurum face on the app (see brand_resources below): the adaptive launcher
 icon with a monochrome layer, the round icon, and the launch screen in the brand blue. And it makes Qt's launch
@@ -18,6 +21,10 @@ SERVICES = '''
                  android:exported="true" />
         <service android:name="org.electrum.gossip.GossipSyncService"
                  android:process=":gossipsync"
+                 android:exported="false" />
+        <service android:name="org.electrum.hold.PaymentHoldService"
+                 android:foregroundServiceType="dataSync"
+                 android:stopWithTask="true"
                  android:exported="false" />
 '''
 
@@ -122,6 +129,7 @@ def _write(path, text):
 
 def add_services(manifest: str) -> str:
     assert 'org.electrum.gossip' not in manifest, "services already declared?"
+    assert 'org.electrum.hold' not in manifest, "the payment hold service already declared?"
     assert manifest.count('</application>') == 1, "unexpected manifest"
     return manifest.replace('</application>', SERVICES + '    </application>')
 

@@ -544,6 +544,12 @@ msgstr "Maršruts nav atrasts: Lightning tīkla karte vēl tiek lejupielādēta.
 msgid "{} (connecting…)"
 msgstr "{} (savienojas…)"
 
+msgid "Waiting for payment…"
+msgstr "Gaida maksājumu…"
+
+msgid "Payment requests"
+msgstr "Maksājumu pieprasījumi"
+
 msgid "Could not resolve address"
 msgstr "Neizdevās atrisināt adresi"
 

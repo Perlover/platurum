@@ -538,6 +538,12 @@ msgstr "找不到路由：Lightning 網路地圖仍在下載中。請過幾分�
 msgid "{} (connecting…)"
 msgstr "{}（正在連線…）"
 
+msgid "Waiting for payment…"
+msgstr "正在等待付款…"
+
+msgid "Payment requests"
+msgstr "支付請求"
+
 msgid "Could not resolve address"
 msgstr "無法解析位址"
 

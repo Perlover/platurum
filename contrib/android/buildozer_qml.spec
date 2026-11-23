@@ -113,7 +113,10 @@ fullscreen = False
 #       "let the app always run in the background?" dialog instead of the list of apps
 #       (GossipSyncJobService.requestIgnoreBatteryOptimizations). Google Play restricts it: a store build drops it
 #       (BR-29), the code then falls back to the list.
-android.permissions = INTERNET, CAMERA, WRITE_EXTERNAL_STORAGE, POST_NOTIFICATIONS, USE_BIOMETRIC, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+#       FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK (Platurum, BR-134): the foreground service that keeps
+#       the app reachable while a Lightning request waits (org.electrum.hold.PaymentHoldService), and its wake lock
+#       while the user is in another app. A Google Play build declares the dataSync type in the Play Console.
+android.permissions = INTERNET, CAMERA, WRITE_EXTERNAL_STORAGE, POST_NOTIFICATIONS, USE_BIOMETRIC, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK
 
 # (int) Android API to use  (compileSdkVersion)
 # note: when changing, Dockerfile also needs to be changed to install corresponding build tools

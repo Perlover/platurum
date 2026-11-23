@@ -541,6 +541,12 @@ msgstr "Fant ingen rute: kartet over Lightning-nettverket lastes fortsatt ned. P
 msgid "{} (connecting…)"
 msgstr "{} (kobler til…)"
 
+msgid "Waiting for payment…"
+msgstr "Venter på betaling…"
+
+msgid "Payment requests"
+msgstr "Betalingsforespørsler"
+
 msgid "Could not resolve address"
 msgstr "Kunne ikke slå opp adressen"
 

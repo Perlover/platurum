@@ -18,6 +18,7 @@ from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 
 from .qewallet import QEWallet
 from .qetypes import QEAmount
+from .qepaymenthold import PaymentHold, wants_hold
 from .util import status_update_timer_interval
 
 
@@ -54,6 +55,11 @@ class QERequestDetails(QObject, QtEventListener):
         self._lnurlData = None  # type: Optional[dict]
         self._busy = False
 
+        # Platurum (BR-134): the request page sets holdWhileShown while it is the shown page; the hold is asked while
+        # the page shows an unpaid Lightning invoice (wants_hold), see qepaymenthold.py
+        self._hold_while_shown = False
+        self._holding_key = None  # the key this object asked the hold for, until it releases it
+
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self.updateStatusString)
@@ -62,6 +68,7 @@ class QERequestDetails(QObject, QtEventListener):
         self.destroyed.connect(lambda: self.on_destroy())
 
     def on_destroy(self):
+        self._release_hold()
         self.unregister_callbacks()
         if self._timer:
             self._timer.stop()
@@ -72,6 +79,7 @@ class QERequestDetails(QObject, QtEventListener):
         if self._wallet and wallet == self._wallet.wallet and key == self._key:
             self._logger.debug('request status %d for key %s' % (status, key))
             self.statusChanged.emit()
+            self._update_hold()
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
@@ -98,6 +106,40 @@ class QERequestDetails(QObject, QtEventListener):
             self._logger.debug(f'key={key}')
             self.keyChanged.emit()
             self.initRequest()
+
+    holdWhileShownChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=holdWhileShownChanged)
+    def holdWhileShown(self) -> bool:
+        return self._hold_while_shown
+
+    @holdWhileShown.setter
+    def holdWhileShown(self, shown: bool):
+        if self._hold_while_shown != bool(shown):
+            self._hold_while_shown = bool(shown)
+            self.holdWhileShownChanged.emit()
+            self._update_hold()
+
+    def _update_hold(self) -> None:
+        """asks the hold, or releases it, as wants_hold says for this request now"""
+        try:
+            wants = (self._req is not None and self._wallet is not None
+                     and wants_hold(self._hold_while_shown, self.bolt11, self.status))
+            if wants and self._holding_key != self._key:
+                self._release_hold()
+                hold = PaymentHold.instance()
+                if hold is not None:
+                    hold.hold(self._wallet.wallet, self._key, self._req.get_expiration_date())
+                    self._holding_key = self._key
+            elif not wants:
+                self._release_hold()
+        except Exception as e:
+            self._logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
+    def _release_hold(self) -> None:
+        key, self._holding_key = self._holding_key, None
+        hold = PaymentHold.instance()
+        if key is not None and hold is not None:
+            hold.release(key)
 
     @pyqtProperty(int, notify=statusChanged)
     def status(self):
@@ -187,6 +229,7 @@ class QERequestDetails(QObject, QtEventListener):
         self.detailsChanged.emit()
         self.statusChanged.emit()
         self.set_status_timer()
+        self._update_hold()
 
     def set_status_timer(self):
         if self.status == PR_UNPAID:
@@ -202,6 +245,7 @@ class QERequestDetails(QObject, QtEventListener):
     def updateStatusString(self):
         self.statusChanged.emit()
         self.set_status_timer()
+        self._update_hold()
 
     @pyqtSlot(object)
     def fromResolvedPaymentIdentifier(self, resolved_pi: PaymentIdentifier) -> None:

@@ -544,6 +544,12 @@ msgstr "Nu s-a găsit nicio rută: harta rețelei Lightning încă se descarcă.
 msgid "{} (connecting…)"
 msgstr "{} (conectare…)"
 
+msgid "Waiting for payment…"
+msgstr "Se așteaptă plata…"
+
+msgid "Payment requests"
+msgstr "Cereri de plată"
+
 msgid "Could not resolve address"
 msgstr "Nu s-a putut rezolva adresa"
 

@@ -536,6 +536,12 @@ msgstr "ไม่พบเส้นทาง: แผนที่เครือ�
 msgid "{} (connecting…)"
 msgstr "{} (กำลังเชื่อมต่อ…)"
 
+msgid "Waiting for payment…"
+msgstr "กำลังรอการชำระเงิน…"
+
+msgid "Payment requests"
+msgstr "คำขอชำระเงิน"
+
 msgid "Could not resolve address"
 msgstr ""
 

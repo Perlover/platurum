@@ -544,6 +544,12 @@ msgstr "Маршрут не знайдено: карта мережі Lightning 
 msgid "{} (connecting…)"
 msgstr "{} (підключення…)"
 
+msgid "Waiting for payment…"
+msgstr "Очікування платежу…"
+
+msgid "Payment requests"
+msgstr "Запити на оплату"
+
 msgid "Could not resolve address"
 msgstr "Не вдалося розпізнати адресу"
 

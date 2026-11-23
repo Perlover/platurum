@@ -538,6 +538,12 @@ msgstr "Không tìm thấy đường đi: bản đồ mạng Lightning vẫn đa
 msgid "{} (connecting…)"
 msgstr "{} (đang kết nối…)"
 
+msgid "Waiting for payment…"
+msgstr "Đang chờ thanh toán…"
+
+msgid "Payment requests"
+msgstr "Yêu cầu thanh toán"
+
 msgid "Could not resolve address"
 msgstr "Không thể phân giải địa chỉ"
 

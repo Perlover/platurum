@@ -41,9 +41,9 @@ AbstractButton {
     // (or the window took the swipe), so the next press always hits the chip. A tap, a mouse click and a drag more
     // sideways than up or down are as before. A CHECKABLE chip is not guarded by this: Qt sets its check state on the
     // release (toggled) when the point is inside it, and the PointHandler has given the mask back by then.
-    // swipeGuarded: false leaves the chip exactly as it was before the guard (no guard, no mask, no PointHandler):
-    // the suggestions of the seed keyboard, where a tap whose finger slides up or down still picks the word, as the
-    // keys beside them do. No PointHandler of its own on a chip: Qt gives a press to one PointHandler of an item only.
+    // swipeGuarded: false leaves the chip exactly as it was before the guard (its guard has no button, no mask, its
+    // PointHandler is disabled): the seed keyboard's suggestions, where a tap whose finger slides up or down picks
+    // the word, as on a key. No PointHandler of its own on a chip: Qt gives a press to one PointHandler of an item only.
     property bool swipeGuarded: true
     M3SwipeGuard {
         id: swipeGuard

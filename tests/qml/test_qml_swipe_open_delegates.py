@@ -30,6 +30,13 @@ swipe of 20 px, on a chip (32 high) a slide inside it or a finger that goes out 
 - TestDelegateMovedUnderAStillFinger: a row the finger rests on moves under it (a row inserted at the top of the
   model; the list scrolled by 40 px): the lift is a tap of that row (as before the guard), and the next two taps open
   it (review finding A-F1 of BR-76, the dead row).
+- TestChipMovedUnderAStillFinger: the same for a chip (review findings A-F1, B-F1 of BR-149): real M3Chips in a list —
+  Home's chips sit below content that changes its height while the wallet syncs — a chip inserted above the one the
+  finger rests on (the list fits), the list scrolled by 20 and by 40 px (it scrolls, at its top); the lift is a tap of
+  that chip, the next two taps open it.
+- TestKeyboardAfterASwipe: Space and Select on the focused item after a vertical swipe it kept (review finding B-F2 of
+  BR-149): each of the five places and a real M3Chip, in a list that fits; the swipe opened nothing, each key opens
+  the item once and makes no long press, as on the base product and as with no swipe before the keys.
 - TestHomeChips, TestSettingsChips: the REAL HomeTab and SettingsTab (the driver of test_qml_icon_themes, the network
   of test_qml_home_chips in the state that shows every chip): every chip — Home's six, Settings' two — slid inside
   (touch, mouse) where the tab fits opens nothing and a tap opens the network page; on the first and the last chip of
@@ -330,6 +337,39 @@ ApplicationWindow {
         out.tap2 = opened.slice()
         return JSON.stringify(out)
     }
+    // g: { index, edge, kind, shape (none: no gesture), dy, pace }: the gesture on the row, then the row given the
+    // keyboard focus and Space clicked, then Select
+    function keys(json) {
+        var g = JSON.parse(json)
+        var row = _placed(g)
+        if (!row)
+            return JSON.stringify({ found: false })
+        var state = _state(listview)
+        var y0 = listview.contentY
+        var p = _middleIn(row, listview)
+        opened = []
+        held = []
+        if (g.shape !== 'none')
+            _shape(g, p)
+        var out = { found: true, state: state, moved: listview.contentY - y0, bySwipe: opened.slice(),
+                    heldBySwipe: held.slice(), shown: p.shown, drag: Qt.styleHints.startDragDistance,
+                    textScale: m3.textScale }
+        row = _placed(g)
+        row.forceActiveFocus()
+        tc.wait(50)
+        out.focus = row.activeFocus
+        opened = []
+        held = []
+        tc.keyClick(Qt.Key_Space)
+        tc.wait(100)
+        out.space = opened.slice()
+        opened = []
+        tc.keyClick(Qt.Key_Select)
+        tc.wait(100)
+        out.select = opened.slice()
+        out.held = held.slice()
+        return JSON.stringify(out)
+    }
 }
 """
 
@@ -421,6 +461,27 @@ _SCREENS = {
 }
 # RequestsPage: the same control and the same list as InvoicesPage, over the requests
 _SCREENS['requests'] = _SCREENS['invoices'].replace('Invoices', 'Requests').replace("'invoice '", "'request '")
+# real chips in a list (the shape of review B's probe 2 of BR-149): Home's chips sit in a Flow below content that
+# changes its height while the wallet syncs; the list moves a chip under a finger the same way (a chip inserted
+# above it, the list scrolled)
+_SCREENS['chips'] = r"""
+    ListView {
+        id: listview
+        anchors.fill: parent
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        spacing: m3.space8
+        model: Chips
+        delegate: M3Chip {
+            x: m3.space16
+            iconName: 'check_circle'
+            text: model.chip
+            onClicked: app.opened.push('chip ' + model.chip)
+        }
+    }
+    function _row(i) { return listview.itemAtIndex(i) }
+    function _insert(row) { Chips.insertTop(row) }
+"""
 
 AMOUNT = {'satsInt': 150000}  # (a QEAmount in the driver)
 
@@ -449,6 +510,10 @@ def _invoice(n):
             'date': '2026-11-20 12:34', 'timestamp': 0}
 
 
+def _chip(n):
+    return {'chip': 'chip%02d' % n}
+
+
 # the models of each screen: a list that fits its window (3 rows) and one that scrolls (30 rows); Addresses holds
 # addresses and coins in turn (a coin after each address)
 FITS, SCROLLS = 3, 30
@@ -461,7 +526,9 @@ _ROWS = {
     'invoices': lambda n: [_invoice(i) for i in range(n)],
 }
 _ROWS['requests'] = _ROWS['invoices']
-MODEL = {'addresses': 'Addresses', 'channels': 'Channels', 'invoices': 'Invoices', 'requests': 'Requests'}
+_ROWS['chips'] = lambda n: [_chip(i) for i in range(n)]
+MODEL = {'addresses': 'Addresses', 'channels': 'Channels', 'invoices': 'Invoices', 'requests': 'Requests',
+         'chips': 'Chips'}
 
 # the places of the brief and the rows the gestures start on: (screen, the row's index in the list that fits and in
 # the list that scrolls standing at its top, its index in the list that scrolls standing at its bottom, the place);
@@ -479,6 +546,7 @@ OPENS = {
     'channel': lambda i: 'channel cid%02d' % i,
     'invoice': lambda i: 'invoice key%02d' % i,
     'request': lambda i: 'request key%02d' % i,
+    'chip': lambda i: 'chip chip%02d' % i,
 }
 HOLDS = {
     'address': lambda i: ['select bcrt1qaddress%02d' % i],
@@ -620,6 +688,89 @@ class TestDelegateMovedUnderAStillFinger(unittest.TestCase):
                     self.assertGreater(r['shown'], 0)
                     opens = OPENS[place](index)
                     self.assertEqual((r['onRelease'], r['tap1'], r['tap2']), ([opens], [opens], [opens]))
+
+
+class TestChipMovedUnderAStillFinger(unittest.TestCase):
+    """a chip the finger rests on moves under it (review findings A-F1 and B-F1 of BR-149): real M3Chips in a list —
+    a chip inserted above it (the list fits), the list scrolled by 20 and by 40 px (the list scrolls, at its top);
+    touch and mouse, x1 and x3. The lift is a tap of that chip (as before the guard), and the next two taps open it:
+    the chip is never left dead"""
+    INDEX = 1
+    SHIFTS = [dict(how='insert', row=_chip(90))] + [dict(how='scroll', by=by) for by in (20, 40)]
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls):
+        runs = []
+        for scale in SCALES:  # (one process per gesture: an insert changes the model)
+            for kind in ('touch', 'mouse'):
+                for s in cls.SHIFTS:
+                    state, n = ('fits', FITS) if s['how'] == 'insert' else ('top', SCROLLS)
+                    runs.append((scale, state, dict(s, fn='shift', index=cls.INDEX, kind=kind), _ROWS['chips'](n)))
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futures = [(r, pool.submit(run_delegates, 'chips', r[0], r[3], [r[2]])) for r in runs]
+            cls.results = [(r, f.result()) for r, f in futures]
+
+    def test_a_chip_moved_under_a_still_finger_is_tapped_and_takes_the_next_taps(self):
+        opens = OPENS['chip'](self.INDEX)
+        for (scale, state, g, _rows), results in self.results:
+            with self.subTest(scale=scale, how=g['how'], by=g.get('by'), kind=g['kind']):
+                self.assertEqual(len(results), 1)
+                r = results[0]
+                self.assertEqual((r['textScale'], r['state']), (TEXT_SCALE[scale], state))
+                # the state is produced: the chip moved past startDragDistance under the finger, it is in view
+                if g['how'] == 'scroll':
+                    self.assertEqual(r['shifted'], -g['by'])
+                self.assertGreater(abs(r['shifted']), r['drag'])
+                self.assertGreater(r['shown'], 0)
+                self.assertEqual((r['onRelease'], r['tap1'], r['tap2']), ([opens], [opens], [opens]))
+
+
+# the gestures before the keys, in a list that fits its window (the item keeps each of them): none (the keys alone),
+# swipes of +20 and -20 px, a slide inside the item down and up (touch) and down (mouse)
+KEY_GESTURES = ([dict(shape='none', kind='touch', dy=0)]
+                + [dict(shape='swipe', kind='touch', dy=dy, pace='quick') for dy in (20, -20)]
+                + [dict(shape='slide', kind='touch', dy=1), dict(shape='slide', kind='touch', dy=-1),
+                   dict(shape='slide', kind='mouse', dy=1)])
+KEY_PLACES = [(screen, index, place) for screen, index, _bottom, place in PLACES] + [('chips', 1, 'chip')]
+
+
+class TestKeyboardAfterASwipe(unittest.TestCase):
+    """keyboard activation after a vertical swipe the item kept (review finding B-F2 of BR-149; the F2 class of BR-76):
+    each of the five places and a real M3Chip, in a list that fits its window, x1 and x3. The item given the keyboard
+    focus opens once on Space and once on Select, and makes no long press, after each gesture as with none — as on the
+    base product; the gesture itself opened nothing"""
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls):
+        runs = []
+        for screen, index, place in KEY_PLACES:
+            for scale in SCALES:
+                gestures = [dict(g, fn='keys', index=index, edge='fits') for g in KEY_GESTURES]
+                runs.append((place, scale, index, gestures, _ROWS[screen](FITS), screen))
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futures = [(r, pool.submit(run_delegates, r[5], r[1], r[4], r[3])) for r in runs]
+            cls.results = [(r, f.result()) for r, f in futures]
+
+    def test_space_and_select_open_a_focused_item_once_after_a_swipe_it_kept(self):
+        for (place, scale, index, gestures, _rows, _screen), results in self.results:
+            opens = OPENS[place](index)
+            with self.subTest(place=place, scale=scale):
+                self.assertEqual(len(results), len(gestures))
+            for g, r in zip(gestures, results):
+                with self.subTest(place=place, scale=scale, shape=g['shape'], kind=g['kind'], dy=g['dy']):
+                    self.assertTrue(r['found'])
+                    # the window kept still: the item kept the gesture
+                    self.assertEqual((r['textScale'], r['state'], r['moved']), (TEXT_SCALE[scale], 'fits', 0))
+                    self.assertTrue(r['focus'])
+                    self.assertEqual((r['space'], r['select'], r['held']), ([opens], [opens], []))
+                    if g['shape'] == 'swipe':
+                        self.assertGreater(abs(g['dy']), r['drag'])
+                    if g['shape'] == 'slide':  # a slide inside the item passes startDragDistance
+                        self.assertGreater(r['shown'], r['drag'] + 8)
+                    # the gesture itself opened nothing (the guard; on the base product a kept swipe opens the item)
+                    self.assertEqual((r['bySwipe'], r['heldBySwipe']), ([], []))
 
 
 # ---------------------------------------------------------------------------------- the chips of Home and Settings

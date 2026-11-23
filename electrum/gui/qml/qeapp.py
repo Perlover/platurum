@@ -391,6 +391,12 @@ class IncomingChannelNotifier(Logger):
                 return
             if not getattr(wallet, 'lnworker', None):
                 return
+            # BR-141 (away-peers plan v4 D8''): the pause of the peers closes them, which sends this event for every
+            # channel; no other node opened anything then (a new channel comes over a live connection, not DISCONNECTED)
+            from electrum.lnchannel import PeerState
+            if getattr(getattr(wallet.lnworker, 'lnpeermgr', None), 'paused', False) is True \
+                    and channel.peer_state == PeerState.DISCONNECTED:
+                return
             from .qechannellistmodel import is_unacknowledged_incoming
             if not is_unacknowledged_incoming(wallet, channel):
                 return
@@ -512,6 +518,11 @@ class QEAppController(BaseCrashReporter, QObject):
         if self.isAndroid():
             self._start_payment_hold()
 
+        # Platurum (BR-141): the Lightning peers are paused while the app is away; kept as an attribute
+        self._away_peers = None
+        if self.isAndroid():
+            self._start_away_peers()
+
     def _start_payment_hold(self):
         try:
             from .qepaymenthold import PaymentHold
@@ -526,6 +537,28 @@ class QEAppController(BaseCrashReporter, QObject):
     def _on_state_for_payment_hold(self, state):
         if state == Qt.ApplicationState.ApplicationActive and self._payment_hold is not None:
             self._payment_hold.on_app_active()
+
+    def _start_away_peers(self):
+        try:
+            from .qeawaypeers import AwayPeers
+
+            def loaded_wallets():
+                daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
+                return list(daemon.get_wallets().values()) if daemon else []
+            app = QGuiApplication.instance()
+            is_gui = isinstance(app, QGuiApplication)
+            in_front = (not is_gui) or QGuiApplication.applicationState() == Qt.ApplicationState.ApplicationActive
+            self._away_peers = AwayPeers.start_for_android_app(
+                get_asyncio_loop(), get_wallets=loaded_wallets, in_front=in_front)
+            if is_gui:
+                app.applicationStateChanged.connect(self._on_state_for_away_peers)
+                app.aboutToQuit.connect(self._away_peers.on_closing)
+        except Exception as e:
+            self.logger.warning(f'away peers: not available: {type(e).__name__}: {e}')
+
+    def _on_state_for_away_peers(self, state):
+        if self._away_peers is not None:
+            self._away_peers.on_app_state(state == Qt.ApplicationState.ApplicationActive)
 
     def on_wallet_loaded(self):
         qewallet = QEDaemon.instance.currentWallet

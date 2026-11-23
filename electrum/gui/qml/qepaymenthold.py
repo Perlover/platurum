@@ -127,6 +127,10 @@ class PaymentHold(Logger):
     def instance(cls) -> Optional['PaymentHold']:
         return cls._instance
 
+    def is_active(self) -> bool:
+        """whether a hold runs (holding, ending or settling); read on the asyncio thread (BR-141, qeawaypeers)"""
+        return self._phase != Phase.IDLE
+
     @classmethod
     def start_for_android_app(cls, loop) -> 'PaymentHold':
         """the hold of the running app: the Java side, the asyncio loop, the event 'request_status'. The caller keeps

@@ -19,6 +19,7 @@ import threading
 import weakref
 import socket
 from functools import partial
+from contextlib import contextmanager
 from collections import defaultdict
 import concurrent
 from concurrent import futures
@@ -633,6 +634,8 @@ class LNPeerManager(Logger, EventListener, NetworkRetryManager[LNPeerAddr]):
     @ignore_exceptions
     @log_exceptions
     async def _reestablish_peer_for_given_channel(self, chan: Channel) -> None:
+        if self.paused:  # Platurum (BR-141): an attempt spawned before the wallet's peers were paused
+            return
         now = time.time()
         peer_addresses = []
         if self.uses_trampoline():
@@ -658,10 +661,29 @@ class LNPeerManager(Logger, EventListener, NetworkRetryManager[LNPeerAddr]):
                 return
 
     async def reestablish_peer_for_zero_conf_trusted_node(self) -> None:
+        if self.paused:  # Platurum (BR-141)
+            return
         if self.config.ZEROCONF_TRUSTED_NODE:
             peer = LNPeerAddr.from_str(self.config.ZEROCONF_TRUSTED_NODE)
             if self._can_retry_addr(peer, urgent=True):
                 await self._add_peer(peer.host, peer.port, peer.pubkey)
+
+    def last_tried_addr(self, node_id: bytes) -> Optional[LNPeerAddr]:
+        """Platurum (BR-141): the address of node_id that _add_peer tried last, if any"""
+        tried = [(ts, addr) for addr, (ts, _n) in list(self._last_tried_addr.items()) if addr.pubkey == node_id]
+        return max(tried, key=lambda x: x[0])[1] if tried else None
+
+    async def reconnect_allowed_peer(self, addr: LNPeerAddr) -> None:
+        await self.taskgroup.spawn(self._reconnect_allowed_peer(addr))
+
+    @ignore_exceptions
+    @log_exceptions
+    async def _reconnect_allowed_peer(self, addr: LNPeerAddr) -> None:
+        """Platurum (BR-141, plan v3 D7'): the node the user allowed to open a channel (Connect), dialled again; an
+        error (e.g. another wallet of ours: ErrorAddingPeer) stays here, never in the taskgroup"""
+        if self.paused:
+            return
+        await self._add_peer(addr.host, addr.port, addr.pubkey)
 
 
 class LNGossip(Logger):
@@ -1666,11 +1688,13 @@ class PaySession(Logger):
 
 
 class _IncomingChannelAllowance:
-    """One allowance: free, or taken by an acceptance in progress."""
-    __slots__ = ('taken',)
+    """One allowance: free, or taken by an acceptance in progress. `created`: when the user gave it (wall time, so that
+    a device asleep meanwhile does not stretch its age; Platurum BR-141)."""
+    __slots__ = ('taken', 'created')
 
     def __init__(self):
         self.taken = False
+        self.created = time.time()
 
 
 class IncomingChannelAllowances:
@@ -1720,6 +1744,19 @@ class IncomingChannelAllowances:
         with self._lock:
             entry = self._allowed.get(node_id)
             return entry is not None and not entry.taken
+
+    # Platurum (BR-141, track away-peers plan v3 D7'): for this long after Connect, the allowed node's connection is
+    # kept while the app is away, and redialled while it is not
+    KEEPS_PEERS_S = 600
+
+    def fresh(self, now: Optional[float] = None) -> Set[bytes]:
+        """the nodes whose allowance is not spent (free, or taken by an open in negotiation) and younger than
+        KEEPS_PEERS_S"""
+        if now is None:
+            now = time.time()
+        with self._lock:
+            return {node_id for node_id, entry in self._allowed.items()
+                    if now - entry.created < self.KEEPS_PEERS_S}
 
 
 class LNWallet(Logger):
@@ -1792,6 +1829,13 @@ class LNWallet(Logger):
                 self.wallet.set_reserved_addresses_for_chan(cb, reserved=True)
 
         self._paysessions = dict()                      # type: Dict[bytes, PaySession]
+        # Platurum (BR-141): our channel opens in progress, from their add_peer to their end (opener thread, loop)
+        self._opens = 0
+        self._opens_lock = threading.Lock()
+        # Platurum (BR-141, review round 1 A1): the payment hashes pay_invoice is paying now, from before its wait for the
+        # chain tip to its end (its pay session comes only after that wait). Not inflight_payments: a mark there can
+        # outlive every payment (a hash marked at load whose status is PR_PAID already, or of a forwarded HTLC).
+        self._paying = set()  # type: Set[bytes]
         self.sent_htlcs_info = dict()                   # type: Dict[SentHtlcKey, SentHtlcInfo]
         self.received_mpp_htlcs = self.db.get_dict('received_mpp_htlcs')   # type: Dict[str, ReceivedMPPStatus]  # payment_key -> ReceivedMPPStatus
         self._channel_sending_capacity_lock = asyncio.Lock()
@@ -2406,6 +2450,18 @@ class LNWallet(Logger):
             zeroconf: bool = False,
             opening_base_fee_msat: Optional[int] = None,
             password=None):
+        with self._counting_open():  # Platurum (BR-141)
+            return await self._open_channel_with_peer(
+                peer, funding_sat, push_sat=push_sat, public=public, zeroconf=zeroconf,
+                opening_base_fee_msat=opening_base_fee_msat, password=password)
+
+    async def _open_channel_with_peer(
+            self, peer, funding_sat, *,
+            push_sat: int,
+            public: bool,
+            zeroconf: bool,
+            opening_base_fee_msat: Optional[int],
+            password):
         self.wallet.unlock(password)
         coins = self.wallet.get_spendable_coins(None)
         node_id = peer.pubkey
@@ -2653,7 +2709,20 @@ class LNWallet(Logger):
             public: bool = False,
             password: str | None = None,
     ) -> Tuple[Channel, PartialTransaction]:
+        with self._counting_open():  # Platurum (BR-141): from its add_peer on
+            return self._open_channel(
+                connect_str=connect_str, funding_tx=funding_tx, funding_sat=funding_sat, push_amt_sat=push_amt_sat,
+                public=public, password=password)
 
+    def _open_channel(
+            self, *,
+            connect_str: str,
+            funding_tx: PartialTransaction,
+            funding_sat: int,
+            push_amt_sat: int,
+            public: bool,
+            password: str | None,
+    ) -> Tuple[Channel, PartialTransaction]:
         fut = asyncio.run_coroutine_threadsafe(self.lnpeermgr.add_peer(connect_str), get_asyncio_loop())
         try:
             peer = fut.result()
@@ -2749,6 +2818,7 @@ class LNWallet(Logger):
         final_cltv_buffer = max(0, min(
             MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE - min_final_cltv_delta))
         success, reason = False, _("unknown")
+        self._paying.add(payment_hash)  # Platurum (BR-141)
         try:
             await self._wait_for_chain_tip()
             await self.pay_to_node(
@@ -2769,6 +2839,7 @@ class LNWallet(Logger):
             self.logger.info(f'payment failure: {e!r}')
             reason = str(e)
         finally:
+            self._paying.discard(payment_hash)  # Platurum (BR-141)
             self.logger.info(f"pay_invoice ending session for RHASH={payment_hash.hex()}. {success=}")
             if not success:
                 # stays PR_INFLIGHT until the htlcs resolve, else PR_UNPAID (allows retries)
@@ -4746,13 +4817,114 @@ class LNWallet(Logger):
         util.trigger_callback('channels_updated', self.wallet)
         util.trigger_callback('wallet_updated', self.wallet)
 
+    # --- Platurum (BR-141, track away-peers, plans v2-v4): while the app is away, the peers are paused ---
+
+    @contextmanager
+    def _counting_open(self):
+        with self._opens_lock:
+            self._opens += 1
+        try:
+            yield
+        finally:
+            with self._opens_lock:
+                self._opens -= 1
+
+    @staticmethod
+    def _can_settle_offchain(chan: Channel) -> bool:
+        return chan.get_state() in (ChannelState.OPEN, ChannelState.SHUTDOWN)
+
+    @staticmethod
+    def _chan_is_busy(chan: Channel) -> bool:
+        """an HTLC in a commitment, a change not yet signed, or an HTLC we added that is not yet irrevocably removed
+        (this one covers our add signed and not yet revoked by the peer)"""
+        return (chan.has_unsettled_htlcs()
+                or chan.has_pending_changes(LOCAL) or chan.has_pending_changes(REMOTE)
+                or bool(chan.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=LOCAL)))
+
+    def _peer_is_busy(self, node_id: bytes) -> bool:
+        """whether a channel with node_id that can still settle off-chain (OPEN, SHUTDOWN) is busy"""
+        return any(self._can_settle_offchain(chan) and self._chan_is_busy(chan)
+                   for chan in list(self.channels_for_peer(node_id).values()))
+
+    def why_peers_are_needed(self) -> Optional[str]:
+        """a reason not to pause the peers of this wallet now, or None. Only channels that can still settle off-chain
+        count: a channel that is force-closing waits for the chain, not for a peer."""
+        unresolved_offchain = set()
+        for chan in list(self.channels.values()):
+            if self._can_settle_offchain(chan):
+                for htlc in chan.hm.get_all_not_irrevocably_removed_htlcs(htlc_proposer=LOCAL):
+                    unresolved_offchain.add(htlc.payment_hash)
+        if unresolved_offchain:
+            return 'a sent HTLC is unresolved'
+        if self._paying or self._paysessions:
+            unresolved_anywhere = self.get_payments_with_unresolved_sent_htlcs()
+            # a payment that waits only for HTLCs on channels which left OPEN/SHUTDOWN waits for the chain; one that
+            # pay_invoice runs counts before its pay session exists too (review round 1, A1)
+            for payment_hash in list(self._paying):
+                if payment_hash not in unresolved_anywhere:
+                    return 'a payment is being sent'
+            for paysession in list(self._paysessions.values()):
+                if paysession.payment_hash not in unresolved_anywhere:
+                    return 'a payment is being sent'
+        with self._opens_lock:
+            if self._opens:
+                return 'a channel is being opened'
+        return None
+
+    def pause_peers(self) -> int:
+        """The app is away: no peer connection is kept nor made until resume_peers(). Sets the pause first, then
+        closes every peer, except the node of a fresh Connect allowance, a peer with a busy channel, and a connection
+        still connecting. Called again while paused, it closes what appeared, came up or became idle since. On the event
+        loop. Returns how many it closed."""
+        mgr = self.lnpeermgr
+        if not mgr.paused:
+            mgr.paused = True
+            self.logger.info('away peers: paused')
+        kept = self.incoming_channel_allowances.fresh()
+        closed = 0
+        for node_id, peer in list(mgr.peers.items()):
+            # still connecting (review round 1, A2): before its TCP connect returns there is no socket to close, and
+            # the handshake would finish with the connection alive and out of _peers. Left here, it is closed by the
+            # next repeat once it is up, or ends by itself when its handshake times out; the paused loop never
+            # reestablishes its channels.
+            if not peer.is_initialized():
+                continue
+            if node_id in kept or self._peer_is_busy(node_id):
+                continue
+            peer.close_and_cleanup()
+            closed += 1
+        return closed
+
+    def resume_peers(self) -> None:
+        """The app is back: the reconnect loop connects again on its next round. On the event loop."""
+        if self.lnpeermgr.paused:
+            self.lnpeermgr.paused = False
+            self.logger.info('away peers: resumed')
+
+    async def _redial_allowed_peers(self, fresh: Iterable[bytes], now: float) -> None:
+        """a node with a fresh Connect allowance (`fresh`) that is not connected is dialled again, on the urgent
+        backoff"""
+        mgr = self.lnpeermgr
+        for node_id in fresh:
+            if mgr.paused:
+                return
+            if mgr.get_peer_by_pubkey(node_id):
+                continue
+            addr = mgr.last_tried_addr(node_id)
+            if addr is not None and mgr._can_retry_addr(addr, urgent=True, now=now):
+                await mgr.reconnect_allowed_peer(addr)
+
     async def reestablish_peers_and_channels(self):
         while True:
             await asyncio.sleep(1)
             if self.lnpeermgr.stopping_soon:
                 return
+            if self.lnpeermgr.paused:  # Platurum (BR-141): the app is away
+                continue
             await self.lnpeermgr.reestablish_peer_for_zero_conf_trusted_node()
             for chan in self.channels.values():
+                if self.lnpeermgr.paused:  # Platurum (BR-141): paused while this round waited
+                    break
                 # reestablish
                 # note: we delegate filtering out uninteresting chans to this:
                 if not chan.should_try_to_reestablish_peer():
@@ -4763,6 +4935,9 @@ class LNWallet(Logger):
                     await peer.taskgroup.spawn(peer.reestablish_channel(chan))
                 else:
                     await self.lnpeermgr.reestablish_peer_for_given_channel(chan)
+            if not self.lnpeermgr.paused:  # Platurum (BR-141)
+                now = time.time()
+                await self._redial_allowed_peers(self.incoming_channel_allowances.fresh(now), now)
 
     def current_target_feerate_per_kw(self, *, has_anchors: bool) -> Optional[int]:
         target: int = FEE_LN_MINIMUM_ETA_TARGET if has_anchors else FEE_LN_ETA_TARGET

@@ -8,6 +8,8 @@ import "controls"
 // replaces the classic About).
 // repeats: components/About.qml:6-97: the versions BUILD.electrum_version, protocol_version, qt_version,
 // pyqt_version, the license and the developers, the homepage opened by Qt.openUrlExternally. Only the look differs.
+// Platurum (BR-136): the row "Version" is the app's own version (BUILD.app_version, PLATURUM_VERSION of
+// electrum/version.py); Electrum's number (BUILD.electrum_version) is named in the "Based on Electrum" group.
 // Platurum: the Platurum lockup (light or dark with the theme), the author and the homepage of Platurum; the group
 // "Based on Electrum" credits the upstream project (its homepage and developers), and the MIT notice of LICENCE is
 // shown in full at the end, as the license requires for copies of the software.
@@ -69,7 +71,7 @@ M3Page {
 
                 M3DetailRow {
                     label: qsTranslate('About', 'Version')
-                    text: BUILD.electrum_version
+                    text: BUILD.app_version
                 }
                 M3DetailRow {
                     label: qsTranslate('About', 'Protocol version')
@@ -120,7 +122,7 @@ M3Page {
                 Layout.fillWidth: true
 
                 M3ListItem {
-                    headline: 'Electrum'
+                    headline: 'Electrum %1'.arg(BUILD.electrum_version)
                     supporting: 'https://electrum.org'
                     leadingIconName: 'public'
                     trailing: Component {

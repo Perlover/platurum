@@ -154,7 +154,7 @@ KEPT_ELECTRUM_STRINGS = {
     # the upstream credit of the About page (plan v1 D10)
     ('electrum/gui/qml/components_m3/AboutPage.qml', 'Copyright (c) 2011-2024 The Electrum developers\\n'),
     ('electrum/gui/qml/components_m3/AboutPage.qml', 'Based on Electrum'),
-    ('electrum/gui/qml/components_m3/AboutPage.qml', 'Electrum'),
+    ('electrum/gui/qml/components_m3/AboutPage.qml', 'Electrum %1'),  # with Electrum's version (BR-136)
     ('electrum/gui/qml/components_m3/AboutPage.qml', 'Electrum developers'),
 }
 

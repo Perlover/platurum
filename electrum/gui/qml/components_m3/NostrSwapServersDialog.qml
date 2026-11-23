@@ -71,6 +71,25 @@ M3FullScreenDialog {
                     dialog.doAccept()
                 }
 
+                // Platurum (BR-76): a swipe up or down that starts on a row chooses no provider (the list stands still
+                // at its top, at its bottom and when it fits): the row's mask shrinks to nothing once M3SwipeGuard sees
+                // the swipe, Qt ends the press with canceled instead of clicked, and the mask comes back when the
+                // finger is lifted (as M3ListItem)
+                M3SwipeGuard {
+                    id: swipeGuard
+                    button: row
+                }
+                containmentMask: Item {
+                    width: swipeGuard.swiped ? 0 : row.width
+                    height: swipeGuard.swiped ? 0 : row.height
+                }
+                PointHandler {
+                    onActiveChanged: {
+                        if (!active)
+                            swipeGuard.swiped = false
+                    }
+                }
+
                 background: Rectangle {
                     color: row.down
                         ? Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.statePressed)

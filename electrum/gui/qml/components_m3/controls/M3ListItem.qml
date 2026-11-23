@@ -45,6 +45,28 @@ ItemDelegate {
     bottomPadding: 8
     text: headline
 
+    // Platurum (BR-76): a swipe up or down that starts on the row opens, navigates and chooses nothing, whatever the
+    // consumer's onClicked does (M3SelectRow's dialog, a page, a value). Once M3SwipeGuard sees the swipe, the row's
+    // containment mask shrinks to nothing: Qt then takes the row as left by the finger (it is no longer pressed, its
+    // tint goes off) and ends the press with canceled instead of clicked, also when the finger comes back into the row
+    // before it is released. The PointHandler gives the mask back when the finger is lifted (or the window took the
+    // swipe), so the next press hits the row as before. A tap (also one whose finger moves less than
+    // Qt.styleHints.startDragDistance), a mouse click and a drag more sideways than up or down are not affected.
+    M3SwipeGuard {
+        id: swipeGuard
+        button: root
+    }
+    containmentMask: Item {
+        width: swipeGuard.swiped ? 0 : root.width
+        height: swipeGuard.swiped ? 0 : root.height
+    }
+    PointHandler {
+        onActiveChanged: {
+            if (!active)
+                swipeGuard.swiped = false
+        }
+    }
+
     background: Rectangle {
         color: root.down
             ? Qt.rgba(m3.surfaceOn.r, m3.surfaceOn.g, m3.surfaceOn.b, m3.statePressed)

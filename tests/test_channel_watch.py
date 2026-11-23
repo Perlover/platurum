@@ -22,6 +22,7 @@ import hashlib
 import os
 import re
 import sqlite3
+import struct
 from types import SimpleNamespace
 from unittest import mock
 
@@ -35,6 +36,7 @@ from electrum.channel_watch import (
 from electrum.lnchannel import ChannelState
 from electrum.lnutil import LOCAL, REMOTE
 from electrum.simple_config import SimpleConfig
+from electrum.sql_db import sql
 from electrum.transaction import Transaction
 
 from . import ElectrumTestCase
@@ -388,6 +390,235 @@ class TestStoreFiller(_ChannelsBase):
         self.assertEqual(await self.store.count_penalties(), 4)
         self.assertEqual(await self.store.count_penalties(bob_filler.wallet_key), 4)
         self.assertEqual(len(await self.store.list_channels()), 1)
+
+
+class TestStoreFillerLogVolume(_ChannelsBase):
+    """BR-146 R1 (review A round 1): a store that cannot be used makes the running filler fail every pass, one pass per
+    RETRY_INTERVAL; each failed pass writes ONE line at WARNING or above, of any electrum logger, whatever the number of
+    channels and wherever the store fails (opening it again, or a write of each channel). And review A F1 of BR-146:
+    a store error of one channel does not keep the other channels from being written - every channel is tried in
+    every pass. The store errors here are sqlite's own, met by the real store (its writes recorded, never replaced)."""
+
+    PASSES = 10
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        carol = self.create_mock_lnwallet(name="carol")
+        self.a2, c2 = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=carol)
+        self.alice_lnwallet._add_channel(self.a2)
+        self.outpoint2 = self.a2.funding_outpoint.to_str()
+        build_breachable_history(self.alice, self.bob)  # bob's states 0..3 revoked
+        pay_alice_to_bob(self.a2, c2, b'\x11' * 32)  # carol's state 0 revoked: both channels have a state to write
+        # the order the filler goes through them: bob's channel (A) first, carol's (B) second
+        self.assertEqual(list(self.alice_lnwallet.channels.values()), [self.alice, self.a2])
+
+    async def add_both_channels(self):
+        """the channels in the store, as an earlier pass left them, nothing written yet"""
+        for chan in (self.alice, self.a2):
+            await self.store.add_channel(chan.funding_outpoint.to_str(), self.filler.wallet_key,
+                                         chan.get_funding_address())
+        self.assertEqual(await self.store.list_wallet_channels(self.filler.wallet_key),
+                         {self.outpoint: -1, self.outpoint2: -1})
+
+    def filler_line(self, error):
+        """the running filler's line for a failed pass, written out here"""
+        return ("WARNING:electrum.channel_watch.StoreFiller.[alice]:"
+                f"could not update the store of the background check: {error}")
+
+    def tried_writes(self):
+        """records the channel of every write the filler tries; the real write runs"""
+        tried = []
+        original = self.store.write_ctn
+
+        def write(outpoint, wallet_key, ctn, rows):
+            tried.append('A' if outpoint == self.outpoint else 'B' if outpoint == self.outpoint2 else outpoint)
+            return original(outpoint, wallet_key, ctn, rows)
+        return tried, mock.patch.object(self.store, 'write_ctn', side_effect=write)
+
+    def store_file(self, name, *, content=None, version=None):
+        path = os.path.join(self.electrum_path, name)
+        if content is not None:
+            with open(path, 'wb') as f:
+                f.write(content)
+        if version is not None:
+            conn = sqlite3.connect(path)
+            conn.execute(f"PRAGMA user_version = {version}")
+            conn.commit()
+            conn.close()
+        return path
+
+    async def warnings_of_failed_passes(self, filler):
+        """Runs the filler's own loop (StoreFiller.run) for PASSES failed passes, woken by hand; returns every line of
+        the electrum loggers at WARNING or above written meanwhile (any module, any level from WARNING up: review B
+        F2), and the passes that failed."""
+        failed = []
+        original = filler.reconcile
+
+        async def counted():
+            try:
+                await original()
+            except BaseException:
+                failed.append(1)
+                raise
+        with mock.patch.object(filler, 'reconcile', counted), mock.patch.object(StoreFiller, 'RETRY_INTERVAL', 3600):
+            with self.assertLogs('electrum', level='WARNING') as logs:
+                task = asyncio.ensure_future(filler.run())
+                try:
+                    for n in range(1, self.PASSES + 1):
+                        await self.wait_until(lambda: len(failed) == n)
+                        if n < self.PASSES:
+                            filler.wake_up()  # the next pass now rather than after RETRY_INTERVAL
+                finally:
+                    task.cancel()
+        return logs.output, len(failed)
+
+    async def make_read_only(self):
+        """sqlite's read-only mode on the store's own connection: every write of the store fails in sqlite"""
+        def query_only(store):
+            store.conn.execute("PRAGMA query_only = 1")
+        await sql(query_only)(self.store)
+
+    async def test_a_store_of_a_newer_version(self):
+        store = self.new_store(self.store_file('newer.sqlite', version=2))
+        with self.assertRaises(StoreUnavailable):
+            await store.list_channels()  # the store's first warning, when it got opened, is behind us
+        warnings, failed = await self.warnings_of_failed_passes(StoreFiller(self.alice_lnwallet, store))
+        self.assertEqual(failed, 10)
+        self.assertEqual(len(warnings), 10, warnings)
+
+    async def test_a_file_that_is_not_a_store(self):
+        store = self.new_store(self.store_file('broken.sqlite', content=b'not a database' * 100))
+        with self.assertRaises(StoreUnavailable):
+            await store.list_channels()  # the store's first warning, when it got opened, is behind us
+        warnings, failed = await self.warnings_of_failed_passes(StoreFiller(self.alice_lnwallet, store))
+        self.assertEqual(failed, 10)
+        self.assertEqual(len(warnings), 10, warnings)
+
+    async def test_the_store_says_its_error_once_and_a_different_one_again(self):
+        """the reverse side of saying it once: the store tries to open again at each request, quietly while the error
+        stays the same, and says it when the cause changed (here: a broken file replaced, in place, by a store of a
+        newer version)"""
+        path = self.store_file('changing.sqlite', content=b'not a database' * 100)
+        store = self.new_store(path)
+        with self.assertRaises(StoreUnavailable):
+            await store.list_channels()  # the first warning, when it got opened, is behind us
+        newer = self.store_file('newer.sqlite', version=2)
+        with open(newer, 'rb') as f:
+            newer_bytes = f.read()
+        with self.assertLogs(LOG, level='WARNING') as logs:
+            for _ in range(3):
+                with self.assertRaises(StoreUnavailable):
+                    await store.list_channels()
+            with open(path, 'r+b') as f:  # the same file, which the store keeps open
+                f.truncate(0)
+                f.write(newer_bytes)
+            for _ in range(3):
+                with self.assertRaises(StoreUnavailable):
+                    await store.list_channels()
+        self.assertEqual(
+            logs.output,
+            ["WARNING:electrum.channel_watch.ChannelWatchStore:the store cannot be used: "
+             "StoreUnavailable('the store is of a newer version: 2')"])
+
+    async def test_the_store_says_its_first_failure(self):
+        """review A F2, the other side of saying it once: a store that cannot be used from its first opening says so
+        at that opening, and not again at the requests after it"""
+        path = self.store_file('broken.sqlite', content=b'not a database' * 100)
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            store = self.new_store(path)
+            for _ in range(4):
+                with self.assertRaises(StoreUnavailable):
+                    await store.list_channels()
+        self.assertEqual(
+            logs.output,
+            ["WARNING:electrum.channel_watch.ChannelWatchStore:the store cannot be used: "
+             "DatabaseError('file is not a database')"])
+
+    async def test_a_store_that_fails_each_write(self):
+        """opened fine, then every write fails in sqlite (the store's connection made read-only after the start): one
+        line per pass, and every channel is tried in every pass"""
+        await self.add_both_channels()
+        await self.make_read_only()
+        tried, writes = self.tried_writes()
+        with writes:
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [self.filler_line("OperationalError('attempt to write a readonly database')")] * 10)
+        self.assertEqual(tried, ['A', 'B'] * 10)  # both channels, in every pass
+        self.assertEqual(await self.store.list_wallet_channels(self.filler.wallet_key),
+                         {self.outpoint: -1, self.outpoint2: -1})
+
+    async def test_a_store_damaged_after_it_opened(self):
+        """review B F1: the file damaged under the open store (the pages of the penalties overwritten in place): every
+        write fails with sqlite's DatabaseError, which is not an OperationalError; one line per pass, every channel
+        tried in every pass"""
+        await self.add_both_channels()
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        roots = [r[0] for r in conn.execute(
+            "SELECT rootpage FROM sqlite_master WHERE tbl_name='penalties' AND rootpage > 0")]
+        conn.close()
+        self.assertEqual(len(roots), 3)  # the table, its primary key, penalties_by_channel
+        with open(self.store.path, 'r+b') as f:
+            for root in roots:
+                f.seek((root - 1) * page_size)
+                f.write(b'\xff' * page_size)
+            f.seek(24)  # the file change counter: the store's connection drops what it cached of the file
+            counter = struct.unpack('>I', f.read(4))[0]
+            f.seek(24)
+            f.write(struct.pack('>I', counter + 1))
+        tried, writes = self.tried_writes()
+        with writes:
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [self.filler_line("DatabaseError('database disk image is malformed')")] * 10)
+        self.assertEqual(tried, ['A', 'B'] * 10)
+        self.assertEqual(await self.store.list_wallet_channels(self.filler.wallet_key),
+                         {self.outpoint: -1, self.outpoint2: -1})
+
+    async def test_a_full_store_lets_the_smaller_write_of_another_channel_in(self):
+        """review A F1: a store error that hits the writes of one channel only. The file cannot grow any more
+        (sqlite's own page limit stands in for a full disk; the error is sqlite's): bob's next state, with an HTLC in
+        flight, does not fit, carol's first state, smaller, fits in the room the file has. Bob's channel comes first
+        and fails in every pass; carol's gets written all the same"""
+        wallet = self.filler.wallet_key
+        await self.add_both_channels()
+        rows = channel_watch.make_penalty_rows(self.alice, 0, sweep_address=self.alice.get_sweep_address())
+        self.assertTrue(await self.store.write_ctn(self.outpoint, wallet, 0, rows))  # bob's state 0, written before
+
+        def no_more_pages(store):
+            pages = store.conn.execute("PRAGMA page_count").fetchone()[0]
+            store.conn.execute(f"PRAGMA max_page_count = {pages}")
+        await sql(no_more_pages)(self.store)
+        errors = []
+        for _ in range(3):  # three passes
+            with self.assertRaises(sqlite3.OperationalError) as cm:
+                await self.filler.reconcile()
+            errors.append(repr(cm.exception))
+        self.assertEqual(errors, ["OperationalError('database or disk is full')"] * 3)
+        self.assertEqual(await self.store.list_wallet_channels(wallet), {self.outpoint: 0, self.outpoint2: 0})
+
+    async def test_the_line_of_the_pass_names_the_store_error_after_a_channel_failed_on_its_own(self):
+        """a channel that fails on its own (signing) has its own line; the store's error, which has none, is the one
+        the line of the pass names - a store that fails is not hidden behind one channel's fault"""
+        await self.add_both_channels()
+        await self.make_read_only()
+        original = channel_watch.make_penalty_rows
+
+        def failing(chan, ctn, *, sweep_address):
+            if chan is self.alice:
+                raise ValueError("cannot sign this one")
+            return original(chan, ctn, sweep_address=sweep_address)
+        tried, writes = self.tried_writes()
+        with writes, mock.patch.object(channel_watch, 'make_penalty_rows', failing):
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [
+            "WARNING:electrum.channel_watch.StoreFiller.[alice]:could not write the old states of a channel: "
+            "ValueError('cannot sign this one')",
+            self.filler_line("OperationalError('attempt to write a readonly database')"),
+        ] * 10)
+        self.assertEqual(tried, ['B'] * 10)  # bob's channel fails before its write
 
 
 class TestStoreFillerNoAnchors(TestStoreFiller):
@@ -1004,12 +1235,13 @@ class TestNotificationFromTheLoopThread(ElectrumTestCase):
         import sys
         import threading
         posted = []
+        answers = [True, False]  # what java answers: shown, then not shown (the channel turned off, BR-146 R2)
 
         class JobService:
             @staticmethod
             def postPenaltyNotification(context, title, text):
                 posted.append((context, title, text, threading.current_thread() is threading.main_thread()))
-                return True
+                return answers.pop(0)
 
         def autoclass(name):
             if threading.current_thread() is not threading.main_thread():
@@ -1024,7 +1256,9 @@ class TestNotificationFromTheLoopThread(ElectrumTestCase):
             self.assertIs(threading.current_thread(), threading.main_thread())
             channel_watch.preload_java_classes()
             self.assertTrue(await asyncio.to_thread(channel_watch.post_penalty_notification))
-        self.assertEqual(posted, [('the service', 'Platurum', channel_watch.notification_text(), False)])
+            # java's «not shown» reaches the check as such (review B F4, R2.5): the breach then stays unmarked
+            self.assertFalse(await asyncio.to_thread(channel_watch.post_penalty_notification))
+        self.assertEqual(posted, [('the service', 'Platurum', channel_watch.notification_text(), False)] * 2)
 
 
 class TestJavaContractLinter(ElectrumTestCase):
@@ -1057,6 +1291,26 @@ class TestJavaContractLinter(ElectrumTestCase):
         self.assertLess(early, schedule.index('scheduler.schedule('))
         self.assertIn('getPendingJob(JOB_ID)', schedule[:early])
         self.assertIn('postPenaltyNotification(Context context, String title, String text)', job)
+        # BR-146 R2: a channel turned off is «not shown», checked before the post (the device measures the behaviour)
+        post = job[job.index('postPenaltyNotification(Context context'):job.index('public boolean onStartJob(')]
+        self.assertIn('channel.getImportance() == NotificationManager.IMPORTANCE_NONE', post)
+        self.assertIn('nm.getNotificationChannel(packageName)', post)
+        none = post.index('channel.getImportance() == NotificationManager.IMPORTANCE_NONE')
+        self.assertLess(post.index('nm.getNotificationChannel(packageName)'), none)
+        self.assertLess(none, post.index('return false;', none))
+        self.assertLess(post.index('return false;', none), post.index('nm.notify('))
+        # review A F3 / review B MB5: the channel whose importance is read is the one created and the one posted on -
+        # the package name, the channel of the app's other notifications (qeapp.py _notify_android) - and the guard
+        # reads what getNotificationChannel returned
+        created = re.search(r'new NotificationChannel\(([^,()]+),', post)
+        read = re.search(r'NotificationChannel (\w+) = nm\.getNotificationChannel\(([^()]+)\);', post)
+        posted = re.search(r'new Notification\.Builder\(context, ([^()]+)\)', post)
+        self.assertIsNotNone(created, 'new NotificationChannel(<id>, …)')
+        self.assertIsNotNone(read, 'NotificationChannel <name> = nm.getNotificationChannel(<id>);')
+        self.assertIsNotNone(posted, 'new Notification.Builder(context, <id>)')
+        self.assertEqual([created.group(1), read.group(2), posted.group(1)], ['packageName'] * 3)
+        name = read.group(1)
+        self.assertIn(f'if ({name} != null && {name}.getImportance() == NotificationManager.IMPORTANCE_NONE) {{', post)
         # the python side looks the class up by this name (on the main thread, preload_java_classes)
         self.assertRegex(channel_watch.preload_java_classes.__code__.co_consts.__repr__(),
                          re.escape("'org.electrum.watch.ChannelWatchJobService'"))

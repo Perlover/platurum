@@ -618,3 +618,37 @@ class TestKeptLinter(unittest.TestCase):
         self.assertIn('        self._tx_notifier = start_tx_notifier(\n', init)
         self.assertIn('        self._txNotify.connect(self.on_wallet_usernotify, Qt.ConnectionType.QueuedConnection)\n',
                       init)
+
+
+class TestStartAndRelease(_Case):
+    """Two holes of the reviews (A F1 = B B-F1, A F2 = B B-F2), closed by reviewer B's cells: the notifier reads the state of the
+    application when it is made, and a wallet closed after its batch is not kept by the notifier."""
+
+    async def test_the_notifier_starts_in_the_state_of_the_application(self):
+        w = await self.wallet()
+        _GuiAppStandIn.state = SUSPENDED
+        _GuiAppStandIn.the = _GuiAppStandIn()
+        self.addCleanup(setattr, _GuiAppStandIn, 'the', None)
+        self.addCleanup(setattr, _GuiAppStandIn, 'state', ACTIVE)
+        with mock.patch.object(qeapp, 'QGuiApplication', _GuiAppStandIn):
+            n = start_tx_notifier(to_front=lambda wallet, message: self.fronts.append(message),
+                                  post_background=lambda message: self.posts.append(message) or True,
+                                  is_android=lambda: True)
+        n._now, n.TICK = (lambda: self.clock[0]), 0.01
+        self.kept.append(n)
+        self.receive(w, '21', 10_000)  # no signal of the application yet: the app started in the background
+        await self.ticks()
+        self.assertEqual(([received('10 000')], []), (self.posts, self.fronts))
+
+    async def test_a_closed_wallet_is_not_kept(self):
+        w = await self.wallet()
+        n = self.notifier()  # background, Android: the posts are strings, nothing keeps the wallet
+        self.receive(w, '21', 10_000)
+        await self.ticks()
+        self.assertEqual([received('10 000')], self.posts)
+        self.assertEqual(1, len(n._wallets))  # its entry stays after the batch (no tick left to drop it)
+        await w.stop()
+        del w
+        for _ in range(3):
+            gc.collect()
+        self.assertEqual(0, len(n._wallets))

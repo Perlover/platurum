@@ -245,10 +245,14 @@ class ChannelWatchStore(SqlDB):
     def add_channel(self, funding_outpoint: str, wallet_key: str, funding_address: str) -> bool:
         """Returns whether the channel is new to the store."""
         self._check_open()
-        c = self.conn.execute(
-            "INSERT OR IGNORE INTO channels (funding_outpoint, wallet_key, funding_address, ctn_done) "
-            "VALUES (?,?,?,-1)", (funding_outpoint, wallet_key, funding_address))
-        self.conn.commit()
+        try:
+            c = self.conn.execute(
+                "INSERT OR IGNORE INTO channels (funding_outpoint, wallet_key, funding_address, ctn_done) "
+                "VALUES (?,?,?,-1)", (funding_outpoint, wallet_key, funding_address))
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()  # (else the next request of the SQL thread runs on in this transaction, BR-153)
+            raise
         return c.rowcount == 1
 
     @sql
@@ -279,16 +283,25 @@ class ChannelWatchStore(SqlDB):
 
     @sql
     def remove_channel(self, funding_outpoint: str, wallet_key: str) -> None:
+        """All of it or nothing: a removal that fails (a damaged page under the channel's rows) deletes nothing and
+        leaves no transaction open - else the next request of the SQL thread runs inside it (on a damaged page the
+        write of another channel then fails as well), and the thread's last commit fails, so the store never stops
+        (BR-153)."""
         self._check_open()
-        for table in ('breaches', 'breaches_notified'):
+        try:
+            for table in ('breaches', 'breaches_notified'):
+                self.conn.execute(
+                    f"DELETE FROM {table} WHERE hint IN "
+                    "(SELECT hint FROM penalties WHERE funding_outpoint=? AND wallet_key=?)",
+                    (funding_outpoint, wallet_key))
             self.conn.execute(
-                f"DELETE FROM {table} WHERE hint IN "
-                "(SELECT hint FROM penalties WHERE funding_outpoint=? AND wallet_key=?)", (funding_outpoint, wallet_key))
-        self.conn.execute(
-            "DELETE FROM penalties WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
-        self.conn.execute(
-            "DELETE FROM channels WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
-        self.conn.commit()
+                "DELETE FROM penalties WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
+            self.conn.execute(
+                "DELETE FROM channels WHERE funding_outpoint=? AND wallet_key=?", (funding_outpoint, wallet_key))
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
 
     @sql
     def list_channels(self) -> List[Tuple[str, str]]:
@@ -421,25 +434,41 @@ class StoreFiller(Logger, EventListener):
         stored = await store.list_wallet_channels(self.wallet_key)
         channels = {}  # type: Dict[str, Channel]
         changed = False
-        for chan in list(self.lnworker.channels.values()):
-            if chan.is_backup():
-                continue
-            outpoint = chan.funding_outpoint.to_str()
-            if chan.get_state() == ChannelState.REDEEMED:
-                # all its money is swept: the peer cannot cheat any more
-                if outpoint in stored:
-                    await store.remove_channel(outpoint, self.wallet_key)
-                    changed = True
-                continue
-            channels[outpoint] = chan
-            if outpoint not in stored:
-                await store.add_channel(outpoint, self.wallet_key, chan.get_funding_address())
-                stored[outpoint] = -1
-                changed = True
-        if changed:
-            trigger_callback('channel_watch_channels')
         errors = []  # each said in a line of its own
         store_errors = []  # said by the running filler only, in the one line of the pass (BR-146 R1)
+        for chan in list(self.lnworker.channels.values()):
+            # a store error of one channel here does not keep the others from being written either: a damaged page
+            # under the rows of a swept channel fails its removal in every pass (BR-153) - nor an error of the channel
+            # itself, as in the loop of the writes below
+            try:
+                if chan.is_backup():
+                    continue
+                outpoint = chan.funding_outpoint.to_str()
+                if chan.get_state() == ChannelState.REDEEMED:
+                    # all its money is swept: the peer cannot cheat any more
+                    if outpoint in stored:
+                        try:
+                            await store.remove_channel(outpoint, self.wallet_key)
+                        except (StoreUnavailable, sqlite3.Error) as e:
+                            store_errors.append(e)  # nothing of it removed; a later pass removes it
+                            continue
+                        changed = True
+                    continue
+                if outpoint not in stored:
+                    try:
+                        await store.add_channel(outpoint, self.wallet_key, chan.get_funding_address())
+                    except (StoreUnavailable, sqlite3.Error) as e:
+                        store_errors.append(e)  # not in the store: nothing of it is written; a later pass adds it
+                        continue
+                    stored[outpoint] = -1
+                    changed = True
+                channels[outpoint] = chan
+            except Exception as e:
+                # nothing of it is written in this pass; a later pass tries it again
+                self.logger.warning(f"could not write the old states of a channel: {e!r}")
+                errors.append(e)
+        if changed:
+            trigger_callback('channel_watch_channels')
         for outpoint, chan in channels.items():
             # one channel that fails does not keep the others from being written - an error of the store neither:
             # it can hit some writes only (a full disk fails a big write and lets a smaller one in; a damaged page

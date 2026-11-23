@@ -46,7 +46,8 @@ def _parse_locale_name(name: str) -> tuple[str, str, str]:
 
 def catalogue_for_locale(name: str) -> Optional[str]:
     """Platurum (BR-127): the code of `languages` whose catalogue the locale `name` reads, or None (no catalogue of
-    its language: English). English itself is never a catalogue here (en_UK is the untranslated source)."""
+    its language: English). English is never mapped to a catalogue here (en_UK is the untranslated source); only the
+    exact key en_UK, like every exact key, is returned as it is."""
     if name in languages:
         return name
     language, region, script = _parse_locale_name(name)

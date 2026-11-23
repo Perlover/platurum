@@ -65,6 +65,13 @@ class TestPhoneLocaleFindsItsCatalogue(ElectrumTestCase):
             with self.subTest(java_name):
                 self.assertEqual(_phone_language(java_name), catalogue)
 
+    def test_chinese_script_wins_over_its_region(self):
+        # reviewer A (BR-127): Android offers Simplified Chinese for Hong Kong and Macau; the script, when named, decides
+        for java_name, catalogue in (('zh_HK_#Hans', 'zh_CN'), ('zh_MO_#Hans', 'zh_CN'), ('zh_TW_#Hans', 'zh_CN'),
+                                     ('zh_CN_#Hant', 'zh_TW'), ('zh_SG_#Hant', 'zh_TW')):
+            with self.subTest(java_name):
+                self.assertEqual(_phone_language(java_name), catalogue)
+
     def test_portuguese_follows_its_region(self):
         for java_name, catalogue in (('pt_PT', 'pt_PT'), ('pt_MZ', 'pt_PT'), ('pt', 'pt_BR')):
             with self.subTest(java_name):

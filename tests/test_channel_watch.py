@@ -397,18 +397,20 @@ class TestStoreFillerLogVolume(_ChannelsBase):
     RETRY_INTERVAL; each failed pass writes ONE line at WARNING or above, of any electrum logger, whatever the number of
     channels and wherever the store fails (opening it again, or a write of each channel). And review A F1 of BR-146:
     a store error of one channel does not keep the other channels from being written - every channel is tried in
-    every pass. The store errors here are sqlite's own, met by the real store (its writes recorded, never replaced)."""
+    every pass. The store errors here are sqlite's own, met by the real store (its writes recorded, never replaced).
+    BR-153: the same for the store's errors where a pass adds a channel to the store or removes a swept one from it."""
 
     PASSES = 10
 
     async def asyncSetUp(self):
         await super().asyncSetUp()
+        self.damaged_stores = []
         carol = self.create_mock_lnwallet(name="carol")
-        self.a2, c2 = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=carol)
+        self.a2, self.c2 = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=carol)
         self.alice_lnwallet._add_channel(self.a2)
         self.outpoint2 = self.a2.funding_outpoint.to_str()
         build_breachable_history(self.alice, self.bob)  # bob's states 0..3 revoked
-        pay_alice_to_bob(self.a2, c2, b'\x11' * 32)  # carol's state 0 revoked: both channels have a state to write
+        pay_alice_to_bob(self.a2, self.c2, b'\x11' * 32)  # carol's state 0 revoked: both channels have a state to write
         # the order the filler goes through them: bob's channel (A) first, carol's (B) second
         self.assertEqual(list(self.alice_lnwallet.channels.values()), [self.alice, self.a2])
 
@@ -619,6 +621,155 @@ class TestStoreFillerLogVolume(_ChannelsBase):
             self.filler_line("OperationalError('attempt to write a readonly database')"),
         ] * 10)
         self.assertEqual(tried, ['B'] * 10)  # bob's channel fails before its write
+
+    # ---- BR-153: the store's errors where a pass adds or removes a channel
+
+    async def asyncTearDown(self):
+        # a store left with a transaction open (a failed removal before BR-153) never completes its stop: the last
+        # commit of its SQL thread fails. Waited for with a bound here, so that this reads as the red of the cell that
+        # asserts the stop, not as a hang of the others
+        for store in self.damaged_stores:
+            await self.stop_store(store)
+        await super().asyncTearDown()
+
+    async def stop_store(self, store):
+        store.stop()
+        waiter = asyncio.ensure_future(store.stopped_event.wait())
+        await asyncio.wait({waiter}, timeout=10)  # a hang guard: what is asserted is the event
+        waiter.cancel()
+
+    def named(self, stored):
+        return {('A' if k == self.outpoint else 'B' if k == self.outpoint2 else k): v for k, v in stored.items()}
+
+    async def stored(self):
+        return self.named(await self.store.list_wallet_channels(self.filler.wallet_key))
+
+    async def in_transaction(self):
+        def read(store):
+            return store.conn.in_transaction
+        return await sql(read)(self.store)
+
+    async def damage_a_and_give_b_a_new_state(self):
+        """Probe P5 of review A round 1 of watch-alive: a REAL damaged page under the rows of ONE channel - the
+        leftmost leaf of the penalties table, which holds the first state of bob's channel (A) alone. A's rows are then
+        unreadable; carol's channel (B) gets a new state to write, which goes to another page."""
+        await self.filler.reconcile()  # bob's states 0..3, carol's state 0
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        pay_alice_to_bob(self.a2, self.c2, b'\x22' * 32)  # carol's state 1 revoked
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        root = conn.execute("SELECT rootpage FROM sqlite_master WHERE type='table' AND name='penalties'").fetchone()[0]
+        first_hint = conn.execute("SELECT hint FROM penalties ORDER BY rowid LIMIT 1").fetchone()[0]
+        a_hints = [r[0] for r in conn.execute("SELECT hint FROM penalties WHERE funding_outpoint=?", (self.outpoint,))]
+        conn.close()
+        self.assertIn(first_hint, a_hints)  # the first row is A's
+        with open(self.store.path, 'r+b') as f:
+            f.seek((root - 1) * page_size)
+            page = f.read(page_size)
+            self.assertEqual(page[0], 0x05)  # the root of penalties is an interior page: its leaves are pages apart
+            first_cell = struct.unpack('>H', page[12:14])[0]
+            leftmost = struct.unpack('>I', page[first_cell:first_cell + 4])[0]
+            f.seek((leftmost - 1) * page_size)
+            f.write(b'\xff' * page_size)
+            f.seek(24)  # the file change counter: the store's connection drops what it cached of the file
+            counter = struct.unpack('>I', f.read(4))[0]
+            f.seek(24)
+            f.write(struct.pack('>I', counter + 1))
+        self.stores.remove(self.store)
+        self.damaged_stores.append(self.store)
+
+    async def refuse_to_add_a(self, refuse=True):
+        """sqlite refuses to insert bob's channel (A) only - a trigger of the store's own file, its error sqlite's"""
+        def change(store):
+            if refuse:
+                store.conn.execute(
+                    "CREATE TRIGGER refuse_a BEFORE INSERT ON channels WHEN NEW.funding_outpoint = "
+                    f"'{self.outpoint}' BEGIN SELECT RAISE(ABORT, 'no room for this one'); END")
+            else:
+                store.conn.execute("DROP TRIGGER refuse_a")
+            store.conn.commit()
+        await sql(change)(self.store)
+
+    async def test_control_a_damaged_page_under_a_channel_with_nothing_to_write(self):
+        """control of P5: A not swept, nothing new to write for it - B's new state goes in despite the damaged page"""
+        await self.damage_a_and_give_b_a_new_state()
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+
+    async def test_a_swept_channel_on_a_damaged_page_lets_the_others_be_written(self):
+        """P5: A swept (REDEEMED), its removal reads its damaged rows and fails in every pass; B's new state is written
+        all the same, in the first pass"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.alice._state = ChannelState.REDEEMED
+        errors = []
+        for _ in range(3):  # three passes
+            with self.assertRaises(sqlite3.DatabaseError) as cm:
+                await self.filler.reconcile()
+            errors.append(repr(cm.exception))
+        self.assertEqual(errors, ["DatabaseError('database disk image is malformed')"] * 3)
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})  # A stays, removed by a pass that can
+
+    async def test_a_failed_removal_leaves_no_transaction_and_the_store_stops(self):
+        """the failed removal is rolled back: no transaction is left open, the next request of the SQL thread (another
+        channel's breach) is committed - seen by another connection - and the store's stop completes. Two passes: in
+        the second, B has nothing left to write, so the removal is the last request of the pass (in the first, B's
+        write after it would roll back on its own failure and hide a removal without its own rollback)"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.alice._state = ChannelState.REDEEMED
+        for _ in range(2):  # two passes
+            with self.assertRaises(sqlite3.DatabaseError):
+                await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+        self.assertIs(await self.in_transaction(), False)
+        self.assertIs(await self.store.add_breach(b'\x33' * 32, self.outpoint2, 1234), True)
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        try:
+            seen = conn.execute("SELECT funding_outpoint, first_seen FROM breaches").fetchall()
+        finally:
+            conn.close()
+        self.assertEqual(seen, [(self.outpoint2, 1234)])
+        await self.stop_store(self.store)
+        self.assertIs(self.store.stopped_event.is_set(), True)
+
+    async def test_a_channel_the_store_cannot_add_lets_the_others_in_and_catches_up(self):
+        """the store refuses to add A: B is added and written in the same pass, A is tried again in the next pass, with
+        no line of its own (the running filler says the pass); once the store takes it, A catches up"""
+        await self.refuse_to_add_a()
+        with self.assertNoLogs('electrum', level='WARNING'):
+            for _ in range(2):  # two passes
+                with self.assertRaises(sqlite3.IntegrityError) as cm:
+                    await self.filler.reconcile()
+                self.assertEqual(repr(cm.exception), "IntegrityError('no room for this one')")
+        self.assertEqual(await self.stored(), {'B': 0})
+        self.assertEqual(await self.store.count_penalties(), 1)  # carol's state 0: her to_local
+        self.assertIs(await self.in_transaction(), False)
+        await self.refuse_to_add_a(refuse=False)
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        self.assertEqual(await self.store.count_penalties(), 5)  # bob's 4 states and carol's 1
+
+    async def test_a_failed_removal_is_one_line_of_the_pass(self):
+        """the running filler, the removal of A failing in every pass: one line per pass, B written in the first"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.alice._state = ChannelState.REDEEMED
+        tried, writes = self.tried_writes()
+        with writes:
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [self.filler_line("DatabaseError('database disk image is malformed')")] * 10)
+        self.assertEqual(tried, ['B'])  # B's new state, in the first pass; then nothing is left to write
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+
+    async def test_a_failed_add_is_one_line_of_the_pass(self):
+        """the running filler, the store refusing to add A in every pass: one line per pass, B written in the first"""
+        await self.refuse_to_add_a()
+        tried, writes = self.tried_writes()
+        with writes:
+            warnings, failed = await self.warnings_of_failed_passes(self.filler)
+        self.assertEqual(failed, 10)
+        self.assertEqual(warnings, [self.filler_line("IntegrityError('no room for this one')")] * 10)
+        self.assertEqual(tried, ['B'])
+        self.assertEqual(await self.stored(), {'B': 0})
 
 
 class TestStoreFillerNoAnchors(TestStoreFiller):

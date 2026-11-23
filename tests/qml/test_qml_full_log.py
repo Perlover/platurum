@@ -1641,6 +1641,12 @@ REVIEWED_WHOLE_OBJECTS = {
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'sending push notification to OS: "
     "message={_plain_for_log(message)!r}')":
         'the text of a notification (its amounts plain, BR-101)',
+    # BR-108: TxNotifier's two lines of a message of new transactions
+    "electrum/gui/qml/qeapp.py :: self.logger.info(f'notified in the background: {_plain_for_log(message)!r}')":
+        'the text of a notification (its amounts plain, BR-101)',
+    "electrum/gui/qml/qeapp.py :: self.logger.info(f'not notified in the background, kept for the app in front: "
+    "{_plain_for_log(message)!r}')":
+        'the text of a notification (its amounts plain, BR-101)',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'requesting {permissionFqcn=}')": 'a permission',
     "electrum/gui/qml/qeapp.py :: self.logger.debug(f'on_request_permissions_result, len={len(permissions)}, "
     "p={repr(permissions)}, g={repr(grant_results)}')": 'permissions',

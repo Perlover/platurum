@@ -554,11 +554,9 @@ class QETxFinalizer(TxFeeSlider):
 
         self.update_fee_warning_from_tx(tx=tx, invoice_amt=amount)
 
-        # Platurum (BR-129, edit E1 of the plan check, narrowed to Send by the coordinator): on Send (the default builder)
-        # the reserve note follows any other warning instead of giving way to it — the fee ratio of a Max now reads the
-        # recipient's output, and a high-fee warning must not hide why the amount is short of the balance; under a
-        # make_tx of its own (the channel dialog) the note still shows only without another warning
-        if self._amount.isMax and (not self.f_make_tx or not self.warning):
+        # Platurum (BR-129 on Send, BR-144 in the channel dialog): the reserve note follows any other warning instead of
+        # giving way to it — a high-fee warning must not hide why the amount is short of the balance
+        if self._amount.isMax:
             if reserve_sats := self._wallet.wallet.tx_keeps_ln_utxo_reserve(
                 tx,
                 gui_spend_max=self._amount.isMax

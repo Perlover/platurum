@@ -2288,6 +2288,78 @@ class TestWalletSending(ElectrumTestCase):
         assert len(wallet1.get_spendable_coins()) == 1, f"{len(wallet1.get_spendable_coins())=}"
         assert wallet1.get_spendable_coins()[0].value_sats() == self.config.LN_UTXO_RESERVE
 
+    async def test_max_below_dust_with_the_reserve(self):  # W1 (Platurum, track max-leftovers, BR-143)
+        """Max with the LN reserve kept: a recipient output below the dust limit is refused like too small a balance;
+        exactly the limit is built. Also with is_sweep (the base wallet takes the flag and ignores it)."""
+        wallet, outgoing_address, to_self_address = self._create_cause_carbon_wallet()
+        self.assertEqual(100_000, sum(wallet.get_balance()))
+        wallet.lnworker = mock.Mock()
+        wallet.lnworker.has_anchor_channels.return_value = True
+
+        def make_tx(fee_sats, **kw):
+            outputs = [PartialTxOutput.from_address_and_value(outgoing_address, '!')]
+            return wallet.make_unsigned_transaction(outputs=outputs, fee_policy=FixedFeePolicy(fee_sats), **kw)
+        for kw in ({}, {'is_sweep': True}):
+            with self.subTest(**kw):
+                with self.assertRaises(NotEnoughFunds):
+                    make_tx(89_455, **kw)  # 100 000 - 10 000 reserve - 89 455 = 545
+                tx = make_tx(89_454, **kw)  # 546
+                self.assertEqual([546], [o.value for o in tx.outputs() if o.address == outgoing_address])
+                self.assertEqual([10_000], [o.value for o in tx.outputs() if o.is_utxo_reserve])
+
+    async def test_max_below_dust_every_share(self):  # W2 (Platurum, track max-leftovers, BR-143) + edit E1 + review A1
+        """Several weighted '!' outputs, no reserve: every share is held against the dust limit, wherever it stands —
+        first, in the middle; the rounding remainder goes to the last share. With a Lightning worker that has no anchor
+        channels and with no Lightning worker at all (lnworker None, as in multisig, real 2FA, imported and hardware
+        wallets: review A, A1)."""
+        wallet, outgoing_address, to_self_address = self._create_cause_carbon_wallet()
+        no_anchor_channels = mock.Mock()
+        no_anchor_channels.has_anchor_channels.return_value = False
+
+        def make_tx(weights, fee_sats):
+            outputs = [PartialTxOutput.from_address_and_value(outgoing_address, w) for w in weights]
+            return wallet.make_unsigned_transaction(outputs=outputs, fee_policy=FixedFeePolicy(fee_sats))
+        for lightning, lnworker in (('no anchor channels', no_anchor_channels), ('none', None)):
+            wallet.lnworker = lnworker
+            for weights, refused_fee, built_fee, built in (
+                    (('1!', '2!'), 98_363, 98_360, [546, 1_094]),  # 1 637 -> 545, 1 092 / 1 640 -> 546, 1 094
+                    (('2!', '1!', '2!'), 97_271, 97_270, [1_092, 546, 1_092]),  # 2 729 -> 1 091, 545, 1 093 / 2 730
+            ):
+                with self.subTest(lightning=lightning, weights=weights):
+                    with self.assertRaises(NotEnoughFunds):
+                        make_tx(weights, refused_fee)
+                    tx = make_tx(weights, built_fee)
+                    self.assertEqual(sorted(built), sorted(o.value for o in tx.outputs()))
+
+    async def test_max_below_dust_imported_watch_only(self):  # W3 (Platurum, track max-leftovers, BR-143; review A, A1)
+        """An imported watch-only wallet (no Lightning worker at all): a recipient output below the dust limit is
+        refused like too small a balance; exactly the limit is built."""
+        data = read_test_vector('cause_carbon_wallet.json')
+        # the funding transaction's second output (100 000 sat to 0014 76ef..8cec), imported as a watch-only address
+        address = bitcoin.script_to_address(bytes.fromhex('001476efaaa243327bf3a2c0f5380cb3914099448cec'))
+        wallet = restore_wallet_from_text__for_unittest(address, path=None, config=self.config)['wallet']
+        self.assertIs(True, wallet.is_watching_only())
+        self.assertIsNone(wallet.lnworker)
+        wallet.adb.receive_tx_callback(Transaction(data['funding_tx']), tx_height=TX_HEIGHT_UNCONFIRMED)
+        self.assertEqual(100_000, sum(wallet.get_balance()))
+        outputs = [PartialTxOutput.from_address_and_value(data['outgoing_address'], '!')]
+        with self.assertRaises(NotEnoughFunds):  # 100 000 - 99 455 = 545
+            wallet.make_unsigned_transaction(outputs=outputs, fee_policy=FixedFeePolicy(99_455))
+        tx = wallet.make_unsigned_transaction(outputs=outputs, fee_policy=FixedFeePolicy(99_454))  # 546
+        self.assertEqual([546], [o.value for o in tx.outputs()])
+
+    async def test_max_beside_a_small_fixed_output(self):  # W4 (Platurum, track max-leftovers, BR-143; review B, B1)
+        """A fixed output below the dust limit beside a '!' output is not this rule's (it holds only the '!' shares):
+        the Max is built, the fixed output kept as given."""
+        wallet, outgoing_address, to_self_address = self._create_cause_carbon_wallet()
+        wallet.lnworker = mock.Mock()
+        wallet.lnworker.has_anchor_channels.return_value = False
+        outputs = [PartialTxOutput.from_address_and_value(to_self_address, 300),
+                   PartialTxOutput.from_address_and_value(outgoing_address, '!')]
+        tx = wallet.make_unsigned_transaction(outputs=outputs, fee_policy=FixedFeePolicy(1_000))
+        self.assertEqual([300, 98_700], sorted(o.value for o in tx.outputs()))  # 100 000 - 1 000 - 300 = 98 700
+        self.assertEqual([98_700], [o.value for o in tx.outputs() if o.address == outgoing_address])
+
     async def test_rbf_batching__cannot_batch_as_would_need_to_use_ismine_outputs_of_basetx(self):
         """Wallet history contains unconf tx1 that spends all its coins to two ismine outputs,
         one 'recv' address (20k sats) and one 'change' (80k sats).

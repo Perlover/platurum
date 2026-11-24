@@ -148,6 +148,7 @@ class PaymentHold(Logger):
     PAID_SETTLE_MAX_S = 30
     TICK_S = 1
     UPDATE_MIN_MOVE_MS = 2000  # the notification is posted again when its end moves at least this much
+    PAGE_END_MARGIN_S = 60  # in front, the page's end is set HOLD_AFTER_LEAVING_S ahead again when this close (A-F2)
 
     _instance = None  # type: Optional[PaymentHold]
 
@@ -164,7 +165,7 @@ class PaymentHold(Logger):
         self._busy = busy
         self._get_wallets = get_wallets  # the loaded wallets; None: not checked
         self._wanted = None  # type: Optional[Wanted]  # the shown page's request (BR-134)
-        self._page_end = 0.0  # the page reason's display end (wall), fixed when it became live in front
+        self._page_end = 0.0  # the page reason's display end (wall), fixed when it became live in front, and near it
         self._page_end_from_leave = False  # whether _page_end was recomputed from the leave
         self._fresh = {}  # type: Dict[Tuple[int, str], Fresh]
         self._dismissed = set()  # (id(wallet), key) closed by the user, for the life of the process
@@ -256,8 +257,18 @@ class PaymentHold(Logger):
     def _remember(self, wallet) -> None:
         self._hold_wallets[id(wallet)] = wallet
 
+    def _remember_the_reasons(self) -> None:
+        """the wallet of every reason kept (review round 1, A-F1): a hold started again after a stop or the end of the
+        service that kept its reasons (Restricted; the hold's end with the page kept; the service gone) waits at its end
+        for their wallets too"""
+        for fresh in self._fresh.values():
+            self._remember(fresh.wallet)
+        if self._wanted is not None:
+            self._remember(self._wanted.wallet)
+
     def _read_close(self) -> None:
-        """step 1 of every tick and every entry that can start: the user's «Close», read once"""
+        """step 1 of every tick and of every entry that can start or post the notification: the user's «Close», read
+        once"""
         try:
             closed = self._java.take_closed()
         except Exception as e:
@@ -340,13 +351,15 @@ class PaymentHold(Logger):
         return not (wanted.expiry and self._wall() >= wanted.expiry)
 
     def _follow_the_leave(self, away_ms: int) -> None:
-        """the page reason's display end: fixed when it became live in front, recomputed once from the leave"""
+        """the page reason's display end: fixed when it became live in front, fixed again in front when it comes within
+        PAGE_END_MARGIN_S of the wall clock (review round 1, A-F2: Android's countdown never goes below zero, one post
+        each time), recomputed once from the leave"""
         if self._wanted is None:
             return
         if away_ms > 0 and not self._page_end_from_leave:
             self._page_end = self._wall() - away_ms / 1000 + self.HOLD_AFTER_LEAVING_S
             self._page_end_from_leave = True
-        elif away_ms == 0 and self._page_end_from_leave:
+        elif away_ms == 0 and (self._page_end_from_leave or self._page_end - self._wall() < self.PAGE_END_MARGIN_S):
             self._page_end_in_front()
 
     def _page_end_in_front(self) -> None:
@@ -401,6 +414,7 @@ class PaymentHold(Logger):
         live = self._live(now, away_ms)
         if not live:
             return
+        self._remember_the_reasons()  # before the start, or the hold again
         running = self._java.is_running()
         if self._after_close or not running:
             if in_front:
@@ -464,6 +478,7 @@ class PaymentHold(Logger):
         self._evaluate(why, in_front=in_front)
 
     def _release(self, key: str) -> None:
+        self._read_close()  # first (review round 1, A-F3): a post below never brings the countdown back over a Close
         wanted = self._wanted
         if wanted is None or wanted.key != key:
             return  # another page's hold, or a paid request settling
@@ -516,6 +531,7 @@ class PaymentHold(Logger):
         """the event 'request_status', on the asyncio thread"""
         if status != PR_PAID:
             return
+        self._read_close()  # first (review round 1, A-F3): _paid's post never brings the countdown back over a Close
         k = (id(wallet), key)
         ours = False
         if k in self._fresh:
@@ -540,7 +556,9 @@ class PaymentHold(Logger):
             self.logger.info(f'payment hold: the service is gone (was {self._phase.name.lower()})')
             self._phase = Phase.IDLE
             self._settling_wallet = None
-            self._hold_wallets = {}
+            # _hold_wallets kept (plan v2 §2 (4): cleared only at a stop; review round 1, A-F1): the end of the service
+            # is no stop of the hold, a return in front resumes it, and a wallet whose reason ended before may still
+            # carry the payment that was in flight then
             self._ending_closed = False
             self._posted = (0, 0)
             return

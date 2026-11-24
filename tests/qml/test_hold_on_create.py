@@ -11,6 +11,8 @@ Kinds of cells:
   notification's end), the end in ms counted from the cell's own wall, never read from the module;
 - behaviour on the REAL entry points with stand-in objects: QEWallet.createRequest, QERequestDetails.lnurlRequest-
   Withdrawal, QEAppController.on_wallet_loaded, and AwayPeers reading a real hold;
+- behaviour of the jnius adapter AndroidHoldService against a recording stand-in of the Java class, and of the hold
+  built with its default clock (review round 1);
 - linters (they read PaymentHoldService.java or qepaymenthold.py as text), labelled `linter`.
 
 What only a device shows: the notification at once, the countdown, the Close button, the swipe of the notification, the
@@ -18,6 +20,9 @@ process not frozen, the Restricted switch in a living process (the track's repor
 """
 import os
 import re
+import sys
+import time
+import types
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -25,7 +30,7 @@ from unittest import mock
 from electrum.invoices import PR_EXPIRED, PR_PAID, PR_UNPAID
 
 from electrum.gui.qml import qepaymenthold
-from electrum.gui.qml.qepaymenthold import PaymentHold, Phase, boot_clock
+from electrum.gui.qml.qepaymenthold import AndroidHoldService, PaymentHold, Phase, boot_clock
 from electrum.gui.qml.qeawaypeers import AwayPeers
 
 from .test_payment_hold import FakeJava
@@ -509,6 +514,21 @@ class TestThePageAndTheRequests(_Fresh):
         self.assertEqual([('update', 'Waiting for 1 payment', 1_800_000_719_999)], self.java.updates())
         self.assertIs(int, type(self.java.updates()[0][2]))
 
+    def test_the_countdown_of_a_page_in_front_never_runs_out(self):
+        # review round 1 (A-F2, B-5; the coordinator's rule): while the page is shown in front, its end is set again to
+        # ten minutes ahead when it comes within a minute of the wall clock, so Android's countdown never goes below
+        # zero; one post each time, none per tick (N12)
+        def posted_end():
+            last = [c for c in self.java.calls if c[0] in ('start', 'update')][-1]
+            return last[4] if last[0] == 'start' else last[2]
+        self.hold.hold(self.a, 'k1', 0)
+        for _ in range(700):
+            self.advance(1, away=False)
+            self.assertEqual(Phase.HOLDING, self.hold._phase)
+            self.assertGreater(posted_end(), self.wall * 1000)
+        self.assertEqual([('update', 'Waiting for 1 payment', 1_800_001_141_000)], self.java.updates())
+        self.assertIs(int, type(self.java.updates()[0][2]))
+
 
 class TestTheWalletsOfTheWait(_Fresh):
     """N17 (the checker's break of plan v1): the wait for a payment in flight reads every wallet that had a reason"""
@@ -542,6 +562,221 @@ class TestTheWalletsOfTheWait(_Fresh):
         self.assertEqual(Phase.ENDING, self.hold._phase)
         self.advance(1, away=False)
         self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+
+
+class TestAHoldResumedAfterAStop(_Fresh):
+    """review round 1, A-F1: a hold started again after a stop or the service's end that kept the reasons (a later start
+    in front resumes the rest, plan v2 §2 tick (2) and (3)) waits at its end for every wallet of a reason, as the first
+    hold did (plan v2 §2 (4): the wallets of every reason noted or held since the last stop)"""
+
+    def test_a_hold_resumed_after_restricted_waits_for_a_busy_wallet_at_its_end(self):
+        self.create(self.a, 'r1')
+        self.java.restricted = True
+        self.advance(1)
+        self.assertEqual([('stop', 'the battery is restricted')], self.java.stops())
+        self.java.restricted = False
+        self.hold.on_app_active()  # back in front, «Optimized» again: the rest of the window
+        self.assertEqual(2, len(self.java.starts()))
+        self.leave()
+        self.busy = {'a'}  # a payment in flight as the window ends
+        self.advance(599)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([('stop', 'the battery is restricted')], self.java.stops())
+        self.busy = set()
+        self.advance(1)
+        self.assertEqual([('stop', 'the battery is restricted'), ('stop', 'the hold ends')], self.java.stops())
+
+    def test_a_hold_resumed_after_the_service_went_waits_for_a_wallet_whose_request_ended_before(self):
+        # the end of the service is no stop of the hold: the wallet of a request whose window ended before it stays
+        # among the wallets the resumed hold waits for
+        self.create(self.a, 'r1')
+        self.advance(300, away=False)
+        self.create(self.b, 'r2')
+        self.leave()
+        self.busy = {'a'}  # a payment to r1 in flight as its window ends
+        self.advance(300)
+        self.assertEqual(('update', 'Waiting for 1 payment', 1_800_000_900_000), self.java.updates()[-1])
+        self.java.running = False  # the system ended the service
+        self.advance(1)
+        self.assertEqual(Phase.IDLE, self.hold._phase)
+        self.java.away = 0  # the user came back
+        self.hold.on_app_active()
+        self.assertEqual(self.start_of(1, 1_800_000_900_000), self.java.starts()[-1])
+        self.assertEqual(2, len(self.java.starts()))
+        self.leave()
+        self.advance(299)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([], self.java.stops())
+        self.busy = set()
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+
+
+class TestTheCloseReadFirst(_Fresh):
+    """review round 1 (B-1, review B's cells of its mutation MB1; A-F3): every entry reads the user's Close before
+    anything else (plan v2 §2: before any start), so a Close not yet read by a tick neither dismisses a reason noted
+    after it nor lets a post bring the countdown and the Close action back over it"""
+
+    def test_a_request_created_after_a_close_survives_the_next_tick(self):
+        self.create(self.a, 'r1')
+        self.java.closed = True  # the user's Close in the shade; no tick has read it yet
+        self.now += 1
+        self.wall += 1
+        self.create(self.a, 'r2')  # a new request, one second later, still before the tick
+        self.assertEqual(self.start_of(1, 1_800_000_601_000), self.java.starts()[-1])  # check v2 E1: a Java start
+        self.assertEqual(2, len(self.java.starts()))
+        self.advance(1)  # the tick: the Close was read once, by the entry; nothing dismisses r2
+        self.assertEqual([], self.java.stops())
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+
+    def test_the_wallet_noted_again_after_a_close_starts_nothing_with_the_service_gone(self):
+        self.create(self.a, 'r1')
+        self.java.running = False  # the service went too (as N6c); no tick between
+        self.java.closed = True
+        self.hold.note_wallet(self.a, [('r1', int(W), 0)], True)  # the same request, known
+        self.assertEqual(1, len(self.java.starts()))
+
+    def test_a_page_shown_after_a_close_survives_the_next_tick(self):
+        self.create(self.a, 'r1')
+        self.java.closed = True
+        self.now += 1
+        self.wall += 1
+        self.hold.hold(self.a, 'k2', 0)  # another request's page, shown after the Close, before the tick
+        self.assertEqual(self.start_of(1, 1_800_000_601_000), self.java.starts()[-1])
+        self.assertEqual(2, len(self.java.starts()))
+        self.advance(1, away=False)
+        self.assertEqual([], self.java.stops())
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+
+    def test_a_payment_after_a_close_not_yet_read_brings_no_countdown_back(self):
+        self.create(self.a, 'r1')
+        self.create(self.a, 'r2')
+        self.java.closed = True  # Java posted the notification again without the countdown and the Close
+        posted = len(self.java.updates())
+        self.a.requests['r1'].status = PR_PAID
+        self.hold.on_request_status(self.a, 'r1', PR_PAID)
+        self.assertEqual([], self.java.updates()[posted:])
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([('stop', 'closed by the user')], self.java.stops())
+
+    def test_back_from_the_page_after_a_close_not_yet_read_brings_no_countdown_back(self):
+        self.create(self.a, 'r1')
+        self.hold.hold(self.a, 'k1', 0)
+        self.assertEqual([('update', 'Waiting for 2 payments', 1_800_000_600_000)], self.java.updates())
+        self.java.closed = True
+        self.hold.release('k1')
+        self.assertEqual([('update', 'Waiting for 2 payments', 1_800_000_600_000)], self.java.updates())
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1, away=False)
+        self.assertEqual([('stop', 'closed by the user')], self.java.stops())
+
+
+class TestTheDefaultClock(unittest.TestCase):
+    """review round 1 (B-2, A-F4; review B's cell of its mutation MB2): the hold's deadlines are on the boot clock BY
+    DEFAULT (plan v2 P4) — a suspend while no service holds counts against a request's window. The cell builds the hold
+    with the default clock and gives the hold's module a time whose boot clock advances while every other clock stands
+    still (the monotonic clock of a suspended device)"""
+
+    def test_a_suspend_with_no_service_counts_against_the_window(self):
+        clocks = {'boot': 5000.0, 'other': 5000.0}
+        wall = [W]
+        fake_time = SimpleNamespace(
+            CLOCK_BOOTTIME=time.CLOCK_BOOTTIME, CLOCK_MONOTONIC=time.CLOCK_MONOTONIC,
+            clock_gettime=lambda which: clocks['boot'] if which == time.CLOCK_BOOTTIME else clocks['other'],
+            monotonic=lambda: clocks['other'], time=lambda: wall[0])
+        java = FakeJava()
+        wallet = Wallet('a')
+        with mock.patch.object(qepaymenthold, 'time', fake_time):
+            hold = PaymentHold(java, post=lambda f: f(), start_ticking=lambda: None, wall=lambda: wall[0],
+                               busy=lambda w: False, get_wallets=lambda: [wallet])
+            wallet.requests['r1'] = Req('r1', int(W))
+            hold.note_created(wallet, 'r1', int(W), 0)
+            self.assertEqual(1, len(java.starts()))
+            java.restricted = True
+            hold.tick()  # «Restricted»: the hold stops, the request stays a reason
+            self.assertEqual([('stop', 'the battery is restricted')], java.stops())
+            clocks['boot'] += 1200  # a suspend: the boot clock counts it, the monotonic one does not
+            wall[0] += 1200
+            java.restricted = False
+            hold.on_app_active()  # back in front, unrestricted: the window is long over
+        self.assertEqual(1, len(java.starts()))
+        self.assertEqual(Phase.IDLE, hold._phase)
+
+
+# org.electrum.hold.PaymentHoldService: its public static methods that AndroidHoldService calls, with their parameter
+# types as the Java class declares them (review round 1, B-3)
+JAVA_STATICS = {
+    'setAppRunning': ('boolean',),
+    'setClosing': ('boolean',),
+    'start': ('Context', 'String', 'String', 'String', 'long', 'String'),
+    'update': ('String', 'long'),
+    'stop': ('String',),
+    'isRunning': (),
+    'awayMillis': (),
+    'isBackgroundRestricted': ('Context',),
+    'takeClosed': (),
+}
+
+
+class RecordingJavaClass:
+    """the Java class as jnius shows it to Python: any static method called is recorded with its arguments (a name the
+    class does not have is recorded too, under that name); it returns the value the cell gave for that name"""
+
+    def __init__(self, returns):
+        self.calls = []
+        self._returns = returns
+
+    def __getattr__(self, name):
+        if name.startswith('_'):
+            raise AttributeError(name)
+
+        def static(*args):
+            self.calls.append((name,) + args)
+            return self._returns.get(name)
+        return static
+
+
+class TestTheJavaBridge(unittest.TestCase):
+    """review round 1, B-3: the jnius adapter AndroidHoldService drives the Java class with its names and arities
+    (JAVA_STATICS, checked against the Java source by the linter test_the_java_statics_have_the_signatures_python_calls)
+    and converts what comes back"""
+
+    def test_the_adapter_calls_the_java_statics_with_their_names_and_arities(self):
+        context = object()
+        java = RecordingJavaClass({'start': 'started 7', 'stop': 'stopping 7', 'isRunning': True, 'awayMillis': 1234,
+                                   'isBackgroundRestricted': True, 'takeClosed': True})
+        classes = {'org.electrum.hold.PaymentHoldService': java,
+                   'org.kivy.android.PythonActivity': SimpleNamespace(mActivity=context)}
+        jnius = types.ModuleType('jnius')
+        jnius.autoclass = lambda name: classes[name]
+        with mock.patch.dict(sys.modules, {'jnius': jnius}):
+            service = AndroidHoldService.for_android_app()
+        results = [service.set_app_running(True),
+                   service.start('Platurum', 'Waiting for 1 payment', 'Payment requests', 1.8e12, 'Close'),
+                   service.update('Waiting for 2 payments', 0.0),
+                   service.stop('the hold ends'),
+                   service.is_running(),
+                   service.away_ms(),
+                   service.is_background_restricted(),
+                   service.take_closed(),
+                   service.set_closing(True)]
+        self.assertEqual([None, 'started 7', None, 'stopping 7', True, 1234, True, True, None], results)
+        self.assertEqual([('setAppRunning', True),
+                          ('start', context, 'Platurum', 'Waiting for 1 payment', 'Payment requests', 1_800_000_000_000,
+                           'Close'),
+                          ('update', 'Waiting for 2 payments', 0),
+                          ('stop', 'the hold ends'),
+                          ('isRunning',),
+                          ('awayMillis',),
+                          ('isBackgroundRestricted', context),
+                          ('takeClosed',),
+                          ('setClosing', True)], java.calls)
+        self.assertEqual([(c[0], len(JAVA_STATICS[c[0]])) for c in java.calls],
+                         [(c[0], len(c) - 1) for c in java.calls])
+        self.assertEqual([int, int], [type(java.calls[1][5]), type(java.calls[2][2])])  # a Java long
 
 
 class TestTheEntryPoints(unittest.TestCase):
@@ -631,6 +866,41 @@ class TestTheEntryPoints(unittest.TestCase):
                 mock.patch.object(qeapp.Exception_Hook, 'maybe_setup'), mock.patch.object(qeapp, 'QGuiApplication', Gui):
             QEAppController.on_wallet_loaded(app)
         self.assertEqual([('wallet', wallet, [('fresh', now - 100, now + 3500)], True)], record)
+
+    def test_n8b_a_wallet_loaded_in_the_background_starts_nothing_and_a_return_starts(self):
+        # review round 1, B-4: the real call site computes «in front» from Qt's application state; a load while the app
+        # is not active notes the request and asks Android for no start (Android 12+ refuses a start from the
+        # background); the return in front starts the rest of its window
+        from electrum.gui.qml import qeapp
+        from electrum.gui.qml.qeapp import QEAppController
+        now = int(time.time())
+        wallet = Wallet('a')
+        wallet.requests = {'fresh': Req('fresh', now - 100, expiry=now + 3500)}
+        java = FakeJava()
+        hold = PaymentHold(java, post=lambda f: f(), start_ticking=lambda: None, clock=lambda: 1000.0,
+                           wall=lambda: float(now), busy=lambda w: False, get_wallets=lambda: [wallet])
+        app = SimpleNamespace(_payment_hold=hold, logger=mock.Mock())
+        app._note_wallet_for_payment_hold = lambda w: QEAppController._note_wallet_for_payment_hold(app, w)
+        daemon = SimpleNamespace(currentWallet=SimpleNamespace(wallet=wallet))
+
+        class Gui:  # the application in the background
+            @staticmethod
+            def instance():
+                return gui
+
+            @staticmethod
+            def applicationState():
+                return qeapp.Qt.ApplicationState.ApplicationSuspended
+        gui = Gui()
+        with mock.patch.object(qeapp.QEDaemon, 'instance', daemon), \
+                mock.patch.object(qeapp.Exception_Hook, 'maybe_setup'), \
+                mock.patch.object(qeapp, 'QGuiApplication', Gui):
+            QEAppController.on_wallet_loaded(app)
+        self.assertEqual([], java.starts())
+        self.assertEqual([], app.logger.warning.call_args_list)
+        hold.on_app_active()
+        self.assertEqual([('start', 'Platurum', 'Waiting for 1 payment', 'Payment requests', (now + 500) * 1000,
+                           'Close')], java.starts())
 
     def test_n15_the_lnurl_request_is_noted(self):
         from electrum.gui.qml import qerequestdetails
@@ -745,6 +1015,15 @@ class TestLinters(unittest.TestCase):
         self.assertRegex(post, r'if \(!holding\)\n\s*return;')
         self.assertNotIn('getStringExtra', self.build())
         self.assertNotIn('getLongExtra', self.build())
+
+    def test_the_java_statics_have_the_signatures_python_calls(self):
+        """linter — review round 1, B-3: every static method that AndroidHoldService calls is declared public static in
+        PaymentHoldService.java with the parameter types of JAVA_STATICS (the table the adapter's cell checks the calls
+        against): a rename or a changed parameter list on the Java side turns this red"""
+        declared = {}
+        for name, params in re.findall(r'public static \w+ (\w+)\(([^)]*)\)', self.java()):
+            declared[name] = tuple(p.split()[-2] for p in params.split(',') if p.strip())
+        self.assertEqual(JAVA_STATICS, {name: declared.get(name) for name in JAVA_STATICS})
 
     def test_the_text_has_plural_forms(self):
         """linter — one ngettext entry for the notification's count"""

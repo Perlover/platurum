@@ -327,6 +327,47 @@ class TestPaymentHold(_Hold):
         self.assertEqual(Phase.HOLDING, self.hold._phase)
         self.assertEqual(2, self.ticking)  # the return ticks the new hold again (review round 1, B-F2)
 
+    def test_after_the_service_gone_and_a_return_the_end_waits_for_a_busy_wallet(self):
+        # E23 continued (track hold-on-create, review round 1, A-F1): the hold started again by the return waits at its
+        # end for the page's wallet while a payment is in flight there, as before the service went
+        self.hold.hold(WALLET, 'k1', 0)
+        self.java.running = False  # the cap, the OS, or a refused start
+        self.advance(1)
+        self.assertEqual(Phase.IDLE, self.hold._phase)
+        self.java.away = 0  # the user came back
+        self.hold.on_app_active()
+        self.assertEqual(2, len(self.java.starts()))
+        self.leave()
+        self.busy = True
+        self.advance(600)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([], self.java.stops())
+        self.busy = False
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+
+    def test_a_return_after_the_end_of_the_hold_waits_again_for_a_busy_wallet(self):
+        # track hold-on-create, review round 1, A-F1: the end of the hold keeps the page (a return starts it again);
+        # the hold started by that return waits at its own end for the page's wallet while a payment is in flight
+        self.hold.hold(WALLET, 'k1', 0)
+        self.leave()
+        self.advance(600)
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+        self.java.away = 0  # the user came back
+        self.hold.on_app_active()
+        self.assertEqual(2, len(self.java.starts()))
+        self.leave()
+        self.busy = True
+        self.advance(600)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+        self.busy = False
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')] * 2, self.java.stops())
+
     def test_a_return_while_holding_starts_nothing(self):
         self.hold.hold(WALLET, 'k1', 0)
         self.hold.on_app_active()

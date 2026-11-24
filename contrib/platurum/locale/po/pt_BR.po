@@ -536,11 +536,17 @@ msgstr "Nenhuma rota encontrada: o mapa da Lightning Network ainda está sendo b
 msgid "{} (connecting…)"
 msgstr "{} (conectando…)"
 
-msgid "Waiting for payment…"
-msgstr "Aguardando pagamento…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Aguardando {} pagamento"
+msgstr[1] "Aguardando {} pagamentos"
 
 msgid "Payment requests"
 msgstr "Pedidos de pagamento"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr ""
@@ -743,9 +749,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10174,3 +10177,6 @@ msgstr "Solicitar segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Aguardando pagamento…"

@@ -539,11 +539,16 @@ msgstr "ไม่พบเส้นทาง: แผนที่เครือ�
 msgid "{} (connecting…)"
 msgstr "{} (กำลังเชื่อมต่อ…)"
 
-msgid "Waiting for payment…"
-msgstr "กำลังรอการชำระเงิน…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "กำลังรอการชำระเงิน {} รายการ"
 
 msgid "Payment requests"
 msgstr "คำขอชำระเงิน"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr ""
@@ -744,9 +749,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10192,6 +10194,9 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "กำลังรอการชำระเงิน…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

@@ -544,11 +544,17 @@ msgstr "Երթուղի չի գտնվել: Lightning ցանցի քարտեզը դ
 msgid "{} (connecting…)"
 msgstr "{} (միացում…)"
 
-msgid "Waiting for payment…"
-msgstr "Սպասում է վճարման…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Սպասում է {} վճարման"
+msgstr[1] "Սպասում է {} վճարման"
 
 msgid "Payment requests"
 msgstr "Վճարման հարցումներ"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Չհաջողվեց պարզել հասցեն"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Սպասում է վճարման…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

@@ -1,6 +1,7 @@
 package org.electrum.hold;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -10,6 +11,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,17 +26,24 @@ import org.electrum.launch.CloseExit;
 import org.kivy.android.PythonActivity;
 
 /**
- * Platurum (BR-134, track invoice-hold, plan v3 + edits E1-E5): keeps the app reachable for its Lightning peer while
- * an unpaid Lightning request waits and the user is in another app.
+ * Platurum (BR-134, track invoice-hold, plan v3 + edits E1-E5; BR-157/BR-159, track hold-on-create, plan v2 + edits
+ * E1-E3 of its check): keeps the app reachable for its Lightning peer while a payment to it is awaited and the user is
+ * in another app.
  *
  * Android freezes a cached app about ten seconds after the user switched to another app, and its Lightning peer
  * drops it about a minute later (measured on the emulator, step 0 of the track): a payment to the request then fails,
  * or hangs until the user comes back. A process with a foreground service is not cached, so it is not frozen.
  *
- * The request page asks for the hold while it is shown in front (Android 12+ does not let an app in the background
- * start a foreground service); Python (electrum/gui/qml/qepaymenthold.py) decides every end of the hold: paid, the
- * page closed, 10 minutes after leaving, the request expired, the app closing. This class only:
- *  - runs the foreground service with its notification ("Waiting for payment..."), and stops it when asked;
+ * Python (electrum/gui/qml/qepaymenthold.py) starts the hold while the app is in front (Android 12+ does not let an
+ * app in the background start a foreground service): a Lightning request just created, a wallet loaded with one, the
+ * request page shown, a return to the app. Python decides every end of the hold: the requests' windows ended, paid,
+ * expired, deleted, the page closed, the user's Close, the battery setting «Restricted», the app closing. This class
+ * only:
+ *  - runs the foreground service with its notification ("Waiting for N payments", Android's countdown to the end of
+ *    the window, a Close action), updates it, and stops it when asked;
+ *  - on the user's Close, flags it for Python (takeClosed) and keeps a backstop: Python ends the hold after its wait
+ *    for a payment in flight, so the service is not stopped here while a hold runs (check of plan v1, P1);
+ *  - reads the battery setting «Restricted» for Python (isBackgroundRestricted);
  *  - counts the app's started PythonActivity (as CloseExit counts it, from whose count it starts), so that Python can
  *    read how long the app has been away (awayMillis);
  *  - while the app is away, holds a partial wake lock, and stops itself HARD_CAP_AFTER_LEAVING_S after leaving
@@ -56,11 +65,11 @@ public class PaymentHoldService extends Service {
     // come before it: 600 s away, then up to 150 s while a payment is in flight, then up to 30 s of settling
     // (tests/qml/test_payment_hold.py checks the sum against Python's constants)
     public static final long HARD_CAP_AFTER_LEAVING_S = 800;
+    // the backstop of a Close: Python ends a closed hold after at most 150 s of waiting for a payment in flight
+    public static final long CLOSE_BACKSTOP_S = 160;
+    private static final String ACTION_CLOSE = "org.electrum.hold.CLOSE";
 
     private static final String EXTRA_GEN = "gen";
-    private static final String EXTRA_TITLE = "title";
-    private static final String EXTRA_TEXT = "text";
-    private static final String EXTRA_CHANNEL_NAME = "channel_name";
 
     private static final Object LOCK = new Object();
     // under LOCK
@@ -72,6 +81,15 @@ public class PaymentHoldService extends Service {
     private static int started = 0;       // the app's started PythonActivity
     private static long awaySince = 0;    // elapsedRealtime when started fell to 0
     private static volatile boolean appRunning = false;
+    // the notification as Python last asked for it (start, update), read by buildNotification: an update that comes
+    // before onStartCommand is not lost. curEnd: the end of the window (ms since the epoch); 0: no countdown and no
+    // Close action (after a Close, and while Python waits for a payment in flight). Under LOCK
+    private static String curTitle = "Platurum";
+    private static String curText = "";
+    private static String curChannelName = "Payment requests";
+    private static String curCloseLabel = "Close";
+    private static long curEnd = 0;
+    private static boolean closed = false;  // the user's Close, not yet read by Python
     // set by Python when Qt is about to quit («Close? → Yes» and every other quit of the GUI loop, plan check E7 W2):
     // the close then runs its own way to the end of the process, and the self-kill below stays out of it. That does
     // not promise the close finishes: the service is stopWithTask (E8), so a task removed during the close is left
@@ -87,6 +105,14 @@ public class PaymentHoldService extends Service {
     private PowerManager.WakeLock wakeLock = null;
     private final Runnable hardCap = () -> {
         Log.i(TAG, "the hold ends: hard cap of " + HARD_CAP_AFTER_LEAVING_S + " s after leaving");
+        synchronized (LOCK) {
+            if (activeGen == currentGen)
+                activeGen = 0;
+        }
+        stopSelfResult(lastStartId);
+    };
+    private final Runnable closeBackstop = () -> {
+        Log.i(TAG, "the hold ends: " + CLOSE_BACKSTOP_S + " s after the user closed it");
         synchronized (LOCK) {
             if (activeGen == currentGen)
                 activeGen = 0;
@@ -183,20 +209,24 @@ public class PaymentHoldService extends Service {
         closing = value;
     }
 
-    /** Starts (or keeps) the hold; to be called while the app is in front. "started <gen>", or "refused: ..." */
-    public static String start(Context context, String title, String text, String channelName) {
+    /** Starts (or keeps) the hold; to be called while the app is in front. endMs: the end of the window (ms since the
+     * epoch) for the countdown, 0 for none. "started <gen>", or "refused: ..." */
+    public static String start(Context context, String title, String text, String channelName, long endMs,
+                               String closeLabel) {
         long gen;
         try {
             synchronized (LOCK) {
                 gen = ++generation;
                 activeGen = gen;
+                curTitle = title;
+                curText = text;
+                curChannelName = channelName;
+                curCloseLabel = closeLabel;
+                curEnd = endMs;
             }
             register(context);
             Intent intent = new Intent(context, PaymentHoldService.class);
             intent.putExtra(EXTRA_GEN, gen);
-            intent.putExtra(EXTRA_TITLE, title);
-            intent.putExtra(EXTRA_TEXT, text);
-            intent.putExtra(EXTRA_CHANNEL_NAME, channelName);
             context.startForegroundService(intent);
             return "started " + gen;
         } catch (Throwable e) {
@@ -204,6 +234,55 @@ public class PaymentHoldService extends Service {
                 activeGen = 0;
             }
             return "refused: " + e;
+        }
+    }
+
+    /** The notification's text and end (ms since the epoch; 0: no countdown, no Close action) change. The notification
+     * is posted again on the main thread only if the service still holds then (never after onDestroy removed it). */
+    public static void update(String text, long endMs) {
+        try {
+            synchronized (LOCK) {
+                curText = text;
+                curEnd = endMs;
+            }
+            mainHandler.post(() -> {
+                PaymentHoldService service = instance;
+                boolean holding;
+                synchronized (LOCK) {
+                    holding = service != null && activeGen != 0;
+                }
+                if (!holding)
+                    return;
+                try {
+                    NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
+                    nm.notify(NOTIFICATION_ID, service.buildNotification());
+                } catch (Throwable e) {
+                    Log.w(TAG, "could not update the notification: " + e);
+                }
+            });
+        } catch (Throwable e) {
+            Log.w(TAG, "could not update the notification: " + e);
+        }
+    }
+
+    /** Whether the user closed the hold in its notification since the last call (read once). */
+    public static boolean takeClosed() {
+        synchronized (LOCK) {
+            boolean was = closed;
+            closed = false;
+            return was;
+        }
+    }
+
+    /** Whether the app's battery setting is «Restricted» (Android 9+); false when it cannot be read. */
+    public static boolean isBackgroundRestricted(Context context) {
+        try {
+            if (Build.VERSION.SDK_INT < 28)
+                return false;
+            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            return am != null && am.isBackgroundRestricted();
+        } catch (Throwable e) {
+            return false;
         }
     }
 
@@ -295,9 +374,33 @@ public class PaymentHoldService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         lastStartId = startId;
+        if (intent != null && ACTION_CLOSE.equals(intent.getAction())) {
+            // the user's Close: Python ends the hold after its wait for a payment in flight (it reads takeClosed
+            // first, on every tick and before every start); the backstop stops the service if Python never does
+            boolean holding;
+            synchronized (LOCK) {
+                closed = true;
+                curEnd = 0;
+                holding = currentGen != 0 && activeGen != 0;
+            }
+            Log.i(TAG, "the user closed the hold" + (holding ? "" : " (no hold: the service stops)"));
+            if (!holding) {
+                stopSelfResult(startId);
+            } else {
+                try {
+                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    nm.notify(NOTIFICATION_ID, buildNotification());
+                } catch (Throwable e) {
+                    Log.w(TAG, "could not update the notification: " + e);
+                }
+                mainHandler.removeCallbacks(closeBackstop);
+                mainHandler.postDelayed(closeBackstop, CLOSE_BACKSTOP_S * 1000);
+            }
+            return START_NOT_STICKY;
+        }
         long gen = intent != null ? intent.getLongExtra(EXTRA_GEN, 0) : 0;
         try {
-            Notification notification = buildNotification(intent);
+            Notification notification = buildNotification();
             if (Build.VERSION.SDK_INT >= 29)
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             else
@@ -321,6 +424,7 @@ public class PaymentHoldService extends Service {
             return START_NOT_STICKY;
         }
         currentGen = gen;
+        mainHandler.removeCallbacks(closeBackstop);  // a hold started after a Close (check v2, E1)
         Log.i(TAG, "holding (" + gen + ")");
         applyAway();
         return START_NOT_STICKY;
@@ -357,10 +461,17 @@ public class PaymentHoldService extends Service {
         }
     }
 
-    private Notification buildNotification(Intent intent) {
-        String title = intent != null ? intent.getStringExtra(EXTRA_TITLE) : null;
-        String text = intent != null ? intent.getStringExtra(EXTRA_TEXT) : null;
-        String channelName = intent != null ? intent.getStringExtra(EXTRA_CHANNEL_NAME) : null;
+    // from the statics Python set last (start, update), never from an intent
+    private Notification buildNotification() {
+        String title, text, channelName, closeLabel;
+        long end;
+        synchronized (LOCK) {
+            title = curTitle;
+            text = curText;
+            channelName = curChannelName;
+            closeLabel = curCloseLabel;
+            end = curEnd;
+        }
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(
                 CHANNEL_ID, channelName != null ? channelName : "Payment requests", NotificationManager.IMPORTANCE_LOW));
@@ -373,6 +484,19 @@ public class PaymentHoldService extends Service {
                 .setContentText(text != null ? text : "")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true);
+        if (Build.VERSION.SDK_INT >= 31)  // shown at once, not after Android 12+'s deferral of up to 10 s (BR-157)
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        if (end > 0) {
+            // Android's own countdown to the end of the window, and the user's Close of the whole hold
+            builder.setWhen(end).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true);
+            Intent close = new Intent(this, PaymentHoldService.class).setAction(ACTION_CLOSE);
+            PendingIntent closeIntent = PendingIntent.getService(this, 1, close,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            builder.addAction(new Notification.Action.Builder(Icon.createWithResource(this, icon),
+                    closeLabel != null ? closeLabel : "Close", closeIntent).build());
+        } else {
+            builder.setShowWhen(false);
+        }
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch != null) {
             // brings the app back as the launcher does; never CLEAR_TASK, which would finish the activity (E7 W5)
@@ -424,6 +548,7 @@ public class PaymentHoldService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(hardCap);
+        mainHandler.removeCallbacks(closeBackstop);
         releaseWakeLock();
         try {
             stopForeground(STOP_FOREGROUND_REMOVE);

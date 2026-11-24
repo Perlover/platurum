@@ -533,11 +533,16 @@ msgstr "未找到路由：闪电网络地图仍在下载中。请过几分钟再
 msgid "{} (connecting…)"
 msgstr "{}（正在连接…）"
 
-msgid "Waiting for payment…"
-msgstr "正在等待付款…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "正在等待 {} 笔付款"
 
 msgid "Payment requests"
 msgstr "支付请求"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr ""
@@ -738,9 +743,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10139,3 +10141,6 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "正在等待付款…"

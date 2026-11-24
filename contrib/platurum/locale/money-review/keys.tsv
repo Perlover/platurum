@@ -167,8 +167,9 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	No route found: the map of the Lightning Network is still downloading ({}%). Try again in a few minutes.	1	agent	status	payment failed, no route
 	No route found: the map of the Lightning Network is still downloading. Try again in a few minutes.	1	agent	status	payment failed, no route
 	{} (connecting…)	0	implementer		server address with its connection state
-	Waiting for payment…	1	regex		MONEY_RE: payment
+	Waiting for {} payment	1	regex		MONEY_RE: payment
 	Payment requests	1	regex		MONEY_RE: Payment
+	Close	0	implementer	the action that ends the payment hold (a button label)	no amount, no money word
 	Could not resolve address	0	agent		address resolution error
 	Could not resolve LNURL	0	agent		LNURL resolution error
 	Could not resolve	0	agent		resolution error

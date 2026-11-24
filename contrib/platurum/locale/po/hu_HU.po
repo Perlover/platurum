@@ -536,11 +536,17 @@ msgstr "Nem található útvonal: a Lightning hálózat térképe még töltődi
 msgid "{} (connecting…)"
 msgstr "{} (csatlakozás…)"
 
-msgid "Waiting for payment…"
-msgstr "Várakozás a fizetésre…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Várakozás {} fizetésre"
+msgstr[1] "Várakozás {} fizetésre"
 
 msgid "Payment requests"
 msgstr "Fizetési kérelmek"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr ""
@@ -743,9 +749,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10187,3 +10190,6 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Várakozás a fizetésre…"

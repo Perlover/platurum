@@ -554,11 +554,21 @@ msgstr "لم يُعثر على مسار: لا تزال خريطة شبكة Light
 msgid "{} (connecting…)"
 msgstr "{} (جارٍ الاتصال…)"
 
-msgid "Waiting for payment…"
-msgstr "في انتظار الدفع…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "في انتظار {} دفعة"
+msgstr[1] "في انتظار {} دفعة"
+msgstr[2] "في انتظار {} دفعتين"
+msgstr[3] "في انتظار {} دفعات"
+msgstr[4] "في انتظار {} دفعة"
+msgstr[5] "في انتظار {} دفعة"
 
 msgid "Payment requests"
 msgstr "طلبات الدفع"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "تعذّر تحليل العنوان"
@@ -769,9 +779,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10339,6 +10346,9 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "في انتظار الدفع…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

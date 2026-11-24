@@ -52,23 +52,40 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 class FakeJava:
-    """the Java side as PaymentHold sees it: start makes it run (unless refused), stop makes it stop"""
+    """the Java side as PaymentHold sees it: start makes it run (unless refused), stop makes it stop; update records the
+    notification's text and end; the battery setting «Restricted» and the user's Close are set by the cell (track
+    hold-on-create: the Close is read once)"""
 
     def __init__(self):
         self.calls = []
         self.running = False
         self.away = 0  # ms
         self.refuse = False
+        self.restricted = False
+        self.closed = False
 
     def set_app_running(self, running):
         self.calls.append(('set_app_running', running))
 
-    def start(self, title, text, channel_name):
-        self.calls.append(('start', title, text, channel_name))
+    def start(self, title, text, channel_name, end_ms, close_label):
+        self.calls.append(('start', title, text, channel_name, end_ms, close_label))
         if self.refuse:
             return 'refused: ForegroundServiceStartNotAllowedException'
         self.running = True
         return 'started'
+
+    def update(self, text, end_ms):
+        self.calls.append(('update', text, end_ms))
+
+    def is_background_restricted(self):
+        return self.restricted
+
+    def take_closed(self):
+        was, self.closed = self.closed, False
+        return was
+
+    def updates(self):
+        return [c for c in self.calls if c[0] == 'update']
 
     def stop(self, reason):
         self.calls.append(('stop', reason))
@@ -129,7 +146,9 @@ class TestPaymentHold(_Hold):
 
     def test_hold_starts_the_service_with_the_notification_texts(self):  # S1
         self.hold.hold(WALLET, 'k1', 0)
-        self.assertEqual([('start', 'Platurum', 'Waiting for payment…', 'Payment requests')], self.java.starts())
+        self.assertEqual([('start', 'Platurum', 'Waiting for 1 payment', 'Payment requests', 1_800_000_600_000, 'Close')],
+                         self.java.starts())
+        self.assertIs(int, type(self.java.starts()[0][4]))
         self.assertEqual(Phase.HOLDING, self.hold._phase)
         self.assertEqual(1, self.ticking)
 
@@ -308,6 +327,47 @@ class TestPaymentHold(_Hold):
         self.assertEqual(Phase.HOLDING, self.hold._phase)
         self.assertEqual(2, self.ticking)  # the return ticks the new hold again (review round 1, B-F2)
 
+    def test_after_the_service_gone_and_a_return_the_end_waits_for_a_busy_wallet(self):
+        # E23 continued (track hold-on-create, review round 1, A-F1): the hold started again by the return waits at its
+        # end for the page's wallet while a payment is in flight there, as before the service went
+        self.hold.hold(WALLET, 'k1', 0)
+        self.java.running = False  # the cap, the OS, or a refused start
+        self.advance(1)
+        self.assertEqual(Phase.IDLE, self.hold._phase)
+        self.java.away = 0  # the user came back
+        self.hold.on_app_active()
+        self.assertEqual(2, len(self.java.starts()))
+        self.leave()
+        self.busy = True
+        self.advance(600)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([], self.java.stops())
+        self.busy = False
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+
+    def test_a_return_after_the_end_of_the_hold_waits_again_for_a_busy_wallet(self):
+        # track hold-on-create, review round 1, A-F1: the end of the hold keeps the page (a return starts it again);
+        # the hold started by that return waits at its own end for the page's wallet while a payment is in flight
+        self.hold.hold(WALLET, 'k1', 0)
+        self.leave()
+        self.advance(600)
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+        self.java.away = 0  # the user came back
+        self.hold.on_app_active()
+        self.assertEqual(2, len(self.java.starts()))
+        self.leave()
+        self.busy = True
+        self.advance(600)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')], self.java.stops())
+        self.busy = False
+        self.advance(1)
+        self.assertEqual([('stop', 'the hold ends')] * 2, self.java.stops())
+
     def test_a_return_while_holding_starts_nothing(self):
         self.hold.hold(WALLET, 'k1', 0)
         self.hold.on_app_active()
@@ -469,7 +529,8 @@ class TestRequestDetailsForReal(unittest.TestCase):
         from electrum.gui.qml.qerequestdetails import QERequestDetails
         self.java = FakeJava()
         self.busy = False
-        self.hold = PaymentHold(self.java, post=lambda f: f(), start_ticking=lambda: None, busy=lambda w: self.busy)
+        self.hold = PaymentHold(self.java, post=lambda f: f(), start_ticking=lambda: None, busy=lambda w: self.busy,
+                                wall=lambda: 1_800_000_000.0)
         patcher = mock.patch.object(PaymentHold, '_instance', self.hold)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -497,7 +558,9 @@ class TestRequestDetailsForReal(unittest.TestCase):
         # the key was set first: not shown yet, nothing asked
         self.assertEqual([], self.java.starts())
         self.show(True)
-        self.assertEqual([('start', 'Platurum', 'Waiting for payment…', 'Payment requests')], self.java.starts())
+        self.assertEqual([('start', 'Platurum', 'Waiting for 1 payment', 'Payment requests', 1_800_000_600_000, 'Close')],
+                         self.java.starts())
+        self.assertIs(int, type(self.java.starts()[0][4]))
         self.assertEqual(('k1', 0), (self.hold._wanted.key, self.hold._wanted.expiry))
         self.assertIs(self.wallet, self.hold._wanted.wallet)
         self.show(False)
@@ -807,7 +870,7 @@ class TestLinters(unittest.TestCase):
                                 + PaymentHold.PAID_SETTLE_MAX_S + 2 * PaymentHold.TICK_S)
         self.assertEqual((600, 150, 30, 1), (PaymentHold.HOLD_AFTER_LEAVING_S, PaymentHold.BUSY_WAIT_MAX_S,
                                              PaymentHold.PAID_SETTLE_MAX_S, PaymentHold.TICK_S))
-        self.assertEqual(3, java.count('return START_NOT_STICKY;'))
+        self.assertEqual(4, java.count('return START_NOT_STICKY;'))
         self.assertNotIn('START_STICKY;', java.replace('START_NOT_STICKY;', ''))
         self.assertIn('public static final int NOTIFICATION_ID = 2;', java)
 

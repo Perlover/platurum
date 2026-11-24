@@ -15,14 +15,18 @@ synchronizer's answer stands in for a server (no server in a unit test), the wal
 - TestTheBackgroundQueue: the second message waits for the rate limit (T5); the app back in front takes it (T7); a post
   that says 'not shown' or fails hands it to the app, once (T6).
 - TestThePost: QEAppController._post_tx_notification and _post_incoming_channel_notification under stand-ins of the
-  Android classes: id 0 for a transaction, the app's notifications or only its channel off (BR-151) -> nothing posted,
+  Android classes: an entry of its own for a transaction (track tx-pair, BR-161: the first id of its range while the
+  shade is empty; test_qml_tx_pair measures the choice), the app's notifications or only its channel off (BR-151) -> nothing posted,
   False, never a request of the permission (T6, C1); the incoming-channel notifier with the real post: a channel that
   was off does not mark the channel as told, the next event posts (C2).
 - TestTheFactory: the notifier follows the application's signal (T13).
 - TestOnTheRealController (subprocess, the REAL QEAppController.__init__, a real QEWallet and the real on_wallet_loaded,
   a running event loop; E4, E6): in the background one post and, after the Qt events ran (the return), still one post
   and no message for the app (T18); in front the message reaches the real on_wallet_usernotify only when Qt's events
-  run, on Qt's main thread (T14); the app's queue holds the second message across the leave until Qt runs again (T19).
+  run, on Qt's main thread (T14); not on Android, the app's queue holds the second message across the leave until Qt
+  runs again (T19); on Android it hands it to the notifier when the app leaves (the stand-in of QGuiApplication's
+  signal, the real connections of __init__): posted while Qt is stopped, nothing more at the return (T19a, track
+  tx-pair, BR-162 — the only cell of take_back called from a thread where no event loop runs).
 Linters (read product sources as text; not behaviour coverage): TestOneOwnerLinter (T11), TestKeptLinter (T15).
 Not measured here: that Android delivers Inactive/Suspended before Qt stops, a frozen process, the system notification
 itself — the device steps of the track's report.
@@ -54,6 +58,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 NB = ' '
 SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
 SEED_2 = 'wild father tree among universe such mobile favorite target dynamic credit identify'
+SEED_3 = 'frost repair depend effort salon ring foam oak cancel receive save usage'
 
 SUSPENDED = Qt.ApplicationState.ApplicationSuspended
 ACTIVE = Qt.ApplicationState.ApplicationActive
@@ -371,8 +376,8 @@ class TestThePost(unittest.TestCase):
     def test_the_post_of_a_transaction(self):  # T6
         m = received('1 000 000')
         for what, kw, expected in (
-                ('no channel yet', {}, (True, [0], [m], [], [], [PACKAGE])),
-                ('channel on', {'channel_importance': 3}, (True, [0], [m], [], [], [PACKAGE])),
+                ('no channel yet', {}, (True, [100], [m], [], [], [PACKAGE])),  # BR-161: an entry of its own
+                ('channel on', {'channel_importance': 3}, (True, [100], [m], [], [], [PACKAGE])),
                 ('channel off (BR-151)', {'channel_importance': 0},
                  (False, [], [], [mock.call('new transactions: the notification channel of the app is off')], [],
                   [PACKAGE])),
@@ -460,6 +465,23 @@ from tests.qml.qt_util import receive_incoming_tx
 
 app = QCoreApplication(sys.argv[:1])
 config = SimpleConfig({'electrum_path': sys.argv[2]})
+
+
+class GuiApp(QObject):  # stands for QGuiApplication (a bare QCoreApplication has no application state): the REAL
+    applicationStateChanged = pyqtSignal(Qt.ApplicationState)  # connections of __init__ are made to its signal
+    the = None
+
+    @classmethod
+    def instance(cls):
+        return cls.the
+
+    @classmethod
+    def applicationState(cls):
+        return Qt.ApplicationState.ApplicationActive
+
+
+GuiApp.the = GuiApp()
+qeapp.QGuiApplication = GuiApp
 QEConfig(config)
 loop, stop_loop, loop_thread = util.create_and_start_event_loop()
 
@@ -540,12 +562,38 @@ out['t14_before_qt_runs'] = len(calls)
 run_qt()
 out['t14_calls'] = calls[:]
 out['t19_emitted_after_first_run'] = emitted[:]
-notifier.on_application_state(Qt.ApplicationState.ApplicationSuspended)  # the user leaves; Qt stops
+GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)  # the user leaves; Qt stops
 controller.user_notification_last_time -= 21  # 21 s pass without Qt's events
 time.sleep(0.6)
 out['t19_emitted_while_qt_stopped'] = emitted[:]
 run_qt()
 out['t19_emitted_after_the_return'] = emitted[:]
+# T19a (BR-162): the same on Android — the app's queue hands its waiting message to the notifier when the app leaves
+GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
+os.environ['ANDROID_DATA'] = '/data'
+qeapp.permissions = types.SimpleNamespace(Permission=types.SimpleNamespace(POST_NOTIFICATIONS='p'))
+controller.hasPermission = lambda permission: True
+controller._notify_android = lambda *args, **kwargs: None  # doNotify's system notification: nothing leaves
+c = wallet(sys.argv[5])
+addrs = c.get_receiving_addresses()
+receive_incoming_tx(c, '41', [(addrs[0], 30_000)])
+receive_incoming_tx(c, '42', [(addrs[1], 40_000)])
+wait(lambda: False, 1)
+controller.user_notification_last_time -= 21  # the app's last post (T19's return) 21 s ago
+run_qt()
+out['t19a_emitted_in_front'] = emitted[len(out['t19_emitted_after_the_return']):]
+out['t19a_waiting_in_the_app'] = controller.user_notification_queue.qsize()
+controller.user_notification_last_time -= 21  # 21 s pass (both clocks: check v2, E4)
+notifier._background_last -= 21
+GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)  # main thread; no Qt event after it
+out['t19a_waiting_after_the_leave'] = controller.user_notification_queue.qsize()
+wait(lambda: len(posts) > 1)
+out['t19a_posts_while_qt_stopped'] = list(posts)
+run_qt()
+GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)  # the return
+run_qt()
+out['t19a_emitted_after_the_return'] = emitted[len(out['t19_emitted_after_the_return']):]
+out['t19a_posts_after_the_return'] = list(posts)
 out['wallet_names'] = [str(a), str(b)]
 print('JSON ' + json.dumps(out), flush=True)
 os._exit(0)
@@ -562,7 +610,7 @@ class TestOnTheRealController(unittest.TestCase):
         self.addCleanup(shutil.rmtree, path)
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
         env.pop('ANDROID_DATA', None)
-        proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, path, SEED, SEED_2],
+        proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, path, SEED, SEED_2, SEED_3],
                               capture_output=True, text=True, env=env, timeout=240)
         lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
         if not lines:
@@ -580,6 +628,16 @@ class TestOnTheRealController(unittest.TestCase):
         self.assertEqual([received('10 000')], out['t19_emitted_after_first_run'])
         self.assertEqual([received('10 000')], out['t19_emitted_while_qt_stopped'])
         self.assertEqual([received('10 000'), received('20 000')], out['t19_emitted_after_the_return'])
+        # T19a (BR-162, tx-pair plan v2 R2; the ONLY cell of take_back called from a thread where no event loop runs —
+        # the driver's loop has its own thread, the leave is the signal on the main thread, no Qt event after it):
+        # on Android the app shows the first; the second, waiting, goes to the background when the app leaves, is
+        # posted while Qt is stopped, and the return announces nothing more
+        self.assertEqual([received('30 000')], out['t19a_emitted_in_front'])
+        self.assertEqual(1, out['t19a_waiting_in_the_app'])
+        self.assertEqual(0, out['t19a_waiting_after_the_leave'])
+        self.assertEqual([one, received('40 000')], out['t19a_posts_while_qt_stopped'])
+        self.assertEqual([received('30 000')], out['t19a_emitted_after_the_return'])
+        self.assertEqual([one, received('40 000')], out['t19a_posts_after_the_return'])
 
 
 def _read(*parts):

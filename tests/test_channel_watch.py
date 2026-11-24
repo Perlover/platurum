@@ -474,19 +474,12 @@ class _DamagedStore:
 
 class TestStoreFillerLogVolume(_DamagedStore, _ChannelsBase):
     """BR-146 R1 (review A round 1): a store that cannot be used makes the running filler fail every pass, one pass per
-
     RETRY_INTERVAL; each failed pass writes ONE line at WARNING or above, of any electrum logger, whatever the number of
-
     channels and wherever the store fails (opening it again, or a write of each channel). And review A F1 of BR-146:
-
     a store error of one channel does not keep the other channels from being written - every channel is tried in
-
     every pass. The store errors here are sqlite's own, met by the real store (its writes recorded, never replaced).
-
     BR-153: the same for the store's errors where a pass adds a channel to the store or removes a swept one from it -
-
     an add or a removal that fails changes nothing and leaves no transaction open - and for a channel that fails on its
-
     own there."""
 
     PASSES = 10
@@ -1231,6 +1224,44 @@ class TestCheckStoreErrorsOneChannel(_CheckStoreErrorsBase):
         self.assertEqual(network.asked, [])
 
 
+    async def test_a_breach_whose_penalties_are_all_refused_is_still_recorded_and_told(self):
+        """review A F1 of BR-154: the server refuses every penalty of the breach (e.g. one already mined) - the breach
+        is still recorded and the user told: the bookkeeping does not wait for an accepted broadcast"""
+        network = FakeNetwork({scripthash_of(self.bob.get_funding_address()): self.history(
+            self.outpoint, self.seen[0].txid())}, tip=100, refuse={0})
+        posts, post = self.notifier()
+        result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(result, {'channels': 1, 'penalties': 0, 'broadcast_calls': 1, 'new_breaches': 1})
+        self.assertEqual(posts, [1])
+        self.assertEqual(self.committed("SELECT hint FROM breaches_notified"), [(self.hint,)])
+
+    async def test_every_penalty_of_a_breach_goes_out_before_the_store_records_it(self):
+        """review A F1 of BR-154 (C11 with several penalties): bob's state 1 has an HTLC - every broadcast of the breach
+        comes before its bookkeeping, not only the first; to_local and the HTLC output, without anchors also the
+        output of bob's HTLC transaction"""
+        network = FakeNetwork({scripthash_of(self.bob.get_funding_address()): self.history(
+            self.outpoint, self.seen[1].txid())}, tip=100)
+        order = []
+        broadcast = network.broadcast_transaction
+
+        async def recorded_broadcast(tx):
+            order.append('broadcast')
+            return await broadcast(tx)
+
+        def recorded(name):
+            original = getattr(self.store, name)
+
+            def call(*args):
+                order.append(name)
+                return original(*args)
+            return mock.patch.object(self.store, name, side_effect=call)
+        network.broadcast_transaction = recorded_broadcast
+        with recorded('add_breach'), recorded('is_breach_notified'):
+            await channel_watch.check(network, self.store)
+        num_outputs = 2 if self.TEST_ANCHOR_CHANNELS else 3
+        self.assertEqual(order, ['broadcast'] * num_outputs + ['add_breach', 'is_breach_notified'])
+
+
 class TestCheckStoreErrors(_CheckStoreErrorsBase):
     """Two channels, the check going through bob's (A) first: its funding outpoint sorts before carol's (B) - produced
     by the seeds, asserted in the setUp."""
@@ -1365,6 +1396,33 @@ class TestCheckStoreErrors(_CheckStoreErrorsBase):
             await self.store.mark_breaches_notified([self.hint_a, self.hint_b])
         self.assertIs(await self.in_transaction(), False)
         self.assertEqual(self.committed("SELECT count(*) FROM breaches_notified"), [(0,)])
+
+    async def test_a_failed_lookup_does_not_skip_a_later_item_of_the_same_channel(self):
+        """review B F1 of BR-154 (reviewer B's PC1): A's history has the funding, its state 0 (row on the damaged page)
+        and its state 1 (row readable, another page) - the failed lookup of the first item does not skip the second"""
+        await self.damage_a_and_give_b_a_new_state()
+        with self.assertRaises(sqlite3.DatabaseError):
+            await self.store.get_penalty(self.hint_a)
+        row = await self.store.get_penalty(hint_for_txid(self.seen[1].txid()))  # readable: on another page
+        self.assertEqual(row[0], self.outpoint)
+        funding = {'tx_hash': self.outpoint.split(':')[0], 'height': 90}
+        network = FakeNetwork({
+            scripthash_of(self.bob.get_funding_address()): [
+                funding, {'tx_hash': self.seen[0].txid(), 'height': 100}, {'tx_hash': self.seen[1].txid(), 'height': 100}],
+        }, tip=100)
+        result = await channel_watch.check(network, self.store)
+        self.assertEqual(set(self.prevouts(network)), {self.seen[1].txid()})
+        self.assertEqual(result['store_errors'], 1)
+
+    async def test_a_store_error_without_a_breach_tells_nobody(self):
+        """review B F2 of BR-154 (reviewer B's PC2): a store error on A and no breach anywhere - nothing is posted"""
+        await self.damage_a_and_give_b_a_new_state()
+        network = self.network(self.seen[0].txid(), None)
+        posts, post = self.notifier()
+        result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(result, {'channels': 2, 'penalties': 0, 'broadcast_calls': 0, 'new_breaches': 0,
+                                  'store_errors': 1, 'store_error': self.MALFORMED})
+        self.assertEqual(posts, [])
 
 
 class TestFeeLevel(_ChannelsBase):

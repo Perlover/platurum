@@ -118,11 +118,14 @@ class FakeJobService:
 
 class _ChannelsBase(ElectrumTestCase):
 
+    CHANNEL_SEED = None  # of bob's channel; None: a random one (its funding outpoint, so the order of the check, too)
+
     async def asyncSetUp(self):
         await super().asyncSetUp()
         self.alice_lnwallet = self.create_mock_lnwallet(name="alice")
         self.bob_lnwallet = self.create_mock_lnwallet(name="bob")
-        self.alice, self.bob = create_test_channels(alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet)
+        self.alice, self.bob = create_test_channels(
+            alice_lnwallet=self.alice_lnwallet, bob_lnwallet=self.bob_lnwallet, random_seed=self.CHANNEL_SEED)
         self.alice_lnwallet._add_channel(self.alice)
         self.bob_lnwallet._add_channel(self.bob)
         self.outpoint = self.alice.funding_outpoint.to_str()
@@ -393,7 +396,83 @@ class TestStoreFiller(_ChannelsBase):
         self.assertEqual(len(await self.store.list_channels()), 1)
 
 
-class TestStoreFillerLogVolume(_ChannelsBase):
+class _DamagedStore:
+    """The helpers of the cells that meet the store's own errors (a read-only store, a damaged page): moved here
+    unchanged from TestStoreFillerLogVolume, to be shared with TestCheckStoreErrors (BR-154). The class using it has
+    bob's channel (A, self.outpoint) and carol's (B, self.outpoint2), self.filler, self.store and
+    self.damaged_stores."""
+
+    async def make_read_only(self):
+        """sqlite's read-only mode on the store's own connection: every write of the store fails in sqlite"""
+        def query_only(store):
+            store.conn.execute("PRAGMA query_only = 1")
+        await sql(query_only)(self.store)
+
+    async def asyncTearDown(self):
+        # a store left with a transaction open (a failed removal before BR-153) never completes its stop: the last
+        # commit of its SQL thread fails. Waited for with a bound here, so that this reads as the red of the cell that
+        # asserts the stop, not as a hang of the others
+        for store in self.damaged_stores:
+            await self.stop_store(store)
+        await super().asyncTearDown()
+
+    async def stop_store(self, store):
+        store.stop()
+        waiter = asyncio.ensure_future(store.stopped_event.wait())
+        await asyncio.wait({waiter}, timeout=10)  # a hang guard: what is asserted is the event
+        waiter.cancel()
+
+    def named(self, stored):
+        return {('A' if k == self.outpoint else 'B' if k == self.outpoint2 else k): v for k, v in stored.items()}
+
+    async def stored(self):
+        return self.named(await self.store.list_wallet_channels(self.filler.wallet_key))
+
+    async def in_transaction(self):
+        def read(store):
+            return store.conn.in_transaction
+        return await sql(read)(self.store)
+
+    async def damage_a_and_give_b_a_new_state(self):
+        """Probe P5 of review A round 1 of watch-alive: a REAL damaged page under the rows of ONE channel - the
+        leftmost leaf of the penalties table, which holds the first state of bob's channel (A) alone. A's rows are then
+        unreadable; carol's channel (B) gets a new state to write, which goes to another page."""
+        await self.filler.reconcile()  # bob's states 0..3, carol's state 0
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+        pay_alice_to_bob(self.a2, self.c2, b'\x22' * 32)  # carol's state 1 revoked
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        root = conn.execute("SELECT rootpage FROM sqlite_master WHERE type='table' AND name='penalties'").fetchone()[0]
+        first_hint = conn.execute("SELECT hint FROM penalties ORDER BY rowid LIMIT 1").fetchone()[0]
+        a_hints = [r[0] for r in conn.execute("SELECT hint FROM penalties WHERE funding_outpoint=?", (self.outpoint,))]
+        conn.close()
+        self.assertIn(first_hint, a_hints)  # the first row is A's
+        self.a_first_hint = first_hint
+        with open(self.store.path, 'r+b') as f:
+            f.seek((root - 1) * page_size)
+            page = f.read(page_size)
+            self.assertEqual(page[0], 0x05)  # the root of penalties is an interior page: its leaves are pages apart
+            first_cell = struct.unpack('>H', page[12:14])[0]
+            leftmost = struct.unpack('>I', page[first_cell:first_cell + 4])[0]
+            f.seek((leftmost - 1) * page_size)
+            f.write(b'\xff' * page_size)
+            f.seek(24)  # the file change counter: the store's connection drops what it cached of the file
+            counter = struct.unpack('>I', f.read(4))[0]
+            f.seek(24)
+            f.write(struct.pack('>I', counter + 1))
+        self.stores.remove(self.store)
+        self.damaged_stores.append(self.store)
+
+    def committed(self, query, *args):
+        """what another connection sees of the store's file: only what was committed"""
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        try:
+            return conn.execute(query, args).fetchall()
+        finally:
+            conn.close()
+
+
+class TestStoreFillerLogVolume(_DamagedStore, _ChannelsBase):
     """BR-146 R1 (review A round 1): a store that cannot be used makes the running filler fail every pass, one pass per
     RETRY_INTERVAL; each failed pass writes ONE line at WARNING or above, of any electrum logger, whatever the number of
     channels and wherever the store fails (opening it again, or a write of each channel). And review A F1 of BR-146:
@@ -476,12 +555,6 @@ class TestStoreFillerLogVolume(_ChannelsBase):
                 finally:
                     task.cancel()
         return logs.output, len(failed)
-
-    async def make_read_only(self):
-        """sqlite's read-only mode on the store's own connection: every write of the store fails in sqlite"""
-        def query_only(store):
-            store.conn.execute("PRAGMA query_only = 1")
-        await sql(query_only)(self.store)
 
     async def test_a_store_of_a_newer_version(self):
         store = self.new_store(self.store_file('newer.sqlite', version=2))
@@ -627,61 +700,6 @@ class TestStoreFillerLogVolume(_ChannelsBase):
 
     # ---- BR-153: the store's errors where a pass adds or removes a channel
 
-    async def asyncTearDown(self):
-        # a store left with a transaction open (a failed removal before BR-153) never completes its stop: the last
-        # commit of its SQL thread fails. Waited for with a bound here, so that this reads as the red of the cell that
-        # asserts the stop, not as a hang of the others
-        for store in self.damaged_stores:
-            await self.stop_store(store)
-        await super().asyncTearDown()
-
-    async def stop_store(self, store):
-        store.stop()
-        waiter = asyncio.ensure_future(store.stopped_event.wait())
-        await asyncio.wait({waiter}, timeout=10)  # a hang guard: what is asserted is the event
-        waiter.cancel()
-
-    def named(self, stored):
-        return {('A' if k == self.outpoint else 'B' if k == self.outpoint2 else k): v for k, v in stored.items()}
-
-    async def stored(self):
-        return self.named(await self.store.list_wallet_channels(self.filler.wallet_key))
-
-    async def in_transaction(self):
-        def read(store):
-            return store.conn.in_transaction
-        return await sql(read)(self.store)
-
-    async def damage_a_and_give_b_a_new_state(self):
-        """Probe P5 of review A round 1 of watch-alive: a REAL damaged page under the rows of ONE channel - the
-        leftmost leaf of the penalties table, which holds the first state of bob's channel (A) alone. A's rows are then
-        unreadable; carol's channel (B) gets a new state to write, which goes to another page."""
-        await self.filler.reconcile()  # bob's states 0..3, carol's state 0
-        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
-        pay_alice_to_bob(self.a2, self.c2, b'\x22' * 32)  # carol's state 1 revoked
-        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
-        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
-        root = conn.execute("SELECT rootpage FROM sqlite_master WHERE type='table' AND name='penalties'").fetchone()[0]
-        first_hint = conn.execute("SELECT hint FROM penalties ORDER BY rowid LIMIT 1").fetchone()[0]
-        a_hints = [r[0] for r in conn.execute("SELECT hint FROM penalties WHERE funding_outpoint=?", (self.outpoint,))]
-        conn.close()
-        self.assertIn(first_hint, a_hints)  # the first row is A's
-        self.a_first_hint = first_hint
-        with open(self.store.path, 'r+b') as f:
-            f.seek((root - 1) * page_size)
-            page = f.read(page_size)
-            self.assertEqual(page[0], 0x05)  # the root of penalties is an interior page: its leaves are pages apart
-            first_cell = struct.unpack('>H', page[12:14])[0]
-            leftmost = struct.unpack('>I', page[first_cell:first_cell + 4])[0]
-            f.seek((leftmost - 1) * page_size)
-            f.write(b'\xff' * page_size)
-            f.seek(24)  # the file change counter: the store's connection drops what it cached of the file
-            counter = struct.unpack('>I', f.read(4))[0]
-            f.seek(24)
-            f.write(struct.pack('>I', counter + 1))
-        self.stores.remove(self.store)
-        self.damaged_stores.append(self.store)
-
     async def refuse_to_add_a(self, refuse=True):
         """sqlite refuses to insert bob's channel (A) only - a trigger of the store's own file, its error sqlite's"""
         def change(store):
@@ -703,14 +721,6 @@ class TestStoreFillerLogVolume(_ChannelsBase):
                 f"'{self.outpoint}' BEGIN SELECT RAISE(ABORT, 'cannot remove this one'); END")
             store.conn.commit()
         await sql(change)(self.store)
-
-    def committed(self, query, *args):
-        """what another connection sees of the store's file: only what was committed"""
-        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
-        try:
-            return conn.execute(query, args).fetchall()
-        finally:
-            conn.close()
 
     def rows_of_a(self):
         """A's penalties, and the breaches and notified breaches (all of them A's here), as committed"""
@@ -1049,6 +1059,372 @@ class TestCheckNoAnchors(TestCheck):
     TEST_ANCHOR_CHANNELS = False
 
 
+class _CheckStoreErrorsBase(_DamagedStore, _ChannelsBase):
+    """BR-154: the store's own errors met by the check (sqlite's: a read-only connection - the suite's full disk -, a
+    damaged page, a trigger of the store's file), the real store and the real check, a recording stand-in network.
+    Every count is written by hand: a breach of the first state of a channel (no HTLC) has one penalty, to_local;
+    alice's delay is 5 and the breach has 1 confirmation (height 100, tip 100), so 4 blocks are left."""
+
+    BREACH_LINE = f"WARNING:{LOG}:a channel peer published an old state. blocks left: 4"
+    READ_ONLY = "OperationalError('attempt to write a readonly database')"
+    MALFORMED = "DatabaseError('database disk image is malformed')"
+
+    def store_line(self, num, first):
+        """the one line of a run in which the store failed, written out here"""
+        return f"WARNING:{LOG}:store errors in this check: {num}, the first: {first}"
+
+    def notifier(self):
+        """a notification that gets posted; returns the list of its posts"""
+        posts = []
+
+        def post():
+            posts.append(1)
+            return True
+        return posts, post
+
+    def damage_root(self, name):
+        """the root page of a table or an index of the store overwritten in place (review B's PB2)"""
+        conn = sqlite3.connect(f'file:{self.store.path}?mode=ro', uri=True)
+        page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+        root = conn.execute("SELECT rootpage FROM sqlite_master WHERE name=?", (name,)).fetchone()[0]
+        conn.close()
+        with open(self.store.path, 'r+b') as f:
+            f.seek((root - 1) * page_size)
+            f.write(b'\xff' * page_size)
+            f.seek(24)  # the file change counter: the store's connection drops what it cached of the file
+            counter = struct.unpack('>I', f.read(4))[0]
+            f.seek(24)
+            f.write(struct.pack('>I', counter + 1))
+        self.stores.remove(self.store)
+        self.damaged_stores.append(self.store)
+
+    async def refuse(self, table, when, message):
+        """sqlite refuses the inserts into `table` that match `when` - a trigger of the store's own file"""
+        def change(store):
+            store.conn.execute(
+                f"CREATE TRIGGER refuse_{table} BEFORE INSERT ON {table} WHEN {when} "
+                f"BEGIN SELECT RAISE(ABORT, '{message}'); END")
+            store.conn.commit()
+        await sql(change)(self.store)
+
+    async def stops(self):
+        """whether the store's stop completes (bounded: a store left with a transaction open never completes it)"""
+        await self.stop_store(self.store)
+        return self.store.stopped_event.is_set()
+
+    def history(self, funding_outpoint, txid):
+        h = [{'tx_hash': funding_outpoint.split(':')[0], 'height': 90}]
+        if txid is not None:
+            h.append({'tx_hash': txid, 'height': 100})
+        return h
+
+    def prevouts(self, network):
+        """the old state each broadcast call spends, in the order of the calls"""
+        return [tx.inputs()[0].prevout.txid.hex() for tx in network.calls]
+
+
+class TestCheckStoreErrorsOneChannel(_CheckStoreErrorsBase):
+    """One channel (bob's), a breach of its state 0."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.damaged_stores = []
+        self.seen = build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+        self.hint = hint_for_txid(self.seen[0].txid())
+
+    def network(self):
+        return FakeNetwork({scripthash_of(self.bob.get_funding_address()): self.history(
+            self.outpoint, self.seen[0].txid())}, tip=100)
+
+    async def test_a_store_that_refuses_every_write_still_gets_the_penalty_broadcast(self):
+        """C1, review B's PB3: add_breach fails - the penalty goes out all the same, the run says the store's error"""
+        await self.make_read_only()
+        network = self.network()
+        result = await channel_watch.check(network, self.store)
+        self.assertEqual(self.prevouts(network), [self.seen[0].txid()])
+        self.assertEqual(result, {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 0,
+                                  'store_errors': 1, 'store_error': self.READ_ONLY})
+
+    async def test_a_breach_whose_bookkeeping_failed_is_found_and_told_again(self):
+        """C9: run 1 on a read-only store (the breach not recorded, its notification posted but not marked); runs 2
+        and 3 on the store writable again: run 2 counts it new and tells it again, run 3 neither"""
+        await self.make_read_only()
+        network = self.network()
+        posts, post = self.notifier()
+        results, num_posts = [], []
+        for run in range(3):
+            if run == 1:
+                def writable(store):
+                    store.conn.execute("PRAGMA query_only = 0")
+                await sql(writable)(self.store)
+            results.append(await channel_watch.check(network, self.store, notify=post))
+            num_posts.append(len(posts))
+        self.assertEqual(results, [
+            {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 0,
+             'store_errors': 2, 'store_error': self.READ_ONLY},  # add_breach, then the mark
+            {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 1},
+            {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 0},
+        ])
+        self.assertEqual(num_posts, [1, 2, 2])
+        self.assertEqual(self.prevouts(network), [self.seen[0].txid()] * 3)
+
+    async def test_a_told_mark_that_cannot_be_read_counts_as_not_told(self):
+        """C10: the index the told breaches are looked up by is damaged - the penalty goes out, the user is told (once
+        more rather than never), the mark fails too, the run says both"""
+        self.damage_root('sqlite_autoindex_breaches_notified_1')
+        with self.assertRaises(sqlite3.DatabaseError) as cm:
+            await self.store.is_breach_notified(self.hint)
+        self.assertEqual(repr(cm.exception), self.MALFORMED)
+        network = self.network()
+        posts, post = self.notifier()
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(self.prevouts(network), [self.seen[0].txid()])
+        self.assertEqual(posts, [1])
+        self.assertEqual(logs.output, [self.BREACH_LINE, self.store_line(2, self.MALFORMED)])
+        self.assertEqual(result, {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 1,
+                                  'store_errors': 2, 'store_error': self.MALFORMED})
+
+    async def test_the_penalties_go_out_before_the_store_records_the_breach(self):
+        """C11: nothing fails - the broadcast first, the bookkeeping after it; the numbers of the run are today's four,
+        and the only line at WARNING is the breach's"""
+        network = self.network()
+        order = []
+        broadcast = network.broadcast_transaction
+
+        async def recorded_broadcast(tx):
+            order.append('broadcast')
+            return await broadcast(tx)
+
+        def recorded(name):
+            original = getattr(self.store, name)
+
+            def call(*args):
+                order.append(name)
+                return original(*args)
+            return mock.patch.object(self.store, name, side_effect=call)
+        network.broadcast_transaction = recorded_broadcast
+        with recorded('add_breach'), recorded('is_breach_notified'):
+            with self.assertLogs('electrum', level='WARNING') as logs:
+                result = await channel_watch.check(network, self.store)
+        self.assertEqual(order, ['broadcast', 'add_breach', 'is_breach_notified'])
+        self.assertEqual(logs.output, [self.BREACH_LINE])
+        self.assertEqual(result, {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 1})
+
+    async def test_a_store_that_cannot_be_opened_fails_the_run(self):
+        """C12: without the list of its channels there is nothing to check - the run fails, as before BR-154"""
+        path = os.path.join(self.electrum_path, 'broken.sqlite')
+        with open(path, 'wb') as f:
+            f.write(b'not a database' * 100)
+        store = self.new_store(path)
+        network = self.network()
+        with self.assertRaises(StoreUnavailable):
+            await channel_watch.check(network, store)
+        self.assertEqual(network.asked, [])
+
+
+    async def test_a_breach_whose_penalties_are_all_refused_is_still_recorded_and_told(self):
+        """review A F1 of BR-154: the server refuses every penalty of the breach (e.g. one already mined) - the breach
+        is still recorded and the user told: the bookkeeping does not wait for an accepted broadcast"""
+        network = FakeNetwork({scripthash_of(self.bob.get_funding_address()): self.history(
+            self.outpoint, self.seen[0].txid())}, tip=100, refuse={0})
+        posts, post = self.notifier()
+        result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(result, {'channels': 1, 'penalties': 0, 'broadcast_calls': 1, 'new_breaches': 1})
+        self.assertEqual(posts, [1])
+        self.assertEqual(self.committed("SELECT hint FROM breaches_notified"), [(self.hint,)])
+
+    async def test_every_penalty_of_a_breach_goes_out_before_the_store_records_it(self):
+        """review A F1 of BR-154 (C11 with several penalties): bob's state 1 has an HTLC - every broadcast of the breach
+        comes before its bookkeeping, not only the first; to_local and the HTLC output, without anchors also the
+        output of bob's HTLC transaction"""
+        network = FakeNetwork({scripthash_of(self.bob.get_funding_address()): self.history(
+            self.outpoint, self.seen[1].txid())}, tip=100)
+        order = []
+        broadcast = network.broadcast_transaction
+
+        async def recorded_broadcast(tx):
+            order.append('broadcast')
+            return await broadcast(tx)
+
+        def recorded(name):
+            original = getattr(self.store, name)
+
+            def call(*args):
+                order.append(name)
+                return original(*args)
+            return mock.patch.object(self.store, name, side_effect=call)
+        network.broadcast_transaction = recorded_broadcast
+        with recorded('add_breach'), recorded('is_breach_notified'):
+            await channel_watch.check(network, self.store)
+        num_outputs = 2 if self.TEST_ANCHOR_CHANNELS else 3
+        self.assertEqual(order, ['broadcast'] * num_outputs + ['add_breach', 'is_breach_notified'])
+
+
+class TestCheckStoreErrors(_CheckStoreErrorsBase):
+    """Two channels, the check going through bob's (A) first: its funding outpoint sorts before carol's (B) - produced
+    by the seeds, asserted in the setUp."""
+
+    CHANNEL_SEED = b'seed 0'
+    CAROL_SEED = b'seed 1'
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.damaged_stores = []
+        carol = self.create_mock_lnwallet(name="carol")
+        self.a2, self.c2 = create_test_channels(
+            alice_lnwallet=self.alice_lnwallet, bob_lnwallet=carol, random_seed=self.CAROL_SEED)
+        self.alice_lnwallet._add_channel(self.a2)
+        self.outpoint2 = self.a2.funding_outpoint.to_str()
+        self.assertLess(self.outpoint, self.outpoint2)  # the order of the check (ORDER BY funding_outpoint)
+        self.seen = build_breachable_history(self.alice, self.bob)  # bob's states 0..3 revoked
+        self.carol_state_0 = self.c2.get_latest_commitment(LOCAL)  # carol's own, while it is her latest
+        pay_alice_to_bob(self.a2, self.c2, b'\x11' * 32)  # revokes it
+        self.hint_a = hint_for_txid(self.seen[0].txid())
+        self.hint_b = hint_for_txid(self.carol_state_0.txid())
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 0})
+
+    def network(self, a, b):
+        """the histories of both funding outputs; `a`, `b`: what spent each, None for nothing"""
+        return FakeNetwork({
+            scripthash_of(self.bob.get_funding_address()): self.history(self.outpoint, a),
+            scripthash_of(self.c2.get_funding_address()): self.history(self.outpoint2, b),
+        }, tip=100)
+
+    async def test_a_swept_channel_on_a_damaged_page_lets_the_next_one_be_punished_and_told(self):
+        """C2 (review A F5): A swept, its removal failing on the damaged page under its rows, which the check reads
+        for A's breach; B's breach, checked after A, is broadcast, recorded and told; the run says A's error"""
+        await self.damage_a_and_give_b_a_new_state()
+        self.assertEqual(self.a_first_hint, self.hint_a)  # A's breach is the row on the damaged page
+        self.alice._state = ChannelState.REDEEMED
+        with self.assertRaises(sqlite3.DatabaseError):
+            await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})  # A stays
+        network = self.network(self.seen[0].txid(), self.carol_state_0.txid())
+        posts, post = self.notifier()
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(self.prevouts(network), [self.carol_state_0.txid()])
+        self.assertEqual(logs.output, [self.BREACH_LINE, self.store_line(1, self.MALFORMED)])
+        self.assertEqual(result, {'channels': 2, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 1,
+                                  'store_errors': 1, 'store_error': self.MALFORMED})
+        self.assertEqual(posts, [1])
+        self.assertEqual(self.committed("SELECT hint FROM breaches_notified"), [(self.hint_b,)])
+        self.assertIs(await self.in_transaction(), False)
+        self.assertIs(await self.stops(), True)
+
+    async def test_a_breach_the_store_cannot_record_on_a_later_channel(self):
+        """C3: A's breach found and broadcast first; B's breach, whose record sqlite refuses, is broadcast all the
+        same, and the user is told of both"""
+        await self.refuse('breaches', f"NEW.funding_outpoint = '{self.outpoint2}'", 'no room for this breach')
+        network = self.network(self.seen[0].txid(), self.carol_state_0.txid())
+        posts, post = self.notifier()
+        result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(self.prevouts(network), [self.seen[0].txid(), self.carol_state_0.txid()])
+        self.assertEqual(result, {'channels': 2, 'penalties': 2, 'broadcast_calls': 2, 'new_breaches': 1,
+                                  'store_errors': 1, 'store_error': "IntegrityError('no room for this breach')"})
+        self.assertEqual(posts, [1])
+        self.assertEqual(sorted(self.committed("SELECT hint FROM breaches_notified")),
+                         sorted([(self.hint_a,), (self.hint_b,)]))
+        self.assertEqual(self.committed("SELECT hint FROM breaches"), [(self.hint_a,)])
+        self.assertIs(await self.in_transaction(), False)
+
+    async def test_a_read_only_store_is_one_line_of_the_run(self):
+        """C8: both breaches, every write refused (two records, then the mark): one line of the store for the run"""
+        await self.make_read_only()
+        network = self.network(self.seen[0].txid(), self.carol_state_0.txid())
+        posts, post = self.notifier()
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(logs.output, [self.BREACH_LINE, self.BREACH_LINE, self.store_line(3, self.READ_ONLY)])
+        self.assertEqual(result, {'channels': 2, 'penalties': 2, 'broadcast_calls': 2, 'new_breaches': 0,
+                                  'store_errors': 3, 'store_error': self.READ_ONLY})
+        self.assertEqual(posts, [1])
+
+    async def test_the_run_names_its_first_store_error(self):
+        """C14 (the implementer's mutation: the run named its last store error - 0 red before this cell): A's record
+        refused, then the mark refused, each with its own message - the line and the numbers of the run name A's"""
+        await self.refuse('breaches', f"NEW.funding_outpoint = '{self.outpoint}'", 'no room for this breach')
+        await self.refuse('breaches_notified', '1', 'cannot mark this one')
+        network = self.network(self.seen[0].txid(), self.carol_state_0.txid())
+        posts, post = self.notifier()
+        with self.assertLogs('electrum', level='WARNING') as logs:
+            result = await channel_watch.check(network, self.store, notify=post)
+        first = "IntegrityError('no room for this breach')"
+        self.assertEqual(logs.output, [self.BREACH_LINE, self.BREACH_LINE, self.store_line(2, first)])
+        self.assertEqual(result, {'channels': 2, 'penalties': 2, 'broadcast_calls': 2, 'new_breaches': 1,
+                                  'store_errors': 2, 'store_error': first})
+        self.assertEqual(posts, [1])
+        self.assertEqual(self.committed("SELECT count(*) FROM breaches_notified"), [(0,)])
+
+    async def test_a_failed_record_of_a_breach_leaves_no_transaction_for_the_filler(self):
+        """C4, review B's PB2: add_breach fails on the damaged root of `breaches` (in the app the fillers share the SQL
+        thread): no transaction is left open, the filler's next pass writes B's new state, the store stops"""
+        pay_alice_to_bob(self.a2, self.c2, b'\x22' * 32)  # carol's state 1 revoked: B has a state to write
+        self.damage_root('breaches')
+        with self.assertRaises(sqlite3.DatabaseError) as cm:
+            await self.store.add_breach(b'\x33' * 16, self.outpoint, 1234)
+        self.assertEqual(repr(cm.exception), self.MALFORMED)
+        self.assertIs(await self.in_transaction(), False)
+        await self.filler.reconcile()
+        self.assertEqual(await self.stored(), {'A': 3, 'B': 1})
+        self.assertIs(await self.stops(), True)
+
+    async def test_a_failed_record_of_a_breach_then_the_stop(self):
+        """C5, review B's PB2c: nothing follows the failed add_breach (the background process): the store stops"""
+        self.damage_root('breaches')
+        with self.assertRaises(sqlite3.DatabaseError):
+            await self.store.add_breach(b'\x33' * 16, self.outpoint, 1234)
+        self.assertIs(await self.stops(), True)
+
+    async def test_a_failed_mark_leaves_no_transaction(self):
+        """C6: the mark fails on the damaged root of `breaches_notified`: no transaction left open, the store stops"""
+        self.damage_root('breaches_notified')
+        with self.assertRaises(sqlite3.DatabaseError) as cm:
+            await self.store.mark_breaches_notified([self.hint_a])
+        self.assertEqual(repr(cm.exception), self.MALFORMED)
+        self.assertIs(await self.in_transaction(), False)
+        self.assertIs(await self.stops(), True)
+
+    async def test_a_mark_refused_for_its_second_breach_marks_none(self):
+        """C7 (review A F6 b): the first breach inserted, the second refused - neither is marked, no transaction is
+        left open: both get told again"""
+        await self.refuse('breaches_notified', f"NEW.hint = X'{self.hint_b.hex()}'", 'cannot mark this one')
+        with self.assertRaises(sqlite3.IntegrityError):
+            await self.store.mark_breaches_notified([self.hint_a, self.hint_b])
+        self.assertIs(await self.in_transaction(), False)
+        self.assertEqual(self.committed("SELECT count(*) FROM breaches_notified"), [(0,)])
+
+    async def test_a_failed_lookup_does_not_skip_a_later_item_of_the_same_channel(self):
+        """review B F1 of BR-154 (reviewer B's PC1): A's history has the funding, its state 0 (row on the damaged page)
+        and its state 1 (row readable, another page) - the failed lookup of the first item does not skip the second"""
+        await self.damage_a_and_give_b_a_new_state()
+        with self.assertRaises(sqlite3.DatabaseError):
+            await self.store.get_penalty(self.hint_a)
+        row = await self.store.get_penalty(hint_for_txid(self.seen[1].txid()))  # readable: on another page
+        self.assertEqual(row[0], self.outpoint)
+        funding = {'tx_hash': self.outpoint.split(':')[0], 'height': 90}
+        network = FakeNetwork({
+            scripthash_of(self.bob.get_funding_address()): [
+                funding, {'tx_hash': self.seen[0].txid(), 'height': 100}, {'tx_hash': self.seen[1].txid(), 'height': 100}],
+        }, tip=100)
+        result = await channel_watch.check(network, self.store)
+        self.assertEqual(set(self.prevouts(network)), {self.seen[1].txid()})
+        self.assertEqual(result['store_errors'], 1)
+
+    async def test_a_store_error_without_a_breach_tells_nobody(self):
+        """review B F2 of BR-154 (reviewer B's PC2): a store error on A and no breach anywhere - nothing is posted"""
+        await self.damage_a_and_give_b_a_new_state()
+        network = self.network(self.seen[0].txid(), None)
+        posts, post = self.notifier()
+        result = await channel_watch.check(network, self.store, notify=post)
+        self.assertEqual(result, {'channels': 2, 'penalties': 0, 'broadcast_calls': 0, 'new_breaches': 0,
+                                  'store_errors': 1, 'store_error': self.MALFORMED})
+        self.assertEqual(posts, [])
+
+
 class TestFeeLevel(_ChannelsBase):
     """C5: the level chosen, and E1 of the plan's second check: blocks left are counted from the server's tip."""
 
@@ -1362,6 +1738,50 @@ class TestTheConnectedCheck(_ChannelsBase):
         self.assertEqual(len(networks), 1)
         self.assertEqual(networks[0].events, ['start', 'stop'])
         self.assertEqual(networks[0].path, os.path.join(self.electrum_path, 'channel_watch'))
+        self.assertEqual(networks[0].broadcast[0].inputs()[0].prevout.txid.hex(), seen[0].txid())
+
+    async def test_a_store_error_of_the_background_run_is_kept_in_its_history(self):
+        """C13 (BR-154): the real run(), its own store refusing to record the breach (a trigger of the store's file):
+        the penalty goes out, the run does not fail, and its entry in the history - which the app logs at its next
+        start, the background process logging to logcat only - says the store's error"""
+        import electrum.network
+        seen = build_breachable_history(self.alice, self.bob)
+        await self.filler.reconcile()
+
+        def refuse(store):
+            store.conn.execute(
+                "CREATE TRIGGER refuse_breaches BEFORE INSERT ON breaches "
+                "BEGIN SELECT RAISE(ABORT, 'no room for this breach'); END")
+            store.conn.commit()
+        await sql(refuse)(self.store)
+        config = SimpleConfig({'electrum_path': self.electrum_path})
+        history = [{'tx_hash': self.outpoint.split(':')[0], 'height': 90}, {'tx_hash': seen[0].txid(), 'height': 100}]
+        histories = {scripthash_of(self.bob.get_funding_address()): history}
+        networks = []
+
+        class ConnectedNetwork(FakeNetwork):
+            run_from_another_thread = electrum.network.Network.run_from_another_thread
+
+            def __init__(self, network_config):
+                super().__init__(histories, tip=100, estimates={2: 30_000, 25: 30_000})
+                networks.append(self)
+
+            def start(self):
+                pass
+
+            async def stop(self, *, full_shutdown=False):
+                pass
+
+        with mock.patch('electrum.network.Network', ConnectedNetwork):
+            entry = await asyncio.to_thread(channel_watch.run, config, timeout=30)
+        expected = {'channels': 1, 'penalties': 1, 'broadcast_calls': 1, 'new_breaches': 0,
+                    'store_errors': 1, 'store_error': "IntegrityError('no room for this breach')"}
+        self.assertNotIn('error', entry)
+        self.assertEqual({k: entry.get(k) for k in expected}, expected)
+        recorded = read_history(config)[-1]
+        self.assertEqual({k: recorded.get(k) for k in expected}, expected)
+        self.assertNotIn('error', recorded)
+        self.assertIn('finished', recorded)
         self.assertEqual(networks[0].broadcast[0].inputs()[0].prevout.txid.hex(), seen[0].txid())
 
 

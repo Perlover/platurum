@@ -533,11 +533,16 @@ msgstr "ルートが見つかりません：ライトニングネットワーク
 msgid "{} (connecting…)"
 msgstr "{}（接続中…）"
 
-msgid "Waiting for payment…"
-msgstr "支払いを待っています…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "{} 件の支払いを待っています"
 
 msgid "Payment requests"
 msgstr "支払い請求"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr ""
@@ -738,9 +743,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10152,6 +10154,9 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "支払いを待っています…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

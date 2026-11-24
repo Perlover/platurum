@@ -533,11 +533,16 @@ msgstr "Rute tidak ditemukan: peta Jaringan Lightning masih diunduh. Coba lagi d
 msgid "{} (connecting…)"
 msgstr "{} (menghubungkan…)"
 
-msgid "Waiting for payment…"
-msgstr "Menunggu pembayaran…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Menunggu {} pembayaran"
 
 msgid "Payment requests"
 msgstr "Permintaan pembayaran"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Tidak dapat memproses alamat"
@@ -738,9 +743,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10186,6 +10188,9 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Menunggu pembayaran…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

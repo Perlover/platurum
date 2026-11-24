@@ -544,11 +544,17 @@ msgstr "مسیری پیدا نشد: نقشهٔ شبکهٔ Lightning هنوز د�
 msgid "{} (connecting…)"
 msgstr "{} (در حال اتصال…)"
 
-msgid "Waiting for payment…"
-msgstr "در انتظار پرداخت…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "در انتظار {} پرداخت"
+msgstr[1] "در انتظار {} پرداخت"
 
 msgid "Payment requests"
 msgstr "درخواست‌های پرداخت"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "شناسایی آدرس ممکن نشد"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "در انتظار پرداخت…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

@@ -547,11 +547,18 @@ msgstr "Maršruts nav atrasts: Lightning tīkla karte vēl tiek lejupielādēta.
 msgid "{} (connecting…)"
 msgstr "{} (savienojas…)"
 
-msgid "Waiting for payment…"
-msgstr "Gaida maksājumu…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Gaida {} maksājumu"
+msgstr[1] "Gaida {} maksājumus"
+msgstr[2] "Gaida {} maksājumu"
 
 msgid "Payment requests"
 msgstr "Maksājumu pieprasījumi"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Neizdevās atrisināt adresi"
@@ -756,9 +763,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10248,6 +10252,9 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Gaida maksājumu…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

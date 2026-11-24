@@ -658,3 +658,4 @@ Channels|	Channel opened to you	both	d1a91431ec6b5242d59677dadf6a87dd4024d06385d
 	Waiting for payment…	both	d59b37e2bf3177358aba822bbd4b524b2bbbe4c5c2a9803378b0ef418ec790d4	fork	OK	status	Waiting for payment…
 	Payment requests	both	ebaa91a048aa2ec8626e31117099ce6e7825f105fa4a76cc28306ad2a6cbfac9	fork	OK	label	Requests for payment
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	bedd45176483c638f2cbce47bd29b03f1a691d834b998e6c42dfa1646db6209f	fork	OK		The channel partner tried to cheat by publishing an old state of the channel. Open the wallet to collect the channel's funds.
+	Waiting for {} payment	both	e6c97fa96dce9bd3ef13392e0132a5ca6cf5a61f2e1ceaac8c7ce9108a83e1eb	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments | [2] Waiting for 5 payments

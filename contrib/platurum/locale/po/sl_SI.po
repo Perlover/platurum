@@ -550,11 +550,19 @@ msgstr "Pot ni najdena: zemljevid omrežja Lightning se še prenaša. Poskusite 
 msgid "{} (connecting…)"
 msgstr "{} (povezovanje…)"
 
-msgid "Waiting for payment…"
-msgstr "Čakanje na plačilo…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Čakanje na {} plačilo"
+msgstr[1] "Čakanje na {} plačili"
+msgstr[2] "Čakanje na {} plačila"
+msgstr[3] "Čakanje na {} plačil"
 
 msgid "Payment requests"
 msgstr "Zahtevki za plačilo"
+
+msgid "Close"
+msgstr "Zapri"
 
 msgid "Could not resolve address"
 msgstr "Naslova ni bilo mogoče razrešiti"
@@ -761,9 +769,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10284,6 +10289,9 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Čakanje na plačilo…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

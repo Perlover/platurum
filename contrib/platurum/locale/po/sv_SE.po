@@ -544,11 +544,17 @@ msgstr "Ingen rutt hittades: kartan över Lightning-nätverket laddas fortfarand
 msgid "{} (connecting…)"
 msgstr "{} (ansluter…)"
 
-msgid "Waiting for payment…"
-msgstr "Väntar på betalning…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Väntar på {} betalning"
+msgstr[1] "Väntar på {} betalningar"
 
 msgid "Payment requests"
 msgstr "Betalningsbegäranden"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Det gick inte att slå upp adressen"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Väntar på betalning…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

@@ -544,11 +544,17 @@ msgstr "Не е намерен маршрут: картата на Lightning м�
 msgid "{} (connecting…)"
 msgstr "{} (свързване…)"
 
-msgid "Waiting for payment…"
-msgstr "Изчакване на плащане…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Изчакване на {} плащане"
+msgstr[1] "Изчакване на {} плащания"
 
 msgid "Payment requests"
 msgstr "Заявки за плащане"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Адресът не можа да бъде разпознат"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Изчакване на плащане…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

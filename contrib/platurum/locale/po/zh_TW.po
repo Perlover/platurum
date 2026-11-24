@@ -541,11 +541,16 @@ msgstr "找不到路由：Lightning 網路地圖仍在下載中。請過幾分�
 msgid "{} (connecting…)"
 msgstr "{}（正在連線…）"
 
-msgid "Waiting for payment…"
-msgstr "正在等待付款…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "正在等待 {} 筆付款"
 
 msgid "Payment requests"
 msgstr "支付請求"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "無法解析位址"
@@ -746,9 +751,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10194,6 +10196,9 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "正在等待付款…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

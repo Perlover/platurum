@@ -544,11 +544,17 @@ msgstr "வழித்தடம் கிடைக்கவில்லை: Lig
 msgid "{} (connecting…)"
 msgstr "{} (இணைக்கிறது…)"
 
-msgid "Waiting for payment…"
-msgstr "கட்டணத்திற்காகக் காத்திருக்கிறது…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "{} கட்டணத்திற்காகக் காத்திருக்கிறது"
+msgstr[1] "{} கட்டணங்களுக்காகக் காத்திருக்கிறது"
 
 msgid "Payment requests"
 msgstr "கட்டணக் கோரிக்கைகள்"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "முகவரியைக் கண்டறிய முடியவில்லை"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "கட்டணத்திற்காகக் காத்திருக்கிறது…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

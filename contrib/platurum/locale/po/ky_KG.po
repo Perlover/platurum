@@ -544,11 +544,17 @@ msgstr "Маршрут табылган жок: Lightning тармагынын �
 msgid "{} (connecting…)"
 msgstr "{} (туташууда…)"
 
-msgid "Waiting for payment…"
-msgstr "Төлөм күтүлүүдө…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "{} төлөм күтүлүүдө"
+msgstr[1] "{} төлөм күтүлүүдө"
 
 msgid "Payment requests"
 msgstr "Төлөм сурамдары"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Даректи аныктоо мүмкүн болгон жок"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Төлөм күтүлүүдө…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

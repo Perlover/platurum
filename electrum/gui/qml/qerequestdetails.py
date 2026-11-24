@@ -16,7 +16,7 @@ from electrum.network import Network
 
 from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 
-from .qewallet import QEWallet
+from .qewallet import QEWallet, note_request_for_payment_hold
 from .qetypes import QEAmount
 from .qepaymenthold import PaymentHold, wants_hold
 from .util import status_update_timer_interval
@@ -299,6 +299,8 @@ class QERequestDetails(QObject, QtEventListener):
                 address=None,
             )
             req = self._wallet.wallet.get_request(key)
+            # Platurum (BR-157): the request is paid by the service at once; it holds the wallet as any new request
+            note_request_for_payment_hold(self._wallet.wallet, key, self._logger)
             info = self._wallet.wallet.lnworker.get_payment_info(req.payment_hash, direction=RECEIVED)
             _lnaddr, b11_invoice = self._wallet.wallet.lnworker.get_bolt11_invoice(
                 payment_info=info,

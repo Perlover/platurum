@@ -544,11 +544,17 @@ msgstr "Neniu vojo trovita: la mapo de la Lightning-reto ankoraŭ elŝutiĝas. P
 msgid "{} (connecting…)"
 msgstr "{} (konektiĝante…)"
 
-msgid "Waiting for payment…"
-msgstr "Atendado de pago…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Atendado de {} pago"
+msgstr[1] "Atendado de {} pagoj"
 
 msgid "Payment requests"
 msgstr "Pagopetoj"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Ne eblis solvi la adreson"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Atendado de pago…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

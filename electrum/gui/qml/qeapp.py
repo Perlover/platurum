@@ -698,7 +698,11 @@ class QEAppController(BaseCrashReporter, QObject):
     def _start_payment_hold(self):
         try:
             from .qepaymenthold import PaymentHold
-            self._payment_hold = PaymentHold.start_for_android_app(get_asyncio_loop())
+
+            def loaded_wallets():
+                daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
+                return list(daemon.get_wallets().values()) if daemon else []
+            self._payment_hold = PaymentHold.start_for_android_app(get_asyncio_loop(), get_wallets=loaded_wallets)
             app = QGuiApplication.instance()
             if isinstance(app, QGuiApplication):
                 app.applicationStateChanged.connect(self._on_state_for_payment_hold)
@@ -739,7 +743,26 @@ class QEAppController(BaseCrashReporter, QObject):
 
         # register wallet in Exception_Hook
         Exception_Hook.maybe_setup(wallet=qewallet.wallet)
+        # Platurum (BR-157, F2 of track hold-on-create): its Lightning requests younger than 10 minutes hold the wallet
+        # for the rest of their window (a new process resumes the hold)
+        self._note_wallet_for_payment_hold(qewallet.wallet)
         # (the notifications of new transactions come from TxNotifier, for every loaded wallet: BR-108)
+
+    def _note_wallet_for_payment_hold(self, wallet):
+        """never raises"""
+        try:
+            hold = getattr(self, '_payment_hold', None)
+            if hold is None:
+                return
+            now = time.time()
+            fresh = [(r.get_id(), r.get_time(), r.get_expiration_date()) for r in wallet.get_unpaid_requests()
+                     if r.is_lightning() and now - r.get_time() < hold.HOLD_AFTER_CREATING_S]
+            app = QGuiApplication.instance()
+            in_front = (isinstance(app, QGuiApplication)
+                        and QGuiApplication.applicationState() == Qt.ApplicationState.ApplicationActive)
+            hold.note_wallet(wallet, fresh, in_front)
+        except Exception as e:
+            self.logger.warning(f'payment hold: {type(e).__name__}: {e}')
 
     def on_wallet_usernotify(self, wallet, message):
         self.logger.debug(_plain_for_log(message))

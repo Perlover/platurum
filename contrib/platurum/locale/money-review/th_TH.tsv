@@ -695,3 +695,4 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Payment requests	both	49dbd6db4e9e211b1985147b3956911062423a9049b212e9ea5ca22290130442	fork	OK	label	Payment requests
 	Waiting for payment…	both	dc7f6582b3cecbbea56cd349a219c7a3dfb90199e751792dadc17b8ecb736179	fork	OK	status	Currently waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	d9dd4b20cccc4be5db8eedb1e0ea90c78b68e37d636f335e4ddcb7ecc3482adb	fork	OK		The channel's peer tried to cheat by publishing an old state of the channel. Please open the wallet so that the wallet can claim the channel's money.
+	Waiting for {} payment	both	c7b84eede1b12aa472875b32502d17e552d5b3fe0132c3573b83791e8fd5e5d5	fork	OK	status	[0] Waiting for 1 payment

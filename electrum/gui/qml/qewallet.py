@@ -30,6 +30,7 @@ from .qeinvoicelistmodel import QEInvoiceListModel, QERequestListModel
 from .qetransactionlistmodel import QETransactionListModel
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
+from .qepaymenthold import PaymentHold
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -41,6 +42,18 @@ def recipient_sat(tx: PartialTransaction, scriptpubkey: bytes) -> int:
     script, without the LN_UTXO_RESERVE change the wallet keeps for its anchor channels (is_utxo_reserve) and without
     any other output (the 2FA billing output); tx.output_value() counts them all"""
     return sum(o.value for o in tx.outputs() if o.scriptpubkey == scriptpubkey and not o.is_utxo_reserve)
+
+
+def note_request_for_payment_hold(wallet, key: str, logger) -> None:
+    """Platurum (BR-157): a request just created in front, if Lightning, becomes a reason of the payment hold
+    (qepaymenthold.py). Never raises."""
+    try:
+        hold = PaymentHold.instance()
+        req = wallet.get_request(key)
+        if hold is not None and req is not None and req.is_lightning():
+            hold.note_created(wallet, key, req.get_time(), req.get_expiration_date())
+    except Exception as e:
+        logger.warning(f'payment hold: {type(e).__name__}: {e}')
 
 
 class QEWallet(AuthMixin, QObject, QtEventListener):
@@ -718,6 +731,9 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._logger.debug(f'created request with key {key} addr {addr}')
         self.addressCoinModel.setDirty()
         self.requestModel.add_invoice(self.wallet.get_request(key))
+        # Platurum (BR-157): a Lightning request holds the wallet for 10 minutes from now, wherever the user goes; noted
+        # before the page opens (its post comes before the page's hold), and never in the way of the request
+        note_request_for_payment_hold(self.wallet, key, self._logger)
         self.requestCreateSuccess.emit(key)
 
     @pyqtSlot(str)

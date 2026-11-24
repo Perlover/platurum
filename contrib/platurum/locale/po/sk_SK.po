@@ -547,11 +547,18 @@ msgstr "Nenašla sa trasa: mapa siete Lightning sa ešte sťahuje. Skúste to zn
 msgid "{} (connecting…)"
 msgstr "{} (pripájanie…)"
 
-msgid "Waiting for payment…"
-msgstr "Čaká sa na platbu…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Čaká sa na {} platbu"
+msgstr[1] "Čaká sa na {} platby"
+msgstr[2] "Čaká sa na {} platieb"
 
 msgid "Payment requests"
 msgstr "Žiadosti o platbu"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Adresu sa nepodarilo vyhodnotiť"
@@ -756,9 +763,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10245,6 +10249,9 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Čaká sa na platbu…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

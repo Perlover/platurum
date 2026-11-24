@@ -539,11 +539,18 @@ msgstr "Trasa nenalezena: mapa sítě Lightning se stále stahuje. Zkuste to zno
 msgid "{} (connecting…)"
 msgstr "{} (připojování…)"
 
-msgid "Waiting for payment…"
-msgstr "Čekání na platbu…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Čekání na {} platbu"
+msgstr[1] "Čekání na {} platby"
+msgstr[2] "Čekání na {} plateb"
 
 msgid "Payment requests"
 msgstr "Žádosti o platbu"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr ""
@@ -748,9 +755,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10201,3 +10205,6 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Čekání na platbu…"

@@ -642,3 +642,4 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Waiting for payment…	both	53aaba190a1adca3c8cb8c04457dcbbab670145cbf3fe15e5389ca8d8257edcb	fork	OK	status	Payment is being awaited… [Payment is awaiting…]
 	Payment requests	both	110ac5d42f537ca26180afe22321ac2767eefd3847adaee23ef8b5a71e4216ef	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	77dab50ec1901ee4cc56d2c150cc9294724bd7d7086da1844ba355dfed773df0	fork	OK		The channel's partner tried to cheat by publishing an old state of the channel. To get the channel's funds, open the wallet.
+	Waiting for {} payment	both	933e306686ed43b0169ee50350aac9eea29d075d3397f6f974b2d48cc6e82410	fork	OK	status	[0] 1 payment is being awaited | [1] 2 payments are being awaited

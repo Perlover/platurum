@@ -544,11 +544,17 @@ msgstr "Δεν βρέθηκε διαδρομή: ο χάρτης του δικτ�
 msgid "{} (connecting…)"
 msgstr "{} (σύνδεση…)"
 
-msgid "Waiting for payment…"
-msgstr "Αναμονή πληρωμής…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Αναμονή {} πληρωμής"
+msgstr[1] "Αναμονή {} πληρωμών"
 
 msgid "Payment requests"
 msgstr "Αιτήσεις πληρωμής"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Δεν ήταν δυνατή η επίλυση της διεύθυνσης"
@@ -751,9 +757,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10224,6 +10227,9 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Αναμονή πληρωμής…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

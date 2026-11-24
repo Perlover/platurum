@@ -541,11 +541,16 @@ msgstr "Không tìm thấy đường đi: bản đồ mạng Lightning vẫn đa
 msgid "{} (connecting…)"
 msgstr "{} (đang kết nối…)"
 
-msgid "Waiting for payment…"
-msgstr "Đang chờ thanh toán…"
+#, python-brace-format
+msgid "Waiting for {} payment"
+msgid_plural "Waiting for {} payments"
+msgstr[0] "Đang chờ {} khoản thanh toán"
 
 msgid "Payment requests"
 msgstr "Yêu cầu thanh toán"
+
+msgid "Close"
+msgstr ""
 
 msgid "Could not resolve address"
 msgstr "Không thể phân giải địa chỉ"
@@ -746,9 +751,6 @@ msgid "Lightning Network"
 msgstr ""
 
 msgid "Show/Hide"
-msgstr ""
-
-msgid "Close"
 msgstr ""
 
 msgid "Dark/Light"
@@ -10194,6 +10196,9 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "Waiting for payment…"
+#~ msgstr "Đang chờ thanh toán…"
 
 #~ msgctxt "Preferences|"
 #~ msgid "Add thousands separators to bitcoin amounts"

@@ -497,7 +497,8 @@ class TestTheLeave(_Case):
         await self.run_loop(qt=False)
         self.assertEqual([(0, received('10 000'))], self.shade.notify_calls)
 
-    async def test_inactive_moves_nothing(self):  # P10: the shade or a dialog over the app; Qt runs
+    async def test_inactive_moves_nothing(self):  # P10: the shade or a dialog over the app; Qt runs (a MODEL: whether
+        # Qt's Android plugin keeps GUI timers running in Inactive is not measured — review of tx-pair, F4)
         w = await self.wallet()
         await self._front_two(w)
         self.leave(INACTIVE)

@@ -600,8 +600,9 @@ class TxNotifier(Logger):
         """Platurum (BR-162, track tx-pair plan v2 R2): on the GUI thread, when the app leaves (Qt stops, this thread does
         not): the messages still waiting in the app's queue join the background queue — at its head, in the app queue's
         order — and the background queue's RATE_LIMIT counts from the app's last post (last_post_time), so each one is
-        posted when due, not at the return. Raises (no event loop, a closed one) before anything changed: the caller
-        keeps them."""
+        posted when due, not at the return. With no tick pending it raises (no event loop, a closed one) before anything
+        changed, and the caller keeps them; with a tick already pending on a loop that stopped (only at quit) the items
+        join a queue that never runs — lost with the process, as the app's queue was (review of tx-pair, F3)."""
         with self._lock:
             if self._background_handle is None:
                 self._background_handle = get_asyncio_loop().call_soon_threadsafe(self._background_tick)

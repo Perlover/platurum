@@ -442,6 +442,27 @@ def _android_notifications_off(nm, package_name: str) -> str:
     return ''
 
 
+# Platurum (BR-161, track tx-pair plan v2 R1): the ids of the background posts of new transactions — not 0 (the app in
+# front: doNotify, also the log's messages), 1 (an incoming channel), 2 (the payment hold), 3 (the channel watch)
+TX_NOTIFICATION_IDS = tuple(range(100, 110))
+
+
+def _free_tx_notification_id(nm) -> int:
+    """the id of the next background post of new transactions, chosen by the shade, not by a counter (a new process sees
+    the entries an earlier one left): the first of TX_NOTIFICATION_IDS the app does not show now
+    (NotificationManager.getActiveNotifications, API 23: the app's own notifications only); all of them shown: the one
+    posted first (getPostTime; a tie: the lower id)"""
+    shown = {}  # id -> its post time
+    for sbn in nm.getActiveNotifications():
+        nid = sbn.getId()
+        if nid in TX_NOTIFICATION_IDS:
+            shown[nid] = min(sbn.getPostTime(), shown.get(nid, sbn.getPostTime()))
+    for nid in TX_NOTIFICATION_IDS:
+        if nid not in shown:
+            return nid
+    return min(shown, key=lambda nid: (shown[nid], nid))
+
+
 class TxNotifier(Logger):
     """Platurum (BR-108, plan v1 R1-R4 + edits E1, E2, E7 of its check): the one owner of the notifications of new
     transactions. Runs on the asyncio thread (a plain callback of the event 'new_transaction'), so it works while Qt's
@@ -454,8 +475,9 @@ class TxNotifier(Logger):
       the app's queue, the request of POST_NOTIFICATIONS, the snackbar and the system notification, as before);
     - in the background on Android: the background queue — the first message at once, then one per RATE_LIMIT s (as the
       app's queue spaces them). A message leaves it by exactly one path: in front by then -> handed to Qt; else posted
-      (post_background, id 0); not shown (notifications or their channel off, no permission) or failed -> handed to Qt,
-      which runs it when the app is back in front.
+      (post_background, an entry of its own: BR-161); not shown (notifications or their channel off, no permission) or
+      failed -> handed to Qt, which runs it when the app is back in front.
+    When the app leaves, the messages still waiting in the app's queue come back here (take_back, BR-162).
     in_front is written on the GUI thread (applicationStateChanged, Active only) and read here. Nothing is stored: the
     lists live in this process."""
 
@@ -574,6 +596,19 @@ class TxNotifier(Logger):
             self.logger.info(f'not notified in the background, kept for the app in front: {_plain_for_log(message)!r}')
             self._to_front(wallet, message)
 
+    def take_back(self, items, last_post_time: float) -> None:
+        """Platurum (BR-162, track tx-pair plan v2 R2): on the GUI thread, when the app leaves (Qt stops, this thread does
+        not): the messages still waiting in the app's queue join the background queue — at its head, in the app queue's
+        order — and the background queue's RATE_LIMIT counts from the app's last post (last_post_time), so each one is
+        posted when due, not at the return. With no tick pending it raises (no event loop, a closed one) before anything
+        changed, and the caller keeps them; with a tick already pending on a loop that stopped (only at quit) the items
+        join a queue that never runs — lost with the process, as the app's queue was (review of tx-pair, F3)."""
+        with self._lock:
+            if self._background_handle is None:
+                self._background_handle = get_asyncio_loop().call_soon_threadsafe(self._background_tick)
+            self._background[0:0] = list(items)
+            self._background_last = max(self._background_last, last_post_time)
+
 
 def start_tx_notifier(*, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
                       is_android: Callable[[], bool]) -> TxNotifier:
@@ -683,6 +718,9 @@ class QEAppController(BaseCrashReporter, QObject):
         self._txNotify.connect(self.on_wallet_usernotify, Qt.ConnectionType.QueuedConnection)
         self._tx_notifier = start_tx_notifier(
             to_front=self._txNotify.emit, post_background=self._post_tx_notification, is_android=self.isAndroid)
+        app = QGuiApplication.instance()
+        if isinstance(app, QGuiApplication):  # BR-162: when the app leaves, its waiting messages go to the notifier
+            app.applicationStateChanged.connect(self._on_state_for_tx_notifications)
 
         # Platurum (BR-134): the hold of an unpaid Lightning request while the user is in another app; kept as an
         # attribute — the registry of events holds it weakly
@@ -796,6 +834,32 @@ class QEAppController(BaseCrashReporter, QObject):
         except queue.Empty:
             pass
 
+    def _on_state_for_tx_notifications(self, state):
+        """Platurum (BR-162, track tx-pair plan v2 R2): on Android, when the app is no longer seen (Suspended, Hidden;
+        not Inactive: the shade or a dialog over the app, Qt runs on), the messages of new transactions still waiting in
+        the app's queue go to TxNotifier's background queue: Qt stops now, the asyncio thread does not. All on the GUI
+        thread, no Qt event in between: a message is in exactly one queue. Refused: they stay, as before (the return)."""
+        if state not in (Qt.ApplicationState.ApplicationSuspended, Qt.ApplicationState.ApplicationHidden) \
+                or not self.isAndroid():
+            return
+        self._tx_notifier.on_application_state(state)  # as its own slot does: no dependence on the order of the slots
+        items = []
+        while True:
+            try:
+                items.append(self.user_notification_queue.get_nowait())
+            except queue.Empty:
+                break
+        if not items:
+            return
+        try:
+            self._tx_notifier.take_back(items, self.user_notification_last_time)
+        except Exception:
+            self.logger.exception('could not hand the waiting notifications of new transactions to the background')
+            for item in items:
+                self.user_notification_queue.put(item)
+            return
+        self.logger.info(f'{len(items)} waiting notification(s) of new transactions handed to the background')
+
     def doNotify(self, wallet_name, message):
         self.logger.debug(f'sending push notification to OS: message={_plain_for_log(message)!r}')
         icon = _notification_icon()
@@ -881,10 +945,12 @@ class QEAppController(BaseCrashReporter, QObject):
 
     def _post_tx_notification(self, message: str) -> bool:
         """Platurum (BR-108): TxNotifier's post of new transactions while the app is in the background, on the asyncio
-        thread; Android only (the notifier never posts in the background elsewhere). The same notification as doNotify
-        (id 0). True when it was posted; False when it would not be shown (the app's notifications or their channel
-        off, POST_NOTIFICATIONS not granted on Android 13+) — the notifier then hands the message to the app in front,
-        where the permission may be asked. Errors go to the caller."""
+        thread; Android only (the notifier never posts in the background elsewhere). The notification of doNotify, in an
+        entry of its own (BR-161: an id of TX_NOTIFICATION_IDS, _free_tx_notification_id — so a second message never
+        hides the first, nor a post of the app in front a background one). True when it was posted; False when it would
+        not be shown (the app's notifications or their channel off, POST_NOTIFICATIONS not granted on Android 13+) — the
+        notifier then hands the message to the app in front, where the permission may be asked. Errors go to the
+        caller."""
         jContext = autoclass('android.content.Context')
         jNotificationManager = autoclass('android.app.NotificationManager')
         nm = cast(jNotificationManager, jpythonActivity.getSystemService(jContext.NOTIFICATION_SERVICE))
@@ -892,8 +958,9 @@ class QEAppController(BaseCrashReporter, QObject):
         if off:
             self.logger.info(f'new transactions: {off}')
             return False
+        notification_id = _free_tx_notification_id(nm)
         self.logger.debug(f'sending push notification to OS: message={_plain_for_log(message)!r}')
-        self._notify_android('Platurum', message, large_icon=_notification_icon())
+        self._notify_android('Platurum', message, large_icon=_notification_icon(), notification_id=notification_id)
         return True
 
     @pyqtSlot()

@@ -980,6 +980,11 @@ class TestLinters(unittest.TestCase):
         self.assertRegex(body, r'if \(Build\.VERSION\.SDK_INT >= 31\)[^\n]*\n\s*builder\.setForegroundServiceBehavior\('
                                r'Notification\.FOREGROUND_SERVICE_IMMEDIATE\);')
         with_end = body[body.index('if (end > 0) {'):body.index('} else {', body.index('if (end > 0) {'))]
+        # track hold-outgoing (plan v2 §1, check v1 13h): IMMEDIATE only with a countdown (an outgoing payment alone
+        # keeps Android's deferral)
+        self.assertRegex(with_end, r'if \(Build\.VERSION\.SDK_INT >= 31\)\n\s*builder\.setForegroundServiceBehavior\('
+                                   r'Notification\.FOREGROUND_SERVICE_IMMEDIATE\);')
+        self.assertEqual(1, body.count('FOREGROUND_SERVICE_IMMEDIATE'))
         for call in ('setWhen(end)', 'setShowWhen(true)', 'setUsesChronometer(true)', 'setChronometerCountDown(true)',
                      'addAction('):
             self.assertEqual(1, with_end.count(call), call)

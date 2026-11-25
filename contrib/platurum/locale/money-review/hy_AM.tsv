@@ -648,6 +648,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Waiting for payment…	both	65a1372fe247a66ced7df92a43389b88aea5264949a76d27a5a559f000454b7b	fork	OK	status	Is waiting for payment… [Waiting for payment…]
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	74bf7e18befb73a1ac412c03bf9980b391888f0e6632d9c8eb0c12faefdc85d0	fork	OK		The channel's counterparty tried to cheat by publishing an old state of the channel. Open the wallet so that it can claim the channel funds.
 	Waiting for {} payment	both	4b84d66fad5e75793dbe1af5fd57a3c9cc54c7be3fb9d44dd963480a245d7b48	fork	OK	status	[0] Is waiting for 1 payment | [1] Is waiting for 2 payments
+	Payment received: {}	both	7e977c1a2c99805ed6a91f2f281dbd3357317bc224c7d59f7cda736b485105e5	fork	OK	amount	Payment received: 120 sat
+	Finishing the payment	both	cc0a0fedb1b8e35f934983b4c5e26b8a7ce610ec908e9904a8be873dd330be20	fork	OK	status	Completing of payment
+	Sending a payment	both	030cddc96957b5906112ff351d56967c0ea94e7c18f896835952351a242e3ccd	fork	OK	status	Sending of payment
 ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	both	0bee3c7c57d9bc6cb967339368d2b493700d3377475214cc37d149d5f3d800e7	fork	OK		Up to %1% (min. %2) to the route nodes: it is a limit, usually it is less.
 ExplainMoney|	can't send in trampoline mode	both	aeb11ac74317892895e66cc232fe234ba2a711b4820a5d9e0e86a9fc3b9ac2df	fork	OK		does not send in trampoline mode
 ExplainMoney|	Channel backup: %1	both	bfdb255016963c4a1ff524c3317774a85b6c5538e45743a54ced1c8121e1c417	fork	OK		[0] Channel backup copy: 1 | [1] Channel backup copies: 2

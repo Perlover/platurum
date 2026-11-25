@@ -643,6 +643,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Payment requests	both	110ac5d42f537ca26180afe22321ac2767eefd3847adaee23ef8b5a71e4216ef	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	77dab50ec1901ee4cc56d2c150cc9294724bd7d7086da1844ba355dfed773df0	fork	OK		The channel's partner tried to cheat by publishing an old state of the channel. To get the channel's funds, open the wallet.
 	Waiting for {} payment	both	933e306686ed43b0169ee50350aac9eea29d075d3397f6f974b2d48cc6e82410	fork	OK	status	[0] 1 payment is being awaited | [1] 2 payments are being awaited
+	Sending a payment	both	0068f6648b7e98db12a21e748d2c9dbe7d0e3938f8c5c4c9273692c955f9c69e	fork	OK	status	Payment is being sent
+	Finishing the payment	both	7f54a547c6fa5ce3bbe9a0d8e8f1d5e85e2fad8fd9de03468f1466c8f5069f89	fork	OK	status	Payment is being completed
+	Payment received: {}	both	0a0387e61f8d7f7acaa4929d532bb9cc67fdb95c5d1ebbfe9f8214aabb9c5fe3	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	Reserve and channel fees.	both	e9462539886d1e19c7c0dbfc4b434dd56ce75f3a20b2d93d01755fc1db5666b9	fork	OK		Reserve and channel fee.
 ExplainMoney|	Channel backup: %1	both	2d16e943e567b79589d4af10e8696110719ec9875f7f0103953de51cf94d757c	fork	OK		[0] Backup copy of the channel: 1 | [1] Backup copies of the channels: 2
 ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regular bitcoin	both	f05d852154f7f68d6d219493b8b24e6d1b59081f6ed837a3d036607f05df0c45	fork	OK		closing, has exited Lightning · ≈ %1 returns as ordinary bitcoin

@@ -662,6 +662,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Waiting for payment…	both	00f915c6975540d703dc1ddb41c8f0c392d313eed6c5653f217ea293fb521ac7	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	2638c4f0c4eabbdb37d2933de934104c1d955719ce28a9631edc9f55a0a0449d	fork	OK		The channel's peer tried to cheat by publishing an old state of the channel. Open the wallet so that it can obtain the channel's funds.
 	Waiting for {} payment	both	a0c2c5a6e73009cd2a4153082c9b430f7fcddd5b554dda31479d28bf3875fa94	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments | [2] Waiting for 5 payments
+	Sending a payment	both	af2e66c333a6a5e9ca92b14c93ade0886c029b86686c7d3d8bc974ba6f2d71ff	fork	OK	status	Sending payment
+	Finishing the payment	both	70990b509b2121195f33f37e9371d20de23d9952973012d1f78a1c6822341aa7	fork	OK	status	Completing payment
+	Payment received: {}	both	748f22bb0d858560c7e40e524bb54a9a9eb3f3e7018cbe0be9bffad09a90e186	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	both	e0c579e26ef705b173b743d0039468ed600846594ce05dbb22a6df78dc44c204	fork	OK		Up to %1 % (from %2) for the nodes along the way: it is a limit, usually less is spent.
 ExplainMoney|	you have %1, no more than the reserve %2	both	92df4197a9fe630c0dbadb353e4747ef37b619f6afa9281c4cffc8f545bd48bd	fork	OK		you have %1, not more than the reserve %2
 ExplainMoney|	Once the offline channel (%1) is back: up to %2.	both	97e8d6a1a122e2df424c7ac90d702b28ee864b94b1b0124bd5339a4eed556be0	fork	OK		[0] Once the offline channel (1) comes back: up to %2. | [1] Once the offline channels (2) come back: up to %2. | [2] Once the offline channels (5) come back: up to %2.

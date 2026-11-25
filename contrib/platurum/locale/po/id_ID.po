@@ -316,6 +316,10 @@ msgstr "Di Platurum, gunakan tombol 'Kirim' untuk memindai kode QR ini."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Node lain membuka saluran ke dompet Anda “{}”. Buka dompet ini untuk menyimpan cadangan saluran tersebut."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Pembayaran diterima: {}"
+
 msgid "Could not collect the log"
 msgstr "Tidak dapat mengumpulkan log"
 
@@ -537,6 +541,12 @@ msgstr "{} (menghubungkan…)"
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Menunggu {} pembayaran"
+
+msgid "Sending a payment"
+msgstr "Mengirim pembayaran"
+
+msgid "Finishing the payment"
+msgstr "Menyelesaikan pembayaran"
 
 msgid "Payment requests"
 msgstr "Permintaan pembayaran"
@@ -10450,10 +10460,6 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Penjelasan"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Menunggu pembayaran…"

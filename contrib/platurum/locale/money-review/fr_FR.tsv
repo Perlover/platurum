@@ -659,6 +659,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Payment requests	both	d045f8399d7658d81b3214bddae1981cc82541d96ef749473130a7ecf86223b9	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	cdf05c6996a2e8e514a8cdbf346fa57ef7e0907ab7a128a61add39eecbd9ae7a	fork	OK		A channel peer tried to cheat by publishing an old state of the channel. Open the wallet to claim the channel's funds.
 	Waiting for {} payment	both	df182b51afe5d0041a6e8db58a5e4c7935cada3d3fbac9df996d7e753d2eae00	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Sending a payment	both	2fcff6ad04c06f8638eca305b0d36ad2787f5e60c72b3eb74e210ec08342b3c0	fork	OK	status	Sending of a payment
+	Finishing the payment	both	dad22e2e0c4c15993ecc1818f0f0597995928e78a36a43ba8df9a8a47c09bbf6	fork	OK	status	Finalizing of the payment
+	Payment received: {}	both	4fad0d26089646cb5d11b1740a24e3578d1dd4fc8954f9311d684cd2a3e82149	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	you have %1 · node's limit %2	both	9ce01b94082c6dc0226d17461f57fea97dd7a2cf7c42e68c58cb4b5f44569880	fork	OK		you have %1 · limit of the node %2
 ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	ab7fbb7bc811f99936aa260b6fd1ad5eab91bf9052d94319f2390c4a49e54511	fork	OK		A payment carries less: each channel keeps its reserve and its channel fees, the nodes limit each payment and the offline channels do not participate.
 ExplainMoney|	Channel with node %1	both	135e3bbce8237bd212ed3cc98ddda405fd5124bb7f3b4037a7044ad1cf8d17c5	fork	OK		Channel with the node %1

@@ -316,6 +316,10 @@ msgstr "在 Platurum 中，使用“发送”按钮扫描此二维码。"
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "另一个节点向您的钱包“{}”打开了一个通道。请打开此钱包以保存该通道的备份。"
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "已收到付款：{}"
+
 msgid "Could not collect the log"
 msgstr "无法收集日志"
 
@@ -537,6 +541,12 @@ msgstr "{}（正在连接…）"
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "正在等待 {} 笔付款"
+
+msgid "Sending a payment"
+msgstr "正在发送付款"
+
+msgid "Finishing the payment"
+msgstr "正在完成付款"
 
 msgid "Payment requests"
 msgstr "支付请求"
@@ -10403,10 +10413,6 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "说明"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "正在等待付款…"

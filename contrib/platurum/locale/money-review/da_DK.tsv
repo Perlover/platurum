@@ -645,6 +645,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Waiting for payment…	both	2f9477f404c4e7c1ca2f8f896031500fc0d3426cd61e090e099095df35c3cfa0	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	1e472cc9890ee930812935eccffd54cc82a09cacba993d9e58baeea4be5a9392	fork	OK		A channel counterparty tried to cheat by publishing an old channel state. Open the wallet to retrieve the channel's funds.
 	Waiting for {} payment	both	90b70d6b5eccffd9db9bad0bccb399e876d690366fde5567f9f055ddf3f65a56	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Finishing the payment	both	9d6926b39e5432128ef4a8c2d6aef57ff96b2d774e8a0021b88f3b8055512ac8	fork	OK	status	Finishing the payment
+	Sending a payment	both	2c7c085af9876e94a2d1b7f89075c8cd43ef93cac6c6e9c7af19534729300215	fork	OK	status	Sending a payment
+	Payment received: {}	both	d526039ab5d0169d28b03884e2df658ab2833c5c4b00a15f4ee9fd4f6b4818b4	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	does not add up	both	2c94294c1ae153bae4b2943e88ab356089e4bc16f23e3aaab04a48d1db673c10	fork	OK		is not added together
 ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	37a93912e3d62f38adab024e9ff5437b47992424005d132bf661cd5c3bb6aacb	fork	OK		The node decides how much goes through per payment, sometimes under half of the channel.
 ExplainMoney|	The nodes let no more through in one payment: a swap will not help here, only another channel will.	both	980426042333cdeba9244869a08eda76788fd53328125239f2aa4da21db5082b	fork	OK		The nodes do not let more through in one payment: a swap does not help here, only one more channel.

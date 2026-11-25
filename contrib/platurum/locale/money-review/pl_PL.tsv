@@ -645,6 +645,9 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Waiting for payment…	both	a13e7902fa9f62f29fe3f28951fc33749bae20cdb25096246bd74df3688e37c0	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	f693dd3e0818a238b95be6167f2fe666142e317d4ccc7b5eed9e78ec0a211952	fork	OK		The channel's peer tried to cheat by publishing an old state of the channel. Open the wallet to collect the funds from the channel.
 	Waiting for {} payment	both	2546f3796215f4e3cd1129b4f312a7eca597cbb86a5b169c87dfa573704e0a31	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments | [2] Waiting for 5 payments
+	Finishing the payment	both	ad3e643c24b2875233841ec3746aa93ebd3b2a823eec73c0a378319c92e73e8c	fork	OK	status	Completing the payment
+	Payment received: {}	both	61478611da68785ba96d855d5cacd1682101a6dcb5142f36e7d442f2a1780b5f	fork	OK	amount	Received a payment: 120 sat
+	Sending a payment	both	88ddaffaa65fd3ecbed63ca575172109d01f935f3214634a34315a798ec25154	fork	OK	status	Sending a payment
 ExplainMoney|	A payment goes through one trampoline node, so only the channels with that node add up.	both	1a711014460f4422a5c3dd969cf2147c2c20aa52fbe26b92b6ca475d54142c09	fork	OK		The payment goes through one trampoline node, so only the channels with this node add up.
 ExplainMoney|	Once the offline channel (%1) is back: up to %2.	both	9f69e2506234bc8c5f39975cf76c1caf6f4e4ed7b83f9ca88ccf2bb4a699b284	fork	OK		[0] When the offline channel (1) comes back: up to %2. | [1] When the offline channels (2) come back: up to %2. | [2] When the offline channels (5) come back: up to %2.
 ExplainMoney|	not included	both	154c0b3d96f0ff6c4daafcaa033f144e5b8c2aaa27d80a427f724d1b5458098b	fork	OK		outside the balance

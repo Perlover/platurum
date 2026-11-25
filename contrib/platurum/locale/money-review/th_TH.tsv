@@ -696,6 +696,9 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Waiting for payment…	both	dc7f6582b3cecbbea56cd349a219c7a3dfb90199e751792dadc17b8ecb736179	fork	OK	status	Currently waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	d9dd4b20cccc4be5db8eedb1e0ea90c78b68e37d636f335e4ddcb7ecc3482adb	fork	OK		The channel's peer tried to cheat by publishing an old state of the channel. Please open the wallet so that the wallet can claim the channel's money.
 	Waiting for {} payment	both	c7b84eede1b12aa472875b32502d17e552d5b3fe0132c3573b83791e8fd5e5d5	fork	OK	status	[0] Waiting for 1 payment
+	Finishing the payment	both	fda5a04fc3d5c67701ee8f11563ab2686a772f36bec896ea2403065ab366b9c5	fork	OK	status	In the process of carrying out the payment to completion
+	Sending a payment	both	fcbf8156bd1d6bd8cf476039f6d5d7c7b930ccce2ad92de6fbb546e189f25b02	fork	OK	status	Sending the payment
+	Payment received: {}	both	b05cc95c5313e60ace9a67516edc92d9f23c560f790e23eac2a62d913d5c72b3	fork	OK	amount	Payment has been received: 120 sat
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	2fd6ecfb0516eb633acf8341f4e52eb308b052aecdcf9db57c3139e87c3c7050	fork	OK		The node does not let more than this pass in a single payment: a swap cannot help, only one more additional channel can help
 ExplainMoney|	offline	both	9e05683939eafb13469eba1abedbfd8b1200e2ec28869a1312869456a8979f7e	fork	OK		Offline
 ExplainMoney|	opening, waiting for confirmations	both	215a96fde3980ea746f00e464c7af30499a7ee35837863dac2756f46eae7a542	fork	OK		Opening, waiting for confirmation

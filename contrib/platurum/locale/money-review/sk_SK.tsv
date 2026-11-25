@@ -646,6 +646,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Payment requests	both	60063a3c96bd8cf0a4fca3e93602d59418cd0d93cddaed8ca9c16e625061d87f	fork	OK	label	Requests for payment
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	f186000f370456bd0662ba4074165c1cecc204d6c73efa6ea92245af452e738c	fork	OK		The channel partner tried to cheat by publishing an old state of the channel. Open the wallet so that it can recover the channel funds.
 	Waiting for {} payment	both	58ade7fa771d3ff459468344c741c086975aa5f55479f62f521d8ea157b3f56d	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments | [2] Waiting for 5 payments
+	Finishing the payment	both	531555786e6637910de919a9dbb3414871c49cd2d93c5c487ac45365bf1e79eb	fork	OK	status	Completing the payment
+	Payment received: {}	both	db455289919dedcd8465da4fdb0a60bc3e06fdccfcaf0115f287156c5856712d	fork	OK	amount	Payment received: 120 sat
+	Sending a payment	both	b8d81deaa728dc1dd1d9503220b496ac3b83c5772eb71e77d4dd68a292779eca	fork	OK	status	Sending the payment
 ExplainMoney|	Channels left out.	both	3da6afaf051920e25fa9d1367cf3b99ad5444432d276014d8069570b25c0140d	fork	OK		Left-out channels.
 ExplainMoney|	When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel.	both	07cbe63a9394cb5735d2eb5dc0e834923bf867e6d30d079d3d7cce3bc522f46e	fork	OK		When a channel closes, your side returns as ordinary (on-chain) bitcoins. The network fee for closing is usually paid by whoever opened the channel.
 ExplainMoney|	you have %1	both	13f27ed0580caa4123704b0d887ed7636b97a6f5f6dd7c89481449de67d52ca7	fork	OK		you have %1

@@ -318,6 +318,10 @@ msgstr "A Platurumban a „Küldés” gombbal olvasd be ezt a QR-kódot."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Egy másik csomópont csatornát nyitott a(z) „{}” tárcád felé. Nyisd meg ezt a tárcát, hogy elmentsd a csatorna biztonsági mentését."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Fizetés beérkezett: {}"
+
 msgid "Could not collect the log"
 msgstr "Nem sikerült összegyűjteni a naplót"
 
@@ -541,6 +545,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Várakozás {} fizetésre"
 msgstr[1] "Várakozás {} fizetésre"
+
+msgid "Sending a payment"
+msgstr "Fizetés küldése"
+
+msgid "Finishing the payment"
+msgstr "A fizetés befejezése"
 
 msgid "Payment requests"
 msgstr "Fizetési kérelmek"
@@ -10454,10 +10464,6 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Magyarázat"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Várakozás a fizetésre…"

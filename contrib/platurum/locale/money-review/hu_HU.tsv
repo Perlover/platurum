@@ -654,6 +654,9 @@ Channels|	Channel opened to you	both	ca1aa62116b4ddfb63c872003c9d05bbf4660e925c6
 	Waiting for payment…	both	8502d648e5878ecee6584e3e824cdcb9e7e0b16119a1cfbee6115564d64754d7	fork	OK	status	Waiting for the payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	ecc6598bc48fd78b79bc89855e086ee856c70bc1c0712ad3276824aa5d7e82b7	fork	OK		A channel partner tried to cheat by publishing an old state of the channel. Open the wallet in order to collect the money that is in the channel.
 	Waiting for {} payment	both	328867adf7643952ccdbf37a0ebdd958837dd562f2b05d90d9ceb6c1371a0d54	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Payment received: {}	both	afc22eb58b8c4686df8f419e6066e6ee64901ca061daed9a313352914dbcd6ac	fork	OK	amount	Payment arrived: 120 sat
+	Finishing the payment	both	3434fb79fdf651c3129f4628d22b1c6d93423a967c55052c911df87c18691280	fork	OK	status	Completing the payment
+	Sending a payment	both	e02b66022f22682a85072d5eab80a648634c6e212533dee39647cb7c41f19647	fork	OK	status	Sending payment
 ExplainMoney|	in flight %1	both	95ff0de88e4c79c227d38251135041e904ce60ee1c76f29e7ece72050a01f226	fork	OK		pending %1
 ExplainMoney|	Once %1 is back online: up to %2.	both	5d7d3f99614b8cc75ba37bcc6293762a3e7f2d0a7c95b3db17f32dce21e8fc37	fork	OK		If %1 comes online again: at most %2.
 ExplainMoney|	Once the offline channel (%1) is back: up to %2.	both	8aa4060fd16c78c5b0ba6963841bf057ae9e6f3cdbba547488256d28547d9ba9	fork	OK		[0] If the offline channel (1) comes back: at most %2. | [1] If the offline channels (2) come back: at most %2.

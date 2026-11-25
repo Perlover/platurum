@@ -670,6 +670,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Payment requests	both	8f2f9b11c450e1a778a6bffdb5ee076826f690a9f7be0f8f64407e65b5b10d5b	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	a2ee01574397f0283ca55a2b05c64eeeac709c56c38874bc66f3c41bf2f21329	fork	OK		A channel peer tried to cheat by broadcasting an old state of the channel. Open the wallet to claim the channel's funds.
 	Waiting for {} payment	both	904917121995022ca3268c0b2734206b7d9e4cc81031f433f6a192f034c2a30b	fork	OK	status	[0] 1 payment is awaited | [1] 2 payments are awaited
+	Sending a payment	both	279e97b9ba8c3f99e04d7a1dc624b6b42d03c5186d213c9388c713bb101d7c60	fork	OK	status	Payment is being sent
+	Payment received: {}	both	d380387244a9dbe65714d9b62fc4485569983483ff535a067906180b067644bf	fork	OK	amount	Payment received: 120 sat
+	Finishing the payment	both	e62464fb31f8e3a4ce85635f15c9c0b70d31cbadf464ad40c7c979d92283f573	fork	OK	status	Payment is being completed
 ExplainMoney|	Routing allowance	both	cd1d9b35ae06f2a7a61f64a15e0e94b18327e2dffa5e624c9fcad579dfc884f9	fork	OK		Routing share
 ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	both	b9ab13350e3c03fc7ec06111821353a4c5a2e6d6264f3086e6fb18d7b91a9ab7	fork	OK		Right now there is nothing to be sent over Lightning: no open channel.
 ExplainMoney|	you have %1 · node's limit %2	both	dc7611edafd446c80af3327edb16c90264100de8139c64b9dc0ed4e2b33a4d32	fork	OK		you have %1 · node limit %2

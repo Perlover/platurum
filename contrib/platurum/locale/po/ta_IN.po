@@ -326,6 +326,10 @@ msgstr "Platurum-இல், இந்த QR குறியீட்டை ஸ�
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "மற்றொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்துள்ளது. சேனலின் காப்புப்பிரதியைச் சேமிக்க இந்த வாலட்டைத் திறக்கவும்."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "கட்டணம் பெறப்பட்டது: {}"
+
 msgid "Could not collect the log"
 msgstr "பதிவைச் சேகரிக்க முடியவில்லை"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "{} கட்டணத்திற்காகக் காத்திருக்கிறது"
 msgstr[1] "{} கட்டணங்களுக்காகக் காத்திருக்கிறது"
+
+msgid "Sending a payment"
+msgstr "கட்டணம் அனுப்பப்படுகிறது"
+
+msgid "Finishing the payment"
+msgstr "கட்டணம் நிறைவு செய்யப்படுகிறது"
 
 msgid "Payment requests"
 msgstr "கட்டணக் கோரிக்கைகள்"
@@ -10491,10 +10501,6 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "விளக்கம்"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "கட்டணத்திற்காகக் காத்திருக்கிறது…"

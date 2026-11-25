@@ -643,6 +643,9 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Payment requests	both	15cd9389cae80300018c74f90423a090bf37bc7c527b0a770c31b059962531ed	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	97db746d9e9a483449f4eaee41ff6869c0365b6c96397d7b5d37c4a409a4d6d3	fork	OK		A channel peer node tried to cheat by publishing an old state of the channel. Open the wallet to claim the channel funds.
 	Waiting for {} payment	both	b1cb2fa54919fc1fa1baa9c5beac8948ccbe9f8c204e67fc907ded54d3998a75	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Finishing the payment	both	54b483ac7bc50acc38feaba5bdbd8041e4d7fb30b0ff2e96a7063f7877e15560	fork	OK	status	Completion of the payment
+	Payment received: {}	both	bc3f3536337ccf2d16d2b3de90ff4343e366da74679c7daa47a22d6c3163771e	fork	OK	amount	Payment was received: 120 sat
+	Sending a payment	both	525a97d7b8aa9305dcb3d2ae50acd9617f508944545b18b3b6c7beaa0d95072b	fork	OK	status	Sending of payment
 ExplainMoney|	frozen by you for sending	both	e3b864bc1daf5120e66f26c78935af57a3843e6c4d994a010bc0e0ebc0a08876	fork	OK		frozen by you for sending
 ExplainMoney|	The nodes let no more through in one payment: a swap will not help here, only another channel will.	both	227e15c7be0eea38cf01057c3915911ffd02725a32a757667f3705253b8014fb	fork	OK		The nodes do not let more through per payment: a swap does not help here, only another channel.
 ExplainMoney|	Channels left out.	both	cbfce73a8e6ada0eb3c6de3d642a1bcf7e2154ad821b3e99a93c9dd97bc52129	fork	OK		Outside the calculation.

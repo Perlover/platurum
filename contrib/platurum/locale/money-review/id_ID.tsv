@@ -665,6 +665,9 @@ Channels|	Channel opened to you	both	790a35a098828d44014de3397b28efd27cba484a897
 	Payment requests	both	5d0094a3758cc55f472e0e465c1bce80d7a40476699106dc2a5d43dab31190a6	fork	OK	label	Payment request
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	f49fbfda0aae585894cf2c3c624c1caa039433fa09b95a0ebfd6e617692fa06e	fork	OK		The channel peer tried to cheat by publishing an old state of the channel. Open the wallet so that the wallet can claim the channel's funds.
 	Waiting for {} payment	both	e816669042c13ccad82adb36760e2f7cc5302352285812eba161c9e83bc76518	fork	OK	status	[0] Waiting for 1 payment
+	Finishing the payment	both	6ce8ae2bc1dbcdc3577efe826e9c96c1976420bb9df28d50d962aa0eb5638f5d	fork	OK	status	Completing payment
+	Payment received: {}	both	f82f26f7c8a9c3a0a0342864b059ec60e20f8521078217b0fb381ae9abaa6f27	fork	OK	amount	Payment received: 120 sat
+	Sending a payment	both	e305722a8cb2c6307c649b09072b1c91dc22e243ec7d66934c9d12f662604b4e	fork	OK	status	Sending payment
 ExplainMoney|	Routing allowance.	both	c1908c30e956dd67424178fd2bb5cc6397cf7d2e759c9ffad9de292edf4f67ea	fork	OK		Routing allotment.
 ExplainMoney|	opening, waiting for confirmations	both	b05a1eb4e1ceb2d9e0c68aa93f39f6e9b1c1880c52d4f150434e6b65df5e6942	fork	OK		being opened, waiting for confirmation
 ExplainMoney|	Channel backup: %1	both	541b887fa551af19c0c5c948ec37ebc70ced8ca5eb336c276cb178f62a5f028f	fork	OK		[0] Channel backup: 1

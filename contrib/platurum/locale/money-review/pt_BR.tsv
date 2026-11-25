@@ -675,6 +675,9 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Waiting for payment…	both	3c629b39b308638e38c81d760da4090dd5a67d104aff0b1a884512570de54b6d	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	4e054d4f2de02ffcf57ceb9f59e8c676e2a32ec65da04b524bc059d4b437e4c8	fork	OK		A channel peer tried to cheat by publishing an old state of the channel. Open the wallet so that it can claim the channel funds.
 	Waiting for {} payment	both	0e98cbe009df621a803f46e42b4bd1da9ca799981311316fb36724f0329e904f	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Finishing the payment	both	480d8950c7ec6b787d5cf76d5468c59e8f7fb752e814de81e17f05dc33c22a55	fork	OK	status	Completing the payment
+	Payment received: {}	both	b38a681d71419c86a7860c01a546d9f704bb715c889318e30bb59ff8a2ba6e1f	fork	OK	amount	Payment received: 120 sat
+	Sending a payment	both	625550450bb52bd718313212d0197dbd66282659c9995c27f84a7684266ebba6	fork	OK	status	Sending a payment
 ExplainMoney|	closed · your part is still being swept as regular bitcoin	both	67a94240f4295b9192bf0d051992d6b20d49ea628ff485f3c4475f8ab7b5d31b	fork	OK		closed · your part is still coming back as ordinary bitcoin
 ExplainMoney|	At most %1 in one payment: %2 less than the Lightning balance (%3).	both	0afda1897f0b6593915cf1870138d440501857052097543b8d2aef183f65f1d8	fork	OK		At most %1 in one payment: %2 less than the Lightning balance (%3).
 ExplainMoney|	you have %1	both	998b72c5f3e9d282d04303fcbcc3e3f9cd436485d41d9d331c81e9bbbd45c76c	fork	OK		you have %1

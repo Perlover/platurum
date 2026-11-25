@@ -326,6 +326,10 @@ msgstr "Στο Platurum, χρησιμοποιήστε το κουμπί «Απο
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Ανοίξτε αυτό το πορτοφόλι για να αποθηκεύσετε το αντίγραφο ασφαλείας του καναλιού."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Ελήφθη πληρωμή: {}"
+
 msgid "Could not collect the log"
 msgstr "Δεν ήταν δυνατή η συλλογή του αρχείου καταγραφής"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Αναμονή {} πληρωμής"
 msgstr[1] "Αναμονή {} πληρωμών"
+
+msgid "Sending a payment"
+msgstr "Αποστολή πληρωμής"
+
+msgid "Finishing the payment"
+msgstr "Ολοκλήρωση της πληρωμής"
 
 msgid "Payment requests"
 msgstr "Αιτήσεις πληρωμής"
@@ -10491,10 +10501,6 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Επεξήγηση"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Αναμονή πληρωμής…"

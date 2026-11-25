@@ -332,6 +332,10 @@ msgstr "في Platurum، استخدم زر «إرسال» لمسح رمز QR هذ
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "فتحت عقدة أخرى قناة إلى محفظتك «{}». افتح هذه المحفظة لحفظ النسخة الاحتياطية للقناة."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "تم استلام الدفعة: {}"
+
 msgid "Could not collect the log"
 msgstr "تعذّر جمع السجل"
 
@@ -563,6 +567,12 @@ msgstr[2] "في انتظار {} دفعتين"
 msgstr[3] "في انتظار {} دفعات"
 msgstr[4] "في انتظار {} دفعة"
 msgstr[5] "في انتظار {} دفعة"
+
+msgid "Sending a payment"
+msgstr "جارٍ إرسال دفعة"
+
+msgid "Finishing the payment"
+msgstr "جارٍ إتمام الدفعة"
 
 msgid "Payment requests"
 msgstr "طلبات الدفع"
@@ -10618,10 +10628,6 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "شرح"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "في انتظار الدفع…"

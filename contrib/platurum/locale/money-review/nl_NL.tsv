@@ -652,6 +652,9 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Payment requests	both	bbb35ce8a53962667a29afea1092139f3b2b61d31742dbc8ec6fcb754bf8cc55	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	36f97d39d974878511a8fbe16650e09cad96d902593f94c2016e7441dc6c1232	fork	OK		A channel partner tried to cheat by publishing an old channel state. Open the wallet to claim the money from the channel.
 	Waiting for {} payment	both	84b64b3523857b65d0436335937720454a632cedabca98ea95061582964f7296	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Payment received: {}	both	fd37d69cd7ef1f87c430860a392531d33394b784a9858bee6bc0f146574b45e4	fork	OK	amount	Payment received: 120 sat
+	Sending a payment	both	ef47d86048d3c2a546509d3da6078d3576b7db641ee5620dd381c1c5cc921822	fork	OK	status	Payment is being sent
+	Finishing the payment	both	bb15fda47c36b78b426dc7dac199eefceca419aa3d305a9d9d5c0d4c525e2bce	fork	OK	status	Payment is being finalised
 ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	30de44477e969beacd1f25fdad0bf370f68c2f0e429edc27c96d696055aa4a7d	fork	OK		The node determines how much it lets through in one payment, sometimes less than half of the channel.
 ExplainMoney|	Node's limit.	both	4c7912cf83dc689f60e4d46626caee71eaa8d4b4891615f3a384bbe550e79629	fork	OK		Node limit.
 ExplainMoney|	Channel backup: %1	both	6b8dfcf84cfcc12c03f14d275d63e25c1c81461c268500472ffdcd37f2a2423a	fork	OK		[0] Channel backup: 1 | [1] Channel backups: 2

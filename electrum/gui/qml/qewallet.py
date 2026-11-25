@@ -952,14 +952,37 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if self._invoiceModel:
             self._invoiceModel.initModel()
 
+        # Platurum (BR-150, track hold-outgoing): the payment, confirmed in front, is a reason of the payment hold until
+        # its coroutine ends and nothing is in flight (qepaymenthold.py); a failing hold never stops the payment
+        hold, token = None, None
+        try:
+            hold = PaymentHold.instance()
+            if hold is not None:
+                token = hold.note_payment(self.wallet)
+        except Exception as e:
+            self._logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
+        def payment_done():
+            try:
+                if token is not None:
+                    hold.payment_done(token)
+            except Exception as e:
+                self._logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
         async def pay_coro():
             try:
                 await self.wallet.lnworker.pay_invoice(invoice, amount_msat=amount_msat)
             except Exception as e:
                 self._logger.error(f'pay_invoice failed! {e!r}')
                 self.paymentFailed.emit(invoice.get_id(), str(e))
+            finally:
+                payment_done()
 
-        asyncio.run_coroutine_threadsafe(pay_coro(), get_asyncio_loop())
+        try:
+            asyncio.run_coroutine_threadsafe(pay_coro(), get_asyncio_loop())
+        except BaseException:
+            payment_done()  # never scheduled (check of v1, 13d)
+            raise
 
     @pyqtSlot()
     def deleteExpiredRequests(self):

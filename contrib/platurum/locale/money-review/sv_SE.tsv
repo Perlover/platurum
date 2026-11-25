@@ -643,6 +643,9 @@ Channels|	Channel opened to you	both	b79454ceaee292d27e8fd369ae07809ced613ac209e
 	Waiting for payment…	both	3186eac5218de364d89f54b7dae2d6f815982ab3c130be1dac05e0c4be7512ef	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	8e9e62599e96fd8f77c5926dbda30fd36625c53061e2ea5ec29e3df8eacc8177	fork	OK		A channel counterparty tried to cheat by publishing an old channel state. Open the wallet to redeem the channel's funds.
 	Waiting for {} payment	both	bb76327092027a95ff3ac62a9b16070637e6d37826233e3963b5103b78e5bd55	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Sending a payment	both	0d464aa19da276ccb10b265f8eec22252b2c0ba2c018006c633515a5ad176ec2	fork	OK	status	Sending a payment
+	Payment received: {}	both	95b7bee09b4658e9b82bf6f877e640995465abb523eeadc385f9e41182b33a90	fork	OK	amount	Payment received: 120 sat
+	Finishing the payment	both	4912d138f3978427944c4b75ca39c3805cbf0a990e0c74241b956c9e78ce1dfc	fork	OK	status	The payment is being completed
 ExplainMoney|	with a Lightning balance of %1	both	0bd12eb2577a84aa09b7b0b1b8643495a1f3157a04790bba8bc8cfa2cd7c04ac	fork	OK		with Lightning balance %1
 ExplainMoney|	gives %1, but through another trampoline node	both	13a535b3b88093086b845f392a18084979932352e8130a5d5498a34fca72b547	fork	OK		gives %1, but via another trampoline node
 ExplainMoney|	Total	both	1c0e4dcb651c439f720aeb8f76b63ee6f6128e42db8117ad4cbc738f7771f362	fork	OK		Total

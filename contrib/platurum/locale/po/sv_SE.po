@@ -326,6 +326,10 @@ msgstr "I Platurum använder du knappen 'Skicka' för att skanna denna QR-kod."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "En annan nod har öppnat en kanal till din plånbok ”{}”. Öppna den här plånboken för att spara kanalsäkerhetskopian."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Betalning mottagen: {}"
+
 msgid "Could not collect the log"
 msgstr "Det gick inte att samla in loggen"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Väntar på {} betalning"
 msgstr[1] "Väntar på {} betalningar"
+
+msgid "Sending a payment"
+msgstr "Skickar en betalning"
+
+msgid "Finishing the payment"
+msgstr "Betalningen slutförs"
 
 msgid "Payment requests"
 msgstr "Betalningsbegäranden"
@@ -10491,10 +10501,6 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Förklaring"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Väntar på betalning…"

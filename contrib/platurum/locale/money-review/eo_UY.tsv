@@ -643,6 +643,9 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Payment requests	both	be91d2d0329ad5800b01b3a91059d409ba861a70613a849a8be676c010f7c090	fork	OK	label	Payment requests
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	926abbb8ad20cf94e0b422e18cec1643f31df0365f0282ac85cbdd2749124a68	fork	OK		A channel counterparty tried to cheat by publishing an old state of the channel. Open the wallet, so that it can claim the channel's funds.
 	Waiting for {} payment	both	5ca960236865e3ee000ee8a84a8bdb3e34b7b45743317251e37d3be1e25e89df	fork	OK	status	[0] Waiting of 1 payment (waiting for 1 payment) | [1] Waiting of 2 payments (waiting for 2 payments)
+	Sending a payment	both	3152ddbb77919070c50bc25fe862a61bbf320f70fa70e74463fcfdae3065d46c	fork	OK	status	Sending of payment
+	Finishing the payment	both	6dbd2452bccf68d593db3e1dbb0d2201eaad092799945f399a87ae519b1d8e15	fork	OK	status	Finishing of the payment
+	Payment received: {}	both	38e278acae82674f7308d9f1ee8770ee52185cf0b326e6a1bcc5295b1dacb7b4	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	Routing allowance	both	294a9a0f9369698c3fa993c5a064b8e210cba10daa4c1ac19827f594939f1884	fork	OK		Margin for routing
 ExplainMoney|	The nodes let no more through in one payment: a swap will not help here, only another channel will.	both	299110cf27971266320320d2053948b04097f812998b2a544133623eeab0c0df	fork	OK		More the nodes do not let through in one payment: a swap here will not help, only another channel.
 ExplainMoney|	No channels. A channel is opened with “Open Channel”.	both	44227597e96c0a1a9b7bd1cbfe40001e083302859403ac19291eca3ed8b94156	fork	OK		No channel. A channel is opened with "Open channel".

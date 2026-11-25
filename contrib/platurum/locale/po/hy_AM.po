@@ -326,6 +326,10 @@ msgstr "Platurum-ում այս QR կոդը սկանավորելու համար �
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Այլ հանգույց ալիք է բացել դեպի ձեր «{}» դրամապանակը։ Բացեք այս դրամապանակը՝ ալիքի պահուստային պատճենը պահպանելու համար։"
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Վճարում ստացվեց: {}"
+
 msgid "Could not collect the log"
 msgstr "Չհաջողվեց հավաքել մատյանը"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Սպասում է {} վճարման"
 msgstr[1] "Սպասում է {} վճարման"
+
+msgid "Sending a payment"
+msgstr "Վճարման ուղարկում"
+
+msgid "Finishing the payment"
+msgstr "Վճարման ավարտում"
 
 msgid "Payment requests"
 msgstr "Վճարման հարցումներ"
@@ -10491,10 +10501,6 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Բացատրություն"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Սպասում է վճարման…"

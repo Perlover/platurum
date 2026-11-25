@@ -646,6 +646,9 @@ Channels|	Other nodes can open a channel to you only after you connect to them (
 	Waiting for payment…	both	9204fd23273d1d4550e082cf0c7e8fdf5d2cb79b7dfea392c34869a792f6502c	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	90558e48d0bab9dbaba1b48cf51b10e5c4371c2a5a29ed9fe7a713b4f6cb3708	fork	OK		One of the channel's peers tried to cheat by publishing an old state of the channel. Open the wallet in order to claim the channel funds.
 	Waiting for {} payment	both	602aa1bc4569181743c8b1685b359ee16a20948d6859e83c3aabc961a929893a	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payment(s)
+	Payment received: {}	both	a7c5b6633f3f35d2362af20580ac7fc4f43882c9b75c54065e079e6a115c089c	fork	OK	amount	Payment was received: 120 sat
+	Finishing the payment	both	9ffd8279aa0a8e6b0f7fbd5c5cbec04ff6e18e1d0112337be359c52b49fd259d	fork	OK	status	Completing payment (in progress)
+	Sending a payment	both	c8663334e1d8fb1e9e55f812a87f920edb5d0309142a62707c0ecca4853516f7	fork	OK	status	Sending payment (in progress)
 ExplainMoney|	A larger invoice needs another channel or a swap.	both	b97ee84b7f2a27decc666b3c36b3c96e564e2a74f2995c519a36a0e2be0151bb	fork	OK		A larger invoice needs another channel or a swap.
 ExplainMoney|	you have %1	both	7828730115316da15e2ee66f1b37d24ca599ac15a6f96851d456ae217e600f19	fork	OK		Your share %1
 ExplainMoney|	Right now no channel takes part.	both	4e698f0f75f6f3df764ced5dd54cd6e8bd7678a2a0ca8458453d8e2662545b74	fork	OK		Now no channel participates.

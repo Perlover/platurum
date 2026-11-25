@@ -328,6 +328,10 @@ msgstr "В Platurum нажмите кнопку «Отправить», чтоб
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Другой узел открыл канал с вашим кошельком «{}». Откройте этот кошелёк, чтобы сохранить резервную копию канала."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Платёж получен: {}"
+
 msgid "Could not collect the log"
 msgstr "Не удалось собрать журнал"
 
@@ -553,6 +557,12 @@ msgid_plural "Waiting for {} payments"
 msgstr[0] "Ожидание {} платежа"
 msgstr[1] "Ожидание {} платежей"
 msgstr[2] "Ожидание {} платежей"
+
+msgid "Sending a payment"
+msgstr "Отправка платежа"
+
+msgid "Finishing the payment"
+msgstr "Завершение платежа"
 
 msgid "Payment requests"
 msgstr "Запросы на оплату"
@@ -10524,10 +10534,6 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Пояснение"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Ожидание платежа…"

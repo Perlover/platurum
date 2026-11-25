@@ -318,6 +318,10 @@ msgstr "Gebruik in Platurum de knop 'Verzenden' om deze QR-code te scannen."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Een andere node heeft een kanaal naar je portemonnee “{}” geopend. Open deze portemonnee om de back-up van het kanaal op te slaan."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Betaling ontvangen: {}"
+
 msgid "Could not collect the log"
 msgstr "Kan de log niet verzamelen"
 
@@ -541,6 +545,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Wachten op {} betaling"
 msgstr[1] "Wachten op {} betalingen"
+
+msgid "Sending a payment"
+msgstr "Betaling wordt verzonden"
+
+msgid "Finishing the payment"
+msgstr "Betaling wordt afgerond"
 
 msgid "Payment requests"
 msgstr "Betaalverzoeken"
@@ -10435,10 +10445,6 @@ msgstr "OTP-geheim opvragen"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Uitleg"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Wachten op betaling…"

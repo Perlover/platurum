@@ -663,6 +663,9 @@ Channels|	Channel opened to you	both	ffd7ac65df67788cc25da7162ddac912446d6f6a2bd
 	Waiting for payment…	both	8c521b6da0b843817d19815c87c50eb476d2788e7909dd92fdfb077e923fd814	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	b749cf4e20b08fa51cfac6c4bbe64d0c1d71d05aafe55bea6804913f1738e719	fork	OK		A channel peer tried to cheat by publishing an old channel state. Open the wallet so that it can claim the channel's balance.
 	Waiting for {} payment	both	bdae18c37ac1590b3f81a5fe2c72bb1c24f5e060f2a91eeb0897a9e1df1180f1	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Sending a payment	both	a5e7337586cced6272f2f79e6a17c9721345b979c031e49f368f4b80dea881c3	fork	OK	status	Payment is being sent
+	Finishing the payment	both	c2091a0a925dad2e431557510b3e6b74d378a3eaff9cdf1f296530c32b537779	fork	OK	status	Payment is being completed
+	Payment received: {}	both	ec502d0dd9751c54882e66c6cf2ae291857ad8f93f1e14c50716d08eee9a682f	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	51641b588023a091a6fb269e948dac5d4ae6c6de3dcaa4ca51ac053b26c2c90d	fork	OK		Less goes in one payment: each channel keeps reserve and channel fees, nodes limit each payment, offline channels do not take part.
 ExplainMoney|	in flight %1	both	ed557e07a552d9eff7515158b8e8b596b8ddc073977c5b7521f09488cd3d83f7	fork	OK		on the way %1
 ExplainMoney|	Channel with node %1	both	86bcfa15bcd5aac18ab4b5c49979ba6d6b76faae3972a1efba070bfc16d00bc1	fork	OK		Channel with node %1

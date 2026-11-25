@@ -648,6 +648,9 @@ Channels|	Channel opened to you	both	6e79905c14c3ab7dc9496dc58be2c2e96b10ab80acd
 	Waiting for payment…	both	da4281a5f785b581208b73ef4488ffa4af7fb5c68d8a420ae8f896e5a0445c86	fork	OK	status	Currently waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	2fb4b26d91a179d9d47583a11544cbb24e02d85330291c4ecbc377f8ea845bfb	fork	OK		A peer node of the channel tried to cheat by publishing an old state of the channel. Open the wallet so that the wallet can get the channel's funds back.
 	Waiting for {} payment	both	17007bd95d746143f1a2d43e1222fa06a53fa7f136505db72cd8bd377fbad45a	fork	OK	status	[0] Waiting for 1 payment
+	Sending a payment	both	971f37c49918b3c3a31d758c7afb8bc1c802ef1815ac5d8ee820e1651be9ab55	fork	OK	status	Sending payment
+	Finishing the payment	both	56ef5fd834cf3c3983ecbcd7850b88608aa4c8818a893f325177ca8e1a6c538a	fork	OK	status	Completing payment
+	Payment received: {}	both	9f587bfd7da5b2e6799c5844f57fe279ab45748143c559b8b129bdeb181aca03	fork	OK	amount	Payment received: 120 sat
 ExplainMoney|	connecting	both	27faacaf772fcc6071a35d5e01d486e81bfa453b53b7302e7fe40f04e65c3a7f	fork	OK		connecting
 ExplainMoney|	you have %1; every slot for payments in flight is taken	both	df32a192ed063573a8b7dae3b8108cdbf25873831eb29af6de5ac5f07b48b022	fork	OK		you have %1; all slots for payments in transit are full
 ExplainMoney|	Right now no channel takes part.	both	a219799bf6b63689577d2610dcbc0f53efc7e06432deffb825cf5d27d1f3e09a	fork	OK		Currently no channel takes part.

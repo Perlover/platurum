@@ -318,6 +318,10 @@ msgstr "Verwenden Sie in Platurum die Schaltfläche „Senden“, um diesen QR-C
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Ein anderer Knoten hat einen Kanal zu Ihrer Geldbörse „{}“ geöffnet. Öffnen Sie diese Geldbörse, um das Backup des Kanals zu speichern."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Zahlung erhalten: {}"
+
 msgid "Could not collect the log"
 msgstr "Das Log konnte nicht gesammelt werden"
 
@@ -541,6 +545,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Warten auf {} Zahlung"
 msgstr[1] "Warten auf {} Zahlungen"
+
+msgid "Sending a payment"
+msgstr "Zahlung wird gesendet"
+
+msgid "Finishing the payment"
+msgstr "Zahlung wird abgeschlossen"
 
 msgid "Payment requests"
 msgstr "Zahlungsaufforderungen"
@@ -10435,10 +10445,6 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
-
-#~ msgctxt "ExplainMoney|"
-#~ msgid "Explanation"
-#~ msgstr "Erklärung"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Warten auf Zahlung…"

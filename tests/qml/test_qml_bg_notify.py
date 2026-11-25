@@ -437,6 +437,7 @@ class TestTheFactory(_Case):
                                   is_android=lambda: True)
         n._now, n.TICK = (lambda: self.clock[0]), 0.01
         self.assertIs(True, n.in_front)
+        self.addCleanup(setattr, _GuiAppStandIn, 'state', ACTIVE)  # the class's state, for the next cell
         _GuiAppStandIn.state = SUSPENDED  # as Qt: the state stored before its signal (front-state, BR-160)
         _GuiAppStandIn.the.applicationStateChanged.emit(SUSPENDED)
         self.receive(w, '21', 10_000)

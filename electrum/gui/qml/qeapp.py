@@ -6,6 +6,7 @@ import time
 import os
 import sys
 import html
+import inspect
 import threading
 import weakref
 from functools import partial
@@ -376,11 +377,12 @@ class _AppStateSource:
 
     So the argument is ignored: the source reads the state of the application it follows (Qt stores the state before
     it emits) and hands it to the followers only when it differs from the last one it handed, in the order they
-    followed (today's order of the connections). A follower is held weakly (WeakMethod: PyQt's connection to a bound
-    method did not keep its object either) and skipped once its QObject is deleted. A follower that raises is logged
-    and the next ones still get the state (before, the exception reached sys.excepthook: the crash window). A newer
-    state handed from inside a follower's call ends the older delivery (a guard: no follower is known to run Qt's
-    events)."""
+    followed (today's order of the connections). A bound Python method is held weakly (WeakMethod: PyQt's connection to
+    a bound method did not keep its object either), any other callable strongly (a function, a lambda, a builtin bound
+    method such as list.append, which WeakMethod refuses); a follower is skipped once its QObject is deleted. A follower
+    that raises is logged and the next ones still get the state (before, the exception reached sys.excepthook: the
+    crash window). A newer state handed from inside a follower's call ends the older delivery (a guard: no follower is
+    known to run Qt's events)."""
 
     def __init__(self, app):
         self._app = weakref.ref(app)  # the value of a WeakKeyDictionary keyed by the app: never the app itself
@@ -390,9 +392,9 @@ class _AppStateSource:
         app.applicationStateChanged.connect(self._on_state_changed)
 
     def add(self, slot) -> None:
-        if getattr(slot, '__self__', None) is not None:
+        if inspect.ismethod(slot):  # a bound Python method (every follower today): weakly
             self._followers.append(weakref.WeakMethod(slot))
-        else:
+        else:  # a function, a lambda, a builtin bound method (list.append, a C++ slot): WeakMethod refuses it
             self._followers.append(lambda: slot)
 
     def _on_state_changed(self, _stale_or_not) -> None:
@@ -429,7 +431,8 @@ def _is_deleted(obj) -> bool:
 
 def follow_application_state(slot) -> bool:
     """Platurum (BR-160): `slot(state)` is called on the GUI thread with each new state of the application, as Qt holds
-    it (_AppStateSource). The source is the one of qeapp.QGuiApplication.instance(). Under a bare QCoreApplication (no
+    it (_AppStateSource). The source is the one of qeapp.QGuiApplication.instance(). The current state is NOT handed at
+    registration: a follower that needs it reads it itself (as the factories do). Under a bare QCoreApplication (no
     application state) nothing is followed: False."""
     app = QGuiApplication.instance()
     if not isinstance(app, QGuiApplication):

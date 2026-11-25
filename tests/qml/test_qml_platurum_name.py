@@ -278,6 +278,7 @@ class TestIncomingChannelNotifier(_ChannelCase):
 
     async def test_the_notifier_follows_the_application_state(self):  # review B N1, hb1
         notifier = self.start_in(Qt.ApplicationState.ApplicationActive)
+        self.addCleanup(setattr, _GuiAppStandIn, 'state', Qt.ApplicationState.ApplicationActive)  # for the next cell
         _GuiAppStandIn.state = Qt.ApplicationState.ApplicationSuspended  # as Qt: stored before its signal (BR-160)
         _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)
         await self.fire(self.wallet, self.incoming())

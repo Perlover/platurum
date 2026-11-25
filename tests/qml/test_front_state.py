@@ -11,16 +11,23 @@ The stand-in of QGuiApplication keeps a state; `qt_sets(s)` stores it, then emit
   incoming-channel notifier, TxNotifier and take-back over a real wallet and real transactions on a running loop; the
   hold's and the peers' starters are recorders, so their wirings are made; the posts are recorders):
   C1 inversion in front: the next transaction is handed to the app, nothing is posted, a channel is not announced, the
-  peers' decider is told nothing; C5 the hold is not told a return (closure (a), the coordinator's decision on E5);
-  C6 a late Suspended while Qt holds Active: nothing taken back, still in front; C2 a real leave (Inactive, Suspended):
-  the waiting message taken back and posted, the transaction posted, the channel announced (BR-78), the peers' decider
-  told twice «away» (as today), the hold nothing; C10 the mirror, away: a late Active (flat, and the nested shape
-  Suspended, Inactive, Active with Qt Suspended) — the peers' decider not told «front», the hold not told a return, the
-  transaction posted, not handed to the stopped Qt; then a real return: each told once.
+  peers' decider is told nothing; C5 the hold is not told a return by the inversion — closure (a) of check E5 (the
+  coordinator's decision), in review A1's words: the hold is told a return exactly when the source delivers Active
+  (its last delivered state was not Active); the inverted intent never does, the ordered intent, a dialog round trip,
+  a real return and every entry made in front still do; C6 a late Suspended while Qt holds Active: nothing taken
+  back, still in front; C2 a real leave (Inactive, Suspended): the waiting message taken back and posted, the
+  transaction posted, the channel announced (BR-78), the peers' decider told twice «away» (as today), the hold
+  nothing; C10 the mirror, away: a late Active (flat, and the argument order of the nested shape Suspended, Inactive,
+  Active with Qt Suspended, emitted flat — the nesting itself is C3's) — the peers' decider not told «front», the hold
+  not told a return, the transaction posted, not handed to the stopped Qt; then a real return: each told once; then
+  the ordered intent in front (Inactive, then Active, each stored before its signal): the hold told a return, the
+  peers' decider «away» then «front», the transaction handed to the app.
 - TestTheSource (unit, the source itself): C3 a newer state handed from inside a follower ends the older delivery; C4
-  the same state twice is one delivery, stale arguments none; C8 a follower that is gone is not kept and not called, a
-  follower whose QObject is deleted is skipped; C8b a follower that raises is logged and the next one gets the state;
-  under a bare QCoreApplication nothing is followed.
+  the same state twice is one delivery, stale arguments none (a leave, Inactive then Suspended, is two); C8 a follower
+  that is gone is not kept and not called, a follower whose QObject is deleted is skipped; C8b a follower that raises
+  is logged and the next one gets the state; under a bare QCoreApplication nothing is followed; the mirror over
+  Inactive (review B, p1); a function and a builtin bound method follow (strongly held: review A3, B2); an application
+  started away is told its first return (`_last` read at the source's creation: review B5).
 - TestTheNetwork (C7): QENetwork._init_background_catch_up's wiring: the inversion and the mirror leave the manager's
   «in the background» as it was; a real leave and return set it.
 - TestOneSourceLinter (C9, linter): reads the QML Python sources as text.
@@ -242,7 +249,8 @@ out['c2_taken_back'] = posts[p:]
 out['c2_tx'] = tx('52', 20_000)
 out['c2_channel'] = channel(2)
 out['c2_told'] = since(m)
-# C10: the mirror, away (Qt Suspended): a late Active — flat, then the nested shape
+# C10: the mirror, away (Qt Suspended): a late Active — flat, then the argument order of the nested shape, emitted flat
+# (what every Python slot sees of Qt's nesting; a nesting from inside a follower is C3's)
 m = marks()
 GuiApp.state = SUSPENDED
 stale(ACTIVE)
@@ -260,6 +268,12 @@ m = marks()
 qt_sets(ACTIVE)
 out['return_told'] = since(m)
 out['return_tx'] = tx('55', 50_000)
+# the ordered intent in front (review A1): Qt stores Inactive, then Active, each before its signal
+m = marks()
+qt_sets(INACTIVE)
+qt_sets(ACTIVE)
+out['ordered_told'] = since(m)
+out['ordered_tx'] = tx('56', 60_000)
 print('JSON ' + json.dumps(out), flush=True)
 os._exit(0)
 '''
@@ -291,9 +305,12 @@ class TestOnTheRealController(unittest.TestCase):
         self.assertEqual(0, out['c1_channel'])
 
     def test_c5_the_hold_is_not_told_a_return_by_the_inversion(self):
-        """closure (a) of check E5 (the coordinator's decision): after a launch intent in front, a hold whose service is
-        gone is not restarted until a real return; on the base it was, by the nested Active (one call) — this cell
-        is red there"""
+        """closure (a) of check E5 (the coordinator's decision), in review A1's words: the hold is told a return exactly
+        when the source delivers Active — its last delivered state was not Active; the inverted intent never does, the
+        ordered intent, a dialog round trip, a real return and every entry made in front still do (an entry — a request
+        page shown or created, a payment sent, a wallet loaded in front — by its own _evaluate(in_front=True), not by a
+        return). Falsifiers: this cell (red on the base: the nested Active, one call), test_the_real_return and
+        test_the_ordered_intent_in_front"""
         self.assertEqual([], self.out['c1_told']['hold'])
 
     def test_c6_a_late_suspended_while_qt_holds_active(self):
@@ -312,6 +329,8 @@ class TestOnTheRealController(unittest.TestCase):
         self.assertEqual({'hold': [], 'peers': [False, False]}, out['c2_told'])  # Inactive, Suspended: as today
 
     def test_c10_the_mirror_away(self):
+        """«nested» is the argument order of Qt's nesting (Suspended, Inactive, Active), emitted FLAT — what every Python
+        slot sees, Qt's own slot running first (check E1); a nesting from inside a follower is produced only by C3"""
         out = self.out
         for shape in ('flat', 'nested'):
             self.assertEqual({'hold': [], 'peers': []}, out[f'c10_{shape}_told'], shape)
@@ -323,6 +342,14 @@ class TestOnTheRealController(unittest.TestCase):
         out = self.out
         self.assertEqual({'hold': ['on_app_active'], 'peers': [True]}, out['return_told'])
         self.assertEqual({'posts': [], 'calls': [received('50 000')]}, out['return_tx'])
+
+    def test_the_ordered_intent_in_front(self):
+        """review A1: the ordered shape of a launch intent in front (Inactive, then Active, each stored) is two changes,
+        as on the base: the hold is told a return, the peers' decider «away» then «front», the next transaction is the
+        app's own message"""
+        out = self.out
+        self.assertEqual({'hold': ['on_app_active'], 'peers': [False, True]}, out['ordered_told'])
+        self.assertEqual({'posts': [], 'calls': [received('60 000')]}, out['ordered_tx'])
 
 
 class _App(QObject):
@@ -393,7 +420,7 @@ class TestTheSource(_Case):
         qt_sets(INACTIVE)
         _App.the.applicationStateChanged.emit(INACTIVE)  # the same state again
         _App.the.applicationStateChanged.emit(SUSPENDED)  # stale: the state is Inactive
-        qt_sets(SUSPENDED)
+        qt_sets(SUSPENDED)  # a leave is two changes: Inactive, then Suspended (the take-back acts on the second)
         self.assertEqual([('r', INACTIVE), ('r', SUSPENDED)], calls)
 
     def test_c8_a_follower_that_is_gone_is_neither_kept_nor_called(self):
@@ -445,6 +472,35 @@ class TestTheSource(_Case):
         with mock.patch.object(_App, 'the', QObject()):  # an instance that is not the stand-in's class
             self.assertIs(False, follow_application_state(lambda state: None))
 
+    def test_the_mirror_over_inactive(self):
+        """review B, p1: a late Active while Qt holds Inactive (a dialog over the app, or the first step of a leave) is
+        not «front»"""
+        calls = []
+        r = _Recorder(calls, 'r')
+        follow_application_state(r.on_state)
+        qt_sets(INACTIVE)
+        _App.the.applicationStateChanged.emit(ACTIVE)  # stale: the state is Inactive
+        self.assertEqual([('r', INACTIVE)], calls)
+
+    def test_a_function_and_a_builtin_bound_method_follow(self):
+        """review A3, B2 (p2, p5 made positive): only a bound Python method is held weakly; a function and a builtin
+        bound method (WeakMethod refuses it) are held strongly and handed each change"""
+        got, appended = [], []
+        follow_application_state(lambda state: got.append(state))
+        self.assertIs(True, follow_application_state(appended.append))
+        qt_sets(INACTIVE)
+        self.assertEqual([INACTIVE], got)
+        self.assertEqual([INACTIVE], appended)
+
+    def test_an_application_started_away_is_told_its_first_return(self):
+        """review B, p3 (B5): the source's last state is the one the application holds when the source is made"""
+        _App.state = SUSPENDED  # the application starts away (setUp made a new one: its source is made below)
+        calls = []
+        r = _Recorder(calls, 'r')
+        follow_application_state(r.on_state)
+        qt_sets(ACTIVE)
+        self.assertEqual([('r', ACTIVE)], calls)
+
 
 class TestTheNetwork(_Case):
     """C7: QENetwork._init_background_catch_up's wiring (the manager a recorder): Qt's own state decides"""
@@ -467,6 +523,8 @@ class TestTheNetwork(_Case):
         net._on_application_state_changed = types.MethodType(qenetwork.QENetwork._on_application_state_changed, net)
         config = SimpleNamespace(useGossipChanged=SimpleNamespace(connect=lambda f: None),
                                  gossipBackgroundSyncChanged=SimpleNamespace(connect=lambda f: None))
+        # qenetwork.QGuiApplication: alive only when this file runs on the base (its wiring read that name, and C7 is
+        # red there by its assertion); the cure has no such name (create=True) and follows qeapp's, patched by _Case
         with mock.patch.object(qenetwork.BackgroundCatchUpManager, 'for_android_app', return_value=manager), \
                 mock.patch.object(qenetwork.asyncio, 'run_coroutine_threadsafe'), \
                 mock.patch.object(qenetwork.QEConfig, 'instance', config), \

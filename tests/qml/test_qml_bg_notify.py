@@ -437,10 +437,13 @@ class TestTheFactory(_Case):
                                   is_android=lambda: True)
         n._now, n.TICK = (lambda: self.clock[0]), 0.01
         self.assertIs(True, n.in_front)
+        self.addCleanup(setattr, _GuiAppStandIn, 'state', ACTIVE)  # the class's state, for the next cell
+        _GuiAppStandIn.state = SUSPENDED  # as Qt: the state stored before its signal (front-state, BR-160)
         _GuiAppStandIn.the.applicationStateChanged.emit(SUSPENDED)
         self.receive(w, '21', 10_000)
         await self.ticks()
         self.assertEqual(([received('10 000')], []), (self.posts, self.fronts))
+        _GuiAppStandIn.state = ACTIVE
         _GuiAppStandIn.the.applicationStateChanged.emit(ACTIVE)
         self.clock[0] += 20
         self.receive(w, '22', 20_000)
@@ -470,6 +473,7 @@ config = SimpleConfig({'electrum_path': sys.argv[2]})
 class GuiApp(QObject):  # stands for QGuiApplication (a bare QCoreApplication has no application state): the REAL
     applicationStateChanged = pyqtSignal(Qt.ApplicationState)  # connections of __init__ are made to its signal
     the = None
+    state = Qt.ApplicationState.ApplicationActive  # set before each emit, as Qt stores it before its signal (BR-160)
 
     @classmethod
     def instance(cls):
@@ -477,7 +481,7 @@ class GuiApp(QObject):  # stands for QGuiApplication (a bare QCoreApplication ha
 
     @classmethod
     def applicationState(cls):
-        return Qt.ApplicationState.ApplicationActive
+        return cls.state
 
 
 GuiApp.the = GuiApp()
@@ -562,6 +566,7 @@ out['t14_before_qt_runs'] = len(calls)
 run_qt()
 out['t14_calls'] = calls[:]
 out['t19_emitted_after_first_run'] = emitted[:]
+GuiApp.state = Qt.ApplicationState.ApplicationSuspended
 GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)  # the user leaves; Qt stops
 controller.user_notification_last_time -= 21  # 21 s pass without Qt's events
 time.sleep(0.6)
@@ -569,6 +574,7 @@ out['t19_emitted_while_qt_stopped'] = emitted[:]
 run_qt()
 out['t19_emitted_after_the_return'] = emitted[:]
 # T19a (BR-162): the same on Android — the app's queue hands its waiting message to the notifier when the app leaves
+GuiApp.state = Qt.ApplicationState.ApplicationActive
 GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
 os.environ['ANDROID_DATA'] = '/data'
 qeapp.permissions = types.SimpleNamespace(Permission=types.SimpleNamespace(POST_NOTIFICATIONS='p'))
@@ -585,11 +591,13 @@ out['t19a_emitted_in_front'] = emitted[len(out['t19_emitted_after_the_return']):
 out['t19a_waiting_in_the_app'] = controller.user_notification_queue.qsize()
 controller.user_notification_last_time -= 21  # 21 s pass (both clocks: check v2, E4)
 notifier._background_last -= 21
+GuiApp.state = Qt.ApplicationState.ApplicationSuspended
 GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)  # main thread; no Qt event after it
 out['t19a_waiting_after_the_leave'] = controller.user_notification_queue.qsize()
 wait(lambda: len(posts) > 1)
 out['t19a_posts_while_qt_stopped'] = list(posts)
 run_qt()
+GuiApp.state = Qt.ApplicationState.ApplicationActive
 GuiApp.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)  # the return
 run_qt()
 out['t19a_emitted_after_the_return'] = emitted[len(out['t19_emitted_after_the_return']):]

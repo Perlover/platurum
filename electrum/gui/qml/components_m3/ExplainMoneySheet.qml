@@ -27,6 +27,10 @@ M3BottomSheet {
     property var _openedWallet: null
 
     readonly property bool _send: topic === 'canSend'
+    // the wallet's figures are known (the map has its kind): without them (explainMoney's error path, plan v2 D2) the
+    // window shows its texts and nothing that states a figure of the wallet — no first sentence, no "Your figures"
+    // link, no block; the example and the routing allowance item only from the general part the map still carries
+    readonly property bool _known: m.kind !== undefined
     readonly property var _rows: m.rows ? m.rows : []
     readonly property int _channels: m.channels ? m.channels : 0
     readonly property int _backups: m.backups ? m.backups : 0
@@ -155,7 +159,12 @@ M3BottomSheet {
             s = root._t(qsTranslate('ExplainMoney', 'you have %1; every slot for payments in flight is taken')).arg(root._num(r.L))
             break
         case 'below':
-            s = root._t(qsTranslate('ExplainMoney', 'you have %1, no more than the reserve %2')).arg(root._num(r.L)).arg(root._num(r.R))
+            // "you have L − in flight P, no more than the reserve R": the reserve holds the side without what is in
+            // flight (review A, F2); the terms are the 'bal' line's own
+            var have = root._num(r.L)
+            if (r.P > 0)
+                have += ' − ' + root._t(qsTranslate('ExplainMoney', 'in flight %1')).arg(root._num(r.P))
+            s = root._t(qsTranslate('ExplainMoney', 'you have %1, no more than the reserve %2')).arg(have).arg(root._num(r.R))
             break
         case 'bal':
             var terms = [root._youHave(r.L)]
@@ -211,10 +220,13 @@ M3BottomSheet {
            [qsTranslate('ExplainMoney', "Node's limit."),
             qsTranslate('ExplainMoney', 'The node decides how much it lets through in one payment, sometimes less than half the channel.')],
            [qsTranslate('ExplainMoney', 'Channels left out.'),
-            qsTranslate('ExplainMoney', 'Offline, opening, closing, frozen.')],
-           // %1: the percent of the user's setting (Settings, routing fee), %2: the floor, always in sat
-           [qsTranslate('ExplainMoney', 'Routing allowance.'),
-            qsTranslate('ExplainMoney', 'Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.').arg(m.feePercent || '1').arg((m.feeCutoff || '10') + ' sat')]]
+            qsTranslate('ExplainMoney', 'Offline, opening, closing, frozen.')]]
+          // %1: the percent of the user's setting (Settings, routing fee), %2: the floor, always in sat; a map without
+          // the setting (an empty map) shows no such item rather than a guessed one
+          .concat(m.feePercent !== undefined
+                  ? [[qsTranslate('ExplainMoney', 'Routing allowance.'),
+                      qsTranslate('ExplainMoney', 'Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.').arg(m.feePercent).arg(m.feeCutoff + ' sat')]]
+                  : [])
           .concat(m.trampoline
                   ? [[qsTranslate('ExplainMoney', 'Trampoline.'),
                       qsTranslate('ExplainMoney', 'A payment goes through one trampoline node, so only the channels with that node add up.')]]
@@ -288,6 +300,7 @@ M3BottomSheet {
     component SectionHead: GridLayout {
         id: sh
         property string text
+        property bool jumpShown: true
         Layout.fillWidth: true
         columns: headText.implicitWidth + jumpRow.implicitWidth + m3.space8 <= width ? 2 : 1
         columnSpacing: m3.space8
@@ -303,6 +316,7 @@ M3BottomSheet {
         AbstractButton {
             id: jump
             objectName: 'explainJump'
+            visible: sh.jumpShown
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
             // a 48 dp target that does not make the header row taller than its text: it reaches over the margins
             Layout.topMargin: -Math.max(0, (48 - Math.max(40, headText.implicitHeight)) / 2)
@@ -358,6 +372,7 @@ M3BottomSheet {
             // 1. the first sentence
             M3Text {
                 objectName: 'explainLead'
+                visible: root._known
                 Layout.fillWidth: true
                 Layout.bottomMargin: m3.space4
                 role: 'bodyLarge'
@@ -370,6 +385,7 @@ M3BottomSheet {
             SectionHead {
                 Layout.topMargin: m3.space4
                 Layout.bottomMargin: m3.space4
+                jumpShown: root._known   // the link leads to the block
                 text: root._send ? qsTranslate('ExplainMoney', 'Why less')
                                  : qsTranslate('ExplainMoney', 'Not the same as “Can send”')
             }
@@ -422,7 +438,7 @@ M3BottomSheet {
             // 4. the made-up example ("Can send" only): a dashed frame, always in sat
             Item {
                 id: exampleBox
-                visible: root._send
+                visible: root._send && root.m.example !== undefined
                 Layout.fillWidth: true
                 Layout.bottomMargin: m3.space16
                 implicitHeight: exampleColumn.implicitHeight + 2 * m3.space12
@@ -509,7 +525,7 @@ M3BottomSheet {
                 implicitHeight: nowColumn.implicitHeight + 2 * m3.space12
                 radius: m3.radiusM
                 color: m3.surfaceContainerHigh
-                visible: root.m.kind !== undefined
+                visible: root._known
 
                 ColumnLayout {
                     id: nowColumn

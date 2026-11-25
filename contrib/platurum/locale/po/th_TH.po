@@ -7419,7 +7419,7 @@ msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Lightning"
-msgstr ""
+msgstr "Lightning"
 
 msgctxt "ExplainMoney|"
 msgid "offline"

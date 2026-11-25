@@ -280,6 +280,18 @@ class TestHold(_Kit):
                                              m[below.channel_id.hex()]['amount']))
         self.assertEqual(0, m[slots.channel_id.hex()]['amount'])
 
+    async def test_below_with_a_payment_in_flight(self):
+        """review A, F2: a channel the user did not open, a payment in flight that took all it could give: its side
+        WITHOUT the payment is the reserve ('below'), its side with it is far more. The terms say "you have L − in flight
+        P, no more than the reserve R" and do not contradict: L − P <= R. By hand from the inputs: L is the side, P the
+        payment (what the channel could give before it: the side less the reserve), the row 0."""
+        ch = self.chan(0, local_msat=101_000_000, remote_msat=100_000_000, initiator=False, reserve_sat=1_000)
+        self.assertEqual(100_000_000, ch.available_to_spend(LOCAL))
+        self.kit.htlc_out(ch, 100_000_000)
+        r = {x['id']: x for x in self.can_send_map()['rows']}[ch.channel_id.hex()]
+        self.assertEqual(('below', 101_000, 100_000, 1_000, 0), (r['hold'], r['L'], r['P'], r['R'], r['amount']))
+        self.assertLessEqual(r['L'] - r['P'], r['R'])
+
 
 def _row(cid, gives, *, committed=None, free=None, reserve=0, hold='bal', counted=True, local=None, frozen=False,
          reason='ok', sending=True, initiator=True, mark=''):

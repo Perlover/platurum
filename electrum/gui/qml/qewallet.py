@@ -121,7 +121,10 @@ def _send_terms(r, row_sat: int, raised: bool) -> dict:
     if r.hold == 'peer':
         terms['N'] = row_sat
     elif r.hold == 'below':
-        terms['R'] = r.reserve_sat
+        # "you have L − in flight P, no more than the reserve R": the reserve holds the side WITHOUT its outgoing
+        # HTLCs (free <= reserve), so L − P <= R; L alone would read as more than the reserve while a payment is in
+        # flight (review A, F2). P >= 0 since committed >= free.
+        terms.update(P=L - up(r.free_msat), R=r.reserve_sat)
     elif r.hold == 'bal':
         P = L - up(r.free_msat)
         F = L - P - r.reserve_sat - row_sat
@@ -161,19 +164,31 @@ def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channe
             right, amount = 'not_counted', None
         d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=amount, right=right,
                  reason=r.reason, hold='', closingNote=False, frozenMark='',
-                 L=_sat_floor(r.local_msat), P=0, R=0, F=0, N=_sat_floor(r.gives_msat))
+                 L=_sat_floor(r.local_msat), P=0, R=0, F=0,
+                 N=None if r.gives_msat is None else _sat_floor(r.gives_msat))
         items.append((d['id'], d))
     rows = _explain_order(items, order)
+    m = dict(kind='canSend', total=total, lightning=lightning_sat, fee=fee, rows=rows,
+             backups=bd.backups, channels=len(bd.rows), counted=len(counted),
+             anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows),
+             next=explain_next_step(bd, total=total, lightning_sat=lightning_sat, rows=counted, shown=shown,
+                                    names=names, channel_db=channel_db))
+    m.update(explain_send_general(trampoline=bd.uses_trampoline, fee_millionths=fee_millionths,
+                                  fee_cutoff_msat=fee_cutoff_msat, example_fee_sat=example_fee_sat))
+    return m
+
+
+def explain_send_general(*, trampoline: bool, fee_millionths: int, fee_cutoff_msat: int, example_fee_sat: int) -> dict:
+    """The parts of the "Can send" window that are not the wallet's figures: whether the item "Trampoline." is shown,
+    the routing allowance item (the user's setting, clamped as the core clamps it) and the made-up example (its
+    allowance by the core's own estimate). The window shows them also when the "Right now" block could not be built
+    (a map without `kind`: no figure of the wallet is shown then; review A F1, plan v2 D2)."""
     millionths = min(max(0, fee_millionths), PaymentFeeBudget.PAYMENT_FEE_MILLIONTHS_CLAMP)
     cutoff = min(max(0, fee_cutoff_msat), PaymentFeeBudget.PAYMENT_FEE_CUTOFF_CLAMP)
     example = dict(EXPLAIN_EXAMPLE, fee=example_fee_sat,
                    total=EXPLAIN_EXAMPLE['a'] + EXPLAIN_EXAMPLE['b'] - example_fee_sat)
-    return dict(kind='canSend', total=total, lightning=lightning_sat, fee=fee, rows=rows,
-                backups=bd.backups, channels=len(bd.rows), counted=len(counted),
-                anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows), trampoline=bd.uses_trampoline,
-                feePercent=_plain_decimal(Decimal(millionths) / 10_000), feeCutoff=_plain_decimal(Decimal(cutoff) / 1000),
-                example=example, next=explain_next_step(bd, total=total, lightning_sat=lightning_sat, rows=counted,
-                                                         shown=shown, names=names, channel_db=channel_db))
+    return dict(trampoline=trampoline, feePercent=_plain_decimal(Decimal(millionths) / 10_000),
+                feeCutoff=_plain_decimal(Decimal(cutoff) / 1000), example=example)
 
 
 def _plain_decimal(d: Decimal) -> str:
@@ -185,8 +200,8 @@ def explain_next_step(bd, *, total: int, lightning_sat: int, rows: list, shown: 
     """design-v2 4.4 (plan v2 D7): the line under the total, first match; None = no line."""
     if not bd.rows or total >= lightning_sat:
         return None
-    offline = [r for r in bd.rows if r.reason in ('offline', 'connecting') and not r.frozen and r.gives_msat > 0
-               and r.channel_id in bd.online_only]
+    offline = [r for r in bd.rows if r.reason in ('offline', 'connecting') and not r.frozen
+               and (r.gives_msat or 0) > 0 and r.channel_id in bd.online_only]   # None: its amount failed (F4)
     if_online = int(bd.total_if_online)
     if offline and if_online > total:
         if len(offline) == 1:
@@ -685,7 +700,9 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._money_computes += 1
         self._money = (key, snap)
         self._write_money_objects()
-        return snap
+        # the CURRENT snapshot: a binding re-entered during the writes may have stored a newer one, which the page's
+        # objects now hold; the window's map must come from that one too (review A, N3)
+        return self._money[1]
 
     def _write_money_objects(self):
         for amount, figure in ((self._lightningbalance, lambda m: m.lightning.total),
@@ -727,8 +744,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     def explainMoney(self, kind, order):
         """Platurum (BR-156): the "Right now" block of the explanation window `kind` ('lightning', 'canSend') from
         the SAME snapshot as the figures on the page (a miss here updates those figures too). `order`: the row ids the
-        window got when it opened (their places are kept). {} without Lightning, for another kind, or on an error (the
-        window then shows its general text only; the figures never depend on this code)."""
+        window got when it opened (their places are kept). {} without Lightning or for another kind. On an error the
+        map has no `kind` and no figure of the wallet: for "Can send" only its general part (explain_send_general,
+        computed apart), else {}; the window then shows its texts without the wallet's figures (plan v2 D2). The
+        figures never depend on this code."""
         try:
             snap = self._money_snapshot()
             if snap is None or kind not in ('lightning', 'canSend'):
@@ -758,6 +777,17 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             return m
         except Exception as e:
             self._logger.exception(f'explainMoney({kind}): {type(e).__name__}')
+        if kind != 'canSend':
+            return {}
+        try:
+            lnworker, config = self.wallet.lnworker, self.wallet.config
+            ex_sum = EXPLAIN_EXAMPLE['a'] + EXPLAIN_EXAMPLE['b']
+            return explain_send_general(trampoline=lnworker.uses_trampoline(),
+                                        fee_millionths=config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS,
+                                        fee_cutoff_msat=config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT,
+                                        example_fee_sat=lnworker.estimate_fee_reserve_for_total_amount(ex_sum))
+        except Exception as e:
+            self._logger.exception(f'explainMoney({kind}), the general part: {type(e).__name__}')
             return {}
 
     @pyqtSlot(result=str)

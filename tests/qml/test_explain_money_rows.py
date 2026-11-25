@@ -8,7 +8,8 @@ files (M3InfoLabel, M3SwipeGuard, M3Icon, M3Amount). The runner and the stubs ar
 Material style, Roboto, the amounts its Config stub formats), with finger actions added (QTest).
 - TestInfoRows: the glyph 20 x 20 dp stands 4 dp after its label's text, centred on its first line; the rows without
   an explainTopic have no glyph and no button; a tap anywhere on a row — on its amount, on the Channels row's margin
-  inside the card — calls app.explainMoney(topic, false) once; a swipe up that starts on a row calls nothing; the
+  inside the card — calls app.explainMoney(topic, false) once; a swipe up that starts on a row calls nothing, nor
+  does a swipe down at the top of the page (review B, I1: the page cannot take that swipe, the row keeps it); the
   row's button carries the label as its text (no Accessible: the app's Qt for Android has none).
 - TestInfoRowsLargeText (finding 7): at an effective x1, x2, x2.6, x4, English and Russian labels: the label is whole
   (not elided), the label and its glyph inside the row, the amount's texts whole inside the window.
@@ -35,6 +36,13 @@ for a in args.get('actions', []):
     x, y = int(p['x']), int(p['y'])
     if a['do'] == 'tap':
         QTest.mouseClick(w, _Qt.MouseButton.LeftButton, _Qt.KeyboardModifier.NoModifier, QPoint(x, y))
+    elif a['do'] == 'swipeDown':
+        # down, from the row's upper part, released inside the row, while the page is at its top: the page cannot
+        # move that way, so the row keeps the finger (BR-72) and only the swipe guard tells it from a tap
+        QTest.mousePress(w, _Qt.MouseButton.LeftButton, _Qt.KeyboardModifier.NoModifier, QPoint(x, y))
+        for k in range(1, 7):
+            QTest.mouseMove(w, QPoint(x, y + 5 * k), 16)
+        QTest.mouseRelease(w, _Qt.MouseButton.LeftButton, _Qt.KeyboardModifier.NoModifier, QPoint(x, y + 30), 16)
     elif a['do'] == 'swipe':
         QTest.mousePress(w, _Qt.MouseButton.LeftButton, _Qt.KeyboardModifier.NoModifier, QPoint(x, y))
         for k in range(1, 13):
@@ -218,6 +226,16 @@ class TestInfoRows(unittest.TestCase):
         for name in ('plainRow', 'chRecv'):
             self.assertFalse(out['info'][name]['icon']['visible'])
             self.assertFalse(out['info'][name]['button']['visible'])
+
+    def test_swipe_down_at_the_top_of_the_page(self):
+        """linter (the scene is cut out of the pages as text); review B, I1: the page is at its top, a swipe down
+        that starts on an «ⓘ» row and ends inside it explains nothing; a tap on the same spot does (the control)"""
+        out = _run('en', 100, 1.0, actions=[
+            {'do': 'tap', 'target': 'lnRow', 'dx': 0.5, 'dy': 0.15},
+            {'do': 'swipeDown', 'target': 'lnRow', 'dx': 0.5, 'dy': 0.15},
+            {'do': 'swipeDown', 'target': 'canSend', 'dx': 0.5, 'dy': 0.15},
+            {'do': 'swipeDown', 'target': 'chSend', 'dx': 0.5, 'dy': 0.15}])
+        self.assertEqual([[['lightning', False]], [], [], []], out['acts'])
 
 
 class TestInfoRowsLargeText(unittest.TestCase):

@@ -18,6 +18,9 @@ from hand arithmetic (the fee setting cell: lnutil.PaymentFeeBudget.reverse_from
 - Q9  an error in the label code or in the map code: the figures stay the core's.
 - Q10 the generation counter loses no update across two threads.
 - Q11 (E1) a binding re-entered during the writes, after a newer event: every object ends at the current snapshot.
+- Q12 (review A, N3) the same, when the window's call made the miss: its map comes from the snapshot stored last.
+- Q13 (review A, F4) an amount only the window needs (a channel out of the calculation) fails: the figures stay.
+- Q14 (review A, F3) the fee floor alone changes, without an event: the next read follows the core.
 - F1  (E6) the window's routing allowance follows the fee setting: the item's percent and the made-up example.
 """
 import threading
@@ -27,7 +30,7 @@ from types import SimpleNamespace
 from PyQt6.QtCore import QCoreApplication
 
 from electrum import SimpleConfig
-from electrum.lnchannel import PeerState
+from electrum.lnchannel import ChannelState, PeerState
 from electrum.gui.qml import qewallet as qewallet_module
 from electrum.gui.qml.qeconfig import QEConfig
 from electrum.gui.qml.qewallet import QEWallet
@@ -80,6 +83,13 @@ class _QEKit(ElectrumTestCase):
         q = self.qw
         return dict(ln=q.lightningBalance.satsInt, frozen=q.lightningBalanceFrozen.satsInt,
                     send=q.lightningCanSend.satsInt, recv=q.lightningCanReceive.satsInt)
+
+    def read_or_error(self):
+        """read_all(), or the name of the error a getter raised (so that a failing getter is an assertion's value)"""
+        try:
+            return self.read_all()
+        except Exception as e:
+            return type(e).__name__
 
 
 class TestOneSnapshot(_QEKit):
@@ -179,9 +189,21 @@ class TestOneSnapshot(_QEKit):
         saved = qewallet_module.explain_can_send
         qewallet_module.explain_can_send = boom
         try:
-            self.assertEqual({}, self.qw.explainMoney('canSend', []))
+            # without the block: the general part alone (no kind, no figure of the wallet), computed apart; the
+            # example's allowance and total at the default fee by hand (TestFeeSettingInTheWindow)
+            general = self.qw.explainMoney('canSend', [])
+            self.assertEqual(['example', 'feeCutoff', 'feePercent', 'trampoline'], sorted(general))
+            self.assertEqual(('1', '10', False, 4_950, 494_930),
+                             (general['feePercent'], general['feeCutoff'], general['trampoline'],
+                              general['example']['fee'], general['example']['total']))
         finally:
             qewallet_module.explain_can_send = saved
+        saved = qewallet_module.explain_lightning
+        qewallet_module.explain_lightning = boom
+        try:
+            self.assertEqual({}, self.qw.explainMoney('lightning', []))   # its general text has no figure
+        finally:
+            qewallet_module.explain_lightning = saved
         self.qw._balance_changed()
         self.assertEqual(self.core(), self.read_all())
 
@@ -217,6 +239,50 @@ class TestOneSnapshot(_QEKit):
         m = self.qw.explainMoney('canSend', [])
         self.assertEqual(self.core()['send'], m['total'])
         self.assertEqual(2, self.qw._money_computes)
+
+    async def test_q12_the_window_reads_the_snapshot_stored_last(self):
+        fired = []
+
+        def reenter():
+            if fired:
+                return
+            fired.append(1)
+            self.b.storage['frozen_for_sending'] = True   # a newer event ...
+            self.qw._balance_changed()
+            self.qw.lightningCanSend                       # ... and a binding re-evaluated in the middle of the writes
+        self.qw._lightningbalance.valueChanged.connect(reenter)
+        self.a.storage['frozen_for_sending'] = True
+        self.qw._balance_changed()
+        m = self.qw.explainMoney('canSend', [])            # the window's call makes the miss; its writes start
+        self.assertEqual([1], fired)
+        self.assertEqual(self.core()['send'], m['total'])
+        self.assertEqual(self.objects()['send'], m['total'])
+
+    async def test_q13_an_amount_only_the_window_needs_fails(self):
+        def boom(*a, **kw):
+            raise RuntimeError('available_to_spend')
+        opening = self.kit.chan(3, local_msat=150_000_000, remote_msat=50_000_000, state=ChannelState.OPENING)
+        self.c.available_to_spend = boom      # offline: out of the calculation
+        opening.available_to_spend = boom
+        self.assertEqual(self.core(), self.read_or_error())
+        m = self.qw.explainMoney('canSend', [])
+        self.assertEqual(self.core()['send'], m.get('total'))
+        rows = {r['id']: r for r in m['rows']}
+        c, o = rows[self.c.channel_id.hex()], rows[opening.channel_id.hex()]
+        # the rows are still drawn, by their side (the scene's inputs), without what they would give
+        self.assertEqual(('not_counted', 'offline', 312_000, None), (c['right'], c['reason'], c['L'], c['N']))
+        self.assertEqual(('not_counted', 'opening', 150_000, None), (o['right'], o['reason'], o['L'], o['N']))
+        self.assertIsNone(m['next'])   # no "once back online": what the offline channel would give is not known
+
+    async def test_q14_the_fee_floor_alone(self):
+        self.me.config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS = 0     # the allowance is then the floor alone
+        first = self.read_all()
+        self.assertEqual(self.core(), first)
+        self.me.config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT = 2_000_000   # 10 sat -> 2 000 sat, no event
+        now = self.read_all()
+        self.assertEqual(self.core(), now)
+        self.assertEqual(first['send'] - 1_990, now['send'])
+        self.assertEqual(now['send'], self.qw.explainMoney('canSend', [])['total'])
 
 
 class TestConfigInputs(_QEKit):
@@ -297,6 +363,24 @@ class TestFeeSettingInTheWindow(_QEKit):
         self.assertEqual(('0.5', 2_487, 497_393), (m['feePercent'], m['example']['fee'], m['example']['total']))
         self.me.config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS = 900_000   # above the core's clamp (25 %)
         self.assertEqual('25', self.qw.explainMoney('canSend', [])['feePercent'])
+
+    async def test_the_general_part_alone_follows_the_setting(self):
+        """fix round 1, own mutation (the error path's general part taken at the default fee: 0 red before this
+        cell): when the block cannot be built, the item and the example the window still shows follow the user's
+        setting too — at 0.5 % and a floor of 20 sat, the item's '0.5' / '20' and the example by hand above"""
+        def boom(*a, **kw):
+            raise RuntimeError('explain')
+        self.me.config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS = 5_000
+        self.me.config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT = 20_000
+        saved = qewallet_module.explain_can_send
+        qewallet_module.explain_can_send = boom
+        try:
+            g = self.qw.explainMoney('canSend', [])
+        finally:
+            qewallet_module.explain_can_send = saved
+        self.assertNotIn('kind', g)
+        self.assertEqual(('0.5', '20', 2_487, 497_393),
+                         (g['feePercent'], g['feeCutoff'], g['example']['fee'], g['example']['total']))
 
 
 class TestWindowMaps(_QEKit):

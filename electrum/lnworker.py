@@ -1770,7 +1770,8 @@ class ExplainChannelRow:
     node_id: bytes
     state: 'ChannelState'
     local_msat: int                  # balance(LOCAL): the user's side
-    gives_msat: int = 0              # available_to_spend(LOCAL) (+ the delta of num_sats_can_send(deltas)), by the last state
+    gives_msat: Optional[int] = 0    # available_to_spend(LOCAL) (+ the delta of num_sats_can_send(deltas)), by the last state;
+                                     # None: a channel out of the calculation whose amount could not be computed
     counted: bool = False            # in get_channels_for_sending() (and, with trampoline, in the group taken)
     sending: bool = False            # in get_channels_for_sending()
     frozen: bool = False             # is_frozen_for_sending() (what get_balance(frozen=True) counts)
@@ -4659,9 +4660,11 @@ class LNWallet(Logger):
                     continue
                 cid = chan.channel_id
                 group = chan.node_id if uses_tramp else 0
+                # what a channel out of the calculation would give is computed for the window only: an error there
+                # must never fail the figures (review A, F4), so it is None then
                 row = ExplainChannelRow(
                     channel_id=cid, node_id=chan.node_id, state=chan.get_state(), local_msat=chan.balance(LOCAL),
-                    gives_msat=gives[cid] if cid in gives else send_capacity(chan),
+                    gives_msat=gives[cid] if cid in gives else self._explain_amount(chan, send_capacity),
                     sending=cid in sending, counted=cid in sending and group == taken,
                     frozen=chan.is_frozen_for_sending(), group=group)
                 rows.append(self._explain_label(row, chan, sending=sending, taken=taken, uses_tramp=uses_tramp,
@@ -4672,7 +4675,7 @@ class LNWallet(Logger):
             wider.update(groups)
             online_only = set()
             for r in rows:
-                if r.reason in ('offline', 'connecting') and not r.frozen \
+                if r.gives_msat is not None and r.reason in ('offline', 'connecting') and not r.frozen \
                         and (self.channel_db or self.is_trampoline_peer(r.node_id)):
                     wider[r.node_id if uses_tramp else 0] += r.gives_msat
                     online_only.add(r.channel_id)
@@ -4682,6 +4685,14 @@ class LNWallet(Logger):
             rows=tuple(rows), uses_trampoline=uses_tramp, taken_group=taken, sum_msat=can_send,
             fee_reserve_sat=self.estimate_fee_reserve_for_total_amount(Decimal(can_send) / 1000),
             total=total, total_if_online=total_if_online, online_only=frozenset(online_only), backups=backups)
+
+    def _explain_amount(self, chan: Channel, fn) -> Optional[int]:
+        """fn(chan): an amount the figures do not use (a channel out of the calculation); None on an error, logged"""
+        try:
+            return fn(chan)
+        except Exception as e:
+            self.logger.warning(f'explain: no amount for channel {chan.channel_id.hex()[:16]}: {type(e).__name__}')
+            return None
 
     def _explain_backups(self) -> int:
         return sum(1 for cb in self.channel_backups.values() if cb.get_state() != ChannelState.REDEEMED)

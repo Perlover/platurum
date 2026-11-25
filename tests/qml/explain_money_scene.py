@@ -61,6 +61,13 @@ CASES = {
              ('regtest-leo', dict(local_msat=120_000 * M, remote_msat=180_000 * M, state=ChannelState.SHUTDOWN)),
              ('regtest-judy', dict(local_msat=199_000 * M, remote_msat=1_000 * M, initiator=False)),
              ('regtest-kate', dict(local_msat=50_000 * M, remote_msat=150_000 * M, max_htlcs=1, flight=1_000 * M))],
+    # every channel out of the calculation (design-v2 5.5, "all out"): one channel, offline — the phone's ordinary
+    # state right after start (review B, I2)
+    '1off': [('regtest-carol', CAROL)],
+    # a channel the user did not open, a payment in flight that took all it could give: its side without the payment
+    # is the reserve (hold 'below' with an HTLC in flight; review A, F2)
+    'inflight': [('regtest-mia', dict(local_msat=101_000 * M, remote_msat=100_000 * M, initiator=False,
+                                      reserve_sat=1_000, flight=100_000 * M))],
 }
 
 
@@ -252,11 +259,21 @@ for lang in args['langs']:
                     settle(act.get('settle', 0.45))
                     r.setdefault('after', []).append(json.loads(w.act(json.dumps({'do': 'state'}))))
                     continue
-                if act['do'] == 'tap':
+                if act['do'] in ('tap', 'tapClose'):
                     from PyQt6.QtCore import QPoint
-                    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(*act['at']))
+                    at = act.get('at') or [round(v) for v in json.loads(w.closePoint())]
+                    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(*at))
                     settle(act.get('settle', 0.45))
                     r.setdefault('after', []).append(json.loads(w.act(json.dumps({'do': 'state'}))))
+                    continue
+                if act['do'] == 'reopenTap':
+                    # a real tap while the reopened sheet slides in (no event loop run in between), then its state
+                    from PyQt6.QtCore import QPoint
+                    first = json.loads(w.act(json.dumps({'do': 'reopen', 'topic': act['topic']})))
+                    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(*act['at']))
+                    settle(act.get('settle', 0.45))
+                    r.setdefault('after', []).append(dict(json.loads(w.act(json.dumps({'do': 'state'}))),
+                                                          enteringAtTap=first['entering']))
                     continue
                 r.setdefault('after', []).append(json.loads(w.act(json.dumps(act))))
                 settle(act.get('settle', 0.45))
@@ -364,11 +381,24 @@ ApplicationWindow {
             rows: find(f.contentItem, 'explainRow', []).map(rowOf), fee: one('explainFee') ? rowOf(find(f.contentItem, 'explainFee', [])[0]) : null,
             total: rowOf(find(f.contentItem, 'explainTotal', [])[0]),
             next: one('explainNext'), none: one('explainNone'), allOut: one('explainAllOut'), link: one('explainLink'),
+            jump: one('explainJump'), now: one('explainNow'),
             foot: one('explainFrozenFoot'), backups: rowOf(find(f.contentItem, 'explainBackups', [])[0]), nowY: find(f.contentItem, 'explainNow', [])[0].y,
             overflow: over,
             texts: ts.map(function(t) { return { text: plainOf(t), family: t.font.family, pixel: t.font.pixelSize,
                                                   weight: t.font.weight, lines: t.lineCount, h: t.height } })
         })
+    }
+    // the centre of the sheet's close button (its header's M3IconButton 'close') in window coordinates
+    function closePoint() {
+        function byIcon(item) {
+            if (!item) return null
+            if (item.iconName === 'close') return item
+            for (var i = 0; i < item.children.length; i++) { var f = byIcon(item.children[i]); if (f) return f }
+            return null
+        }
+        var b = byIcon(app.sheet.header)
+        var p = b.mapToItem(null, b.width / 2, b.height / 2)
+        return JSON.stringify([p.x, p.y])
     }
     // actions of the cells: tap/drag in window coordinates, a field of the sheet, the link, the jump
     function act(json) {
@@ -392,10 +422,15 @@ ApplicationWindow {
             return JSON.stringify({ visible: s.visible })
         }
         if (a.do === 'state') {
+            // and the windows open now: how many (app.activeDialogs), the topic of the top one, whether it is the
+            // factory's current sheet
+            var n = app.activeDialogs.length
+            var top = n ? app.activeDialogs[n - 1] : null
+            var open = { n: n, top: top ? top.topic : '', topIsCurrent: top !== null && top === app._explainSheet }
             if (!s)
-                return JSON.stringify({ opened: false, visible: false, alive: false })
-            return JSON.stringify({ opened: s.opened, visible: s.visible, alive: app._explainSheet === s,
-                                    y: s.y, height: s.height, closePolicy: s.closePolicy, entering: s.entering })
+                return JSON.stringify(Object.assign({ opened: false, visible: false, alive: false }, open))
+            return JSON.stringify(Object.assign({ opened: s.opened, visible: s.visible, alive: app._explainSheet === s,
+                                    y: s.y, height: s.height, closePolicy: s.closePolicy, entering: s.entering }, open))
         }
         if (a.do === 'reopen') {
             // closed and opened again: its state at once, while it slides in

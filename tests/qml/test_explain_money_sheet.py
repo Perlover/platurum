@@ -15,16 +15,40 @@ under the window shows, recorded with the maps); the texts and the rules of what
 - W1 the window closes when the wallet changes (A5).
 - F  the frame: in app.activeDialogs, back closes it; while it slides in a tap outside does not close it; a drag down
      on its header past a quarter closes it, a drag on its text does not; the jump link scrolls to the block; the
-     block follows balanceChanged.
+     block follows balanceChanged; real taps: the close button closes it, a tap on the scrim closes it once it is
+     open, not while it slides in.
+- N  without the block (explainMoney's error path, plan v2 D2): no figure of the wallet anywhere.
+- T  (linter) the window's title and total say the word of the page row it explains, in every language.
 The scene cuts the factory app.explainMoney out of main.qml as text (linter part); everything else is behaviour.
 """
+import importlib.util
+import json
+import os
+import re
+import unittest
+
+from electrum.gui.qml import qewallet as qewallet_module
+
 from .. import ElectrumTestCase
-from .explain_money_scene import record_maps, run_sheet, digits, PHONE
+from .explain_money_scene import record_maps, run_sheet, digits, build_case, PHONE, ROOT, CAROL
 from .qt_util import create_qcoreapplication
 
 LEAD0 = 'Right now there is nothing to send over Lightning: there are no open channels.'
 NONE = 'No channels. A channel is opened with “Open Channel”.'
 PEER = 'The node lets no more through in one payment: a swap will not help here, only another channel will.'
+BAL = 'A larger invoice needs another channel or a swap.'
+ALLOUT = 'Right now no channel takes part.'
+_NUMBER = r'\d[\d.\u00a0 ]*\d|\d'
+
+
+def numbers(text):
+    """the amounts a drawn text shows, in sat (sat: '101 000'; BTC with 8 decimals: '0.00 101 000' -> 101000)"""
+    return [digits(t) for t in re.findall(_NUMBER, text)]
+
+
+def skeleton(text):
+    """the words of a drawn text with every amount replaced by #"""
+    return re.sub(_NUMBER, '#', text)
 
 
 class _Maps(ElectrumTestCase):
@@ -106,11 +130,31 @@ class TestSheetDrawsTheMap(_Maps):
             self.assertTrue(lead.endswith('its row below says whether it is still in.'), lead)
             return
         self.assertTrue(lead.startswith('At most '), lead)
-        self.assertFalse(r['allOut']['visible'])
+        self.assertEqual(case == '1off', r['allOut']['visible'])
         if case == '1':
             self.assertEqual(PEER, nxt['text'])
         elif case in ('3', '7'):
             self.assertTrue(nxt['text'].startswith('Once regtest-carol is back online: up to '), nxt['text'])
+        elif case == '1off':
+            # design-v2 5.5, every channel out (review B, I2): an open channel exists, so the ordinary first sentence
+            # (D8) — 0, then the whole Lightning balance less, of the Lightning balance (carol's side, the scene's
+            # input) —, "no channel takes part", no allowance row, the next step names the offline channel
+            carol = CAROL['local_msat'] // 1000
+            self.assertNotEqual(LEAD0, lead)
+            self.assertEqual([0, carol, carol], numbers(lead))
+            self.assertEqual(ALLOUT, r['allOut']['text'])
+            self.assertTrue(nxt['text'].startswith('Once regtest-carol is back online: up to '), nxt['text'])
+        elif case == 'inflight':
+            # review A, F2: the reserve holds the side WITHOUT the payment in flight; the sub-line says so and its
+            # terms do not contradict (L - P <= R). The scene's inputs: 101 000 sat, the payment 100 000, reserve 1 000
+            (row,) = r['rows']
+            sub = row['texts'][2]
+            self.assertEqual('you have # − in flight #, no more than the reserve #', skeleton(sub), sub)
+            L, P, R = numbers(sub)
+            self.assertEqual((101_000, 100_000, 1_000), (L, P, R))
+            self.assertLessEqual(L - P, R)
+            self.assertEqual(0, digits(row['texts'][1]))
+            self.assertEqual(BAL, nxt['text'])
         else:
             self.assertFalse(nxt['visible'])   # rare: mixed codes, no advice
             subs = {x['texts'][0]: x['texts'][1:] for x in r['rows']}
@@ -145,12 +189,19 @@ class TestOneWindow(_Maps):
                  actions=[{'do': 'drag', 'from': [180, 97], 'to': [180, 97 + 400]}]),   # on the handle: closes
             dict(name='3', topic='canSend', maps=maps['3'], actions=[{'do': 'jump'}]),
             dict(name='3', topic='canSend', maps=maps['3'], actions=[{'do': 'balance'}]),
+            dict(name='3', topic='canSend', maps=maps['3'], actions=[{'do': 'tapClose'}]),
+            dict(name='3', topic='canSend', maps=maps['3'], actions=[{'do': 'tap', 'at': [180, 40]}]),   # the scrim
+            dict(name='3', topic='canSend', maps=maps['3'],
+                 actions=[{'do': 'reopenTap', 'topic': 'canSend', 'at': [180, 40]}]),
         ]
         out = run_sheet(jobs)
         runs = out['runs']
-        # S3: a row's second open is ignored; the link replaces the window with "Can send"
+        # S3: a row's second open is ignored; the link replaces the window with "Can send", and the replaced one is
+        # closed: exactly one window open, the new one (review B, I4)
         self.assertEqual({'same': True}, runs[0]['after'][0])
         self.assertEqual({'replaced': True, 'topic': 'canSend'}, runs[0]['after'][1])
+        st = runs[0]['after'][2]
+        self.assertEqual((False, 1, 'canSend', True), (st['visible'], st['n'], st['top'], st['topIsCurrent']))
         # W1: another wallet closes the window
         self.assertFalse(runs[1]['after'][1]['visible'])
         self.assertFalse(runs[1]['after'][1]['alive'])
@@ -172,3 +223,76 @@ class TestOneWindow(_Maps):
         ids = [x['id'] for x in maps['3']['canSend']['rows']]
         self.assertEqual([['canSend', []], ['canSend', ids]], runs[7]['callsAfter'])
         self.assertEqual(h, runs[0]['windowHeight'])
+        # F (review B, I7), real taps: the close button closes it; a tap on the scrim (above the sheet, which starts
+        # at y 80) closes it once it is open; the same tap while it slides in leaves it open
+        self.assertEqual((False, 0), (runs[8]['after'][0]['visible'], runs[8]['after'][0]['n']))
+        self.assertEqual((False, 0), (runs[9]['after'][0]['visible'], runs[9]['after'][0]['n']))
+        t = runs[10]['after'][0]
+        self.assertEqual((True, True, True, 1), (t['enteringAtTap'], t['visible'], t['opened'], t['n']))
+
+
+class TestWithoutTheBlock(_Maps):
+    """N (review A F1, review B T2; plan v2 D2): when QEWallet.explainMoney cannot build the block, the window states
+    no figure of the wallet. With {} (its answer for "Lightning" then, and when even the general part fails): no first
+    sentence, no "Your figures" link, no block, no example, no routing allowance item — no amount at all. With the
+    general part alone (the real QEWallet whose map code fails, Q9's stand-in, at the default fee): the example and the
+    allowance item from the core, as test_explain_money.TestFeeSettingInTheWindow computes them by hand."""
+
+    async def test_empty_and_the_general_part_alone(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window, its controls
+        and the map are the real ones"""
+        def boom(*a, **kw):
+            raise RuntimeError('explain')
+        _kit, qw = build_case(self, '3')
+        saved = qewallet_module.explain_can_send
+        qewallet_module.explain_can_send = boom
+        try:
+            general = json.loads(json.dumps(qw.explainMoney('canSend', [])))
+        finally:
+            qewallet_module.explain_can_send = saved
+        jobs = [dict(name='empty', topic='canSend', maps={}), dict(name='empty', topic='lightning', maps={}),
+                dict(name='general', topic='canSend', maps={'canSend': general})]
+        out = run_sheet(jobs, units=('sat', 'BTC'), keep_texts=True)
+        self.assertEqual(6, len(out['runs']))
+        for r in out['runs']:
+            texts = [t['text'] for t in r['textsKept']]
+            with self.subTest(job=r['job'], topic=r['topic'], unit=r['unit']):
+                self.assertEqual((False, False, False), (r['lead']['visible'], r['jump']['visible'], r['now']['visible']))
+                self.assertEqual([], [t for t in texts if 'BTC' in t])
+                amounts = sorted(n for t in texts if re.search(r'\bsat\b', t) for n in numbers(t))
+                if r['job'] == 'empty':
+                    self.assertEqual([], amounts)
+                    self.assertEqual([], [t for t in texts if t.startswith(('Routing allowance', 'Example'))])
+                else:
+                    # the allowance item "up to 1% (from 10 sat)" and the example: A 300 000, B 199 880, the
+                    # allowance 4 950, the total 494 930, with a Lightning balance of 715 700 (design-v2 6)
+                    self.assertEqual(sorted([1, 10, 300_000, 199_880, 4_950, 494_930, 715_700]), amounts)
+
+
+class TestTheWindowSaysThePageWord(unittest.TestCase):
+    """T (review B, T1): the window's title and its total say the word of the page row it explains (Thai showed
+    Electrum's word under a page row the fork pins to "Lightning"). An empty entry in both contexts shows the same
+    Electrum text (looked up by its msgid), so the fork entries of ExplainMoney| and BalanceDetails| must be equal:
+    for "Lightning" in every language; for "Can send" in every language but those whose window title is shorter on
+    purpose — with the page's longer word their "Can send" window goes over the brief's 3.0 screens (fix round 1,
+    measured with the phone's fonts), which is why that set is written here."""
+    SHORTER_IN_THE_WINDOW = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
+
+    def test_same_word_as_the_page_row(self):
+        """linter (reads the shipped catalogue as text, through the shipped i18n_tool's parser)"""
+        spec = importlib.util.spec_from_file_location(
+            'i18n_tool_t', os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'i18n_tool.py'))
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
+        differ = {'Lightning': set(), 'Can send': set()}
+        langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
+        for lang in langs:
+            shown = {(e.ctx, e.id): e.strs.get(0, '') for e in tool.parse_po(os.path.join(po, lang + '.po'))[1]
+                     if not e.obsolete and e.translated()}
+            for word, langs_differ in differ.items():
+                if shown.get(('ExplainMoney|', word), '') != shown.get(('BalanceDetails|', word), ''):
+                    langs_differ.add(lang)
+        self.assertEqual(34, len(langs))
+        self.assertEqual(set(), differ['Lightning'])
+        self.assertEqual(self.SHORTER_IN_THE_WINDOW, differ['Can send'])

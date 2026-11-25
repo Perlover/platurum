@@ -720,6 +720,7 @@ ExplainMoney|	not included	both	10a94674daad169b2298d3c69a554218e768b50b72f6a354
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	1cf9d7cd6f564469ddd1b9f4857cb32fcc2af6e1af5bd43f56b51b9c7e80ea13	fork	OK		The node does not let more through in one payment: a swap does not help here, only another channel.
 ExplainMoney|	Right now in your wallet	both	fdee5fe7b0b77cd3776a0cf59d6692652350fe0db25fc5f44d444aacaf515713	fork	OK		Now in your wallet
 ExplainMoney|	fees %1	both	bff5d752d118cee5baa0069a7fbfbee6e9aa2964351972fb6eef6f78fd3894fd	fork	OK		Fees %1
+	Lightning swap in progress	both	4292909bc200a70f423ca5eca0b18d64fbcaf009fb497a9bb2df668aa5e74e76	fork	OK	status	Lightning exchange is running (in progress)
 ExplainMoney|	This channel right now	both	177f54e5a72b62bb7ac943916f1413f023a4bc54ba8521a3bbde6736171aba04	fork	OK		This channel now
 ExplainMoney|	When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel.	both	706ea4617eee69ef339b132a686838a28750276274ef4461bd580a058bf61bb6	fork	OK		When the channel closes it comes back as normal (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel.
 ExplainMoney|	the smaller of the two	both	01f11dddc7e595a288b7f7c9a5f0446c0e65c7a3a5a78371f18c088a68f6edbc	fork	OK		the smaller of the two

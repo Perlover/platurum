@@ -549,6 +549,9 @@ msgstr[1] "Aguardando {} pagamentos"
 msgid "Sending a payment"
 msgstr "Enviando um pagamento"
 
+msgid "Lightning swap in progress"
+msgstr "Troca Lightning em andamento"
+
 msgid "Finishing the payment"
 msgstr "Concluindo o pagamento"
 

@@ -557,6 +557,9 @@ msgstr[1] "{} ödeme bekleniyor"
 msgid "Sending a payment"
 msgstr "Ödeme gönderiliyor"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning takası sürüyor"
+
 msgid "Finishing the payment"
 msgstr "Ödeme tamamlanıyor"
 

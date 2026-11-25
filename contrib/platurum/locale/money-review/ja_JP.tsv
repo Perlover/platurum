@@ -723,6 +723,7 @@ ExplainMoney|	not counted	both	178a007779bbdf442d8cbc4be3f0dbff780a032a79c27a0d8
 ExplainMoney|	Once %1 is back online: up to %2.	both	91fd84d5b3b740bae9f6a78049fda8f919f068c18354896f966cb51b16adec4c	fork	OK		If %1 comes back online: up to %2.
 ExplainMoney|	No channels. A channel is opened with “Open Channel”.	both	b2077f4799e9c02aab69e9f28048786c77380ba813516ea9b648764e7a07664d	fork	OK		There are no channels. Channels are opened with "Open channel".
 ExplainMoney|	Right now in your wallet	both	6c44666daa4489c2c23980bf999dd06d537ef4fbe848309316a7f83965c5ebbf	fork	OK		In the current wallet
+	Lightning swap in progress	both	97f3b92112303ac4676c572afab0daa27caad48505d6f2b667d7581bb4763d2e	fork	OK	status	Processing the Lightning swap (in progress)
 ExplainMoney|	The node keeps a reserve too and, if it opened the channel, money for fees.	both	b36c37a07c9c8d3e20dd4c9a6e718dbe4744872b0645862615a4985fd354eb0c	fork	OK		The node also holds a reserve, and if it was the node that opened the channel, it also secures an amount for fees.
 ExplainMoney|	the node has %1; you lack the channel fee, only small payments come in	both	c1f261e1875b96d480c48f3d459ceae66b8985d2589f36f49f94b41231dfea71	fork	OK		node side %1; your channel fee amount is insufficient, only small payments will arrive
 ChannelDetails|	n/a (closing)	both	22a6ffdc1ed127b26dd29c41560f0152201831e951fe9802aba516776d003e58	fork	OK		n/a (closing)

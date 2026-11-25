@@ -1,6 +1,7 @@
 """Platurum (BR-134, track invoice-hold; BR-157 + BR-159, track hold-on-create, plan v2 + edits E1-E3 of its check;
-BR-150 + BR-166 + BR-168, track hold-outgoing, plan v2 + edits of its check v2): while a payment to this wallet is awaited,
-or a payment the user sent is in flight, the app keeps its peer connection when the user leaves it — a foreground service
+BR-150 + BR-166 + BR-168, track hold-outgoing, plan v2 + edits of its check v2; BR-170, track swap-wait, plan v1 + edits
+E1-E9 of its check): while a payment to this wallet is awaited, a payment the user sent is in flight, or a Lightning swap
+the user started is in progress, the app keeps its peer connection when the user leaves it — a foreground service
 of Android (org.electrum.hold.PaymentHoldService) keeps the process from being frozen.
 
 The hold runs while at least one REASON is live and the battery setting of the app is not «Restricted»:
@@ -12,10 +13,14 @@ The hold runs while at least one REASON is live and the battery setting of the a
   - an outgoing payment in flight (BR-150): noted by the entry that starts the user's Lightning payment, after its
     confirmation (note_payment; the payment's coroutine reports payment_done); live while its coroutine runs or the
     wallet has a payment in flight (payment_in_flight), in front or less than HOLD_AFTER_LEAVING_S away, for at most
-    OUTGOING_BOUNDS leaves that reach that bound (an HTLC stuck for days does not hold after every leave).
-One service, one notification: «Waiting for N payment(s)» and/or «Sending a payment», Android's countdown to the latest
-end of the incoming reasons and a «Close» action (none for an outgoing payment alone); «Finishing the payment» while the
-last paid request settles (BR-168).
+    OUTGOING_BOUNDS leaves that reach that bound (an HTLC stuck for days does not hold after every leave);
+  - a Lightning swap in progress (BR-170): a normal swap (on-chain to Lightning), noted by its entry after the user's
+    confirmation (note_swap; its coroutine reports payment_done); the outgoing reason's life in every rule (bound,
+    budget, Close, a closed wallet), except that «in flight» is read by swap_pending: the server's HTLCs awaited, or
+    the swap funded and its preimage not yet revealed (LNWallet.pending_client_swaps).
+One service, one notification: «Waiting for N payment(s)», «Sending a payment» and/or «Lightning swap in progress»,
+joined by « · », Android's countdown to the latest end of the incoming reasons and a «Close» action (none for an
+outgoing payment or a swap alone); «Finishing the payment» while the last paid request settles (BR-168).
 The hold ends:
   - when no reason is live (the windows ended, the requests paid, expired or deleted, the page closed, the payment
     settled): once no wallet that had a reason is busy (an HTLC in a commitment, a change not yet signed, a payment
@@ -23,8 +28,8 @@ The hold ends:
   - the last request paid: once no wallet of the hold is busy, at the same deadline (BR-166); paid during that wait, at
     least SETTLE_AFTER_LATE_PAID_S after the event;
   - the user's «Close» in the notification: every incoming reason live then is dismissed for the life of the process;
-    a payment in flight keeps the hold (it is no reason the user can close); without one, the same wait as above (the
-    Java side only flags the Close and keeps a backstop, which a post after the Close disarms);
+    a payment in flight, or a swap in progress, keeps the hold (it is no reason the user can close); without one, the
+    same wait as above (the Java side only flags the Close and keeps a backstop, which a post after the Close disarms);
   - «Restricted» (ActivityManager.isBackgroundRestricted): at once, read on every tick and before every start — Android
     demotes the service and freezes the process about ten seconds after the switch whatever the hold does, so the hold
     must not keep the peers connected into a frozen process (the pause of qeawaypeers follows at its next tick);
@@ -92,6 +97,18 @@ def payment_in_flight(wallet: 'Abstract_Wallet') -> bool:
     return False
 
 
+def swap_pending(wallet: 'Abstract_Wallet') -> bool:
+    """whether a normal swap of the wallet is not finished (BR-170): its hold invoice registered and the server's HTLCs
+    awaited before the invoice expires, or the swap funded and its preimage not yet revealed
+    (LNWallet.pending_client_swaps); no lnworker: False. Read, never changed. Never raises: pending_client_swaps
+    gives (0, 0) when its own read fails (E4f), so a failure is «not pending» here (review round 1, A-F2)."""
+    lnworker = getattr(wallet, 'lnworker', None)
+    if lnworker is None:
+        return False
+    waiting, funded = lnworker.pending_client_swaps()
+    return bool(waiting or funded)
+
+
 def boot_clock() -> float:
     """seconds of the boot clock (CLOCK_BOOTTIME: it goes on while the device sleeps), else of the monotonic clock"""
     try:
@@ -111,19 +128,28 @@ def sending_text() -> str:
     return _('Sending a payment')
 
 
+def swap_text() -> str:
+    """the notification's text for a Lightning swap in progress (BR-170)"""
+    return _('Lightning swap in progress')
+
+
 def finishing_text() -> str:
     """the notification's text while the last paid request settles (BR-168, the coordinator's E2): the hold, not the
     payment — the payment itself is announced by qeapp.TxNotifier"""
     return _('Finishing the payment')
 
 
-def hold_text(n_incoming: int, sending: bool) -> str:
-    """the notification's text for the live reasons: n_incoming payments awaited, a payment of ours in flight"""
-    if n_incoming and sending:
-        return waiting_text(n_incoming) + ' · ' + sending_text()
+def hold_text(n_incoming: int, sending: bool, swapping: bool = False) -> str:
+    """the notification's text for the live reasons: n_incoming payments awaited, a payment of ours in flight, a swap in
+    progress (BR-170), in this order"""
+    parts = []
     if n_incoming:
-        return waiting_text(n_incoming)
-    return sending_text()
+        parts.append(waiting_text(n_incoming))
+    if sending:
+        parts.append(sending_text())
+    if swapping:
+        parts.append(swap_text())
+    return ' · '.join(parts) if parts else sending_text()
 
 
 class Phase(Enum):
@@ -149,18 +175,21 @@ RequestTimes = Tuple[str, int, int]  # (key, created, expiry), seconds since the
 
 
 class Outgoing:
-    """an outgoing payment in flight (BR-150): its wallet, whether its coroutine ended, how many leaves that reach the
-    bound it may still be held over, and whether the present leave reached it already"""
-    __slots__ = ('wallet', 'ended', 'budget', 'spent_this_leave')
+    """an outgoing payment in flight (BR-150), or a swap in progress (BR-170, kind 'swap'): its wallet, whether its
+    coroutine ended, how many leaves that reach the bound it may still be held over, and whether the present leave
+    reached it already"""
+    __slots__ = ('wallet', 'ended', 'budget', 'spent_this_leave', 'kind')
 
-    def __init__(self, wallet, *, ended: bool, budget: int):
+    def __init__(self, wallet, *, ended: bool, budget: int, kind: str = 'payment'):
         self.wallet = wallet
         self.ended = ended
         self.budget = budget
         self.spent_this_leave = False
+        self.kind = kind
 
 
-Live = Tuple[Dict[Tuple[int, str], float], int]  # (incoming reason -> display end (wall), live outgoing reasons)
+# (incoming reason -> display end (wall), live outgoing reasons of both kinds, how many of them are swaps)
+Live = Tuple[Dict[Tuple[int, str], float], int, int]
 
 
 class AndroidHoldService:
@@ -220,7 +249,8 @@ class PaymentHold(Logger):
                  clock: Callable[[], float] = boot_clock, wall: Callable[[], float] = time.time,
                  busy: Callable[['Abstract_Wallet'], bool] = channels_busy,
                  get_wallets: Optional[Callable[[], Iterable['Abstract_Wallet']]] = None,
-                 in_flight: Callable[['Abstract_Wallet'], bool] = payment_in_flight):
+                 in_flight: Callable[['Abstract_Wallet'], bool] = payment_in_flight,
+                 swap_pending: Callable[['Abstract_Wallet'], bool] = swap_pending):
         Logger.__init__(self)
         self._java = java
         self._post = post  # runs a function on the asyncio thread
@@ -229,6 +259,7 @@ class PaymentHold(Logger):
         self._wall = wall
         self._busy = busy
         self._in_flight = in_flight
+        self._swap_pending = swap_pending
         self._get_wallets = get_wallets  # the loaded wallets; None: not checked
         self._wanted = None  # type: Optional[Wanted]  # the shown page's request (BR-134)
         self._page_end = 0.0  # the page reason's display end (wall), fixed when it became live in front, and near it
@@ -245,6 +276,7 @@ class PaymentHold(Logger):
         self._deadline = 0.0  # the end of the wait of ENDING and SETTLING (clock), one for both (BR-166)
         self._restricted_failed = False
         self._in_flight_failed = False
+        self._swap_failed = False  # its own streak (check of v1, E3)
         self._callback_failed = False
         self._java.set_app_running(True)
 
@@ -315,8 +347,15 @@ class PaymentHold(Logger):
         self._post(lambda: self._note_payment(token, wallet))
         return token
 
+    def note_swap(self, wallet: 'Abstract_Wallet') -> object:
+        """a normal swap of the wallet was confirmed by the user (in front) and is about to be scheduled (BR-170);
+        returns the token its coroutine gives to payment_done"""
+        token = object()
+        self._post(lambda: self._note_payment(token, wallet, kind='swap'))
+        return token
+
     def payment_done(self, token: object) -> None:
-        """the coroutine of a noted payment ended (success, failure, exception, cancel), or was never scheduled"""
+        """the coroutine of a noted payment or swap ended (success, failure, exception, cancel), or was never scheduled"""
         self._post(lambda: self._payment_done(token))
 
     def shows(self, wallet, key) -> bool:
@@ -379,7 +418,7 @@ class PaymentHold(Logger):
             self._phase = Phase.HOLDING
             self._after_close = False
             self._ending_closed = False
-            self._post_text(sending_text(), 0, force=True)
+            self._post_text(self._outgoing_text(self._away_ms()), 0, force=True)
             return
         self._after_close = True
         if self._phase != Phase.IDLE:
@@ -451,6 +490,24 @@ class PaymentHold(Logger):
         self._in_flight_failed = False
         return flight
 
+    def _swap_read(self, wallet) -> Optional[bool]:
+        """whether a swap of the wallet is pending; None: the read failed (one warning per streak, its own flag)"""
+        try:
+            pending = bool(self._swap_pending(wallet))
+        except Exception as e:
+            if not self._swap_failed:
+                self._swap_failed = True
+                self.logger.warning(f'payment hold: could not read a swap in progress: {type(e).__name__}: {e}')
+            return None
+        self._swap_failed = False
+        return pending
+
+    def _pending(self, outgoing: Outgoing) -> Optional[bool]:
+        """the «in flight» of an outgoing reason: a payment of its wallet, or a swap of its wallet (BR-170)"""
+        if outgoing.kind == 'swap':
+            return self._swap_read(outgoing.wallet)
+        return self._flight(outgoing.wallet)
+
     def _away_bound_reached(self, away_ms: int) -> bool:
         return away_ms > 0 and away_ms >= self.HOLD_AFTER_LEAVING_S * 1000
 
@@ -461,11 +518,11 @@ class PaymentHold(Logger):
         for token, outgoing in list(self._outgoing.items()):
             if not self._loaded(outgoing.wallet):
                 self._outgoing.pop(token, None)
-                self.logger.info('payment hold: a payment is no reason any more (its wallet is closed)')
+                self.logger.info(f'payment hold: a {outgoing.kind} is no reason any more (its wallet is closed)')
                 continue
-            if outgoing.ended and self._flight(outgoing.wallet) is False:
+            if outgoing.ended and self._pending(outgoing) is False:
                 self._outgoing.pop(token, None)
-                self.logger.info('payment hold: a payment is no reason any more (it is settled)')
+                self.logger.info(f'payment hold: a {outgoing.kind} is no reason any more (it is settled)')
                 continue
             if away_ms == 0:
                 outgoing.spent_this_leave = False
@@ -479,13 +536,23 @@ class PaymentHold(Logger):
             return False
         if not outgoing.ended:
             return True
-        flight = self._flight(outgoing.wallet)
+        flight = self._pending(outgoing)
         if flight is None:
             return away_ms > 0  # a failing read holds only within the present leave (check of v1, 13a)
         return flight
 
     def _outgoing_live(self, away_ms: int) -> int:
         return sum(1 for outgoing in list(self._outgoing.values()) if self._outgoing_reason_live(outgoing, away_ms))
+
+    def _swaps_live(self, away_ms: int) -> int:
+        return sum(1 for outgoing in list(self._outgoing.values())
+                   if outgoing.kind == 'swap' and self._outgoing_reason_live(outgoing, away_ms))
+
+    def _outgoing_text(self, away_ms: int) -> str:
+        """the text of the live outgoing reasons alone (after a Close): «Sending a payment» and/or «Lightning swap in
+        progress» (check of v1, E7: live ones only)"""
+        n, swaps = self._outgoing_live(away_ms), self._swaps_live(away_ms)
+        return hold_text(0, n > swaps, swaps > 0)
 
     def _page_live(self, away_ms: int) -> bool:
         wanted = self._wanted
@@ -514,13 +581,14 @@ class PaymentHold(Logger):
         self._page_end_from_leave = False
 
     def _live(self, now: float, away_ms: int) -> Live:
-        """the live reasons: the incoming ones, (id(wallet), key) → the display end (wall); and how many outgoing"""
+        """the live reasons: the incoming ones, (id(wallet), key) → the display end (wall); how many outgoing (payments
+        and swaps); how many of them are swaps"""
         wall = self._wall()
         live = {k: wall + (fresh.deadline - now) for k, fresh in self._fresh.items() if fresh.deadline > now}
         if self._page_live(away_ms):
             k = (id(self._wanted.wallet), self._wanted.key)
             live[k] = max(live.get(k, 0.0), self._page_end)
-        return live, self._outgoing_live(away_ms)
+        return live, self._outgoing_live(away_ms), self._swaps_live(away_ms)
 
     def _away_ms(self) -> int:
         try:
@@ -535,8 +603,8 @@ class PaymentHold(Logger):
     @classmethod
     def _display(cls, live: Live) -> Tuple[str, int]:
         """the notification's text and end (ms; 0: no countdown and no Close) for the live reasons"""
-        incoming, outgoing = live
-        return hold_text(len(incoming), bool(outgoing)), cls._end_ms(incoming)
+        incoming, outgoing, swaps = live
+        return hold_text(len(incoming), outgoing > swaps, swaps > 0), cls._end_ms(incoming)
 
     def _post_notification(self, live: Live) -> None:
         if not live[0] and not live[1]:
@@ -646,11 +714,11 @@ class PaymentHold(Logger):
         self._remember(wallet)
         self.logger.info('payment hold: a wallet with a payment in flight is loaded')
 
-    def _note_payment(self, token, wallet) -> None:
-        self._read_close()  # first (check of v1, finding 9): a Close not yet read never drops the new payment
-        self._outgoing[token] = Outgoing(wallet, ended=False, budget=self.OUTGOING_BOUNDS)
+    def _note_payment(self, token, wallet, *, kind: str = 'payment') -> None:
+        self._read_close()  # first (check of v1, finding 9): a Close not yet read never drops the new payment or swap
+        self._outgoing[token] = Outgoing(wallet, ended=False, budget=self.OUTGOING_BOUNDS, kind=kind)
         self._remember(wallet)
-        self._evaluate('a payment is sent', in_front=True)
+        self._evaluate('a swap is started' if kind == 'swap' else 'a payment is sent', in_front=True)
 
     def _payment_done(self, token) -> None:
         outgoing = self._outgoing.get(token)

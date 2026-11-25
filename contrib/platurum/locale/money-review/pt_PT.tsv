@@ -706,6 +706,7 @@ ExplainMoney|	in flight %1	both	9d6600f008c5dc6b2768801ddfe049299b6df38792de3cf8
 ExplainMoney|	Right now in your wallet	both	96c1a42a3b2586b9738003280a79e3ff7b8946ba9c13491e774b7a15e351ca2d	fork	OK		Now in the wallet
 ExplainMoney|	Why less	both	3299c9f57161194cc7979ea860e03d2c45b2e8ab54b16f7877293b18769edbfc	fork	OK		Why less
 ExplainMoney|	does not add up	both	0caeada1dc32a010ed5bc1246582095c74d4da44e9392930c4a129848a7d02c3	fork	OK		is not added
+	Lightning swap in progress	both	6691ec1e65db82c33cc2e1246c3f256ff28dc3389801b28945073802272f07e2	fork	OK	status	Lightning swap in progress
 ExplainMoney|	the node has %1, no more than the reserve %2	both	683db78d5888ccd5422a16ef3eb99ea674a9389da465b8c4c2f023ff4ba16ad5	fork	OK		the node has %1, not more than the reserve %2
 ExplainMoney|	the node has %1; you lack the channel fee, only small payments come in	both	e85290f467a22c3583d694dafa049f99e28ee50f63258e6d592a0bae66bffd7e	fork	OK		the node has %1; you lack the channel fee, only small payments come in
 ExplainMoney|	Local balance	both	f26b40943e986629bccc9d493b3399fe70ff00e6a2f66ee5e012655d8f3fe297	fork	OK		Local balance

@@ -553,6 +553,9 @@ msgstr[0] "Đang chờ {} khoản thanh toán"
 msgid "Sending a payment"
 msgstr "Đang gửi thanh toán"
 
+msgid "Lightning swap in progress"
+msgstr "Đang hoán đổi Lightning"
+
 msgid "Finishing the payment"
 msgstr "Đang hoàn tất thanh toán"
 

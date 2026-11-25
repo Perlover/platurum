@@ -701,6 +701,7 @@ ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regu
 ExplainMoney|	opening, waiting for confirmations	both	b93ea45389d3bc30e8b0926678182bc943fbe4b63da18608d4e4d511ec3bc886	fork	OK		opening, waiting for confirmations
 ExplainMoney|	Channel with node %1	both	0e2d32dd50daf01a6a91bcfdf943d0d29e599e69be4b35aed0dd6794af3731e4	fork	OK		Channel with node %1
 ExplainMoney|	When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel.	both	c09ab25ec208a5ddd20ce6ff25d3183611359f7a777673a24c2ffead6e0adddf	fork	OK		When a channel closes, your side returns as ordinary bitcoins (on the chain). The network fee for the closing is usually paid by the one who opened the channel.
+	Lightning swap in progress	both	bdc20b34b67006d5ddfabd80838845e4bb903277091e59546e7f8ac0fe417b69	fork	OK	status	The Lightning exchange is in progress
 ExplainMoney|	Right now one payment can bring at most %1 through this channel.	both	0e906cc08490c1a6ae726142cb8fb15d4707e3d202357867c227f508a99e3ff2	fork	OK		Currently one payment through this channel can bring at most %1.
 ExplainMoney|	One channel.	both	69e9fcfafde0201f163dbef316fe80b325959aa2c09804abd6146be81069f7f6	fork	OK		One channel.
 ExplainMoney|	the node has %1, no more than the reserve %2	both	d8bd21e025e3de3ec343aa185700c4104c51b8e8a5512fe6a6de22d994179b26	fork	OK		the node has %1, not more than the reserve %2

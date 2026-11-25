@@ -557,6 +557,9 @@ msgstr[1] "در انتظار {} پرداخت"
 msgid "Sending a payment"
 msgstr "در حال ارسال پرداخت"
 
+msgid "Lightning swap in progress"
+msgstr "سواپ Lightning در حال انجام است"
+
 msgid "Finishing the payment"
 msgstr "در حال تکمیل پرداخت"
 

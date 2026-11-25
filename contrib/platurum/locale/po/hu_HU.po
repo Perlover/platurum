@@ -549,6 +549,9 @@ msgstr[1] "Várakozás {} fizetésre"
 msgid "Sending a payment"
 msgstr "Fizetés küldése"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning csereügylet folyamatban"
+
 msgid "Finishing the payment"
 msgstr "A fizetés befejezése"
 

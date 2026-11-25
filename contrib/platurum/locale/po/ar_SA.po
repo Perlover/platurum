@@ -571,6 +571,9 @@ msgstr[5] "في انتظار {} دفعة"
 msgid "Sending a payment"
 msgstr "جارٍ إرسال دفعة"
 
+msgid "Lightning swap in progress"
+msgstr "مبادلة Lightning قيد التنفيذ"
+
 msgid "Finishing the payment"
 msgstr "جارٍ إتمام الدفعة"
 

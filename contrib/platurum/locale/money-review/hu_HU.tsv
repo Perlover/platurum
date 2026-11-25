@@ -711,6 +711,7 @@ ExplainMoney|	Right now no channel takes part.	both	eeaf59abe70bb8af8ef856368e8b
 ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	both	20dfcf7b3910b703872711db8322e5f81d05058ea0d56a026fa51b4bbafe4c1c	fork	OK		Now there is nothing to send over Lightning: there is no open channel.
 ExplainMoney|	Routing allowance	both	5b5759d00f7c1cdae1edde4b2db7f56b2d77b515e3c209eab9b95b6a90d0b228	fork	OK		Routing allowance
 ExplainMoney|	offline	both	8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae	fork	OK		offline
+	Lightning swap in progress	both	9fb3f25d778ceda756e5d9917069d00f4fd585e7c67fa20bd5d027135a4c9542	fork	OK	status	Lightning exchange transaction in progress
 ExplainMoney|	The node's side	both	e7b012b7254233b6a29a69cf8584b14d2c52ddef249af18ceccdbe06bab9adca	fork	OK		The node's side
 ExplainMoney|	Right now one payment can bring at most %1 through this channel.	both	9db6c6bda79dd183f391931262a261a322bfcad584d642880f9b050f7efdf3f5	fork	OK		On this channel one payment can now bring in at most %1.
 ExplainMoney|	When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel.	both	0bfdb66d71219d441c06f49967897f2137ade0595f6007eafaf4da1624055605	fork	OK		When the channel is closed it returns as normal (blockchain) bitcoin; the network fee is usually paid by whoever opened the channel.

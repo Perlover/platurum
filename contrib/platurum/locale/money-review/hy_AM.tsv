@@ -709,6 +709,7 @@ ExplainMoney|	Routing allowance.	both	aaeaf40af526b9bfbe651532e78c7703bf39980d19
 ExplainMoney|	Routing allowance	both	842a18cf9ed4cc21756a4867c78341065ba8bc571e9a77d7aeee8d277bc39948	fork	DOUBT		Limit of payments/fees
 ExplainMoney|	Routing allowance.	both	da741588a28b7ff7b2ff39a7b146e46b21d01a44462b5a4ff5e045a36b980cb9	fork	OK		Fee limit:
 ExplainMoney|	Routing allowance	both	8bb2c1c03a523cedf87a3d7e482ea0652922300ddaddc5928f936f8edb77d490	fork	OK		Fee limit
+	Lightning swap in progress	both	b26b6168954a9cbbab189364754a65f61557ba2ffc8027d39275674451c47501	fork	OK	status	The Lightning exchange is in progress
 ChannelDetails|	n/a (closing)	both	f95706b77ab3579ebcc7d147110caa2f48015b07a6cf5045abfa2963bb8f2579	fork	DOUBT		none (closing)
 ExplainMoney|	When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel.	both	a685393b24ff6b99d6bf05f03de7070fc9566b54e7e4b422a6c303caa33aada1	fork	OK		When the channel closes, this amount will return as ordinary (on-chain) bitcoin, the network fee is usually paid by the one who opened the channel.
 ExplainMoney|	This channel right now	both	19a565532f39bf6e59bb3e85dd6c6f1c17cb81245f44aeb8cb4f5907e4f83884	fork	OK		This channel now

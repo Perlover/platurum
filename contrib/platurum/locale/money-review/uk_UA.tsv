@@ -731,6 +731,7 @@ ExplainMoney|	The nodes let no more through in one payment: a swap will not help
 ExplainMoney|	Routing allowance.	both	f2accd4708b05208aaad9c810dd3f93a964fcfeb4a2aad060b9c0d161bc506f3	fork	DOUBT		Limit per route.
 ExplainMoney|	Routing allowance.	both	8fcb008d0f197793e8aa5134070428bd65dc1c63d3017cb5b4cbade5f1b006b4	fork	OK		Budget for fees (commissions).
 ExplainMoney|	Routing allowance	both	4001fb7d72abc0a39766083c9ea9d704adc5c40c696f3800b280b3e413debe45	fork	OK		Budget for fees (commissions)
+	Lightning swap in progress	both	ee0101dd5d96557fe3eb91fec376df1a569939ee723d40b38af7ad675ec84c1a	fork	OK	status	Lightning exchange is under way
 ExplainMoney|	the largest channel, not the sum %1	both	2e7f4d203d5da7cc23c10d15c5cef1d09f9fc736114150c1563524afcdb4d35e	fork	OK		the largest channel, not the sum %1
 ExplainMoney|	the node has %1; you lack the channel fee, only small payments come in	both	a39eaa0e5850c0bcf996ae45ee9da637b5e85838c52bf6471214c7c3b0cdc1cc	fork	OK		the node has %1; you lack [funds] for the channel fee — only small payments come in
 ExplainMoney|	Your side	both	b910a0862dc216832c56c3e234330046307e44498e2d9a24ccdc05da7ee670b5	fork	OK		Your side

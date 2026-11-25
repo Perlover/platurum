@@ -719,6 +719,7 @@ ExplainMoney|	closing, still in Lightning for now	both	d2910643e08bc44b58c29cc66
 ExplainMoney|	Routing allowance.	both	c31b19b0d4767e131b1ed9c844e0aec6bb8b605c01d325e080ef108034852da5	fork	OK		Routing budget.
 ExplainMoney|	you have %1; the node lacks the channel fee, only small payments pass	both	f9ad6b39f695a975d2a2a1e332bfd554db21cf2230fe7197a065eabd52521fd4	fork	OK		you have %1; the node is short for the channel fee, only small payments will get through
 ExplainMoney|	Offline, opening, closing, frozen.	both	b67b76399fa24870c65b6c32a5c85e951b8c496136b412396ace7d9109c2b6b1	fork	OK		Offline, being opened, being closed, frozen.
+	Lightning swap in progress	both	ee144ef3afc47ddc7380cc1b3924b9084cc8490c2653f3303fb393ecae3146a7	fork	OK	status	Lightning swap is in progress
 ExplainMoney|	Right now your channels can take at most %1 in one incoming payment.	both	509bae51fc15f4798c7e31218987db511ba96ce04f6ed5dcf5d7c2a1f1350140	fork	OK		Now your channels will accept with one incoming payment at most %1.
 ExplainMoney|	By balance	both	e8619e5a619011a720f40d5f19666ac93658d715870d57c51c14f5d160214e29	fork	OK		By balance
 ExplainMoney|	Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.	both	92ce2dfcfebac4fac992fff311702b55d2a39fae0e774c037b2e04a1779de919	fork	OK		Counts into the wallet's “Can receive”; there only the largest channel counts, not the sum.

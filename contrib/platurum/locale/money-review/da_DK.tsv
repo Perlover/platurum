@@ -702,6 +702,7 @@ ExplainMoney|	Can send	both	19f17279443bbd49c241a67e2d817d575109116619eb5eb4d79d
 ExplainMoney|	Total	both	29bdccc8855a36564618aad81d062dac6ebc23a6a0618bd4fbe3d165611e5293	fork	OK		Total
 ExplainMoney|	Why less	both	255cac18f512c357a686a114648f092535e40927196cc7534c3ba40830c32b18	fork	OK		Why less
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	2f19013012efe8fa7cdeab6c86c0d53a0b5d0b4793cbb832b6478b1d7c23c2bc	fork	OK		The node does not let more through in one payment: a swap does not help here, only one more channel.
+	Lightning swap in progress	both	156b785e183115da4a9e8ea922b4632f9e9c755b8b3398202707f6929a8be0a7	fork	OK	status	Lightning swap in progress
 ExplainMoney|	This channel right now	both	15dbf3b8ccb9f8c15ebb63aa3366305363a3f5af7f2cc2098fdabe0958ae972f	fork	OK		This channel right now
 ExplainMoney|	While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.	both	075f5d4b6f76e75c586e06d59ac393b5185cf1d32148e10ed4c0c3f363466218	fork	OK		While the channel is opening, it says »n/a« here, but the money is already in your Lightning balance.
 ExplainMoney|	The node keeps a reserve too and, if it opened the channel, money for fees.	both	bb7b88cc0ab34a92999d94a8a239b0a49de1aa966cc6e9bfe31ee2c3d5478565	fork	OK		The node also holds a reserve and, if it opened the channel, money for fees.

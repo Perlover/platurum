@@ -716,6 +716,7 @@ ExplainMoney|	you have %1	both	3b74598a7d66bcdc34733f0996af8fc9f6581a6803b0d12d8
 ExplainMoney|	Routing allowance.	both	90969434e589e3e32db4587172821acd2ad0165394644ae71e302b9af0014383	fork	OK		Routing fee reserve.
 ExplainMoney|	can't send in trampoline mode	both	d130ba69d705ffa6d2cd237ddde65ad4efa440a86764f3357f80ef2c5ab4921c	fork	OK		Cannot send in trampoline mode
 ExplainMoney|	not counted	both	97eb597807cc308b77c3a393972b310045cca014617715bdb90556dc8f0e19aa	fork	OK		not counted in
+	Lightning swap in progress	both	d72935c27d399c5f559cedc54cbf38f1dd4e77c3632c011f7c05d2df54eb0141	fork	OK	status	Lightning swap in progress
 ExplainMoney|	the node has %1; every slot for payments in flight is taken	both	3fc0efd223624c4d3708778a2c1ed37546d05f87416d18068b1ff31dd8d65a85	fork	OK		the node has %1; the slots for in-transit payments are all occupied
 ExplainMoney|	Right now your channels can take at most %1 in one incoming payment.	both	ed0d5f685b7b3ceb6553dbd306371b3658d081d7617c9009e201170b3e549a2e	fork	OK		Currently your channels can receive at most %1 in a single incoming payment.
 ExplainMoney|	Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2.	both	ae5d4baa1cda8e4f6ee463d134e70c0f022e9a47b5868d1613db034e88e7e8bf	fork	OK		Currently cannot send through this channel: %1. It is not counted in the wallet's “Can send”; by its last state, at most %2.

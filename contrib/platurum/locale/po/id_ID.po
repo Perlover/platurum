@@ -545,6 +545,9 @@ msgstr[0] "Menunggu {} pembayaran"
 msgid "Sending a payment"
 msgstr "Mengirim pembayaran"
 
+msgid "Lightning swap in progress"
+msgstr "Swap Lightning sedang berlangsung"
+
 msgid "Finishing the payment"
 msgstr "Menyelesaikan pembayaran"
 

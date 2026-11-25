@@ -703,6 +703,7 @@ ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1
 ExplainMoney|	frozen by you for sending	both	37f2a20d733c14d99af70db1becb1929ac099f4fc3751f118d2b2550d2ffd74c	fork	OK		frozen by you for sending
 ExplainMoney|	Why less	both	0ea78fd2c8cfa0aa704578403f8652afcbc5682d19a39360955f91856a15d96f	fork	OK		Why less
 ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	both	75916b36fe7e5f5e64631038a811bd21704010ca74caba10d69747272986bc27	fork	OK		Now there is nothing to send via Lightning: there are no open channels.
+	Lightning swap in progress	both	e7dae592321de7dc3d67ee05ab6df98fe8b880c5d777909a4c46d339f4c1d8ad	fork	OK	status	Lightning swap in progress (literally: a Lightning swap is ongoing)
 ExplainMoney|	the node has %1 · limit per payment %2	both	6e005ff0078b37bd81aac5104ecfa9ee04bb3d052b09a0ab50e37e1d80867f8c	fork	OK		the node has %1 · payment limit %2
 ExplainMoney|	When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel.	both	1cd6f412e59572e2578b45e8c802fa3baad0c333b9e505b7c1225172b51a7207	fork	OK		When the channel closes they return as regular (on-chain) bitcoins; the network fee is usually paid by the one who opened the channel.
 ExplainMoney|	Both sides of a channel limit one payment.	both	d77c3e1e528d4fd9c0801f680c508145c7b6a4d6ed5b9e4773adbcba452fe295	fork	OK		One payment is limited by both sides of the channel.

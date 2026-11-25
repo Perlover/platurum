@@ -732,6 +732,7 @@ ExplainMoney|	Right now there is nothing to send over Lightning: there are no op
 ExplainMoney|	No channels. A channel is opened with “Open Channel”.	both	30b9c8b51940cf230ca55156784d1087c952b05ade7c2194af947a7ddf81943c	fork	OK		There are no channels. A channel is opened with the "Open channel" button.
 ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.	both	70b39fc8b5afcd644802acaf2b4242afe781213834fe73fd052b781ce2096941	fork	OK		"Frozen" on the page (%1): the channels above marked "frozen" or "trampoline".
 ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	both	b0ab4a82c4d8de362cb4d7d1807e3f36f0de01a608fddfa52f7bf5aaf8c66c4b	fork	OK		Up to %1% (at a minimum of %2) for the nodes on the route: this is a limit, and usually less is spent.
+	Lightning swap in progress	both	78fb82444229b58fb86d22e616909edc28e66a3e38959d1b53da060697619d63	fork	OK	status	Lightning exchange (swap) in progress
 ExplainMoney|	frozen by you for receiving	both	2835a6d241048235124a2528b9352b33d65d14446a87a8c55d97aab747e97c8a	fork	OK		frozen by you for receiving
 ExplainMoney|	the node has %1, no more than the reserve %2	both	3de0739c7dfba6eac0004729b9d639d3f96c1647fd5bcf6f71355642eb6aae27	fork	OK		the node has %1, not more than the reserve %2
 ExplainMoney|	The node's side	both	30de15e9de724176931e777ba979403d89aff4f9c6e3e353b97cfbfc2b478506	fork	OK		the node's side

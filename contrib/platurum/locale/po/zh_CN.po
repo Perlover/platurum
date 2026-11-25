@@ -545,6 +545,9 @@ msgstr[0] "正在等待 {} 笔付款"
 msgid "Sending a payment"
 msgstr "正在发送付款"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning 互换进行中"
+
 msgid "Finishing the payment"
 msgstr "正在完成付款"
 

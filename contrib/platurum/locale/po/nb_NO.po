@@ -557,6 +557,9 @@ msgstr[1] "Venter på {} betalinger"
 msgid "Sending a payment"
 msgstr "Sender en betaling"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning-bytte pågår"
+
 msgid "Finishing the payment"
 msgstr "Fullfører betalingen"
 

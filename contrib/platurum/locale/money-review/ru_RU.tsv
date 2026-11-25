@@ -716,6 +716,7 @@ ExplainMoney|	Total	both	3d1a7abf6f2b3219f584e4bdfae238771ab2007c0968ef43afe5b07
 ExplainMoney|	gives %1, but through another trampoline node	both	83d76ebfbae16f182d50a1f0408585a28e08f77cd21d811a2f59ae16b7f7ed0b	fork	OK		gives %1, but through another trampoline node
 ExplainMoney|	connecting	both	7e9dce705158baaea9d01c68afae76f51ff6b0fbea815ea32d2e1ec76c3cf1df	fork	OK		connecting
 ExplainMoney|	A larger invoice needs another channel or a swap.	both	449b820a3dd31cdba73a762fbec98fafc95bca101f00b4b4a5c316ae40f41ac5	fork	OK		For a larger invoice one more channel or exchange is needed.
+	Lightning swap in progress	both	324b7ce688162051f58a64477c1464ec891e3c02d26f2c35878e23c61042d50b	fork	OK	status	Lightning exchange is under way
 ExplainMoney|	− in flight	both	fb6b96cddfcadab4b0a75b216e455d0bc1aff7d8a2ab1841081c0bdff37a7652	fork	OK		− in transit
 ExplainMoney|	The node lets through at once	both	5acffcc9685960d5b8873b952619935a71c5a76c228e613f8d34fc40e2f17e29	fork	OK		The node lets through at a time
 ExplainMoney|	the node has %1; you lack the channel fee, only small payments come in	both	f9857acf03d5965b5b978dd0db48e2e59c24f0944ada255459f483aeed8b5d78	fork	OK		the node has %1; you do not have enough for the channel commission — only small payments come in

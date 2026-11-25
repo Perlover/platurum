@@ -700,6 +700,7 @@ ExplainMoney|	Right now there is nothing to send over Lightning: there are no op
 ExplainMoney|	does not add up	both	ea9a27515e5729e3a385b520063728b0d4f3da9d1f793ef2b154340ff5a1e004	fork	OK		is not summed
 ExplainMoney|	Routing allowance	both	6f7314a2d2718f9a98b85d6d03239fd00b37358a9de31cd48af2aba995c81dde	fork	OK		Routing margin
 ExplainMoney|	Channels left out.	both	e6c59e8c573fdc752e3b0074c19deeb9a2acdc1103f34caafefac421ddeac197	fork	OK		Omitted channels.
+	Lightning swap in progress	both	30b4fc9fc579be2613daafbb5e1b1bbfbe8227527c613fa5a4fa0288e876aed9	fork	OK	status	Lightning swap in progress
 ExplainMoney|	Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.	both	ddd673a8429a3e55480270e511691ae7a45077649b83ee18720d015e46d5fe29	fork	OK		Counts in the wallet's ”Can receive”; there only the largest channel counts, not the sum.
 ExplainMoney|	While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.	both	4e83e65edd16a40a6be864488221dd5d3c82809b2dc7a0514967e2bbf8d27d28	fork	OK		While the channel is being opened it says ”not available” here, but the money is already included in your Lightning balance.
 ExplainMoney|	Where this number comes from	both	9cfaec1d5be1ae37cfe414460b7a4b6e37b1a6a9e5d4894a2d035c0c8badaabe	fork	OK		Where the figure comes from

@@ -561,6 +561,9 @@ msgstr[2] "Čaká sa na {} platieb"
 msgid "Sending a payment"
 msgstr "Odosielanie platby"
 
+msgid "Lightning swap in progress"
+msgstr "Prebieha swap Lightning"
+
 msgid "Finishing the payment"
 msgstr "Dokončovanie platby"
 

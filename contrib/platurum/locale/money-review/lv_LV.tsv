@@ -711,6 +711,7 @@ ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1
 ExplainMoney|	Can send	both	172217c2efe569492b590d9e23f4476bd4e89f76cbb640b18a6dd83794184d97	electrum	OK		Can send
 ExplainMoney|	The nodes let no more through in one payment: a swap will not help here, only another channel will.	both	135f8ec2b71e2f604b178bf0ac3d472e154dc41666da66343c45ce0eb6094234	fork	OK		In one payment the nodes do not let more through: a swap will not help here, only one more channel will help.
 ExplainMoney|	offline	both	2f04059e2643cea9c8dd8dea9cee3770f2548a8ac9c13ee0f495812b8a77fc55	fork	OK		offline
+	Lightning swap in progress	both	32b4cd5a9368b973fc5d03af3f151671f03c56c583644372bc3f47f9be80e1d3	fork	OK	status	Lightning exchange is in progress
 ExplainMoney|	largest	both	84d4806517ccff95edd1c121f4527a5f967d35a126acb8b495e46d1264a4debe	fork	OK		largest
 ExplainMoney|	the node has %1 · limit per payment %2	both	ed28c6ee9816c03b2f5b0fd4ab939a86d83d5636b608600f0ce8e8c495424f9a	fork	OK		the node has %1 · limit for one payment %2
 ExplainMoney|	All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other.	both	26ed7885a0109451ef25afdd820a96b02b05cd6aec3cd61688854db43b0768a0	fork	OK		All the money in the channel: your side and the node's side together. While the channel is open, the capacity does not change: payments only move money from one side to the other.

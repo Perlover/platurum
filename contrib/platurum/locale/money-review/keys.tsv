@@ -170,6 +170,7 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	{} (connecting…)	0	implementer		server address with its connection state
 	Waiting for {} payment	1	regex		MONEY_RE: payment
 	Sending a payment	1	regex		MONEY_RE: Sending
+	Lightning swap in progress	1	regex		MONEY_RE: swap
 	Finishing the payment	1	regex		MONEY_RE: payment
 	Payment requests	1	regex		MONEY_RE: Payment
 	Close	0	implementer	the action that ends the payment hold (a button label)	no amount, no money word

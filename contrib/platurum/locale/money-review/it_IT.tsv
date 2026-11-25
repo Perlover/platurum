@@ -753,6 +753,7 @@ ExplainMoney|	can't send in trampoline mode	both	bde49f536ab025fd8ed2704f8256542
 ExplainMoney|	Channels left out.	both	14239e74a5672a45bd432500c67baec296ce77d86d37b5f9098fcab56b5a759a	fork	OK		Excluded channels.
 ExplainMoney|	fees %1	both	935d85a5f9abe320b8446a7a8452a7468157e22630637b84836bb01caf77ca56	fork	OK		fees %1
 ExplainMoney|	not included	both	45b52dbf93a168bdb5f80aa40022b0891598b891a621837090426b77938624ca	fork	OK		not included
+	Lightning swap in progress	both	2eb5261809f2ea7a1e8dfa416fa6cd7902104fed2f3852d36b37b4ac082b3164	fork	OK	status	Lightning exchange in progress
 ExplainMoney|	Limit per payment	both	d178a32f63e1e14a8e5cddb8ae897b3ad04d075eb2bd7bc1d03c24926e788478	fork	OK		Limit per payment
 ExplainMoney|	the node has %1	both	58e6bfbbcd5830db7ec35991bd16068a42b57c03d2049fd30ee3714fe1008533	fork	OK		the node has %1
 ExplainMoney|	It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another.	both	ddd453edd76b570ed12b79390980c6ddab736eb50526313a964af7b5ff562940	fork	OK		It does not add to the wallet's “Can send”: there the channels of only one trampoline node count, and this one passes through another.

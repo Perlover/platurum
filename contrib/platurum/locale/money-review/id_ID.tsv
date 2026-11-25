@@ -722,6 +722,7 @@ ExplainMoney|	%1 is your money in Lightning channels: your side of every channel
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	12edf0d99882d5f30e6de4d3531c45cd50e5368e0799e811694c837c72b45950	fork	OK		The node does not let more through in one payment: a swap does not help here, only another channel.
 ExplainMoney|	closing, still in Lightning for now	both	286a4ca84acc603fc4b697d39df08c642c78870aa860e25f2aebdd5256958758	fork	OK		being closed, still in Lightning
 ExplainMoney|	closed · your part is still being swept as regular bitcoin	both	f624454d154ce9051c1a636c4013f66bf2d35a4503773bdb349ebdbf2f5c1913	fork	OK		closed · your part is still being moved into ordinary bitcoin
+	Lightning swap in progress	both	bacfad4d4da1eb482e89fce74e036f6086de9d8f1b3145c4204b8d547b34a10c	fork	OK	status	Lightning swap is in progress
 ExplainMoney|	Limit per payment.	both	ec3533e508cc28520b979d91eb0e2458ac78dbfe6672e31a8159779fc95a88c6	fork	OK		Limit per payment.
 ChannelDetails|	n/a (offline)	both	b07f2fcdebbfb96e85583caaba80f619a77cee859af7c88df80950dc16fc0e11	fork	OK		n/a (offline)
 ExplainMoney|	The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum.	both	8d7d70bd62c86572ec8b9267960468e07ea54268d66bb36c5836de17a999b92e	fork	OK		The wallet does not rely on the sender splitting the payment, so what is counted is the largest channel, not the sum.

@@ -709,6 +709,7 @@ ExplainMoney|	not counted	both	3a4039552d9acb733ebd41146727d16561f0bb8b91719f108
 ExplainMoney|	gives %1, but through another trampoline node	both	d7bd6a3405c8369cd427d3df3c81fcb33a20c03140dd0f5f90858bb10c6f950e	fork	OK		Provides %1, but via another trampoline node
 ExplainMoney|	Why less	both	e82a796b3e5c95f6cd98858a8bd74a24c894427e1268517848f25e8a0f584b77	fork	OK		Why less
 ExplainMoney|	fees %1	both	3cf384bbe408972476bf850b9092f59c99e022ae69da63b81de1a08b92ababe0	fork	OK		Fees %1
+	Lightning swap in progress	both	bc71c95119dce70cbe6c40519bbcaf147731a36ab9da67b05044f6181a17e2f8	fork	OK	status	Lightning exchange in progress
 ExplainMoney|	The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin.	both	d011be753cf93e2598fdfe09963b769574cd3a6748da603523042be621ea825b	fork	OK		The channel is closed: this money is no longer in Lightning; your part is being swept back as ordinary (on-chain) bitcoin.
 ExplainMoney|	the node has %1	both	6422a545e0c1f4bd768561ea7dd28d4d9f9900e4a0ff038556debf394f82355f	fork	OK		node has %1
 ExplainMoney|	Local balance	both	c638c8961788ad1b6b7c6759570c3f4e9638fedd6c030b33dc71453ca2a2bba3	fork	OK		Local balance

@@ -700,6 +700,7 @@ ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regu
 ExplainMoney|	connecting	both	201b469891c60c60e527991725413a5821103ec2c9b03030a437dd2319d08ada	fork	OK		connecting
 ExplainMoney|	you have %1, no more than the reserve %2	both	3c3445b4cb97f07e42e54945e7cbc4de9b37d3bce5cb6f73d21b75cda631fe54	fork	OK		you have %1, not more than the reserve %2
 ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	6a08739fdfdd05656a0158ba20f68b2b869e8f96379f9bd7fdaba5be5ea128d6	fork	OK		One payment carries less: each channel holds its reserve and channel fees, nodes limit each payment, and disconnected channels do not participate.
+	Lightning swap in progress	both	09721da025f823cb46a8bf9a7bac54a612f3a112676efb815686f7ac0454ecb5	fork	OK	status	Lightning exchange is taking place (in progress)
 ExplainMoney|	the largest channel, not the sum %1	both	3201058102e60d8fbdf85f4751a69bde4a18b5fe9c94bdd09b9b75a7cbd00ce0	fork	OK		the largest channel, not the sum %1
 ExplainMoney|	Local balance	both	72a0c68da0a649e71409e3553cdc4a71f8a0dee9166976e62acd34c8a68ec7a4	fork	OK		Local balance
 ExplainMoney|	the node has %1, no more than the reserve %2	both	e97c7031ff43aa3e9161272617b76f51fb8d0005bb33c75db519b7aabcee2e43	fork	OK		the node has %1, not more than the reserve %2

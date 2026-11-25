@@ -729,6 +729,7 @@ ExplainMoney|	Right now in your wallet	both	d8e0e0c801f57697f7198d5319a4f1793316
 ExplainMoney|	you have %1; every slot for payments in flight is taken	both	9eee0cc09637a32d24a7b2ecc3ca81cd694eed2650fd9488f67aa3daae295e38	fork	OK		you have %1; all slots for payments on the way are full
 ExplainMoney|	you have %1; the node lacks the channel fee, only small payments pass	both	67651f3a75c8bfb1280df0d63cf1e462494e1c80350a3c410b26a189d8b8f27c	fork	OK		you have %1; the node cannot cover the channel fee, only small payments pass
 ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	both	f9f4e35dca802a4b868dad2fff059f6cc63cd2059a02c4272c2862466ad86da2	fork	OK		At most %%1 to the nodes on the way (at least %2): it is a limit, usually less is spent.
+	Lightning swap in progress	both	e20d82cd65d9b75fbcf0fbfce1f1080f7de6410707f038a2fab79249193ee911	fork	OK	status	The Lightning swap is continuing (in progress)
 ExplainMoney|	One channel.	both	085ca06689e067b75f62090269e32a8a3b7880554132525a4941db4ef4b1dd3a	fork	OK		Single channel.
 ExplainMoney|	− in flight	both	aa983f226802f7b8d902771206a059d4c6a592319b6d6d6217fa604fb95ebc7b	fork	OK		− on the way
 ExplainMoney|	− reserve	both	43d2e0691fa767a4cacea6786a3c6eea45568f6934619413567246dfd7a2e5f9	fork	OK		− reserve

@@ -557,6 +557,9 @@ msgstr[1] "Αναμονή {} πληρωμών"
 msgid "Sending a payment"
 msgstr "Αποστολή πληρωμής"
 
+msgid "Lightning swap in progress"
+msgstr "Ανταλλαγή Lightning σε εξέλιξη"
+
 msgid "Finishing the payment"
 msgstr "Ολοκλήρωση της πληρωμής"
 

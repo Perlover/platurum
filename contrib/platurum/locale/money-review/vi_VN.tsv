@@ -705,6 +705,7 @@ ExplainMoney|	Can send: %1, why less	both	38d3ddfe8d118d45be9d5f78fe8f36859411c5
 ExplainMoney|	with a Lightning balance of %1	both	9a69a59bcf376782402e1b9768f88b361893aac69a149ceec5657f6cbd833049	fork	OK		with a Lightning balance of %1
 ExplainMoney|	gives %1, but through another trampoline node	both	28cff95a5ceca78916761aec80f17b20031807f81621eda01b6ca72a4e8cd324	fork	OK		gives %1, but via another trampoline node
 ExplainMoney|	closing, still in Lightning for now	both	f6fd2f7655300a135ab4a0992a519e4967ab9a657f7619aff7d19471605554c9	fork	OK		closing, temporarily still in Lightning
+	Lightning swap in progress	both	c68d88e3f0580738842db19d09e273d6c70bae4d40dab6e3dc92dc8c7460fe56	fork	OK	status	Swapping Lightning (in progress)
 ExplainMoney|	Can receive	both	7733b33efe57a834c7a2b3ec93ca84bb1206139cf6dad29a28c1293e74d07e9c	fork	OK		Can receive
 ChannelDetails|	n/a (closing)	both	a3a5523298b78d6274a96a0dde2daee598c074ed18e32987016a7ab01aaa5ecf	fork	DOUBT		none (closing)
 ExplainMoney|	Right now one payment can bring at most %1 through this channel.	both	1d81b9bb75b9b6dceeca259d2442c39eaa47afdbc1f2b711f2145079429e5681	fork	OK		Currently one payment can bring in at most %1 through this channel.

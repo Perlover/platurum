@@ -561,6 +561,9 @@ msgstr[2] "Gaida {} maksājumu"
 msgid "Sending a payment"
 msgstr "Sūta maksājumu"
 
+msgid "Lightning swap in progress"
+msgstr "Notiek Lightning apmaiņa"
+
 msgid "Finishing the payment"
 msgstr "Pabeidz maksājumu"
 

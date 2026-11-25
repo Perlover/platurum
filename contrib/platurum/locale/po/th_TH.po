@@ -551,6 +551,9 @@ msgstr[0] "กำลังรอการชำระเงิน {} ราย�
 msgid "Sending a payment"
 msgstr "กำลังส่งการชำระเงิน"
 
+msgid "Lightning swap in progress"
+msgstr "กำลังแลกเปลี่ยน Lightning"
+
 msgid "Finishing the payment"
 msgstr "กำลังดำเนินการชำระเงินให้เสร็จสิ้น"
 

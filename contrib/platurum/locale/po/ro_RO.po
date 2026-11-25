@@ -561,6 +561,9 @@ msgstr[2] "Se așteaptă {} de plăți"
 msgid "Sending a payment"
 msgstr "Se trimite o plată"
 
+msgid "Lightning swap in progress"
+msgstr "Schimb Lightning în desfășurare"
+
 msgid "Finishing the payment"
 msgstr "Se finalizează plata"
 

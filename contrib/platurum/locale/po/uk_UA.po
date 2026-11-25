@@ -561,6 +561,9 @@ msgstr[2] "Очікування {} платежів"
 msgid "Sending a payment"
 msgstr "Надсилання платежу"
 
+msgid "Lightning swap in progress"
+msgstr "Триває обмін Lightning"
+
 msgid "Finishing the payment"
 msgstr "Завершення платежу"
 

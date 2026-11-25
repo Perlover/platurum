@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3060\n"
+"X-Platurum-SourceStringCount: 3061\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -707,24 +707,28 @@ msgstr ""
 msgid "{} (connecting…)"
 msgstr ""
 
-#: electrum/gui/qml/qepaymenthold.py:106
+#: electrum/gui/qml/qepaymenthold.py:123
 #, python-brace-format
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 
-#: electrum/gui/qml/qepaymenthold.py:111
+#: electrum/gui/qml/qepaymenthold.py:128
 msgid "Sending a payment"
 msgstr ""
 
-#: electrum/gui/qml/qepaymenthold.py:117
+#: electrum/gui/qml/qepaymenthold.py:133
+msgid "Lightning swap in progress"
+msgstr ""
+
+#: electrum/gui/qml/qepaymenthold.py:139
 msgid "Finishing the payment"
 msgstr ""
 
-#: electrum/gui/qml/qepaymenthold.py:592
+#: electrum/gui/qml/qepaymenthold.py:660
 msgid "Payment requests"
 msgstr ""
 
-#: electrum/gui/qml/qepaymenthold.py:592 electrum/gui/qt/__init__.py:271
+#: electrum/gui/qml/qepaymenthold.py:660 electrum/gui/qt/__init__.py:271
 #: electrum/gui/qt/channels_list.py:269 electrum/gui/qt/lightning_dialog.py:60
 #: electrum/gui/qt/main_window.py:2212 electrum/gui/qt/main_window.py:2301
 #: electrum/gui/qt/plugins_dialog.py:70 electrum/gui/qt/qrcodewidget.py:141
@@ -768,7 +772,7 @@ msgid "Initializing..."
 msgstr ""
 
 #: electrum/gui/qml/qeswaphelper.py:427 electrum/gui/qml/qeswaphelper.py:440
-#: electrum/gui/qml/qeswaphelper.py:675 electrum/gui/qml/qeswaphelper.py:771
+#: electrum/gui/qml/qeswaphelper.py:701 electrum/gui/qml/qeswaphelper.py:801
 #: electrum/gui/qt/__init__.py:413 electrum/gui/qt/main_window.py:2627
 #: electrum/gui/qt/util.py:293 electrum/plugins/trustedcoin/common_qt.py:106
 #: electrum/plugins/trustedcoin/qml.py:142 electrum/slip39.py:391
@@ -795,38 +799,38 @@ msgstr ""
 msgid "Select one of the available swap providers."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:641 electrum/gui/qml/qeswaphelper.py:749
+#: electrum/gui/qml/qeswaphelper.py:667 electrum/gui/qml/qeswaphelper.py:779
 msgid "Performing swap..."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:658 electrum/gui/qml/qeswaphelper.py:760
+#: electrum/gui/qml/qeswaphelper.py:684 electrum/gui/qml/qeswaphelper.py:790
 msgid "Success!"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:661 electrum/gui/qml/qeswaphelper.py:763
+#: electrum/gui/qml/qeswaphelper.py:687 electrum/gui/qml/qeswaphelper.py:793
 msgid "Swap failed!"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:667 electrum/gui/qt/swap_dialog.py:490
+#: electrum/gui/qml/qeswaphelper.py:693 electrum/gui/qt/swap_dialog.py:490
 msgid "Swap cancelled"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:670 electrum/gui/qt/swap_dialog.py:492
+#: electrum/gui/qml/qeswaphelper.py:696 electrum/gui/qt/swap_dialog.py:492
 msgid "Swap was already funded, refusing to cancel"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:770
+#: electrum/gui/qml/qeswaphelper.py:800
 msgid "Timeout"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:785 electrum/gui/qt/main_window.py:1265
+#: electrum/gui/qml/qeswaphelper.py:815 electrum/gui/qt/main_window.py:1265
 #: electrum/gui/qt/main_window.py:2437 electrum/gui/qt/main_window.py:2588
 #: electrum/plugins/labels/labels.py:206 electrum/plugins/labels/labels.py:211
 #: electrum/util.py:234
 msgid "You are offline."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:789
+#: electrum/gui/qml/qeswaphelper.py:819
 msgid "Confirm Lightning swap?"
 msgstr ""
 
@@ -6116,15 +6120,15 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:5521
+#: electrum/lnworker.py:5556
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5539
+#: electrum/lnworker.py:5574
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:5621
+#: electrum/lnworker.py:5656
 msgid "Please enable gossip"
 msgstr ""
 

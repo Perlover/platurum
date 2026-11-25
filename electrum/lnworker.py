@@ -3,6 +3,7 @@
 # file LICENCE or http://www.opensource.org/licenses/mit-license.php
 
 import asyncio
+import copy
 import json
 import logging
 import os
@@ -1807,6 +1808,61 @@ class LightningBreakdown:
     total: Decimal                            # == get_balance()
     frozen_total: Decimal                     # == get_balance(frozen=True)
     backups: int
+
+
+# Platurum (BR-163): "Can receive" channel by channel (next to num_sats_can_receive(), which stays as it is), and the
+# card of a channel's own window ("Can send" / "Can receive" of that channel): what available_to_spend is made of.
+
+@dataclasses.dataclass(frozen=True)
+class ExplainRecvRow:
+    channel_id: bytes
+    node_id: bytes
+    state: 'ChannelState'
+    gives_msat: Optional[int] = 0    # available_to_spend(REMOTE) (+ the delta of num_sats_can_receive(deltas)), by the
+                                     # last state; None: a channel the figure does not use whose amount failed
+    local_msat: Optional[int] = 0    # balance(LOCAL) (the closing rows' words); None on an error
+    remote_msat: Optional[int] = 0   # balance(REMOTE): the node's side; None on an error
+    counted: bool = False            # a candidate of get_channels_for_receiving(): open, active, not frozen for receiving
+    selected: bool = False           # in get_channels_for_receiving() (what num_sats_can_receive takes the max over)
+    largest: bool = False            # the first selected channel whose amount is the max (the figure)
+    reason: str = 'other'            # design-v2 table 5.2, receive column (see LNWallet._explain_recv_reason)
+    closing_note: bool = False       # counted although its peer is force-closing it (OPEN + unconfirmed closing tx)
+    hold: str = ''                   # design-v2 5.3 mirrored for receiving: slots / below / peer / short / bal
+    committed_msat: int = 0          # balance(REMOTE) in the next commitment where free_msat is the smaller
+    free_msat: int = 0               # balance_minus_outgoing_htlcs(REMOTE) there
+    reserve_sat: int = 0             # config[LOCAL].reserve_sat: the reserve we require from the node
+    limit_msat: int = 0              # remaining_max_inflight(LOCAL, strict=True): the limit per payment (both sides)
+    initiator: bool = False          # the sender (the node) opened the channel
+
+
+@dataclasses.dataclass(frozen=True)
+class CanReceiveBreakdown:
+    rows: Tuple[ExplainRecvRow, ...]
+    total: Decimal                   # == num_sats_can_receive(deltas)
+    largest: Optional[bytes]         # the channel id of the figure (None without a selected channel)
+    backups: int
+
+
+@dataclasses.dataclass(frozen=True)
+class ExplainCard:
+    """The card of a channel's "Can send" / "Can receive" window, in msat: the side, minus what is in flight, minus the
+    reserve, minus the channel fees = by balance; the limit per payment; what can go = the smaller of the two (== gives).
+    by_balance / fees None: no arithmetic is shown (holds slots / below / short, or the check of a torn read failed)."""
+    gives_msat: int                  # available_to_spend of the side: the breakdown row's own value (read once)
+    hold: str
+    committed_msat: int              # L: the side
+    in_flight_msat: int              # P
+    reserve_msat: int                # R
+    limit_msat: int                  # N
+    by_balance_msat: Optional[int]   # B
+    fees_msat: Optional[int]         # F = L - P - R - B (the difference)
+    initiator: bool                  # the sender of this side opened the channel
+
+
+@dataclasses.dataclass(frozen=True)
+class ExplainCards:
+    send: Optional[ExplainCard]
+    recv: Optional[ExplainCard]
 
 
 class LNWallet(Logger):
@@ -4830,6 +4886,189 @@ class LNWallet(Logger):
             return Decimal(0)
         can_receive_msat = max(recv_chan_msats)
         return Decimal(can_receive_msat) / 1000
+
+    def can_receive_breakdown(self, deltas=None) -> 'CanReceiveBreakdown':
+        """Platurum (BR-163): num_sats_can_receive(deltas) channel by channel — the same loop (recv_capacity with the
+        deltas and their zeroing, over the unchanged get_channels_for_receiving(), the max), so `total` ==
+        num_sats_can_receive(deltas) (a cell holds the two copies together). Rows: every channel except REDEEMED; a
+        candidate (open, active, not frozen for receiving) is `counted` (design-v2 5.2, receive column) also when the
+        heuristic of get_channels_for_receiving() leaves it out (without deltas the max is the same: the largest
+        candidate is always selected). Amounts the figure does not use and the words are computed for the window
+        only: an error there never fails the figure (None / reason 'other')."""
+        if deltas is None:
+            deltas = {}
+
+        def recv_capacity(chan):
+            if chan in deltas:
+                delta_msat = deltas[chan] * 1000
+                if delta_msat > chan.available_to_spend(LOCAL):
+                    delta_msat = 0
+            else:
+                delta_msat = 0
+            return chan.available_to_spend(REMOTE) + delta_msat
+
+        with self.lock:
+            recv_channels = self.get_channels_for_receiving()
+            gives = {}
+            for chan in recv_channels:
+                gives[chan.channel_id] = recv_capacity(chan)
+            best = max(gives.values()) if gives else None
+            total = Decimal(best) / 1000 if gives else Decimal(0)
+            largest = next((c.channel_id for c in recv_channels if gives[c.channel_id] == best), None)
+            rows = []
+            for chan in self.channels.values():
+                if chan.get_state() == ChannelState.REDEEMED:
+                    continue
+                cid = chan.channel_id
+                row = ExplainRecvRow(
+                    channel_id=cid, node_id=chan.node_id, state=chan.get_state(),
+                    gives_msat=gives[cid] if cid in gives else self._explain_amount(chan, recv_capacity),
+                    local_msat=self._explain_amount(chan, lambda c: c.balance(LOCAL)),
+                    remote_msat=self._explain_amount(chan, lambda c: c.balance(REMOTE)),
+                    counted=chan.is_open() and not chan.is_frozen_for_receiving() and chan.is_active(),
+                    selected=cid in gives, largest=cid == largest)
+                rows.append(self._explain_recv_label(row, chan))
+            backups = self._explain_backups()
+        return CanReceiveBreakdown(rows=tuple(rows), total=total, largest=largest, backups=backups)
+
+    def _explain_recv_label(self, row: 'ExplainRecvRow', chan: Channel) -> 'ExplainRecvRow':
+        """The words of a receive row (reason, closing note) and what holds it, never its amounts; each part in its own
+        try (an error: reason 'other' / no hold, logged)."""
+        fields = {}
+        try:
+            fields['reason'] = self._explain_recv_reason(chan, candidate=row.counted)
+            fields['closing_note'] = (row.counted and chan.get_state() == ChannelState.OPEN
+                                      and chan.unconfirmed_closing_txid is not None)
+        except Exception as e:
+            self.logger.warning(f'explain: no receive label for channel {chan.channel_id.hex()[:16]}: {type(e).__name__}')
+        try:
+            if row.gives_msat is not None:
+                fields.update(self._explain_recv_hold(chan, row.gives_msat))
+        except Exception as e:
+            self.logger.warning(f'explain: no receive hold for channel {chan.channel_id.hex()[:16]}: {type(e).__name__}')
+        return dataclasses.replace(row, **fields)
+
+    @staticmethod
+    def _explain_recv_reason(chan: Channel, *, candidate: bool) -> str:
+        """design-v2 table 5.2, receive column, first match: 'closed', 'closing_out' (out of Lightning), a candidate
+        'ok', 'closing_in' (closing, still in Lightning), 'opening', 'connecting', 'offline', 'frozen_r' (frozen by the
+        user for receiving), 'other'. Frozen for sending and trampoline do not matter for receiving (rows 8-10)."""
+        cs = chan.get_state()
+        if cs == ChannelState.CLOSED:
+            return 'closed'
+        if chan.is_closed():
+            return 'closing_out'
+        if candidate:
+            return 'ok'
+        if cs == ChannelState.SHUTDOWN or (cs == ChannelState.OPEN and chan.unconfirmed_closing_txid is not None):
+            return 'closing_in'
+        if cs in (ChannelState.PREOPENING, ChannelState.OPENING, ChannelState.FUNDED):
+            return 'opening'
+        if cs == ChannelState.OPEN and chan.peer_state == PeerState.REESTABLISHING:
+            return 'connecting'
+        if cs == ChannelState.OPEN and chan.peer_state in (PeerState.DISCONNECTED, PeerState.BAD):
+            return 'offline'
+        if chan.storage.get('frozen_for_receiving', False):
+            return 'frozen_r'
+        return 'other'
+
+    @staticmethod
+    def _explain_recv_hold(chan: Channel, gives_msat: int) -> dict:
+        """design-v2 5.3 mirrored for receiving (the node is the sender): what available_to_spend(REMOTE) is held by,
+        from the channel's own functions; the node's side read from the next commitment where its side without its
+        outgoing HTLCs is the smaller (as _explain_hold does for ours): then gives <= free - reserve holds."""
+        ctxs = []
+        for owner in (LOCAL, REMOTE):
+            ctn = chan.get_next_ctn(owner)
+            ctxs.append((chan.balance_minus_outgoing_htlcs(REMOTE, ctx_owner=owner, ctn=ctn),
+                         chan.balance(REMOTE, ctx_owner=owner, ctn=ctn)))
+        free, committed = min(ctxs)
+        reserve_sat = chan.config[LOCAL].reserve_sat
+        limit = chan.remaining_max_inflight(LOCAL, strict=True)
+        if chan.htlc_slots_left(REMOTE) == 0:
+            hold = 'slots'
+        elif free <= reserve_sat * 1000:
+            hold = 'below'
+        elif gives_msat == limit:
+            hold = 'peer'
+        elif chan.is_initiator() and gives_msat < free - reserve_sat * 1000:
+            hold = 'short'   # we opened the channel and lack the fee of an HTLC output: only small payments come in
+        else:
+            hold = 'bal'
+        return dict(hold=hold, committed_msat=committed, free_msat=free, reserve_sat=reserve_sat, limit_msat=limit,
+                    initiator=not chan.is_initiator())
+
+    @staticmethod
+    def _explain_by_balance(chan: Channel, subject: HTLCOwner) -> int:
+        """What available_to_spend(subject) would be without the limit per payment and the HTLC slots: the channel's
+        own formula (no second copy of its fee arithmetic) run on a shallow copy whose remaining_max_inflight and
+        htlc_slots_left are lifted on the copy's instance; the channel itself is not touched."""
+        view = copy.copy(chan)
+        view.remaining_max_inflight = lambda htlc_receiver, *, strict: 1 << 62
+        view.htlc_slots_left = lambda htlc_proposer: 1
+        return type(chan).available_to_spend(view, subject)
+
+    def _explain_card(self, chan: Channel, subject: HTLCOwner, gives_msat: int, parts: dict) -> Optional['ExplainCard']:
+        hold = parts.get('hold', '')
+        if not hold:
+            return None
+        L, free, N = parts['committed_msat'], parts['free_msat'], parts['limit_msat']
+        P, R = L - free, parts['reserve_sat'] * 1000
+        B = F = None
+        if hold == 'bal':
+            B = gives_msat
+        elif hold == 'peer':
+            B = self._explain_by_balance(chan, subject)
+        if B is not None:
+            F = L - P - R - B
+            # the reads of one card are not one moment (the channel's writers hold its own db_lock): a part read after
+            # a write the amount did not see must never show a negative term or a wrong "smaller of the two" (plan v2
+            # D11); such a card shows no arithmetic. (A write that RAISES the free side between the reads is not
+            # caught: the accepted residual of plan v2 V24, healed by the channel event of that write.)
+            if P < 0 or F < 0 or min(B, N) != gives_msat:
+                if not getattr(self, '_explain_torn_logged', False):
+                    self._explain_torn_logged = True
+                    self.logger.info('explain: a card read across a channel update, no arithmetic shown')
+                B = F = None
+        return ExplainCard(gives_msat=gives_msat, hold=hold, committed_msat=L, in_flight_msat=P, reserve_msat=R,
+                           limit_msat=N, by_balance_msat=B, fees_msat=F, initiator=bool(parts.get('initiator')))
+
+    def explain_cards(self, can_send: 'CanSendBreakdown', can_receive: 'CanReceiveBreakdown') -> dict:
+        """Platurum (BR-163): {channel_id: ExplainCards} for every channel except REDEEMED, from the rows of the two
+        breakdowns of the same snapshot: the amount is the row's (what the wallet's window and the channel page show);
+        what holds it is the row's own (_explain_hold for a sending channel, part A; _explain_recv_hold for every receive
+        row), and _explain_hold with the row's amount for a channel that does not send — one function per side. Each
+        channel in its own try: None on an error (the window then shows no card)."""
+        send_rows = {r.channel_id: r for r in can_send.rows}
+        recv_rows = {r.channel_id: r for r in can_receive.rows}
+        out = {}
+        with self.lock:
+            for chan in self.channels.values():
+                if chan.get_state() == ChannelState.REDEEMED:
+                    continue
+                cid = chan.channel_id
+                send = recv = None
+                try:
+                    s = send_rows.get(cid)
+                    if s is not None and s.gives_msat is not None:
+                        if s.sending:
+                            parts = dict(hold=s.hold, committed_msat=s.committed_msat, free_msat=s.free_msat,
+                                         reserve_sat=s.reserve_sat, limit_msat=s.limit_msat, initiator=s.initiator)
+                        else:
+                            parts = self._explain_hold(chan, s.gives_msat)
+                        send = self._explain_card(chan, LOCAL, s.gives_msat, parts)
+                except Exception as e:
+                    self.logger.warning(f'explain: no send card for channel {cid.hex()[:16]}: {type(e).__name__}')
+                try:
+                    r = recv_rows.get(cid)
+                    if r is not None and r.gives_msat is not None:
+                        parts = dict(hold=r.hold, committed_msat=r.committed_msat, free_msat=r.free_msat,
+                                     reserve_sat=r.reserve_sat, limit_msat=r.limit_msat, initiator=r.initiator)
+                        recv = self._explain_card(chan, REMOTE, r.gives_msat, parts)
+                except Exception as e:
+                    self.logger.warning(f'explain: no receive card for channel {cid.hex()[:16]}: {type(e).__name__}')
+                out[cid] = ExplainCards(send=send, recv=recv)
+        return out
 
     def receive_requires_jit_channel(self, amount_msat: Optional[int]) -> bool:
         """Returns true if we cannot receive the amount and have set up a trusted LSP node.

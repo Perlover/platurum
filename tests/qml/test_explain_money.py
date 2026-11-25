@@ -103,7 +103,11 @@ class TestOneSnapshot(_QEKit):
         self.assertEqual((figures['send'], figures['ln']), (send['total'], send['lightning']))
         self.assertEqual((figures['ln'], figures['frozen'], figures['send']), (ln['total'], ln['frozen'], ln['canSend']))
         self.assertEqual(1_188_500, figures['ln'])   # 640 000 + 236 500.480 + 312 000 (the offline one is in Lightning)
-        self.assertEqual({}, self.qw.explainMoney('canReceive', []))
+        # BR-163 (explain-money-b plan v2 §7 row 1): the "Can receive" window from the same snapshot, its total the
+        # page's figure
+        recv = self.qw.explainMoney('canReceive', [])
+        self.assertEqual(('canReceive', figures['recv']), (recv['kind'], recv['total']))
+        self.assertEqual(1, self.qw._money_computes)
 
     async def test_q2_every_emit_moves_the_snapshot_first(self):
         seen = []
@@ -154,11 +158,13 @@ class TestOneSnapshot(_QEKit):
                 lock.release()
         self.me.lock = Counting()
         at_call = []
-        for name in ('lightning_breakdown', 'can_send_breakdown', 'num_sats_can_receive'):
+        for name in ('lightning_breakdown', 'can_send_breakdown', 'can_receive_breakdown', 'explain_cards'):
             fn = getattr(self.me, name)
-            setattr(self.me, name, lambda fn=fn, name=name: (at_call.append((name, depth['n'])), fn())[1])
+            setattr(self.me, name, lambda *a, fn=fn, name=name: (at_call.append((name, depth['n'])), fn(*a))[1])
         self.qw.lightningBalance
-        self.assertEqual([('lightning_breakdown', 1), ('can_send_breakdown', 1), ('num_sats_can_receive', 1)], at_call)
+        # BR-163 (explain-money-b plan v2 §7 row 2): the receive breakdown and the cards in the same hold
+        self.assertEqual([('lightning_breakdown', 1), ('can_send_breakdown', 1), ('can_receive_breakdown', 1),
+                          ('explain_cards', 1)], at_call)
 
     async def test_q6_address_freeze_emit(self):
         before = self.read_all()

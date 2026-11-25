@@ -8,6 +8,7 @@ ar_SA		Are you sure you want to remove this transaction?	flip	.track/evidence/mo
 ar_SA		Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA		When you freeze a coin, it will not be used for sending bitcoins.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA	ChannelDetails|	Capacity	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+ar_SA	ExplainMoney|	Capacity	flip	explain-money-b (plan v2 E10): the window titles the page row ChannelDetails|Capacity, a fork entry (flip); the same word
 ar_SA	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		Cannot bump fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -609,6 +610,7 @@ th_TH	CloseChannelDialog|	Cooperative close	flip	.track/evidence/money-flips.tsv
 th_TH	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	CpfpBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	ExplainMoney|	Lightning	flip	explain-money-a fix1 (review B, T1): the window explains the page row BalanceDetails|Lightning, pinned "Lightning" (flip); the same word
+th_TH	ExplainMoney|	Local balance	flip	explain-money-b (plan v2 E10): the window titles the page row ChannelDetails|Local balance, a fork entry (flip); the same word
 th_TH	FeeMethodComboBox|	Mempool	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	History|	Mempool	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH	RbfBumpFeeDialog|	Bump Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -638,6 +640,7 @@ tr_TR	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the ini
 tr_TR	ChannelDetails|	Capacity	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	ConfirmTxDialog|	In some cases, use up to 3 change addresses in order to break up large coin amounts and obfuscate the recipient address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	ConfirmTxDialog|	Use multiple change addresses	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+tr_TR	ExplainMoney|	Capacity	flip	explain-money-b (plan v2 E10): the window titles the page row ChannelDetails|Capacity, a fork entry (flip); the same word
 tr_TR	FeeMethodComboBox|	ETA	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	NostrSwapServersDialog|	Fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR	SwapDialog|	You receive	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)

@@ -563,9 +563,10 @@ ApplicationWindow
         }
     }
 
-    // Platurum (BR-156): the explanation window of a field with money (ExplainMoneySheet: 'lightning', 'canSend').
-    // One window at a time: a tap on a field's row while a window is open (or sliding in) does nothing; the window's
-    // own link to another topic replaces it (replace: true; the window closes at once, no stack of windows).
+    // Platurum (BR-156, BR-163): the explanation window of a field with money (ExplainMoneySheet: 'lightning',
+    // 'canSend', 'canReceive', and a channel's 'channel.capacity' / '.local' / '.canSend' / '.canReceive' with its
+    // `channelid`). One window at a time: a tap on a field's row while a window is open (or sliding in) does nothing;
+    // the window's own link to another topic replaces it (replace: true; the window closes at once, no stack).
     property var _explainSheet: null
     Component {
         id: _explainMoneySheet
@@ -573,7 +574,7 @@ ApplicationWindow
             onClosed: destroy()
         }
     }
-    function explainMoney(topic, replace) {
+    function explainMoney(topic, replace, channelid) {
         if (app._explainSheet) {
             if (!replace)
                 return
@@ -581,7 +582,7 @@ ApplicationWindow
             app._explainSheet = null
             old.closeNow()
         }
-        var sheet = _explainMoneySheet.createObject(app, { topic: topic })
+        var sheet = _explainMoneySheet.createObject(app, { topic: topic, channelid: channelid ? channelid : '' })
         app._explainSheet = sheet
         sheet.closed.connect(function() {
             if (app._explainSheet === sheet)

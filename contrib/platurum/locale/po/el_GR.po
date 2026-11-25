@@ -7008,6 +7008,30 @@ msgid "Ok"
 msgstr ""
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "μ/δ (ασύνδετο)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "μ/δ (συνδέεται)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "μ/δ (παγωμένο)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "μ/δ (trampoline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "μ/δ (κλείνει)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "μ/δ (το κανάλι δεν είναι ανοιχτό)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Κανάλι Lightning"
 
@@ -7053,16 +7077,8 @@ msgid "Local balance"
 msgstr "Τοπικό υπόλοιπο"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "μ/δ (το κανάλι δεν είναι ανοιχτό)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr "Μπορείτε να στείλετε"
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "μ/δ (παγωμένο)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7436,11 +7452,23 @@ msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Can send"
-msgstr "Δυνατή αποστολή"
+msgstr "Μπορείτε να στείλετε"
+
+msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr "Μπορείτε να λάβετε"
 
 msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Τοπικό υπόλοιπο"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7465,6 +7493,10 @@ msgstr "παγωμένο από εσάς για αποστολή"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "δεν στέλνει σε λειτουργία trampoline"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "παγωμένο από εσάς για λήψη"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7499,6 +7531,46 @@ msgstr "δίνει %1, αλλά μέσω άλλου κόμβου trampoline"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "ο κόμβος έχει %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "ο κόμβος έχει %1 · όριο πληρωμής %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "ο κόμβος έχει %1· δεν καλύπτετε χρέωση καναλιού, έρχονται μόνο μικρές πληρωμές"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "ο κόμβος έχει %1· καμία θέση για πληρωμές σε εξέλιξη"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "σε εξέλιξη %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "ο κόμβος έχει %1, έως το αποθεματικό %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "αποθεματικό %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "τέλη %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "έχετε %1 · όριο κόμβου %2"
 
@@ -7516,21 +7588,6 @@ msgstr "έχετε %1· καμία θέση για πληρωμές σε εξέ�
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "έχετε %1, έως το αποθεματικό %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "σε εξέλιξη %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "αποθεματικό %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "τέλη %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7570,9 +7627,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 — τα χρήματά σας στο Lightning: η πλευρά σας σε κάθε κανάλι, συνδεδεμένο ή όχι. Κανάλι που κλείνει δεν βγαίνει αμέσως από εδώ: η γραμμή του παρακάτω λέει αν είναι ακόμη μέσα."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Τώρα τα κανάλια σας δέχονται έως %1 σε μία εισερχόμενη πληρωμή."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Η πλευρά του κόμβου."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Μια πληρωμή προς εσάς μεταφέρει χρήματα από την πλευρά του κόμβου στη δική σας: λαμβάνετε έως όσα έχει εκεί ο κόμβος· τα δικά σας δεν βοηθούν."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Αποθεματικό και χρεώσεις καναλιού."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Και ο κόμβος κρατά αποθεματικό και, αν άνοιξε το κανάλι, ποσό για χρεώσεις."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Όριο πληρωμής."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Και οι δύο πλευρές του καναλιού περιορίζουν μία πληρωμή."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Ένα κανάλι."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Το πορτοφόλι δεν υποθέτει ότι ο αποστολέας θα χωρίσει την πληρωμή: μετράει το μεγαλύτερο κανάλι, όχι το άθροισμα."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Εκτός υπολογισμού."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Ασύνδετα, ανοίγουν, κλείνουν, παγωμένα για λήψη."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7585,10 +7683,6 @@ msgstr "Όριο κόμβου."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Ο κόμβος ορίζει πόσα περνούν ανά πληρωμή, καμιά φορά κάτω από το μισό κανάλι."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Εκτός υπολογισμού."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7612,12 +7706,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Η πληρωμή περνά από έναν κόμβο trampoline: αθροίζονται μόνο τα κανάλια μαζί του."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Η πλευρά σας στο κανάλι: τα χρήματά σας, μέρος του υπολοίπου Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Όσο το κανάλι ανοίγει, εδώ γράφει «μ/δ», αλλά τα χρήματα είναι ήδη στο υπόλοιπο Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Το κανάλι κλείνει, αλλά τα χρήματα είναι ακόμη στο υπόλοιπο Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Το κανάλι κλείνει: τα χρήματα δεν είναι πια στο υπόλοιπο Lightning, γι' αυτό εδώ «μ/δ»· ≈ %1 θα επιστρέψουν ως κανονικά bitcoin (εντός αλυσίδας)."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Το κανάλι έκλεισε: τα χρήματα είναι πια εκτός Lightning· το μέρος σας ανακτάται ως κανονικά bitcoin (εντός αλυσίδας)."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Είναι αντίγραφο ασφαλείας καναλιού: τα ποσά είναι άγνωστα· τα χρήματα επιστρέφουν ως κανονικά bitcoin με το κλείσιμο."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Με το κλείσιμο του καναλιού επιστρέφουν ως κανονικά bitcoin (εντός αλυσίδας)· τη χρέωση δικτύου πληρώνει συνήθως όποιος το άνοιξε."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Όλα τα χρήματα του καναλιού: η πλευρά σας και του κόμβου μαζί. Όσο το κανάλι είναι ανοιχτό, η χωρητικότητα δεν αλλάζει: οι πληρωμές μόνο μεταφέρουν χρήματα από τη μία πλευρά στην άλλη."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Τώρα μία πληρωμή μέσω αυτού του καναλιού μεταφέρει έως %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Τώρα το κανάλι δεν στέλνει τίποτα: %1. Δεν μετράει στο «Μπορείτε να στείλετε» του πορτοφολιού· με την τελευταία κατάσταση, έως %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Τώρα μία πληρωμή μέσω αυτού του καναλιού φέρνει έως %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Τώρα δεν έρχεται τίποτα από το κανάλι: %1. Δεν μετράει στο «Μπορείτε να λάβετε» του πορτοφολιού· με την τελευταία κατάσταση, έως %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Δεν αθροίζεται στο «Μπορείτε να στείλετε» του πορτοφολιού: εκεί μετρούν τα κανάλια ενός κόμβου trampoline, ενώ αυτό περνά από άλλον."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Μετράει στο «Μπορείτε να στείλετε» του πορτοφολιού· εκεί από το σύνολο κρατιέται και το όριο τελών."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Μετράει στο «Μπορείτε να λάβετε» του πορτοφολιού· εκεί μετράει μόνο το μεγαλύτερο κανάλι, όχι το άθροισμα."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Τα ποσά σας"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Γιατί λιγότερα"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Από πού προκύπτει"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7661,6 +7824,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "με υπόλοιπο Lightning %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "το μεγαλύτερο κανάλι, όχι το άθροισμα %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Τώρα έχετε"
@@ -7668,6 +7836,10 @@ msgstr "Τώρα έχετε"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Δεν υπάρχουν κανάλια. Ένα κανάλι ανοίγει με το «Άνοιγμα καναλιού»."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "μεγαλύτερο"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7693,6 +7865,50 @@ msgstr "«Παγωμένο» στη σελίδα (%1): κανάλια παραπ
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Μπορείτε να στείλετε: %1, γιατί λιγότερα"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Αυτό το κανάλι τώρα"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Με την τελευταία κατάσταση"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Η πλευρά σας"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Η πλευρά του κόμβου"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− σε εξέλιξη"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− αποθεματικό"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− χρεώσεις καναλιού"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Βάσει υπολοίπου"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Ο κόμβος περνά ανά πληρωμή"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Όριο πληρωμής"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "το μικρότερο των δύο"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

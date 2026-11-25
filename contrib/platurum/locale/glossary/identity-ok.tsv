@@ -2,6 +2,8 @@
 # warn about them and the linter W8 accepts them. Add a row only with its reason. Escapes: \t \n \\.
 lang	msgctxt	msgid	reason
 cs_CZ	BalanceDetails|	Lightning swap	Czech: Lightning (kept) + swap (the catalog's own term)
+cs_CZ	ChannelDetails|	n/a (offline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it (Electrum's n/a (…)) + the word of ExplainMoney|offline ("offline", the same in this language)
+cs_CZ	ChannelDetails|	n/a (trampoline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it + the Latin mode name "trampoline" as ExplainMoney|can't send in trampoline mode writes it here
 cs_CZ	NetworkOverview|	Proxy server:	Czech writes "Proxy server" the same
 cs_CZ	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 cs_CZ	WCScriptAndDerivation|	legacy multisig (p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
@@ -15,6 +17,8 @@ es_ES	Preferences|	Nostr Cosigner	plugin name (proper name)
 es_ES	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 fr_FR	Preferences|	Nostr Cosigner	plugin name (proper name)
 fr_FR	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
+hu_HU	ChannelDetails|	n/a (offline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it (Electrum's n/a (…)) + the word of ExplainMoney|offline ("offline", the same in this language)
+hu_HU	ChannelDetails|	n/a (trampoline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it + the Latin mode name "trampoline" as ExplainMoney|can't send in trampoline mode writes it here
 hu_HU	Preferences|	Nostr Cosigner	plugin name (proper name)
 id_ID	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 id_ID	WCScriptAndDerivation|	legacy multisig (p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
@@ -22,12 +26,14 @@ id_ID	WCScriptAndDerivation|	native segwit (p2wpkh)	script type name: the techni
 id_ID	WCScriptAndDerivation|	native segwit multisig (p2wsh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 id_ID	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 id_ID	WCScriptAndDerivation|	wrapped segwit (p2wpkh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
+it_IT	ChannelDetails|	n/a (offline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it (Electrum's n/a (…)) + the word of ExplainMoney|offline ("offline", the same in this language)
 it_IT	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 ja_JP	Preferences|	Nostr Cosigner	plugin name (proper name)
 ja_JP	WCScriptAndDerivation|	wrapped segwit (p2wpkh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 ky_KG	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 lv_LV	Preferences|	Nostr Cosigner	plugin name (proper name)
 nb_NO	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
+pt_BR	ChannelDetails|	n/a (offline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it (Electrum's n/a (…)) + the word of ExplainMoney|offline ("offline", the same in this language)
 pt_BR	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 sk_SK	Preferences|	Nostr Cosigner	plugin name (proper name)
 sk_SK	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)

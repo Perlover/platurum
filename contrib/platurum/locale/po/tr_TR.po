@@ -7008,6 +7008,30 @@ msgid "Ok"
 msgstr "Tamam"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "kullanılamaz (çevrimdışı)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "kullanılamaz (bağlanıyor)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "yok (dondurulmuş)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "kullanılamaz (trampoline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "kullanılamaz (kapanıyor)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "yok (kanal açık değil)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr ""
 
@@ -7053,16 +7077,8 @@ msgid "Local balance"
 msgstr "Yerel bakiye"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "yok (kanal açık değil)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr "Gönderilebilir"
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "yok (dondurulmuş)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7439,8 +7455,20 @@ msgid "Can send"
 msgstr "Gönderilebilir"
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr "Alınabilir"
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr "Kapasite"
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Yerel bakiye"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7465,6 +7493,10 @@ msgstr "gönderim için tarafınızca dondurulmuş"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "trampoline modunda gönderemez"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "alım için tarafınızca dondurulmuş"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7499,6 +7531,46 @@ msgstr "%1 sağlar, ama başka bir trampoline düğümüyle"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "düğümde %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "düğümde %1 · ödeme başına sınır %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "düğümde %1; kanal ücretini karşılayamıyorsunuz, yalnızca küçük ödemeler gelir"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "düğümde %1; yoldaki ödemeler için tüm yuvalar dolu"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "yolda %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "düğümde %1, %2 rezervden fazla değil"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "rezerv %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "ücretler %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "sizde %1 · düğüm sınırı %2"
 
@@ -7516,21 +7588,6 @@ msgstr "sizde %1; yoldaki ödemeler için tüm yuvalar dolu"
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "sizde %1, %2 rezervden fazla değil"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "yolda %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "rezerv %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "ücretler %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7570,9 +7627,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1, Lightning kanallarındaki paranızdır: çevrimiçi olsun olmasın her kanaldaki sizin tarafınız. Kapanan bir kanal bu toplamdan hemen çıkmaz: aşağıdaki satırı hâlâ dahil olup olmadığını söyler."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Şu an kanallarınız tek bir gelen ödemede en fazla %1 alabilir."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Düğümün tarafı."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Size gelen ödeme parayı düğümün tarafından sizinkine taşır: en fazla düğümün orada sahip olduğu kadar alırsınız; kendi paranız işe yaramaz."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Rezerv ve kanal ücretleri."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Düğüm de bir rezerv tutar ve kanalı o açtıysa ücretler için para ayırır."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Ödeme başına sınır."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Kanalın iki tarafı da tek ödemeyi sınırlar."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Tek kanal."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Cüzdan, gönderenin ödemeyi bölmesine güvenmez; bu yüzden toplam değil, en büyük kanal sayılır."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Dışarıda kalan kanallar."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Çevrimdışı, açılıyor, kapanıyor, alım için dondurulmuş."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7585,10 +7683,6 @@ msgstr "Düğüm sınırı."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Düğüm tek ödemede ne kadar geçireceğine kendisi karar verir, bazen kanalın yarısından az."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Dışarıda kalan kanallar."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7612,12 +7706,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Ödeme tek bir trampoline düğümünden geçer, bu yüzden yalnızca o düğümle olan kanallar toplanır."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Kanaldaki sizin tarafınız: paranız, Lightning bakiyenizin parçası."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Kanal açılırken burada “yok” yazar, ama bu para zaten Lightning bakiyenizde."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Kanal kapanıyor, ama bu para şimdilik hâlâ Lightning bakiyenizde."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Kanal kapanıyor: bu para artık Lightning bakiyenizde değil, bu yüzden burada “yok” yazar; ≈ %1 normal (zincir üstü) bitcoin olarak dönecek."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Kanal kapandı: bu para artık Lightning'de değil; payınız normal (zincir üstü) bitcoin olarak süpürülüyor."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Bu bir kanal yedeği: miktarlar bilinmiyor; kanal kapanınca para normal bitcoin olarak geri döner."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Kanal kapanınca normal (zincir üstü) bitcoin olarak geri döner; ağ ücretini genelde kanalı açan taraf öder."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Kanaldaki tüm para: sizin tarafınız ve düğümün tarafı birlikte. Kanal açık kaldıkça değişmez: ödemeler parayı yalnızca bir taraftan diğerine taşır."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Şu an bu kanaldan tek ödemede en fazla %1 geçebilir."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Şu an bu kanaldan hiçbir şey gönderilemez: %1. Cüzdanın “Gönderilebilir” tutarına dahil değil; son durumuna göre en fazla %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Şu an bu kanaldan tek ödemeyle en fazla %1 gelebilir."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Şu an bu kanaldan hiçbir şey gelemez: %1. Cüzdanın “Alınabilir” tutarına dahil değil; son durumuna göre en fazla %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Cüzdanın “Gönderilebilir” tutarına eklenmez: orada tek bir trampoline düğümünün kanalları sayılır, bu ise başkasından geçer."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Cüzdanın “Gönderilebilir” tutarına dahil; orada toplamdan ayrıca yönlendirme ücreti payı ayrılır."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Cüzdanın “Alınabilir” tutarına dahil; orada toplam değil, yalnızca en büyük kanal sayılır."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Rakamlarınız"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Neden daha az"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Sayının kaynağı"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7661,6 +7824,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "%1 Lightning bakiyesiyle"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "en büyük kanal, toplam %1 değil"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Şu an cüzdanınızda"
@@ -7668,6 +7836,10 @@ msgstr "Şu an cüzdanınızda"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Kanal yok. Kanal “Kanal Aç” ile açılır."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "en büyük"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7693,6 +7865,50 @@ msgstr "Sayfadaki “Donmuş” (%1): yukarıda “dondurulmuş” ya da “tram
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Gönderilebilir: %1, neden daha az"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Bu kanal şu an"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Son durumuna göre"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Sizin tarafınız"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Düğümün tarafı"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− yolda"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− rezerv"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− kanal ücretleri"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Bakiyeye göre"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Düğüm tek seferde geçirir"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Ödeme başına sınır"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "ikisinden küçüğü"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

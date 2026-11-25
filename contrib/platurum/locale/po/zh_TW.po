@@ -6991,6 +6991,30 @@ msgid "Ok"
 msgstr "確定"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "不適用（離線）"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "不適用（正在連線）"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "不適用（已凍結）"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "不適用（彈跳床）"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "不適用（正在關閉）"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "不適用（通道未開啟）"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Lightning 通道"
 
@@ -7036,16 +7060,8 @@ msgid "Local balance"
 msgstr "本地存額"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "不適用（通道未開啟）"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr "可發送"
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "不適用（已凍結）"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7420,8 +7436,20 @@ msgid "Can send"
 msgstr "可發送"
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr "可接收"
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr "容量"
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "本地存額"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7446,6 +7474,10 @@ msgstr "已由您凍結發送"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "彈跳床模式下無法發送"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "已由您凍結接收"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7480,6 +7512,46 @@ msgstr "提供 %1，但經由另一個彈跳床節點"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "節點有 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "節點有 %1 · 單筆上限 %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "節點有 %1；您不夠支付通道手續費，只能收到小額付款"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "節點有 %1；傳送中付款的位置已全部占滿"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "傳送中 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "節點有 %1，不超過準備金 %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "準備金 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "手續費 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "您有 %1 · 節點限額 %2"
 
@@ -7497,21 +7569,6 @@ msgstr "您有 %1；傳送中付款的位置已全部占滿"
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "您有 %1，不超過準備金 %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "傳送中 %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "準備金 %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "手續費 %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7550,9 +7607,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 是您在 Lightning 通道中的資金：每個通道中您這一方的金額，無論是否上線。正在關閉的通道不會立即離開此總額：下方該通道的列會說明它是否仍含在內。"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "目前您的通道單筆入帳最多可接收 %1。"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "節點一方。"
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "收款會把資金從節點一方移到您這一方：最多只能收到節點那邊有的金額；您自己的錢幫不上忙。"
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "準備金與通道手續費。"
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "節點也保留準備金；若通道是它開啟的，還保留手續費資金。"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "單筆上限。"
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "通道雙方都會限制單筆付款。"
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "一個通道。"
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "錢包不指望發送方拆分付款，因此只計最大的通道，而不是總和。"
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "未納入的通道。"
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "離線、正在開啟、正在關閉、已凍結接收。"
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7565,10 +7663,6 @@ msgstr "節點限額。"
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "節點自行決定單筆付款放行多少，有時不到通道的一半。"
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "未納入的通道。"
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7592,12 +7686,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "一筆付款只經過一個彈跳床節點，因此只有與該節點的通道才會累加。"
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "您在通道中的一方：這是您的錢，計入 Lightning 存額。"
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "通道開啟期間此列顯示「不適用」，但這些錢已計入 Lightning 存額。"
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "通道正在關閉，但這些錢暫時仍計入 Lightning 存額。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "通道正在關閉：這些錢已不計入 Lightning 存額，因此此列顯示「不適用」；≈ %1 將以一般（鏈上）比特幣退回。"
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "通道已關閉：這些錢已不在 Lightning 中；您的部分正以一般（鏈上）比特幣清掃回來。"
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "這是通道備份：金額未知；通道關閉時資金將以一般比特幣退回。"
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "通道關閉時，這些錢將以一般（鏈上）比特幣退回；網路手續費通常由開啟通道的一方支付。"
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "通道中的全部資金：您這一方與節點一方之和。通道開啟期間它保持不變：付款只是把資金從一方移到另一方。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "目前透過此通道單筆最多可發送 %1。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "目前無法透過此通道發送：%1。它不計入錢包的「可發送」；按其最後狀態，最多 %2。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "目前透過此通道單筆最多可收到 %1。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "目前無法透過此通道接收：%1。它不計入錢包的「可接收」；按其最後狀態，最多 %2。"
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "它不累加到錢包的「可發送」中：那裡只計一個彈跳床節點的通道，而此通道經由另一個節點。"
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "計入錢包的「可發送」；在那裡還會從總額中扣除路由費預留。"
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "計入錢包的「可接收」；在那裡只計最大的通道，而不是總和。"
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "您的數字"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "為何更少"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "這個數字從何而來"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7641,6 +7804,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "Lightning 存額為 %1 時"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "最大的通道，而非總和 %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "您錢包目前的情況"
@@ -7648,6 +7816,10 @@ msgstr "您錢包目前的情況"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "沒有通道。可透過「開啟通道」開啟通道。"
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "最大"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7672,6 +7844,50 @@ msgstr "頁面上的「已凍結」（%1）：即上方標有「凍結」或「�
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "可發送：%1，為何更少"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "此通道目前"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "按最後狀態"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "您這一方"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "節點一方"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− 傳送中"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− 準備金"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− 通道手續費"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "按存額"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "節點單筆放行"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "單筆上限"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "取兩者中較小者"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

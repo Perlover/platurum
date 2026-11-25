@@ -28,8 +28,8 @@ PHONE = dict(width=360, height=800, status=24, nav=48)
 def factory_from_main_qml():
     """the explanation-window factory of main.qml (linter: cut out of the product file as text)"""
     src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
-    start = src.index('    // Platurum (BR-156): the explanation window')
-    fn = src.index('    function explainMoney(topic, replace) {', start)
+    start = src.index('    // Platurum (BR-156, BR-163): the explanation window')
+    fn = src.index('    function explainMoney(topic, replace, channelid) {', start)
     end = src.index('\n    }\n', fn) + len('\n    }\n')
     return src[start:end]
 
@@ -68,6 +68,23 @@ CASES = {
     # is the reserve (hold 'below' with an HTLC in flight; review A, F2)
     'inflight': [('regtest-mia', dict(local_msat=101_000 * M, remote_msat=100_000 * M, initiator=False,
                                       reserve_sat=1_000, flight=100_000 * M))],
+    # BR-163: a channel in every status of the channel windows (design-v2 4.4, 5.2): frozen for receiving, connecting,
+    # force-closed by the peer while offline / while counted, frozen for sending, opening, closing (in and out of
+    # Lightning), closed; our reserve set where the receive side is drawn. Not in record_maps' default cases (part A's
+    # S1 walks those).
+    'chstates': [('regtest-nina', dict(local_msat=200_000 * M, remote_msat=300_000 * M, frozen_r=True,
+                                       recv_reserve_sat=3_000)),
+                 ('regtest-omar', dict(local_msat=200_000 * M, remote_msat=200_000 * M,
+                                       peer_state=PeerState.REESTABLISHING)),
+                 ('regtest-pia', dict(local_msat=200_000 * M, remote_msat=200_000 * M,
+                                      peer_state=PeerState.DISCONNECTED, txid='05' * 32)),
+                 ('regtest-quin', dict(local_msat=250_000 * M, remote_msat=150_000 * M, txid='06' * 32,
+                                       recv_reserve_sat=1_500)),
+                 ('regtest-rita', dict(local_msat=200_000 * M, remote_msat=200_000 * M, frozen=True)),
+                 ('regtest-ivan', dict(local_msat=150_000 * M, remote_msat=50_000 * M, state=ChannelState.OPENING)),
+                 ('regtest-leo', dict(local_msat=120_000 * M, remote_msat=180_000 * M, state=ChannelState.SHUTDOWN)),
+                 ('regtest-henry', dict(local_msat=210_000 * M, remote_msat=190_000 * M, state=ChannelState.CLOSING)),
+                 ('regtest-sam', dict(local_msat=100_000 * M, remote_msat=100_000 * M, state=ChannelState.CLOSED))],
 }
 
 
@@ -83,12 +100,18 @@ def build_case(testcase, case):
         kw = dict(kw)
         flight = kw.pop('flight', 0)
         frozen = kw.pop('frozen', False)
+        frozen_r = kw.pop('frozen_r', False)
+        txid = kw.pop('txid', None)
         chan = kit.chan(i, **kw)
         aliases[chan.node_id] = name
         if flight:
             kit.htlc_out(chan, flight)
         if frozen:
             chan.storage['frozen_for_sending'] = True
+        if frozen_r:
+            chan.storage['frozen_for_receiving'] = True
+        if txid:
+            chan.unconfirmed_closing_txid = txid
     if case == 'backups':
         kit.add_backups(2)
     if case == '3tramp':
@@ -100,15 +123,27 @@ def build_case(testcase, case):
     return kit, qw
 
 
-def record_maps(testcase, cases=tuple(c for c in CASES if c != '3tramp')):
+def record_maps(testcase, cases=tuple(c for c in CASES if c not in ('3tramp', 'chstates'))):
     """{case: {'canSend': map, 'lightning': map, 'figures': {...}}} from the real QEWallet.explainMoney"""
     out = {}
     for case in cases:
         kit, qw = build_case(testcase, case)
-        out[case] = {'canSend': qw.explainMoney('canSend', []), 'lightning': qw.explainMoney('lightning', []),
-                     'figures': {'lightning': qw.lightningBalance.satsInt, 'canSend': qw.lightningCanSend.satsInt,
-                                 'frozen': qw.lightningBalanceFrozen.satsInt}}
+        out[case] = record_wallet(kit, qw)
     return json.loads(json.dumps(out))   # plain JSON (what QML receives)
+
+
+def record_wallet(kit, qw):
+    """the maps of one wallet: its two (BR-163: three) windows, the windows of each channel (by its alias), and the
+    figures the pages show"""
+    channels = {}
+    for chan in kit.me.channels.values():
+        name = kit.me.lnpeermgr.get_node_alias(chan.node_id) or chan.channel_id.hex()[:16]
+        channels[name] = dict(qw.explainChannel(chan.channel_id.hex()), cid=chan.channel_id.hex())
+    return {'canSend': qw.explainMoney('canSend', []), 'lightning': qw.explainMoney('lightning', []),
+            'canReceive': qw.explainMoney('canReceive', []), 'channels': channels,
+            'figures': {'lightning': qw.lightningBalance.satsInt, 'canSend': qw.lightningCanSend.satsInt,
+                        'frozen': qw.lightningBalanceFrozen.satsInt, 'canReceive': qw.lightningCanReceive.satsInt}}
+
 
 
 # ---------------------------------------------------------------- the scene
@@ -151,16 +186,30 @@ class AppController(QObject):
     @pyqtSlot(result=bool)
     def enforcesEdgeToEdge(self): return False
 
+from electrum.gui.qml.qetypes import QEAmount
+
 class FakeWallet(QObject):
     balanceChanged = pyqtSignal()
     def __init__(self):
         super().__init__()
         self.maps = {}
         self.calls = []
+        self._amount = QEAmount(parent=self)
     @pyqtSlot(str, 'QVariantList', result='QVariantMap')
     def explainMoney(self, topic, order):
         self.calls.append([topic, list(order)])
         return self.maps.get(topic, {})
+    @pyqtSlot('qint64', result=QEAmount)
+    def explainAmount(self, msat):
+        # as QEWallet.explainAmount: one amount object, set to msat
+        self._amount.satsInt = int(msat) // 1000
+        self._amount.msatsInt = int(msat)
+        return self._amount
+    @pyqtSlot(str, result='QVariantMap')
+    def explainChannel(self, channelid):
+        # BR-163: the map of a channel's windows (the job's maps['channel'], recorded from QEWallet.explainChannel)
+        self.calls.append(['channel', channelid])
+        return self.maps.get('channel', {})
 
 class Daemon(QObject):
     currentWalletChanged = pyqtSignal()
@@ -179,6 +228,7 @@ for d in args.get('fonts') or []:
             if QFontDatabase.addApplicationFont(os.path.join(d, f)) >= 0:
                 loaded.append(f)
 qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+
 config = SimpleConfig({}, read_user_dir_function=lambda: tmp)
 config.GUI_QML_M3_TEXT_SCALE = args['setting']
 config.GUI_QML_M3_THEME = args.get('theme', 'light')
@@ -240,7 +290,7 @@ for lang in args['langs']:
         for job in args['jobs']:
             daemon._w.maps = job['maps']
             daemon._w.calls = []
-            w.openSheet(job['topic'])
+            w.openSheet(job['topic'], job.get('channelid', ''))
             settle()
             r = json.loads(w.measure())
             r.update(lang=lang, unit=unit, job=job['name'], topic=job['topic'], calls=list(daemon._w.calls))
@@ -314,8 +364,8 @@ ApplicationWindow {
 %(factory)s
 
     property var sheet: null
-    function openSheet(topic) {
-        app.explainMoney(topic, false)
+    function openSheet(topic, channelid) {
+        app.explainMoney(topic, false, channelid)
         app.sheet = app._explainSheet
     }
     function closeSheet() {
@@ -383,6 +433,16 @@ ApplicationWindow {
             next: one('explainNext'), none: one('explainNone'), allOut: one('explainAllOut'), link: one('explainLink'),
             jump: one('explainJump'), now: one('explainNow'),
             foot: one('explainFrozenFoot'), backups: rowOf(find(f.contentItem, 'explainBackups', [])[0]), nowY: find(f.contentItem, 'explainNow', [])[0].y,
+            // BR-163: the parts per topic and a channel's window
+            head: one('explainHead') ? { visible: find(f.contentItem, 'explainHead', [])[0].visible } : null,
+            items: rowOf(find(f.contentItem, 'explainItems', [])[0]),
+            example: rowOf(find(f.contentItem, 'explainExample', [])[0]),
+            lnParts: ['explainLnP1', 'explainLnH2', 'explainLnP2'].map(function(n) { return find(f.contentItem, n, [])[0].visible }),
+            chips: find(f.contentItem, 'explainChip', []).filter(function(c) { return c.visible }).length,
+            card: rowOf(find(f.contentItem, 'explainCard', [])[0]),
+            cardRows: ['explainCardSide', 'explainCardFlight', 'explainCardReserve', 'explainCardFees', 'explainCardByBalance',
+                       'explainCardLimit', 'explainCardTotal'].map(function(n) { var r = find(f.contentItem, n, [])[0]; return r.visible ? rowOf(r).texts : null }),
+            cardHead: one('explainCardHead'), chanIn: one('explainChanIn'), chanNote: one('explainChanNote'),
             overflow: over,
             texts: ts.map(function(t) { return { text: plainOf(t), family: t.font.family, pixel: t.font.pixelSize,
                                                   weight: t.font.weight, lines: t.lineCount, h: t.height } })

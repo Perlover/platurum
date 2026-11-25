@@ -7008,6 +7008,30 @@ msgid "Ok"
 msgstr "சரி"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "பொருந்தாது (ஆஃப்லைன்)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "பொருந்தாது (இணைக்கிறது)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "பொருந்தாது (உறையவைக்கப்பட்டது)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "பொருந்தாது (டிராம்போலின்)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "பொருந்தாது (மூடுகிறது)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "பொருந்தாது (சேனல் திறக்கப்படவில்லை)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Lightning சேனல்"
 
@@ -7053,16 +7077,8 @@ msgid "Local balance"
 msgstr "உள்ளூர் இருப்பு"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "பொருந்தாது (சேனல் திறக்கப்படவில்லை)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr "அனுப்பக்கூடியது"
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "பொருந்தாது (உறையவைக்கப்பட்டது)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7436,11 +7452,23 @@ msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "Can send"
-msgstr "அனுப்பலாம்"
+msgstr "அனுப்பக்கூடியது"
+
+msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr "பெறக்கூடியது"
 
 msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr "திறன்"
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "உள்ளூர் இருப்பு"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7465,6 +7493,10 @@ msgstr "அனுப்புவதற்கு நீங்கள் உறை�
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "டிராம்போலின் பயன்முறையில் அனுப்ப இயலாது"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "பெறுவதற்கு நீங்கள் உறையவைத்தது"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7499,6 +7531,46 @@ msgstr "%1 தரும், ஆனால் வேறு டிராம்ப�
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "நோடிடம் %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "நோடிடம் %1 · ஒரு கட்டணத்துக்கான வரம்பு %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "நோடிடம் %1; சேனல் கட்டணத்துக்கு உங்களிடம் போதவில்லை, சிறிய பணப்பரிமாற்றங்களே வரும்"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "நோடிடம் %1; வழியிலுள்ள பணப்பரிமாற்ற இடங்கள் அனைத்தும் நிரம்பின"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "வழியில் %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "நோடிடம் %1, ஒதுக்கீடு %2-ஐ விட அதிகமில்லை"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "ஒதுக்கீடு %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "கட்டணம் %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "உங்கள் %1 · நோட் வரம்பு %2"
 
@@ -7516,21 +7588,6 @@ msgstr "உங்கள் %1; வழியிலுள்ள பணப்பர
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "உங்கள் %1, இருப்பு ஒதுக்கீடு %2-ஐ விட அதிகமில்லை"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "வழியில் %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "ஒதுக்கீடு %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "கட்டணம் %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7570,9 +7627,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 என்பது Lightning சேனல்களில் உள்ள உங்கள் பணம்: ஒவ்வொரு சேனலிலும் உங்கள் பக்கம், ஆன்லைனில் இருந்தாலும் இல்லாவிட்டாலும். மூடப்படும் சேனல் இந்தத் தொகையிலிருந்து உடனே வெளியேறாது: அது இன்னும் சேர்க்கப்பட்டுள்ளதா என்பதைக் கீழே அதன் வரிசை சொல்லும்."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "இப்போது உங்கள் சேனல்கள் ஒரே உள்வரும் பணப்பரிமாற்றத்தில் அதிகபட்சம் %1 பெறலாம்."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "நோட் பக்கம்."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "உங்களுக்கு வரும் பணம் நோட் பக்கத்திலிருந்து உங்கள் பக்கத்துக்கு நகரும்: நோடிடம் உள்ளதற்கு மேல் பெற முடியாது; உங்கள் பணம் உதவாது."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "இருப்பு ஒதுக்கீடு, சேனல் கட்டணம்."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "நோடும் ஒதுக்கீடு வைத்திருக்கும்; சேனலை அது திறந்திருந்தால், கட்டணப் பணமும்."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "ஒரு கட்டணத்துக்கான வரம்பு."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "ஒரு பணப்பரிமாற்றத்தைச் சேனலின் இரு பக்கமும் வரம்பிடும்."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "ஒரே சேனல்."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "அனுப்புபவர் பணப்பரிமாற்றத்தைப் பிரிப்பார் என வாலட் எதிர்பார்க்காது, எனவே கூட்டுத்தொகை அல்ல, மிகப்பெரிய சேனலே கணக்கிடப்படும்."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "விலக்கப்பட்ட சேனல்கள்."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "ஆஃப்லைன், திறப்பில், மூடலில், பெறுவதற்கு உறைந்தவை."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7585,10 +7683,6 @@ msgstr "நோட் வரம்பு."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "ஒருமுறை நோட் விடுவது சிலசமயம் சேனலின் பாதிக்கும் கீழ்."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "விலக்கப்பட்ட சேனல்கள்."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7612,12 +7706,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "பணப்பரிமாற்றம் ஒரே டிராம்போலின் நோட் வழியாகச் செல்லும், எனவே அந்த நோடுடனான சேனல்கள் மட்டுமே கூட்டப்படும்."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "சேனலில் உங்கள் பக்கம்: உங்கள் பணம், Lightning இருப்பின் பகுதி."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "சேனல் திறக்கும்வரை இங்கே “பொருந்தாது”, ஆனால் இந்தப் பணம் ஏற்கெனவே Lightning இருப்பில் உள்ளது."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "சேனல் மூடுகிறது, ஆனால் இந்தப் பணம் இப்போதைக்கு Lightning இருப்பில் உள்ளது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "சேனல் மூடுகிறது: இந்தப் பணம் இனி Lightning இருப்பில் இல்லை, எனவே இங்கே “பொருந்தாது”; ≈ %1 சாதாரண (ஆன்-செயின்) பிட்காயினாகத் திரும்பும்."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "சேனல் மூடப்பட்டது: இந்தப் பணம் இனி Lightning-இல் இல்லை; உங்கள் பங்கு சாதாரண (ஆன்-செயின்) பிட்காயினாகத் திரும்புகிறது."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "இது சேனல் காப்புப்பிரதி: தொகைகள் தெரியாது; சேனல் மூடும்போது பணம் சாதாரண பிட்காயினாகத் திரும்பும்."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "சேனல் மூடும்போது இது சாதாரண (ஆன்-செயின்) பிட்காயினாகத் திரும்பும்; நெட்வொர்க் கட்டணத்தைப் பொதுவாக சேனலைத் திறந்தவரே செலுத்துவார்."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "சேனலில் உள்ள மொத்தப் பணம்: உங்கள் பக்கமும் நோட் பக்கமும் சேர்த்து. சேனல் திறந்திருக்கும்வரை இது மாறாது: பணப்பரிமாற்றங்கள் பணத்தை ஒரு பக்கத்திலிருந்து மறுபக்கம் நகர்த்துகின்றன, அவ்வளவே."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "இப்போது இந்தச் சேனல் வழியாக ஒரு பணப்பரிமாற்றம் அதிகபட்சம் %1 அனுப்பலாம்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "இப்போது இந்தச் சேனல் வழியாக அனுப்ப இயலாது: %1. வாலட்டின் “அனுப்பக்கூடியது”-இல் இது சேராது; கடைசி நிலைப்படி அதிகபட்சம் %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "இப்போது இந்தச் சேனல் வழியாக ஒரு பணப்பரிமாற்றம் அதிகபட்சம் %1 கொண்டுவரலாம்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "இப்போது இந்தச் சேனல் வழியாகப் பெற இயலாது: %1. வாலட்டின் “பெறக்கூடியது”-இல் இது சேராது; கடைசி நிலைப்படி அதிகபட்சம் %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "வாலட்டின் “அனுப்பக்கூடியது”-உடன் இது கூட்டப்படாது: அது ஒரே டிராம்போலின் நோடின் சேனல்களை எண்ணும், இது வேறொரு நோட் வழியாகச் செல்கிறது."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "வாலட்டின் “அனுப்பக்கூடியது”-இல் சேரும்; அங்கே மொத்தத்திலிருந்து வழிக் கட்டண வரம்பு பின்னர் ஒதுக்கப்படும்."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "வாலட்டின் “பெறக்கூடியது”-இல் சேரும்; அங்கே கூட்டுத்தொகை அல்ல, மிகப்பெரிய சேனல் மட்டுமே கணக்கிடப்படும்."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "உங்கள் தரவு"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "ஏன் குறைவு"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "இந்த எண்ணின் மூலம்"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7661,6 +7824,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "Lightning இருப்பு: %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "மிகப்பெரிய சேனல், கூட்டுத்தொகை %1 அல்ல"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "இப்போது வாலட்டில்"
@@ -7668,6 +7836,10 @@ msgstr "இப்போது வாலட்டில்"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "சேனல்கள் இல்லை. “சேனலைத் திற” மூலம் சேனலைத் திறக்கலாம்."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "மிகப்பெரியது"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7693,6 +7865,50 @@ msgstr "பக்கத்தில் “உறையவைக்கப்ப�
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "அனுப்பக்கூடியது: %1, ஏன் குறைவு"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "இந்தச் சேனல் இப்போது"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "கடைசி நிலைப்படி"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "உங்கள் பக்கம்"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "நோட் பக்கம்"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− வழியில்"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− ஒதுக்கீடு"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− சேனல் கட்டணம்"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "இருப்பின்படி"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "நோட் ஒருமுறை விடுவது"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "ஒரு கட்டணத்துக்கான வரம்பு"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "இரண்டில் சிறியது"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

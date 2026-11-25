@@ -270,11 +270,14 @@ M3Page {
                             columns: m3.textScale > 1 && receiveRowAmount.oneLineWidth > width / 2 ? 1 : 2
                             columnSpacing: 5
                             rowSpacing: 0
-                            M3Text {
+                            // Platurum (BR-163): the label carries the info glyph, the whole row opens the window
+                            M3InfoLabel {
                                 Layout.fillWidth: true
                                 role: 'bodyLarge'
                                 wrapMode: Text.Wrap
                                 text: qsTranslate('BalanceDetails', 'Can receive')
+                                target: receiveRow.parent
+                                onExplain: app.explainMoney('canReceive', false)
                             }
                             M3Amount {
                                 id: receiveRowAmount

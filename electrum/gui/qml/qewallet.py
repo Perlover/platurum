@@ -71,7 +71,8 @@ def note_request_for_payment_hold(wallet, key: str, logger) -> None:
 class MoneySnapshot(NamedTuple):
     lightning: 'LightningBreakdown'
     can_send: 'CanSendBreakdown'
-    can_receive: Decimal
+    can_receive: 'CanReceiveBreakdown'   # BR-163 (was num_sats_can_receive(): its total is that figure)
+    cards: dict                          # BR-163: {channel_id: ExplainCards} (LNWallet.explain_cards)
 
 
 # the made-up example of the "Can send" window (design-v2 6, mockups-v2 model.py): node A held by its limit, node B by
@@ -240,6 +241,106 @@ def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list) -> dic
                 backups=bd.backups, channels=len(bd.rows) + len(bd.out_rows))
 
 
+# --- Platurum (BR-163): the "Can receive" window and the windows of a channel's fields -------------------------------
+
+def _floor_or_none(msat):
+    return None if msat is None else _sat_floor(msat)
+
+
+def _recv_terms(r, row_sat: int) -> dict:
+    """O4 for a receive row: "the node has R − in flight P − reserve r − fees f", whole sat that add up to the row
+    exactly (f, the last term, is the difference; f >= 0 since gives <= free − reserve, as for sending)."""
+    R = _sat_floor(r.committed_msat)
+    terms = dict(R=R, P=0, r=0, f=0, N=0, hold=r.hold)
+    if r.hold == 'peer':
+        terms['N'] = row_sat
+    elif r.hold == 'below':
+        terms.update(P=R - _sat_floor(r.free_msat), r=r.reserve_sat)
+    elif r.hold == 'bal':
+        P = R - _sat_floor(r.free_msat)
+        f = R - P - r.reserve_sat - row_sat
+        if P >= 0 and f >= 0:
+            terms.update(P=P, r=r.reserve_sat, f=f)
+        else:   # never expected: say only "the node has R", claim no sum
+            terms['hold'] = 'have'
+    return terms
+
+
+def explain_can_receive(bd, *, names: dict, order: list) -> dict:
+    """The map of the "Can receive" window from one can_receive_breakdown() (no deltas): the counted channels (the
+    candidates, by what they can take), then those out of the calculation (by the node's side); each row down to the
+    sat, the total = the page's figure = the largest row (design-v2 5.4, O3), that row marked."""
+    total = int(bd.total)
+    counted = sorted((r for r in bd.rows if r.counted and r.gives_msat is not None), key=lambda r: -r.gives_msat)
+    out = sorted((r for r in bd.rows if not (r.counted and r.gives_msat is not None)),
+                 key=lambda r: -(r.remote_msat or 0))
+    items = []
+    for r in counted:
+        row_sat = _sat_floor(r.gives_msat)
+        d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=row_sat, right='', reason=r.reason,
+                 closingNote=r.closing_note, largest=bool(r.largest and total > 0), L=0)
+        d.update(_recv_terms(r, row_sat))
+        items.append((d['id'], d))
+    for r in out:
+        d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=None,
+                 right='not_in' if r.reason in ('closing_out', 'closed') else 'not_counted', reason=r.reason,
+                 closingNote=False, largest=False, hold='', R=_floor_or_none(r.remote_msat),
+                 L=_floor_or_none(r.local_msat), P=0, r=0, f=0, N=None if r.gives_msat is None else _sat_floor(r.gives_msat))
+        items.append((d['id'], d))
+    return dict(kind='canReceive', total=total, rows=_explain_order(items, order), backups=bd.backups,
+                channels=len(bd.rows), counted=len(counted),
+                anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows))
+
+
+def channel_field_code(side: str, reason: str) -> str:
+    """What the channel page's row shows for the status of its window (BR-163 acceptance 4, design finding 9): '' =
+    the amount; else the word of its n/a ('offline', 'connecting', 'frozen', 'trampoline', 'closing', 'notopen')."""
+    if reason in (('ok', 'frozen_recv', 'tramp_other', 'other') if side == 'send' else ('ok', 'other')):
+        return ''
+    return {'offline': 'offline', 'connecting': 'connecting', 'frozen': 'frozen', 'frozen_r': 'frozen',
+            'tramp': 'trampoline', 'closing_in': 'closing'}.get(reason, 'notopen')
+
+
+def _card_map(card) -> Optional[dict]:
+    if card is None:
+        return None
+    return dict(hold=card.hold, gives=card.gives_msat, L=card.committed_msat, P=card.in_flight_msat,
+                R=card.reserve_msat, N=card.limit_msat, B=card.by_balance_msat, F=card.fees_msat,
+                arith=card.by_balance_msat is not None, initiator=card.initiator)
+
+
+def explain_channel(snap: 'MoneySnapshot', channel_id: bytes) -> dict:
+    """The map of a channel's windows (and of its page's fields: QEChannelDetails.walletStatus) from one snapshot: the
+    status of "Local balance" (from where the amount pass put the channel and its state — never from a word a label
+    error could change: plan v2 E11 + re-check R1), and per side the reason of the wallet's window (the SAME rows),
+    the field code, the amount (msat, exact: the field shows it) and the card. {} for a channel the snapshot does not
+    hold (REDEEMED, unknown)."""
+    local = None
+    for r in snap.lightning.rows:
+        if r.channel_id == channel_id:
+            if r.state == ChannelState.SHUTDOWN or r.closing_note or r.reason == 'closing_in':
+                status = 'closing_in'
+            elif r.state in (ChannelState.PREOPENING, ChannelState.OPENING, ChannelState.FUNDED):
+                status = 'opening'
+            else:
+                status = 'open'
+            local = dict(status=status, L=_sat_floor(r.local_msat))
+    for r in snap.lightning.out_rows:
+        if r.channel_id == channel_id:
+            local = dict(status='closed' if r.state == ChannelState.CLOSED else 'closing_out', L=_sat_floor(r.local_msat))
+    if local is None:
+        return {}
+    cards = snap.cards.get(channel_id)
+    out = dict(kind='channel', id=channel_id.hex(), local=local, send=None, recv=None)
+    for side, rows, card in (('send', snap.can_send.rows, cards.send if cards else None),
+                             ('recv', snap.can_receive.rows, cards.recv if cards else None)):
+        for r in rows:
+            if r.channel_id == channel_id:
+                out[side] = dict(reason=r.reason, field=channel_field_code(side, r.reason), gives=r.gives_msat,
+                                 closingNote=r.closing_note, card=_card_map(card))
+    return out
+
+
 class QEWallet(AuthMixin, QObject, QtEventListener):
     __instances = []
 
@@ -314,6 +415,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._money_gen = 0
         self._money = None  # (key, MoneySnapshot)
         self._money_computes = 0
+        self._explain_amount = None   # BR-163: explainAmount()'s object
         self._money_config = QEConfig.instance
         if self._money_config is not None:
             try:
@@ -695,8 +797,15 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if cached is not None and cached[0] == key:
             return cached[1]
         with lnworker.lock:
-            snap = MoneySnapshot(lightning=lnworker.lightning_breakdown(), can_send=lnworker.can_send_breakdown(),
-                                 can_receive=lnworker.num_sats_can_receive())
+            lightning = lnworker.lightning_breakdown()
+            can_send = lnworker.can_send_breakdown()
+            can_receive = lnworker.can_receive_breakdown()
+            try:   # the cards are for the channel windows only: an error there never fails the figures
+                cards = lnworker.explain_cards(can_send, can_receive)
+            except Exception as e:
+                self._logger.exception(f'explain_cards: {type(e).__name__}')
+                cards = {}
+            snap = MoneySnapshot(lightning=lightning, can_send=can_send, can_receive=can_receive, cards=cards)
         self._money_computes += 1
         self._money = (key, snap)
         self._write_money_objects()
@@ -708,7 +817,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         for amount, figure in ((self._lightningbalance, lambda m: m.lightning.total),
                                (self._lightningbalancefrozen, lambda m: m.lightning.frozen_total),
                                (self._lightningcansend, lambda m: m.can_send.total),
-                               (self._lightningcanreceive, lambda m: m.can_receive)):
+                               (self._lightningcanreceive, lambda m: m.can_receive.total)):
             amount.satsInt = int(figure(self._money[1]))
         self._totalbalance.satsInt = self.confirmedBalance.satsInt + int(self._money[1].lightning.total)
 
@@ -738,11 +847,12 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceive(self):
-        return self._money_figure(self._lightningcanreceive, lambda m: m.can_receive)
+        return self._money_figure(self._lightningcanreceive, lambda m: m.can_receive.total)
 
     @pyqtSlot(str, 'QVariantList', result='QVariantMap')
     def explainMoney(self, kind, order):
-        """Platurum (BR-156): the "Right now" block of the explanation window `kind` ('lightning', 'canSend') from
+        """Platurum (BR-156, BR-163): the "Right now" block of the explanation window `kind` ('lightning', 'canSend',
+        'canReceive') from
         the SAME snapshot as the figures on the page (a miss here updates those figures too). `order`: the row ids the
         window got when it opened (their places are kept). {} without Lightning or for another kind. On an error the
         map has no `kind` and no figure of the wallet: for "Can send" only its general part (explain_send_general,
@@ -750,13 +860,13 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         figures never depend on this code."""
         try:
             snap = self._money_snapshot()
-            if snap is None or kind not in ('lightning', 'canSend'):
+            if snap is None or kind not in ('lightning', 'canSend', 'canReceive'):
                 return {}
             lnworker = self.wallet.lnworker
             order = [str(x) for x in (order or [])]
             names = {}
             chans = lnworker.channels
-            for r in snap.lightning.rows + snap.lightning.out_rows + snap.can_send.rows:
+            for r in snap.lightning.rows + snap.lightning.out_rows + snap.can_send.rows + snap.can_receive.rows:
                 if r.channel_id not in names:
                     chan = chans.get(r.channel_id)
                     alias = lnworker.lnpeermgr.get_node_alias(r.node_id)
@@ -765,6 +875,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             can_send_sat = int(snap.can_send.total)
             if kind == 'lightning':
                 m = explain_lightning(snap.lightning, can_send_sat=can_send_sat, names=names, order=order)
+            elif kind == 'canReceive':
+                m = explain_can_receive(snap.can_receive, names=names, order=order)
             else:
                 config = self.wallet.config
                 ex_sum = EXPLAIN_EXAMPLE['a'] + EXPLAIN_EXAMPLE['b']
@@ -789,6 +901,44 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         except Exception as e:
             self._logger.exception(f'explainMoney({kind}), the general part: {type(e).__name__}')
             return {}
+
+    def money_channel(self, channelid: str) -> dict:
+        """Platurum (BR-163): the map of a channel's windows and of its page's fields (explain_channel) from the SAME
+        snapshot as the wallet's figures; {} without Lightning, for an unknown or REDEEMED channel, or on an error (the
+        page then keeps its former rule and shows no ⓘ there). A channel backup: only the status of "Local balance"."""
+        try:
+            lnworker = self.wallet.lnworker
+            if not lnworker or not channelid:
+                return {}
+            cid = bytes.fromhex(channelid)
+            if cid in lnworker.channel_backups:
+                return dict(kind='channel', id=channelid, local=dict(status='backup', L=0), send=None, recv=None)
+            snap = self._money_snapshot()
+            if snap is None:
+                return {}
+            m = explain_channel(snap, cid)
+            if m:
+                m['gen'] = self._money_gen
+            return m
+        except Exception as e:
+            self._logger.exception(f'money_channel: {type(e).__name__}')
+            return {}
+
+    @pyqtSlot('qint64', result=QEAmount)
+    def explainAmount(self, msat):
+        """Platurum (BR-163): one amount object of the channel windows, for Config.formatMilliSats (the formatter of the
+        page's M3Amount): the same object every call, set to `msat` (read it at once)"""
+        if self._explain_amount is None:
+            self._explain_amount = QEAmount(parent=self)
+        self._explain_amount.satsInt = int(msat) // 1000
+        self._explain_amount.msatsInt = int(msat)
+        return self._explain_amount
+
+    @pyqtSlot(str, result='QVariantMap')
+    def explainChannel(self, channelid):
+        """Platurum (BR-163): the windows of a channel's fields ("Capacity", "Local balance", "Can send", "Can
+        receive"): money_channel(channelid)."""
+        return self.money_channel(channelid)
 
     @pyqtSlot(result=str)
     def trampolineOnWarning(self) -> str:

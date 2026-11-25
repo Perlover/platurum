@@ -31,6 +31,10 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         Redeemed = ChannelState.REDEEMED
 
     channelChanged = pyqtSignal()
+    # Platurum (BR-163): the status and the figures the page's rows take from the wallet's money snapshot (the same as
+    # their explanation windows); emitted on channelChanged AND on the wallet's balanceChanged (which follows the
+    # snapshot's move on every channel event), so a row and an open window converge on the same snapshot
+    walletStatusChanged = pyqtSignal()
     channelCloseSuccess = pyqtSignal()
     channelCloseFailed = pyqtSignal([str], arguments=['message'])
     isClosingChanged = pyqtSignal()
@@ -48,8 +52,11 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self._remote_capacity = QEAmount()
         self._can_receive = QEAmount()
         self._can_send = QEAmount()
+        self._can_send_shown = QEAmount()
+        self._can_receive_shown = QEAmount()
         self._is_closing = False
 
+        self.channelChanged.connect(self.walletStatusChanged)
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
 
@@ -59,7 +66,25 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             self.channelChanged.emit()
 
     def on_destroy(self):
+        self._follow_wallet(None)
         self.unregister_callbacks()
+
+    def _follow_wallet(self, wallet: Optional[QEWallet]):
+        """re-emit the wallet's balanceChanged as walletStatusChanged (BR-163); the former wallet let go (it may be
+        gone already: its C++ object deleted)"""
+        old = getattr(self, '_followed', None)
+        if old is not None:
+            try:
+                old.balanceChanged.disconnect(self.walletStatusChanged)
+            except (TypeError, RuntimeError):
+                pass
+        self._followed = None
+        if wallet is not None:
+            try:
+                wallet.balanceChanged.connect(self.walletStatusChanged)
+                self._followed = wallet
+            except (TypeError, RuntimeError, AttributeError):
+                pass
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
@@ -71,7 +96,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         assert wallet is None or isinstance(wallet, QEWallet)
         if self._wallet != wallet:
             self._wallet = wallet
+            self._follow_wallet(wallet)
             self.walletChanged.emit()
+            self.walletStatusChanged.emit()
 
     channelidChanged = pyqtSignal()
     @pyqtProperty(str, notify=channelidChanged)
@@ -188,6 +215,33 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if not self._channel.is_backup():
             self._can_receive.copyFrom(QEAmount(amount_msat=self._channel.available_to_spend(REMOTE)))
         return self._can_receive
+
+    # --- Platurum (BR-163): from the wallet's money snapshot, the same as the explanation windows of the rows ---
+    @pyqtProperty('QVariantMap', notify=walletStatusChanged)
+    def walletStatus(self) -> dict:
+        """QEWallet.money_channel(): {local: {status, L}, send: {reason, field, gives, closingNote, card}, recv: …};
+        {} when the snapshot has nothing for this channel (the rows then keep their former rule, without ⓘ)"""
+        if self._wallet is None or not self._channelid:
+            return {}
+        return self._wallet.money_channel(self._channelid)
+
+    def _shown(self, amount: QEAmount, side: str, fallback) -> QEAmount:
+        m = self.walletStatus.get(side) if self._channel is not None else None
+        msat = m.get('gives') if m else None
+        if msat is None and self._channel is not None and not self._channel.is_backup():
+            msat = fallback()   # no row in the snapshot (REDEEMED, an error): what the page showed before
+        amount.copyFrom(QEAmount(amount_msat=msat or 0))
+        return amount
+
+    @pyqtProperty(QEAmount, notify=walletStatusChanged)
+    def canSendShown(self) -> QEAmount:
+        """the channel's "Can send" row: available_to_spend(LOCAL) as the wallet's snapshot holds it (its window's
+        total); canSend stays the direct read (the bar, the classic page)"""
+        return self._shown(self._can_send_shown, 'send', lambda: self._channel.available_to_spend(LOCAL))
+
+    @pyqtProperty(QEAmount, notify=walletStatusChanged)
+    def canReceiveShown(self) -> QEAmount:
+        return self._shown(self._can_receive_shown, 'recv', lambda: self._channel.available_to_spend(REMOTE))
 
     @pyqtProperty(bool, notify=channelChanged)
     def frozenForSending(self) -> bool:

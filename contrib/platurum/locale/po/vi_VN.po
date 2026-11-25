@@ -6991,6 +6991,30 @@ msgid "Ok"
 msgstr "OK"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "không khả dụng (ngoại tuyến)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "không khả dụng (đang kết nối)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "không có (đã đóng băng)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "không khả dụng (trampoline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "không khả dụng (đang đóng)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "không có (kênh chưa mở)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Kênh Lightning"
 
@@ -7036,16 +7060,8 @@ msgid "Local balance"
 msgstr "Số dư cục bộ"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "không có (kênh chưa mở)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr "Có thể gửi"
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "không có (đã đóng băng)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7420,8 +7436,20 @@ msgid "Can send"
 msgstr "Có thể gửi"
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr "Có thể nhận"
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr "Dung lượng"
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Số dư cục bộ"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7446,6 +7474,10 @@ msgstr "bạn đã đóng băng việc gửi"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "không gửi được ở chế độ trampoline"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "bạn đã đóng băng việc nhận"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7480,6 +7512,46 @@ msgstr "cho %1, nhưng qua một nút trampoline khác"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "nút có %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "nút có %1 · giới hạn mỗi lần %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "nút có %1; bạn thiếu tiền trả phí kênh, chỉ khoản thanh toán nhỏ vào được"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "nút có %1; mọi chỗ cho thanh toán đang chuyển đã kín"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "đang chuyển %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "nút có %1, không quá mức dự trữ %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "dự trữ %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "phí %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "bạn có %1 · giới hạn của nút %2"
 
@@ -7497,21 +7569,6 @@ msgstr "bạn có %1; mọi chỗ cho thanh toán đang chuyển đã kín"
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "bạn có %1, không quá mức dự trữ %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "đang chuyển %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "dự trữ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "phí %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7550,9 +7607,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 là tiền của bạn trong các kênh Lightning: phía của bạn ở mỗi kênh, dù trực tuyến hay không. Kênh đang đóng không rời khỏi tổng này ngay: dòng của nó bên dưới cho biết nó còn được gộp vào không."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Hiện các kênh của bạn nhận được tối đa %1 trong một khoản thanh toán đến."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Phía của nút."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Khoản thanh toán đến chuyển tiền từ phía của nút sang phía bạn: bạn nhận được tối đa số nút có ở đó; tiền của bạn không giúp được."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Dự trữ và phí kênh."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Nút cũng giữ khoản dự trữ và, nếu nút mở kênh, cả tiền để trả phí."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Giới hạn mỗi lần."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Cả hai phía kênh giới hạn mỗi khoản thanh toán."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Một kênh."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Ví không trông chờ người gửi chia nhỏ thanh toán, nên tính kênh lớn nhất, không phải tổng."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Kênh bị loại ra."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Ngoại tuyến, đang mở, đang đóng, đã đóng băng việc nhận."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7565,10 +7663,6 @@ msgstr "Giới hạn của nút."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Nút tự quyết định cho qua bao nhiêu trong một lần thanh toán, đôi khi ít hơn nửa kênh."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Kênh bị loại ra."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7592,12 +7686,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Thanh toán đi qua một nút trampoline, nên chỉ các kênh với nút đó được cộng dồn."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Phía của bạn trong kênh: tiền của bạn, thuộc số dư Lightning của bạn."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Khi kênh đang mở, ở đây ghi “không có”, nhưng tiền này đã nằm trong số dư Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Kênh đang đóng, nhưng hiện tiền này vẫn nằm trong số dư Lightning của bạn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Kênh đang đóng: tiền này không còn trong số dư Lightning, nên ở đây ghi “không có”; ≈ %1 sẽ trở về dưới dạng bitcoin thường (on-chain)."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Kênh đã đóng: tiền này đã rời Lightning; phần của bạn đang được quét về bitcoin thường (on-chain)."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Đây là bản sao lưu kênh: không rõ số tiền; tiền sẽ trở về dưới dạng bitcoin thường khi kênh đóng."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Khi kênh đóng, tiền trở về dưới dạng bitcoin thường (on-chain); phí mạng thường do bên mở kênh trả."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Toàn bộ tiền trong kênh: phía của bạn và phía của nút cộng lại. Khi kênh còn mở, con số này không đổi: thanh toán chỉ chuyển tiền từ phía này sang phía kia."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Hiện một khoản thanh toán qua kênh này mang được tối đa %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Hiện không gửi được gì qua kênh này: %1. Kênh không được tính vào “Có thể gửi” của ví; theo trạng thái cuối, tối đa %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Hiện một khoản thanh toán mang vào được tối đa %1 qua kênh này."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Hiện không nhận được gì qua kênh này: %1. Kênh không được tính vào “Có thể nhận” của ví; theo trạng thái cuối, tối đa %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Không cộng dồn vào “Có thể gửi” của ví: ở đó chỉ tính các kênh của một nút trampoline, còn kênh này đi qua nút khác."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Được tính vào “Có thể gửi” của ví; ở đó phần dành cho phí định tuyến còn được trừ khỏi tổng."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Được tính vào “Có thể nhận” của ví; ở đó chỉ tính kênh lớn nhất, không phải tổng."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Số liệu của bạn"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Vì sao ít hơn"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Con số này từ đâu"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7641,6 +7804,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "với số dư Lightning %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "kênh lớn nhất, không phải tổng %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Hiện trong ví của bạn"
@@ -7648,6 +7816,10 @@ msgstr "Hiện trong ví của bạn"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Chưa có kênh. Mở kênh bằng nút “Mở kênh”."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "lớn nhất"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7672,6 +7844,50 @@ msgstr "“Đã đóng băng” trên trang (%1): các kênh ở trên có ghi �
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Có thể gửi: %1, vì sao ít hơn"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Kênh này hiện tại"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Theo trạng thái cuối"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Phía của bạn"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Phía của nút"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− đang chuyển"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− dự trữ"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− phí kênh"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Theo số dư"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Nút cho qua mỗi lần"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Giới hạn mỗi lần"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "số nhỏ hơn trong hai"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

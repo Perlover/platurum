@@ -7019,6 +7019,30 @@ msgid "Ok"
 msgstr "Labi"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "nav pieejams (nesaistē)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "nav pieejams (savienojas)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "nav pieejams (iesaldēts)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "nav pieejams (\"trampoline\")"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "nav pieejams (aizveras)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "nav pieejams (kanāls nav atvērts)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr ""
 
@@ -7064,16 +7088,8 @@ msgid "Local balance"
 msgstr ""
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "nav pieejams (kanāls nav atvērts)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "nav pieejams (iesaldēts)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7452,8 +7468,20 @@ msgid "Can send"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7478,6 +7506,10 @@ msgstr "jūsu iesaldēts sūtīšanai"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "\"trampoline\" režīmā nesūta"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "jūsu iesaldēts saņemšanai"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7512,6 +7544,46 @@ msgstr "dod %1, bet caur citu \"trampoline\" mezglu"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "mezglam ir %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "mezglam ir %1 · limits vienam maksājumam %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "mezglam ir %1; jums nepietiek kanāla komisijai, ienāk tikai mazi maksājumi"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "mezglam ir %1; nav brīvu vietu maksājumiem ceļā"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "ceļā %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "mezglam ir %1 — ne vairāk kā rezerve %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "rezerve %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "komisijas %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "jums ir %1 · mezgla limits %2"
 
@@ -7529,21 +7601,6 @@ msgstr "jums ir %1; nav brīvu vietu maksājumiem ceļā"
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "jums ir %1, ne vairāk par rezervi %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "ceļā %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "rezerve %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "komisijas %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7584,9 +7641,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 ir jūsu nauda Lightning kanālos: jūsu puse katrā kanālā, tiešsaistē vai ne. Kanāls, kas aizveras, no šīs summas neiziet uzreiz: tā rindā zemāk teikts, vai tas vēl ietilpst."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Jūsu kanāli šobrīd var pieņemt ne vairāk kā %1 vienā ienākošā maksājumā."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Mezgla puse."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Maksājums jums pārvieto naudu no mezgla puses uz jūsu: saņemt var ne vairāk, kā mezglam tur ir; jūsu pašu nauda nepalīdz."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Rezerve un kanāla komisijas."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Arī mezgls tur rezervi un, ja kanālu atvēra tas, naudu komisijām."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Limits vienam maksājumam."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Abas kanāla puses ierobežo vienu maksājumu."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Viens kanāls."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Maciņš nerēķinās, ka sūtītājs sadalīs maksājumu, tāpēc skaitās lielākais kanāls, nevis summa."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Kanāli ārpus aprēķina."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Nesaistē, atveras, aizveras, iesaldēti saņemšanai."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7599,10 +7697,6 @@ msgstr "Mezgla limits."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Mezgls lemj, cik tas laiž cauri vienā maksājumā, dažreiz mazāk par pusi kanāla."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Kanāli ārpus aprēķina."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7626,12 +7720,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Maksājums iet caur vienu \"trampoline\" mezglu, tāpēc summējas tikai kanāli ar to."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Jūsu kanāla puse: jūsu nauda, daļa no jūsu Lightning bilances."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Kamēr kanāls atveras, šeit ir „nav pieejams“, bet šī nauda jau ir jūsu Lightning bilancē."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Kanāls aizveras, bet šī nauda pagaidām vēl ir jūsu Lightning bilancē."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Kanāls aizveras: šī nauda vairs nav jūsu Lightning bilancē, tāpēc šeit ir „nav pieejams“; ≈ %1 atgriezīsies kā parastie bitcoin (uz ķēdes)."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Kanāls ir aizvērts: šī nauda vairs nav Lightning tīklā; jūsu daļa tiek izslaucīta kā parastie bitcoin (uz ķēdes)."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Šī ir kanāla rezerves kopija: summas nav zināmas; nauda atgriezīsies kā parastie bitcoin, kad kanāls aizvērsies."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Kad kanāls aizvērsies, tā atgriezīsies kā parastie bitcoin (uz ķēdes); tīkla komisiju parasti maksā tas, kurš atvēra kanālu."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Visa nauda kanālā: jūsu puse un mezgla puse kopā. Kamēr kanāls ir atvērts, kapacitāte nemainās: maksājumi tikai pārvieto naudu no vienas puses uz otru."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Šobrīd viens maksājums caur šo kanālu var pārnest ne vairāk kā %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Šobrīd caur šo kanālu neko nevar nosūtīt: %1. Tas netiek ieskaitīts maciņa „Var sūtīt“; pēc pēdējā stāvokļa — ne vairāk kā %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Šobrīd viens maksājums caur šo kanālu var ienest ne vairāk kā %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Šobrīd caur šo kanālu nekas nevar ienākt: %1. Tas netiek ieskaitīts maciņa „Var saņemt“; pēc pēdējā stāvokļa — ne vairāk kā %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Tas nesummējas ar maciņa „Var sūtīt“: tur skaitās viena \"trampoline\" mezgla kanāli, bet šis iet caur citu."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Ieskaitīts maciņa „Var sūtīt“; tur no kopsummas vēl tiek atlikts krājums maršrutēšanas komisijai."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Ieskaitīts maciņa „Var saņemt“; tur skaitās tikai lielākais kanāls, nevis summa."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Jūsu skaitļi"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Kāpēc mazāk"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "No kurienes šis skaitlis"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7675,6 +7838,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "ar Lightning bilanci %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "lielākais kanāls, nevis summa %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Šobrīd jūsu maciņā"
@@ -7682,6 +7850,10 @@ msgstr "Šobrīd jūsu maciņā"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Kanālu nav. Kanālu atver ar pogu „Atvērt kanālu“."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "lielākais"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7708,6 +7880,50 @@ msgstr "„Iesaldēts“ lapā (%1): kanāli augstāk ar atzīmi „iesaldēts�
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Var sūtīt: %1, kāpēc mazāk"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Šis kanāls tagad"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Pēc pēdējā stāvokļa"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Jūsu puse"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Mezgla puse"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− ceļā"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− rezerve"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− kanāla komisijas"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Pēc bilances"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Mezgls laiž cauri vienā reizē"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Limits vienam maksājumam"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "mazākais no abiem"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

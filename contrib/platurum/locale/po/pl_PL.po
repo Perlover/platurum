@@ -328,6 +328,10 @@ msgstr "W aplikacji Platurum użyj przycisku 'Wyślij', aby zeskanować ten kod 
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Inny węzeł otworzył kanał do twojego portfela „{}”. Otwórz ten portfel, aby zapisać kopię zapasową kanału."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Otrzymano płatność: {}"
+
 msgid "Could not collect the log"
 msgstr "Nie udało się zebrać logu"
 
@@ -553,6 +557,12 @@ msgid_plural "Waiting for {} payments"
 msgstr[0] "Oczekiwanie na {} płatność"
 msgstr[1] "Oczekiwanie na {} płatności"
 msgstr[2] "Oczekiwanie na {} płatności"
+
+msgid "Sending a payment"
+msgstr "Wysyłanie płatności"
+
+msgid "Finishing the payment"
+msgstr "Kończenie płatności"
 
 msgid "Payment requests"
 msgstr "Żądania płatności"

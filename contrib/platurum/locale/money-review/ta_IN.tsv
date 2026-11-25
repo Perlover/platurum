@@ -665,3 +665,6 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Waiting for payment…	both	c131ba3998095ef9078277161c0ae67d259ff161f539c3452d2d7da681730f03	fork	OK	status	Waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	72841913bc5cd1fd7dab1e36a8ad773c6ed53a8422981d7b640d52adcd1ea5e4	fork	OK		A peer of the channel tried to cheat by publishing an old state of the channel. For the wallet to take the channel's funds, open the wallet.
 	Waiting for {} payment	both	4d1551399e27853546656da642210def581ebff5089adfe58397424d46c2717a	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments
+	Finishing the payment	both	78b0bdca7a8c35aa87bf82c00a9e54ed5831f9849092042dfe1cea1c5b0f2564	fork	OK	status	Payment (or: fee/charge) is being completed
+	Sending a payment	both	4f0f06985d9a9e97f754c2300253c34e28b6b6e01de3edf0ecda2875ba9d25c8	fork	OK	status	Payment (or: fee/charge) is being sent
+	Payment received: {}	both	5cc0fbb06199805b2ba2de884e1429ee3008c3a3375da449134ec87016a6cab9	fork	OK	amount	Payment (or: fee/charge) was received: 120 sat

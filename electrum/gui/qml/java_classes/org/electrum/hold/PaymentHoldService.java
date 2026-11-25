@@ -62,10 +62,12 @@ public class PaymentHoldService extends Service {
     public static final int NOTIFICATION_ID = 2;
     private static final String CHANNEL_ID = "payment_hold";
     // the backstop: the service stops itself this long after the app left, whatever Python does. Python's own ends
-    // come before it: 600 s away, then up to 150 s while a payment is in flight, then up to 30 s of settling
-    // (tests/qml/test_payment_hold.py checks the sum against Python's constants)
+    // come before it: 600 s away, then one wait of up to 150 s while a payment is in flight or settles, and a request
+    // paid during that wait settles at least 30 s more (track hold-outgoing, plan v2 §4: at most 782 s;
+    // tests/qml/test_payment_hold.py checks the sum against Python's constants)
     public static final long HARD_CAP_AFTER_LEAVING_S = 800;
-    // the backstop of a Close: Python ends a closed hold after at most 150 s of waiting for a payment in flight
+    // the backstop of a Close: Python ends a closed hold after at most 150 s of waiting for a payment in flight; a
+    // post of Python after the Close (a payment of ours in flight keeps the hold, track hold-outgoing) disarms it
     public static final long CLOSE_BACKSTOP_S = 160;
     private static final String ACTION_CLOSE = "org.electrum.hold.CLOSE";
 
@@ -253,6 +255,9 @@ public class PaymentHoldService extends Service {
                 }
                 if (!holding)
                     return;
+                // Python posts after a Close only when the hold goes on (track hold-outgoing: a payment of ours in
+                // flight is no reason the user can close): its backstop is disarmed, the hard cap stays
+                mainHandler.removeCallbacks(service.closeBackstop);
                 try {
                     NotificationManager nm = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
                     nm.notify(NOTIFICATION_ID, service.buildNotification());
@@ -484,9 +489,12 @@ public class PaymentHoldService extends Service {
                 .setContentText(text != null ? text : "")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true);
-        if (Build.VERSION.SDK_INT >= 31)  // shown at once, not after Android 12+'s deferral of up to 10 s (BR-157)
-            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         if (end > 0) {
+            // with a countdown (a payment to this wallet awaited): shown at once, not after Android 12+'s deferral of
+            // up to 10 s (BR-157); without one (a payment of ours alone, track hold-outgoing) the deferral stays, so a
+            // payment that settles within it shows no notification at all
+            if (Build.VERSION.SDK_INT >= 31)
+                builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
             // Android's own countdown to the end of the window, and the user's Close of the whole hold
             builder.setWhen(end).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true);
             Intent close = new Intent(this, PaymentHoldService.class).setAction(ACTION_CLOSE);

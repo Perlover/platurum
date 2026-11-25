@@ -479,13 +479,26 @@ class TxNotifier(Logger):
       failed -> handed to Qt, which runs it when the app is back in front.
     When the app leaves, the messages still waiting in the app's queue come back here (take_back, BR-162).
     in_front is written on the GUI thread (applicationStateChanged, Active only) and read here. Nothing is stored: the
-    lists live in this process."""
+    lists live in this process.
+
+    Track hold-outgoing (BR-167, plan v2 + edits of its check v2 and the coordinator's E2, E3, E7): it is also the one
+    announcer of a Lightning payment received to a request of a wallet (the event 'request_status', PR_PAID, on the
+    asyncio thread, inline before the fulfil: nothing escapes into it), once per (wallet, request) for the life of the
+    process (_announced, filled first). The amount is the total received, read inside the event. Android only:
+    - the app seen (Active, or Inactive: the shade or a dialog over it) and the request's page shown (PaymentHold.shows):
+      nothing more — the page shows Paid;
+    - the app seen, another screen: handed to Qt (to_front, the app's queue), once;
+    - the app away: posted in an entry of its own (post_background) at once — not through the queue of the
+      transactions nor its spacing; two posts of the circle of ids are POST_SPACING apart (_free_tx_notification_id
+      reads the shade, which a post reaches asynchronously); not shown or failed -> handed to Qt."""
 
     TICK = 0.5  # seconds, as QEWallet's notification_timer was
     RATE_LIMIT = 20  # seconds, as the wallet stage and the app's queue (QEAppController.on_notification_timer)
+    POST_SPACING = 1  # seconds between two posts into the circle of ids (check v2 of hold-outgoing, E6)
 
     def __init__(self, *, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
-                 is_android: Callable[[], bool], now: Callable[[], float] = time.time):
+                 is_android: Callable[[], bool], now: Callable[[], float] = time.time,
+                 shows: Optional[Callable[[object, str], bool]] = None):
         Logger.__init__(self)
         self._to_front = to_front  # thread-safe: the GUI thread runs it, at once or when it runs again
         self._post_background = post_background  # True when the notification was posted
@@ -499,9 +512,115 @@ class TxNotifier(Logger):
         self._background_last = 0
         self._background_handle = None
         self.in_front = True
+        # BR-167: the app is seen (Active or Inactive, the coordinator's E7); the received payments announced, per wallet
+        # (weak keys); the Lightning posts waiting for their spacing; when the circle was last posted into
+        self.seen = True
+        self._shows = shows
+        self._announced = weakref.WeakKeyDictionary()
+        self._ln_waiting = []  # [(wallet, key, message)]
+        self._ln_handle = None
+        self._circle_last = 0.0
+        self._ln_failed = False
 
     def on_application_state(self, state) -> None:
         self.in_front = state == Qt.ApplicationState.ApplicationActive
+        self.seen = state in (Qt.ApplicationState.ApplicationActive, Qt.ApplicationState.ApplicationInactive)
+
+    def on_request_status(self, wallet, key, status) -> None:
+        """BR-167: the event 'request_status', on the asyncio thread, inline in the HTLC switch before the fulfil:
+        the filter and the amount are read here; nothing escapes into the emitter"""
+        try:
+            self._on_request_status(wallet, key, status)
+            self._ln_failed = False
+        except Exception as e:
+            if not self._ln_failed:
+                self._ln_failed = True
+                self.logger.warning(f'could not announce a received payment: {type(e).__name__}: {e}')
+
+    def _on_request_status(self, wallet, key, status) -> None:
+        from electrum.invoices import PR_PAID
+        from electrum.lnutil import RECEIVED
+        from electrum.util import bfh
+        if status != PR_PAID or not self._is_android():
+            return
+        lnworker = getattr(wallet, 'lnworker', None)
+        req = wallet.get_request(key)
+        if lnworker is None or req is None or not req.is_lightning():
+            return
+        payment_hash = bfh(key)
+        if lnworker.get_payment_status(payment_hash, direction=RECEIVED) != PR_PAID:
+            return  # paid on-chain: announced as a transaction
+        with self._lock:
+            keys = self._announced.setdefault(wallet, set())
+            if key in keys:
+                return
+            keys.add(key)
+        received_msat = lnworker.get_payment_mpp_amount_msat(payment_hash)  # what the history shows (E4)
+        if received_msat is None:
+            asked = req.get_amount_msat()
+            received_msat = asked if isinstance(asked, int) else None
+        from decimal import Decimal
+        amount = (wallet.config.format_amount_and_units(Decimal(received_msat) / 1000) if received_msat is not None
+                  else '?')
+        message = _('Payment received: {}').format(amount)
+        self.logger.info('a Lightning payment received')  # (the amount is not logged: the message is shown, not kept)
+        if self.seen:
+            if self._page_shows(wallet, key):
+                return  # the page shows Paid (the coordinator's E3)
+            self._to_front(wallet, message)
+            return
+        with self._lock:
+            self._ln_waiting.append((wallet, key, message))
+            if self._ln_handle is None:
+                self._ln_handle = asyncio.get_running_loop().call_soon(self._ln_tick)
+
+    def _page_shows(self, wallet, key) -> bool:
+        try:
+            if self._shows is not None:
+                return bool(self._shows(wallet, key))
+            from .qepaymenthold import PaymentHold
+            hold = PaymentHold.instance()
+            return hold is not None and hold.shows(wallet, key)
+        except Exception:
+            return False
+
+    def _ln_tick(self) -> None:
+        item, wait = None, 0.0
+        with self._lock:
+            self._ln_handle = None
+            now = self._now()
+            if self._ln_waiting:
+                wait = self._circle_last + self.POST_SPACING - now
+                if wait <= 0:
+                    item = self._ln_waiting.pop(0)
+        try:
+            if item is not None:
+                self._deliver_received(*item)
+        except Exception:
+            self.logger.exception('could not announce a received payment in the background')
+        finally:
+            with self._lock:
+                if self._ln_waiting and self._ln_handle is None:
+                    self._ln_handle = asyncio.get_running_loop().call_later(
+                        max(wait, 0.0) if item is None else self.POST_SPACING, self._ln_tick)
+
+    def _deliver_received(self, wallet, key, message: str) -> None:
+        if self.seen:  # back in front before its post: as an event seen in front
+            if not self._page_shows(wallet, key):
+                self._to_front(wallet, message)
+            return
+        try:
+            posted = self._post_background(message)
+        except Exception:
+            self.logger.exception('could not post the notification of a received payment')
+            posted = False
+        if posted:
+            with self._lock:
+                self._circle_last = self._now()
+            self.logger.info('a received payment announced in the background')
+        else:
+            self.logger.info('a received payment not announced in the background, kept for the app in front')
+            self._to_front(wallet, message)
 
     def on_new_transaction(self, wallet, tx) -> None:
         """the event, on the asyncio thread, inline in adb.add_transaction under adb.lock: only queue and schedule
@@ -568,7 +687,8 @@ class TxNotifier(Logger):
         with self._lock:
             self._background_handle = None
             now = self._now()
-            if self._background and self._background_last + self.RATE_LIMIT <= now:
+            if (self._background and self._background_last + self.RATE_LIMIT <= now
+                    and self._circle_last + self.POST_SPACING <= now):
                 self._background_last = now
                 item = self._background.pop(0)
         try:
@@ -591,6 +711,8 @@ class TxNotifier(Logger):
             self.logger.exception('could not post the notification of new transactions')
             posted = False
         if posted:
+            with self._lock:
+                self._circle_last = self._now()  # (BR-167: a received payment's post keeps its spacing to this one)
             self.logger.info(f'notified in the background: {_plain_for_log(message)!r}')
         else:
             self.logger.info(f'not notified in the background, kept for the app in front: {_plain_for_log(message)!r}')
@@ -618,6 +740,7 @@ def start_tx_notifier(*, to_front: Callable[[object, str], None], post_backgroun
     the caller keeps the notifier."""
     notifier = TxNotifier(to_front=to_front, post_background=post_background, is_android=is_android)
     register_callback(notifier.on_new_transaction, ['new_transaction'])
+    register_callback(notifier.on_request_status, ['request_status'])  # BR-167
     app = QGuiApplication.instance()
     if isinstance(app, QGuiApplication):  # (a bare QCoreApplication has no application state)
         notifier.on_application_state(QGuiApplication.applicationState())

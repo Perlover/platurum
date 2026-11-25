@@ -326,6 +326,10 @@ msgstr "Brug knappen 'Send' i Platurum til at scanne denne QR-kode."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "En anden node har åbnet en kanal til din tegnebog »{}«. Åbn denne tegnebog for at gemme kanalens backup."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Betaling modtaget: {}"
+
 msgid "Could not collect the log"
 msgstr "Kunne ikke indsamle loggen"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Venter på {} betaling"
 msgstr[1] "Venter på {} betalinger"
+
+msgid "Sending a payment"
+msgstr "Sender en betaling"
+
+msgid "Finishing the payment"
+msgstr "Afslutter betalingen"
 
 msgid "Payment requests"
 msgstr "Betalingsanmodninger"

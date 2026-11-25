@@ -658,3 +658,6 @@ Channels|	Save its backup on another device: without it, the funds in this chann
 	Waiting for payment…	both	bbabf582051b7e5546dd0d3c618f2b03809fdd4da22ce1440f38f36fc862cabf	fork	OK	status	Currently waiting for payment…
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	afdddd45dffe9cf1f3fe3f3f12c8b0bb9793e6a0da6a6255bc0f720866c06f7b	fork	OK		A channel peer tried to commit fraud by publishing an old channel state. Please open the wallet, so that the wallet can recover the funds in the channel.
 	Waiting for {} payment	both	92f037a2b6cd1a2c5223805128fbd85a0e487c13a5b24020720fa7fa498d212f	fork	OK	status	[0] Waiting for 1 payment
+	Payment received: {}	both	a3a3938bce1ae3b4969ee3b54075a3da0389d77bb6fb638a78ba33e1bc6c87c1	fork	OK	amount	Payment received: 120 sat
+	Sending a payment	both	6a3f7254b08b4435f3d0e1db3cbff963d80f4e4bbedd70d66a25e0838f97ea26	fork	OK	status	Sending payment
+	Finishing the payment	both	11708178868dac0e21cecb2c39e8751c8e055e3e068fbf0c2c542bf331d9db08	fork	OK	status	Completing payment

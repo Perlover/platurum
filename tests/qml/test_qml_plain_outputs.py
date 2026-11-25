@@ -471,6 +471,8 @@ _FORMAT_SITES = {
     'electrum/gui/qml/qechannelopener.py': 2,  # warnings: the screen
     'electrum/gui/qml/qetxfinalizer.py': 1,  # a warning: the screen
     'electrum/gui/qml/qeaddresslistmodel.py': 1,  # the filter of addresses: add_thousands_sep=False, plain
+    'electrum/gui/qml/qeapp.py': 1,  # the announcement of a received Lightning payment (TxNotifier, BR-167, track
+    # hold-outgoing): a notification, the screen; never logged
 }
 
 # signature 3: every logger call of the QML GUI interpolating a name like an amount or a message, and what it holds

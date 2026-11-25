@@ -326,6 +326,10 @@ msgstr "Platurum'da bu QR kodu taramak için 'Gönder' düğmesini kullanın."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanalın yedeğini kaydetmek için bu cüzdanı açın."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Ödeme alındı: {}"
+
 msgid "Could not collect the log"
 msgstr "Günlük toplanamadı"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "{} ödeme bekleniyor"
 msgstr[1] "{} ödeme bekleniyor"
+
+msgid "Sending a payment"
+msgstr "Ödeme gönderiliyor"
+
+msgid "Finishing the payment"
+msgstr "Ödeme tamamlanıyor"
 
 msgid "Payment requests"
 msgstr "Ödeme talepleri"

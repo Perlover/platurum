@@ -6,7 +6,8 @@ Kinds of cells:
 - C1, behaviour: PaymentHold's state machine with a recording stand-in for the Java side, a clock and a wall clock the
   cell sets, and `busy` the cell sets; tick() is called by the cell (in the app it runs every second on the asyncio
   thread). Every expected number is written here by hand from plan v3 D3 (600 s away, 150 s of waiting for a payment
-  in flight, 30 s of settling, 800 s of the Java backstop), never read from the module. One row (review round 1, A4)
+  in flight, 800 s of the Java backstop) and track hold-outgoing plan v2 (settling waits within the same 150 s), never
+  read from the module. One row (review round 1, A4)
   runs the real tick scheduler of start_for_android_app on a real asyncio loop instead.
 - C2a, behaviour: wants_hold, table-driven; and the wiring of QERequestDetails (hold on the transition, release when it
   stops wanting, release on destroy), on its real methods with a stand-in object; and (review round 1: A1, A3, B-F1) on
@@ -271,12 +272,12 @@ class TestPaymentHold(_Hold):
         self.advance(1)
         self.assertEqual([('stop', 'the payment has settled')], self.java.stops())
 
-    def test_settling_stops_after_30_s_at_most(self):  # E1
+    def test_settling_stops_after_150_s_at_most(self):  # E1; track hold-outgoing plan v2 §1 (BR-166): 30 → 150 s
         self.hold.hold(WALLET, 'k1', 0)
         self.leave()
         self.busy = True
         self.hold.on_request_status(WALLET, 'k1', PR_PAID)
-        self.advance(29)
+        self.advance(149)
         self.assertEqual([], self.java.stops())
         self.advance(1)
         self.assertEqual([('stop', 'the payment settles too long')], self.java.stops())
@@ -865,11 +866,13 @@ class TestLinters(unittest.TestCase):
         java = _read('electrum', 'gui', 'qml', 'java_classes', 'org', 'electrum', 'hold', 'PaymentHoldService.java')
         cap, = re.findall(r'public static final long HARD_CAP_AFTER_LEAVING_S = (\d+);', java)
         self.assertEqual('800', cap)
-        # Python's ends: away, the wait for a payment in flight, the settling, two ticks; the cap is not earlier
+        # Python's ends (track hold-outgoing, plan v2 §4): away, ONE wait for a payment in flight or settling, the
+        # settling of a request paid late in that wait, two ticks; the cap is not earlier
         self.assertGreaterEqual(int(cap), PaymentHold.HOLD_AFTER_LEAVING_S + PaymentHold.BUSY_WAIT_MAX_S
-                                + PaymentHold.PAID_SETTLE_MAX_S + 2 * PaymentHold.TICK_S)
+                                + PaymentHold.SETTLE_AFTER_LATE_PAID_S + 2 * PaymentHold.TICK_S)
         self.assertEqual((600, 150, 30, 1), (PaymentHold.HOLD_AFTER_LEAVING_S, PaymentHold.BUSY_WAIT_MAX_S,
-                                             PaymentHold.PAID_SETTLE_MAX_S, PaymentHold.TICK_S))
+                                             PaymentHold.SETTLE_AFTER_LATE_PAID_S, PaymentHold.TICK_S))
+        self.assertFalse(hasattr(PaymentHold, 'PAID_SETTLE_MAX_S'))
         self.assertEqual(4, java.count('return START_NOT_STICKY;'))
         self.assertNotIn('START_STICKY;', java.replace('START_NOT_STICKY;', ''))
         self.assertIn('public static final int NOTIFICATION_ID = 2;', java)

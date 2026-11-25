@@ -320,6 +320,10 @@ msgstr "V aplikaci Platurum naskenujte tento QR kód tlačítkem 'Odeslat'."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Jiný uzel otevřel kanál k vaší peněžence „{}“. Otevřete tuto peněženku a uložte zálohu kanálu."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Platba přijata: {}"
+
 msgid "Could not collect the log"
 msgstr "Log se nepodařilo shromáždit"
 
@@ -545,6 +549,12 @@ msgid_plural "Waiting for {} payments"
 msgstr[0] "Čekání na {} platbu"
 msgstr[1] "Čekání na {} platby"
 msgstr[2] "Čekání na {} plateb"
+
+msgid "Sending a payment"
+msgstr "Odesílání platby"
+
+msgid "Finishing the payment"
+msgstr "Dokončování platby"
 
 msgid "Payment requests"
 msgstr "Žádosti o platbu"

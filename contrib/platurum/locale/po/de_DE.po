@@ -7381,6 +7381,266 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "offline"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "wird verbunden"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "im Aufbau, wartet auf Bestätigungen"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "wird geschlossen, noch in Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "von Ihnen zum Senden eingefroren"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "sendet nicht im Trampolin-Modus"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "nicht gezählt"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "nicht enthalten"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "wird nicht addiert"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "Sie haben %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "wird geschlossen, schon außerhalb von Lightning · ≈ %1 kommen als normale Bitcoin zurück"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "geschlossen · Ihr Anteil wird noch als normale Bitcoin ausgezahlt"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "bringt %1, aber über einen anderen Trampolin-Knoten"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "Sie haben %1 · Knotenlimit %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "Sie haben %1; dem Knoten fehlt die Kanalgebühr, nur kleine Zahlungen gehen durch"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "Sie haben %1; alle Plätze für laufende Zahlungen belegt"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "Sie haben %1, nicht mehr als die Reserve %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "unterwegs %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "Reserve %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "Gebühren %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "Ist %1 wieder online: bis zu %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Ist der Offline-Kanal (%1) wieder da: bis zu %2."
+msgstr[1] "Sind die Offline-Kanäle (%1) wieder da: bis zu %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Mehr lässt der Knoten in einer Zahlung nicht durch: Ein Swap hilft hier nicht, nur ein weiterer Kanal."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Mehr lassen die Knoten in einer Zahlung nicht durch: Ein Swap hilft hier nicht, nur ein weiterer Kanal."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "Eine größere Rechnung braucht noch einen Kanal oder Swap."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Derzeit nichts über Lightning zu senden: keine offenen Kanäle."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Höchstens %1 in einer Zahlung: %2 weniger als das Lightning-Guthaben (%3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 ist Ihr Geld in Lightning-Kanälen: Ihre Seite jedes Kanals, online oder nicht. Ein schließender Kanal verlässt diese Summe nicht sofort: Seine Zeile unten zeigt, ob er noch dazugehört."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Reserve und Kanalgebühren."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Ein Teil jedes Kanals bleibt bei Ihnen: die Reserve (meist ca. 1 %) und, wenn Sie ihn eröffnet haben, Geld für Gebühren."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Knotenlimit."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "Der Knoten bestimmt, wie viel er pro Zahlung durchlässt, manchmal unter der Hälfte des Kanals."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Kanäle außen vor."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Offline, öffnend, schließend, eingefroren."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Routing-Puffer."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "Bis zu %1 % (ab %2) für Knoten unterwegs: ein Limit, meist kostet es weniger."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Trampolin."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "Eine Zahlung läuft über einen Trampolin-Knoten, also addieren sich nur Kanäle mit ihm."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "Ihre Zahlen"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Warum weniger"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Nicht dasselbe wie „Kann senden“"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "In einer Zahlung geht weniger: Jeder Kanal behält Reserve und Kanalgebühren, Knoten begrenzen jede Zahlung, Offline-Kanäle machen nicht mit."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Das Geld gehört Ihnen"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "Wird ein Kanal geschlossen, kommt Ihre Seite als normale (On-Chain-)Bitcoin zurück. Die Netzwerkgebühr fürs Schließen zahlt meist, wer den Kanal geöffnet hat."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Beispiel"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "erfundene Zahlen"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "Kanal mit Knoten %1"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Routing-Puffer"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Gesamt"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "bei Lightning-Guthaben %1"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Jetzt in Ihrer Geldbörse"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Keine Kanäle. Ein Kanal wird mit „Kanal öffnen“ geöffnet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Kanal-Backup: %1"
+msgstr[1] "Kanal-Backups: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "Beträge unbekannt: Das Geld kommt als normale Bitcoin zurück, wenn der Kanal schließt"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Derzeit ist kein Kanal beteiligt."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "„Eingefroren“ auf der Seite (%1): die Kanäle oben mit „eingefroren“ oder „Trampolin“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Kann senden: %1, warum weniger"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr ""
@@ -9340,6 +9600,10 @@ msgstr ""
 msgctxt "M3Banner|"
 msgid "Details"
 msgstr "Details"
+
+msgctxt "M3BottomSheet|"
+msgid "Close"
+msgstr ""
 
 msgctxt "M3ChannelDelegate|"
 msgid "Trampoline"

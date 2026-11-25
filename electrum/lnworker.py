@@ -1759,6 +1759,56 @@ class IncomingChannelAllowances:
                     if now - entry.created < self.KEEPS_PEERS_S}
 
 
+# Platurum (BR-156): what the "Lightning" and "Can send" figures are made of, for the explanation windows of the mobile
+# GUI. Read-only snapshots built NEXT TO get_balance() / num_sats_can_send(), which stay as they are: the same loop and the
+# same arithmetic, plus a label per channel (why it is in or out, what holds it). All amounts as the core keeps them (msat;
+# the totals as the Decimal the core functions return). Labels are words: a wrong label can never change an amount.
+
+@dataclasses.dataclass(frozen=True)
+class ExplainChannelRow:
+    channel_id: bytes
+    node_id: bytes
+    state: 'ChannelState'
+    local_msat: int                  # balance(LOCAL): the user's side
+    gives_msat: Optional[int] = 0    # available_to_spend(LOCAL) (+ the delta of num_sats_can_send(deltas)), by the last state;
+                                     # None: a channel out of the calculation whose amount could not be computed
+    counted: bool = False            # in get_channels_for_sending() (and, with trampoline, in the group taken)
+    sending: bool = False            # in get_channels_for_sending()
+    frozen: bool = False             # is_frozen_for_sending() (what get_balance(frozen=True) counts)
+    group: Any = None                # the grouping key of num_sats_can_send (0, or the node id with trampoline)
+    reason: str = 'other'            # design-v2 table 5.2 (see LNWallet._explain_reason)
+    closing_note: bool = False       # counted although its peer is force-closing it (OPEN + unconfirmed closing tx)
+    frozen_mark: str = ''            # 'frozen' (by the user) / 'tramp' (trampoline mode, peer not trampoline) / ''
+    hold: str = ''                   # design-v2 5.3 for a sending row: slots / below / peer / short / bal
+    committed_msat: int = 0          # balance(LOCAL) in the next commitment where free_msat is the smaller (ours/peer's)
+    free_msat: int = 0               # balance_minus_outgoing_htlcs(LOCAL) there: what available_to_spend starts from
+    reserve_sat: int = 0             # config[REMOTE].reserve_sat: the reserve the peer requires from us
+    limit_msat: int = 0              # remaining_max_inflight(REMOTE, strict=True): the peer's limit per payment
+    initiator: bool = True
+
+
+@dataclasses.dataclass(frozen=True)
+class CanSendBreakdown:
+    rows: Tuple[ExplainChannelRow, ...]
+    uses_trampoline: bool
+    taken_group: Any                 # the group num_sats_can_send takes (None without sending channels)
+    sum_msat: int                    # what the group taken can send
+    fee_reserve_sat: int             # estimate_fee_reserve_for_total_amount(sum)
+    total: Decimal                   # == num_sats_can_send(deltas)
+    total_if_online: Decimal         # the same over the counted channels and those out only for the connection
+    online_only: frozenset           # the ids of the channels out only for the connection (in total_if_online)
+    backups: int                     # channel backups (not REDEEMED)
+
+
+@dataclasses.dataclass(frozen=True)
+class LightningBreakdown:
+    rows: Tuple[ExplainChannelRow, ...]       # the channels in get_balance(): not is_closed()
+    out_rows: Tuple[ExplainChannelRow, ...]   # closing (CLOSING and later) and CLOSED, not REDEEMED
+    total: Decimal                            # == get_balance()
+    frozen_total: Decimal                     # == get_balance(frozen=True)
+    backups: int
+
+
 class LNWallet(Logger):
     # Platurum (BR-135): keeps the store of the check in the background up to date, if enabled (channel_watch.py)
     channel_watch_filler = None  # type: Optional[channel_watch.StoreFiller]
@@ -4493,6 +4543,35 @@ class LNWallet(Logger):
                 chan.balance(LOCAL) if not chan.is_closed() and (chan.is_frozen_for_sending() if frozen else True) else 0
                 for chan in self.channels.values())) / 1000
 
+    def lightning_breakdown(self) -> 'LightningBreakdown':
+        """Platurum (BR-156): get_balance() channel by channel. Each channel's balance(LOCAL) and frozen flag are read
+        ONCE; `total` and `frozen_total` are the sums of exactly those values (the formula of get_balance), so the rows
+        and the totals never disagree. Out rows: the channels get_balance leaves out (is_closed()) except REDEEMED."""
+        rows, out_rows = [], []
+        with self.lock:
+            uses_tramp = self.uses_trampoline()
+            sending = {c.channel_id for c in self.get_channels_for_sending()}
+            for chan in self.channels.values():
+                if chan.get_state() == ChannelState.REDEEMED:
+                    continue
+                local = chan.balance(LOCAL)
+                if chan.is_closed():
+                    out_rows.append(self._explain_label(ExplainChannelRow(
+                        channel_id=chan.channel_id, node_id=chan.node_id, state=chan.get_state(), local_msat=local),
+                        chan, sending=sending, taken=None, uses_tramp=uses_tramp))
+                    continue
+                frozen = chan.is_frozen_for_sending()
+                rows.append(self._explain_label(ExplainChannelRow(
+                    channel_id=chan.channel_id, node_id=chan.node_id, state=chan.get_state(), local_msat=local,
+                    sending=chan.channel_id in sending, counted=chan.channel_id in sending, frozen=frozen),
+                    chan, sending=sending, taken=None, uses_tramp=uses_tramp))
+            backups = self._explain_backups()
+        return LightningBreakdown(
+            rows=tuple(rows), out_rows=tuple(out_rows),
+            total=Decimal(sum(r.local_msat for r in rows)) / 1000,
+            frozen_total=Decimal(sum(r.local_msat for r in rows if r.frozen)) / 1000,
+            backups=backups)
+
     def get_channels_for_sending(self):
         for c in self.channels.values():
             if c.is_active() and not c.is_frozen_for_sending():
@@ -4538,6 +4617,161 @@ class LNWallet(Logger):
         can_send_sat = Decimal(can_send)/1000
         can_send_sat -= self.estimate_fee_reserve_for_total_amount(can_send_sat)
         return max(can_send_sat, 0)
+
+    def can_send_breakdown(self, deltas=None) -> 'CanSendBreakdown':
+        """Platurum (BR-156): num_sats_can_send(deltas) channel by channel — the same loop (send_capacity with the
+        deltas and their zeroing, the grouping by 0 / node id, the largest group, the routing fee allowance, max(…, 0)),
+        so `total` == num_sats_can_send(deltas) (a cell holds the two copies together). Rows: every channel except
+        REDEEMED, with what it gives by its last state (also when it is out of the calculation). The group taken is the
+        first group, in iteration order, whose sum is the largest (the total does not depend on which one)."""
+        if deltas is None:
+            deltas = {}
+
+        def send_capacity(chan):
+            if chan in deltas:
+                delta_msat = deltas[chan] * 1000
+                if delta_msat > chan.available_to_spend(REMOTE):
+                    delta_msat = 0
+            else:
+                delta_msat = 0
+            return chan.available_to_spend(LOCAL) + delta_msat
+
+        def total_of(groups) -> Decimal:
+            can_send = max(groups.values()) if groups else 0
+            can_send_sat = Decimal(can_send) / 1000
+            can_send_sat -= self.estimate_fee_reserve_for_total_amount(can_send_sat)
+            return max(can_send_sat, 0)
+
+        with self.lock:
+            uses_tramp = self.uses_trampoline()
+            sending_chans = list(self.get_channels_for_sending())
+            sending = {c.channel_id for c in sending_chans}
+            groups = defaultdict(int)
+            gives = {}
+            for c in sending_chans:
+                gives[c.channel_id] = send_capacity(c)
+                groups[c.node_id if uses_tramp else 0] += gives[c.channel_id]
+            can_send = max(groups.values()) if groups else 0
+            taken = next((k for k, v in groups.items() if v == can_send), None)
+            total = total_of(groups)
+            rows = []
+            for chan in self.channels.values():
+                if chan.get_state() == ChannelState.REDEEMED:
+                    continue
+                cid = chan.channel_id
+                group = chan.node_id if uses_tramp else 0
+                # what a channel out of the calculation would give is computed for the window only: an error there
+                # must never fail the figures (review A, F4), so it is None then
+                row = ExplainChannelRow(
+                    channel_id=cid, node_id=chan.node_id, state=chan.get_state(), local_msat=chan.balance(LOCAL),
+                    gives_msat=gives[cid] if cid in gives else self._explain_amount(chan, send_capacity),
+                    sending=cid in sending, counted=cid in sending and group == taken,
+                    frozen=chan.is_frozen_for_sending(), group=group)
+                rows.append(self._explain_label(row, chan, sending=sending, taken=taken, uses_tramp=uses_tramp,
+                                                with_hold=True))
+            # "once back online" (design-v2 4.4): the counted channels and those out ONLY for the connection
+            # (reason offline / connecting, not frozen for sending, a peer num_sats_can_send would take)
+            wider = defaultdict(int)
+            wider.update(groups)
+            online_only = set()
+            for r in rows:
+                if r.gives_msat is not None and r.reason in ('offline', 'connecting') and not r.frozen \
+                        and (self.channel_db or self.is_trampoline_peer(r.node_id)):
+                    wider[r.node_id if uses_tramp else 0] += r.gives_msat
+                    online_only.add(r.channel_id)
+            total_if_online = total_of(wider)
+            backups = self._explain_backups()
+        return CanSendBreakdown(
+            rows=tuple(rows), uses_trampoline=uses_tramp, taken_group=taken, sum_msat=can_send,
+            fee_reserve_sat=self.estimate_fee_reserve_for_total_amount(Decimal(can_send) / 1000),
+            total=total, total_if_online=total_if_online, online_only=frozenset(online_only), backups=backups)
+
+    def _explain_amount(self, chan: Channel, fn) -> Optional[int]:
+        """fn(chan): an amount the figures do not use (a channel out of the calculation); None on an error, logged"""
+        try:
+            return fn(chan)
+        except Exception as e:
+            self.logger.warning(f'explain: no amount for channel {chan.channel_id.hex()[:16]}: {type(e).__name__}')
+            return None
+
+    def _explain_backups(self) -> int:
+        return sum(1 for cb in self.channel_backups.values() if cb.get_state() != ChannelState.REDEEMED)
+
+    def _explain_label(self, row: 'ExplainChannelRow', chan: Channel, *, sending, taken, uses_tramp,
+                       with_hold: bool = False) -> 'ExplainChannelRow':
+        """The words of a row (reason, mark, what holds it), never its amounts. An error here leaves the row with
+        reason 'other' and no hold: the figures do not depend on it (BR-156 plan v2, finding 5)."""
+        try:
+            fields = dict(reason=self._explain_reason(chan, sending=sending, taken=taken, uses_tramp=uses_tramp))
+            fields['closing_note'] = (chan.channel_id in sending and chan.get_state() == ChannelState.OPEN
+                                      and chan.unconfirmed_closing_txid is not None)
+            if row.frozen:
+                fields['frozen_mark'] = 'frozen' if chan.storage.get('frozen_for_sending', False) else 'tramp'
+            if with_hold and chan.channel_id in sending:
+                fields.update(self._explain_hold(chan, row.gives_msat))
+            return dataclasses.replace(row, **fields)
+        except Exception as e:
+            self.logger.warning(f'explain: no label for channel {chan.channel_id.hex()[:16]}: {type(e).__name__}')
+            return row
+
+    def _explain_reason(self, chan: Channel, *, sending, taken, uses_tramp) -> str:
+        """design-v2 table 5.2, first match. A channel in get_channels_for_sending() is counted whatever its state
+        (the block repeats the code): 'tramp_other' (trampoline, another group than the one taken), 'frozen_recv'
+        (frozen for receiving) or 'ok'. Otherwise: 'closed', 'closing_out' (out of Lightning), 'closing_in' (closing,
+        still in Lightning), 'opening', 'connecting', 'offline', 'frozen' (by the user, for sending), 'tramp'
+        (trampoline mode, the peer is not a trampoline node), 'other' (none of these)."""
+        cs = chan.get_state()
+        if cs == ChannelState.CLOSED:
+            return 'closed'
+        if chan.is_closed():
+            return 'closing_out'
+        if chan.channel_id in sending:
+            if uses_tramp and taken is not None and chan.node_id != taken:
+                return 'tramp_other'
+            if chan.storage.get('frozen_for_receiving', False):
+                return 'frozen_recv'
+            return 'ok'
+        if cs == ChannelState.SHUTDOWN or (cs == ChannelState.OPEN and chan.unconfirmed_closing_txid is not None):
+            return 'closing_in'
+        if cs in (ChannelState.PREOPENING, ChannelState.OPENING, ChannelState.FUNDED):
+            return 'opening'
+        if cs == ChannelState.OPEN and chan.peer_state == PeerState.REESTABLISHING:
+            return 'connecting'
+        if cs == ChannelState.OPEN and chan.peer_state in (PeerState.DISCONNECTED, PeerState.BAD):
+            return 'offline'
+        if chan.storage.get('frozen_for_sending', False):
+            return 'frozen'
+        if uses_tramp and not self.is_trampoline_peer(chan.node_id):
+            return 'tramp'
+        return 'other'
+
+    @staticmethod
+    def _explain_hold(chan: Channel, gives_msat: int) -> dict:
+        """design-v2 5.3 for a sending channel, from the channel's own functions: what available_to_spend(LOCAL) is
+        held by (the explanation windows pass no deltas, so gives_msat is available_to_spend itself).
+        available_to_spend takes the smaller of the two next commitments (ours and the peer's: an HTLC we just offered is
+        in the peer's first), so "your side" and "without what is in flight" are read from the commitment where the
+        user's side without its outgoing HTLCs is the smaller: then gives <= free - reserve holds (lnchannel.py:1668)."""
+        ctxs = []
+        for owner in (LOCAL, REMOTE):
+            ctn = chan.get_next_ctn(owner)
+            ctxs.append((chan.balance_minus_outgoing_htlcs(LOCAL, ctx_owner=owner, ctn=ctn),
+                         chan.balance(LOCAL, ctx_owner=owner, ctn=ctn)))
+        free, committed = min(ctxs)
+        reserve_sat = chan.config[REMOTE].reserve_sat
+        limit = chan.remaining_max_inflight(REMOTE, strict=True)
+        if chan.htlc_slots_left(LOCAL) == 0:
+            hold = 'slots'
+        elif free <= reserve_sat * 1000:
+            hold = 'below'
+        elif gives_msat == limit:
+            hold = 'peer'
+        elif not chan.is_initiator() and gives_msat < free - reserve_sat * 1000:
+            hold = 'short'
+        else:
+            hold = 'bal'
+        return dict(hold=hold, committed_msat=committed, free_msat=free, reserve_sat=reserve_sat, limit_msat=limit,
+                    initiator=bool(chan.is_initiator()))
 
     def get_channels_for_receiving(
         self, *, amount_msat: Optional[int] = None, include_disconnected: bool = False,

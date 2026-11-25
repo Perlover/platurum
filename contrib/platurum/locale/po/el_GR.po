@@ -7434,6 +7434,266 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr "Δυνατή αποστολή"
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "ασύνδετο"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "συνδέεται"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "ανοίγει, αναμένει επιβεβαιώσεις"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "κλείνει, προσωρινά ακόμη στο Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "παγωμένο από εσάς για αποστολή"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "δεν στέλνει σε λειτουργία trampoline"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "δεν μετράει"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "δεν περιλαμβάνεται"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "δεν αθροίζεται"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "έχετε %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "κλείνει, ήδη εκτός Lightning · ≈ %1 επιστρέφουν ως κανονικά bitcoin"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "κλειστό · το μέρος σας ακόμη ανακτάται ως κανονικά bitcoin"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "δίνει %1, αλλά μέσω άλλου κόμβου trampoline"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "έχετε %1 · όριο κόμβου %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "έχετε %1· ο κόμβος δεν καλύπτει χρέωση καναλιού, περνούν μόνο μικρές πληρωμές"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "έχετε %1· καμία θέση για πληρωμές σε εξέλιξη"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "έχετε %1, έως το αποθεματικό %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "σε εξέλιξη %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "αποθεματικό %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "τέλη %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "Όταν συνδεθεί το %1: έως %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Όταν επανέλθει το κανάλι (%1): έως %2."
+msgstr[1] "Όταν επανέλθουν τα κανάλια (%1): έως %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Ο κόμβος δεν αφήνει περισσότερα ανά πληρωμή: ανταλλαγή δεν βοηθά εδώ, μόνο άλλο κανάλι."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Οι κόμβοι δεν αφήνουν περισσότερα ανά πληρωμή: ανταλλαγή δεν βοηθά εδώ, μόνο άλλο κανάλι."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "Μεγαλύτερο παραστατικό: άλλο κανάλι ή ανταλλαγή."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Τώρα δεν υπάρχει τίποτα για αποστολή μέσω Lightning: κανένα ανοιχτό κανάλι."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Έως %1 ανά πληρωμή: %2 κάτω από το υπόλοιπο Lightning (%3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 — τα χρήματά σας στο Lightning: η πλευρά σας σε κάθε κανάλι, συνδεδεμένο ή όχι. Κανάλι που κλείνει δεν βγαίνει αμέσως από εδώ: η γραμμή του παρακάτω λέει αν είναι ακόμη μέσα."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Αποθεματικό και χρεώσεις καναλιού."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Μέρος κάθε καναλιού μένει σ' εσάς: αποθεματικό (συνήθως περίπου 1%) και, αν το ανοίξατε, ποσό για χρεώσεις."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Όριο κόμβου."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "Ο κόμβος ορίζει πόσα περνούν ανά πληρωμή, καμιά φορά κάτω από το μισό κανάλι."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Εκτός υπολογισμού."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Ασύνδετα, ανοίγουν, κλείνουν, παγωμένα."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Όριο τελών."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "Έως %1% (ελάχιστο %2) στους ενδιάμεσους κόμβους: όριο, συνήθως φεύγουν λιγότερα."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Trampoline."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "Η πληρωμή περνά από έναν κόμβο trampoline: αθροίζονται μόνο τα κανάλια μαζί του."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "Τα ποσά σας"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Γιατί λιγότερα"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Όχι «Μπορείτε να στείλετε»"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Μία πληρωμή μεταφέρει λιγότερα: κάθε κανάλι κρατά αποθεματικό και χρεώσεις καναλιού, οι κόμβοι την περιορίζουν, τα εκτός σύνδεσης δεν μετέχουν."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Δικά σας χρήματα"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "Στο κλείσιμο καναλιού, η πλευρά σας επιστρέφει ως κανονικά bitcoin (εντός αλυσίδας). Τη χρέωση δικτύου γι' αυτό πληρώνει συνήθως όποιος το άνοιξε."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Παράδειγμα"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "εικονικά ποσά"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "Κανάλι με κόμβο %1"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Όριο τελών"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Σύνολο"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "με υπόλοιπο Lightning %1"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Τώρα έχετε"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Δεν υπάρχουν κανάλια. Ένα κανάλι ανοίγει με το «Άνοιγμα καναλιού»."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Αντίγραφο ασφαλείας καναλιού: %1"
+msgstr[1] "Αντίγραφα ασφαλείας καναλιών: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "ποσά άγνωστα: τα χρήματα επιστρέφουν ως κανονικά bitcoin με το κλείσιμο"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Τώρα κανένα κανάλι δεν συμμετέχει."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "«Παγωμένο» στη σελίδα (%1): κανάλια παραπάνω με «παγωμένο» ή «trampoline»."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Μπορείτε να στείλετε: %1, γιατί λιγότερα"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr "Κοινοποίηση συναλλαγής"
@@ -9395,6 +9655,10 @@ msgstr ""
 
 msgctxt "M3Banner|"
 msgid "Details"
+msgstr ""
+
+msgctxt "M3BottomSheet|"
+msgid "Close"
 msgstr ""
 
 msgctxt "M3ChannelDelegate|"

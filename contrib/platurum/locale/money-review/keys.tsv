@@ -925,6 +925,65 @@ ExceptionDialog|	Something went wrong while executing Platurum.	0	agent		crash d
 ExceptionDialog|	Sending crash reports is turned off in this build: nothing leaves your device.	1	regex		MONEY_RE: Sending
 ExceptionDialog|	Show report contents	0	agent		crash dialog
 ExceptionDialog|	Close	0	agent		generic button
+ExplainMoney|	Can send	1	regex		MONEY_RE: send
+ExplainMoney|	Lightning	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
+ExplainMoney|	offline	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	connecting	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	opening, waiting for confirmations	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	closing, still in Lightning for now	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	frozen by you for sending	1	regex		MONEY_RE: frozen
+ExplainMoney|	can't send in trampoline mode	1	regex		MONEY_RE: send
+ExplainMoney|	not counted	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	not included	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	does not add up	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	you have %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regular bitcoin	1	regex		MONEY_RE: bitcoin
+ExplainMoney|	closed · your part is still being swept as regular bitcoin	1	regex		MONEY_RE: bitcoin
+ExplainMoney|	gives %1, but through another trampoline node	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	you have %1 · node's limit %2	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	you have %1; the node lacks the channel fee, only small payments pass	1	regex		MONEY_RE: fee
+ExplainMoney|	you have %1; every slot for payments in flight is taken	1	regex		MONEY_RE: payments
+ExplainMoney|	you have %1, no more than the reserve %2	1	regex		MONEY_RE: more
+ExplainMoney|	in flight %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	reserve %1	1	regex		MONEY_RE: reserve
+ExplainMoney|	fees %1	1	regex		MONEY_RE: fees
+ExplainMoney|	Once %1 is back online: up to %2.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	Once the offline channel (%1) is back: up to %2.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	1	regex		MONEY_RE: more
+ExplainMoney|	The nodes let no more through in one payment: a swap will not help here, only another channel will.	1	regex		MONEY_RE: more
+ExplainMoney|	A larger invoice needs another channel or a swap.	1	regex		MONEY_RE: invoice
+ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	1	regex		MONEY_RE: send
+ExplainMoney|	At most %1 in one payment: %2 less than the Lightning balance (%3).	1	regex		MONEY_RE: payment
+ExplainMoney|	%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.	1	regex		MONEY_RE: total
+ExplainMoney|	Reserve and channel fees.	1	regex		MONEY_RE: Reserve
+ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees.	1	regex		MONEY_RE: reserve
+ExplainMoney|	Node's limit.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	1	regex		MONEY_RE: payment
+ExplainMoney|	Channels left out.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	Offline, opening, closing, frozen.	1	regex		MONEY_RE: frozen
+ExplainMoney|	Routing allowance.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	1	regex		MONEY_RE: less
+ExplainMoney|	Trampoline.	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
+ExplainMoney|	A payment goes through one trampoline node, so only the channels with that node add up.	1	regex		MONEY_RE: payment
+ExplainMoney|	Your figures	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
+ExplainMoney|	Why less	1	regex		MONEY_RE: less
+ExplainMoney|	Not the same as “Can send”	1	regex		MONEY_RE: send
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	1	regex		MONEY_RE: payment
+ExplainMoney|	This money is yours	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel.	1	regex		MONEY_RE: bitcoin
+ExplainMoney|	Example	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
+ExplainMoney|	made-up figures	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
+ExplainMoney|	Channel with node %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	Routing allowance	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	Total	1	regex		MONEY_RE: Total
+ExplainMoney|	with a Lightning balance of %1	1	regex		MONEY_RE: balance
+ExplainMoney|	Right now in your wallet	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	No channels. A channel is opened with “Open Channel”.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	Channel backup: %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	1	regex		MONEY_RE: amounts
+ExplainMoney|	Right now no channel takes part.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.	1	regex		MONEY_RE: Frozen
+ExplainMoney|	Can send: %1, why less	1	regex		MONEY_RE: send
 ExportTxDialog|	Share Transaction	0	agent		share dialog
 ExportTxDialog|	Copy	0	agent		generic button
 ExportTxDialog|	Copied!	0	agent		copy feedback
@@ -1403,6 +1462,7 @@ AddressDelegate|	tx	0	agent		transaction count
 BtcField|	Amount	1	regex		MONEY_RE: Amount
 FiatField|	Amount	1	regex		MONEY_RE: Amount
 M3Banner|	Details	0	agent		details link
+M3BottomSheet|	Close	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
 M3ChannelDelegate|	Trampoline	1	agent	label	channel tag beside capacity figure
 M3DetailRow|	Share	0	agent		generic share
 FeePicker|	Target	1	agent	fee	fee picker target label

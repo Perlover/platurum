@@ -38,7 +38,9 @@ M3Page {
     readonly property color _colorTotal: m3.primary
 
     // one amount row: the swatch of its slice (a ring for Total), the label and the amount (a classic Label +
-    // FormattedAmount pair); `indented` for the frozen parts, as the classic left margin
+    // FormattedAmount pair); `indented` for the frozen parts, as the classic left margin.
+    // Platurum (BR-156): with an `explainTopic` the label carries the info glyph and the whole row opens the
+    // explanation window of that topic (app.explainMoney); without one the row is as before.
     component BalanceRow: Item {
         id: row
         property string label
@@ -46,6 +48,7 @@ M3Page {
         property color swatch
         property bool ring: false
         property bool indented: false
+        property string explainTopic: ''
 
         Layout.fillWidth: true
         implicitHeight: Math.max(56, rowLayout.implicitHeight + 2 * m3.space8)
@@ -77,11 +80,16 @@ M3Page {
                 columns: m3.textScale > 1 && rowAmount.oneLineWidth > rowGrid._width / 2 ? 1 : 2
                 columnSpacing: m3.space16
                 rowSpacing: 0
-                M3Text {
+                M3InfoLabel {
                     Layout.fillWidth: true
                     role: 'bodyLarge'
-                    elide: Text.ElideRight
+                    // the label with the glyph wraps (never cut, BR-55: it has 24 dp less), the others elide as before
+                    elide: row.explainTopic !== '' ? Text.ElideNone : Text.ElideRight
+                    wrapMode: row.explainTopic !== '' ? Text.Wrap : Text.NoWrap
                     text: row.label
+                    iconShown: row.explainTopic !== ''
+                    target: row
+                    onExplain: app.explainMoney(row.explainTopic, false)
                 }
                 M3Amount {
                     id: rowAmount
@@ -174,6 +182,7 @@ M3Page {
                         label: qsTranslate('BalanceDetails', 'Lightning')
                         amount: Daemon.currentWallet.lightningBalance
                         swatch: rootItem._colorLightning
+                        explainTopic: 'lightning'
                     }
                     BalanceRow {
                         visible: Daemon.currentWallet.isLightning && !Daemon.currentWallet.lightningBalanceFrozen.isEmpty
@@ -215,6 +224,7 @@ M3Page {
                     Layout.fillWidth: true
                     visible: Daemon.currentWallet && Daemon.currentWallet.isLightning
 
+                    // Platurum (BR-156): the label carries the info glyph, the whole row opens the explanation window
                     Item {
                         Layout.fillWidth: true
                         implicitHeight: Math.max(56, sendRow.implicitHeight + 2 * m3.space8)
@@ -229,11 +239,13 @@ M3Page {
                             columns: m3.textScale > 1 && sendRowAmount.oneLineWidth > width / 2 ? 1 : 2
                             columnSpacing: 5
                             rowSpacing: 0
-                            M3Text {
+                            M3InfoLabel {
                                 Layout.fillWidth: true
                                 role: 'bodyLarge'
                                 wrapMode: Text.Wrap
                                 text: qsTranslate('BalanceDetails', 'Can send')
+                                target: sendRow.parent
+                                onExplain: app.explainMoney('canSend', false)
                             }
                             M3Amount {
                                 id: sendRowAmount

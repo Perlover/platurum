@@ -137,6 +137,7 @@ Item {
                     ChannelsAmountRow {
                         title: qsTranslate('Channels', 'You can send')
                         amount: root._lightning ? Daemon.currentWallet.lightningCanSend : null
+                        explainTopic: root._lightning ? 'canSend' : ''
                     }
                     ChannelsAmountRow {
                         title: qsTranslate('Channels', 'You can receive')
@@ -277,44 +278,64 @@ Item {
     // a title and an amount (with fiat, as the classic FormattedAmount) in one row; with a text size above 100 % an
     // amount wider than half the row, or one that does not fit on one line beside the whole title, goes below its title
     // (the title then has the whole row and wraps between its words), and the amount never takes more than the row
-    // (M3Amount shrinks and wraps inside it: never cut, BR-55)
-    component ChannelsAmountRow: GridLayout {
+    // (M3Amount shrinks and wraps inside it: never cut, BR-55).
+    // Platurum (BR-156): with an `explainTopic` the title carries the info glyph (28 dp more for the one-line rule) and
+    // the whole row — up to the group's edges: the button extends over the row's margins — opens the explanation
+    // window of that topic. The root is an Item with the margins of the former GridLayout root, the grid fills it:
+    // the row is drawn where it was.
+    component ChannelsAmountRow: Item {
         id: amountRow
         property string title
         property var amount
+        property string explainTopic: ''
         // the row's width, from its parent (not from this row: that one grows with what it holds)
         readonly property real _width: parent ? parent.width - Layout.leftMargin - Layout.rightMargin : 0
         readonly property real _amountWidth: amountLoader.item ? amountLoader.item.oneLineWidth : 0
-        // the title on one line (a Text's implicit width does not depend on its wrapping)
-        readonly property real _titleWidth: titleText.implicitWidth
+        // the title on one line (a Text's implicit width does not depend on its wrapping), with the glyph
+        readonly property real _titleWidth: titleText.labelImplicitWidth + (explainTopic !== '' ? 28 : 0)
 
         Layout.fillWidth: true
         Layout.leftMargin: m3.space16
         Layout.rightMargin: m3.space16
         Layout.topMargin: m3.space12
         Layout.bottomMargin: m3.space12
-        columns: m3.textScale > 1 && (_amountWidth > _width / 2 || _titleWidth + columnSpacing + _amountWidth > _width)
-            ? 1 : 2
-        columnSpacing: m3.space16
-        rowSpacing: 0
+        implicitWidth: amountGrid.implicitWidth
+        implicitHeight: amountGrid.implicitHeight
 
-        M3Text {
-            id: titleText
-            Layout.fillWidth: true
-            role: 'bodyLarge'
-            wrapMode: Text.Wrap
-            text: amountRow.title
-        }
-        Loader {
-            id: amountLoader
-            Layout.alignment: Qt.AlignRight
-            Layout.preferredWidth: Math.min(amountRow._amountWidth, amountRow._width)
-            active: amountRow.amount !== null && amountRow.amount !== undefined
-            sourceComponent: M3Amount {
-                amount: amountRow.amount
-                role: 'titleMedium'
-                unitRole: 'bodyMedium'
-                fiatRole: 'bodySmall'
+        GridLayout {
+            id: amountGrid
+            anchors.fill: parent
+            columns: m3.textScale > 1 && (amountRow._amountWidth > amountRow._width / 2
+                                          || amountRow._titleWidth + columnSpacing + amountRow._amountWidth > amountRow._width)
+                ? 1 : 2
+            columnSpacing: m3.space16
+            rowSpacing: 0
+
+            M3InfoLabel {
+                id: titleText
+                Layout.fillWidth: true
+                role: 'bodyLarge'
+                wrapMode: Text.Wrap
+                text: amountRow.title
+                iconShown: amountRow.explainTopic !== ''
+                target: amountRow
+                insetLeft: m3.space16
+                insetRight: m3.space16
+                insetTop: m3.space12
+                insetBottom: m3.space12
+                onExplain: app.explainMoney(amountRow.explainTopic, false)
+            }
+            Loader {
+                id: amountLoader
+                Layout.alignment: Qt.AlignRight
+                Layout.preferredWidth: Math.min(amountRow._amountWidth, amountRow._width)
+                active: amountRow.amount !== null && amountRow.amount !== undefined
+                sourceComponent: M3Amount {
+                    amount: amountRow.amount
+                    role: 'titleMedium'
+                    unitRole: 'bodyMedium'
+                    fiatRole: 'bodySmall'
+                }
             }
         }
     }

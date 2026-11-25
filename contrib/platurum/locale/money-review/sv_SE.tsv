@@ -646,3 +646,57 @@ Channels|	Channel opened to you	both	b79454ceaee292d27e8fd369ae07809ced613ac209e
 	Sending a payment	both	0d464aa19da276ccb10b265f8eec22252b2c0ba2c018006c633515a5ad176ec2	fork	OK	status	Sending a payment
 	Payment received: {}	both	95b7bee09b4658e9b82bf6f877e640995465abb523eeadc385f9e41182b33a90	fork	OK	amount	Payment received: 120 sat
 	Finishing the payment	both	4912d138f3978427944c4b75ca39c3805cbf0a990e0c74241b956c9e78ce1dfc	fork	OK	status	The payment is being completed
+ExplainMoney|	with a Lightning balance of %1	both	0bd12eb2577a84aa09b7b0b1b8643495a1f3157a04790bba8bc8cfa2cd7c04ac	fork	OK		with Lightning balance %1
+ExplainMoney|	gives %1, but through another trampoline node	both	13a535b3b88093086b845f392a18084979932352e8130a5d5498a34fca72b547	fork	OK		gives %1, but via another trampoline node
+ExplainMoney|	Total	both	1c0e4dcb651c439f720aeb8f76b63ee6f6128e42db8117ad4cbc738f7771f362	fork	OK		Total
+ExplainMoney|	Can send	both	4fe1336b534a32139775e47d4a23affe1a3647918af491f37fa21c66ae695070	electrum	OK		Can send
+ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regular bitcoin	both	52107f7d508b573235f864ab9406e30b721a50a027ab84419355cd56cbc4f1dc	fork	OK		closing, already out of Lightning · ≈ %1 comes back as ordinary bitcoin
+ExplainMoney|	Routing allowance.	both	b5dae17d347509ee81a818e54ef6911643273ccfec60ac8f3ee5775566b8cdb5	fork	OK		Routing margin.
+ExplainMoney|	closing, still in Lightning for now	both	ae7d34130dea1b1a75299620d275adebb983138673daa11ed7780ed493223c65	fork	OK		closing, so far still in Lightning
+ExplainMoney|	Offline, opening, closing, frozen.	both	7d31a834d8cb0131e86b62328c6d6627b2f08d1b38e9cd43bb9aecd009ceaacb	fork	OK		Offline, opening, closing, frozen.
+ExplainMoney|	you have %1 · node's limit %2	both	763d41a7a67c80c7e1f529f8f28203d827489cd3fa490df81e1e2cadc08328e9	fork	OK		you have %1 · the node's limit %2
+ExplainMoney|	you have %1	both	6dd27969771a96144ecdc91f45c839aed111112711e944483ffd8c5157bed9f0	fork	OK		you have %1
+ExplainMoney|	fees %1	both	c2b9e0b606f464f234af603e593910f4947fc15aa96c7254c310ed3be2d32c8a	fork	OK		fees %1
+ExplainMoney|	Not the same as “Can send”	both	81e3200b354d378f53ca04889e59b047e95353c907db5340976a9cc45837d51c	fork	OK		Not the same as “Can send”
+ExplainMoney|	opening, waiting for confirmations	both	cb503bed1bdd41955c5fa7c600f1cfecfbc2fe995fda210cfbc1921abd2f08ad	fork	OK		opening, waiting for confirmations
+ExplainMoney|	not included	both	8a2d44fdbea64baf189df2e0817158a4480b755607a84f065f227a98109789e1	fork	OK		not included
+ExplainMoney|	The nodes let no more through in one payment: a swap will not help here, only another channel will.	both	8f12bba24ed7ca9fe61db6d0e602cb8c4f53ea5064a0a051cf1e48e658fe729c	fork	OK		The nodes do not let more through per payment: a swap does not help here, only one more channel.
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	8067fd06d9ca43bddbd634cb203840133ea510ff8d5836eb31dc35da974ce6b9	fork	OK		The node decides how much it lets through per payment, sometimes less than half the channel.
+ExplainMoney|	not counted	both	f0447e5a26b5657f700e7cd7f8b618967f991c2a3ae3ff6ee0c116dbddb42a9e	fork	OK		not counted
+ExplainMoney|	closed · your part is still being swept as regular bitcoin	both	c663ca4449ef0e05359e59f284944d3e71c0b655d1e564d49c829285af3df0b3	fork	OK		closed · your part is still being swept back as ordinary bitcoin
+ExplainMoney|	At most %1 in one payment: %2 less than the Lightning balance (%3).	both	84ef8058f77fd1830c31f58066fec80a74d57f84383ccb0f28d49acacacb82dd	fork	OK		At most %1 per payment: %2 less than the Lightning balance (%3).
+ExplainMoney|	No channels. A channel is opened with “Open Channel”.	both	82b1626e8cfcf4a862bff0694c4ce85310fb8828a9c5f0ce79ab08bd91dae1d2	fork	OK		No channels. A channel is opened with “Open channel”.
+ExplainMoney|	reserve %1	both	d7d09d6c3232cd1605867a28523eae7c332cb2dc2dc65b58ed06ed6b0645a4ad	fork	OK		reserve %1
+ExplainMoney|	Right now no channel takes part.	both	9572be66e6881a37b110656d3db343f274fd1d8686d996742f15d90973c82143	fork	OK		Right now no channel participates.
+ExplainMoney|	A payment goes through one trampoline node, so only the channels with that node add up.	both	a9558667de94dd4c508d5f910ba31e8609bf827b02721dfb4da6a1fcff383bb2	fork	OK		A payment goes via one trampoline node, so only the channels with that node are summed.
+ExplainMoney|	Once the offline channel (%1) is back: up to %2.	both	3b8a35e2c044fc040ea42217de30649e6896c4abc62e34e2728fac514dab71ae	fork	OK		[0] When the offline channel (1) is back: up to %2. | [1] When the offline channels (2) are back: up to %2.
+ExplainMoney|	Right now in your wallet	both	6152289adc78017a323af9654a8261aa8963876ae1a610e977f79dd88812685d	fork	OK		Now in your wallet
+ExplainMoney|	Node's limit.	both	9be469a26b1a8df65f946836cc28e7332847e02b6644b92fef4ebffbfd1a67c1	fork	OK		The node's limit.
+ExplainMoney|	Reserve and channel fees.	both	4bf44210049dce1f55b0badc82167db8dd485c807d668b6c92736dd7ef799e33	fork	OK		Reserve and channel fees.
+ExplainMoney|	This money is yours	both	3cdf5d307286fb9a49f8da0d9a154ef6c7a2437959503332db95bc25e2f39aeb	fork	OK		The money is yours
+ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees.	both	c5dcc4247422524990a0e64d7a2171e64d1601b3b462011bb0e8b3e30f381a97	fork	OK		A part of each channel stays with you: the reserve (usually about 1 %) and, if you opened the channel, money for fees.
+ExplainMoney|	%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.	both	fa314e9af2d52a5195b2d99b9e744778b8db7eef27207441dcf5b6b6cacd2ce6	fork	OK		%1 is your money in Lightning channels: your side of each channel, online or not. A channel that is closing does not leave the sum immediately: its row below shows whether it is still included.
+ExplainMoney|	Why less	both	d0f6330cee524a13269ea344156c086027256ecff6b0723b2d723c5ab365e2fc	fork	OK		Why less
+ExplainMoney|	frozen by you for sending	both	a4a1bdb7ddafad13ed184a42198113714b3b218cf23643b3dd31931bbedac533	fork	OK		frozen by you for sending
+ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	both	2122fac45394722465bff1d638364edf0040c26664264331d4566649a7d30ede	fork	OK		amounts unknown: the money comes back as ordinary bitcoin when the channel closes
+ExplainMoney|	A larger invoice needs another channel or a swap.	both	eecf863496a349d8328975782a221756418103a1853c1d954c3af646b175b754	fork	OK		A bigger invoice requires one more channel or swap.
+ExplainMoney|	you have %1; the node lacks the channel fee, only small payments pass	both	2c9de050f498b797b74555a76efce0d85ff6721a86ebdabcd3c5936132caac66	fork	OK		you have %1; the node lacks the channel fee, only small payments go through
+ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	both	675ddab71e0eae62df3c9151164d8f069b005de71b963c34b1bdb66e5376b942	fork	OK		Up to %1 % (from %2) to the nodes along the way: a limit, usually less is used up.
+ExplainMoney|	in flight %1	both	1317ce18b17144e087d9e89375397a27f9283d26b4e5822eab0fbbbcfa07ccbe	fork	OK		on the way %1
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	6fea71c3119f95993930e4c55ea5fe99c5b3d536cba01db463bd75ad874632d8	fork	OK		A payment holds less: each channel keeps reserve and channel fees, nodes limit each payment and offline channels do not participate.
+ExplainMoney|	you have %1, no more than the reserve %2	both	bcc9dacdf2fce387756ff9813fea041a8bfb72aa2c387ee4abd800657fdaf68c	fork	OK		you have %1, not more than the reserve %2
+ExplainMoney|	Once %1 is back online: up to %2.	both	015b4f58c7e47ffb8138011f7a76936cccb38d8f835f31c45a65c316a9ce114f	fork	OK		When %1 is online again: up to %2.
+ExplainMoney|	can't send in trampoline mode	both	91e0e78c677ab2ca389eb1431d82e0591d989f32b9c977bbec374c34c96340cb	fork	OK		cannot send in trampoline mode
+ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.	both	b46f278f61626a05084801987219ad6c9e7f4b7889b92c8c02c2a5c5635ac246	fork	OK		“Frozen” on the page (%1): the channels above marked “frozen” or “trampoline”.
+ExplainMoney|	Channel backup: %1	both	f9f998d5ecdef2123adb494d42b4f1c6994ff0a1a0409799564b1effd2e41a0f	fork	OK		[0] Channel backup: 1 | [1] Channel backups: 2
+ExplainMoney|	When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel.	both	fa53e9dab87b8394eecdea4add761a6fb4e233c37e2c5b1290c9d3e3f87541df	fork	OK		When a channel closes, your side comes back as ordinary (on-chain) bitcoin. The network fee for the closing is usually paid by the one who opened the channel.
+ExplainMoney|	Channel with node %1	both	ea97046d4fcafa9a9be2254d1ee1fa7ea45e4c5341aa753d3d39e42997639992	fork	OK		Channel with node %1
+ExplainMoney|	connecting	both	42074dd9ecd3319a655c5fcf3e65add8f231b81cb992fc38ca9a019e72411985	fork	OK		connecting
+ExplainMoney|	Can send: %1, why less	both	b4e897f5c5f5049fd1ec1ee04d08a66c1e5c3fcdf0d27baa6d0109b0e44e4c27	fork	OK		Can send: %1, why less
+ExplainMoney|	offline	both	8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae	fork	OK		offline
+ExplainMoney|	you have %1; every slot for payments in flight is taken	both	aba7b561841bcd8eb7f3c7667e3c6eac89afecb516befef99d857a3da8868970	fork	OK		you have %1; all places for payments on the way are taken
+ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	2d994a18846ddc73a9ba3ece1e9cf952255f7302e9c509221b321622f3814339	fork	OK		The node does not let more through per payment: a swap does not help here, only one more channel.
+ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	both	15465c7040bd71e201a45af79c2000dc32039bb368f170325462d25557e2e437	fork	OK		Right now there is nothing to send via Lightning: no open channels.
+ExplainMoney|	does not add up	both	ea9a27515e5729e3a385b520063728b0d4f3da9d1f793ef2b154340ff5a1e004	fork	OK		is not summed
+ExplainMoney|	Routing allowance	both	6f7314a2d2718f9a98b85d6d03239fd00b37358a9de31cd48af2aba995c81dde	fork	OK		Routing margin
+ExplainMoney|	Channels left out.	both	e6c59e8c573fdc752e3b0074c19deeb9a2acdc1103f34caafefac421ddeac197	fork	OK		Omitted channels.

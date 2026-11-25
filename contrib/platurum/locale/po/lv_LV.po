@@ -7447,6 +7447,268 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "nesaistē"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "savienojas"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "atveras, gaida apstiprinājumus"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "aizveras, pagaidām vēl Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "jūsu iesaldēts sūtīšanai"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "\"trampoline\" režīmā nesūta"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "neskaitās"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "neietilpst"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "nesummējas"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "jums ir %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "aizveras, jau ārpus Lightning · ≈ %1 atgriezīsies kā parasti bitcoini"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "slēgts · jūsu daļa vēl atgriežas kā parasti bitcoini"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "dod %1, bet caur citu \"trampoline\" mezglu"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "jums ir %1 · mezgla limits %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "jums ir %1; mezglam nepietiek kanāla komisijas maksai, iet tikai mazi maksājumi"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "jums ir %1; nav brīvu vietu maksājumiem ceļā"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "jums ir %1, ne vairāk par rezervi %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "ceļā %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "rezerve %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "komisijas %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "Kad %1 atkal būs tiešsaistē: līdz %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Kad kanāls nesaistē (%1) atgriezīsies: līdz %2."
+msgstr[1] "Kad kanāli nesaistē (%1) atgriezīsies: līdz %2."
+msgstr[2] "Kad kanāli nesaistē (%1) atgriezīsies: līdz %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Vienā maksājumā mezgls vairāk nelaiž: apmaiņa šeit nelīdzēs, palīdzēs tikai vēl viens kanāls."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Vienā maksājumā mezgli vairāk nelaiž: apmaiņa šeit nelīdzēs, palīdzēs tikai vēl viens kanāls."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "Lielākam rēķinam vajag vēl vienu kanālu vai apmaiņu."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Pašlaik caur Lightning nav ko sūtīt: nav atvērtu kanālu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Ne vairāk kā %1 vienā maksājumā: par %2 mazāk nekā Lightning bilance (%3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 ir jūsu nauda Lightning kanālos: jūsu puse katrā kanālā, tiešsaistē vai ne. Kanāls, kas aizveras, no šīs summas neiziet uzreiz: tā rindā zemāk teikts, vai tas vēl ietilpst."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Rezerve un kanāla komisijas."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Daļa katra kanāla paliek pie jums: rezerve (parasti ap 1%) un, ja kanālu atvērāt jūs, nauda komisijām."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Mezgla limits."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "Mezgls lemj, cik tas laiž cauri vienā maksājumā, dažreiz mazāk par pusi kanāla."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Kanāli ārpus aprēķina."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Nesaistē, atveras, aizveras, iesaldēti."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Maršruta krājums."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "Līdz %1% (no %2) mezgliem pa ceļam: tas ir limits, parasti iztērē mazāk."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Trampoline."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "Maksājums iet caur vienu \"trampoline\" mezglu, tāpēc summējas tikai kanāli ar to."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "Jūsu skaitļi"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Kāpēc mazāk"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Tas nav „Var sūtīt“"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Viens maksājums aiznes mazāk: katrā kanālā paliek rezerve un kanāla komisijas, mezgli ierobežo katru maksājumu, un kanāli nesaistē nepiedalās."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Šī nauda ir jūsu"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "Kad kanāls aizveras, jūsu puse atgriežas kā parasti (uz ķēdes) bitcoini. Tīkla komisijas maksu par aizvēršanu parasti maksā tas, kas atvēra kanālu."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Piemērs"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "izdomāti skaitļi"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "Kanāls ar mezglu %1"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Maršruta krājums"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Kopā"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "ar Lightning bilanci %1"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Šobrīd jūsu maciņā"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Kanālu nav. Kanālu atver ar pogu „Atvērt kanālu“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Kanāla rezerves kopija: %1"
+msgstr[1] "Kanālu rezerves kopijas: %1"
+msgstr[2] "Kanālu rezerves kopijas: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "summas nav zināmas: nauda atgriezīsies kā parasti bitcoini, kad kanāls aizvērsies"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Šobrīd neviens kanāls nepiedalās."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "„Iesaldēts“ lapā (%1): kanāli augstāk ar atzīmi „iesaldēts“ vai „trampoline“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Var sūtīt: %1, kāpēc mazāk"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr "Dalīties ar transakciju"
@@ -9418,6 +9680,10 @@ msgstr ""
 
 msgctxt "M3Banner|"
 msgid "Details"
+msgstr ""
+
+msgctxt "M3BottomSheet|"
+msgid "Close"
 msgstr ""
 
 msgctxt "M3ChannelDelegate|"

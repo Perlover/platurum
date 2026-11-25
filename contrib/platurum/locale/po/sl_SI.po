@@ -7472,6 +7472,270 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr "Zapri"
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr "Lahko pošljete"
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "brez povezave"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "se povezuje"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "se odpira, čaka na potrditve"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "se zapira, zaenkrat še v Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "zamrznili ste ga za pošiljanje"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "v načinu trampolin ne pošilja"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "se ne šteje"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "ni vključen"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "se ne sešteva"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "imate %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "se zapira, že zunaj omrežja Lightning · ≈ %1 se vrne kot navadni bitcoini"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "zaprt · vaš del se še prenaša kot navadni bitcoini"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "da %1, a prek drugega vozlišča trampolin"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "imate %1 · meja vozlišča %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "imate %1; vozlišču manjka za provizijo kanala, gredo le majhna plačila"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "imate %1; vsa mesta za plačila na poti so zasedena"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "imate %1, ne več kot rezerva %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "na poti %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "rezerva %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "provizije %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "Ko se %1 spet poveže: do %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Ko se kanal brez povezave (%1) vrne: do %2."
+msgstr[1] "Ko se kanala brez povezave (%1) vrneta: do %2."
+msgstr[2] "Ko se kanali brez povezave (%1) vrnejo: do %2."
+msgstr[3] "Ko se kanali brez povezave (%1) vrnejo: do %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Več v enem plačilu vozlišče ne prepusti: zamenjava tu ne pomaga, pomaga le še en kanal."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Več v enem plačilu vozlišča ne prepustijo: zamenjava tu ne pomaga, pomaga le še en kanal."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "Večji račun zahteva še en kanal ali zamenjavo."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Trenutno prek omrežja Lightning ni česa poslati: ni odprtih kanalov."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Največ %1 v enem plačilu: %2 manj od stanja Lightning (%3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 je vaš denar v kanalih Lightning: vaša stran vsakega kanala, povezanega ali ne. Kanal, ki se zapira, tega zneska ne zapusti takoj: njegova vrstica spodaj pove, ali je še vključen."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Rezerva in provizije kanala."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Del vsakega kanala ostane pri vas: rezerva (običajno približno 1 %) in, če ste kanal odprli vi, denar za provizije."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Meja vozlišča."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "Vozlišče samo določi, koliko prepusti v enem plačilu, včasih manj kot pol kanala."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Izpuščeni kanali."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Brez povezave, v odpiranju, v zapiranju, zamrznjeni."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Odmerek za usmerjanje."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "Do %1 % (od %2) za vozlišča na poti: to je meja, običajno se porabi manj."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Trampolin."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "Plačilo gre prek enega vozlišča trampolin, zato se seštevajo le kanali s tem vozliščem."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "Vaše številke"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Zakaj manj"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Ni isto kot „Lahko pošljete“"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Eno plačilo prenese manj: vsak kanal zadrži rezervo in provizije kanala, vozlišča omejijo vsako plačilo, kanali brez povezave pa ne sodelujejo."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Ta denar je vaš"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "Ko se kanal zapre, se vaša stran vrne kot navadni bitcoini (na verigi). Omrežno provizijo za zaprtje običajno plača tisti, ki je kanal odprl."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Primer"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "izmišljene številke"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "Kanal z vozliščem %1"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Odmerek za usmerjanje"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Skupaj"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "pri stanju Lightning %1"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Trenutno pri vas"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Ni kanalov. Kanal odprete z gumbom „Odpri kanal“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Varnostna kopija kanala: %1"
+msgstr[1] "Varnostni kopiji kanalov: %1"
+msgstr[2] "Varnostne kopije kanalov: %1"
+msgstr[3] "Varnostne kopije kanalov: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "zneski neznani: denar se vrne kot navadni bitcoini, ko se kanal zapre"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Trenutno ne sodeluje noben kanal."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "„Zamrznjeno“ na strani (%1): kanali zgoraj, ki ste jih zamrznili ali imajo „trampolin“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Lahko pošljete: %1, zakaj manj"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr "Deli transakcijo"
@@ -9454,6 +9718,10 @@ msgstr ""
 msgctxt "M3Banner|"
 msgid "Details"
 msgstr "Podrobnosti"
+
+msgctxt "M3BottomSheet|"
+msgid "Close"
+msgstr ""
 
 msgctxt "M3ChannelDelegate|"
 msgid "Trampoline"

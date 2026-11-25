@@ -326,6 +326,10 @@ msgstr "در Platurum، برای اسکن این کد QR از دکمهٔ «ار�
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "گره دیگری کانالی به سوی کیف پول «{}» شما باز کرد. این کیف پول را باز کنید تا پشتیبان کانال را ذخیره کنید."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "پرداخت دریافت شد: {}"
+
 msgid "Could not collect the log"
 msgstr "جمع‌آوری گزارش ممکن نشد"
 
@@ -549,6 +553,12 @@ msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "در انتظار {} پرداخت"
 msgstr[1] "در انتظار {} پرداخت"
+
+msgid "Sending a payment"
+msgstr "در حال ارسال پرداخت"
+
+msgid "Finishing the payment"
+msgstr "در حال تکمیل پرداخت"
 
 msgid "Payment requests"
 msgstr "درخواست‌های پرداخت"

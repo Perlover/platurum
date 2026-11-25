@@ -324,6 +324,10 @@ msgstr "Trong Platurum, dùng nút 'Gửi' để quét mã QR này."
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Hãy mở ví này để lưu bản sao lưu kênh."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Đã nhận thanh toán: {}"
+
 msgid "Could not collect the log"
 msgstr "Không thể thu thập nhật kí"
 
@@ -545,6 +549,12 @@ msgstr "{} (đang kết nối…)"
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "Đang chờ {} khoản thanh toán"
+
+msgid "Sending a payment"
+msgstr "Đang gửi thanh toán"
+
+msgid "Finishing the payment"
+msgstr "Đang hoàn tất thanh toán"
 
 msgid "Payment requests"
 msgstr "Yêu cầu thanh toán"

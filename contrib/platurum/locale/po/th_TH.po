@@ -322,6 +322,10 @@ msgstr "ใน Platurum ให้ใช้ปุ่ม 'ส่ง' เพื่�
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "โหนดอื่นได้เปิดช่องมายังกระเป๋าเงิน “{}” ของคุณ โปรดเปิดกระเป๋าเงินนี้เพื่อบันทึกข้อมูลสำรองของช่อง"
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "ได้รับการชำระเงินแล้ว: {}"
+
 msgid "Could not collect the log"
 msgstr "ไม่สามารถรวบรวมบันทึกได้"
 
@@ -543,6 +547,12 @@ msgstr "{} (กำลังเชื่อมต่อ…)"
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "กำลังรอการชำระเงิน {} รายการ"
+
+msgid "Sending a payment"
+msgstr "กำลังส่งการชำระเงิน"
+
+msgid "Finishing the payment"
+msgstr "กำลังดำเนินการชำระเงินให้เสร็จสิ้น"
 
 msgid "Payment requests"
 msgstr "คำขอชำระเงิน"

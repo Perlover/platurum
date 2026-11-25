@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 2946\n"
+"X-Platurum-SourceStringCount: 2949\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -411,37 +411,42 @@ msgstr ""
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1052 electrum/gui/qml/qeapp.py:1068
-#: electrum/gui/qml/qeapp.py:1119 electrum/gui/qml/qeapp.py:1169
+#: electrum/gui/qml/qeapp.py:565
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr ""
+
+#: electrum/gui/qml/qeapp.py:1241 electrum/gui/qml/qeapp.py:1257
+#: electrum/gui/qml/qeapp.py:1308 electrum/gui/qml/qeapp.py:1358
 msgid "Could not collect the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1062 electrum/gui/qml/qeapp.py:1160
+#: electrum/gui/qml/qeapp.py:1251 electrum/gui/qml/qeapp.py:1349
 msgid "Collecting the log..."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1071 electrum/gui/qml/qeapp.py:1172
+#: electrum/gui/qml/qeapp.py:1260 electrum/gui/qml/qeapp.py:1361
 msgid "The log is empty"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1076 electrum/gui/qml/qeapp.py:1081
+#: electrum/gui/qml/qeapp.py:1265 electrum/gui/qml/qeapp.py:1270
 msgid "Platurum log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1080 electrum/gui/qml/qeapp.py:1181
+#: electrum/gui/qml/qeapp.py:1269 electrum/gui/qml/qeapp.py:1370
 msgid "Saved to Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1084 electrum/gui/qml/qeapp.py:1185
+#: electrum/gui/qml/qeapp.py:1273 electrum/gui/qml/qeapp.py:1374
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1175
+#: electrum/gui/qml/qeapp.py:1364
 msgctxt "Preferences"
 msgid "Share full log file"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1283
+#: electrum/gui/qml/qeapp.py:1472
 msgid "Sending crash reports is turned off in Platurum."
 msgstr ""
 
@@ -702,16 +707,24 @@ msgstr ""
 msgid "{} (connecting…)"
 msgstr ""
 
-#: electrum/gui/qml/qepaymenthold.py:78
+#: electrum/gui/qml/qepaymenthold.py:106
 #, python-brace-format
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 
-#: electrum/gui/qml/qepaymenthold.py:420
+#: electrum/gui/qml/qepaymenthold.py:111
+msgid "Sending a payment"
+msgstr ""
+
+#: electrum/gui/qml/qepaymenthold.py:117
+msgid "Finishing the payment"
+msgstr ""
+
+#: electrum/gui/qml/qepaymenthold.py:592
 msgid "Payment requests"
 msgstr ""
 
-#: electrum/gui/qml/qepaymenthold.py:420 electrum/gui/qt/__init__.py:271
+#: electrum/gui/qml/qepaymenthold.py:592 electrum/gui/qt/__init__.py:271
 #: electrum/gui/qt/channels_list.py:269 electrum/gui/qt/lightning_dialog.py:60
 #: electrum/gui/qt/main_window.py:2212 electrum/gui/qt/main_window.py:2301
 #: electrum/gui/qt/plugins_dialog.py:70 electrum/gui/qt/qrcodewidget.py:141
@@ -755,7 +768,7 @@ msgid "Initializing..."
 msgstr ""
 
 #: electrum/gui/qml/qeswaphelper.py:427 electrum/gui/qml/qeswaphelper.py:440
-#: electrum/gui/qml/qeswaphelper.py:675 electrum/gui/qml/qeswaphelper.py:746
+#: electrum/gui/qml/qeswaphelper.py:675 electrum/gui/qml/qeswaphelper.py:771
 #: electrum/gui/qt/__init__.py:413 electrum/gui/qt/main_window.py:2627
 #: electrum/gui/qt/util.py:293 electrum/plugins/trustedcoin/common_qt.py:106
 #: electrum/plugins/trustedcoin/qml.py:142 electrum/slip39.py:391
@@ -782,15 +795,15 @@ msgstr ""
 msgid "Select one of the available swap providers."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:641 electrum/gui/qml/qeswaphelper.py:724
+#: electrum/gui/qml/qeswaphelper.py:641 electrum/gui/qml/qeswaphelper.py:749
 msgid "Performing swap..."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:658 electrum/gui/qml/qeswaphelper.py:735
+#: electrum/gui/qml/qeswaphelper.py:658 electrum/gui/qml/qeswaphelper.py:760
 msgid "Success!"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:661 electrum/gui/qml/qeswaphelper.py:738
+#: electrum/gui/qml/qeswaphelper.py:661 electrum/gui/qml/qeswaphelper.py:763
 msgid "Swap failed!"
 msgstr ""
 
@@ -802,18 +815,18 @@ msgstr ""
 msgid "Swap was already funded, refusing to cancel"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:745
+#: electrum/gui/qml/qeswaphelper.py:770
 msgid "Timeout"
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:756 electrum/gui/qt/main_window.py:1265
+#: electrum/gui/qml/qeswaphelper.py:785 electrum/gui/qt/main_window.py:1265
 #: electrum/gui/qt/main_window.py:2437 electrum/gui/qt/main_window.py:2588
 #: electrum/plugins/labels/labels.py:206 electrum/plugins/labels/labels.py:211
 #: electrum/util.py:234
 msgid "You are offline."
 msgstr ""
 
-#: electrum/gui/qml/qeswaphelper.py:760
+#: electrum/gui/qml/qeswaphelper.py:789
 msgid "Confirm Lightning swap?"
 msgstr ""
 
@@ -972,23 +985,23 @@ msgstr ""
 msgid "Pay lightning invoice?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:716
+#: electrum/gui/qml/qewallet.py:739
 msgid "No address available."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:717
+#: electrum/gui/qml/qewallet.py:740
 msgid "All your addresses are used in pending requests."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:718
+#: electrum/gui/qml/qewallet.py:741
 msgid "To see the list, press and hold the Receive button."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:727 electrum/gui/qt/receive_tab.py:320
+#: electrum/gui/qml/qewallet.py:750 electrum/gui/qt/receive_tab.py:320
 msgid "Error creating payment request"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:863
+#: electrum/gui/qml/qewallet.py:886
 msgid "Sign message?"
 msgstr ""
 

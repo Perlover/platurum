@@ -328,6 +328,10 @@ msgstr "Lietotnē Platurum izmantojiet pogu 'Sūtīt', lai skenētu šo QR kodu.
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Cits mezgls atvēra kanālu ar jūsu maciņu „{}“. Atveriet šo maciņu, lai saglabātu kanāla rezerves kopiju."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Maksājums saņemts: {}"
+
 msgid "Could not collect the log"
 msgstr "Neizdevās savākt žurnālu"
 
@@ -553,6 +557,12 @@ msgid_plural "Waiting for {} payments"
 msgstr[0] "Gaida {} maksājumu"
 msgstr[1] "Gaida {} maksājumus"
 msgstr[2] "Gaida {} maksājumu"
+
+msgid "Sending a payment"
+msgstr "Sūta maksājumu"
+
+msgid "Finishing the payment"
+msgstr "Pabeidz maksājumu"
 
 msgid "Payment requests"
 msgstr "Maksājumu pieprasījumi"

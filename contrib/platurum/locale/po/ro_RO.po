@@ -328,6 +328,10 @@ msgstr "În Platurum, folosește butonul „Trimite” pentru a scana acest cod 
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Alt nod a deschis un canal către portofelul tău „{}”. Deschide acest portofel ca să salvezi copia de rezervă a canalului."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Plată primită: {}"
+
 msgid "Could not collect the log"
 msgstr "Nu s-a putut colecta jurnalul"
 
@@ -553,6 +557,12 @@ msgid_plural "Waiting for {} payments"
 msgstr[0] "Se așteaptă {} plată"
 msgstr[1] "Se așteaptă {} plăți"
 msgstr[2] "Se așteaptă {} de plăți"
+
+msgid "Sending a payment"
+msgstr "Se trimite o plată"
+
+msgid "Finishing the payment"
+msgstr "Se finalizează plata"
 
 msgid "Payment requests"
 msgstr "Cereri de plată"

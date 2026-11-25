@@ -659,3 +659,6 @@ Channels|	Channel opened to you	both	d1a91431ec6b5242d59677dadf6a87dd4024d06385d
 	Payment requests	both	ebaa91a048aa2ec8626e31117099ce6e7825f105fa4a76cc28306ad2a6cbfac9	fork	OK	label	Requests for payment
 	A channel peer tried to cheat by publishing an old channel state. Open the wallet so it can claim the channel's funds.	both	bedd45176483c638f2cbce47bd29b03f1a691d834b998e6c42dfa1646db6209f	fork	OK		The channel partner tried to cheat by publishing an old state of the channel. Open the wallet to collect the channel's funds.
 	Waiting for {} payment	both	e6c97fa96dce9bd3ef13392e0132a5ca6cf5a61f2e1ceaac8c7ce9108a83e1eb	fork	OK	status	[0] Waiting for 1 payment | [1] Waiting for 2 payments | [2] Waiting for 5 payments
+	Payment received: {}	both	a3a4c3429f03591623335e5435612cd1142503545f9bda0b878976d6a80251e5	fork	OK	amount	Payment received: 120 sat
+	Finishing the payment	both	97af611be6af11bcdd7a8af4518828e64758d230fcba020818805290f2ef0961	fork	OK	status	Completion of a payment
+	Sending a payment	both	0bd88baf245cf669f670bff168b36b55402aee84ebd53f102e362ff0a964a9b7	fork	OK	status	Sending of a payment

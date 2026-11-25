@@ -324,6 +324,10 @@ msgstr "在 Platurum 中，使用「發送」按鈕掃描此 QR 碼。"
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "另一個節點已向您的錢包「{}」開啟通道。請開啟此錢包以儲存該通道的備份。"
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "已收到付款：{}"
+
 msgid "Could not collect the log"
 msgstr "無法收集日誌"
 
@@ -545,6 +549,12 @@ msgstr "{}（正在連線…）"
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "正在等待 {} 筆付款"
+
+msgid "Sending a payment"
+msgstr "正在傳送付款"
+
+msgid "Finishing the payment"
+msgstr "正在完成付款"
 
 msgid "Payment requests"
 msgstr "支付請求"

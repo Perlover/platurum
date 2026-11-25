@@ -316,6 +316,10 @@ msgstr "Platurumでは、「送信」ボタンを使ってこのQRコードを�
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "他のノードがウォレット「{}」へのチャネルをオープンしました。チャネルのバックアップを保存するには、このウォレットを開いてください。"
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "支払いを受け取りました: {}"
+
 msgid "Could not collect the log"
 msgstr "ログを収集できませんでした"
 
@@ -537,6 +541,12 @@ msgstr "{}（接続中…）"
 msgid "Waiting for {} payment"
 msgid_plural "Waiting for {} payments"
 msgstr[0] "{} 件の支払いを待っています"
+
+msgid "Sending a payment"
+msgstr "支払いを送信中"
+
+msgid "Finishing the payment"
+msgstr "支払いを完了しています"
 
 msgid "Payment requests"
 msgstr "支払い請求"

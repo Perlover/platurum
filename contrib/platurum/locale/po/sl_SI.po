@@ -330,6 +330,10 @@ msgstr "V aplikaciji Platurum za skeniranje te kode QR uporabite gumb „Pošlji
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Odprite to denarnico, da shranite varnostno kopijo kanala."
 
+#, python-brace-format
+msgid "Payment received: {}"
+msgstr "Plačilo prejeto: {}"
+
 msgid "Could not collect the log"
 msgstr "Dnevnika ni bilo mogoče zbrati"
 
@@ -557,6 +561,12 @@ msgstr[0] "Čakanje na {} plačilo"
 msgstr[1] "Čakanje na {} plačili"
 msgstr[2] "Čakanje na {} plačila"
 msgstr[3] "Čakanje na {} plačil"
+
+msgid "Sending a payment"
+msgstr "Pošiljanje plačila"
+
+msgid "Finishing the payment"
+msgstr "Dokončevanje plačila"
 
 msgid "Payment requests"
 msgstr "Zahtevki za plačilo"

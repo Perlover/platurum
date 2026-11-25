@@ -19,9 +19,8 @@ The hold runs while at least one REASON is live and the battery setting of the a
     budget, Close, a closed wallet), except that «in flight» is read by swap_pending: the server's HTLCs awaited, or
     the swap funded and its preimage not yet revealed (LNWallet.pending_client_swaps).
 One service, one notification: «Waiting for N payment(s)», «Sending a payment» and/or «Lightning swap in progress»,
-joined by « · », Android's countdown to the latest
-end of the incoming reasons and a «Close» action (none for an outgoing payment alone); «Finishing the payment» while the
-last paid request settles (BR-168).
+joined by « · », Android's countdown to the latest end of the incoming reasons and a «Close» action (none for an
+outgoing payment or a swap alone); «Finishing the payment» while the last paid request settles (BR-168).
 The hold ends:
   - when no reason is live (the windows ended, the requests paid, expired or deleted, the page closed, the payment
     settled): once no wallet that had a reason is busy (an HTLC in a commitment, a change not yet signed, a payment
@@ -29,8 +28,8 @@ The hold ends:
   - the last request paid: once no wallet of the hold is busy, at the same deadline (BR-166); paid during that wait, at
     least SETTLE_AFTER_LATE_PAID_S after the event;
   - the user's «Close» in the notification: every incoming reason live then is dismissed for the life of the process;
-    a payment in flight, or a swap in progress, keeps the hold (it is no reason the user can close); without one, the same wait as above (the
-    Java side only flags the Close and keeps a backstop, which a post after the Close disarms);
+    a payment in flight, or a swap in progress, keeps the hold (it is no reason the user can close); without one, the
+    same wait as above (the Java side only flags the Close and keeps a backstop, which a post after the Close disarms);
   - «Restricted» (ActivityManager.isBackgroundRestricted): at once, read on every tick and before every start — Android
     demotes the service and freezes the process about ten seconds after the switch whatever the hold does, so the hold
     must not keep the peers connected into a frozen process (the pause of qeawaypeers follows at its next tick);
@@ -101,7 +100,8 @@ def payment_in_flight(wallet: 'Abstract_Wallet') -> bool:
 def swap_pending(wallet: 'Abstract_Wallet') -> bool:
     """whether a normal swap of the wallet is not finished (BR-170): its hold invoice registered and the server's HTLCs
     awaited before the invoice expires, or the swap funded and its preimage not yet revealed
-    (LNWallet.pending_client_swaps); no lnworker: False. Read, never changed."""
+    (LNWallet.pending_client_swaps); no lnworker: False. Read, never changed. Never raises: pending_client_swaps
+    gives (0, 0) when its own read fails (E4f), so a failure is «not pending» here (review round 1, A-F2)."""
     lnworker = getattr(wallet, 'lnworker', None)
     if lnworker is None:
         return False
@@ -518,11 +518,11 @@ class PaymentHold(Logger):
         for token, outgoing in list(self._outgoing.items()):
             if not self._loaded(outgoing.wallet):
                 self._outgoing.pop(token, None)
-                self.logger.info('payment hold: a payment is no reason any more (its wallet is closed)')
+                self.logger.info(f'payment hold: a {outgoing.kind} is no reason any more (its wallet is closed)')
                 continue
             if outgoing.ended and self._pending(outgoing) is False:
                 self._outgoing.pop(token, None)
-                self.logger.info('payment hold: a payment is no reason any more (it is settled)')
+                self.logger.info(f'payment hold: a {outgoing.kind} is no reason any more (it is settled)')
                 continue
             if away_ms == 0:
                 outgoing.spent_this_leave = False

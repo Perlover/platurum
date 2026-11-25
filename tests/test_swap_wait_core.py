@@ -144,7 +144,7 @@ class _SwapCase(ToyServerTestCase):
 
 
 class TestPendingClientSwaps(_SwapCase):
-    """C1-C3, C5, C6"""
+    """C1-C3, C5, C6, C6b, C6c, C8"""
 
     async def test_c1_waiting_then_funded_then_done(self):
         self.assertEqual((0, 0), self.lnw.pending_client_swaps())
@@ -210,6 +210,34 @@ class TestPendingClientSwaps(_SwapCase):
             for _ in range(3):
                 self.assertEqual((0, 0), self.lnw.pending_client_swaps())
         self.assertEqual(1, warning.call_count)
+
+    async def test_c6c_a_read_that_recovers_ends_its_streak(self):
+        """review round 1, A-F3 = B-F3 (reviewer A's RB1): a good read ends the streak of the one warning — a read that
+        fails, recovers and fails again warns twice"""
+        self.create_forward_swap()
+        with mock.patch.object(self.lnw.logger, 'warning') as warning:
+            with mock.patch.object(self.sm, 'get_swap', side_effect=RuntimeError('db gone')):
+                for _ in range(2):
+                    self.assertEqual((0, 0), self.lnw.pending_client_swaps())
+            self.assertEqual((1, 0), self.lnw.pending_client_swaps())  # one good read
+            with mock.patch.object(self.sm, 'get_swap', side_effect=RuntimeError('db gone')):
+                for _ in range(2):
+                    self.assertEqual((0, 0), self.lnw.pending_client_swaps())
+        self.assertEqual(2, warning.call_count)
+
+    async def test_c8_a_refunded_swap_after_a_restart_is_not_counted(self):
+        """review round 1, B-F2 (reviewer B's r3): the count walks the REGISTERED hold invoices, not the swaps the
+        manager keeps. A funded swap whose refund confirmed is unregistered by _fail_swap but stays in the manager; in a
+        new process its `_is_cancelled` is unset (not a stored field of SwapData) and the load registers no redeemed
+        swap, so the cell unsets it by hand ⇒ not counted"""
+        swap = self.create_forward_swap()
+        await self.client_funds_swap(swap)
+        self.assertEqual((0, 1), self.lnw.pending_client_swaps())
+        swap.is_redeemed = True  # the refund tx confirmed (_claim_swap), which then fails the swap:
+        self.sm._fail_swap(swap, 'refund tx confirmed')
+        swap._is_cancelled = False  # a new process
+        self.assertIs(swap, self.sm.get_swap(swap.payment_hash))  # still kept by the manager
+        self.assertEqual((0, 0), self.lnw.pending_client_swaps())
 
 
 class TestTheHoldsDefaultRead(_SwapCase):

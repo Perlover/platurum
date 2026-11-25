@@ -141,17 +141,20 @@ class TestASwapHolds(_Swap):
 
 
 class TestTheTextsAndTheClose(_Swap):
-    """S5, S5b, S5c, S6, S13, S16: the text with other reasons, the user's Close"""
+    """S5, S5b, S5c, S6, S13, S16, S20: the text with other reasons, the user's Close. S5, S5b and S5c read the Close's
+    own post as the list of updates since the Close (review round 1, B-F1): the same tick's post of the live reasons'
+    text comes after it and would hide it in the last update"""
 
     def test_s5_a_close_dismisses_the_request_and_the_swap_keeps_holding(self):
         self.create(self.a, 'r1')
         self.swap(self.b)
         self.pending = {'b'}
         self.leave()
+        posted = len(self.java.updates())
         self.java.closed = True
         self.advance(1)
         self.assertEqual(Phase.HOLDING, self.hold._phase)
-        self.assertEqual(('update', SWAP, 0), self.java.updates()[-1])
+        self.assertEqual([('update', SWAP, 0)], self.java.updates()[posted:])
         self.assertIn((id(self.a), 'r1'), self.hold._dismissed)
         self.advance(598)
         self.assertEqual(Phase.HOLDING, self.hold._phase)
@@ -163,10 +166,12 @@ class TestTheTextsAndTheClose(_Swap):
         self.pay(self.b)
         self.swap(self.b)
         self.leave()
+        posted = len(self.java.updates())
         self.java.closed = True
         self.advance(1)
         self.assertEqual(Phase.HOLDING, self.hold._phase)
-        self.assertEqual(('update', 'Sending a payment · Lightning swap in progress', 0), self.java.updates()[-1])
+        self.assertEqual([('update', 'Sending a payment · Lightning swap in progress', 0)],
+                         self.java.updates()[posted:])
 
     def test_s5c_a_swap_past_its_budget_adds_no_text_to_the_close(self):  # check of v1, E7: live reasons only
         self.pending = {'a'}
@@ -181,9 +186,10 @@ class TestTheTextsAndTheClose(_Swap):
         self.create(self.b, 'r1')
         self.pay(self.b)
         self.leave()
+        posted = len(self.java.updates())
         self.java.closed = True
         self.advance(1)
-        self.assertEqual(('update', 'Sending a payment', 0), self.java.updates()[-1])
+        self.assertEqual([('update', 'Sending a payment', 0)], self.java.updates()[posted:])
 
     def test_s6_the_combined_texts(self):
         self.create(self.a, 'r1')
@@ -207,6 +213,19 @@ class TestTheTextsAndTheClose(_Swap):
         self.advance(1, away=False)  # the swap dropped (ended, not pending)
         self.assertEqual(('update', 'Sending a payment', 0), self.java.updates()[-1])
 
+    def test_s20_a_funded_swap_is_told_as_a_swap(self):
+        """review round 1, the fixer's own mutation (the text counted only the swaps whose coroutine runs): the
+        coroutine ended at the broadcast and the swap is pending (funded) ⇒ the text names the swap, here beside a
+        request created then"""
+        self.pending = {'a'}
+        token = self.swap(self.a)
+        self.hold.payment_done(token)
+        self.advance(1, away=False)
+        posted = len(self.java.updates())
+        self.create(self.b, 'r1')
+        self.assertEqual([('update', 'Waiting for 1 payment · Lightning swap in progress', 1_800_000_601_000)],
+                         self.java.updates()[posted:])
+
     def test_s13_the_last_request_paid_while_a_swap_is_live_keeps_holding(self):
         self.create(self.a, 'r1')
         self.swap(self.b)
@@ -226,7 +245,7 @@ class TestTheTextsAndTheClose(_Swap):
 
 
 class TestRestrictedFailingAndTheEnd(_Swap):
-    """S7, S9, S9b, S15"""
+    """S7, S9, S9b, S9c, S15"""
 
     def test_s7_restricted_at_the_note_starts_nothing(self):
         self.java.restricted = True
@@ -235,6 +254,7 @@ class TestRestrictedFailingAndTheEnd(_Swap):
         self.assertEqual(Phase.IDLE, self.hold._phase)
 
     def test_s9_a_raising_read_holds_within_the_leave_only(self):
+        """injected failure — the default read never fails, see swap_pending (review round 1, A-F2)"""
         token = self.swap(self.a)
         self.pending_raises = {'a'}
         self.hold.payment_done(token)
@@ -254,6 +274,7 @@ class TestRestrictedFailingAndTheEnd(_Swap):
         self.assertEqual(1, len(self.java.starts()))
 
     def test_s9b_the_swap_read_keeps_its_own_streak_beside_a_payment(self):  # check of v1, E3
+        """injected failure — the default read never fails, see swap_pending (review round 1, A-F2)"""
         token = self.swap(self.a)
         self.pending_raises = {'a'}
         self.hold.payment_done(token)
@@ -267,6 +288,7 @@ class TestRestrictedFailingAndTheEnd(_Swap):
         self.assertEqual(0, len([c for c in warning.call_args_list if 'payment in flight' in c.args[0]]))
 
     def test_s9c_a_read_that_recovers_ends_its_streak(self):  # my own mutation (rule 6): the reset was unmeasured
+        """injected failure — the default read never fails, see swap_pending (review round 1, A-F2)"""
         token = self.swap(self.a)
         self.hold.payment_done(token)
         self.pending = {'a'}
@@ -289,6 +311,40 @@ class TestRestrictedFailingAndTheEnd(_Swap):
         self.assertEqual([('stop', 'the app closes')], self.java.stops())
         self.back()
         self.assertEqual(1, len(self.java.starts()))
+
+
+class TestTheKindsDoNotAdoptEachOther(_Swap):
+    """S17-S19 (review round 1, A-F1; reviewer A's RA1-RA3): each kind of outgoing reason reads its own «in flight» —
+    a payment reason whether a payment of its wallet is in flight, a swap reason whether a swap of its wallet is
+    pending — and is never kept by the other kind's read («nothing else changes» for a payment)"""
+
+    def test_s17_a_payment_reason_is_not_kept_by_a_pending_swap_of_its_wallet(self):
+        """a swap of the payment's wallet is pending; the payment ended with nothing in flight ⇒ its reason drops"""
+        self.pending = {'b'}
+        token = self.pay(self.b)
+        self.hold.payment_done(token)
+        self.advance(1, away=False)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+
+    def test_s18_a_swap_reason_is_not_kept_by_a_payment_in_flight_of_its_wallet(self):
+        """a payment of the swap's wallet is in flight, with no reason of its own; the swap ended, not pending ⇒ its
+        reason drops"""
+        self.flight = {'a'}
+        token = self.swap(self.a)
+        self.hold.payment_done(token)
+        self.advance(1, away=False)
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+
+    def test_s19_a_payment_beside_a_pending_swap_of_its_wallet_leaves_the_swap_text(self):
+        """a swap (running) and a payment of the same wallet; the payment ended with nothing in flight ⇒ the tick posts
+        the swap's text alone, once"""
+        self.pending = {'b'}
+        self.swap(self.b)
+        token = self.pay(self.b)
+        self.hold.payment_done(token)
+        posted = len(self.java.updates())
+        self.advance(1, away=False)
+        self.assertEqual([('update', SWAP, 0)], self.java.updates()[posted:])
 
 
 class TestAwayPeersWithASwap(_Decider):

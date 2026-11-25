@@ -711,3 +711,4 @@ ExplainMoney|	Right now no channel takes part.	both	eeaf59abe70bb8af8ef856368e8b
 ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	both	20dfcf7b3910b703872711db8322e5f81d05058ea0d56a026fa51b4bbafe4c1c	fork	OK		Now there is nothing to send over Lightning: there is no open channel.
 ExplainMoney|	Routing allowance	both	5b5759d00f7c1cdae1edde4b2db7f56b2d77b515e3c209eab9b95b6a90d0b228	fork	OK		Routing allowance
 ExplainMoney|	offline	both	8e2c7ac508139a02af859de64a4743c1f3946837279332c35ec8f5ddf20654ae	fork	OK		offline
+	Lightning swap in progress	both	9fb3f25d778ceda756e5d9917069d00f4fd585e7c67fa20bd5d027135a4c9542	fork	OK	status	Lightning exchange transaction in progress

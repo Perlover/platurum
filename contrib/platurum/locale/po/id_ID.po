@@ -545,6 +545,9 @@ msgstr[0] "Menunggu {} pembayaran"
 msgid "Sending a payment"
 msgstr "Mengirim pembayaran"
 
+msgid "Lightning swap in progress"
+msgstr "Swap Lightning sedang berlangsung"
+
 msgid "Finishing the payment"
 msgstr "Menyelesaikan pembayaran"
 
@@ -7487,13 +7490,13 @@ msgstr "milik Anda %1; semua slot pembayaran tertunda penuh"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "milik Anda %1, tidak melebihi dana cadangan %2"
+msgid "in flight %1"
+msgstr "tertunda %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "tertunda %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "milik Anda %1, tidak melebihi dana cadangan %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

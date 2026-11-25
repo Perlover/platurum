@@ -720,3 +720,4 @@ ExplainMoney|	not included	both	10a94674daad169b2298d3c69a554218e768b50b72f6a354
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	1cf9d7cd6f564469ddd1b9f4857cb32fcc2af6e1af5bd43f56b51b9c7e80ea13	fork	OK		The node does not let more through in one payment: a swap does not help here, only another channel.
 ExplainMoney|	Right now in your wallet	both	fdee5fe7b0b77cd3776a0cf59d6692652350fe0db25fc5f44d444aacaf515713	fork	OK		Now in your wallet
 ExplainMoney|	fees %1	both	bff5d752d118cee5baa0069a7fbfbee6e9aa2964351972fb6eef6f78fd3894fd	fork	OK		Fees %1
+	Lightning swap in progress	both	4292909bc200a70f423ca5eca0b18d64fbcaf009fb497a9bb2df668aa5e74e76	fork	OK	status	Lightning exchange is running (in progress)

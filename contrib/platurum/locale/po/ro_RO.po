@@ -561,6 +561,9 @@ msgstr[2] "Se așteaptă {} de plăți"
 msgid "Sending a payment"
 msgstr "Se trimite o plată"
 
+msgid "Lightning swap in progress"
+msgstr "Schimb Lightning în desfășurare"
+
 msgid "Finishing the payment"
 msgstr "Se finalizează plata"
 
@@ -7533,13 +7536,13 @@ msgstr "ai %1; nu mai sunt locuri pentru plăți în curs"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "ai %1, nu mai mult decât rezerva %2"
+msgid "in flight %1"
+msgstr "în curs %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "în curs %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "ai %1, nu mai mult decât rezerva %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

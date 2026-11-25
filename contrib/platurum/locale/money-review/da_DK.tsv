@@ -702,3 +702,4 @@ ExplainMoney|	Can send	both	19f17279443bbd49c241a67e2d817d575109116619eb5eb4d79d
 ExplainMoney|	Total	both	29bdccc8855a36564618aad81d062dac6ebc23a6a0618bd4fbe3d165611e5293	fork	OK		Total
 ExplainMoney|	Why less	both	255cac18f512c357a686a114648f092535e40927196cc7534c3ba40830c32b18	fork	OK		Why less
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	2f19013012efe8fa7cdeab6c86c0d53a0b5d0b4793cbb832b6478b1d7c23c2bc	fork	OK		The node does not let more through in one payment: a swap does not help here, only one more channel.
+	Lightning swap in progress	both	156b785e183115da4a9e8ea922b4632f9e9c755b8b3398202707f6929a8be0a7	fork	OK	status	Lightning swap in progress

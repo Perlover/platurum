@@ -170,6 +170,7 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	{} (connecting…)	0	implementer		server address with its connection state
 	Waiting for {} payment	1	regex		MONEY_RE: payment
 	Sending a payment	1	regex		MONEY_RE: Sending
+	Lightning swap in progress	1	regex		MONEY_RE: swap
 	Finishing the payment	1	regex		MONEY_RE: payment
 	Payment requests	1	regex		MONEY_RE: Payment
 	Close	0	implementer	the action that ends the payment hold (a button label)	no amount, no money word
@@ -943,8 +944,8 @@ ExplainMoney|	gives %1, but through another trampoline node	1	implementer		BR-15
 ExplainMoney|	you have %1 · node's limit %2	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	you have %1; the node lacks the channel fee, only small payments pass	1	regex		MONEY_RE: fee
 ExplainMoney|	you have %1; every slot for payments in flight is taken	1	regex		MONEY_RE: payments
-ExplainMoney|	you have %1, no more than the reserve %2	1	regex		MONEY_RE: more
 ExplainMoney|	in flight %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
+ExplainMoney|	you have %1, no more than the reserve %2	1	regex		MONEY_RE: more
 ExplainMoney|	reserve %1	1	regex		MONEY_RE: reserve
 ExplainMoney|	fees %1	1	regex		MONEY_RE: fees
 ExplainMoney|	Once %1 is back online: up to %2.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet

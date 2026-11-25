@@ -634,7 +634,33 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
         if lightning_amount is None or onchain_amount is None:
             return
 
+        # Platurum (BR-170, track swap-wait): the swap, confirmed in front, is a reason of the payment hold until its
+        # coroutine ends and it is not pending (the server's HTLCs awaited, or funded with the preimage not yet seen;
+        # qepaymenthold.py); never stops the swap
+        logger = self._logger
+        hold, token = None, None
+        try:
+            from .qepaymenthold import PaymentHold
+            hold = PaymentHold.instance()
+            if hold is not None:
+                token = hold.note_swap(self._wallet.wallet)
+        except Exception as e:
+            logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
+        def payment_done():
+            try:
+                if token is not None:
+                    hold.payment_done(token)
+            except Exception as e:
+                logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
         async def swap_task():
+            try:
+                await swap_body()
+            finally:
+                payment_done()  # outside the guards of a destroyed helper (as do_reverse_swap's)
+
+        async def swap_body():
             assert self.swap_transport is not None, "Swap transport not available"
             try:
                 dummy_tx = self._create_tx(onchain_amount)
@@ -684,7 +710,11 @@ class QESwapHelper(AuthMixin, QObject, QtEventListener):
                 except RuntimeError:
                     pass
 
-        asyncio.run_coroutine_threadsafe(swap_task(), get_asyncio_loop())
+        try:
+            asyncio.run_coroutine_threadsafe(swap_task(), get_asyncio_loop())
+        except BaseException:
+            payment_done()  # never scheduled
+            raise
 
     def _create_tx(self, onchain_amount: Union[int, str, None]) -> PartialTransaction:
         # TODO: func taken from qt GUI, this should be common code

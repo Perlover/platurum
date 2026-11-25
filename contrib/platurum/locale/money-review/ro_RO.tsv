@@ -708,3 +708,4 @@ ExplainMoney|	you have %1; every slot for payments in flight is taken	both	de212
 ExplainMoney|	Channels left out.	both	32cc0e1b1ca07526db383277733726f3fde5c3c42a4ccb22004835f5c6f3253e	fork	OK		Excluded channels.
 ExplainMoney|	you have %1 · node's limit %2	both	ff1211a1c8716c30597e4cd7824d3b7724482ef27a172098cc5f7d51ad5f517f	fork	OK		you have %1 · the node's limit %2
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	83426384f2c63531e02c07202b2658fa58a3caa8d659af54db3a1bd1802bbf78	fork	OK		The node does not let more through in a single payment: an exchange does not help here, only one more channel.
+	Lightning swap in progress	both	a0bef33a6d1bd652f0006a50b8972d73b45c95a13449cf3f578d5e593bfdfdd6	fork	OK	status	Lightning exchange in progress

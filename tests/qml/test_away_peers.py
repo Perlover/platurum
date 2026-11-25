@@ -84,6 +84,11 @@ class FakeLNWorker:
     def why_peers_are_needed(self):
         return self.reason
 
+    def pending_client_swaps(self):
+        # read by a real hold's default swap read (qepaymenthold.swap_pending, track swap-wait, review round 1, A-F1):
+        # no swap, as a real wallet without one; a missing method would be a failing read, which holds within a leave
+        return 0, 0
+
     def pause_peers(self):
         if 'pause' in self.raises:
             raise RuntimeError('pause failed')

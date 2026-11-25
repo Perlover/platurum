@@ -561,6 +561,9 @@ msgstr[2] "Oczekiwanie na {} płatności"
 msgid "Sending a payment"
 msgstr "Wysyłanie płatności"
 
+msgid "Lightning swap in progress"
+msgstr "Trwa swap Lightning"
+
 msgid "Finishing the payment"
 msgstr "Kończenie płatności"
 
@@ -7530,13 +7533,13 @@ msgstr "masz %1; brak wolnych miejsc na płatności w drodze"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "masz %1, nie więcej niż rezerwa %2"
+msgid "in flight %1"
+msgstr "w drodze %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "w drodze %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "masz %1, nie więcej niż rezerwa %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

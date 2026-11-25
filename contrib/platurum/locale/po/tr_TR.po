@@ -557,6 +557,9 @@ msgstr[1] "{} ödeme bekleniyor"
 msgid "Sending a payment"
 msgstr "Ödeme gönderiliyor"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning takası sürüyor"
+
 msgid "Finishing the payment"
 msgstr "Ödeme tamamlanıyor"
 
@@ -7514,13 +7517,13 @@ msgstr "sizde %1; yoldaki ödemeler için tüm yuvalar dolu"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "sizde %1, %2 rezervden fazla değil"
+msgid "in flight %1"
+msgstr "yolda %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "yolda %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "sizde %1, %2 rezervden fazla değil"
 
 #, qt-format
 msgctxt "ExplainMoney|"

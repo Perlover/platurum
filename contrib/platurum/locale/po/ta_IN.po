@@ -557,6 +557,9 @@ msgstr[1] "{} கட்டணங்களுக்காகக் காத்�
 msgid "Sending a payment"
 msgstr "கட்டணம் அனுப்பப்படுகிறது"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning ஸ்வாப் நடைபெறுகிறது"
+
 msgid "Finishing the payment"
 msgstr "கட்டணம் நிறைவு செய்யப்படுகிறது"
 
@@ -7514,13 +7517,13 @@ msgstr "உங்கள் %1; வழியிலுள்ள பணப்பர
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "உங்கள் %1, இருப்பு ஒதுக்கீடு %2-ஐ விட அதிகமில்லை"
+msgid "in flight %1"
+msgstr "வழியில் %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "வழியில் %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "உங்கள் %1, இருப்பு ஒதுக்கீடு %2-ஐ விட அதிகமில்லை"
 
 #, qt-format
 msgctxt "ExplainMoney|"

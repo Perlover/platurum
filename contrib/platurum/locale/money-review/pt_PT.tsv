@@ -706,3 +706,4 @@ ExplainMoney|	in flight %1	both	9d6600f008c5dc6b2768801ddfe049299b6df38792de3cf8
 ExplainMoney|	Right now in your wallet	both	96c1a42a3b2586b9738003280a79e3ff7b8946ba9c13491e774b7a15e351ca2d	fork	OK		Now in the wallet
 ExplainMoney|	Why less	both	3299c9f57161194cc7979ea860e03d2c45b2e8ab54b16f7877293b18769edbfc	fork	OK		Why less
 ExplainMoney|	does not add up	both	0caeada1dc32a010ed5bc1246582095c74d4da44e9392930c4a129848a7d02c3	fork	OK		is not added
+	Lightning swap in progress	both	6691ec1e65db82c33cc2e1246c3f256ff28dc3389801b28945073802272f07e2	fork	OK	status	Lightning swap in progress

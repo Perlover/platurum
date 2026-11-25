@@ -701,3 +701,4 @@ ExplainMoney|	A payment goes through one trampoline node, so only the channels w
 ExplainMoney|	Node's limit.	both	992d0e1f5477da0ae7cabe8a33f76ae55ae1faf187a7cae32e3e4073ae43fff1	fork	OK		The node's limit.
 ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	both	9fb8321b94af117ae147b6b58221e017a47cf761465858177118a3458255d88e	fork	OK		amounts unknown: when the channel closes the money returns as ordinary bitcoin
 ExplainMoney|	you have %1, no more than the reserve %2	both	a043524a306a4ecccbc2457e3707d526a2d4b5c759ecf773050413e12dd7e0de	fork	OK		you have %1 — not more than the reserve (%2)
+	Lightning swap in progress	both	ab5ab4675a97029a5913822bce2d249a21bf5460454aa9707a641c8fa155d7ca	fork	OK	status	The Lightning swap is being carried out (in progress)

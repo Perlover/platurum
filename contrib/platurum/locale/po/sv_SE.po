@@ -557,6 +557,9 @@ msgstr[1] "Väntar på {} betalningar"
 msgid "Sending a payment"
 msgstr "Skickar en betalning"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning-swap pågår"
+
 msgid "Finishing the payment"
 msgstr "Betalningen slutförs"
 
@@ -7514,13 +7517,13 @@ msgstr "du har %1; alla platser för betalningar på väg är tagna"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "du har %1, inte mer än reserven %2"
+msgid "in flight %1"
+msgstr "på väg %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "på väg %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "du har %1, inte mer än reserven %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

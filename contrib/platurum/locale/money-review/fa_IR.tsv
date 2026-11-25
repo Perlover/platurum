@@ -703,3 +703,4 @@ ExplainMoney|	One payment carries less: every channel keeps its reserve and chan
 ExplainMoney|	Can send: %1, why less	both	108ddc5a3e264e6c252663057cb36045462069ae7415763d999b17ea781d66e1	fork	OK		Can be sent: %1, why less
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	a75922a7e046e5a6de8a33cda23e9403836ee25522ae46b799c60bec641944d3	fork	OK		The node does not pass more than this in one payment: here a swap does not help, only another channel helps.
 ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	9b0082356f63fde8f58fbeea612fee47a633bef9dd26e1188c984896b041bafa	fork	OK		The node itself decides how much to pass in one payment, sometimes less than half of the channel.
+	Lightning swap in progress	both	ec85a2fcd144bb7509bbe91981f475b0d7dfcc2e6be7f8729b9fedbfdeea56a2	fork	OK	status	Lightning swap is in progress

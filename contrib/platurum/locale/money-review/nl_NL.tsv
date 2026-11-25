@@ -709,3 +709,4 @@ ExplainMoney|	frozen by you for sending	both	5e97a204b33ceeb3ea2e6b8f04db8beb78f
 ExplainMoney|	The node lets no more through in one payment: a swap will not help here, only another channel will.	both	d7e84a024ac6afa6a7796f5e48a6541cafe180bbb7e259d6ccef04954f726504	fork	OK		The node does not let more through in one payment: a swap does not help here, only one more channel.
 ExplainMoney|	not included	both	893ce0ef2439ee9fb89f54fedbde123aa03eeaf39d7c88b004d592ae8dcf500c	fork	OK		not in balance
 ExplainMoney|	in flight %1	both	c98c27c7f39cb35e61ad08ce77405787ab258bbb1dd6f7c9fd5ccd71925663a7	fork	OK		underway %1
+	Lightning swap in progress	both	b8ab2df0a793c607457581cb32d74351dadcffafb0da44afdd084a2ac67adae7	fork	OK	status	Lightning swap in progress

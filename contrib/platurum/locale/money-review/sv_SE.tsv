@@ -700,3 +700,4 @@ ExplainMoney|	Right now there is nothing to send over Lightning: there are no op
 ExplainMoney|	does not add up	both	ea9a27515e5729e3a385b520063728b0d4f3da9d1f793ef2b154340ff5a1e004	fork	OK		is not summed
 ExplainMoney|	Routing allowance	both	6f7314a2d2718f9a98b85d6d03239fd00b37358a9de31cd48af2aba995c81dde	fork	OK		Routing margin
 ExplainMoney|	Channels left out.	both	e6c59e8c573fdc752e3b0074c19deeb9a2acdc1103f34caafefac421ddeac197	fork	OK		Omitted channels.
+	Lightning swap in progress	both	30b4fc9fc579be2613daafbb5e1b1bbfbe8227527c613fa5a4fa0288e876aed9	fork	OK	status	Lightning swap in progress

@@ -703,3 +703,4 @@ ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1
 ExplainMoney|	frozen by you for sending	both	37f2a20d733c14d99af70db1becb1929ac099f4fc3751f118d2b2550d2ffd74c	fork	OK		frozen by you for sending
 ExplainMoney|	Why less	both	0ea78fd2c8cfa0aa704578403f8652afcbc5682d19a39360955f91856a15d96f	fork	OK		Why less
 ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	both	75916b36fe7e5f5e64631038a811bd21704010ca74caba10d69747272986bc27	fork	OK		Now there is nothing to send via Lightning: there are no open channels.
+	Lightning swap in progress	both	e7dae592321de7dc3d67ee05ab6df98fe8b880c5d777909a4c46d339f4c1d8ad	fork	OK	status	Lightning swap in progress (literally: a Lightning swap is ongoing)

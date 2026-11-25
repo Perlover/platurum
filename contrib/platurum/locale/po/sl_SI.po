@@ -565,6 +565,9 @@ msgstr[3] "Čakanje na {} plačil"
 msgid "Sending a payment"
 msgstr "Pošiljanje plačila"
 
+msgid "Lightning swap in progress"
+msgstr "Zamenjava Lightning poteka"
+
 msgid "Finishing the payment"
 msgstr "Dokončevanje plačila"
 
@@ -7552,13 +7555,13 @@ msgstr "imate %1; vsa mesta za plačila na poti so zasedena"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "imate %1, ne več kot rezerva %2"
+msgid "in flight %1"
+msgstr "na poti %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "na poti %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "imate %1, ne več kot rezerva %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

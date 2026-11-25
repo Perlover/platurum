@@ -549,6 +549,9 @@ msgstr[1] "Várakozás {} fizetésre"
 msgid "Sending a payment"
 msgstr "Fizetés küldése"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning csereügylet folyamatban"
+
 msgid "Finishing the payment"
 msgstr "A fizetés befejezése"
 
@@ -7480,13 +7483,13 @@ msgstr "nálad %1; minden hely foglalt függő fizetésekkel"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "nálad %1, nem több, mint a tartalék %2"
+msgid "in flight %1"
+msgstr "függőben %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "függőben %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "nálad %1, nem több, mint a tartalék %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

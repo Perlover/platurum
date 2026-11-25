@@ -551,6 +551,9 @@ msgstr[0] "กำลังรอการชำระเงิน {} ราย�
 msgid "Sending a payment"
 msgstr "กำลังส่งการชำระเงิน"
 
+msgid "Lightning swap in progress"
+msgstr "กำลังแลกเปลี่ยน Lightning"
+
 msgid "Finishing the payment"
 msgstr "กำลังดำเนินการชำระเงินให้เสร็จสิ้น"
 
@@ -7493,13 +7496,13 @@ msgstr "คุณมี %1; ที่ว่างสำหรับการช�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "คุณมี %1 ไม่เกินเงินสำรอง %2"
+msgid "in flight %1"
+msgstr "ระหว่างทาง %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "ระหว่างทาง %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "คุณมี %1 ไม่เกินเงินสำรอง %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

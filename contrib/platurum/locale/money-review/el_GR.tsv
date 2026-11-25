@@ -705,3 +705,4 @@ ExplainMoney|	reserve %1	both	6740d3884ea0eee45f38f56b32e87e5d0de31dd691bb46ea83
 ExplainMoney|	Routing allowance	both	e520a508ec4822f5455e4993d7d8561e785c3d5a6bbd0df338c9d7341b7bef7e	fork	OK		Fee limit
 ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	both	986eb389acc12d64ded9d49a2175bb31174e53beb32e0069916067633fa1526e	fork	OK		Up to %1% (minimum %2) to the intermediate nodes: a limit, usually less goes out.
 ExplainMoney|	Can send	both	3cf1f270fac41ce184b6b28f61c6b60902bb49a8216ac5e53a03f427d7f981f5	fork	OK		Possible to send
+	Lightning swap in progress	both	fd7e06bbb87ddcdad5555695d3b9bc41f252a79b864d63d32c248fc2ccafae95	fork	OK	status	Lightning exchange in progress

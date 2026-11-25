@@ -561,6 +561,9 @@ msgstr[2] "Ожидание {} платежей"
 msgid "Sending a payment"
 msgstr "Отправка платежа"
 
+msgid "Lightning swap in progress"
+msgstr "Идёт обмен Lightning"
+
 msgid "Finishing the payment"
 msgstr "Завершение платежа"
 
@@ -7533,13 +7536,13 @@ msgstr "ваши %1; все места для платежей в пути за�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "ваши %1 — не больше резерва %2"
+msgid "in flight %1"
+msgstr "в пути %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "в пути %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "ваши %1 — не больше резерва %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

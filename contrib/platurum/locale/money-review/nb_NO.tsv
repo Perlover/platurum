@@ -704,3 +704,4 @@ ExplainMoney|	This money is yours	both	50b8aa3c6102c35008214d3817f687da441ab5a54
 ExplainMoney|	does not add up	both	8c22a49817022903ca553a36fcb6a87467200df37aaa15ea3122abce598b5aa4	fork	OK		is not summed
 ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regular bitcoin	both	0d39e47211406bb3fab95bad86ccb18b794aba34ce0d827a567332a8ecfe6ad4	fork	OK		being closed, already out of Lightning · ≈ %1 comes back as ordinary bitcoins
 ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees.	both	327749d57928b0c3687e6fa58b57c95017edd5dc9676ca21f07d549c60d742c6	fork	OK		A part of each channel stays with you: the reserve (usually around 1 %) and, if you opened the channel, money for fees.
+	Lightning swap in progress	both	a5953458557a2ce7bb711c15d0717ba3e01f42b12b6bc5ada44eb2f4e3ec963f	fork	OK	status	Lightning swap in progress

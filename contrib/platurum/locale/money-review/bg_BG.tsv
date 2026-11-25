@@ -706,3 +706,4 @@ ExplainMoney|	you have %1; the node lacks the channel fee, only small payments p
 ExplainMoney|	with a Lightning balance of %1	both	8823e373892de319535dd4b13d1185f7b7b038f40b2d3e1c196dc1170215516f	fork	OK		at a Lightning balance of %1
 ExplainMoney|	A larger invoice needs another channel or a swap.	both	52dad4bb3b5f68923545828997d70bf8812db8c02db5e555abcb4199047bcf18	fork	OK		A larger invoice requires another channel or a swap.
 ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees.	both	cacacc56e4a1c3f1ac29490be2e3a0630d3c92d71b937ee35fb1121d88decf08	fork	OK		Part of every channel stays with you: the reserve (usually about 1%) and, if you opened it, money for fees.
+	Lightning swap in progress	both	42ffa46e1cb4a513317af2c919e6d16088b126063192fb31f69f4eedaa696077	fork	OK	status	Lightning exchange in progress

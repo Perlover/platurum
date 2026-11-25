@@ -716,3 +716,4 @@ ExplainMoney|	Total	both	3d1a7abf6f2b3219f584e4bdfae238771ab2007c0968ef43afe5b07
 ExplainMoney|	gives %1, but through another trampoline node	both	83d76ebfbae16f182d50a1f0408585a28e08f77cd21d811a2f59ae16b7f7ed0b	fork	OK		gives %1, but through another trampoline node
 ExplainMoney|	connecting	both	7e9dce705158baaea9d01c68afae76f51ff6b0fbea815ea32d2e1ec76c3cf1df	fork	OK		connecting
 ExplainMoney|	A larger invoice needs another channel or a swap.	both	449b820a3dd31cdba73a762fbec98fafc95bca101f00b4b4a5c316ae40f41ac5	fork	OK		For a larger invoice one more channel or exchange is needed.
+	Lightning swap in progress	both	324b7ce688162051f58a64477c1464ec891e3c02d26f2c35878e23c61042d50b	fork	OK	status	Lightning exchange is under way

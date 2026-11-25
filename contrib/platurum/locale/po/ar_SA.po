@@ -571,6 +571,9 @@ msgstr[5] "في انتظار {} دفعة"
 msgid "Sending a payment"
 msgstr "جارٍ إرسال دفعة"
 
+msgid "Lightning swap in progress"
+msgstr "مبادلة Lightning قيد التنفيذ"
+
 msgid "Finishing the payment"
 msgstr "جارٍ إتمام الدفعة"
 
@@ -7585,13 +7588,13 @@ msgstr "لديك %1؛ كل الخانات للدفعات في الطريق مش�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "لديك %1، لا يزيد على الاحتياطي %2"
+msgid "in flight %1"
+msgstr "في الطريق %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "في الطريق %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "لديك %1، لا يزيد على الاحتياطي %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

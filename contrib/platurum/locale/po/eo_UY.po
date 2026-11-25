@@ -557,6 +557,9 @@ msgstr[1] "Atendado de {} pagoj"
 msgid "Sending a payment"
 msgstr "Sendado de pago"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning-interŝanĝo okazas"
+
 msgid "Finishing the payment"
 msgstr "Finado de la pago"
 
@@ -7514,13 +7517,13 @@ msgstr "vi havas %1; ĉiuj lokoj por pagoj survoje estas okupitaj"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "vi havas %1, ne pli ol la rezervo %2"
+msgid "in flight %1"
+msgstr "survoje %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "survoje %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "vi havas %1, ne pli ol la rezervo %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

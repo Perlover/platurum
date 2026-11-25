@@ -716,3 +716,4 @@ ExplainMoney|	connecting	both	40c24a85b4dd0a3a554c2f3d7b9a6a705e35da6e42d546d8c6
 ExplainMoney|	with a Lightning balance of %1	both	3a27a619002d7448e949ee382da015c8c19f22574300f9ae9b51bb07eec29c86	fork	OK		with a Lightning balance of %1
 ExplainMoney|	Right now no channel takes part.	both	01e5881bc78a3a7f22bdd1fa3f476ca77264a0f82e88e3cba41d92644ae55f08	fork	OK		No channel participates at the moment.
 ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.	both	205e1728a3c0c788963241df893991987f30b3d1690ff3e8d15b63a3583a0e19	fork	OK		“Blocked” on the page (%1): the channels marked “blocked” or “trampoline” above.
+	Lightning swap in progress	both	65016cb4be420292d4d12daa521799317fffeefb25e07af991ab9176dc0e182b	fork	OK	status	Lightning exchange in progress

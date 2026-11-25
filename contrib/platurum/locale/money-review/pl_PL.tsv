@@ -706,3 +706,4 @@ ExplainMoney|	Routing allowance.	both	ea3c0c111abe1e958f5049563fe8065519930a6885
 ExplainMoney|	Routing allowance	both	58710d2a43273fefa0a5d1930d7b6e11f2d31adc9d08010783638ffed2c9074e	fork	DOUBT		Limit for routing
 ExplainMoney|	Routing allowance.	both	f2bc5f77d86f89a499064d03490398128af7edcfd8c9351abc3544cd3e21a675	fork	OK		Budget for fees.
 ExplainMoney|	Routing allowance	both	dc70048108342e24a7a6b9fcefe5cbbc2fdc741d99d9fcad752b7d350c6b97c7	fork	OK		Budget for fees
+	Lightning swap in progress	both	2f86379c2733490fa2bf3f5141c60f9cf2da77b3a97db703c6e9686be4114896	fork	OK	status	Lightning swap in progress (literally: a Lightning swap is ongoing)

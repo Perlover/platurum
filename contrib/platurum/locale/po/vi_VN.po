@@ -553,6 +553,9 @@ msgstr[0] "Đang chờ {} khoản thanh toán"
 msgid "Sending a payment"
 msgstr "Đang gửi thanh toán"
 
+msgid "Lightning swap in progress"
+msgstr "Đang hoán đổi Lightning"
+
 msgid "Finishing the payment"
 msgstr "Đang hoàn tất thanh toán"
 
@@ -7495,13 +7498,13 @@ msgstr "bạn có %1; mọi chỗ cho thanh toán đang chuyển đã kín"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "bạn có %1, không quá mức dự trữ %2"
+msgid "in flight %1"
+msgstr "đang chuyển %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "đang chuyển %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "bạn có %1, không quá mức dự trữ %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

@@ -724,3 +724,4 @@ ExplainMoney|	not counted	both	34a58456b25bc3f21bf1ece8630d82a9b6e0894f3d9a8a159
 ExplainMoney|	Why less	both	4bc4e838eb6eb2ccd1e3234f5f05be479a052c17bb50530585a4292f0999794c	fork	OK		Why less
 ExplainMoney|	closed · your part is still being swept as regular bitcoin	both	d957f69e29a69ef35cce92524a53b55a4ab8a9966c84ea3eb4d25ed39583a405	fork	OK		Closed · your share is still returning to you as ordinary bitcoin
 ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	e3b4d34b089d85627ee90a0021eee73435cf9c9598de9af5294c080674df1e86	fork	OK		What the node lets go at one time is sometimes below half of the channel.
+	Lightning swap in progress	both	b5fa68f28f680d89de1b4c1305293bc537cbeba08553380e1eb8f375148a5e7a	fork	OK	status	Lightning swap is taking place (in progress)

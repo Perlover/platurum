@@ -5103,7 +5103,42 @@ class LNWallet(Logger):
         with self._opens_lock:
             if self._opens:
                 return 'a channel is being opened'
+        # Platurum (BR-170, track swap-wait): a normal swap registered its hold invoice and waits for the server's
+        # HTLCs; once one is in a commitment, the busy channel keeps the peer (pause_peers, AwayPeers' channels_busy)
+        if self.pending_client_swaps()[0]:
+            return 'a swap waits for its HTLCs'
         return None
+
+    def pending_client_swaps(self) -> Tuple[int, int]:
+        """Platurum (BR-170, track swap-wait): (waiting, funded) — the normal swaps of this wallet whose hold invoice is
+        registered (submarine_swaps: at the wallet's load, or by wait_for_htlcs_and_broadcast) and whose preimage the
+        server has not yet revealed: `funded` once the funding is under way (SwapData.is_funded), `waiting` before, until
+        the hold invoice expires (no payment info: not waiting). A swap server, or no swap manager: (0, 0). Read, never
+        changed; takes no lock but get_payment_info's own (_fail_swap takes swaps_lock, then this lock); never raises."""
+        try:
+            sm = getattr(self, 'swap_manager', None)
+            if sm is None or sm.is_server:
+                return 0, 0
+            waiting = funded = 0
+            now = int(time.time())
+            for payment_hash in list(self.hold_invoice_callbacks):
+                swap = sm.get_swap(payment_hash)
+                # is_reverse, _is_cancelled: defensive only (a client registers no reverse swap; a cancel unregisters)
+                if swap is None or swap.is_reverse or swap._is_cancelled or swap.preimage is not None:
+                    continue
+                if swap.is_funded():
+                    funded += 1
+                    continue
+                info = self.get_payment_info(payment_hash, direction=RECEIVED)
+                if info is not None and not now > info.expiration_ts:  # lnpeer's own comparison of the expiry
+                    waiting += 1
+            self._pending_swaps_failed = False
+            return waiting, funded
+        except Exception as e:
+            if not getattr(self, '_pending_swaps_failed', False):  # one warning per streak
+                self._pending_swaps_failed = True
+                self.logger.warning(f'pending client swaps: {type(e).__name__}: {e}')
+            return 0, 0
 
     def pause_peers(self) -> int:
         """The app is away: no peer connection is kept nor made until resume_peers(). Sets the pause first, then

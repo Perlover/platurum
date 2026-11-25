@@ -732,3 +732,4 @@ ExplainMoney|	Can send	both	020faf5154bd3c9a28f2c5b23afae491a22db754b09f46510e36
 ExplainMoney|	opening, waiting for confirmations	both	bae2209357e6f793f7e53d4f47037ae2b48cb5c3e8e8ee31c1036f531e45e185	fork	OK		opening, awaiting confirmations
 ExplainMoney|	Right now in your wallet	both	96c1a42a3b2586b9738003280a79e3ff7b8946ba9c13491e774b7a15e351ca2d	fork	OK		Now in the wallet
 ExplainMoney|	Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees.	both	e4a67d2e22db02cd1e09c44f26a0d4648051e1253e0a296bba27ce0e5128cfad	fork	OK		Part of each channel stays with you: the reserve (generally about 1%) and, if you opened the channel, money for fees.
+	Lightning swap in progress	both	35fc9333ae37d66099fcdc9aa5bf4335fe0fa2e47812d279347a22c9559cb9df	fork	OK	status	Lightning exchange in progress

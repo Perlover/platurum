@@ -719,3 +719,4 @@ ExplainMoney|	closing, still in Lightning for now	both	d2910643e08bc44b58c29cc66
 ExplainMoney|	Routing allowance.	both	c31b19b0d4767e131b1ed9c844e0aec6bb8b605c01d325e080ef108034852da5	fork	OK		Routing budget.
 ExplainMoney|	you have %1; the node lacks the channel fee, only small payments pass	both	f9ad6b39f695a975d2a2a1e332bfd554db21cf2230fe7197a065eabd52521fd4	fork	OK		you have %1; the node is short for the channel fee, only small payments will get through
 ExplainMoney|	Offline, opening, closing, frozen.	both	b67b76399fa24870c65b6c32a5c85e951b8c496136b412396ace7d9109c2b6b1	fork	OK		Offline, being opened, being closed, frozen.
+	Lightning swap in progress	both	ee144ef3afc47ddc7380cc1b3924b9084cc8490c2653f3303fb393ecae3146a7	fork	OK	status	Lightning swap is in progress

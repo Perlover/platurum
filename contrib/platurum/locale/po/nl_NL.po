@@ -549,6 +549,9 @@ msgstr[1] "Wachten op {} betalingen"
 msgid "Sending a payment"
 msgstr "Betaling wordt verzonden"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning-swap bezig"
+
 msgid "Finishing the payment"
 msgstr "Betaling wordt afgerond"
 
@@ -7461,13 +7464,13 @@ msgstr "je hebt %1; geen plek vrij voor betalingen onderweg"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "je hebt %1, niet meer dan de reserve %2"
+msgid "in flight %1"
+msgstr "onderweg %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "onderweg %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "je hebt %1, niet meer dan de reserve %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

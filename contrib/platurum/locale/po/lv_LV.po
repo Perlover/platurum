@@ -561,6 +561,9 @@ msgstr[2] "Gaida {} maksājumu"
 msgid "Sending a payment"
 msgstr "Sūta maksājumu"
 
+msgid "Lightning swap in progress"
+msgstr "Notiek Lightning apmaiņa"
+
 msgid "Finishing the payment"
 msgstr "Pabeidz maksājumu"
 
@@ -7527,13 +7530,13 @@ msgstr "jums ir %1; nav brīvu vietu maksājumiem ceļā"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "jums ir %1, ne vairāk par rezervi %2"
+msgid "in flight %1"
+msgstr "ceļā %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "ceļā %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "jums ir %1, ne vairāk par rezervi %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

@@ -557,6 +557,9 @@ msgstr[1] "Սպասում է {} վճարման"
 msgid "Sending a payment"
 msgstr "Վճարման ուղարկում"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning փոխանակումն ընթացքի մեջ է"
+
 msgid "Finishing the payment"
 msgstr "Վճարման ավարտում"
 
@@ -7514,13 +7517,13 @@ msgstr "ունեք %1, ընթացիկ վճարումների բոլոր տեղե
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "ունեք %1 — ոչ ավելի, քան պահուստը՝ %2"
+msgid "in flight %1"
+msgstr "ընթացքում %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "ընթացքում %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "ունեք %1 — ոչ ավելի, քան պահուստը՝ %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

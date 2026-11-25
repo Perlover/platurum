@@ -561,6 +561,9 @@ msgstr[2] "Čaká sa na {} platieb"
 msgid "Sending a payment"
 msgstr "Odosielanie platby"
 
+msgid "Lightning swap in progress"
+msgstr "Prebieha swap Lightning"
+
 msgid "Finishing the payment"
 msgstr "Dokončovanie platby"
 
@@ -7524,13 +7527,13 @@ msgstr "máte %1; žiadne voľné miesto pre platby na ceste"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "máte %1, nie viac ako rezerva %2"
+msgid "in flight %1"
+msgstr "na ceste %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "na ceste %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "máte %1, nie viac ako rezerva %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

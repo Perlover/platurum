@@ -7,8 +7,10 @@ connections closed, the reconnect loop held), and they are resumed when the user
 «Away» is told by org.electrum.launch.AwayClock: no activity of the app is started (any class: the system's biometric
 prompt before a payment runs over our own BiometricActivity), and not «asleep on top» (the screen turned off with the app
 in front does not freeze it). A wallet is not paused while it needs its peers: a payment of ours in flight, a channel
-being opened, a busy channel (LNWallet.why_peers_are_needed, channels_busy); no wallet is paused while the hold of a
-payment request runs (BR-134, qepaymenthold). The pause is never stored: a new process starts unpaused.
+being opened, a swap that waits for its HTLCs (BR-170), a busy channel (LNWallet.why_peers_are_needed, channels_busy);
+no wallet is paused while the hold of a payment request runs (BR-134, qepaymenthold). A pause that landed before such
+a need arose is not lifted by it (a paused wallet only repeats its pause until the user comes back). The pause is never
+stored: a new process starts unpaused.
 
 Runs on the asyncio thread: entries from the GUI thread are posted; the tick runs every TICK_S while the app is not in
 front (Qt's GUI thread is stopped in the background).

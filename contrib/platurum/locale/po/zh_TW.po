@@ -553,6 +553,9 @@ msgstr[0] "正在等待 {} 筆付款"
 msgid "Sending a payment"
 msgstr "正在傳送付款"
 
+msgid "Lightning swap in progress"
+msgstr "Lightning 交換進行中"
+
 msgid "Finishing the payment"
 msgstr "正在完成付款"
 
@@ -7495,13 +7498,13 @@ msgstr "您有 %1；傳送中付款的位置已全部占滿"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "you have %1, no more than the reserve %2"
-msgstr "您有 %1，不超過準備金 %2"
+msgid "in flight %1"
+msgstr "傳送中 %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "傳送中 %1"
+msgid "you have %1, no more than the reserve %2"
+msgstr "您有 %1，不超過準備金 %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"

@@ -9,6 +9,7 @@ Where the expected values come from (never from the code under test):
 - H-r / K1: the fixture's own literals (the side given to the kit, the HTLC the cell added, the reserve knob) and the
   channel's own available_to_spend read by the cell;
 - K2: a TWIN channel (same balances, no limit) — its available_to_spend is the "by balance" of the limited one;
+- K4c (review round 1, review A finding 2): the fixture's literals (the limit 120 000, the HTLC the cell added);
 - R-r: the sample wallet of design-v2 mockups-v2/src/model.py (W3: alice 360 000 − 10 000, bob 163 499.520 − 4 000)
   and hand arithmetic next to each case;
 - L3 (linter: reads product source as text through inspect.getsource): the functions the cards lean on, by the
@@ -98,8 +99,9 @@ class TestReceiveEqualsCore(_Kit):
     async def test_a_candidate_the_cutoff_drops(self):
         """R2: the 0.2 cut-off of get_channels_for_receiving (lnworker.py:4799-4803) drops the 3rd of 400 000 / 100 000
         / 50 000 sat (50 000 < 0.2 x 500 000): counted (a candidate, design 5.2), not selected, not the largest; the
-        total is the core's. The cap of 10 cannot bind without an amount: a channel survives the cut-off only while
-        v_k >= 0.2 x (the sum before it) >= 0.2 x (k - 1) x v_k, so at most 6 channels are ever selected."""
+        total is the core's. (The cut-off keeps the k-th channel only while v_k >= 0.2 x (the sum before it) >= 0.2 x
+        (k - 1) x v_k, so while every channel can take something (v_k > 0) at most 6 are selected; channels that can
+        take nothing pass the cut-off and the cap of 10 binds: test_the_cap_of_ten — review A, finding 5.)"""
         big = self.chan(0, local_msat=100_000 * SAT, remote_msat=400_000 * SAT)
         mid = self.chan(1, local_msat=100_000 * SAT, remote_msat=100_000 * SAT)
         small = self.chan(2, local_msat=150_000 * SAT, remote_msat=50_000 * SAT)   # (a channel >= 200 000 sat)
@@ -114,6 +116,17 @@ class TestReceiveEqualsCore(_Kit):
         self.assertEqual(50_000 * SAT, rows[small.channel_id].gives_msat)
         # with a delta on the dropped one the core still ignores it (not selected): the totals agree
         self.recv_rows({small: 40_000})
+
+    async def test_the_cap_of_ten(self):
+        """R2's cap of 10 (lnworker.py get_channels_for_receiving: `channels[:10]`; review A, finding 5): 11 open
+        channels whose node side is 0 all pass the 0.2 cut-off (0 >= 0.2 x 0), 10 are selected; the 11th is counted
+        (a candidate, design 5.2) and not selected; the total is the core's 0"""
+        for i in range(11):
+            self.chan(i % 4, local_msat=250_000 * SAT, remote_msat=0)
+        self.assertEqual(10, len(self.me.get_channels_for_receiving()))
+        bd, _rows = self.recv_rows()
+        self.assertEqual(Decimal(0), bd.total)
+        self.assertEqual((11, 10), (sum(r.counted for r in bd.rows), sum(r.selected for r in bd.rows)))
 
 
 class TestReceiveReasons(_Kit):
@@ -220,7 +233,7 @@ class TestReceiveHold(_Kit):
 
 
 class TestCards(_Kit):
-    """K1-K4b, H-s, R7: the card of a channel's window — its terms against the fixture, the guard against a torn
+    """K1-K4c, H-s, R7: the card of a channel's window — its terms against the fixture, the guard against a torn
     read, the accepted residual, one hold function per side."""
 
     async def test_k1_terms_against_the_fixture(self):
@@ -306,6 +319,25 @@ class TestCards(_Kit):
         self.assertEqual((None, None), (c.by_balance_msat, c.fees_msat))
         self.assertEqual(298_000 * SAT, c.gives_msat)
         self.assertLess(c.committed_msat - c.in_flight_msat - c.reserve_msat - c.gives_msat, 0)  # what it would show
+
+    async def test_k4c_a_tear_in_the_limit(self):
+        """K4c (plan v2 D11, V24; review A, finding 2): the guard's other face — an outgoing HTLC of 50 000 lands
+        between the amount (the breakdown: the node's limit 120 000 holds it) and the parts (read after it): the
+        limit the parts see is 70 000, the free side is still above the amount, so P >= 0 and F >= 0 — only "the
+        smaller of the two" (min(B, N) != gives) sees the tear; the card shows no arithmetic"""
+        ch = self.chan(0, local_msat=400_000 * SAT, remote_msat=300_000 * SAT, reserve_sat=3_000,
+                       peer_limit_msat=120_000 * SAT)
+        ch.set_frozen_for_sending(True)   # not sending: its parts are read by explain_cards itself
+        can_send, can_receive = self.me.can_send_breakdown(), self.me.can_receive_breakdown()
+        self.assertEqual(120_000 * SAT, {r.channel_id: r for r in can_send.rows}[ch.channel_id].gives_msat)
+        self.kit.htlc_out(ch, 50_000 * SAT)
+        self.assertEqual(70_000 * SAT, ch.available_to_spend(LOCAL))   # the tear is real
+        c = self.me.explain_cards(can_send, can_receive)[ch.channel_id].send
+        self.assertEqual(('bal', 120_000 * SAT, 50_000 * SAT, 70_000 * SAT),
+                         (c.hold, c.gives_msat, c.in_flight_msat, c.limit_msat))
+        # the other two terms pass: 400 000 - 50 000 - 3 000 - 120 000 >= 0
+        self.assertGreaterEqual(c.committed_msat - c.in_flight_msat - c.reserve_msat - c.gives_msat, 0)
+        self.assertEqual((None, None), (c.by_balance_msat, c.fees_msat))
 
     async def test_k4b_the_accepted_residual(self):
         """K4b (re-check R6, the coordinator's option (a)): an HTLC that FAILS between the reads raises the free side

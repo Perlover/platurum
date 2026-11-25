@@ -16,6 +16,13 @@ read at the moment of the check, and from literals written from part A's plan v2
 - X1  the cards fail: the figures stay the core's, the window has no card, the row keeps its amount.
 - X2  a QEChannelDetails without a wallet, then with one, then without: no status, no stray signal.
 - M1  (plan v2 E6) the default maps of "Can send" and "Lightning" keep part A's keys (and in trampoline mode).
+Review round 1:
+- BK  (review A finding 3, review B finding 4) a channel backup's map: "Local balance" says 'backup', no send / receive
+      status (design-v2 4.4 table, row 1; plan v2 D7).
+- EA  (review A finding 4, review B finding 2) the REAL QEWallet.explainAmount (the scenes use a copy in their
+      FakeWallet): the msat kept (O1, design-v2 5.4: 236 500.480 sat), one object for every call, an amount above 2^31
+      msat whole, and the slot declared with a 64-bit integer (what QML passes it; the 8 000 000 sat channel of review
+      B's p8 has 5 000 000 123 msat on its side).
 """
 from PyQt6.QtCore import QCoreApplication
 
@@ -154,6 +161,23 @@ class TestChannelPage(_Kit):
         ds.walletStatusChanged.connect(lambda: seen.append(1))
         self.qw._balance_changed()
         self.assertEqual(([], {}), (seen, ds.walletStatus))
+
+    async def test_bk_a_backup_has_only_its_local_status(self):
+        self.kit.add_backups(1)
+        cid = next(iter(self.me._channel_backups)).hex()
+        self.assertEqual(dict(kind='channel', id=cid, local=dict(status='backup', L=0), send=None, recv=None),
+                         self.qw.explainChannel(cid))
+
+    async def test_ea_the_real_explain_amount(self):
+        a = self.qw.explainAmount(236_500_480)
+        self.assertEqual((236_500, 236_500_480), (a.satsInt, a.msatsInt))
+        b = self.qw.explainAmount(5_000_000_123)
+        self.assertIs(a, b)
+        self.assertEqual((5_000_000, 5_000_000_123), (b.satsInt, b.msatsInt))
+        mo = self.qw.metaObject()
+        slots = [bytes(mo.method(i).methodSignature()).decode() for i in range(mo.methodCount())
+                 if bytes(mo.method(i).name()).decode() == 'explainAmount']
+        self.assertEqual(['explainAmount(qlonglong)'], slots)
 
 
 class TestChannelPageConfig(_Kit):

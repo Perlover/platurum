@@ -272,11 +272,12 @@ class TestWithoutTheBlock(_Maps):
 class TestTheWindowSaysThePageWord(unittest.TestCase):
     """T (review B, T1): the window's title and its total say the word of the page row it explains (Thai showed
     Electrum's word under a page row the fork pins to "Lightning"). An empty entry in both contexts shows the same
-    Electrum text (looked up by its msgid), so the fork entries of ExplainMoney| and BalanceDetails| must be equal:
-    for "Lightning" in every language; for "Can send" in every language but those whose window title is shorter on
-    purpose — with the page's longer word their "Can send" window goes over the brief's 3.0 screens (fix round 1,
-    measured with the phone's fonts), which is why that set is written here."""
-    # (explain-money-b, the coordinator's amendment 25.11: the page's word in every language — no exception)
+    Electrum text (looked up by its msgid), so the fork entries of ExplainMoney| and the page's context must be equal,
+    in every language: ExplainMoney| ↔ BalanceDetails| for "Lightning", "Can send", "Can receive" (the wallet's
+    windows), ExplainMoney| ↔ ChannelDetails| for "Can send", "Can receive", "Capacity", "Local balance" (a channel's
+    windows; explain-money-b plan v2 E10). (Part A's fix round 1 had let four languages keep a shorter "Can send"
+    title to stay within 3.0 screens; explain-money-b, the coordinator's amendment 25.11, made the budget a 3.5 guard
+    and gave those four the page's word too: the set of exceptions below is empty.)"""
     SHORTER_IN_THE_WINDOW = set()
 
     def test_same_word_as_the_page_row(self):

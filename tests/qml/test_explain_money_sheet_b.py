@@ -14,7 +14,10 @@ decimals) by msat() below — the inverse of the formatter, not the formatter.
 - S-ch the channel windows: title, the first sentence by the status (the reason word for offline, connecting, opening,
        frozen, trampoline, frozen for receiving), the card (rows by the hold; drawn amounts == the map's exact msat;
        side − in flight − reserve − fees = by balance; the total == the page's figure), the line under it; the
-       closing note; no part of the wallet's windows.
+       closing note; no part of the wallet's windows. Review round 1: every window asked the wallet for ITS channel
+       (the calls the scene's FakeWallet records; review B finding 3); the 'below' card's sentence of a channel whose
+       payment in flight took all it could give (mia: 101 000 − 100 000 = 1 000, the reserve 1 000; review B finding
+       5); a channel backup's two windows with ⓘ: the backup sentence, no card (review A finding 3, B finding 4).
 - S-t  (BR-171) "Can send" in trampoline mode has no example (the items "Trampoline." and the routing allowance stay);
        in default mode the example is drawn (300 000 + 199 880 − 4 950 = 494 930); the general part alone in trampoline
        mode: no example either.
@@ -47,6 +50,8 @@ LOCAL = {'open': 'Your side of the channel: your money, part of your Lightning b
          'closing_in': 'The channel is closing, but this money is still in your Lightning balance for now.',
          'closed': 'The channel is closed: this money is no longer in Lightning; your part is being swept as regular '
                    '(on-chain) bitcoin.'}
+BACKUP = ('This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the '
+          'channel closes.')
 WHY = {'offline': 'offline', 'connecting': 'connecting', 'opening': 'opening, waiting for confirmations',
        'frozen': 'frozen by you for sending', 'tramp': "can't send in trampoline mode",
        'frozen_r': 'frozen by you for receiving'}
@@ -78,7 +83,7 @@ class _Maps(ElectrumTestCase):
 
     async def maps(self):
         if _Maps._maps is None:
-            m = record_maps(self, cases=('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates'))
+            m = record_maps(self, cases=('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates', 'inflight'))
             for name, peers in (('tramp1', (0,)), ('tramp2', (0, 1))):
                 # the 3 channels in trampoline mode, only peer 0 (or 0 and 1) a trampoline node: bob 'tramp' (or
                 # 'tramp_other'), carol offline
@@ -179,8 +184,10 @@ class TestChannelWindows(_Maps):
         maps = await self.maps()
         # (+ the rare states' judy — the node lacks the channel fee — and kate — every HTLC slot taken: cards
         # without arithmetic, the hold's sentence; the flip of the else-branch below found it never ran without them)
+        # (+ inflight's mia — its payment in flight took all it could give: the 'below' card; review B finding 5)
         picks = [('3', 'regtest-alice'), ('3', 'regtest-bob'), ('3', 'regtest-carol'), ('tramp1', 'regtest-bob'),
-                 ('tramp2', 'regtest-bob'), ('rare', 'regtest-judy'), ('rare', 'regtest-kate')] \
+                 ('tramp2', 'regtest-bob'), ('rare', 'regtest-judy'), ('rare', 'regtest-kate'),
+                 ('inflight', 'regtest-mia')] \
             + [('chstates', n) for n in maps['chstates']['channels']]
         jobs = []
         for case, name in picks:
@@ -189,7 +196,7 @@ class TestChannelWindows(_Maps):
                 jobs.append(dict(name=case + '/' + name, topic=topic, maps={'channel': ch}, channelid=ch['cid']))
         out = run_sheet(jobs, units=('sat', 'BTC'))
         self.assertEqual(len(jobs) * 2, len(out['runs']))
-        no_arith = 0
+        no_arith = below = 0
         titles = {'channel.capacity': 'Capacity', 'channel.local': 'Local balance', 'channel.canSend': 'Can send',
                   'channel.canReceive': 'Can receive'}
         for r in out['runs']:
@@ -199,6 +206,8 @@ class TestChannelWindows(_Maps):
             with self.subTest(case=case, channel=name, topic=r['topic'], unit=r['unit']):
                 self.assertEqual([], r['overflow'])
                 self.assertEqual(titles[r['topic']], r['title'])
+                # the window asked the wallet for its own channel, once (review B finding 3)
+                self.assertEqual([['channel', ch['cid']]], r['calls'])
                 # nothing of the wallet's windows
                 self.assertEqual((False, False, False, False), (r['head']['visible'], r['items']['visible'],
                                                                r['example']['visible'], r['now']['visible']))
@@ -264,8 +273,17 @@ class TestChannelWindows(_Maps):
                     self.assertNotIn('By balance', got)
                     self.assertTrue(r['cardRows'][0][2].startswith('you have ' if send else 'the node has '),
                                     r['cardRows'][0])
+                    if name == 'regtest-mia' and send:
+                        # 'below': the side without the payment in flight, 101 000 − 100 000, and the reserve the
+                        # node requires, 1 000 (the fixture's literals; review A of part A, F2)
+                        below += 1
+                        self.assertEqual('below', card['hold'])
+                        self.assertEqual('you have #, no more than the reserve #',
+                                         re.sub(_NUMBER, '#', r['cardRows'][0][2]))
+                        self.assertEqual([1_000, 1_000], numbers(r['cardRows'][0][2]))
         # cards without arithmetic were drawn (judy's 'short', kate's 'slots', both units): 2 windows x 2 units at least
         self.assertGreaterEqual(no_arith, 4)
+        self.assertEqual(2, below)   # mia's 'below' card, sat and BTC
         # the statuses the windows had to cover were all drawn (the reasons of the recorded maps)
         seen = {(maps[r['job'].split('/')[0]]['channels'][r['job'].split('/')[1]][
                  'send' if r['topic'] == 'channel.canSend' else 'recv']['reason'])
@@ -284,6 +302,27 @@ class TestChannelWindows(_Maps):
         side = [rows for rows in r['cardRows'] if rows][0]
         self.assertEqual(('Your side', '236 500.48 sat'), (side[0], side[1].replace(' ', ' ')))
         self.assertEqual(236_500_480, ch['send']['card']['L'])
+
+    async def test_sch_a_backup(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window and the map are the
+        real ones (QEWallet.explainChannel of a channel backup): its page carries ⓘ at Capacity and Local balance only;
+        "Local balance" says it is a backup (design-v2 4.4 table, row 1), no card, nothing of the wallet's windows"""
+        kit, qw = build_case(self, 'backups')
+        cid = next(iter(kit.me._channel_backups)).hex()
+        ch = json.loads(json.dumps(qw.explainChannel(cid)))
+        jobs = [dict(name='backup', topic=t, maps={'channel': ch}, channelid=cid)
+                for t in ('channel.capacity', 'channel.local')]
+        out = run_sheet(jobs, units=('sat', 'BTC'))
+        self.assertEqual(4, len(out['runs']))
+        for r in out['runs']:
+            with self.subTest(topic=r['topic'], unit=r['unit']):
+                self.assertEqual([], r['overflow'])
+                self.assertEqual([['channel', cid]], r['calls'])
+                self.assertEqual('Capacity' if r['topic'] == 'channel.capacity' else 'Local balance', r['title'])
+                self.assertEqual(CAP if r['topic'] == 'channel.capacity' else BACKUP, r['lead']['text'])
+                self.assertFalse(r['card']['visible'])
+                self.assertEqual((False, False, False, False), (r['head']['visible'], r['items']['visible'],
+                                                               r['example']['visible'], r['now']['visible']))
 
 
 class TestTrampolineVariant(_Maps):

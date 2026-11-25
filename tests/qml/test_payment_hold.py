@@ -867,9 +867,11 @@ class TestLinters(unittest.TestCase):
         cap, = re.findall(r'public static final long HARD_CAP_AFTER_LEAVING_S = (\d+);', java)
         self.assertEqual('800', cap)
         # Python's ends (track hold-outgoing, plan v2 §4): away, ONE wait for a payment in flight or settling, the
-        # settling of a request paid late in that wait, two ticks; the cap is not earlier
+        # settling of a request paid late in that wait, three ticks (the one that ends HOLDING; the one of ENDING
+        # before which that late paid event may still come; the one that ends SETTLING: review round 1, A-F5); the
+        # cap is not earlier
         self.assertGreaterEqual(int(cap), PaymentHold.HOLD_AFTER_LEAVING_S + PaymentHold.BUSY_WAIT_MAX_S
-                                + PaymentHold.SETTLE_AFTER_LATE_PAID_S + 2 * PaymentHold.TICK_S)
+                                + PaymentHold.SETTLE_AFTER_LATE_PAID_S + 3 * PaymentHold.TICK_S)
         self.assertEqual((600, 150, 30, 1), (PaymentHold.HOLD_AFTER_LEAVING_S, PaymentHold.BUSY_WAIT_MAX_S,
                                              PaymentHold.SETTLE_AFTER_LATE_PAID_S, PaymentHold.TICK_S))
         self.assertFalse(hasattr(PaymentHold, 'PAID_SETTLE_MAX_S'))

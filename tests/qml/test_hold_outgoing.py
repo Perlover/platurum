@@ -312,7 +312,7 @@ class TestWithOtherReasons(_Out):
 
 
 class TestCloseAndRestricted(_Out):
-    """O12, O13, O15, O27, O29"""
+    """O12, O12c, O13, O15, O27, O29"""
 
     def test_o12_a_close_dismisses_the_requests_and_a_payment_keeps_holding(self):  # check v1, finding 1, rule (a)
         self.create(self.a, 'r1')
@@ -330,6 +330,24 @@ class TestCloseAndRestricted(_Out):
         self.assertEqual(Phase.ENDING, self.hold._phase)  # the bound, not the Close
         self.advance(150)
         self.assertEqual([('stop', 'the hold ends after waiting for a payment in flight')], self.java.stops())
+
+    def test_o12c_a_close_read_when_the_text_says_sending_already_is_posted_again(self):
+        # the fixer's own mutation (rule 6): the post of rule (a) is what disarms Java's backstop of the Close, so it is
+        # made even when the notification already says «Sending a payment» (the Close pressed while the tick that ended
+        # the request's window ran, read at the next tick); without force it was skipped, and nothing saw it (0 red)
+        self.create(self.a, 'r1')
+        self.advance(300, away=False)
+        self.pay(self.b)
+        self.flight = {'b'}
+        self.leave()
+        self.advance(300)  # r1's window ends, the payment goes on
+        self.assertEqual(('update', 'Sending a payment', 0), self.java.updates()[-1])
+        posted = len(self.java.updates())
+        self.java.closed = True
+        self.advance(1)
+        self.assertEqual(Phase.HOLDING, self.hold._phase)
+        self.assertEqual(posted + 1, len(self.java.updates()))
+        self.assertEqual(('update', 'Sending a payment', 0), self.java.updates()[-1])
 
     def test_o12b_a_close_with_requests_only_ends_as_before(self):
         self.create(self.a, 'r1')
@@ -489,7 +507,7 @@ class TestTheBudgetAndALoadedWallet(_Out):
 
 
 class TestSettlingWaitsForEveryWallet(_Out):
-    """O17-O19b: BR-166"""
+    """O17-O19c: BR-166"""
 
     def test_o17_the_board_cell(self):
         self.create(self.a, 'r1')
@@ -527,10 +545,28 @@ class TestSettlingWaitsForEveryWallet(_Out):
         self.advance(100)
         self.hold.on_request_status(self.a, 'k1', PR_PAID)  # T + 100
         self.assertEqual(Phase.SETTLING, self.hold._phase)
+        # BR-168 from the ENDING wait too (review B, N-7): the text follows the payment at once
+        self.assertEqual(('update', 'Finishing the payment', 0), self.java.updates()[-1])
         self.advance(49)
         self.assertEqual([], self.java.stops())
         self.advance(1)  # T + 150
         self.assertEqual([('stop', 'the payment settles too long')], self.java.stops())
+
+    def test_o19c_a_close_read_in_the_ending_wait_keeps_its_deadline(self):  # check v1, finding 2; review A, F4
+        self.hold.hold(self.a, 'k1', 0)
+        self.leave()
+        self.busy = {'a'}
+        self.advance(600)
+        self.assertEqual(Phase.ENDING, self.hold._phase)  # T
+        self.advance(99)
+        self.java.closed = True
+        self.advance(1)  # T + 100: the tick reads the Close
+        self.assertEqual(Phase.ENDING, self.hold._phase)
+        self.assertEqual([], self.java.stops())
+        self.advance(49)
+        self.assertEqual([], self.java.stops())
+        self.advance(1)  # T + 150
+        self.assertEqual([('stop', 'closed by the user')], self.java.stops())
 
     def test_o19b_paid_late_in_the_ending_wait_settles_30_s_more(self):  # check v1, finding 12
         self.hold.hold(self.a, 'k1', 0)
@@ -805,8 +841,12 @@ class TestTheReverseSwapEntry(unittest.TestCase):
         self.log = []
         log = self.log
         self.coros = []
+        self.schedule_raises = False
 
         def schedule(coro, loop):
+            if self.schedule_raises:
+                coro.close()
+                raise RuntimeError('Event loop is closed')
             log.append(('schedule',))
             self.coros.append(coro)
         for target, name, kw in ((qeswaphelper.asyncio, 'run_coroutine_threadsafe', {'side_effect': schedule}),
@@ -860,6 +900,12 @@ class TestTheReverseSwapEntry(unittest.TestCase):
     def test_o22_done_when_the_helper_is_destroyed(self):
         self.run_it(self.helper(destroyed=True))  # «Performing swap...» raises before the swap, inside its guard
         self.assertEqual([('note', self.abstract_wallet), ('schedule',), ('done', 'token')], self.log)
+
+    def test_o22_a_failing_schedule_ends_the_reason_at_once(self):  # as O21's (check v1, 13d); review A, F7
+        self.schedule_raises = True
+        with self.assertRaises(RuntimeError):
+            self.run_it(self.helper())
+        self.assertEqual([('note', self.abstract_wallet), ('done', 'token')], self.log)
 
 
 class TestLinters(unittest.TestCase):

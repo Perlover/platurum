@@ -8,7 +8,11 @@ Kinds of cells:
   and received total the cell sets, the posts and the hand-overs to the app in front recorded; amounts in the app's
   grouped sat format (QEConfig on, as test_qml_bg_notify), the expected texts written by hand;
 - behaviour on the REAL producer of the event: a MockLNWallet (tests/lnhelpers.py) with a real Lightning request, its
-  real set_request_status;
+  real set_request_status, and a real received set read by the real get_payment_mpp_amount_msat (R15b);
+- behaviour of the shown-page seam on the REAL PaymentHold (its Java side the recording FakeJava of test_payment_hold),
+  read through the product's default PaymentHold.instance().shows (R3 on the real hold, R3b-R3d);
+- behaviour through the app's real post, QEAppController._post_tx_notification over test_qml_tx_pair's stand-in app
+  and recording shade (R8);
 - a linter (it reads qeapp.py as text), labelled `linter`.
 
 What only a device shows: the entry in the shade, the badge, the tap (the track's report, device runs D9-D12).
@@ -108,6 +112,7 @@ class _Case(ElectrumTestCase):
         self.w = TheWallet(self.config)
 
     def notifier(self, *, android=True, state=SUSPENDED, spacing=0.05):
+        """spacing None: the product's POST_SPACING"""
         def post(message):
             self.posts.append(message)
             self.post_times.append(time.monotonic())
@@ -117,7 +122,8 @@ class _Case(ElectrumTestCase):
         n = start_tx_notifier(to_front=lambda wallet, message: self.fronts.append((wallet, message)),
                               post_background=post, is_android=lambda: android)
         n._shows = lambda wallet, key: (wallet, key) in self.shown
-        n.POST_SPACING = spacing
+        if spacing is not None:
+            n.POST_SPACING = spacing
         n.on_application_state(state)
         self.kept.append(n)  # the registry holds the notifier weakly: the cell keeps it
         gc.collect()
@@ -199,6 +205,31 @@ class TestAway(_Case):
         self.assertEqual([received('120'), received('133')], self.posts)
         self.assertGreaterEqual(self.post_times[1] - self.post_times[0], 0.1)
         self.assertLess(self.post_times[1] - self.post_times[0], 5)  # within the ≤ 5 s of the addendum
+
+    async def test_r6b_the_products_spacing_of_one_second(self):  # check v2, E6: 1 s; review B, N-4 (MB2)
+        self.notifier(spacing=None)  # the product's POST_SPACING, not overridden
+        self.w.request(KEY, asked_msat=120_000, received_msat=120_000)
+        self.w.request(KEY2, asked_msat=133_000, received_msat=133_000)
+        self.paid(KEY)
+        self.paid(KEY2)
+        await self.ticks(0.5)
+        self.assertEqual([received('120')], self.posts)  # the second waits for its second
+        await self.ticks(1.0)
+        self.assertEqual([received('120'), received('133')], self.posts)
+        self.assertGreaterEqual(self.post_times[1] - self.post_times[0], 1.0)
+
+    async def test_r13b_a_lightning_post_after_a_transaction_post_keeps_the_spacing(self):  # E6; review A, F2
+        n = self.notifier(spacing=0.4)
+        n.take_back([(self.w, 'New transaction: received 1 sat')], 0)  # a transaction's message for the background
+        await self.ticks(0.05)
+        self.assertEqual(['New transaction: received 1 sat'], self.posts)
+        self.w.request(KEY, asked_msat=120_000, received_msat=120_000)
+        self.paid()
+        await self.ticks(0.05)
+        self.assertEqual(['New transaction: received 1 sat'], self.posts)  # not yet: 0.4 s after the transaction's
+        await self.ticks(0.6)
+        self.assertEqual(['New transaction: received 1 sat', received('120')], self.posts)
+        self.assertGreaterEqual(self.post_times[1] - self.post_times[0], 0.4)
 
     async def test_r13_a_transaction_after_a_lightning_post_keeps_the_spacing(self):  # check v2, E6
         n = self.notifier(spacing=0.2)
@@ -312,6 +343,51 @@ class TestSeen(_Case):
             await self.ticks()
         self.assertEqual(([], [(self.w, received('133'))]), (self.posts, self.fronts))
 
+    def real_hold(self, n):
+        """the app's hold, real (the Java side the recording FakeJava of test_payment_hold), read by the notifier
+        through the product's default seam (PaymentHold.instance().shows)"""
+        from unittest import mock
+        from electrum.gui.qml.qepaymenthold import PaymentHold
+        from .test_payment_hold import FakeJava
+        n._shows = None  # the product's default: the hold of the app
+        java = FakeJava()
+        hold = PaymentHold(java, post=lambda f: f(), start_ticking=lambda: None)
+        patcher = mock.patch.object(PaymentHold, '_instance', hold)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return hold, java
+
+    async def test_r3b_the_page_left_then_paid_in_front_once_to_the_app(self):  # review A, F1; review B, N-5 (MB1)
+        hold, _java = self.real_hold(self.notifier(state=ACTIVE))
+        self.w.request(KEY, asked_msat=120_000, received_msat=120_000)
+        hold.hold(self.w, KEY, 0)  # the page of KEY shown
+        hold.release(KEY)  # the page left: the user is on another screen of the app
+        self.paid()
+        await self.ticks()
+        self.assertEqual(([], [(self.w, received('120'))]), (self.posts, self.fronts))
+
+    async def test_r3c_the_end_of_the_hold_forgets_the_page(self):  # review A, F1 (the clear in _end)
+        hold, java = self.real_hold(self.notifier(state=ACTIVE))
+        self.w.request(KEY, asked_msat=120_000, received_msat=120_000)
+        hold.hold(self.w, KEY, 0)
+        hold.end('the app closes')
+        self.assertEqual([('stop', 'the app closes')], java.stops())
+        self.paid()
+        await self.ticks()
+        self.assertEqual(([], [(self.w, received('120'))]), (self.posts, self.fronts))
+
+    async def test_r3d_a_request_closed_by_the_user_its_page_shown_again_nothing_more(self):  # review A, F1 (:610)
+        hold, java = self.real_hold(self.notifier(state=ACTIVE))
+        self.w.request(KEY, asked_msat=120_000, received_msat=120_000)
+        hold.hold(self.w, KEY, 0)  # the page of KEY shown: the hold starts
+        java.closed = True  # the user's Close in the notification
+        hold.release(KEY)  # the page left; the Close is read first: KEY is closed by the user
+        hold.hold(self.w, KEY, 0)  # the page of KEY shown again: no hold for it, but it is the page shown
+        self.assertEqual(1, len(java.starts()))
+        self.paid()
+        await self.ticks()
+        self.assertEqual(([], []), (self.posts, self.fronts))  # the page shows Paid
+
 
 class TestTheRealProducer(_Case):
     """check v2, E10: a real MockLNWallet with a real Lightning request; the real set_request_status raises the event
@@ -327,6 +403,64 @@ class TestTheRealProducer(_Case):
         lnworker.set_request_status(bytes.fromhex(key), PR_PAID)
         await self.ticks()
         self.assertEqual([received('120')], self.posts)
+
+    async def test_r15b_the_received_total_of_the_real_set(self):  # review B, N-2: the main source of the amount
+        """the real lnworker's received set, filed as the HTLC switch files a final HTLC: under the payment hash and the
+        payment secret the payer took from the invoice"""
+        from electrum.bolt11 import decode_bolt11_invoice
+        from electrum.lnutil import UpdateAddHtlc
+        self.notifier()
+        lnworker = self.create_mock_lnwallet(name='dave')
+        wallet = lnworker.wallet
+        key = wallet.create_request(120, 'r15b', 3600, None)  # 120 sat asked
+        payment_hash = bytes.fromhex(key)
+        secret = decode_bolt11_invoice(wallet.get_bolt11_invoice(wallet.get_request(key))).payment_secret
+        for htlc_id, part_msat in enumerate((60_000, 65_000)):  # two parts, 5 sat more than asked
+            lnworker.update_or_create_mpp_with_received_htlc(
+                payment_key=(payment_hash + secret).hex(), channel_id=bytes(32),
+                htlc=UpdateAddHtlc(amount_msat=part_msat, payment_hash=payment_hash, cltv_abs=500, htlc_id=htlc_id),
+                unprocessed_onion_packet='00')
+        lnworker.set_request_status(payment_hash, PR_PAID)
+        await self.ticks()
+        self.assertEqual([received('125')], self.posts)
+
+
+class TestThePostOfTheApp(_Case):
+    """R8 (plan v2 §10): the announcement goes through the app's real post (QEAppController._post_tx_notification over
+    the stand-in app of test_qml_tx_pair), an entry of its own in the circle of the transactions' ids; the Android side
+    is that file's recording shade"""
+
+    async def test_r8_two_payments_away_two_entries_and_nothing_at_the_return(self):
+        from .test_qml_tx_pair import App, Shade
+        shade = Shade([1000.0])
+        for p in shade.patches():
+            p.start()
+            self.addCleanup(p.stop)
+        app = App()
+        n = start_tx_notifier(to_front=lambda w, m: app.in_flight.append((w, m)),
+                              post_background=app._post_tx_notification, is_android=lambda: True)
+        app._tx_notifier = n
+        n.POST_SPACING = 0.05
+        self.kept.append(n)
+        gc.collect()
+        self.addCleanup(util.unregister_callback, n.on_request_status)
+        self.addCleanup(util.unregister_callback, n.on_new_transaction)
+        n.on_application_state(SUSPENDED)
+        app._on_state_for_tx_notifications(SUSPENDED)
+        self.w.request(KEY, asked_msat=120_000, received_msat=120_000)
+        self.w.request(KEY2, asked_msat=133_000, received_msat=133_000)
+        self.paid(KEY)
+        self.paid(KEY2)
+        await self.ticks()
+        self.assertEqual([(100, received('120')), (101, received('133'))], shade.notify_calls)
+        self.assertEqual({100: received('120'), 101: received('133')}, shade.entries)
+        n.on_application_state(ACTIVE)  # the return: nothing more
+        app._on_state_for_tx_notifications(ACTIVE)
+        app.qt()
+        await self.ticks()
+        app.qt()
+        self.assertEqual(([], []), (app.snackbars, app.waiting()))
+        self.assertEqual(2, len(shade.notify_calls))
 
 
 class TestLinter(ElectrumTestCase):

@@ -563,7 +563,7 @@ class TxNotifier(Logger):
         amount = (wallet.config.format_amount_and_units(Decimal(received_msat) / 1000) if received_msat is not None
                   else '?')
         message = _('Payment received: {}').format(amount)
-        self.logger.info('a Lightning payment received')  # (the amount is not logged: the message is shown, not kept)
+        self.logger.info('a Lightning payment received')  # no amount here; the message is logged plain where it goes
         if self.seen:
             if self._page_shows(wallet, key):
                 return  # the page shows Paid (the coordinator's E3)

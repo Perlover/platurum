@@ -472,7 +472,9 @@ _FORMAT_SITES = {
     'electrum/gui/qml/qetxfinalizer.py': 1,  # a warning: the screen
     'electrum/gui/qml/qeaddresslistmodel.py': 1,  # the filter of addresses: add_thousands_sep=False, plain
     'electrum/gui/qml/qeapp.py': 1,  # the announcement of a received Lightning payment (TxNotifier, BR-167, track
-    # hold-outgoing): a notification, the screen; never logged
+    # hold-outgoing): a notification, the screen; logged at debug, plain since BR-101, by the post and the app's queue
+    # it takes (_post_tx_notification, on_wallet_usernotify, doNotify: the _plain_for_log lines of signature 3), as the
+    # transactions' messages are
 }
 
 # signature 3: every logger call of the QML GUI interpolating a name like an amount or a message, and what it holds

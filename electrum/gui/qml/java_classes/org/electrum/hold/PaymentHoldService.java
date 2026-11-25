@@ -27,22 +27,30 @@ import org.kivy.android.PythonActivity;
 
 /**
  * Platurum (BR-134, track invoice-hold, plan v3 + edits E1-E5; BR-157/BR-159, track hold-on-create, plan v2 + edits
- * E1-E3 of its check): keeps the app reachable for its Lightning peer while a payment to it is awaited and the user is
- * in another app.
+ * E1-E3 of its check; BR-150/BR-166/BR-168, track hold-outgoing, plan v2 + edits of its check v2): keeps the app
+ * reachable for its Lightning peer while a payment to it is awaited, or a Lightning payment the user sent is in flight,
+ * and the user is in another app.
  *
  * Android freezes a cached app about ten seconds after the user switched to another app, and its Lightning peer
  * drops it about a minute later (measured on the emulator, step 0 of the track): a payment to the request then fails,
- * or hangs until the user comes back. A process with a foreground service is not cached, so it is not frozen.
+ * or hangs until the user comes back; a frozen process cannot complete a payment the user sent either (BR-150). A
+ * process with a foreground service is not cached, so it is not frozen.
  *
  * Python (electrum/gui/qml/qepaymenthold.py) starts the hold while the app is in front (Android 12+ does not let an
  * app in the background start a foreground service): a Lightning request just created, a wallet loaded with one, the
- * request page shown, a return to the app. Python decides every end of the hold: the requests' windows ended, paid,
- * expired, deleted, the page closed, the user's Close, the battery setting «Restricted», the app closing. This class
- * only:
- *  - runs the foreground service with its notification ("Waiting for N payments", Android's countdown to the end of
- *    the window, a Close action), updates it, and stops it when asked;
+ * request page shown, a Lightning payment confirmed by the user (an invoice, a reverse swap), a wallet loaded with a
+ * payment in flight, a return to the app. Python decides every end of the hold: the requests' windows ended, paid,
+ * expired, deleted, the page closed, the payment settled or its bounds after leaving spent, the user's Close (it
+ * dismisses the payments awaited, not a payment in flight), the battery setting «Restricted», the app closing. This
+ * class only:
+ *  - runs the foreground service with its notification, updates it, and stops it when asked: "Waiting for N payments"
+ *    with Android's countdown to the end of the window and a Close action, shown at once; "Sending a payment" alone
+ *    with neither — a hold started for a payment alone is left to Android 12+'s deferral of up to 10 s, so a payment
+ *    that settles within it shows no notification at all (track hold-outgoing); "Finishing the payment" while the
+ *    last paid request settles;
  *  - on the user's Close, flags it for Python (takeClosed) and keeps a backstop: Python ends the hold after its wait
- *    for a payment in flight, so the service is not stopped here while a hold runs (check of plan v1, P1);
+ *    for a payment in flight, so the service is not stopped here while a hold runs (check of plan v1, P1); a post of
+ *    Python after the Close (a payment of ours in flight keeps the hold) disarms that backstop, the hard cap stays;
  *  - reads the battery setting «Restricted» for Python (isBackgroundRestricted);
  *  - counts the app's started PythonActivity (as CloseExit counts it, from whose count it starts), so that Python can
  *    read how long the app has been away (awayMillis);
@@ -63,8 +71,8 @@ public class PaymentHoldService extends Service {
     private static final String CHANNEL_ID = "payment_hold";
     // the backstop: the service stops itself this long after the app left, whatever Python does. Python's own ends
     // come before it: 600 s away, then one wait of up to 150 s while a payment is in flight or settles, and a request
-    // paid during that wait settles at least 30 s more (track hold-outgoing, plan v2 §4: at most 782 s;
-    // tests/qml/test_payment_hold.py checks the sum against Python's constants)
+    // paid during that wait settles at least 30 s more, plus three ticks of 1 s (track hold-outgoing, plan v2 §4 and
+    // review round 1: at most 783 s; tests/qml/test_payment_hold.py checks the sum against Python's constants)
     public static final long HARD_CAP_AFTER_LEAVING_S = 800;
     // the backstop of a Close: Python ends a closed hold after at most 150 s of waiting for a payment in flight; a
     // post of Python after the Close (a payment of ours in flight keeps the hold, track hold-outgoing) disarms it
@@ -84,8 +92,9 @@ public class PaymentHoldService extends Service {
     private static long awaySince = 0;    // elapsedRealtime when started fell to 0
     private static volatile boolean appRunning = false;
     // the notification as Python last asked for it (start, update), read by buildNotification: an update that comes
-    // before onStartCommand is not lost. curEnd: the end of the window (ms since the epoch); 0: no countdown and no
-    // Close action (after a Close, and while Python waits for a payment in flight). Under LOCK
+    // before onStartCommand is not lost. curEnd: the end of the window of the payments awaited (ms since the epoch); 0:
+    // no countdown, no Close action and no FOREGROUND_SERVICE_IMMEDIATE (after a Close, while Python waits for a
+    // payment in flight or settles, and while only a payment the user sent holds: track hold-outgoing). Under LOCK
     private static String curTitle = "Platurum";
     private static String curText = "";
     private static String curChannelName = "Payment requests";

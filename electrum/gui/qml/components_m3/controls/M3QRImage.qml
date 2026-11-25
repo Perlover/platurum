@@ -91,9 +91,30 @@ Item {
         height: r.height
     }
 
+    // Platurum (BR-152): a swipe up or down that starts on the code toggles nothing and emits no clicked (the rule of
+    // M3SwipeGuard.qml, BR-72: a window that cannot move that way leaves the finger here, and the release inside would
+    // be a click; the 2FA window's QR copies its secret on clicked): `_swiped` once the finger has moved farther up or
+    // down than Qt.styleHints.startDragDistance and more than sideways since the press, measured in the window (a
+    // scaled QR — ReceivePage — counts the finger's pixels, and a QR that moves under a still finger is a tap);
+    // cleared by the next press
     MouseArea {
+        id: tapArea
+        property point _start
+        property bool _swiped: false
         anchors.fill: parent
+        onPressed: (mouse) => {
+            tapArea._start = tapArea.mapToItem(null, mouse.x, mouse.y)
+            tapArea._swiped = false
+        }
+        onPositionChanged: (mouse) => {
+            var p = tapArea.mapToItem(null, mouse.x, mouse.y)
+            var dy = Math.abs(p.y - tapArea._start.y)
+            if (dy > Qt.styleHints.startDragDistance && dy > Math.abs(p.x - tapArea._start.x))
+                tapArea._swiped = true
+        }
         onClicked: {
+            if (tapArea._swiped)
+                return
             if (enableToggleText) {
                 root.isTextState = !root.isTextState
             } else {

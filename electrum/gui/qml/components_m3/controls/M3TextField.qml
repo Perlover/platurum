@@ -107,12 +107,33 @@ ColumnLayout {
             text: root.completion
         }
 
-        // Platurum (BR-57): while the hint is drawn, a tap on any part of the field takes the completion
+        // Platurum (BR-57): while the hint is drawn, a tap on any part of the field takes the completion.
+        // Platurum (BR-152): a swipe up or down that starts on the field takes nothing (the rule of M3SwipeGuard.qml,
+        // BR-72: a window that cannot move that way leaves the finger here, and the release inside would be a click):
+        // `_swiped` once the finger has moved farther up or down than Qt.styleHints.startDragDistance and more than
+        // sideways since the press, measured in the window (the finger's own movement: a field that moves under a
+        // still finger is a tap); cleared by the next press
         MouseArea {
+            id: completionTap
             objectName: 'completionTap'
+            property point _start
+            property bool _swiped: false
             anchors.fill: parent
             enabled: root.completionAcceptable && completionText.visible
-            onClicked: root.completionAccepted()
+            onPressed: (mouse) => {
+                completionTap._start = completionTap.mapToItem(null, mouse.x, mouse.y)
+                completionTap._swiped = false
+            }
+            onPositionChanged: (mouse) => {
+                var p = completionTap.mapToItem(null, mouse.x, mouse.y)
+                var dy = Math.abs(p.y - completionTap._start.y)
+                if (dy > Qt.styleHints.startDragDistance && dy > Math.abs(p.x - completionTap._start.x))
+                    completionTap._swiped = true
+            }
+            onClicked: {
+                if (!completionTap._swiped)
+                    root.completionAccepted()
+            }
         }
 
         // Platurum (BR-57): the arrow takes the completion; it takes no focus, so the field keeps the keyboard and one
@@ -129,7 +150,30 @@ ColumnLayout {
             // Android is built without accessibility, there the attached type does not exist and the file fails to load
             text: root.completionActionName
             iconName: 'arrow_forward'
-            onClicked: root.completionAccepted()
+            // Platurum (BR-152): a swipe up or down that starts on the arrow takes nothing either, by the same rule as
+            // the field's tap above, measured in the window: an arrow that moves under a still finger is a tap (on
+            // the lift Qt measures the press point in the arrow's new place; M3SwipeGuard reads it in the button's
+            // own coordinates and would take that for a swipe). `_swiped` stays true after the release (Qt emits
+            // clicked after released) and is cleared by the next press (click() presses too) or a cancel
+            property point _start
+            property bool _swiped: false
+            onPressed: {
+                completionButton._start = completionButton.mapToItem(null, completionButton.pressX,
+                                                                     completionButton.pressY)
+                completionButton._swiped = false
+            }
+            onPressYChanged: {
+                var p = completionButton.mapToItem(null, completionButton.pressX, completionButton.pressY)
+                var dy = Math.abs(p.y - completionButton._start.y)
+                if (completionButton.pressed && dy > Qt.styleHints.startDragDistance
+                        && dy > Math.abs(p.x - completionButton._start.x))
+                    completionButton._swiped = true
+            }
+            onCanceled: completionButton._swiped = false
+            onClicked: {
+                if (!completionButton._swiped)
+                    root.completionAccepted()
+            }
         }
     }
 

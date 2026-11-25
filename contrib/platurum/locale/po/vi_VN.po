@@ -7003,7 +7003,7 @@ msgstr "không khả dụng (đang kết nối)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (frozen)"
-msgstr "không có (đã đóng băng)"
+msgstr "không khả dụng (đã đóng băng)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (trampoline)"
@@ -7015,7 +7015,7 @@ msgstr "không khả dụng (đang đóng)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (channel not open)"
-msgstr "không có (kênh chưa mở)"
+msgstr "không khả dụng (kênh chưa mở)"
 
 msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
@@ -7521,7 +7521,7 @@ msgstr "nút có %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1 · limit per payment %2"
-msgstr "nút có %1 · giới hạn mỗi lần %2"
+msgstr "nút có %1 · giới hạn mỗi khoản thanh toán %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7633,11 +7633,11 @@ msgstr "Nút cũng giữ khoản dự trữ và, nếu nút mở kênh, cả ti�
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment."
-msgstr "Giới hạn mỗi lần."
+msgstr "Giới hạn mỗi khoản thanh toán."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Cả hai phía kênh giới hạn mỗi khoản thanh toán."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Mỗi phía của kênh quy định bao nhiêu tiền có thể cùng lúc đi qua kênh — đó là một số tiền, không phải số khoản thanh toán; mỗi khoản thanh toán đến bạn tối đa bằng số nhỏ hơn trong hai giới hạn."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7694,7 +7694,7 @@ msgstr "Phía của bạn trong kênh: tiền của bạn, thuộc số dư Ligh
 
 msgctxt "ExplainMoney|"
 msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
-msgstr "Khi kênh đang mở, ở đây ghi “không có”, nhưng tiền này đã nằm trong số dư Lightning."
+msgstr "Khi kênh đang được mở, ở đây ghi “không khả dụng”, nhưng tiền này đã nằm trong số dư Lightning."
 
 msgctxt "ExplainMoney|"
 msgid "The channel is closing, but this money is still in your Lightning balance for now."
@@ -7703,7 +7703,7 @@ msgstr "Kênh đang đóng, nhưng hiện tiền này vẫn nằm trong số dư
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
-msgstr "Kênh đang đóng: tiền này không còn trong số dư Lightning, nên ở đây ghi “không có”; ≈ %1 sẽ trở về dưới dạng bitcoin thường (on-chain)."
+msgstr "Kênh đang đóng: tiền này không còn trong số dư Lightning, nên ở đây ghi “không khả dụng”; ≈ %1 sẽ trở về dưới dạng bitcoin thường (on-chain)."
 
 msgctxt "ExplainMoney|"
 msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
@@ -7771,7 +7771,7 @@ msgstr "Không giống “Có thể gửi”"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Một lần thanh toán mang được ít hơn: mỗi kênh giữ lại dự trữ và phí kênh, các nút giới hạn mỗi lần thanh toán, còn kênh ngoại tuyến không tham gia."
+msgstr "Một khoản thanh toán mang được ít hơn: mỗi kênh giữ lại dự trữ và phí kênh, các nút giới hạn mỗi khoản thanh toán, còn kênh ngoại tuyến không tham gia."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7882,11 +7882,11 @@ msgstr "Theo số dư"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Nút cho qua mỗi lần"
+msgstr "Giới hạn của nút mỗi khoản thanh toán"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
-msgstr "Giới hạn mỗi lần"
+msgstr "Giới hạn mỗi khoản thanh toán"
 
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
@@ -10687,6 +10687,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Cả hai phía kênh giới hạn mỗi khoản thanh toán."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Đang chờ thanh toán…"

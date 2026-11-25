@@ -55,6 +55,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self._can_send_shown = QEAmount()
         self._can_receive_shown = QEAmount()
         self._is_closing = False
+        # Platurum (BR-179): set here, so the destroyed handler of a page that never had a wallet reads a Python
+        # attribute, not the deleted C++ object (which raised there and left the event listeners registered)
+        self._followed = None  # type: Optional[QEWallet]
 
         self.channelChanged.connect(self.walletStatusChanged)
         self.register_callbacks()
@@ -62,7 +65,12 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
     @event_listener
     def on_event_channel(self, wallet: 'Abstract_Wallet', channel: 'AbstractChannel'):
-        if wallet == self._wallet.wallet and self._channelid == channel.channel_id.hex():
+        # Platurum (BR-179): a page without a wallet (not set yet, or let go) has no channel of that wallet to refresh.
+        # The field is read once: this runs on the asyncio thread, the wallet setter on the GUI thread
+        qw = self._wallet
+        if qw is None:
+            return
+        if wallet == qw.wallet and self._channelid == channel.channel_id.hex():
             self.channelChanged.emit()
 
     def on_destroy(self):

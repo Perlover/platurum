@@ -784,3 +784,14 @@ ExplainMoney|	All the money in the channel: your side and the node's side togeth
 ExplainMoney|	Can receive	both	740bac4b5e064ac773805c085f133bbdea449957403ed97d71b5e06156faa3f5	electrum	OK		Can receive
 ExplainMoney|	Local balance	both	f26b40943e986629bccc9d493b3399fe70ff00e6a2f66ee5e012655d8f3fe297	electrum	OK		Local balance
 ExplainMoney|	Capacity	both	ff1c129d071b5c881c7c560e57d97ddc076630c87f5a767f46c34665912a240d	electrum	OK		Capacity
+ExplainMoney|	Limit per payment.	both	3a3352c3fcc66b12b2221947ae25ceb42d484686b1e5758e47f83963a9f3102b	fork	OK		Limit per payment.
+ExplainMoney|	Limit per payment	both	bbc9b8ed343a7ff261ff3759563e60d8426dcba02231d1f9f81364aecb673bdb	fork	OK		Limit per payment
+ExplainMoney|	The node lets through at once	both	b40c1a915e96393f25dda532e87a5ef12c1ce7dbcbbd3467a7ae21f4a8b02a4b	fork	OK		The node lets pass at a time
+ExplainMoney|	Node's limit.	both	88563ff7c4a55b09e650f9d7706c625bbe664548b8822bf439ef5d4be9b0eafc	fork	OK		Limit of the node.
+ExplainMoney|	Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.	both	723fdf9a130ffcfbe14876e4194d32fba0f152a51f25cc571687b9de66eaf6ba	fork	OK		Each side of the channel defines how much money can be in transit through the channel at the same time — an amount, not a number of payments; each received payment can be at most the smaller of the two limits.
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	98879bed00f37bb57f906438cace8c000ba4035e59b0c186af35a61853108342	fork	OK		The node decides how much it lets pass in one payment, sometimes less than half of the channel.
+ExplainMoney|	Limit per payment	both	bbc9b8ed343a7ff261ff3759563e60d8426dcba02231d1f9f81364aecb673bdb	fork	OK		Limit per payment
+ExplainMoney|	the node has %1 · limit per payment %2	both	3427fa89aeee9dc26586d6e46ed15f218417e38745b8d074bd597649135751ff	fork	OK		the node has %1 · limit per payment %2
+ExplainMoney|	The node lets through at once	both	b40c1a915e96393f25dda532e87a5ef12c1ce7dbcbbd3467a7ae21f4a8b02a4b	fork	DOUBT		The node lets pass per time [or: at a time]
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	157ce9918fe97fc5010899a7fd79649602a36448ebbf2d41d669ff33652416d0	fork	OK		One payment carries less [or: A payment takes less]: each channel keeps the reserve and the channel's fees, the nodes limit each payment and the offline channels do not participate.
+ExplainMoney|	The node lets through at once	both	5cf2f37ced40454057d34b6fb9516144ad21d512a937a76f5d492640bfbc3334	fork	OK		Limit of the node per payment

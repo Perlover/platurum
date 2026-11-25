@@ -468,43 +468,43 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:168
+#: electrum/gui/qml/qechanneldetails.py:176
 msgctxt "ChannelDetails"
 msgid "Local"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:169
+#: electrum/gui/qml/qechanneldetails.py:177
 msgctxt "ChannelDetails"
 msgid "Remote"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:258
+#: electrum/gui/qml/qechanneldetails.py:266
 msgctxt "ChannelDetails"
 msgid "Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:291
+#: electrum/gui/qml/qechanneldetails.py:299
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
 
-#: electrum/gui/qml/qechanneldetails.py:294
+#: electrum/gui/qml/qechanneldetails.py:302
 msgid "During that time, funds will not be recoverable from your seed, and may be lost if you lose your device."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:295
+#: electrum/gui/qml/qechanneldetails.py:303
 msgid "To prevent that, please save this channel backup."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:296
+#: electrum/gui/qml/qechanneldetails.py:304
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:345
+#: electrum/gui/qml/qechanneldetails.py:353
 msgid "Close Lightning channel?"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:373
+#: electrum/gui/qml/qechanneldetails.py:381
 msgid "Could not close channel: "
 msgstr ""
 
@@ -10283,7 +10283,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:289
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:290

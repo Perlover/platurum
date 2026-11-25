@@ -7584,8 +7584,8 @@ msgid "Limit per payment."
 msgstr "单笔上限。"
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "通道双方都会限制单笔付款。"
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "通道的每一方都会设定同一时间能有多少资金在通道中流转——这是金额，而不是付款笔数；每笔收款最多取两者中较小者。"
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -10632,6 +10632,10 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "通道双方都会限制单笔付款。"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "正在等待付款…"

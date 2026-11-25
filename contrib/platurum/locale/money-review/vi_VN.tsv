@@ -761,3 +761,28 @@ ChannelDetails|	n/a (closing)	both	77caf3b1f2ad6aaad8ca65e84b24edfc4a0bb6ac71f91
 ChannelDetails|	n/a (offline)	both	1c6fa4724c14f3c67eb2d920763e20b5adcd4e034d22495ba5a6a95aab87f1e1	fork	OK		unavailable (offline)
 ChannelDetails|	n/a (connecting)	both	1d1ddf55ca2f48bee1e02485567c1daf9d60ad7580dee7153c4c3c2ad03444ae	fork	OK		unavailable (connecting)
 ChannelDetails|	n/a (trampoline)	both	dea526c74d258b3a213b4198855d66e16fd8f2857a6ee2793fcbe0e9a05b53a9	fork	OK		unavailable (trampoline)
+ChannelDetails|	n/a (trampoline)	both	dea526c74d258b3a213b4198855d66e16fd8f2857a6ee2793fcbe0e9a05b53a9	fork	OK		not available (trampoline)
+ChannelDetails|	Capacity and ratio	both	9b8b355dc47cecf4061074dd6ce6e972cc29921e6f3092d5a50774baaf5dc4bd	fork	OK		Capacity and ratio
+ChannelDetails|	n/a (offline)	both	1c6fa4724c14f3c67eb2d920763e20b5adcd4e034d22495ba5a6a95aab87f1e1	fork	OK		not available (offline)
+ChannelDetails|	n/a (connecting)	both	1d1ddf55ca2f48bee1e02485567c1daf9d60ad7580dee7153c4c3c2ad03444ae	fork	OK		not available (connecting)
+ExplainMoney|	The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin.	both	d1b2d7050cec8192f873091fe5a724dcb9723f63b658f0782bc5bf120b962714	fork	OK		The channel is closing: this money is no longer in the Lightning balance, so here it reads “not available”; ≈ %1 will return as ordinary bitcoin (on-chain).
+ChannelDetails|	n/a (channel not open)	both	379d6a7ff005a8401eeb484930ebc38b100844fcea593f3026a1b7ccff63e3e8	fork	OK		not available (channel not yet open)
+ChannelDetails|	n/a (frozen)	both	f685a078dc554456dd18466dda9ee5987d77973ac9dd668170a0d51b89cb4c14	fork	OK		not available (frozen)
+ChannelDetails|	Capacity	both	32009349d22f7800b5bf22a83a727583d30c2a213a16c44e13d5344e6c3c3bbb	fork	OK		Capacity
+ChannelDetails|	n/a (closing)	both	77caf3b1f2ad6aaad8ca65e84b24edfc4a0bb6ac71f9102a77dfbe275ee5b8ed	fork	OK		not available (closing)
+ExplainMoney|	Capacity	both	32009349d22f7800b5bf22a83a727583d30c2a213a16c44e13d5344e6c3c3bbb	fork	OK		Capacity
+ExplainMoney|	While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.	both	920019f164df333b2fe46d1271ddb241e76109e33b94fe3ba172e94e87f50b97	fork	DOUBT		While the channel is open, here it reads “not available”, but this money is already in the Lightning balance.
+ExplainMoney|	While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.	both	b7bffe15f299c524401c779c96a607a97f2186393fa41d79ba0a3ee3518049ea	fork	OK		When the channel is being opened, here it says “unavailable”, but this money already lies in the Lightning balance.
+ExplainMoney|	Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.	both	94097ddf7959424261934be60af3d2de0470da0eddf37ef6bec8f6c82e8f1a5e	fork	OK		Each side of the channel stipulates how much money can go through the channel at the same time — that is an amount of money, not a number of payments; each payment to you is at most equal to the smaller number of the two limits.
+ExplainMoney|	Limit per payment	both	6231b5770c1aa35e5cd2866586f8b64a474e368de03ab74e59202b15d77ef2b2	fork	OK		Limit each time
+ExplainMoney|	Limit per payment.	both	906312eaa37fe301a0042da3a7f8ba3a9c11ecdff0a43757f47cf16d07619fa3	fork	DOUBT		Limit each time.
+ExplainMoney|	Node's limit.	both	d979ded29f36f0ae12df900e23928fd6b852a8ebf9bef9b96d92d1ddab8d4403	fork	OK		Limit of the node.
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	c76bd30b475439df85c24aae2117cdff1cfd4e8c28e31cf26c89a6f4cc327757	fork	OK		The node decides by itself how much to let through in one payment, sometimes less than half of the channel.
+ExplainMoney|	The node lets through at once	both	c47b33ec007c06c944c650975538496b9885c99888bede93f144735b8de57240	fork	OK		Node lets through each time
+ExplainMoney|	Limit per payment.	both	e67b824550ff4752b5c6b5466e59dc91ed6cab7baa2519582c0c1f4dc74a549f	fork	OK		Limit per payment.
+ExplainMoney|	the node has %1 · limit per payment %2	both	b9fd6036db79257b78961ea8d4518cd7f6caaf555c9c16edd425b9d958c1852e	fork	OK		node has %1 · limit each payment %2 [= limit per payment]
+ExplainMoney|	Limit per payment	both	e2e7f0366396280027041ebb25853f57d18ce183d9ae23978cb8411ce6361439	fork	OK		Limit each payment [= limit per payment]
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	e53178860281d4e0ace7881778d2f5e9a65b5866dc7bf4d19e68c5907649de27	fork	DOUBT		One payment [lit. one time of payment] can carry less: each channel retains the reserve and the channel fee, the nodes limit each payment [lit. each time of payment], while offline channels do not participate.
+ExplainMoney|	The node lets through at once	both	c47b33ec007c06c944c650975538496b9885c99888bede93f144735b8de57240	fork	DOUBT		The node lets through each time [or: per time / at a time]
+ExplainMoney|	The node lets through at once	both	f26686a4e61746589d0d50568ee8e533944ebd3d8d2b71c0858fb9708c4ad134	fork	OK		Limit of the node each payment [i.e. per payment]
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	798d895d821e79a076c1dd62785ff9664bf8a685f897dd1adecc3f2be3585088	fork	OK		One payment can carry less: each channel holds back a reserve and channel fee, the nodes limit each payment, while offline channels do not take part.

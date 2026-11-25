@@ -7628,8 +7628,8 @@ msgid "Limit per payment."
 msgstr "Batas per pembayaran."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Kedua sisi saluran membatasi setiap pembayaran."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Setiap sisi saluran menentukan berapa banyak uang yang bisa lewat saluran sekaligus, yaitu jumlah uang, bukan banyaknya pembayaran; setiap pembayaran masuk maksimal sebesar yang lebih kecil dari keduanya."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -10679,6 +10679,10 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Kedua sisi saluran membatasi setiap pembayaran."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Menunggu pembayaran…"

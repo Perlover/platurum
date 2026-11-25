@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "Όριο πληρωμής."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Και οι δύο πλευρές του καναλιού περιορίζουν μία πληρωμή."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Κάθε πλευρά του καναλιού ορίζει πόσα χρήματα μπορούν να περνούν ταυτόχρονα από το κανάλι, ένα ποσό, όχι αριθμό πληρωμών· κάθε πληρωμή προς εσάς είναι το πολύ το μικρότερο των δύο."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -10720,6 +10720,10 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Και οι δύο πλευρές του καναλιού περιορίζουν μία πληρωμή."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Αναμονή πληρωμής…"

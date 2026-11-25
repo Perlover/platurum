@@ -7670,8 +7670,8 @@ msgid "Limit per payment."
 msgstr "Limits vienam maksājumam."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Abas kanāla puses ierobežo vienu maksājumu."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Katra kanāla puse nosaka, cik daudz naudas vienlaikus var būt ceļā caur kanālu, — tā ir summa, nevis maksājumu skaits; katrs maksājums jums var būt ne lielāks par mazāko no abiem."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7918,7 +7918,7 @@ msgstr "Pēc bilances"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Mezgls laiž cauri vienā reizē"
+msgstr "Mezgla limits vienam maksājumam"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10747,6 +10747,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Abas kanāla puses ierobežo vienu maksājumu."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Gaida maksājumu…"

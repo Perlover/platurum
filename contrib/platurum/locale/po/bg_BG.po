@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "Лимит на плащане."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Двете страни на канала ограничават едно плащане."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Всяка страна на канала определя колко пари могат да минават едновременно през него – това е сума, а не брой плащания; всяко входящо плащане е най-много по-малкото от двете."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7903,7 +7903,7 @@ msgstr "По баланса"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Възелът пропуска наведнъж"
+msgstr "Лимит на възела за едно плащане"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10720,6 +10720,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Двете страни на канала ограничават едно плащане."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Изчакване на плащане…"

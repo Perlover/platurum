@@ -775,3 +775,17 @@ ExplainMoney|	The wallet does not count on the sender splitting a payment, so th
 ExplainMoney|	Can receive	both	0db926af0763709f671aff4ce5af2a9736b872217ed7920e7c46a18c61de52bf	electrum	OK		Receivable
 ExplainMoney|	Capacity	both	d8272b3c5f197b58409e2de014b8d60f2825e50e8aaa5613be40b742c3767364	electrum	OK		Capacity
 ExplainMoney|	Local balance	both	d27012fc5b6728dc23857785da88fe329440f6811fd1dd3ea19c0d9093a3e6a6	electrum	OK		Balance on hand
+ExplainMoney|	Limit per payment.	both	a2186ff76c46b3460190dc43677f77735ebaae49f4469e3a4aafea3f642dbf47	fork	OK		Upper limit for one time.
+ExplainMoney|	The node lets through at once	both	149b0f617f5fc32c3dd8de368755ccb2106ff75b341319f32b48062ae6658610	fork	OK		Amount the node passes at one time
+ExplainMoney|	Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.	both	8fed67e9d29a5163911b5d75ee895305c85bacf3b7fa87870170f838be6ac681	fork	OK		Each of the two sides of the channel decides the amount that can be passed through the channel at the same time. This is an amount, not the number of payments. For every payment you receive, the smaller of the two is the upper limit.
+ExplainMoney|	Node's limit.	both	0b0ac049c39d3e8b94cc3ae901f5c74c1767689467443c19c2d1090c08be8573	fork	OK		The node's upper limit.
+ExplainMoney|	Limit per payment	both	900d8a8227776270d521021c89e51011935fd4e5c2d507cb1e0f92d038b5c1bb	fork	OK		Upper limit for one time
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	36c4d9466f3285f21f51356cdf0ad9d60acec419bfb252c18acfc23bf3bbd792	fork	OK		How much to pass in one payment is decided by the node, and it is sometimes less than half of the channel.
+ExplainMoney|	the node has %1 · limit per payment %2	both	ec390d859270225c9af473bb3e95303bc0bfe07b22c4018f6a446f606af06ca4	fork	DOUBT		node side %1 · upper limit of one time %2 [or: limit per payment / per single transaction]
+ExplainMoney|	Limit per payment	both	900d8a8227776270d521021c89e51011935fd4e5c2d507cb1e0f92d038b5c1bb	fork	DOUBT		upper limit of one time [or: limit per payment / per single transaction]
+ExplainMoney|	Limit per payment	both	236849a65775eedceab8f6ffa1fb77edfa0ca4b45f35dd98b5debe77fdc45c3e	fork	OK		Upper limit per payment
+ExplainMoney|	Limit per payment.	both	295504b855bd4599b7ece94c09e221f44eb34139e18c1beb9b2dee5568a5a02d	fork	OK		Upper limit per payment.
+ExplainMoney|	the node has %1 · limit per payment %2	both	130a350abb0a14ed37115884bde06a3f7da71c53677973d30ec09a5c0120a920	fork	OK		node side %1 · upper limit per payment %2
+ExplainMoney|	The node lets through at once	both	149b0f617f5fc32c3dd8de368755ccb2106ff75b341319f32b48062ae6658610	fork	DOUBT		The amount the node passes in one time [or: at a time; or: per payment]
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	c16af65e6138cffcf14d87891f45b055c10fb3941a9c76a697aee24ff5cf2de2	fork	OK		One payment [lit. a payment of one time] becomes even less: in each channel the reserve and the channel fees remain, the node sets an upper limit per payment, and offline channels do not join.
+ExplainMoney|	The node lets through at once	both	0708ec7615e28e3ccf14d0bd372cb1e222c3c7d383a438bafc4a610ecfddce02	fork	OK		Node upper limit per payment

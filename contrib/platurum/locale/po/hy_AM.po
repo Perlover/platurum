@@ -7020,7 +7020,7 @@ msgstr "անհասանելի (միանում է)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (frozen)"
-msgstr "չկա (սառեցված)"
+msgstr "անհասանելի (սառեցված)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (trampoline)"
@@ -7032,7 +7032,7 @@ msgstr "անհասանելի (փակվում է)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (channel not open)"
-msgstr "չկա (ալիքը բաց չէ)"
+msgstr "անհասանելի (ալիքը բաց չէ)"
 
 msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
@@ -7069,7 +7069,7 @@ msgstr "Վիճակ"
 
 msgctxt "ChannelDetails|"
 msgid "Capacity and ratio"
-msgstr "Թողունակություն և հարաբերակցություն"
+msgstr "Տարողություն և հարաբերակցություն"
 
 msgctxt "ChannelDetails|"
 msgid "Capacity"
@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "Մեկ վճարման սահման։"
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Մեկ վճարումը սահմանափակում են ալիքի երկու կողմերն էլ։"
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Ալիքի յուրաքանչյուր կողմ սահմանում է, թե որքան գումար կարող է միաժամանակ անցնել ալիքով՝ դա գումար է, ոչ թե վճարումների քանակ․ յուրաքանչյուր մուտքային վճարում չի կարող գերազանցել երկուսից փոքրը։"
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7714,7 +7714,7 @@ msgstr "Ձեր կողմն ալիքում՝ ձեր գումարը, Lightning հա
 
 msgctxt "ExplainMoney|"
 msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
-msgstr "Քանի դեռ ալիքը բացվում է, այստեղ «չկա» է, բայց այս գումարն արդեն Lightning հաշվեկշռում է։"
+msgstr "Քանի դեռ ալիքը բացվում է, այստեղ «անհասանելի» է, բայց այս գումարն արդեն Lightning հաշվեկշռում է։"
 
 msgctxt "ExplainMoney|"
 msgid "The channel is closing, but this money is still in your Lightning balance for now."
@@ -7723,7 +7723,7 @@ msgstr "Ալիքը փակվում է, բայց այս գումարը դեռ առ
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
-msgstr "Ալիքը փակվում է: այս գումարն այլևս Lightning հաշվեկշռում չէ, ուստի այստեղ «չկա» է, կվերադառնա ≈ %1 սովորական (շղթայական) բիթքոյնով։"
+msgstr "Ալիքը փակվում է: այս գումարն այլևս Lightning հաշվեկշռում չէ, ուստի այստեղ «անհասանելի» է, կվերադառնա ≈ %1 սովորական (շղթայական) բիթքոյնով։"
 
 msgctxt "ExplainMoney|"
 msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
@@ -7791,7 +7791,7 @@ msgstr "Ոչ նույնը, ինչ «Կարող եք ուղարկել»"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Մեկ վճարումով ավելի քիչ է անցնում: ամեն ալիքում մնում են պահուստը և ալիքի վճարները, հանգույցները սահմանափակում են ամեն վճարում, իսկ անցանց ալիքները չեն մասնակցում։"
+msgstr "Մեկ վճարումն ավելի փոքր գումար է տանում: ամեն ալիքում մնում են պահուստը և ալիքի վճարները, հանգույցները սահմանափակում են յուրաքանչյուր վճարման գումարը, իսկ անցանց ալիքները չեն մասնակցում։"
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7903,7 +7903,7 @@ msgstr "Ըստ հաշվեկշռի"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Հանգույցի սահմանը"
+msgstr "Հանգույցի սահմանը մեկ վճարման համար"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10720,6 +10720,10 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Մեկ վճարումը սահմանափակում են ալիքի երկու կողմերն էլ։"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Սպասում է վճարման…"

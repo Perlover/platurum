@@ -563,6 +563,33 @@ ApplicationWindow
         }
     }
 
+    // Platurum (BR-156): the explanation window of a field with money (ExplainMoneySheet: 'lightning', 'canSend').
+    // One window at a time: a tap on a field's row while a window is open (or sliding in) does nothing; the window's
+    // own link to another topic replaces it (replace: true; the window closes at once, no stack of windows).
+    property var _explainSheet: null
+    Component {
+        id: _explainMoneySheet
+        ExplainMoneySheet {
+            onClosed: destroy()
+        }
+    }
+    function explainMoney(topic, replace) {
+        if (app._explainSheet) {
+            if (!replace)
+                return
+            var old = app._explainSheet
+            app._explainSheet = null
+            old.closeNow()
+        }
+        var sheet = _explainMoneySheet.createObject(app, { topic: topic })
+        app._explainSheet = sheet
+        sheet.closed.connect(function() {
+            if (app._explainSheet === sheet)
+                app._explainSheet = null
+        })
+        sheet.open()
+    }
+
     property alias passwordDialog: _passwordDialog
     Component {
         id: _passwordDialog

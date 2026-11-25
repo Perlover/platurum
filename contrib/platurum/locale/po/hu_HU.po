@@ -7390,6 +7390,266 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "offline"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "csatlakozik"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "nyílik, megerősítésekre vár"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "zárul, egyelőre még a Lightningban"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "általad befagyasztva küldésre"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "trampoline módban nem küld"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "nem számít bele"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "nincs benne"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "nem adódik hozzá"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "nálad %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "zárul, már nincs a Lightningban · ≈ %1 rendes bitcoinként tér vissza"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "lezárva · a részed még visszakerülőben van rendes bitcoinként"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "ad: %1, de egy másik trampoline csomóponton át"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "nálad %1 · csomópontkorlát %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "nálad %1; a csomópontnak nem jut a csatornadíjra, csak kis fizetések mennek át"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "nálad %1; minden hely foglalt függő fizetésekkel"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "nálad %1, nem több, mint a tartalék %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "függőben %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "tartalék %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "díjak %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "Ha %1 újra online lesz: legfeljebb %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Ha az offline csatorna (%1) visszatér: legfeljebb %2."
+msgstr[1] "Ha az offline csatornák (%1) visszatérnek: legfeljebb %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "A csomópont egy fizetésben nem enged át többet: a csere itt nem segít, csak egy újabb csatorna."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "A csomópontok egy fizetésben nem engednek át többet: a csere itt nem segít, csak egy újabb csatorna."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "Nagyobb fizetési kérelemhez újabb csatorna vagy csere kell."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Most nincs mit küldeni Lightningon: nincs nyitott csatorna."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Egy fizetésben legfeljebb %1: %2 értékkel kevesebb a Lightning egyenlegnél (%3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 a pénzed a Lightning csatornákban: a részed minden csatornában, akár online, akár nem. A záruló csatorna nem azonnal kerül ki ebből az összegből: lent a sora megmondja, benne van-e még."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Tartalék és csatornadíjak."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Minden csatorna egy része nálad marad: a tartalék (általában kb. 1%) és ha te nyitottad, a díjakra szánt pénz."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Csomópontkorlát."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "A csomópont dönti el, mennyit enged át egy fizetésben, néha a csatorna felénél is kevesebbet."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Kimaradó csatornák."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Offline, nyíló, záruló, befagyasztott."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Útválasztási keret."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "Legfeljebb %1% (min. %2) az út csomópontjainak: felső határ, többnyire kevesebb kell."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Trampoline."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "A fizetés egy trampoline csomóponton megy át, így csak a vele lévő csatornák adódnak össze."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "A számaid"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Miért kevesebb"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Ez nem a „Küldhet”"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Egy fizetés kevesebbet visz: minden csatornában marad tartalék és csatornadíj, a csomópontok korlátozzák a fizetéseket, az offline csatornák pedig kimaradnak."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Ez a pénz a tiéd"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "Ha egy csatorna lezárul, a részed rendes (blokkláncos) bitcoinként tér vissza. A lezárás hálózati díját általában az fizeti, aki a csatornát nyitotta."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Példa"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "kitalált számok"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "Csatorna %1 csomóponttal"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Útválasztási keret"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Összesen"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "%1 Lightning egyenleg mellett"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Most a tárcádban"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Nincs csatorna. Csatornát a „Csatorna létrehozása” gombbal nyithatsz."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Csatorna biztonsági mentés: %1"
+msgstr[1] "Csatorna biztonsági mentések: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "az összeg ismeretlen: a pénz a csatorna lezárásakor rendes bitcoinként tér vissza"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Most egyik csatorna sem vesz részt."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "„Befagyasztott” az oldalon (%1): a fenti, „befagyasztva” vagy „trampoline” jelölésű csatornák."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Küldhet: %1, miért kevesebb"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr ""
@@ -9350,6 +9610,10 @@ msgctxt "M3Banner|"
 msgid "Details"
 msgstr ""
 
+msgctxt "M3BottomSheet|"
+msgid "Close"
+msgstr ""
+
 msgctxt "M3ChannelDelegate|"
 msgid "Trampoline"
 msgstr "Trampoline"
@@ -10190,6 +10454,10 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Explanation"
+#~ msgstr "Magyarázat"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Várakozás a fizetésre…"

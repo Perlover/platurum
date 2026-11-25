@@ -249,6 +249,8 @@ def _read(rel):
 _CALLS = {
     # file: (calls, alone on the line, in a sentence)
     'ConfirmTxDialog.qml': (2, 0, 0),
+    # BR-156 (explain-money-a plan v2 §7): every call alone (m3.satsMarkupLine / m3.satsSpaces) or in a sentence
+    'ExplainMoneySheet.qml': (10, 2, 8),
     'HomeTab.qml': (3, 0, 0),
     'InvoicePage.qml': (4, 2, 0),
     'LnurlPayDialog.qml': (2, 0, 2),

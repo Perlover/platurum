@@ -1,10 +1,12 @@
 import asyncio
 import base64
+import itertools
 import threading
-from typing import TYPE_CHECKING, Callable, Optional, Any, Tuple
+from decimal import Decimal
+from typing import TYPE_CHECKING, Callable, Optional, Any, Tuple, NamedTuple
 from functools import partial
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, Qt
 
 from electrum.i18n import _, ngettext
 from electrum.invoices import InvoiceError, PR_PAID, PR_BROADCASTING, PR_BROADCAST
@@ -15,7 +17,8 @@ from electrum.util import (
     InvalidPassword, event_listener, AddTransactionException, get_asyncio_loop, NotEnoughFunds, NoDynamicFeeEstimates,
     UserFacingException,
 )
-from electrum.lnutil import MIN_FUNDING_SAT
+from electrum.lnutil import MIN_FUNDING_SAT, PaymentFeeBudget
+from electrum.lnchannel import ChannelState
 from electrum.plugin import run_hook
 from electrum.wallet import Multisig_Wallet
 from electrum.crypto import pw_decode_with_version_and_mac
@@ -31,9 +34,11 @@ from .qetransactionlistmodel import QETransactionListModel
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
 from .qepaymenthold import PaymentHold
+from .qeconfig import QEConfig
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
+    from electrum.lnworker import LightningBreakdown, CanSendBreakdown
     from electrum.invoices import Invoice
 
 
@@ -54,6 +59,170 @@ def note_request_for_payment_hold(wallet, key: str, logger) -> None:
             hold.note_created(wallet, key, req.get_time(), req.get_expiration_date())
     except Exception as e:
         logger.warning(f'payment hold: {type(e).__name__}: {e}')
+
+
+# --- Platurum (BR-156): the explanation windows of "Lightning" and "Can send" -----------------------------------------
+# One snapshot of the core's breakdowns (LNWallet.lightning_breakdown / can_send_breakdown, next to the unchanged
+# get_balance / num_sats_can_send) feeds BOTH the figures on the pages (the QEWallet properties) and the "Right now"
+# block of the window (explainMoney), so the window's total and the figure under it are one number. The functions
+# below turn a breakdown into whole sat by the rounding rules of design-v2 5.4 (O2-O4) — the only implementation of
+# those rules; the window only draws what they return. Texts are not here: the window chooses them by the codes.
+
+class MoneySnapshot(NamedTuple):
+    lightning: 'LightningBreakdown'
+    can_send: 'CanSendBreakdown'
+    can_receive: Decimal
+
+
+# the made-up example of the "Can send" window (design-v2 6, mockups-v2 model.py): node A held by its limit, node B by
+# its balance; the routing allowance and the total come from the core's own estimate with the user's fee setting
+EXPLAIN_EXAMPLE = dict(aL=512_300, a=300_000, bL=203_400, bR=2_000, bF=1_520, b=199_880, ln=512_300 + 203_400)
+
+
+def _sat_floor(msat: int) -> int:
+    return msat // 1000
+
+
+def _sat_ceil(msat: int) -> int:
+    return -((-msat) // 1000)
+
+
+def explain_apportion(msats: list, target: int) -> list:
+    """O2: whole sat that add up to `target` exactly: every value down to the sat, then the sat still missing go one
+    each to the values with the largest remainders (ties: the earlier value). Each result is less than 1 sat from its
+    exact value as long as `target` - sum(floors) does not exceed the number of values with a remainder (true for
+    target = floor(sum / 1000) and for the two pools of the Lightning window)."""
+    floors = [_sat_floor(m) for m in msats]
+    left = target - sum(floors)
+    order = sorted(range(len(msats)), key=lambda i: -(msats[i] % 1000))
+    for i in order[:max(left, 0)]:
+        floors[i] += 1
+    return floors
+
+
+def _explain_order(items: list, order: list) -> list:
+    """design-v2 4.5: the rows keep the places they had when the window opened (`order`: their ids then); a new row is
+    appended in the default order, a vanished one is dropped. `items` are (id, row) in the default order."""
+    if not order:
+        return [row for _id, row in items]
+    place = {cid: i for i, cid in enumerate(order)}
+    known = sorted((it for it in items if it[0] in place), key=lambda it: place[it[0]])
+    new = [it for it in items if it[0] not in place]
+    return [row for _id, row in known + new]
+
+
+def _send_terms(r, row_sat: int, raised: bool) -> dict:
+    """O4: the sub-line of a counted row. Its printed terms are whole sat and add up to the row exactly: the last
+    term (the channel fees F) is the difference. A row raised by the deficit of O3 shows all its terms rounded up
+    (plan v2, finding 9), which keeps P >= 0 and F >= 0."""
+    up = _sat_ceil if raised else _sat_floor
+    L = up(r.committed_msat)
+    terms = dict(L=L, P=0, R=0, F=0, N=0)
+    if r.hold == 'peer':
+        terms['N'] = row_sat
+    elif r.hold == 'below':
+        terms['R'] = r.reserve_sat
+    elif r.hold == 'bal':
+        P = L - up(r.free_msat)
+        F = L - P - r.reserve_sat - row_sat
+        if P >= 0 and F >= 0:
+            terms.update(P=P, R=r.reserve_sat, F=F)
+        else:   # never expected (see the proof in plan v2 D6): say only "you have L", claim no sum
+            terms['hold'] = 'have'
+    return terms
+
+
+def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channel_db: bool,
+                     fee_millionths: int, fee_cutoff_msat: int, example_fee_sat: int) -> dict:
+    """The map of the "Can send" window from one can_send_breakdown() (no deltas). `names`: channel id -> name."""
+    total = int(bd.total)
+    counted = sorted((r for r in bd.rows if r.counted), key=lambda r: -r.gives_msat)
+    out = sorted((r for r in bd.rows if not r.counted), key=lambda r: -r.local_msat)
+    shown = [_sat_floor(r.gives_msat) for r in counted]
+    fee = sum(shown) - total if counted else 0
+    raised = [False] * len(counted)
+    if fee < 0:   # O3: the allowance is never below 0; the missing sat go to the largest remainders
+        for i in sorted(range(len(counted)), key=lambda i: -(counted[i].gives_msat % 1000))[:-fee]:
+            shown[i] += 1
+            raised[i] = True
+        fee = 0
+    items = []
+    for r, row_sat, up in zip(counted, shown, raised):
+        d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=row_sat, right='',
+                 reason=r.reason, hold=r.hold, closingNote=r.closing_note, frozenMark='')
+        d.update(_send_terms(r, row_sat, up))
+        items.append((d['id'], d))
+    for r in out:
+        if r.reason == 'tramp_other':
+            right, amount = 'not_added', _sat_floor(r.gives_msat)
+        elif r.reason in ('closing_out', 'closed'):
+            right, amount = 'not_in', None
+        else:
+            right, amount = 'not_counted', None
+        d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=amount, right=right,
+                 reason=r.reason, hold='', closingNote=False, frozenMark='',
+                 L=_sat_floor(r.local_msat), P=0, R=0, F=0, N=_sat_floor(r.gives_msat))
+        items.append((d['id'], d))
+    rows = _explain_order(items, order)
+    millionths = min(max(0, fee_millionths), PaymentFeeBudget.PAYMENT_FEE_MILLIONTHS_CLAMP)
+    cutoff = min(max(0, fee_cutoff_msat), PaymentFeeBudget.PAYMENT_FEE_CUTOFF_CLAMP)
+    example = dict(EXPLAIN_EXAMPLE, fee=example_fee_sat,
+                   total=EXPLAIN_EXAMPLE['a'] + EXPLAIN_EXAMPLE['b'] - example_fee_sat)
+    return dict(kind='canSend', total=total, lightning=lightning_sat, fee=fee, rows=rows,
+                backups=bd.backups, channels=len(bd.rows), counted=len(counted),
+                anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows), trampoline=bd.uses_trampoline,
+                feePercent=_plain_decimal(Decimal(millionths) / 10_000), feeCutoff=_plain_decimal(Decimal(cutoff) / 1000),
+                example=example, next=explain_next_step(bd, total=total, lightning_sat=lightning_sat, rows=counted,
+                                                         shown=shown, names=names, channel_db=channel_db))
+
+
+def _plain_decimal(d: Decimal) -> str:
+    s = format(d, 'f')
+    return s.rstrip('0').rstrip('.') if '.' in s else s
+
+
+def explain_next_step(bd, *, total: int, lightning_sat: int, rows: list, shown: list, names: dict, channel_db: bool):
+    """design-v2 4.4 (plan v2 D7): the line under the total, first match; None = no line."""
+    if not bd.rows or total >= lightning_sat:
+        return None
+    offline = [r for r in bd.rows if r.reason in ('offline', 'connecting') and not r.frozen and r.gives_msat > 0
+               and r.channel_id in bd.online_only]
+    if_online = int(bd.total_if_online)
+    if offline and if_online > total:
+        if len(offline) == 1:
+            return dict(key='offline', name=names.get(offline[0].channel_id, ''), n=1, N=if_online)
+        return dict(key='offline.n', name='', n=len(offline), N=if_online)
+    giving = [r for r, s in zip(rows, shown) if s > 0]
+    if giving and all(r.hold == 'peer' for r in giving):
+        return dict(key='peer' if len(giving) == 1 else 'peer.n', name='', n=len(giving), N=0)
+    if rows and all(r.hold in ('bal', 'below') for r in rows):
+        return dict(key='bal', name='', n=0, N=0)
+    return None
+
+
+def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list) -> dict:
+    """The map of the "Lightning" window from one lightning_breakdown(). O2 in two pools: the frozen rows add up to
+    the page's "Frozen" figure, the others to the rest of the page's "Lightning" figure (plan v2, finding 4)."""
+    total, frozen = int(bd.total), int(bd.frozen_total)
+    rows = sorted(bd.rows, key=lambda r: (not r.sending, -r.local_msat))
+    frz = [r for r in rows if r.frozen]
+    rest = [r for r in rows if not r.frozen]
+    shown = dict(zip([r.channel_id for r in frz], explain_apportion([r.local_msat for r in frz], frozen)))
+    shown.update(zip([r.channel_id for r in rest], explain_apportion([r.local_msat for r in rest], total - frozen)))
+    items = []
+    for r in rows:
+        d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=shown[r.channel_id], right='',
+                 reason='ok' if r.sending else r.reason, hold='', closingNote=r.closing_note,
+                 frozenMark=r.frozen_mark if r.frozen and r.reason not in ('frozen', 'tramp') else '',
+                 L=0, P=0, R=0, F=0, N=0)
+        items.append((d['id'], d))
+    for r in sorted(bd.out_rows, key=lambda r: -r.local_msat):
+        d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=None, right='not_in',
+                 reason=r.reason, hold='', closingNote=False, frozenMark='',
+                 L=_sat_floor(r.local_msat), P=0, R=0, F=0, N=0)
+        items.append((d['id'], d))
+    return dict(kind='lightning', total=total, frozen=frozen, canSend=can_send_sat, rows=_explain_order(items, order),
+                backups=bd.backups, channels=len(bd.rows) + len(bd.out_rows))
 
 
 class QEWallet(AuthMixin, QObject, QtEventListener):
@@ -125,6 +294,20 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._minchannelfunding = QEAmount(amount_sat=int(MIN_FUNDING_SAT))
         self._lightningcansend = QEAmount()
         self._lightningbalancefrozen = QEAmount()
+        # Platurum (BR-156): the snapshot behind the four Lightning figures and the explanation windows
+        self._money_counter = itertools.count(1)
+        self._money_gen = 0
+        self._money = None  # (key, MoneySnapshot)
+        self._money_computes = 0
+        self._money_config = QEConfig.instance
+        if self._money_config is not None:
+            try:
+                # queued: after the setting's own handlers (QENetwork starts / stops the gossip synchronously)
+                self._money_config.useGossipChanged.connect(self._balance_changed, Qt.ConnectionType.QueuedConnection)
+                self._money_config.lightningPaymentFeeMaxMillionthsChanged.connect(
+                    self._balance_changed, Qt.ConnectionType.QueuedConnection)
+            except RuntimeError:  # an instance whose C++ object is gone (a test that deleted its QEConfig)
+                self._money_config = None
 
         self._seed = ''
         self._seed_passphrase = ''
@@ -210,7 +393,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             if self.wallet.is_up_to_date():
                 # don't update during sync as this recomputes the balance on each new tx, blocking the UI thread.
                 # on_event_wallet_updated emits balanceChanged once we are up-to-date.
-                self.balanceChanged.emit()
+                self._balance_changed()
 
     @qt_event_listener
     def on_event_removed_transaction(self, wallet, tx):
@@ -218,25 +401,25 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         # is deleted along with multiple associated txs
         if wallet == self.wallet:
             self._logger.info(f'removed transaction {tx.txid()}')
-            self.balanceChanged.emit()
+            self._balance_changed()
 
     @qt_event_listener
     def on_event_wallet_updated(self, wallet):
         if wallet == self.wallet:
             self._logger.debug('wallet_updated')
-            self.balanceChanged.emit()
+            self._balance_changed()
             self.synchronizing = not wallet.is_up_to_date()
 
     @event_listener
     def on_event_channel(self, wallet, channel):
         if wallet == self.wallet:
-            self.balanceChanged.emit()
+            self._balance_changed()
             self.peersUpdated.emit()
 
     @event_listener
     def on_event_channels_updated(self, wallet):
         if wallet == self.wallet:
-            self.balanceChanged.emit()
+            self._balance_changed()
             self.peersUpdated.emit()
 
     @qt_event_listener
@@ -254,6 +437,13 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if self not in QEWallet.__instances:
             return
         QEWallet.__instances.remove(self)
+        if self._money_config is not None:
+            try:
+                for sig in (self._money_config.useGossipChanged,
+                            self._money_config.lightningPaymentFeeMaxMillionthsChanged):
+                    sig.disconnect(self._balance_changed)
+            except (TypeError, RuntimeError):  # not connected, or the QEConfig is gone already
+                pass
         self.unregister_callbacks()
 
     def update_sync_progress(self):
@@ -461,17 +651,63 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         c, u, x = self.wallet.get_balance()
         return self.funding_note_for(c + x, u)
 
+    # --- Platurum (BR-156): one snapshot for the four Lightning figures and the explanation windows ---
+    @pyqtSlot()
+    def _balance_changed(self):
+        """Every balanceChanged of this object goes through here: the snapshot's generation moves BEFORE the emit
+        (in the emitting thread), so a binding the emit re-evaluates at once already misses the old snapshot."""
+        self._money_gen = next(self._money_counter)
+        self.balanceChanged.emit()
+
+    def _money_key(self):
+        lnworker = self.wallet.lnworker
+        config = self.wallet.config
+        # every input of the figures that changes without a channel event (plan v2 §4): the gossip (grouping, and
+        # which peers can send with trampoline) and the two settings of the routing fee allowance
+        return (self._money_gen, lnworker.uses_trampoline(), config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS,
+                config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT)
+
+    def _money_snapshot(self) -> Optional[MoneySnapshot]:
+        """The snapshot of the current key: the cached one, or a new one computed under one lnworker.lock. A new
+        snapshot is stored FIRST, then written into the amount objects the pages draw (all of them, whoever asked),
+        outside the lock; every write reads the CURRENT snapshot, so a newer one stored by a binding re-entered during
+        the writes is never overwritten by this older call (plan v2 D2, re-check E1, E2)."""
+        lnworker = self.wallet.lnworker
+        if not lnworker:
+            return None
+        key = self._money_key()
+        cached = self._money
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        with lnworker.lock:
+            snap = MoneySnapshot(lightning=lnworker.lightning_breakdown(), can_send=lnworker.can_send_breakdown(),
+                                 can_receive=lnworker.num_sats_can_receive())
+        self._money_computes += 1
+        self._money = (key, snap)
+        self._write_money_objects()
+        return snap
+
+    def _write_money_objects(self):
+        for amount, figure in ((self._lightningbalance, lambda m: m.lightning.total),
+                               (self._lightningbalancefrozen, lambda m: m.lightning.frozen_total),
+                               (self._lightningcansend, lambda m: m.can_send.total),
+                               (self._lightningcanreceive, lambda m: m.can_receive)):
+            amount.satsInt = int(figure(self._money[1]))
+        self._totalbalance.satsInt = self.confirmedBalance.satsInt + int(self._money[1].lightning.total)
+
+    def _money_figure(self, amount: QEAmount, figure) -> QEAmount:
+        if self.isLightning:
+            self._money_snapshot()
+            amount.satsInt = int(figure(self._money[1]))  # a hit writes the getter's own object too (E1)
+        return amount
+
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningBalance(self):
-        if self.isLightning:
-            self._lightningbalance.satsInt = int(self.wallet.lnworker.get_balance())
-        return self._lightningbalance
+        return self._money_figure(self._lightningbalance, lambda m: m.lightning.total)
 
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningBalanceFrozen(self):
-        if self.isLightning:
-            self._lightningbalancefrozen.satsInt = int(self.wallet.lnworker.get_balance(frozen=True))
-        return self._lightningbalancefrozen
+        return self._money_figure(self._lightningbalancefrozen, lambda m: m.lightning.frozen_total)
 
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def totalBalance(self):
@@ -481,15 +717,48 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanSend(self):
-        if self.isLightning:
-            self._lightningcansend.satsInt = int(self.wallet.lnworker.num_sats_can_send())
-        return self._lightningcansend
+        return self._money_figure(self._lightningcansend, lambda m: m.can_send.total)
 
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceive(self):
-        if self.isLightning:
-            self._lightningcanreceive.satsInt = int(self.wallet.lnworker.num_sats_can_receive())
-        return self._lightningcanreceive
+        return self._money_figure(self._lightningcanreceive, lambda m: m.can_receive)
+
+    @pyqtSlot(str, 'QVariantList', result='QVariantMap')
+    def explainMoney(self, kind, order):
+        """Platurum (BR-156): the "Right now" block of the explanation window `kind` ('lightning', 'canSend') from
+        the SAME snapshot as the figures on the page (a miss here updates those figures too). `order`: the row ids the
+        window got when it opened (their places are kept). {} without Lightning, for another kind, or on an error (the
+        window then shows its general text only; the figures never depend on this code)."""
+        try:
+            snap = self._money_snapshot()
+            if snap is None or kind not in ('lightning', 'canSend'):
+                return {}
+            lnworker = self.wallet.lnworker
+            order = [str(x) for x in (order or [])]
+            names = {}
+            chans = lnworker.channels
+            for r in snap.lightning.rows + snap.lightning.out_rows + snap.can_send.rows:
+                if r.channel_id not in names:
+                    chan = chans.get(r.channel_id)
+                    alias = lnworker.lnpeermgr.get_node_alias(r.node_id)
+                    names[r.channel_id] = alias or (chan.short_id_for_GUI() if chan else r.channel_id.hex()[:16])
+            lightning_sat = int(snap.lightning.total)
+            can_send_sat = int(snap.can_send.total)
+            if kind == 'lightning':
+                m = explain_lightning(snap.lightning, can_send_sat=can_send_sat, names=names, order=order)
+            else:
+                config = self.wallet.config
+                ex_sum = EXPLAIN_EXAMPLE['a'] + EXPLAIN_EXAMPLE['b']
+                m = explain_can_send(snap.can_send, lightning_sat=lightning_sat, names=names, order=order,
+                                     channel_db=bool(lnworker.channel_db),
+                                     fee_millionths=config.LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS,
+                                     fee_cutoff_msat=config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT,
+                                     example_fee_sat=lnworker.estimate_fee_reserve_for_total_amount(ex_sum))
+            m['gen'] = self._money_gen
+            return m
+        except Exception as e:
+            self._logger.exception(f'explainMoney({kind}): {type(e).__name__}')
+            return {}
 
     @pyqtSlot(result=str)
     def trampolineOnWarning(self) -> str:

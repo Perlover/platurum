@@ -7424,6 +7424,266 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr "Може да пратите"
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "няма връзка"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "свързва се"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "отваря се, чака потвърждения"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "затваря се, засега още в Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "замразен от вас за изпращане"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "не изпраща в режим трамплин"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "не се брои"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "не е включен"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "не се сумира"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "имате %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "затваря се, вече извън Lightning · ≈ %1 се връщат в обикновени биткойни"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "затворен · частта ви още се прибира в обикновени биткойни"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "дава %1, но през друг трамплин възел"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "имате %1 · лимит на възела %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "имате %1; възелът не покрива таксата на канала, минават само малки плащания"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "имате %1; няма място за плащания в движение"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "имате %1, не повече от резерва %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "в движение %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "резерв %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "такси %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "Щом %1 отново има връзка: до %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Щом каналът без връзка (%1) се върне: до %2."
+msgstr[1] "Щом каналите без връзка (%1) се върнат: до %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Възелът не пропуска повече с едно плащане: размяна тук не помага, само още канал."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Възлите не пропускат повече с едно плащане: размяна тук не помага, само още канал."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "По-голяма фактура изисква още канал или размяна."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Сега няма какво да се изпрати през Lightning: няма отворени канали."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Най-много %1 с едно плащане: с %2 по-малко от Lightning баланса (%3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 са вашите пари в Lightning канали: вашата страна на всеки канал, с връзка или не. Затварящ се канал не излиза от сумата веднага: редът му по-долу казва дали още е включен."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Резерв и такси на канала."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Част от всеки канал остава при вас: резервът (обикновено около 1%) и, ако сте го отворили вие, пари за такси."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Лимит на възела."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "Възелът решава колко пропуска с едно плащане, понякога под половината от канала."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Канали извън сметката."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Без връзка, отварят се, затварят се, замразени."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Буфер за маршрута."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "До %1% (от %2) за възлите по пътя: лимит, обикновено се харчи по-малко."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Трамплин."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "Плащането минава през един трамплин възел: сумират се само каналите с него."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "Цифрите ви"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Защо по-малко"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Не е „Може да се изпрати“"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "С едно плащане излиза по-малко: всеки канал пази резерв и такси на канала, възлите ограничават всяко плащане, а каналите без връзка не участват."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Тези пари са ваши"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "При затваряне на канал вашата страна се връща в обикновени биткойни (в блокчейна). Мрежовата такса за затваряне обикновено я плаща отворилият канала."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Пример"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "измислени числа"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "Канал с възел %1"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Буфер за маршрута"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Общо"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "при Lightning баланс %1"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Сега при вас"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Няма канали. Канал се отваря с бутона „Отвори канал“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Резервно копие на канал: %1"
+msgstr[1] "Резервни копия на канали: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "сумите не се виждат: при затваряне парите се връщат в обикновени биткойни"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Сега не участва нито един канал."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "„Замразено“ на страницата (%1): каналите горе с отметка „замразен“ или „трамплин“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Може да се изпрати: %1, защо по-малко"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr "Споделяне на транзакцията"
@@ -9387,6 +9647,10 @@ msgctxt "M3Banner|"
 msgid "Details"
 msgstr ""
 
+msgctxt "M3BottomSheet|"
+msgid "Close"
+msgstr ""
+
 msgctxt "M3ChannelDelegate|"
 msgid "Trampoline"
 msgstr "Трамплин"
@@ -10227,6 +10491,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Explanation"
+#~ msgstr "Обяснение"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Изчакване на плащане…"

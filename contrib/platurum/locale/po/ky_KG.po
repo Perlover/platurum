@@ -7424,6 +7424,266 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
+msgctxt "ExplainMoney|"
+msgid "Can send"
+msgstr "Жөнөтүүгө болот"
+
+msgctxt "ExplainMoney|"
+msgid "Lightning"
+msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "offline"
+msgstr "оффлайн"
+
+msgctxt "ExplainMoney|"
+msgid "connecting"
+msgstr "туташууда"
+
+msgctxt "ExplainMoney|"
+msgid "opening, waiting for confirmations"
+msgstr "ачылууда, тастыктоолорду күтүүдө"
+
+msgctxt "ExplainMoney|"
+msgid "closing, still in Lightning for now"
+msgstr "жабылууда, азырынча Lightning-де"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for sending"
+msgstr "жөнөтүү үчүн сиз тоңдургансыз"
+
+msgctxt "ExplainMoney|"
+msgid "can't send in trampoline mode"
+msgstr "трамплин режиминде жөнөтпөйт"
+
+msgctxt "ExplainMoney|"
+msgid "not counted"
+msgstr "эсептелбейт"
+
+msgctxt "ExplainMoney|"
+msgid "not included"
+msgstr "кирбейт"
+
+msgctxt "ExplainMoney|"
+msgid "does not add up"
+msgstr "кошулбайт"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1"
+msgstr "сизде %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
+msgstr "жабылууда, Lightning-ден чыккан · ≈ %1 кадимки биткоин болуп кайтат"
+
+msgctxt "ExplainMoney|"
+msgid "closed · your part is still being swept as regular bitcoin"
+msgstr "жабылган · үлүшүңүз али кадимки биткоин болуп кайтарылууда"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "gives %1, but through another trampoline node"
+msgstr "%1 берет, бирок башка трамплин түйүн аркылуу"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1 · node's limit %2"
+msgstr "сизде %1 · түйүндүн чеги %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; the node lacks the channel fee, only small payments pass"
+msgstr "сизде %1; түйүндө канал комиссиясына жетишпейт, майда төлөмдөр гана өтөт"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1; every slot for payments in flight is taken"
+msgstr "сизде %1; жолдогу төлөмдөр үчүн орун калган жок"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "you have %1, no more than the reserve %2"
+msgstr "сизде %1 — резервден (%2) көп эмес"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "жолдо %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "резерв %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "комиссия %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2."
+msgstr "%1 кайтканда: эң көп %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2."
+msgid_plural "Once the offline channels (%1) are back: up to %2."
+msgstr[0] "Оффлайн канал (%1) кайтканда: эң көп %2."
+msgstr[1] "Оффлайн каналдар (%1) кайтканда: эң көп %2."
+
+msgctxt "ExplainMoney|"
+msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Түйүн бир төлөмдө мындан көп өткөрбөйт: бул жерде своп пайдасыз, башка канал гана жардам берет."
+
+msgctxt "ExplainMoney|"
+msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
+msgstr "Түйүндөр бир төлөмдө мындан көп өткөрбөйт: бул жерде своп пайдасыз, башка канал гана жардам берет."
+
+msgctxt "ExplainMoney|"
+msgid "A larger invoice needs another channel or a swap."
+msgstr "Чоңураак эсепке дагы бир канал же своп керек."
+
+msgctxt "ExplainMoney|"
+msgid "Right now there is nothing to send over Lightning: there are no open channels."
+msgstr "Азыр Lightning аркылуу жөнөтө турган эч нерсе жок: ачык каналдар жок."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
+msgstr "Бир төлөмдө эң көп %1: Lightning балансынан (%3) %2 аз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
+msgstr "%1 — Lightning каналдарындагы акчаңыз: ар бир каналдагы үлүшүңүз, онлайнбы же жокпу. Жабылып жаткан канал суммадан дароо чыкпайт: али киреби — төмөндөгү сабында жазылган."
+
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr "Резерв жана канал комиссиясы."
+
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr "Ар бир каналдын бөлүгү сизде калат: резерв (адатта 1% чамасы) жана, аны сиз ачсаңыз, комиссияга акча."
+
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr "Түйүндүн чеги."
+
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr "Бир төлөмдө канча өткөрөрүн түйүн өзү чечет, кээде каналдын жарымынан аз."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Эсептен тышкары каналдар."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr "Оффлайн, ачылууда, жабылууда, тоңдурулган."
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr "Маршрут запасы."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr "Эң көп %1% (кеминде %2) жолдогу түйүндөргө: бул чек, адатта азыраак кетет."
+
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr "Трамплин."
+
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr "Төлөм бир трамплин түйүн аркылуу өтөт: аны менен болгон каналдар гана кошулат."
+
+msgctxt "ExplainMoney|"
+msgid "Your figures"
+msgstr "Сандарыңыз"
+
+msgctxt "ExplainMoney|"
+msgid "Why less"
+msgstr "Эмне үчүн аз"
+
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr "Бул «Жөнөтүүгө болот» эмес"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Бир төлөм азыраак алып кетет: ар бир каналда резерв жана канал комиссиялары калат, түйүндөр төлөмдү чектейт, оффлайн каналдар катышпайт."
+
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr "Бул акча сиздики"
+
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr "Канал жабылганда үлүшүңүз кадимки (ончейн) биткоин болуп кайтат. Жабуу үчүн тармак комиссиясын адатта каналды ачкан тарап төлөйт."
+
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr "Мисал"
+
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr "ойдон чыгарылган сандар"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr "%1 түйүнү менен канал"
+
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr "Маршрут запасы"
+
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr "Жалпы"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr "Lightning-де %1 болгондо"
+
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr "Азыр капчыгыңызда"
+
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr "Каналдар жок. Канал «Каналды ачуу» баскычы менен ачылат."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+msgstr[0] "Каналдын камдык көчүрмөсү: %1"
+msgstr[1] "Каналдардын камдык көчүрмөлөрү: %1"
+
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr "суммалар белгисиз: канал жабылганда акча кадимки биткоин болуп кайтат"
+
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr "Азыр бир да канал катышпайт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr "Барактагы «Тоңдурулган» (%1): жогоруда «тоңдургансыз» же «трамплин» деп белгиленген каналдар."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Жөнөтүүгө болот: %1, эмне үчүн аз"
+
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"
 msgstr "Транзакцияны бөлүшүү"
@@ -9387,6 +9647,10 @@ msgctxt "M3Banner|"
 msgid "Details"
 msgstr "Чоо-жайы"
 
+msgctxt "M3BottomSheet|"
+msgid "Close"
+msgstr ""
+
 msgctxt "M3ChannelDelegate|"
 msgid "Trampoline"
 msgstr "Трамплин"
@@ -10227,6 +10491,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Explanation"
+#~ msgstr "Түшүндүрмө"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Төлөм күтүлүүдө…"

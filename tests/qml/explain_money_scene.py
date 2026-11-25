@@ -1,0 +1,456 @@
+"""Platurum (BR-156): shared tools of the QML cells of the explanation windows.
+
+- record_maps(testcase): the maps of QEWallet.explainMoney RECORDED from the real code over real channels (MockLNWallet
+  + create_test_channels, the sample wallets of design-v2 mockups-v2/src/model.py: 0, 1, 3 with one offline, 7, backups
+  only, rare states), never written by hand (plan v2, finding 11).
+- run_sheet(...): the REAL ExplainMoneySheet.qml (with M3BottomSheet, the app's Material style, the real QEConfig for
+  the formatting of amounts in sat / BTC and the text scale, the app's translator over the shipped catalog compiled by
+  the shipped compiler) in a subprocess, in a phone-sized window with the phone's status / navigation bars; for every
+  language x unit x job it opens the window, lets it slide in, and returns what it shows: the body's visible height and
+  the content height (the "screens" of the budget), the texts with their fonts (the glyph coverage is checked in the
+  subprocess with QTextLayout, font fallback included), the rows of the "Right now" block and the flags.
+  The factory app.explainMoney(topic, replace) of main.qml is cut out of main.qml AS TEXT (a linter part of the scene).
+"""
+import json
+import os
+import subprocess
+import sys
+
+from electrum.lnchannel import ChannelState, PeerState
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
+
+# the phone of the screenshots: 360 x 800 dp, status bar 24, navigation bar 48 (the emulator's values)
+PHONE = dict(width=360, height=800, status=24, nav=48)
+
+
+def factory_from_main_qml():
+    """the explanation-window factory of main.qml (linter: cut out of the product file as text)"""
+    src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
+    start = src.index('    // Platurum (BR-156): the explanation window')
+    fn = src.index('    function explainMoney(topic, replace) {', start)
+    end = src.index('\n    }\n', fn) + len('\n    }\n')
+    return src[start:end]
+
+
+# ---------------------------------------------------------------- the sample wallets (model.py, as real channels)
+
+M = 1000  # msat per sat
+ALICE = dict(local_msat=640_000 * M, remote_msat=360_000 * M, peer_limit_msat=450_000 * M, reserve_sat=10_000)
+BOB = dict(local_msat=236_500_480, remote_msat=163_499_520, reserve_sat=4_000)
+CAROL = dict(local_msat=312_000 * M, remote_msat=208_000 * M, peer_state=PeerState.DISCONNECTED, reserve_sat=5_200)
+CASES = {
+    '0': [],
+    '1': [('regtest-alice', ALICE)],
+    '3': [('regtest-alice', ALICE), ('regtest-bob', BOB), ('regtest-carol', CAROL)],
+    '7': [('regtest-alice', ALICE), ('regtest-bob', BOB),
+          ('regtest-dave', dict(local_msat=171_000 * M, remote_msat=129_000 * M, reserve_sat=4_000)),
+          ('regtest-erin', dict(local_msat=120_000 * M, remote_msat=120_000 * M, initiator=False, reserve_sat=1_200)),
+          ('regtest-frank', dict(local_msat=64_500 * M, remote_msat=135_500 * M, initiator=False, reserve_sat=1_000,
+                                 flight=20_000 * M)),
+          ('regtest-carol', CAROL),
+          ('regtest-grace', dict(local_msat=95_000 * M, remote_msat=105_000 * M, frozen=True))],
+    'backups': [],
+    # the 3 channels in trampoline mode (no gossip), every peer a trampoline node: the item "Trampoline." is shown and
+    # the channels of the other nodes do not add up
+    '3tramp': [('regtest-alice', ALICE), ('regtest-bob', BOB), ('regtest-carol', CAROL)],
+    'rare': [('regtest-alice', ALICE),
+             ('regtest-ivan', dict(local_msat=150_000 * M, remote_msat=50_000 * M, state=ChannelState.OPENING)),
+             ('regtest-henry', dict(local_msat=210_000 * M, remote_msat=190_000 * M, state=ChannelState.CLOSING)),
+             ('regtest-leo', dict(local_msat=120_000 * M, remote_msat=180_000 * M, state=ChannelState.SHUTDOWN)),
+             ('regtest-judy', dict(local_msat=199_000 * M, remote_msat=1_000 * M, initiator=False)),
+             ('regtest-kate', dict(local_msat=50_000 * M, remote_msat=150_000 * M, max_htlcs=1, flight=1_000 * M))],
+}
+
+
+def build_case(testcase, case):
+    """the wallet of `case` with real channels; returns (kit, QEWallet)"""
+    from electrum.gui.qml.qewallet import QEWallet
+    from ..explain_money_helpers import ChannelKit
+    from .qt_util import delete_qobject
+    spec = CASES[case]
+    kit = ChannelKit(testcase, n_peers=max(1, len(spec)))
+    aliases = {}
+    for i, (name, kw) in enumerate(spec):
+        kw = dict(kw)
+        flight = kw.pop('flight', 0)
+        frozen = kw.pop('frozen', False)
+        chan = kit.chan(i, **kw)
+        aliases[chan.node_id] = name
+        if flight:
+            kit.htlc_out(chan, flight)
+        if frozen:
+            chan.storage['frozen_for_sending'] = True
+    if case == 'backups':
+        kit.add_backups(2)
+    if case == '3tramp':
+        kit.trampoline(trampoline_peers=range(len(spec)))
+    kit.me.lnpeermgr.get_node_alias = lambda node_id: aliases.get(node_id)   # the alias the gossip would give
+    qw = QEWallet(kit.me.wallet)
+    testcase.addCleanup(delete_qobject, qw)
+    testcase.addCleanup(qw.unregister_callbacks)
+    return kit, qw
+
+
+def record_maps(testcase, cases=tuple(c for c in CASES if c != '3tramp')):
+    """{case: {'canSend': map, 'lightning': map, 'figures': {...}}} from the real QEWallet.explainMoney"""
+    out = {}
+    for case in cases:
+        kit, qw = build_case(testcase, case)
+        out[case] = {'canSend': qw.explainMoney('canSend', []), 'lightning': qw.explainMoney('lightning', []),
+                     'figures': {'lightning': qw.lightningBalance.satsInt, 'canSend': qw.lightningCanSend.satsInt,
+                                 'frozen': qw.lightningBalanceFrozen.satsInt}}
+    return json.loads(json.dumps(out))   # plain JSON (what QML receives)
+
+
+# ---------------------------------------------------------------- the scene
+
+_SCRIPT = r'''
+import faulthandler, importlib.util, json, os, sys, tempfile, time
+faulthandler.dump_traceback_later(int(os.environ.get('EXPLAIN_SCENE_WATCHDOG', '840')), exit=True)
+sys.path.insert(0, os.getcwd())
+args = json.loads(open(sys.argv[1], encoding='utf-8').read())
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QPointF, Qt, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication, QFont, QFontDatabase, QTextLayout
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from PyQt6.QtTest import QTest
+from electrum import i18n
+from electrum.simple_config import SimpleConfig
+from electrum.gui.common_qt.i18n import ElectrumTranslator
+from electrum.gui.qml.qeconfig import QEConfig
+
+spec = importlib.util.spec_from_file_location('tool', os.path.join('contrib', 'platurum', 'locale', 'i18n_tool.py'))
+tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tool)
+tmp = tempfile.mkdtemp(prefix='explain-')
+fork, empty = os.path.join(tmp, 'fork'), os.path.join(tmp, 'empty')
+os.makedirs(empty)
+for name in sorted(os.listdir(os.path.join('contrib', 'platurum', 'locale', 'po'))):
+    lang = name[:-3]
+    if name.endswith('.po') and (lang in args['langs']):
+        tool.compile_po(os.path.join('contrib', 'platurum', 'locale', 'po', name),
+                        os.path.join(fork, lang, 'LC_MESSAGES', 'platurum.mo'))
+i18n.FORK_LOCALE_DIR, i18n.LOCALE_DIR = fork, empty
+
+class Dummy(QObject):
+    pass
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return args['system']
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+
+class FakeWallet(QObject):
+    balanceChanged = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self.maps = {}
+        self.calls = []
+    @pyqtSlot(str, 'QVariantList', result='QVariantMap')
+    def explainMoney(self, topic, order):
+        self.calls.append([topic, list(order)])
+        return self.maps.get(topic, {})
+
+class Daemon(QObject):
+    currentWalletChanged = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self._w = FakeWallet()
+    @pyqtProperty(QObject, notify=currentWalletChanged)
+    def currentWallet(self): return self._w
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+loaded = []
+for d in args.get('fonts') or []:
+    for f in sorted(os.listdir(d)):
+        if f.lower().endswith(('.ttf', '.otf', '.ttc')):
+            if QFontDatabase.addApplicationFont(os.path.join(d, f)) >= 0:
+                loaded.append(f)
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+config = SimpleConfig({}, read_user_dir_function=lambda: tmp)
+config.GUI_QML_M3_TEXT_SCALE = args['setting']
+config.GUI_QML_M3_THEME = args.get('theme', 'light')
+config.BTC_AMOUNTS_DECIMAL_POINT = 0
+qeconfig = QEConfig(config)
+engine = QQmlEngine()
+ctx = engine.rootContext()
+appcontroller, daemon = AppController(), Daemon()
+ctx.setContextProperty('Config', qeconfig)
+ctx.setContextProperty('AppController', appcontroller)
+ctx.setContextProperty('Daemon', daemon)
+m3dir = args['m3']
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Layouts\nimport "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + open(args['scene'], encoding='utf-8').read())
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.stdout.flush()
+    os._exit(0)
+# the app's translator, installed after the scene is compiled (installed before, the QML type loader thread calls the
+# Python translator while the main thread holds the GIL in setData: a deadlock), then every text re-translated
+translator = ElectrumTranslator()
+app.installTranslator(translator)
+engine.retranslate()
+
+from PyQt6.QtCore import QCoreApplication, QEvent
+
+def settle(s=0.45):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < s:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)   # destroy() of closed windows
+        time.sleep(0.005)
+
+def missing_glyphs(text, family, pixel, weight):
+    f = QFont(family)
+    f.setPixelSize(max(1, int(pixel)))
+    f.setWeight(QFont.Weight(int(weight)) if weight else QFont.Weight.Normal)
+    lay = QTextLayout(text, f)
+    lay.beginLayout()
+    line = lay.createLine()
+    line.setLineWidth(10 ** 6)
+    lay.endLayout()
+    bad = 0
+    for run in lay.glyphRuns():
+        bad += sum(1 for g in run.glyphIndexes() if g == 0)
+    return bad
+
+out = {'loadedFonts': len(loaded), 'runs': []}
+for lang in args['langs']:
+    i18n.set_language(lang)
+    engine.retranslate()
+    for unit in args['units']:
+        config.BTC_AMOUNTS_DECIMAL_POINT = 8 if unit == 'BTC' else 0
+        qeconfig.baseUnitChanged.emit()
+        for job in args['jobs']:
+            daemon._w.maps = job['maps']
+            daemon._w.calls = []
+            w.openSheet(job['topic'])
+            settle()
+            r = json.loads(w.measure())
+            r.update(lang=lang, unit=unit, job=job['name'], topic=job['topic'], calls=list(daemon._w.calls))
+            if args.get('coverage'):
+                r['missing'] = sorted({t['text'] for t in r['texts']
+                                       if missing_glyphs(t['text'], t['family'], t['pixel'], t['weight'])})
+            for act in job.get('actions', []):
+                if act['do'] == 'drag':
+                    # a finger (mouse) drag in window coordinates, in steps, then the sheet's state
+                    from PyQt6.QtCore import QPoint
+                    (x0, y0), (x1, y1) = act['from'], act['to']
+                    QTest.mousePress(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(x0, y0))
+                    for k in range(1, 11):
+                        QTest.mouseMove(w, QPoint(int(x0 + (x1 - x0) * k / 10), int(y0 + (y1 - y0) * k / 10)), 16)
+                    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(x1, y1), 16)
+                    settle(act.get('settle', 0.45))
+                    r.setdefault('after', []).append(json.loads(w.act(json.dumps({'do': 'state'}))))
+                    continue
+                if act['do'] == 'tap':
+                    from PyQt6.QtCore import QPoint
+                    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(*act['at']))
+                    settle(act.get('settle', 0.45))
+                    r.setdefault('after', []).append(json.loads(w.act(json.dumps({'do': 'state'}))))
+                    continue
+                r.setdefault('after', []).append(json.loads(w.act(json.dumps(act))))
+                settle(act.get('settle', 0.45))
+                if act.get('measure'):
+                    r.setdefault('afterMeasure', []).append(json.loads(w.measure()))
+            r['callsAfter'] = list(daemon._w.calls)
+            if args.get('shots'):
+                base = os.path.join(args['shots'], '%s-%s-%s-%s' % (job['name'], job['topic'], lang, unit))
+                w.grabWindow().save(base + '-1.png')
+                w.act(json.dumps({'do': 'jump'}))
+                settle(0.2)
+                w.grabWindow().save(base + '-now.png')
+            if args.get('keepTexts'):
+                r['textsKept'] = [{'text': t['text'], 'lines': t['lines'], 'h': t['h']} for t in r['texts']]
+            del r['texts']
+            out['runs'].append(r)
+            w.closeSheet()
+            settle(0.1)
+print('JSON ' + json.dumps(out, ensure_ascii=False))
+sys.stdout.flush()
+os._exit(0)
+'''
+
+_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: %(width)d
+    height: %(height)d
+    visible: true
+    color: m3.surface
+    property int statusBarHeight: %(status)d
+    property int navigationBarHeight: %(nav)d
+    property var activeDialogs: []
+    property Item keyboardFreeZone: Item { anchors.fill: parent }
+    property QtObject m3: M3Theme {}
+    font.pixelSize: m3.scaled(15)
+
+%(factory)s
+
+    property var sheet: null
+    function openSheet(topic) {
+        app.explainMoney(topic, false)
+        app.sheet = app._explainSheet
+    }
+    function closeSheet() {
+        if (app._explainSheet)
+            app._explainSheet.closeNow()
+        app.sheet = null
+    }
+    function plainOf(t) {
+        if (t.textFormat !== Text.StyledText)
+            return t.text
+        return t.text.replace(/<br>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    }
+    function texts(item, acc) {
+        if (!item || item.visible === false)
+            return acc
+        if (item.text !== undefined && item.font !== undefined && item.contentWidth !== undefined && item.text !== ''
+                && item.lineCount !== undefined)
+            acc.push(item)
+        var kids = item.children
+        for (var i = 0; i < kids.length; i++)
+            texts(kids[i], acc)
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            texts(item.contentItem, acc)
+        return acc
+    }
+    function find(item, name, acc) {
+        if (!item)
+            return acc
+        if (item.objectName === name)
+            acc.push(item)
+        var kids = item.children
+        for (var i = 0; i < kids.length; i++)
+            find(kids[i], name, acc)
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            find(item.contentItem, name, acc)
+        return acc
+    }
+    function rowOf(r) {
+        var ts = texts(r, [])
+        return { visible: r.visible, texts: ts.map(function(t) { return plainOf(t) }) }
+    }
+    function one(name) {
+        var l = find(app.sheet.contentItem, name, [])
+        return l.length ? { visible: l[0].visible, text: l[0].text !== undefined ? plainOf(l[0]) : '' } : null
+    }
+    function measure() {
+        var s = app.sheet
+        var f = s.contentItem
+        var ts = texts(f.contentItem, []).concat(texts(s.header, []))
+        var over = []
+        for (var i = 0; i < ts.length; i++) {
+            var t = ts[i]
+            var p = t.mapToItem(f, 0, 0)
+            if (t.truncated || p.x < -0.5 || p.x + Math.min(t.width, t.contentWidth) > f.width + 0.5)
+                over.push(plainOf(t))
+        }
+        return JSON.stringify({
+            textScale: m3.textScale, sheetHeight: s.height, sheetY: s.y, sheetWidth: s.width, windowHeight: app.height,
+            flickHeight: f.height, contentHeight: f.contentHeight, contentY: f.contentY, opened: s.opened,
+            entering: s.entering, closePolicy: s.closePolicy, activeDialogs: app.activeDialogs.length,
+            title: s.title, lead: one('explainLead'),
+            rows: find(f.contentItem, 'explainRow', []).map(rowOf), fee: one('explainFee') ? rowOf(find(f.contentItem, 'explainFee', [])[0]) : null,
+            total: rowOf(find(f.contentItem, 'explainTotal', [])[0]),
+            next: one('explainNext'), none: one('explainNone'), allOut: one('explainAllOut'), link: one('explainLink'),
+            foot: one('explainFrozenFoot'), backups: rowOf(find(f.contentItem, 'explainBackups', [])[0]), nowY: find(f.contentItem, 'explainNow', [])[0].y,
+            overflow: over,
+            texts: ts.map(function(t) { return { text: plainOf(t), family: t.font.family, pixel: t.font.pixelSize,
+                                                  weight: t.font.weight, lines: t.lineCount, h: t.height } })
+        })
+    }
+    // actions of the cells: tap/drag in window coordinates, a field of the sheet, the link, the jump
+    function act(json) {
+        var a = JSON.parse(json)
+        var s = app.sheet
+        if (a.do === 'jump') {
+            s.scrollToNow()
+            return JSON.stringify({ contentY: s.contentItem.contentY })
+        }
+        if (a.do === 'link') {
+            var l = find(s.contentItem, 'explainLink', [])[0]
+            l.clicked()
+            return JSON.stringify({ replaced: app._explainSheet !== s, topic: app._explainSheet ? app._explainSheet.topic : '' })
+        }
+        if (a.do === 'again') {
+            app.explainMoney(a.topic, false)
+            return JSON.stringify({ same: app._explainSheet === s })
+        }
+        if (a.do === 'wallet') {
+            s.wallet = null
+            return JSON.stringify({ visible: s.visible })
+        }
+        if (a.do === 'state') {
+            if (!s)
+                return JSON.stringify({ opened: false, visible: false, alive: false })
+            return JSON.stringify({ opened: s.opened, visible: s.visible, alive: app._explainSheet === s,
+                                    y: s.y, height: s.height, closePolicy: s.closePolicy, entering: s.entering })
+        }
+        if (a.do === 'reopen') {
+            // closed and opened again: its state at once, while it slides in
+            app.closeSheet()
+            app.openSheet(a.topic)
+            s = app.sheet
+            return JSON.stringify({ entering: s.entering, closePolicy: s.closePolicy })
+        }
+        if (a.do === 'back') {
+            app.activeDialogs[app.activeDialogs.length - 1].doClose()
+            return JSON.stringify({ n: app.activeDialogs.length })
+        }
+        if (a.do === 'balance') {
+            Daemon.currentWallet.balanceChanged()
+            return JSON.stringify({})
+        }
+        return JSON.stringify({})
+    }
+}
+'''
+
+
+def run_sheet(jobs, *, langs=('en_UK',), units=('sat',), setting=100, system=1.0, phone=PHONE, coverage=False,
+              fonts=None, shots=None, theme='light', timeout=900, keep_texts=False):
+    """jobs: [{'name', 'topic', 'maps': {'canSend': map, 'lightning': map}, 'actions': [...]}]"""
+    import tempfile
+    d = tempfile.mkdtemp(prefix='explain-scene-')
+    scene = os.path.join(d, 'scene.qml')
+    with open(scene, 'w', encoding='utf-8') as f:
+        f.write(_SCENE % dict(phone, factory=factory_from_main_qml()))
+    a = dict(m3=M3, scene=scene, jobs=jobs, langs=list(langs), units=list(units), setting=setting, system=system,
+             coverage=coverage, fonts=fonts, shots=shots, theme=theme, keepTexts=keep_texts)
+    argf = os.path.join(d, 'args.json')
+    with open(argf, 'w', encoding='utf-8') as f:
+        json.dump(a, f)
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material',
+               EXPLAIN_SCENE_WATCHDOG=str(max(30, timeout - 30)))
+    proc = subprocess.run([sys.executable, '-c', _SCRIPT, argf], cwd=ROOT, env=env, capture_output=True, text=True,
+                          timeout=timeout)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'scene failed (exit {proc.returncode}): {proc.stdout[-3000:]} {proc.stderr[-5000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'] + '\n' + proc.stderr[-3000:])
+    out['stderr'] = proc.stderr
+    return out
+
+
+def digits(text):
+    """the integer an amount text shows (sat: '673 287 sat' -> 673287; BTC: '0.00 673 287 BTC' -> 673287 sat)"""
+    t = text.replace(' ', ' ').replace('−', '-').strip()
+    btc = 'BTC' in t
+    num = ''.join(ch for ch in t if ch.isdigit() or ch == '.')
+    if btc:
+        whole, _, frac = num.partition('.')
+        return int(whole or 0) * 100_000_000 + int((frac + '00000000')[:8])
+    return int(num.replace('.', '') or 0)

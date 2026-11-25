@@ -278,9 +278,11 @@ class TestIncomingChannelNotifier(_ChannelCase):
 
     async def test_the_notifier_follows_the_application_state(self):  # review B N1, hb1
         notifier = self.start_in(Qt.ApplicationState.ApplicationActive)
+        _GuiAppStandIn.state = Qt.ApplicationState.ApplicationSuspended  # as Qt: stored before its signal (BR-160)
         _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)
         await self.fire(self.wallet, self.incoming())
         self.assertEqual([self.text()], self.posts)  # the signal of the application, not a call of the cell
+        _GuiAppStandIn.state = Qt.ApplicationState.ApplicationActive
         _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
         await self.fire(self.wallet, self.incoming())
         self.assertEqual([self.text()], self.posts)  # in front again: the window says it

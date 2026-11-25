@@ -362,6 +362,85 @@ def _notification_icon() -> str:
     )
 
 
+class _AppStateSource:
+    """Platurum (BR-160, track front-state plan v1 + edits E1-E12 of its check): the one source of the application state
+    for the Python consumers — they follow it by follow_application_state, never by applicationStateChanged itself.
+
+    Why: Qt's Android screen follows applicationStateChanged with a slot connected at the platform's start, before every
+    Python slot (qandroidplatformscreen.cpp, QAndroidPlatformScreen::applicationStateChanged), and that slot flushes the
+    queued window-system events (qandroidplatformwindow.cpp: QWindowSystemInterface::flushWindowSystemEvents). A launch
+    intent to the app in front (a tap on its own notification, the launcher) pauses and resumes the activity within
+    milliseconds: Qt handles the Active inside the emission of the Inactive, whose Python slots then run last with a
+    stale argument — Inactive while Qt holds Active (measured on the emulator, step 0 of the track, on 32370500c). The
+    same flush gives the mirror, a stale Active while Qt holds Inactive or Suspended (a leave right after a return).
+
+    So the argument is ignored: the source reads the state of the application it follows (Qt stores the state before
+    it emits) and hands it to the followers only when it differs from the last one it handed, in the order they
+    followed (today's order of the connections). A follower is held weakly (WeakMethod: PyQt's connection to a bound
+    method did not keep its object either) and skipped once its QObject is deleted. A follower that raises is logged
+    and the next ones still get the state (before, the exception reached sys.excepthook: the crash window). A newer
+    state handed from inside a follower's call ends the older delivery (a guard: no follower is known to run Qt's
+    events)."""
+
+    def __init__(self, app):
+        self._app = weakref.ref(app)  # the value of a WeakKeyDictionary keyed by the app: never the app itself
+        self._followers = []  # [callable returning the slot, or None once it is gone]
+        self._last = app.applicationState()
+        self._generation = 0
+        app.applicationStateChanged.connect(self._on_state_changed)
+
+    def add(self, slot) -> None:
+        if getattr(slot, '__self__', None) is not None:
+            self._followers.append(weakref.WeakMethod(slot))
+        else:
+            self._followers.append(lambda: slot)
+
+    def _on_state_changed(self, _stale_or_not) -> None:
+        app = self._app()
+        if app is None:
+            return
+        state = app.applicationState()
+        if state == self._last:
+            return
+        self._last = state
+        self._generation += 1
+        generation = self._generation
+        for ref in list(self._followers):
+            if self._generation != generation:
+                return  # the followers left have been handed a newer state already
+            slot = ref()
+            if slot is None or _is_deleted(getattr(slot, '__self__', None)):
+                self._followers.remove(ref)
+                continue
+            try:
+                slot(state)
+            except Exception:
+                _app_state_logger.exception('a follower of the application state failed')
+
+
+_app_state_logger = get_logger('gui.qml.qeapp.app_state')
+_APP_STATE_SOURCES = weakref.WeakKeyDictionary()  # QGuiApplication -> _AppStateSource
+
+
+def _is_deleted(obj) -> bool:
+    from PyQt6 import sip
+    return isinstance(obj, sip.simplewrapper) and sip.isdeleted(obj)
+
+
+def follow_application_state(slot) -> bool:
+    """Platurum (BR-160): `slot(state)` is called on the GUI thread with each new state of the application, as Qt holds
+    it (_AppStateSource). The source is the one of qeapp.QGuiApplication.instance(). Under a bare QCoreApplication (no
+    application state) nothing is followed: False."""
+    app = QGuiApplication.instance()
+    if not isinstance(app, QGuiApplication):
+        return False
+    source = _APP_STATE_SOURCES.get(app)
+    if source is None:
+        source = _APP_STATE_SOURCES[app] = _AppStateSource(app)
+    source.add(slot)
+    return True
+
+
 class IncomingChannelNotifier(Logger):
     """Platurum (BR-78, plan v2 R7'): a system notification for a channel another node opened to a loaded wallet, while
     the app is not in front. Runs on the asyncio thread (a plain callback of the event 'channel', util.py
@@ -369,10 +448,10 @@ class IncomingChannelNotifier(Logger):
     that goes through it (the window, userNotify, timers) runs before the user comes back — measured on the emulator,
     plan v2 experiment O2/O4. The window itself stays in QML and waits for the return.
 
-    in_front is written on the GUI thread (applicationStateChanged: Inactive and Suspended arrive before Qt stops, O2)
-    and read here. One notification per channel per process: a channel enters _notified only once its notification was
-    posted (edit E11), so an event that came while the app was in front, or without the permission, does not keep a
-    later event of the same channel from notifying.
+    in_front is written on the GUI thread (the state source, follow_application_state — BR-160; Inactive and Suspended
+    arrive before Qt stops, O2) and read here. One notification per channel per process: a channel enters _notified
+    only once its notification was posted (edit E11), so an event that came while the app was in front, or without the
+    permission, does not keep a later event of the same channel from notifying.
     """
 
     NOTIFICATION_ID = 1  # not 0: a notification of a transaction (QEAppController.doNotify) does not replace it
@@ -424,7 +503,7 @@ def start_incoming_channel_notifier(post: Callable[[str], bool]) -> IncomingChan
     app = QGuiApplication.instance()
     if isinstance(app, QGuiApplication):  # (a bare QCoreApplication has no application state)
         notifier.on_application_state(QGuiApplication.applicationState())
-        app.applicationStateChanged.connect(notifier.on_application_state)
+        follow_application_state(notifier.on_application_state)  # BR-160: never the signal's argument
     return notifier
 
 
@@ -478,8 +557,8 @@ class TxNotifier(Logger):
       (post_background, an entry of its own: BR-161); not shown (notifications or their channel off, no permission) or
       failed -> handed to Qt, which runs it when the app is back in front.
     When the app leaves, the messages still waiting in the app's queue come back here (take_back, BR-162).
-    in_front is written on the GUI thread (applicationStateChanged, Active only) and read here. Nothing is stored: the
-    lists live in this process.
+    in_front is written on the GUI thread (the state source, follow_application_state — BR-160: Active only) and read
+    here. Nothing is stored: the lists live in this process.
 
     Track hold-outgoing (BR-167, plan v2 + edits of its check v2 and the coordinator's E2, E3, E7): it is also the one
     announcer of a Lightning payment received to a request of a wallet (the event 'request_status', PR_PAID, on the
@@ -744,7 +823,7 @@ def start_tx_notifier(*, to_front: Callable[[object, str], None], post_backgroun
     app = QGuiApplication.instance()
     if isinstance(app, QGuiApplication):  # (a bare QCoreApplication has no application state)
         notifier.on_application_state(QGuiApplication.applicationState())
-        app.applicationStateChanged.connect(notifier.on_application_state)
+        follow_application_state(notifier.on_application_state)  # BR-160: never the signal's argument
     return notifier
 
 
@@ -841,9 +920,8 @@ class QEAppController(BaseCrashReporter, QObject):
         self._txNotify.connect(self.on_wallet_usernotify, Qt.ConnectionType.QueuedConnection)
         self._tx_notifier = start_tx_notifier(
             to_front=self._txNotify.emit, post_background=self._post_tx_notification, is_android=self.isAndroid)
-        app = QGuiApplication.instance()
-        if isinstance(app, QGuiApplication):  # BR-162: when the app leaves, its waiting messages go to the notifier
-            app.applicationStateChanged.connect(self._on_state_for_tx_notifications)
+        # BR-162: when the app leaves, its waiting messages go to the notifier (BR-160: as the state source says)
+        follow_application_state(self._on_state_for_tx_notifications)
 
         # Platurum (BR-134): the hold of an unpaid Lightning request while the user is in another app; kept as an
         # attribute — the registry of events holds it weakly
@@ -866,7 +944,7 @@ class QEAppController(BaseCrashReporter, QObject):
             self._payment_hold = PaymentHold.start_for_android_app(get_asyncio_loop(), get_wallets=loaded_wallets)
             app = QGuiApplication.instance()
             if isinstance(app, QGuiApplication):
-                app.applicationStateChanged.connect(self._on_state_for_payment_hold)
+                follow_application_state(self._on_state_for_payment_hold)  # BR-160
                 app.aboutToQuit.connect(self._payment_hold.on_closing)  # before the daemon's stop (E7 W2)
         except Exception as e:
             self.logger.warning(f'payment hold: not available: {type(e).__name__}: {e}')
@@ -888,7 +966,7 @@ class QEAppController(BaseCrashReporter, QObject):
             self._away_peers = AwayPeers.start_for_android_app(
                 get_asyncio_loop(), get_wallets=loaded_wallets, in_front=in_front)
             if is_gui:
-                app.applicationStateChanged.connect(self._on_state_for_away_peers)
+                follow_application_state(self._on_state_for_away_peers)  # BR-160
                 app.aboutToQuit.connect(self._away_peers.on_closing)
         except Exception as e:
             self.logger.warning(f'away peers: not available: {type(e).__name__}: {e}')

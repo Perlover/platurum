@@ -6,7 +6,6 @@ import weakref
 from typing import TYPE_CHECKING, Optional, NamedTuple, Callable
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, QObject, pyqtSlot, Qt, QTimer
-from PyQt6.QtGui import QGuiApplication
 
 from electrum.i18n import _
 from electrum.logging import get_logger
@@ -246,9 +245,8 @@ class QENetwork(QObject, QtEventListener):
         QEConfig.instance.gossipBackgroundSyncChanged.connect(self.backgroundRestrictedChanged)
         if not manager.is_started:  # normally done already, before the daemon got created
             manager.on_app_start()
-        app = QGuiApplication.instance()
-        if app is not None:
-            app.applicationStateChanged.connect(self._on_application_state_changed)
+        from .qeapp import follow_application_state  # (here: qeapp imports this module)
+        follow_application_state(self._on_application_state_changed)  # BR-160: the state Qt holds, not the argument
 
     def _init_channel_watch(self):
         """Platurum (BR-135): when the OS wakes the app up to check the channels, the check runs on this network,

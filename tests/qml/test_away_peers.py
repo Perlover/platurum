@@ -510,7 +510,10 @@ class TestTheWiring(unittest.TestCase):
             QEAppController._start_away_peers(controller)
         controller.logger.warning.assert_not_called()
         self.assertEqual([False], started)  # read from the application at the start
+        self.addCleanup(setattr, _GuiAppStandIn, 'state', Qt.ApplicationState.ApplicationActive)
+        _GuiAppStandIn.state = Qt.ApplicationState.ApplicationActive  # as Qt: stored before its signal (BR-160)
         stand_in.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
+        _GuiAppStandIn.state = Qt.ApplicationState.ApplicationInactive
         stand_in.applicationStateChanged.emit(Qt.ApplicationState.ApplicationInactive)
         self.assertEqual([True, False], made.states)
         stand_in.aboutToQuit.connect.assert_called_once_with(made.on_closing)

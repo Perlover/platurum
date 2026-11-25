@@ -31,6 +31,21 @@ M3Page {
 
     property string channelid
 
+    // Platurum (BR-163): the status and the figures of the rows with an explanation window, from the wallet's money
+    // snapshot (the same as those windows): {} when it has nothing for this channel — the rows then keep their former
+    // rule and carry no ⓘ (Capacity always has one: its window is a general text)
+    readonly property var _ws: channeldetails.walletStatus
+    function _naText(field) {
+        switch (field) {
+        case 'offline': return qsTranslate('ChannelDetails', 'n/a (offline)')
+        case 'connecting': return qsTranslate('ChannelDetails', 'n/a (connecting)')
+        case 'frozen': return qsTranslate('ChannelDetails', 'n/a (frozen)')
+        case 'trampoline': return qsTranslate('ChannelDetails', 'n/a (trampoline)')
+        case 'closing': return qsTranslate('ChannelDetails', 'n/a (closing)')
+        }
+        return qsTranslate('ChannelDetails', 'n/a (channel not open)')
+    }
+
     title: !channeldetails.isBackup
         ? qsTranslate('ChannelDetails', 'Lightning Channel')
         : qsTranslate('ChannelDetails', 'Channel Backup')
@@ -153,6 +168,8 @@ M3Page {
                     ChannelAmountRow {
                         label: qsTranslate('ChannelDetails', 'Capacity')
                         amount: channeldetails.capacity
+                        explainShown: true
+                        onExplainClicked: app.explainMoney('channel.capacity', false, root.channelid)
                     }
 
                     ChannelAmountRow {
@@ -160,30 +177,42 @@ M3Page {
                         amount: channeldetails.localCapacity
                         showAmount: channeldetails.isOpen
                         naText: qsTranslate('ChannelDetails', 'n/a (channel not open)')
+                        explainShown: !!root._ws.local
+                        onExplainClicked: app.explainMoney('channel.local', false, root.channelid)
                     }
 
+                    // Platurum (BR-163): the amount, or the n/a with the word of its window's status (the same reason
+                    // of the same snapshot: a channel offline says «n/a (offline)», not a sum it cannot send now)
                     ChannelAmountRow {
                         label: qsTranslate('ChannelDetails', 'Can send')
-                        amount: channeldetails.canSend
-                        showAmount: channeldetails.isOpen && !channeldetails.frozenForSending
-                        naText: !channeldetails.isOpen
+                        amount: root._ws.send ? channeldetails.canSendShown : channeldetails.canSend
+                        showAmount: root._ws.send ? root._ws.send.field === ''
+                                                  : channeldetails.isOpen && !channeldetails.frozenForSending
+                        naText: root._ws.send ? root._naText(root._ws.send.field)
+                            : !channeldetails.isOpen
                             ? qsTranslate('ChannelDetails', 'n/a (channel not open)')
                             : qsTranslate('ChannelDetails', 'n/a (frozen)')
                         showFreeze: channeldetails.isOpen
                         frozen: channeldetails.frozenForSending
                         onFreezeClicked: channeldetails.freezeForSending()
+                        explainShown: !!root._ws.send
+                        onExplainClicked: app.explainMoney('channel.canSend', false, root.channelid)
                     }
 
                     ChannelAmountRow {
                         label: qsTranslate('ChannelDetails', 'Can receive')
-                        amount: channeldetails.canReceive
-                        showAmount: channeldetails.isOpen && !channeldetails.frozenForReceiving
-                        naText: !channeldetails.isOpen
+                        amount: root._ws.recv ? channeldetails.canReceiveShown : channeldetails.canReceive
+                        showAmount: root._ws.recv ? root._ws.recv.field === ''
+                                                  : channeldetails.isOpen && !channeldetails.frozenForReceiving
+                        naText: root._ws.recv ? root._naText(root._ws.recv.field)
+                            : !channeldetails.isOpen
                             ? qsTranslate('ChannelDetails', 'n/a (channel not open)')
                             : qsTranslate('ChannelDetails', 'n/a (frozen)')
                         showFreeze: channeldetails.isOpen
                         frozen: channeldetails.frozenForReceiving
                         onFreezeClicked: channeldetails.freezeForReceiving()
+                        explainShown: !!root._ws.recv
+                        onExplainClicked: app.explainMoney('channel.canReceive', false, root.channelid)
                     }
                 }
 
@@ -352,7 +381,9 @@ M3Page {
     }
 
     // a label above an amount (or the n/a text), with the optional Freeze / Unfreeze button on the right
-    // (ChannelDetails.qml:104-191)
+    // (ChannelDetails.qml:104-191).
+    // Platurum (BR-163): with `explainShown` the label carries the info glyph (18 dp, design-v2 3) and the row — up to
+    // the Freeze button, which keeps its own target — opens the field's explanation window (explainClicked)
     component ChannelAmountRow: Item {
         id: amountRow
         property string label
@@ -361,8 +392,10 @@ M3Page {
         property string naText
         property bool showFreeze: false
         property bool frozen: false
+        property bool explainShown: false
         readonly property bool wide: amountRow.width >= 560
         signal freezeClicked()
+        signal explainClicked()
 
         Layout.fillWidth: true
         implicitHeight: Math.max(56, amountLayout.implicitHeight + 2 * m3.space8)
@@ -380,12 +413,18 @@ M3Page {
                 Layout.fillWidth: true
                 spacing: 2
 
-                M3Text {
+                M3InfoLabel {
                     Layout.fillWidth: true
                     role: 'bodySmall'
                     color: m3.surfaceVariantOn
                     wrapMode: Text.Wrap
                     text: amountRow.label
+                    iconShown: amountRow.explainShown
+                    iconSize: 18
+                    target: amountRow
+                    // the tap target ends before the Freeze button and the spacing in front of it
+                    insetRight: freezeButton.visible ? -(freezeButton.width + 2 * m3.space8) : 0
+                    onExplain: amountRow.explainClicked()
                 }
                 Loader {
                     Layout.fillWidth: true
@@ -407,6 +446,7 @@ M3Page {
             }
 
             M3Button {
+                id: freezeButton
                 Layout.alignment: Qt.AlignVCenter
                 visible: amountRow.showFreeze
                 variant: 'text'

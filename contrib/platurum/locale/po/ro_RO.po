@@ -7028,6 +7028,30 @@ msgid "Ok"
 msgstr "OK"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "n/d (offline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "n/d (se conectează)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "n/d (înghețat)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "n/d (trampolină)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "n/d (se închide)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "n/d (canalul nu este deschis)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Canal Lightning"
 
@@ -7073,16 +7097,8 @@ msgid "Local balance"
 msgstr "Sold local"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "n/d (canalul nu este deschis)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr "Poate trimite"
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "n/d (înghețat)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7461,8 +7477,20 @@ msgid "Can send"
 msgstr "Poate trimite"
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr "Poate primi"
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr "Capacitate"
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Sold local"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7487,6 +7515,10 @@ msgstr "înghețat de tine la trimitere"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "nu trimite în modul trampolină"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "înghețat de tine la primire"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7521,6 +7553,46 @@ msgstr "dă %1, dar printr-un alt nod trampolină"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "nodul are %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "nodul are %1 · limită per plată %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "nodul are %1; îți lipsește comisionul canalului, intră doar plăți mici"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "nodul are %1; nu mai sunt locuri pentru plăți în curs"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "în curs %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "nodul are %1, nu mai mult decât rezerva %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "rezervă %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "comisioane %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "ai %1 · limita nodului %2"
 
@@ -7536,23 +7608,8 @@ msgstr "ai %1; nu mai sunt locuri pentru plăți în curs"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "în curs %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "ai %1, nu mai mult decât rezerva %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "rezervă %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "comisioane %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7593,9 +7650,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 sunt banii tăi din canalele Lightning: partea ta din fiecare canal, online sau nu. Un canal care se închide nu iese imediat din acest total: rândul lui de mai jos spune dacă mai intră."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Acum canalele tale pot primi cel mult %1 într-o singură plată."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Partea nodului."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "O plată către tine mută bani din partea nodului în a ta: poți primi cel mult cât are nodul acolo; banii tăi nu ajută."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Rezervă și comisioane de canal."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Și nodul ține o rezervă și, dacă el a deschis canalul, bani de comisioane."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Limită per plată."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Ambele părți ale canalului limitează o plată."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Un canal."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Portofelul nu se bazează pe împărțirea plății de către expeditor, deci contează cel mai mare canal, nu suma."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Canale excluse."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Offline, în deschidere, în închidere, înghețate la primire."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7608,10 +7706,6 @@ msgstr "Limita nodului."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Nodul decide cât lasă să treacă într-o plată, uneori mai puțin de jumătate din canal."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Canale excluse."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7635,12 +7729,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "O plată trece printr-un singur nod trampolină, deci se adună doar canalele cu acel nod."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Partea ta din canal: banii tăi, parte din soldul Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Cât canalul se deschide, aici e „n/d”, dar acești bani sunt deja în soldul Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Canalul se închide, dar acești bani sunt încă în soldul Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Canalul se închide: acești bani nu mai sunt în soldul Lightning, de aceea aici e „n/d”; ≈ %1 revine ca bitcoin obișnuit (on-chain)."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Canalul e închis: acești bani nu mai sunt în Lightning; partea ta revine ca bitcoin obișnuit (on-chain)."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "E o copie de rezervă a canalului: sume necunoscute; banii revin ca bitcoin obișnuit când se închide canalul."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "La închidere revin ca bitcoin obișnuit (on-chain); comisionul de rețea îl plătește de obicei cine a deschis canalul."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Toți banii din canal: partea ta și a nodului împreună. Cât canalul e deschis, suma nu se schimbă: plățile doar mută bani dintr-o parte în alta."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Acum o plată prin acest canal poate duce cel mult %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Acum prin acest canal nu se poate trimite nimic: %1. Nu intră în „Poate trimite” din portofel; după ultima stare, cel mult %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Acum o plată poate aduce cel mult %1 prin acest canal."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Acum prin acest canal nu poate intra nimic: %1. Nu intră în „Poate primi” din portofel; după ultima stare, cel mult %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Nu se adună la „Poate trimite” din portofel: acolo se numără canalele unui singur nod trampolină, iar acesta trece prin altul."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Intră în „Poate trimite” din portofel; acolo din total se mai reține apoi marja pentru comisioanele de rutare."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Intră în „Poate primi” din portofel; acolo contează doar cel mai mare canal, nu suma."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Cifrele tale"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "De ce mai puțin"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "De unde vine cifra"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7684,6 +7847,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "la un sold Lightning de %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "cel mai mare canal, nu suma %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Acum în portofel"
@@ -7691,6 +7859,10 @@ msgstr "Acum în portofel"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Niciun canal. Un canal se deschide cu „Deschide canal”."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "cel mai mare"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7717,6 +7889,50 @@ msgstr "„Înghețat” pe pagină (%1): canalele de mai sus marcate „înghe�
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Poate trimite: %1, de ce mai puțin"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Acest canal acum"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "După ultima stare"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Partea ta"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Partea nodului"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− în curs"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− rezervă"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− comisioane de canal"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "După sold"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Limita nodului per plată"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Limită per plată"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "minimul celor două"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

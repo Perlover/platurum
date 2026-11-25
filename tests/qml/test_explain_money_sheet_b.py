@@ -1,0 +1,366 @@
+"""Platurum, track explain-money-b (BR-163, BR-171; plan v2 D7-D9, re-check R3): the REAL explanation window
+(ExplainMoneySheet.qml) for "Can receive" and for the four fields of a channel's page, over maps RECORDED from the real
+QEWallet over real channels (explain_money_scene.record_maps / record_wallet), and the trampoline variant of "Can send".
+
+Where the expected values come from: the figures are the real QEWallet properties recorded with the maps (what the
+page under the window shows) and the channels' own available_to_spend (in the recorded map); the texts and the rules of
+what is shown are design-v2 4.3-4.4, 5.2, §6 and plan v2 D7-D9 (written here by hand, English); the numbers of the
+made-up example are design-v2 §6 (model.py EX_RECV). Drawn amounts are parsed back from the texts (sat / BTC, msat
+decimals) by msat() below — the inverse of the formatter, not the formatter.
+
+- S-r  "Can receive" in every recorded case, sat and BTC: the total is the page's figure, it is the largest row and that
+       row is marked once; the Lightning-only parts and the send-only parts are hidden; the five items; the example;
+       the words of the rows out of the calculation (receive: "the node has"); {} still draws the example.
+- S-ch the channel windows: title, the first sentence by the status (the reason word for offline, connecting, opening,
+       frozen, trampoline, frozen for receiving), the card (rows by the hold; drawn amounts == the map's exact msat;
+       side − in flight − reserve − fees = by balance; the total == the page's figure), the line under it; the
+       closing note; no part of the wallet's windows. Review round 1: every window asked the wallet for ITS channel
+       (the calls the scene's FakeWallet records; review B finding 3); the 'below' card's sentence of a channel whose
+       payment in flight took all it could give (mia: 101 000 − 100 000 = 1 000, the reserve 1 000; review B finding
+       5); a channel backup's two windows with ⓘ: the backup sentence, no card (review A finding 3, B finding 4).
+- S-t  (BR-171) "Can send" in trampoline mode has no example (the items "Trampoline." and the routing allowance stay);
+       in default mode the example is drawn (300 000 + 199 880 − 4 950 = 494 930); the general part alone in trampoline
+       mode: no example either.
+The scene cuts the factory app.explainMoney out of main.qml as text (linter part); everything else is behaviour.
+"""
+import json
+import re
+
+from electrum.gui.qml import qewallet as qewallet_module
+
+from .. import ElectrumTestCase
+from .explain_money_scene import record_maps, record_wallet, run_sheet, digits, build_case
+from .qt_util import create_qcoreapplication
+
+_NUMBER = r'\d[\d.  ]*\d|\d'
+EX_RECV = [398_700, 402_700, 4_000, 149_700, 151_200, 1_500, 398_700, 548_400]   # design-v2 §6, model.py EX_RECV
+ITEMS_RECV = ["The node's side.", 'Reserve and channel fees.', 'Limit per payment.', 'One channel.',
+              'Channels left out.']
+CH_IN_SEND = 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.'
+CH_IN_RECV = 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.'
+NOT_ADDED = ('It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and '
+             'this one goes through another.')
+CAP = ("All the money in the channel: your side and the node's side together. While the channel is open it stays the "
+       "same: payments only move money from one side to the other.")
+TAIL = ('When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by '
+        'whoever opened the channel.')
+LOCAL = {'open': 'Your side of the channel: your money, part of your Lightning balance.',
+         'opening': 'While the channel is opening this row says “n/a”, but this money is already in your Lightning '
+                    'balance.',
+         'closing_in': 'The channel is closing, but this money is still in your Lightning balance for now.',
+         'closed': 'The channel is closed: this money is no longer in Lightning; your part is being swept as regular '
+                   '(on-chain) bitcoin.'}
+BACKUP = ('This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the '
+          'channel closes.')
+WHY = {'offline': 'offline', 'connecting': 'connecting', 'opening': 'opening, waiting for confirmations',
+       'frozen': 'frozen by you for sending', 'tramp': "can't send in trampoline mode",
+       'frozen_r': 'frozen by you for receiving'}
+
+
+def numbers(text):
+    return [digits(t) for t in re.findall(_NUMBER, text)]
+
+
+def msat(text):
+    """the msat an amount text shows: sat '236 500.48 sat' -> 236500480; BTC '0.00 236 500 48 BTC' -> 236500480"""
+    t = text.replace(' ', ' ').strip()
+    num = ''.join(ch for ch in t if ch.isdigit() or ch == '.')
+    whole, _, frac = num.partition('.')
+    if 'BTC' in t:
+        return int(whole or 0) * 100_000_000_000 + int((frac + '0' * 11)[:11])
+    return int(whole or 0) * 1000 + int((frac + '000')[:3])
+
+
+class _Maps(ElectrumTestCase):
+    TESTNET = True
+    TEST_ANCHOR_CHANNELS = True
+    _maps = None
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        create_qcoreapplication(cls)
+
+    async def maps(self):
+        if _Maps._maps is None:
+            m = record_maps(self, cases=('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates', 'inflight'))
+            for name, peers in (('tramp1', (0,)), ('tramp2', (0, 1))):
+                # the 3 channels in trampoline mode, only peer 0 (or 0 and 1) a trampoline node: bob 'tramp' (or
+                # 'tramp_other'), carol offline
+                kit, qw = build_case(self, '3')
+                kit.trampoline(trampoline_peers=peers)
+                qw._balance_changed()
+                m[name] = json.loads(json.dumps(record_wallet(kit, qw)))
+            _Maps._maps = m
+        return _Maps._maps
+
+
+class TestReceiveWindow(_Maps):
+
+    async def test_sr_every_case(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window, its controls
+        and the maps are the real ones"""
+        maps = await self.maps()
+        cases = ('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates')
+        jobs = [dict(name=c, topic='canReceive', maps=maps[c]) for c in cases]
+        out = run_sheet(jobs, units=('sat', 'BTC'))
+        self.assertEqual(len(jobs) * 2, len(out['runs']))
+        for r in out['runs']:
+            fig = maps[r['job']]['figures']['canReceive']
+            m = maps[r['job']]['canReceive']
+            with self.subTest(case=r['job'], unit=r['unit']):
+                self.assertEqual([], r['overflow'])
+                self.assertEqual('Can receive', r['title'])
+                self.assertEqual(('Can receive', fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
+                self.assertEqual(
+                    'Right now your channels can take at most # in one incoming payment.',
+                    re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
+                self.assertEqual([fig], numbers(r['lead']['text']))
+                self.assertTrue(r['head']['visible'])
+                self.assertEqual(len(ITEMS_RECV), len(r['items']['texts']))
+                for term, text in zip(ITEMS_RECV, r['items']['texts']):
+                    self.assertTrue(text.startswith(term + ' '), text)
+                # the example: design-v2 §6, always in sat
+                self.assertTrue(r['example']['visible'])
+                self.assertEqual(EX_RECV, [n for t in r['example']['texts'] for n in numbers(t)])
+                # nothing of the other windows
+                self.assertEqual([False, False, False], r['lnParts'])
+                self.assertEqual((False, False, False, False), (r['link']['visible'], r['foot']['visible'],
+                                                               r['fee']['visible'], r['next']['visible']))
+                self.assertFalse(r['card']['visible'])
+                counted = [x for x in r['rows'] if x['texts'][1] not in ('not counted', 'not included')]
+                self.assertEqual(len(m['rows']), len(r['rows']))
+                if counted:
+                    self.assertEqual(fig, max(digits(x['texts'][1]) for x in counted))
+                else:   # no channel counts (0 channels, backups only, every one out): nothing can come in
+                    self.assertEqual(0, fig)
+                self.assertEqual(1 if fig > 0 else 0, r['chips'])
+                self.assertEqual(r['job'] == '0', r['none']['visible'])
+                self.assertEqual(r['job'] == '1off', r['allOut']['visible'])
+                for x in r['rows']:
+                    for sub in x['texts'][2:]:
+                        self.assertNotRegex(sub, r'\d \d', sub)
+                subs = {x['texts'][0]: x['texts'][1:] for x in r['rows']}
+                if r['job'] in ('3', '1off'):
+                    self.assertEqual('not counted', subs['regtest-carol'][0])
+                    self.assertEqual('offline · the node has #', re.sub(_NUMBER, '#', subs['regtest-carol'][1]))
+                    self.assertEqual([208_000], numbers(subs['regtest-carol'][1]))   # carol's node side (the input)
+                if r['job'] == '3':
+                    # alice: the node's side 360 000 less our reserve 10 000 would be 350 000 — the scene's wallet
+                    # sets no reserve of ours: the row is the node's side (by hand from the inputs)
+                    self.assertEqual('the node has #', re.sub(_NUMBER, '#', subs['regtest-alice'][-1]))
+                    self.assertEqual([360_000], numbers(subs['regtest-alice'][-1]))
+                    self.assertEqual('largest', subs['regtest-alice'][1])
+                if r['job'] == 'chstates':
+                    self.assertEqual('frozen by you for receiving · the node has #',
+                                     re.sub(_NUMBER, '#', subs['regtest-nina'][1]))
+                    self.assertTrue(subs['regtest-leo'][1].startswith('closing, still in Lightning for now · the node has'))
+                    self.assertEqual('not included', subs['regtest-henry'][0])
+                    self.assertTrue(subs['regtest-henry'][1].startswith('closing, already out of Lightning · ≈ '))
+                    self.assertEqual('connecting · the node has #', re.sub(_NUMBER, '#', subs['regtest-omar'][1]))
+                    # quin: counted although its peer force-closes it (OPEN + the peer's tx): the closing note
+                    self.assertTrue(subs['regtest-quin'][-1].endswith(' · closing, still in Lightning for now'),
+                                    subs['regtest-quin'])
+
+    async def test_sr_without_the_block(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); R3: the receive example does not depend
+        on the map: {} draws it, and no figure of the wallet"""
+        out = run_sheet([dict(name='empty', topic='canReceive', maps={})], units=('sat',))
+        (r,) = out['runs']
+        self.assertEqual((False, False), (r['lead']['visible'], r['now']['visible']))
+        self.assertTrue(r['example']['visible'])
+        self.assertEqual(EX_RECV, [n for t in r['example']['texts'] for n in numbers(t)])
+
+
+class TestChannelWindows(_Maps):
+
+    def card_msat(self, r):
+        """the card's drawn rows: {name: msat}"""
+        return {rows[0]: msat(rows[1]) for rows in r['cardRows'] if rows}
+
+    async def test_sch_every_status(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window and the maps are
+        the real ones"""
+        maps = await self.maps()
+        # (+ the rare states' judy — the node lacks the channel fee — and kate — every HTLC slot taken: cards
+        # without arithmetic, the hold's sentence; the flip of the else-branch below found it never ran without them)
+        # (+ inflight's mia — its payment in flight took all it could give: the 'below' card; review B finding 5)
+        picks = [('3', 'regtest-alice'), ('3', 'regtest-bob'), ('3', 'regtest-carol'), ('tramp1', 'regtest-bob'),
+                 ('tramp2', 'regtest-bob'), ('rare', 'regtest-judy'), ('rare', 'regtest-kate'),
+                 ('inflight', 'regtest-mia')] \
+            + [('chstates', n) for n in maps['chstates']['channels']]
+        jobs = []
+        for case, name in picks:
+            ch = maps[case]['channels'][name]
+            for topic in ('channel.capacity', 'channel.local', 'channel.canSend', 'channel.canReceive'):
+                jobs.append(dict(name=case + '/' + name, topic=topic, maps={'channel': ch}, channelid=ch['cid']))
+        out = run_sheet(jobs, units=('sat', 'BTC'))
+        self.assertEqual(len(jobs) * 2, len(out['runs']))
+        no_arith = below = 0
+        titles = {'channel.capacity': 'Capacity', 'channel.local': 'Local balance', 'channel.canSend': 'Can send',
+                  'channel.canReceive': 'Can receive'}
+        for r in out['runs']:
+            case, name = r['job'].split('/')
+            ch = maps[case]['channels'][name]
+            lead = r['lead']['text']
+            with self.subTest(case=case, channel=name, topic=r['topic'], unit=r['unit']):
+                self.assertEqual([], r['overflow'])
+                self.assertEqual(titles[r['topic']], r['title'])
+                # the window asked the wallet for its own channel, once (review B finding 3)
+                self.assertEqual([['channel', ch['cid']]], r['calls'])
+                # nothing of the wallet's windows
+                self.assertEqual((False, False, False, False), (r['head']['visible'], r['items']['visible'],
+                                                               r['example']['visible'], r['now']['visible']))
+                self.assertEqual([False, False, False], r['lnParts'])
+                if r['topic'] == 'channel.capacity':
+                    self.assertEqual(CAP, lead)
+                    self.assertFalse(r['card']['visible'])
+                    continue
+                st = ch['local']['status']
+                if r['topic'] == 'channel.local':
+                    if st == 'closing_out':
+                        self.assertTrue(lead.startswith('The channel is closing: this money is no longer in your '
+                                                        'Lightning balance, so the row says “n/a”; ≈ '), lead)
+                        self.assertEqual([ch['local']['L']], numbers(lead))
+                    else:
+                        self.assertEqual(LOCAL[st] + (' ' + TAIL if st in ('open', 'opening', 'closing_in') else ''),
+                                         lead)
+                    self.assertFalse(r['card']['visible'])
+                    continue
+                side = ch['send'] if r['topic'] == 'channel.canSend' else ch['recv']
+                send = r['topic'] == 'channel.canSend'
+                reason = side['reason']
+                if reason in ('closing_in', 'closing_out', 'closed'):
+                    # a closing channel: the sentence of "Local balance" only, no card
+                    self.assertFalse(r['card']['visible'])
+                    self.assertTrue(lead.startswith(('The channel is clos',)), lead)
+                    continue
+                if reason in ('ok', 'frozen_recv', 'tramp_other', 'other'):
+                    self.assertEqual(('Right now one payment through this channel can carry at most #.' if send else
+                                      'Right now one payment can bring at most # through this channel.'),
+                                     re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', lead))
+                    self.assertEqual('This channel right now', r['cardHead']['text'])
+                    self.assertEqual(NOT_ADDED if reason == 'tramp_other' else CH_IN_SEND if send else CH_IN_RECV,
+                                     r['chanIn']['text'])
+                else:
+                    self.assertEqual(('Right now nothing can be sent through this channel: %s. It is not counted in '
+                                      'the wallet’s “Can send”; by its last state, at most #.' if send else
+                                      'Right now nothing can come in through this channel: %s. It is not counted in '
+                                      'the wallet’s “Can receive”; by its last state, at most #.') % WHY[reason],
+                                     re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', lead))
+                    self.assertEqual('By its last state', r['cardHead']['text'])
+                    self.assertFalse(r['chanIn']['visible'])
+                self.assertEqual(side['gives'], msat(re.findall(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', lead)[-1]))
+                self.assertEqual(bool(side['closingNote']), r['chanNote']['visible'])
+                card = side['card']
+                self.assertTrue(r['card']['visible'])
+                got = self.card_msat(r)
+                total_name = 'Can send' if send else 'Can receive'
+                self.assertEqual(side['gives'], got[total_name])            # == the page row (canSendShown)
+                self.assertEqual(card['L'], got['Your side' if send else "The node's side"])
+                if card['arith']:
+                    B = got['By balance']
+                    terms = got['Your side' if send else "The node's side"] - got.get('− in flight', 0) \
+                        - got.get('− reserve', 0) - got.get('− channel fees', 0)
+                    self.assertEqual(B, terms)
+                    limit = got['The node lets through at once' if send else 'Limit per payment']
+                    self.assertEqual(min(B, limit), got[total_name])
+                    self.assertEqual((card['P'] > 0, card['R'] > 0, card['F'] > 0),
+                                     ('− in flight' in got, '− reserve' in got, '− channel fees' in got))
+                else:
+                    # no arithmetic: the side row carries the hold's sentence (plan v1 D7), the total the row's amount
+                    no_arith += 1
+                    self.assertNotIn('By balance', got)
+                    self.assertTrue(r['cardRows'][0][2].startswith('you have ' if send else 'the node has '),
+                                    r['cardRows'][0])
+                    if name == 'regtest-mia' and send:
+                        # 'below': the side without the payment in flight, 101 000 − 100 000, and the reserve the
+                        # node requires, 1 000 (the fixture's literals; review A of part A, F2)
+                        below += 1
+                        self.assertEqual('below', card['hold'])
+                        self.assertEqual('you have #, no more than the reserve #',
+                                         re.sub(_NUMBER, '#', r['cardRows'][0][2]))
+                        self.assertEqual([1_000, 1_000], numbers(r['cardRows'][0][2]))
+        # cards without arithmetic were drawn (judy's 'short', kate's 'slots', both units): 2 windows x 2 units at least
+        self.assertGreaterEqual(no_arith, 4)
+        self.assertEqual(2, below)   # mia's 'below' card, sat and BTC
+        # the statuses the windows had to cover were all drawn (the reasons of the recorded maps)
+        seen = {(maps[r['job'].split('/')[0]]['channels'][r['job'].split('/')[1]][
+                 'send' if r['topic'] == 'channel.canSend' else 'recv']['reason'])
+                for r in out['runs'] if r['topic'] in ('channel.canSend', 'channel.canReceive')}
+        self.assertLessEqual({'ok', 'offline', 'connecting', 'opening', 'frozen', 'tramp', 'tramp_other', 'frozen_r',
+                              'frozen_recv', 'closing_in', 'closing_out', 'closed'}, seen)
+
+    async def test_sch_msat_like_the_page(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); O1 (design-v2 5.4, finding 12b): bob's
+        side has msat (236 500.480 sat): the card draws them exactly"""
+        maps = await self.maps()
+        ch = maps['3']['channels']['regtest-bob']
+        out = run_sheet([dict(name='bob', topic='channel.canSend', maps={'channel': ch}, channelid=ch['cid'])],
+                        units=('sat',))
+        (r,) = out['runs']
+        side = [rows for rows in r['cardRows'] if rows][0]
+        self.assertEqual(('Your side', '236 500.48 sat'), (side[0], side[1].replace(' ', ' ')))
+        self.assertEqual(236_500_480, ch['send']['card']['L'])
+
+    async def test_sch_a_backup(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window and the map are the
+        real ones (QEWallet.explainChannel of a channel backup): its page carries ⓘ at Capacity and Local balance only;
+        "Local balance" says it is a backup (design-v2 4.4 table, row 1), no card, nothing of the wallet's windows"""
+        kit, qw = build_case(self, 'backups')
+        cid = next(iter(kit.me._channel_backups)).hex()
+        ch = json.loads(json.dumps(qw.explainChannel(cid)))
+        jobs = [dict(name='backup', topic=t, maps={'channel': ch}, channelid=cid)
+                for t in ('channel.capacity', 'channel.local')]
+        out = run_sheet(jobs, units=('sat', 'BTC'))
+        self.assertEqual(4, len(out['runs']))
+        for r in out['runs']:
+            with self.subTest(topic=r['topic'], unit=r['unit']):
+                self.assertEqual([], r['overflow'])
+                self.assertEqual([['channel', cid]], r['calls'])
+                self.assertEqual('Capacity' if r['topic'] == 'channel.capacity' else 'Local balance', r['title'])
+                self.assertEqual(CAP if r['topic'] == 'channel.capacity' else BACKUP, r['lead']['text'])
+                self.assertFalse(r['card']['visible'])
+                self.assertEqual((False, False, False, False), (r['head']['visible'], r['items']['visible'],
+                                                               r['example']['visible'], r['now']['visible']))
+
+
+class TestTrampolineVariant(_Maps):
+    """S-t (BR-171, the coordinator's decision (a)): no example in trampoline mode; default mode unchanged"""
+
+    async def test_st_the_example(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window and the maps are the real
+        ones"""
+        maps = await self.maps()
+        _kit, qw = build_case(self, '3tramp')
+        tramp = json.loads(json.dumps(qw.explainMoney('canSend', [])))
+        self.assertTrue(tramp['trampoline'])
+
+        def boom(*a, **kw):
+            raise RuntimeError('explain')
+        saved = qewallet_module.explain_can_send
+        qewallet_module.explain_can_send = boom
+        try:
+            general = json.loads(json.dumps(qw.explainMoney('canSend', [])))
+        finally:
+            qewallet_module.explain_can_send = saved
+        self.assertEqual(True, general['trampoline'])
+        jobs = [dict(name='tramp', topic='canSend', maps={'canSend': tramp}),
+                dict(name='general', topic='canSend', maps={'canSend': general}),
+                dict(name='default', topic='canSend', maps=maps['3'])]
+        out = run_sheet(jobs, units=('sat', 'BTC'))
+        for r in out['runs']:
+            with self.subTest(job=r['job'], unit=r['unit']):
+                terms = [t.split(' ')[0] for t in r['items']['texts']]
+                if r['job'] == 'default':
+                    self.assertTrue(r['example']['visible'])
+                    nums = [n for t in r['example']['texts'] for n in numbers(t)]
+                    # design-v2 6: A 300 000 (512 300 · limit 300 000), B 199 880 (203 400 − 2 000 − 1 520),
+                    # allowance 4 950, total 494 930, with a Lightning balance of 715 700
+                    self.assertEqual([300_000, 512_300, 300_000, 199_880, 203_400, 2_000, 1_520, 4_950, 494_930,
+                                      715_700], nums)
+                    self.assertNotIn('Trampoline.', terms)
+                else:
+                    self.assertFalse(r['example']['visible'])
+                    self.assertIn('Trampoline.', terms)
+                    self.assertIn('Routing', terms)

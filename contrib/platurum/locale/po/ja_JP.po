@@ -6955,6 +6955,30 @@ msgid "Ok"
 msgstr ""
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "n/a (オフライン)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "n/a (接続中)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr ""
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "n/a (トランポリン)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "n/a (クローズ中)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr ""
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr ""
 
@@ -7000,15 +7024,7 @@ msgid "Local balance"
 msgstr ""
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr ""
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
 msgstr ""
 
 msgctxt "ChannelDetails|"
@@ -7384,7 +7400,19 @@ msgid "Can send"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
 msgstr ""
 
 msgctxt "ExplainMoney|"
@@ -7410,6 +7438,10 @@ msgstr "あなたが送信用に凍結"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "トランポリンモードでは送信不可"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "あなたが受信用に凍結"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7444,6 +7476,46 @@ msgstr "%1 可能、ただし別のトランポリンノード経由"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "ノード側 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "ノード側 %1 · 1回の上限 %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "ノード側 %1；あなたのチャネル手数料分が足りず、少額の支払いしか届きません"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "ノード側 %1；処理中の支払い枠がすべて埋まっています"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "処理中 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "ノード側 %1、リザーブ %2 を超えていません"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "リザーブ %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "手数料 %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "保有 %1 · ノードの上限 %2"
 
@@ -7459,23 +7531,8 @@ msgstr "保有 %1；処理中の支払い枠がすべて埋まっています"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "処理中 %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "保有 %1、リザーブ %2 を超えていません"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "リザーブ %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "手数料 %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7514,9 +7571,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 はライトニングチャネル内のあなたの資金です：オンラインかどうかに関係なく、各チャネルのあなたの側です。クローズ中のチャネルはすぐにはこの合計から外れません：まだ含まれているかは下の行に表示されます。"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "現在、あなたのチャネルで1回に受け取れるのは最大 %1 です。"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "ノード側。"
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "受け取りでは、資金がノード側からあなたの側へ移ります：受け取れるのはノード側にある額までで、あなたの資金は役に立ちません。"
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "リザーブとチャネル手数料。"
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "ノードもリザーブを持ち、チャネルを開いたのがノードなら手数料分も確保しています。"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "1回の上限。"
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "チャネルの両側が1回の支払いを制限します。"
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "1つのチャネル。"
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "ウォレットは送金者による支払いの分割を当てにしないため、合計ではなく最大のチャネルで数えます。"
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "除外されるチャネル。"
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "オフライン、オープン中、クローズ中、受信用に凍結。"
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7529,10 +7627,6 @@ msgstr "ノードの上限。"
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "1回の支払いでどれだけ通すかはノードが決め、チャネルの半分未満のこともあります。"
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "除外されるチャネル。"
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7556,12 +7650,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "支払いは1つのトランポリンノードを通るため、そのノードとのチャネルだけが合算されます。"
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "チャネルのあなたの側：あなたの資金で、ライトニング残高の一部です。"
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "チャネルのオープン中はこの行が「n/a」ですが、この資金はすでにライトニング残高に含まれています。"
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "チャネルはクローズ中ですが、この資金は今のところまだライトニング残高に含まれています。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "チャネルはクローズ中：この資金はもうライトニング残高に含まれないため、この行は「n/a」です。≈ %1 が通常の（オンチェーンの）ビットコインで戻ります。"
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "チャネルはクローズ済み：この資金はもうライトニング内にありません。あなたの分は通常の（オンチェーンの）ビットコインとして回収中です。"
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "これはチャネルのバックアップです：金額は不明です。チャネルがクローズすると、資金は通常のビットコインで戻ります。"
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "チャネルがクローズすると、この資金は通常の（オンチェーンの）ビットコインで戻ります。ネットワーク手数料は通常、チャネルを開いた側が支払います。"
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "チャネル内の資金の総額：あなたの側とノード側の合計です。チャネルがオープンの間は変わりません：支払いは資金を一方の側から他方へ移すだけです。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "現在、このチャネルで1回に送れるのは最大 %1 です。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "現在、このチャネルでは送信できません：%1。ウォレットの「送信可能」には含まれません。最後の状態では最大 %2 です。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "現在、このチャネルで1回に受け取れるのは最大 %1 です。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "現在、このチャネルでは受け取れません：%1。ウォレットの「受け取り可能」には含まれません。最後の状態では最大 %2 です。"
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "ウォレットの「送信可能」には合算されません：そちらは1つのトランポリンノードのチャネルを数えますが、このチャネルは別のノードを経由します。"
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "ウォレットの「送信可能」に含まれます。そこでは合計からさらにルーティング枠が差し引かれます。"
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "ウォレットの「受け取り可能」に含まれます。そこでは合計ではなく、最大のチャネルだけが数えられます。"
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "あなたの数値"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "少ない理由"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "この数値の根拠"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7605,6 +7768,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "ライトニング残高は %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "合計 %1 ではなく最大のチャネル"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "現在のウォレット内"
@@ -7612,6 +7780,10 @@ msgstr "現在のウォレット内"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "チャネルはありません。チャネルは「チャネルのオープン」で開きます。"
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "最大"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7636,6 +7808,50 @@ msgstr "ページの「凍結済み」（%1）：上の「凍結」または「�
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "送信可能：%1、少ない理由"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "このチャネルの現在"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "最後の状態"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "あなたの側"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "ノード側"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− 処理中"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− リザーブ"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− チャネル手数料"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "残高ベース"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "ノードが1回に通す額"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "1回の上限"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "2つのうち小さい方"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

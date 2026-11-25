@@ -1,7 +1,9 @@
 """Platurum (BR-156): real channels for the cells of the explanation windows — a wallet `me` (MockLNWallet, the real
 LNWallet methods) with channels made by tests/lnhelpers.create_test_channels to several peer wallets, and the knobs the
 cells turn: the peer's limit per payment, the reserve the peer requires, who opened the channel, the peer's state, the
-channel state, the freeze flags, trampoline mode, HTLCs in flight and the number of HTLC slots."""
+channel state, the freeze flags, trampoline mode, HTLCs in flight and the number of HTLC slots.
+BR-163 (explain-money-b plan v2 E4): the reserve WE require from the peer (`recv_reserve_sat`, 0 by default as before),
+our own limit per payment (`our_limit_msat`, the channel's capacity by default as before) and an incoming HTLC."""
 import os
 from types import SimpleNamespace
 
@@ -22,20 +24,25 @@ class ChannelKit:
         self._seed = 0
 
     def chan(self, peer=0, *, local_msat, remote_msat, initiator=True, peer_limit_msat=None, reserve_sat=0,
-             peer_state=PeerState.GOOD, state=ChannelState.OPEN, max_htlcs=5, add=True):
+             peer_state=PeerState.GOOD, state=ChannelState.OPEN, max_htlcs=5, add=True, recv_reserve_sat=0,
+             our_limit_msat=None):
         self._seed += 1
         seed = sha256(b'explain-money-%d' % self._seed)
         other = self.peers[peer]
         if initiator:
             mine, theirs = create_test_channels(
                 alice_lnwallet=self.me, bob_lnwallet=other, local_msat=local_msat, remote_msat=remote_msat,
-                remote_max_inflight=peer_limit_msat, max_accepted_htlcs=max_htlcs, random_seed=seed)
+                remote_max_inflight=peer_limit_msat, local_max_inflight=our_limit_msat, max_accepted_htlcs=max_htlcs,
+                random_seed=seed)
         else:
             theirs, mine = create_test_channels(
                 alice_lnwallet=other, bob_lnwallet=self.me, local_msat=remote_msat, remote_msat=local_msat,
-                local_max_inflight=peer_limit_msat, max_accepted_htlcs=max_htlcs, random_seed=seed)
+                local_max_inflight=peer_limit_msat, remote_max_inflight=our_limit_msat, max_accepted_htlcs=max_htlcs,
+                random_seed=seed)
         mine.config[REMOTE].reserve_sat = reserve_sat
         theirs.config[LOCAL].reserve_sat = reserve_sat
+        mine.config[LOCAL].reserve_sat = recv_reserve_sat
+        theirs.config[REMOTE].reserve_sat = recv_reserve_sat
         mine.peer_state = peer_state
         mine._state = state
         mine._peer = theirs  # kept for the HTLC helper
@@ -49,6 +56,14 @@ class ChannelKit:
         htlc = UpdateAddHtlc(payment_hash=sha256(os.urandom(32)), amount_msat=amount_msat, cltv_abs=1000, timestamp=0)
         chan.add_htlc(htlc)
         chan._peer.receive_htlc(htlc)
+        return htlc
+
+    @staticmethod
+    def htlc_in(chan, amount_msat):
+        """an incoming HTLC to `me` in flight on `chan` (offered by the peer, received by me, not settled)"""
+        htlc = UpdateAddHtlc(payment_hash=sha256(os.urandom(32)), amount_msat=amount_msat, cltv_abs=1000, timestamp=0)
+        chan._peer.add_htlc(htlc)
+        chan.receive_htlc(htlc)
         return htlc
 
     def trampoline(self, trampoline_peers=()):

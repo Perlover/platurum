@@ -142,6 +142,7 @@ Item {
                     ChannelsAmountRow {
                         title: qsTranslate('Channels', 'You can receive')
                         amount: root._lightning ? Daemon.currentWallet.lightningCanReceive : null
+                        explainTopic: root._lightning ? 'canReceive' : ''
                     }
                     // Platurum (BR-39): the wallet's own node id, to give to a node or a service that opens a
                     // channel to you; the share window says how other nodes can (while the core's

@@ -6958,6 +6958,30 @@ msgid "Ok"
 msgstr "OK"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "n.v. (offline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "n.v. (wird verbunden)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr ""
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "n.v. (Trampolin)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "n.v. (schließt)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr ""
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr ""
 
@@ -7003,15 +7027,7 @@ msgid "Local balance"
 msgstr ""
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr ""
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
 msgstr ""
 
 msgctxt "ChannelDetails|"
@@ -7389,8 +7405,20 @@ msgid "Can send"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr ""
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7415,6 +7443,10 @@ msgstr "von Ihnen zum Senden eingefroren"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "sendet nicht im Trampolin-Modus"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "von Ihnen zum Empfangen eingefroren"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7449,6 +7481,46 @@ msgstr "bringt %1, aber über einen anderen Trampolin-Knoten"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "der Knoten hat %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "der Knoten hat %1 · Limit pro Zahlung %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "der Knoten hat %1; Ihnen fehlt die Kanalgebühr, nur kleine Zahlungen kommen an"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "der Knoten hat %1; alle Plätze für laufende Zahlungen belegt"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "unterwegs %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "der Knoten hat %1, höchstens die Reserve %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "Reserve %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "Gebühren %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "Sie haben %1 · Knotenlimit %2"
 
@@ -7464,23 +7536,8 @@ msgstr "Sie haben %1; alle Plätze für laufende Zahlungen belegt"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "unterwegs %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "Sie haben %1, nicht mehr als die Reserve %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "Reserve %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "Gebühren %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7520,9 +7577,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 ist Ihr Geld in Lightning-Kanälen: Ihre Seite jedes Kanals, online oder nicht. Ein schließender Kanal verlässt diese Summe nicht sofort: Seine Zeile unten zeigt, ob er noch dazugehört."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Ihre Kanäle können jetzt höchstens %1 in einer Zahlung empfangen."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Seite des Knotens."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Eine Zahlung an Sie bewegt Geld von der Seite des Knotens auf Ihre: Empfangbar ist höchstens, was der Knoten dort hat; Ihr Geld hilft nicht."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Reserve und Kanalgebühren."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Auch der Knoten hält eine Reserve und, öffnete er den Kanal, Geld für Gebühren."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Limit pro Zahlung."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Beide Seiten eines Kanals begrenzen eine Zahlung."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Ein Kanal."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Die Geldbörse rechnet nicht damit, dass der Sender die Zahlung teilt: Es zählt der größte Kanal, nicht die Summe."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Kanäle außen vor."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Offline, öffnend, schließend, zum Empfangen eingefroren."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7535,10 +7633,6 @@ msgstr "Knotenlimit."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Der Knoten bestimmt, wie viel er pro Zahlung durchlässt, manchmal unter der Hälfte des Kanals."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Kanäle außen vor."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7562,12 +7656,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Eine Zahlung läuft über einen Trampolin-Knoten, also addieren sich nur Kanäle mit ihm."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Ihre Seite des Kanals: Ihr Geld, Teil Ihres Lightning-Guthabens."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Solange der Kanal öffnet, steht hier „n.v.“, aber das Geld ist schon im Lightning-Guthaben."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Der Kanal schließt, das Geld ist aber vorerst noch im Lightning-Guthaben."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Der Kanal schließt: Das Geld ist nicht mehr im Lightning-Guthaben, daher hier „n.v.“; ≈ %1 kommen als normale (On-Chain-)Bitcoin zurück."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Kanal geschlossen: Das Geld ist nicht mehr in Lightning; Ihr Teil wird als normale (On-Chain-)Bitcoin zurückgeholt."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Dies ist ein Kanal-Backup: Beträge unbekannt; das Geld kommt beim Schließen des Kanals als normale Bitcoin zurück."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Beim Schließen des Kanals kommt es als normale (On-Chain-)Bitcoin zurück; die Netzwerkgebühr zahlt meist, wer den Kanal öffnete."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Alles Geld im Kanal: Ihre Seite und die Seite des Knotens zusammen. Solange der Kanal offen ist, bleibt die Summe gleich: Zahlungen verschieben nur Geld von einer Seite zur anderen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Eine Zahlung über diesen Kanal kann jetzt höchstens %1 übertragen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Über diesen Kanal kann jetzt nichts gesendet werden: %1. Er zählt nicht zu „Kann senden“ der Geldbörse; nach letztem Stand höchstens %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Eine Zahlung kann jetzt höchstens %1 über diesen Kanal bringen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Über diesen Kanal kann jetzt nichts eingehen: %1. Er zählt nicht zu „Kann erhalten“ der Geldbörse; nach letztem Stand höchstens %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Er addiert sich nicht zu „Kann senden“ der Geldbörse: Dort zählen die Kanäle eines Trampolin-Knotens, dieser geht über einen anderen."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Zählt zu „Kann senden“ der Geldbörse; dort wird von der Summe noch ein Puffer für Routing-Gebühren zurückgehalten."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Zählt zu „Kann erhalten“ der Geldbörse; dort zählt nur der größte Kanal, nicht die Summe."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Ihre Zahlen"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Warum weniger"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Woher die Zahl kommt"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7611,6 +7774,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "bei Lightning-Guthaben %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "der größte Kanal, nicht die Summe %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Jetzt in Ihrer Geldbörse"
@@ -7618,6 +7786,10 @@ msgstr "Jetzt in Ihrer Geldbörse"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Keine Kanäle. Ein Kanal wird mit „Kanal öffnen“ geöffnet."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "größter"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7643,6 +7815,50 @@ msgstr "„Eingefroren“ auf der Seite (%1): die Kanäle oben mit „eingefrore
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Kann senden: %1, warum weniger"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Dieser Kanal jetzt"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Nach letztem Stand"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Ihre Seite"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Seite des Knotens"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− unterwegs"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− Reserve"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− Kanalgebühren"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Nach Guthaben"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Knoten lässt auf einmal durch"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Limit pro Zahlung"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "der kleinere von beiden"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

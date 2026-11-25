@@ -7011,6 +7011,30 @@ msgid "Ok"
 msgstr "OK"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "i.t. (frakoblet)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "i.t. (kobler til)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "i.t. (fryst)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "i.t. (trampoline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "i.t. (lukkes)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "i.t. (kanalen er ikke åpen)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Lightning-kanal"
 
@@ -7056,16 +7080,8 @@ msgid "Local balance"
 msgstr "Lokal saldo"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "i.t. (kanalen er ikke åpen)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "i.t. (fryst)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7442,8 +7458,20 @@ msgid "Can send"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Lokal saldo"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7468,6 +7496,10 @@ msgstr "fryst av deg for sending"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "kan ikke sende i trampoline-modus"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "fryst av deg for mottak"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7502,6 +7534,46 @@ msgstr "gir %1, men gjennom en annen trampoline-node"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "noden har %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "noden har %1 · grense per betaling %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "noden har %1; du mangler til kanalgebyret, bare små betalinger kommer inn"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "noden har %1; alle plasser for betalinger på vei er tatt"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "underveis %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "noden har %1, høyst reserven %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "reserve %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "gebyrer %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "du har %1 · nodens grense %2"
 
@@ -7517,23 +7589,8 @@ msgstr "du har %1; alle plasser for betalinger på vei er tatt"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "underveis %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "du har %1, ikke mer enn reserven %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "reserve %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "gebyrer %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7573,9 +7630,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 er pengene dine i Lightning-kanaler: din side av hver kanal, tilkoblet eller ikke. En kanal som lukkes, forsvinner ikke fra summen med en gang: raden dens nedenfor viser om den fortsatt er med."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Kanalene dine kan nå motta høyst %1 i én innkommende betaling."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Nodens side."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "En betaling til deg flytter penger fra nodens side til din: du kan motta høyst det noden har der; dine egne penger hjelper ikke."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Reserve og kanalgebyrer."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Noden holder også en reserve og, hvis den åpnet kanalen, penger til gebyrer."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Grense per betaling."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Begge sider av en kanal begrenser én betaling."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Én kanal."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Lommeboken regner ikke med at avsenderen deler en betaling, så den største kanalen teller, ikke summen."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Utelatte kanaler."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Frakoblet, åpnes, lukkes, fryst for mottak."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7588,10 +7686,6 @@ msgstr "Nodens grense."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Noden bestemmer hvor mye den slipper gjennom i én betaling, noen ganger under halve kanalen."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Utelatte kanaler."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7615,12 +7709,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "En betaling går gjennom én trampoline-node, så bare kanalene med den noden summeres."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Din side av kanalen: pengene dine, en del av Lightning-saldoen din."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Mens kanalen åpnes, står det «i.t.» her, men pengene er allerede i Lightning-saldoen din."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Kanalen lukkes, men pengene er foreløpig fortsatt i Lightning-saldoen din."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Kanalen lukkes: pengene er ikke lenger i Lightning-saldoen din, så det står «i.t.» her; ≈ %1 kommer tilbake som vanlige bitcoin (på kjeden)."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Kanalen er lukket: pengene er ikke lenger i Lightning; din del feies inn som vanlige bitcoin (på kjeden)."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Dette er en kanalsikkerhetskopi: beløpene er ukjente; pengene kommer tilbake som vanlige bitcoin når kanalen lukkes."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Når kanalen lukkes, kommer de tilbake som vanlige bitcoin (på kjeden); nettverksgebyret betales vanligvis av den som åpnet kanalen."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Alle pengene i kanalen: din side og nodens side til sammen. Mens kanalen er åpen, endres ikke kapasiteten: betalinger flytter bare penger fra én side til den andre."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Nå kan én betaling gjennom denne kanalen overføre høyst %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Nå kan ingenting sendes gjennom denne kanalen: %1. Den telles ikke med i lommebokens «Kan sende»; etter siste tilstand høyst %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Nå kan én betaling bringe høyst %1 inn gjennom denne kanalen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Nå kan ingenting komme inn gjennom denne kanalen: %1. Den telles ikke med i lommebokens «Kan motta»; etter siste tilstand høyst %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Den legges ikke sammen med lommebokens «Kan sende»: der telles kanalene til én trampoline-node, og denne går gjennom en annen."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Telles med i lommebokens «Kan sende»; der holdes i tillegg en buffer for rutingsgebyr tilbake fra summen."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Telles med i lommebokens «Kan motta»; der teller bare den største kanalen, ikke summen."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Dine tall"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Hvorfor mindre"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Hvor tallet kommer fra"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7664,6 +7827,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "med en Lightning-saldo på %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "den største kanalen, ikke summen %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Nå i lommeboken"
@@ -7671,6 +7839,10 @@ msgstr "Nå i lommeboken"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Ingen kanaler. En kanal åpnes med «Åpne kanal»."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "størst"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7696,6 +7868,50 @@ msgstr "«Fryst» på siden (%1): kanalene ovenfor merket «fryst» eller «tram
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Kan sende: %1, hvorfor mindre"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Denne kanalen nå"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Etter siste tilstand"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Din side"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Nodens side"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− underveis"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− reserve"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− kanalgebyrer"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Etter saldo"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Noden slipper gjennom om gangen"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Grense per betaling"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "den minste av de to"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

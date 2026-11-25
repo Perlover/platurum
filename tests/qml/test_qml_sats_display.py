@@ -250,7 +250,7 @@ _CALLS = {
     # file: (calls, alone on the line, in a sentence)
     'ConfirmTxDialog.qml': (2, 0, 0),
     # BR-156 (explain-money-a plan v2 §7): every call alone (m3.satsMarkupLine / m3.satsSpaces) or in a sentence
-    'ExplainMoneySheet.qml': (10, 2, 8),
+    'ExplainMoneySheet.qml': (18, 4, 14),   # BR-163 (explain-money-b plan v2 §7 row 3): + 2 alone, + 6 in a sentence
     'HomeTab.qml': (3, 0, 0),
     'InvoicePage.qml': (4, 2, 0),
     'LnurlPayDialog.qml': (2, 0, 2),

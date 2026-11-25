@@ -7028,6 +7028,30 @@ msgid "Ok"
 msgstr "ОК"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "н/д (не на связи)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "н/д (подключается)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "н/д (заморожено)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "н/д (trampoline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "н/д (закрывается)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "н/д (канал не открыт)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr ""
 
@@ -7073,16 +7097,8 @@ msgid "Local balance"
 msgstr "Локальный баланс"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "н/д (канал не открыт)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "н/д (заморожено)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7461,8 +7477,20 @@ msgid "Can send"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr "Lightning"
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Локальный баланс"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7487,6 +7515,10 @@ msgstr "заморожен вами для отправки"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "в режиме trampoline не отправляет"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "заморожен вами для приёма"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7521,6 +7553,46 @@ msgstr "даёт %1, но через другой trampoline-узел"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "у узла %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "у узла %1 · предел за раз %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "у узла %1; вам не хватает на комиссию канала — приходят только мелкие платежи"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "у узла %1; все места для платежей в пути заняты"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "в пути %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "у узла %1 — не больше резерва %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "резерв %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "комиссии %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "ваши %1 · предел узла %2"
 
@@ -7536,23 +7608,8 @@ msgstr "ваши %1; все места для платежей в пути за�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "в пути %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "ваши %1 — не больше резерва %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "резерв %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "комиссии %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7593,9 +7650,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 — ваши деньги в каналах Lightning: ваша сторона каждого канала, на связи он или нет. Закрывающийся канал выходит отсюда не сразу — в его строке ниже сказано, входит ли он ещё."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Через ваши каналы сейчас можно принять одним платежом не больше %1."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Сторона узла."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Входящий платёж перекладывает деньги со стороны узла на вашу: принять можно не больше, чем лежит у узла; ваши деньги не помогают."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Резерв и комиссии канала."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Узел тоже держит резерв, а если канал открыл он, — запас на комиссии."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Предел за раз."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Один платёж ограничивают обе стороны канала."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Один канал."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Кошелёк не рассчитывает, что отправитель разделит платёж, — считается наибольший канал, а не сумма."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Каналы вне расчёта."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Не на связи, открываются, закрываются, заморожены для приёма."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7608,10 +7706,6 @@ msgstr "Предел узла."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Узел сам решает, сколько пропустить за один платёж, — бывает, меньше половины канала."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Каналы вне расчёта."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7635,12 +7729,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Платёж идёт через один trampoline-узел, поэтому складываются только каналы с ним."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Ваша сторона канала — ваши деньги, они входят в баланс Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Пока канал открывается, здесь «н/д», но эти деньги уже входят в баланс Lightning."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Канал закрывается, но эти деньги пока ещё входят в баланс Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Канал закрывается: эти деньги уже не входят в баланс Lightning, поэтому здесь «н/д»; ≈ %1 вернутся обычными (ончейн) биткоинами."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Канал закрыт: эти деньги уже не в Lightning; ваша часть выводится обычными (ончейн) биткоинами."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Это резервная копия канала: суммы не видны; деньги вернутся обычными биткоинами, когда канал закроется."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "При закрытии канала они вернутся обычными (ончейн) биткоинами; комиссию сети обычно платит тот, кто открыл канал."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Сколько всего денег в канале: ваша сторона и сторона узла вместе. Пока канал открыт, ёмкость не меняется — платежи только перекладывают деньги с одной стороны на другую."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Через этот канал одним платежом сейчас можно отправить не больше %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Сейчас через этот канал не отправить: %1. В «Можно отправить» кошелька он не входит; по последнему состоянию — не больше %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Через этот канал одним платежом сейчас может прийти не больше %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Сейчас через этот канал не получить: %1. В «Можно получить» кошелька он не входит; по последнему состоянию — не больше %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "В «Можно отправить» кошелька он не складывается: там считаются каналы с одним trampoline-узлом, а этот — через другой."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Входит в «Можно отправить» кошелька; там со всей суммы ещё откладывается запас на маршрут."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Учитывается в «Можно получить» кошелька; там считается только наибольший канал, а не сумма."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Ваши цифры"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Почему меньше"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Откуда это число"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7684,6 +7847,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "при балансе Lightning %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "наибольший канал, а не сумма %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "У вас сейчас"
@@ -7691,6 +7859,10 @@ msgstr "У вас сейчас"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Каналов нет. Канал открывается кнопкой «Открыть канал»."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "наибольший"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7717,6 +7889,50 @@ msgstr "«Заморожено» на странице (%1) — каналы в�
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Можно отправить %1 — почему меньше"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Этот канал сейчас"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "По последнему состоянию"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Ваша сторона"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Сторона узла"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− в пути"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− резерв"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− комиссии канала"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "По балансу"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Узел пропускает за раз"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Предел за раз"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "меньшее из двух"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

@@ -6986,6 +6986,30 @@ msgid "Ok"
 msgstr "Oke"
 
 msgctxt "ChannelDetails|"
+msgid "n/a (offline)"
+msgstr "t/a (offline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (connecting)"
+msgstr "t/a (menghubungkan)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (frozen)"
+msgstr "t/a (dibekukan)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (trampoline)"
+msgstr "t/a (trampoline)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (closing)"
+msgstr "t/a (sedang ditutup)"
+
+msgctxt "ChannelDetails|"
+msgid "n/a (channel not open)"
+msgstr "t/a (saluran tidak terbuka)"
+
+msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr "Saluran Lightning"
 
@@ -7031,16 +7055,8 @@ msgid "Local balance"
 msgstr "Saldo lokal"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (channel not open)"
-msgstr "t/a (saluran tidak terbuka)"
-
-msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "n/a (frozen)"
-msgstr "t/a (dibekukan)"
 
 msgctxt "ChannelDetails|"
 msgid "Can receive"
@@ -7415,8 +7431,20 @@ msgid "Can send"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Can receive"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Capacity"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "Local balance"
+msgstr "Saldo lokal"
 
 msgctxt "ExplainMoney|"
 msgid "offline"
@@ -7441,6 +7469,10 @@ msgstr "dibekukan Anda untuk mengirim"
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr "tidak mengirim dalam mode trampoline"
+
+msgctxt "ExplainMoney|"
+msgid "frozen by you for receiving"
+msgstr "dibekukan Anda untuk menerima"
 
 msgctxt "ExplainMoney|"
 msgid "not counted"
@@ -7475,6 +7507,46 @@ msgstr "memberi %1, tetapi lewat node trampoline lain"
 
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "the node has %1"
+msgstr "milik node %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1 · limit per payment %2"
+msgstr "milik node %1 · batas per pembayaran %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; you lack the channel fee, only small payments come in"
+msgstr "milik node %1; Anda kurang dana untuk biaya saluran, hanya pembayaran kecil masuk"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1; every slot for payments in flight is taken"
+msgstr "milik node %1; semua slot pembayaran tertunda penuh"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "in flight %1"
+msgstr "tertunda %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the node has %1, no more than the reserve %2"
+msgstr "milik node %1, tidak melebihi dana cadangan %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "reserve %1"
+msgstr "dana cadangan %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "fees %1"
+msgstr "biaya %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr "milik Anda %1 · batas node %2"
 
@@ -7490,23 +7562,8 @@ msgstr "milik Anda %1; semua slot pembayaran tertunda penuh"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "in flight %1"
-msgstr "tertunda %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr "milik Anda %1, tidak melebihi dana cadangan %2"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "reserve %1"
-msgstr "dana cadangan %1"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "fees %1"
-msgstr "biaya %1"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7545,9 +7602,50 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 ialah uang Anda di saluran Lightning: bagian Anda di tiap saluran, online atau tidak. Saluran yang sedang ditutup tak langsung keluar dari total ini: barisnya di bawah menyebut apakah masih termasuk."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now your channels can take at most %1 in one incoming payment."
+msgstr "Kini saluran Anda dapat menerima maksimal %1 dalam satu pembayaran."
+
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr "Sisi node."
+
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr "Pembayaran masuk memindahkan uang dari sisi node ke sisi Anda: yang bisa diterima maksimal sebesar milik node; uang Anda tidak membantu."
+
 msgctxt "ExplainMoney|"
 msgid "Reserve and channel fees."
 msgstr "Dana cadangan dan biaya saluran."
+
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr "Node juga punya dana cadangan dan, jika ia membuka saluran, dana untuk biaya."
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr "Batas per pembayaran."
+
+msgctxt "ExplainMoney|"
+msgid "Both sides of a channel limit one payment."
+msgstr "Kedua sisi saluran membatasi setiap pembayaran."
+
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr "Satu saluran."
+
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr "Dompet tidak mengandalkan pengirim memecah pembayaran, jadi yang dihitung saluran terbesar, bukan jumlahnya."
+
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr "Saluran dikecualikan."
+
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr "Offline, sedang dibuka, sedang ditutup, dibekukan untuk menerima."
 
 msgctxt "ExplainMoney|"
 msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
@@ -7560,10 +7658,6 @@ msgstr "Batas node."
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
 msgstr "Node menentukan berapa yang lolos per pembayaran, kadang kurang dari separuh saluran."
-
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr "Saluran dikecualikan."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7587,12 +7681,81 @@ msgid "A payment goes through one trampoline node, so only the channels with tha
 msgstr "Pembayaran lewat satu node trampoline, jadi hanya saluran dengan node itu yang dijumlahkan."
 
 msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr "Sisi Anda di saluran: uang Anda, bagian dari saldo Lightning Anda."
+
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr "Selagi saluran dibuka, di sini “t/a”, tetapi uang ini sudah masuk saldo Lightning Anda."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr "Saluran sedang ditutup, tetapi uang ini masih ada di saldo Lightning Anda."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr "Saluran sedang ditutup: uang ini sudah tidak di saldo Lightning Anda, jadi di sini “t/a”; ≈ %1 akan kembali sebagai bitcoin biasa (on-chain)."
+
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr "Saluran sudah ditutup: uang ini keluar dari Lightning; bagian Anda kembali jadi bitcoin biasa (on-chain)."
+
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr "Ini cadangan saluran: jumlahnya tidak diketahui; uang kembali sebagai bitcoin biasa saat saluran ditutup."
+
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr "Saat saluran ditutup, uang kembali jadi bitcoin biasa (on-chain); biaya jaringan biasanya dibayar pihak yang membuka saluran."
+
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr "Seluruh uang di saluran: sisi Anda dan sisi node bersama. Selama saluran terbuka, jumlahnya tetap: pembayaran hanya memindahkan uang dari satu sisi ke sisi lain."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr "Kini satu pembayaran lewat saluran ini dapat membawa maksimal %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr "Kini tak ada yang bisa dikirim lewat saluran ini: %1. Tak dihitung dalam “Dapat mengirim” dompet; menurut keadaan terakhir, maksimal %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment can bring at most %1 through this channel."
+msgstr "Kini satu pembayaran dapat membawa masuk maksimal %1 lewat saluran ini."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
+msgstr "Kini tak ada yang bisa masuk lewat saluran ini: %1. Tak dihitung dalam “Dapat menerima” dompet; menurut keadaan terakhir, maksimal %2."
+
+msgctxt "ExplainMoney|"
+msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+msgstr "Tidak dijumlahkan ke “Dapat mengirim” dompet: di sana dihitung saluran satu node trampoline, dan saluran ini lewat node lain."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
+msgstr "Dihitung dalam “Dapat mengirim” dompet; di sana jatah biaya perutean lalu dipotong dari total."
+
+msgctxt "ExplainMoney|"
+msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
+msgstr "Dihitung dalam “Dapat menerima” dompet; di sana hanya saluran terbesar yang dihitung, bukan jumlah."
+
+msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr "Angka Anda"
 
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Mengapa kurang"
+
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr "Asal angka ini"
 
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
@@ -7636,6 +7799,11 @@ msgctxt "ExplainMoney|"
 msgid "with a Lightning balance of %1"
 msgstr "dengan saldo Lightning %1"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr "saluran terbesar, bukan jumlah %1"
+
 msgctxt "ExplainMoney|"
 msgid "Right now in your wallet"
 msgstr "Saat ini di dompet Anda"
@@ -7643,6 +7811,10 @@ msgstr "Saat ini di dompet Anda"
 msgctxt "ExplainMoney|"
 msgid "No channels. A channel is opened with “Open Channel”."
 msgstr "Tidak ada saluran. Saluran dibuka dengan “Buka Saluran”."
+
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr "terbesar"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7667,6 +7839,50 @@ msgstr "“Dibekukan” di halaman (%1): saluran di atas yang bertanda “dibeku
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr "Dapat mengirim: %1, mengapa kurang"
+
+msgctxt "ExplainMoney|"
+msgid "This channel right now"
+msgstr "Saluran ini sekarang"
+
+msgctxt "ExplainMoney|"
+msgid "By its last state"
+msgstr "Menurut keadaan terakhir"
+
+msgctxt "ExplainMoney|"
+msgid "Your side"
+msgstr "Sisi Anda"
+
+msgctxt "ExplainMoney|"
+msgid "The node's side"
+msgstr "Sisi node"
+
+msgctxt "ExplainMoney|"
+msgid "− in flight"
+msgstr "− tertunda"
+
+msgctxt "ExplainMoney|"
+msgid "− reserve"
+msgstr "− dana cadangan"
+
+msgctxt "ExplainMoney|"
+msgid "− channel fees"
+msgstr "− biaya saluran"
+
+msgctxt "ExplainMoney|"
+msgid "By balance"
+msgstr "Menurut saldo"
+
+msgctxt "ExplainMoney|"
+msgid "The node lets through at once"
+msgstr "Batas node per pembayaran"
+
+msgctxt "ExplainMoney|"
+msgid "Limit per payment"
+msgstr "Batas per pembayaran"
+
+msgctxt "ExplainMoney|"
+msgid "the smaller of the two"
+msgstr "yang lebih kecil"
 
 msgctxt "ExportTxDialog|"
 msgid "Share Transaction"

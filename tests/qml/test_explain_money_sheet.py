@@ -272,11 +272,13 @@ class TestWithoutTheBlock(_Maps):
 class TestTheWindowSaysThePageWord(unittest.TestCase):
     """T (review B, T1): the window's title and its total say the word of the page row it explains (Thai showed
     Electrum's word under a page row the fork pins to "Lightning"). An empty entry in both contexts shows the same
-    Electrum text (looked up by its msgid), so the fork entries of ExplainMoney| and BalanceDetails| must be equal:
-    for "Lightning" in every language; for "Can send" in every language but those whose window title is shorter on
-    purpose — with the page's longer word their "Can send" window goes over the brief's 3.0 screens (fix round 1,
-    measured with the phone's fonts), which is why that set is written here."""
-    SHORTER_IN_THE_WINDOW = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
+    Electrum text (looked up by its msgid), so the fork entries of ExplainMoney| and the page's context must be equal,
+    in every language: ExplainMoney| ↔ BalanceDetails| for "Lightning", "Can send", "Can receive" (the wallet's
+    windows), ExplainMoney| ↔ ChannelDetails| for "Can send", "Can receive", "Capacity", "Local balance" (a channel's
+    windows; explain-money-b plan v2 E10). (Part A's fix round 1 had let four languages keep a shorter "Can send"
+    title to stay within 3.0 screens; explain-money-b, the coordinator's amendment 25.11, made the budget a 3.5 guard
+    and gave those four the page's word too: the set of exceptions below is empty.)"""
+    SHORTER_IN_THE_WINDOW = set()
 
     def test_same_word_as_the_page_row(self):
         """linter (reads the shipped catalogue as text, through the shipped i18n_tool's parser)"""
@@ -285,14 +287,24 @@ class TestTheWindowSaysThePageWord(unittest.TestCase):
         tool = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(tool)
         po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
-        differ = {'Lightning': set(), 'Can send': set()}
+        # (the page's context, the word): BalanceDetails for the wallet's windows; BR-163 (explain-money-b plan v2
+        # E10): ChannelDetails for the channel's windows, which share the window titles "Can send" / "Can receive"
+        pairs = [('BalanceDetails|', 'Lightning'), ('BalanceDetails|', 'Can send'), ('BalanceDetails|', 'Can receive'),
+                 ('ChannelDetails|', 'Can send'), ('ChannelDetails|', 'Can receive'), ('ChannelDetails|', 'Capacity'),
+                 ('ChannelDetails|', 'Local balance')]
+        differ = {pair: set() for pair in pairs}
         langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
         for lang in langs:
             shown = {(e.ctx, e.id): e.strs.get(0, '') for e in tool.parse_po(os.path.join(po, lang + '.po'))[1]
                      if not e.obsolete and e.translated()}
-            for word, langs_differ in differ.items():
-                if shown.get(('ExplainMoney|', word), '') != shown.get(('BalanceDetails|', word), ''):
+            for (ctx, word), langs_differ in differ.items():
+                if shown.get(('ExplainMoney|', word), '') != shown.get((ctx, word), ''):
                     langs_differ.add(lang)
         self.assertEqual(34, len(langs))
-        self.assertEqual(set(), differ['Lightning'])
-        self.assertEqual(self.SHORTER_IN_THE_WINDOW, differ['Can send'])
+        self.assertEqual(set(), differ[('BalanceDetails|', 'Lightning')])
+        self.assertEqual(self.SHORTER_IN_THE_WINDOW, differ[('BalanceDetails|', 'Can send')])
+        self.assertEqual(set(), differ[('BalanceDetails|', 'Can receive')])
+        self.assertEqual(self.SHORTER_IN_THE_WINDOW, differ[('ChannelDetails|', 'Can send')])
+        self.assertEqual(set(), differ[('ChannelDetails|', 'Can receive')])
+        self.assertEqual(set(), differ[('ChannelDetails|', 'Capacity')])
+        self.assertEqual(set(), differ[('ChannelDetails|', 'Local balance')])

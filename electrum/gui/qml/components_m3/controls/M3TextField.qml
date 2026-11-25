@@ -150,16 +150,29 @@ ColumnLayout {
             // Android is built without accessibility, there the attached type does not exist and the file fails to load
             text: root.completionActionName
             iconName: 'arrow_forward'
-            // Platurum (BR-152): a swipe up or down that starts on the arrow takes nothing either (M3SwipeGuard: the
-            // flag outlives the release, Qt emits clicked after released); the flag is cleared right after that click
-            onClicked: {
-                if (!completionButtonGuard.swiped)
-                    root.completionAccepted()
+            // Platurum (BR-152): a swipe up or down that starts on the arrow takes nothing either, by the same rule as
+            // the field's tap above, measured in the window: an arrow that moves under a still finger is a tap (on
+            // the lift Qt measures the press point in the arrow's new place; M3SwipeGuard reads it in the button's
+            // own coordinates and would take that for a swipe). `_swiped` stays true after the release (Qt emits
+            // clicked after released) and is cleared by the next press (click() presses too) or a cancel
+            property point _start
+            property bool _swiped: false
+            onPressed: {
+                completionButton._start = completionButton.mapToItem(null, completionButton.pressX,
+                                                                     completionButton.pressY)
+                completionButton._swiped = false
             }
-            onReleased: Qt.callLater(() => { completionButtonGuard.swiped = false })
-            M3SwipeGuard {
-                id: completionButtonGuard
-                button: completionButton
+            onPressYChanged: {
+                var p = completionButton.mapToItem(null, completionButton.pressX, completionButton.pressY)
+                var dy = Math.abs(p.y - completionButton._start.y)
+                if (completionButton.pressed && dy > Qt.styleHints.startDragDistance
+                        && dy > Math.abs(p.x - completionButton._start.x))
+                    completionButton._swiped = true
+            }
+            onCanceled: completionButton._swiped = false
+            onClicked: {
+                if (!completionButton._swiped)
+                    root.completionAccepted()
             }
         }
     }

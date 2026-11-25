@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "Grænse pr. betaling."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Begge sider af en kanal begrænser én betaling."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Hver side af kanalen bestemmer, hvor mange penge der kan være på vej gennem kanalen på én gang – et beløb, ikke et antal betalinger; hver betaling til dig kan højst være den mindste af de to."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7903,7 +7903,7 @@ msgstr "Efter saldo"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Noden lukker igennem ad gangen"
+msgstr "Nodens grænse pr. betaling"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10720,6 +10720,10 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Begge sider af en kanal begrænser én betaling."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Venter på betaling…"

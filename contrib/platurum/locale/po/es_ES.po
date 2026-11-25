@@ -7622,8 +7622,8 @@ msgid "Limit per payment."
 msgstr "Límite por pago."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Ambos lados del canal limitan cada pago."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Cada lado del canal fija cuánto dinero puede pasar por él a la vez: un importe, no un número de pagos; cada pago entrante no puede superar el menor de los dos."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -10686,6 +10686,10 @@ msgstr "Solicitar secreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Ambos lados del canal limitan cada pago."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Esperando el pago…"

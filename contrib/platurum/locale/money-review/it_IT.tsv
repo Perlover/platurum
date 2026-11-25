@@ -805,3 +805,13 @@ ExplainMoney|	The wallet does not count on the sender splitting a payment, so th
 ExplainMoney|	Can receive	both	973510769d26dc5ae71146c74899e6d5f15226d27e0be10f24fa7d294c505a98	electrum	OK		Can receive
 ExplainMoney|	Local balance	both	e66cabe979483c6bfee2e87f6a1db8360632a2e75bd908d1e3c12ea5e34caa9b	electrum	OK		Local balance
 ExplainMoney|	Capacity	both	b6cceb0c93f7d89442ad542519677a76bbd4d19e7387d6464c5e3d43f6100985	electrum	OK		Capacity
+ExplainMoney|	Limit per payment	both	d178a32f63e1e14a8e5cddb8ae897b3ad04d075eb2bd7bc1d03c24926e788478	fork	OK		Limit per payment
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	24de9dc4222b046da444dd4d24c2b3b4c1927b8a234695db16fbafb82de0b918	fork	OK		The node decides how much to let pass in a payment, sometimes less than half of the channel.
+ExplainMoney|	Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.	both	6d4dc656ffbf971562a762b4a021891fada5123ec7ef3f8ddea55d0a24c87c85	fork	OK		Each side of the channel establishes how much money can transit in the channel at the same moment: an amount, not a number of payments; each payment to you can be at most the smaller of the two.
+ExplainMoney|	Limit per payment.	both	4f9bcdff15df3ba5ebdf7f4eb529b3c638886d5e76ee8a153c876818a06993f0	fork	OK		Limit per payment.
+ExplainMoney|	The node lets through at once	both	9dd3dd0c443beca8c94ba07c29367f5e6f61db9666a7ec05eedb200e4bd17447	fork	OK		Node's limit per payment
+ExplainMoney|	Node's limit.	both	03533d99060f2dc143aa52c06e50ec38a387317b64a542586b1b52fccdc4b2d7	fork	OK		Limit of the node.
+ExplainMoney|	the node has %1 · limit per payment %2	both	73b76023185c57fa9b0f342464ad4427845dfb40c9f8a6c490779023d5e5623c	fork	OK		the node has %1 · limit per payment %2
+ExplainMoney|	Limit per payment	both	d178a32f63e1e14a8e5cddb8ae897b3ad04d075eb2bd7bc1d03c24926e788478	fork	OK		Limit per payment
+ExplainMoney|	The node lets through at once	both	9dd3dd0c443beca8c94ba07c29367f5e6f61db9666a7ec05eedb200e4bd17447	fork	OK		Limit of the node per payment
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	195744d51be9afbbd6b447afaa533b3c9bc42fd92d180e35a69a611060cd2874	fork	OK		One payment [or: A payment] carries less: each channel keeps reserve and fees of the channel, the nodes limit each payment and the offline channels do not participate.

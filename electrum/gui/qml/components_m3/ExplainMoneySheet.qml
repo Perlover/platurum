@@ -286,7 +286,7 @@ M3BottomSheet {
            [qsTranslate('ExplainMoney', 'Reserve and channel fees.'),
             qsTranslate('ExplainMoney', 'The node keeps a reserve too and, if it opened the channel, money for fees.')],
            [qsTranslate('ExplainMoney', 'Limit per payment.'),
-            qsTranslate('ExplainMoney', 'Both sides of a channel limit one payment.')],
+            qsTranslate('ExplainMoney', 'Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.')],
            [qsTranslate('ExplainMoney', 'One channel.'),
             qsTranslate('ExplainMoney', 'The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum.')],
            [qsTranslate('ExplainMoney', 'Channels left out.'),

@@ -7696,8 +7696,8 @@ msgid "Limit per payment."
 msgstr "Meja plačila."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Eno plačilo omejujeta obe strani kanala."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Vsaka stran kanala določi, koliko denarja je lahko hkrati na poti skozi kanal – to je znesek, ne število plačil; vsako plačilo vam lahko doseže največ manjšo od obeh meja."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7945,7 +7945,7 @@ msgstr "Po stanju"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Vozlišče prepusti naenkrat"
+msgstr "Meja vozlišča na plačilo"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10786,6 +10786,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Eno plačilo omejujeta obe strani kanala."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Čakanje na plačilo…"

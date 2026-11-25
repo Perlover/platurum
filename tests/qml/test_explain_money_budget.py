@@ -1,6 +1,6 @@
 """Platurum, tracks explain-money-a (BR-156, brief acceptance 4, plan v2 §6 B1 + re-check E5) and explain-money-b
 (BR-163, BR-171; brief acceptance 5, 6; plan v2 D9, E3, E6 + re-check R4): the budget of the explanation windows — at
-most 3.5 "screens" (the content of the window's body over its visible height, design-v2 §1) at the app's text size
+most 4.0 "screens" (the content of the window's body over its visible height, design-v2 §1) at the app's text size
 150 % and the phone's font 1.0, on a 360 x 800 phone with its status bar (24) and navigation bar (48), in EVERY
 language of the catalog and in English, in sat and in BTC, on the 3-channel wallet with one channel offline (the
 falsifier's wallet): "Can send", "Lightning", "Can receive", "Can send" in trampoline mode (BR-171: no example there),
@@ -10,15 +10,19 @@ recorded from the real QEWallet over real channels.
 
 Default mode unchanged (plan v2 E6, re-check R4): "Can send" and "Lightning" measure exactly what they measured on the
 base tree before this track (explain_money_b1_base: PHONE with the phone's fonts, IMAGE without), to 0.001 — but
-"Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11.
+"Can send" in bg_BG, el_GR, hy_AM, ta_IN, whose window title takes the page's word since the amendment of 25.11, and
+"Lightning" in the languages whose sentence «… nodes limit each payment …» batch chan-batch (fix round 1, BR-180: no
+limit readable as «at a time») rewrote — both measured and printed beside the base, not held.
 
 Fonts: the image's fonts (Roboto) carry Latin, Cyrillic and Greek only. Every shown text is checked for missing
 glyphs (QTextLayout, font fallback included). With EXPLAIN_PHONE_FONTS set to a directory with the phone's fonts (the
 emulator's /system/fonts, copied by the track's tools and registered with QFontDatabase.addApplicationFont), every
 language must be covered, else the cell fails. Without it the languages the image cannot draw are named by the cell
 (a fixed list) and their bounds asserted only with the phone's fonts (the gated run of explain-money-b sets it).
-The bound is a guard, 3.5 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
-it opens only when the user wants to know; it was the brief's 3.0); the cell prints every measured value.
+The bound is a guard, 4.0 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
+it opens only when the user wants to know — «пускай будет больше»; it was the brief's 3.0, then 3.5; batch chan-batch,
+BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
+numbers in its report); the cell prints every measured value.
 """
 import json
 import os
@@ -28,11 +32,15 @@ from .explain_money_b1_base import PHONE as BASE_PHONE, IMAGE as BASE_IMAGE
 from .explain_money_scene import ROOT, record_maps, build_case, run_sheet
 from .qt_util import create_qcoreapplication
 
-# the owner's word 25.11 (the coordinator's amendment): a guard against silent growth, not a target (was 3.0)
-BUDGET = 3.5
+# the owner's word 25.11 (the coordinator's amendment): a guard against silent growth, not a target (was 3.0, then
+# 3.5; 4.0 since chan-batch's addendum, acceptance 5: «пускай будет больше» — the text is not shortened)
+BUDGET = 4.0
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
+# the default "Lightning" window whose sentence «One payment carries less: … nodes limit each payment …» chan-batch's
+# fix round 1 rewrote (the coordinator's addition to BR-180): measured and printed beside the base, not held to it
+LIGHTNING_CHANGED = {'ru_RU', 'uk_UA', 'cs_CZ', 'hu_HU', 'hy_AM', 'th_TH', 'vi_VN'}
 # the languages whose scripts the image's fonts lack (Arabic, Persian, Armenian, Japanese, Tamil, Thai, Chinese)
 NOT_IN_IMAGE_FONTS = {'ar_SA', 'fa_IR', 'hy_AM', 'ja_JP', 'ta_IN', 'th_TH', 'zh_CN', 'zh_TW'}
 
@@ -81,9 +89,10 @@ class TestBudget(ElectrumTestCase):
         for r in out['runs']:
             screens = round(r['contentHeight'] / r['flickHeight'], 3)
             table[(r['lang'], r['unit'], r['job'], r['topic'])] = screens
-            changed = r['topic'] == 'canSend' and r['lang'] in TITLE_CHANGED
+            changed = ((r['topic'] == 'canSend' and r['lang'] in TITLE_CHANGED)
+                       or (r['topic'] == 'lightning' and r['lang'] in LIGHTNING_CHANGED))
             if r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and changed:
-                print('B1 base %-6s %-4s %-9s base %.3f now %.3f (title changed: not held)' % (
+                print('B1 base %-6s %-4s %-9s base %.3f now %.3f (text changed: not held)' % (
                     r['lang'], r['unit'], r['topic'], base.get((r['lang'], r['unit'], r['topic']), -1), screens))
             elif r['job'] == '3' and r['topic'] in ('canSend', 'lightning') and (r['lang'], r['unit'], r['topic']) in base:
                 # default mode unchanged (E6 / R4): what the base measured, with the same fonts

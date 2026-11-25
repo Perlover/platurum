@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "ஒரு கட்டணத்துக்கான வரம்பு."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "ஒரு பணப்பரிமாற்றத்தைச் சேனலின் இரு பக்கமும் வரம்பிடும்."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "சேனலின் ஒவ்வொரு பக்கமும் ஒரே நேரத்தில் சேனல் வழியே எவ்வளவு பணம் செல்லலாம் என்பதைத் தீர்மானிக்கும் — இது தொகை, கட்டணங்களின் எண்ணிக்கை அல்ல; உங்களுக்கு வரும் ஒவ்வொரு கட்டணமும் இரண்டு வரம்புகளில் சிறியதை மீற முடியாது."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7685,7 +7685,7 @@ msgstr "நோட் வரம்பு."
 
 msgctxt "ExplainMoney|"
 msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
-msgstr "ஒருமுறை நோட் விடுவது சிலசமயம் சேனலின் பாதிக்கும் கீழ்."
+msgstr "ஒரு கட்டணத்தில் எவ்வளவு விடுவது என்பதை நோட் முடிவு செய்கிறது, சிலசமயம் சேனலின் பாதிக்கும் குறைவு."
 
 msgctxt "ExplainMoney|"
 msgid "Offline, opening, closing, frozen."
@@ -7903,7 +7903,7 @@ msgstr "இருப்பின்படி"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "நோட் ஒருமுறை விடுவது"
+msgstr "ஒரு பணப்பரிமாற்றத்தில் நோட் அனுமதிப்பது"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10720,6 +10720,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "ஒரு பணப்பரிமாற்றத்தைச் சேனலின் இரு பக்கமும் வரம்பிடும்."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "கட்டணத்திற்காகக் காத்திருக்கிறது…"

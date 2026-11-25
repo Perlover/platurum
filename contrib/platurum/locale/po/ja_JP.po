@@ -7482,7 +7482,7 @@ msgstr "ノード側 %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1 · limit per payment %2"
-msgstr "ノード側 %1 · 1回の上限 %2"
+msgstr "ノード側 %1 · 支払いごとの上限 %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7594,11 +7594,11 @@ msgstr "ノードもリザーブを持ち、チャネルを開いたのがノー
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment."
-msgstr "1回の上限。"
+msgstr "支払いごとの上限。"
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "チャネルの両側が1回の支払いを制限します。"
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "チャネルの両側はそれぞれ、同時にチャネルを通せる金額を決めています。これは支払いの件数ではなく金額です。受け取る支払いはどれも、2つのうち小さい方が上限です。"
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7843,11 +7843,11 @@ msgstr "残高ベース"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "ノードが1回に通す額"
+msgstr "支払いごとのノード上限"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
-msgstr "1回の上限"
+msgstr "支払いごとの上限"
 
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
@@ -10645,6 +10645,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "チャネルの両側が1回の支払いを制限します。"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "支払いを待っています…"

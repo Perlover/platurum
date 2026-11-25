@@ -774,3 +774,13 @@ ExplainMoney|	A payment to you moves money from the node's side to yours: you ca
 ExplainMoney|	While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.	both	73fb0aab59f4fd8968055c6017160289213679883dc5208e212ca0b60e0c6360	fork	OK		While the channel is being opened, here “n/a”, but this money is already in your Lightning balance.
 ExplainMoney|	Capacity	both	beb398cd0fec88ad84c645bbe80820fa8e08c2acf8ecf6d95cc5553b16b44c69	electrum	OK		Capacity
 ExplainMoney|	Can receive	both	8a86913a5c4a7878506343ca01f7bf8145ea9e0ef3f5533d21549c3bff6e983d	electrum	OK		Can receive
+ExplainMoney|	Limit per payment	both	39d48cf215ff2eea580054bf3e8012d66ba446f9546185b73df5af4467dba6e4	fork	OK		Limit per payment
+ExplainMoney|	Node's limit.	both	5c52fec8ee707ed0040af1d43d2705b525f4a3eda809c68d9ba9fa91406eb8fc	fork	OK		Node limit.
+ExplainMoney|	Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.	both	fe853622c45f149d9755c3386a9decbf3e9edde1720d95d784d993d771d690f6	fork	OK		Each side of the channel determines how much money can pass through the channel at once, namely an amount of money, not the number of payments; each incoming payment is at most as large as the smaller of the two.
+ExplainMoney|	Limit per payment.	both	ec3533e508cc28520b979d91eb0e2458ac78dbfe6672e31a8159779fc95a88c6	fork	OK		Limit per payment.
+ExplainMoney|	The node lets through at once	both	5a21bfc088681751d07f3e23fad7d0a568c2e55f27c3823602fcaf2df5fb22f6	fork	OK		Node limit per payment
+ExplainMoney|	The node decides how much it lets through in one payment, sometimes less than half the channel.	both	74144d791be903c6d1193ba29cd22eb01b1ae7786e079c66241c1ae94439bef9	fork	OK		The node determines how much passes per payment, sometimes less than half of the channel.
+ExplainMoney|	the node has %1 · limit per payment %2	both	baccdef78ca598bb053f9bf421cef05aa2aec69b63b5c133294372cad4a4f484	fork	OK		belonging to the node %1 · limit per payment %2
+ExplainMoney|	Limit per payment	both	39d48cf215ff2eea580054bf3e8012d66ba446f9546185b73df5af4467dba6e4	fork	OK		Limit per payment
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	b6aec02f7b10ee1d2329c33b031866ac9eb4d4f059e48afa7a66c87aa2587585	fork	OK		One payment carries less: each channel holds back reserve funds and channel fees, nodes limit each payment, and offline channels do not join in.
+ExplainMoney|	The node lets through at once	both	5a21bfc088681751d07f3e23fad7d0a568c2e55f27c3823602fcaf2df5fb22f6	fork	OK		Node limit per payment

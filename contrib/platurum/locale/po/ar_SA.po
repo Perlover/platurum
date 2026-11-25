@@ -7731,8 +7731,8 @@ msgid "Limit per payment."
 msgstr "حد الدفعة."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "يحدّ طرفا القناة كلاهما الدفعة الواحدة."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "يحدد كل طرف من طرفي القناة كم من المال يمكن أن يمرّ عبرها في الوقت نفسه، وهو مبلغ لا عدد دفعات؛ فكل دفعة إليك لا تتجاوز الأصغر من الاثنين."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7982,7 +7982,7 @@ msgstr "حسب الرصيد"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "ما تمرّره العقدة دفعةً"
+msgstr "حد العقدة لكل عملية دفع"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10847,6 +10847,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "يحدّ طرفا القناة كلاهما الدفعة الواحدة."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "في انتظار الدفع…"

@@ -7519,7 +7519,7 @@ msgstr "โหนดมี %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1 · limit per payment %2"
-msgstr "โหนดมี %1 · ขีดจำกัดต่อครั้ง %2"
+msgstr "โหนดมี %1 · ขีดจำกัดต่อการชำระเงิน %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7631,11 +7631,11 @@ msgstr "โหนดก็เก็บเงินสำรองไว้ แ�
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment."
-msgstr "ขีดจำกัดต่อครั้ง"
+msgstr "ขีดจำกัดต่อการชำระเงิน"
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "ทั้งสองฝั่งของช่องจำกัดการชำระแต่ละครั้ง"
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "แต่ละฝั่งของช่องกำหนดว่าเงินที่กำลังผ่านช่องพร้อมกันจะมีได้มากเท่าใด ซึ่งเป็นยอดเงิน ไม่ใช่จำนวนการชำระ เงินที่ส่งถึงคุณแต่ละรายการจึงได้ไม่เกินค่าที่น้อยกว่าของสองฝั่ง"
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7769,7 +7769,7 @@ msgstr "ไม่เหมือนกับ “สามารถส่ง”"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "การชำระครั้งเดียวส่งได้น้อยกว่า: ทุกช่องเก็บเงินสำรองและค่าธรรมเนียมช่องไว้ โหนดจำกัดการชำระแต่ละครั้ง และช่องที่ออฟไลน์ไม่มีส่วนร่วม"
+msgstr "การชำระหนึ่งรายการส่งได้น้อยกว่า: ทุกช่องเก็บเงินสำรองและค่าธรรมเนียมช่องไว้ โหนดจำกัดการชำระแต่ละรายการ และช่องที่ออฟไลน์ไม่มีส่วนร่วม"
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7880,11 +7880,11 @@ msgstr "ตามยอดคงเหลือ"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "โหนดให้ผ่านต่อครั้ง"
+msgstr "ขีดจำกัดของโหนดต่อการชำระ"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
-msgstr "ขีดจำกัดต่อครั้ง"
+msgstr "ขีดจำกัดต่อการชำระเงิน"
 
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
@@ -10685,6 +10685,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "ทั้งสองฝั่งของช่องจำกัดการชำระแต่ละครั้ง"
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "กำลังรอการชำระเงิน…"

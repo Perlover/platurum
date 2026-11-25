@@ -7667,8 +7667,8 @@ msgid "Limit per payment."
 msgstr "Ліміт платежу."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Один платіж обмежують обидві сторони каналу."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Кожна сторона каналу задає, скільки грошей може одночасно йти через нього, — це сума, а не кількість платежів; кожен вхідний платіж — не більше за менший із двох лімітів."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7802,7 +7802,7 @@ msgstr "Це не «Можна надіслати»"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Одним платежем іде менше: у кожному каналі лишаються резерв і комісії каналу, вузли обмежують платіж за раз, а канали не в мережі не беруть участі."
+msgstr "Одним платежем іде менше: у кожному каналі лишаються резерв і комісії каналу, вузли обмежують кожен платіж, а канали не в мережі не беруть участі."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7915,7 +7915,7 @@ msgstr "За балансом"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Вузол пропускає за раз"
+msgstr "Ліміт вузла на платіж"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10744,6 +10744,10 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Один платіж обмежують обидві сторони каналу."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Очікування платежу…"

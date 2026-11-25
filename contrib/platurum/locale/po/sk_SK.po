@@ -7667,8 +7667,8 @@ msgid "Limit per payment."
 msgstr "Limit platby."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Jednu platbu obmedzujú obe strany kanála."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Každá strana kanála určuje, koľko peňazí môže naraz prechádzať kanálom – je to suma, nie počet platieb; každá platba vám môže dosiahnuť najviac menší z oboch limitov."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7915,7 +7915,7 @@ msgstr "Podľa zostatku"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Uzol pustí naraz"
+msgstr "Limit uzla na platbu"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10744,6 +10744,10 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Jednu platbu obmedzujú obe strany kanála."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Čaká sa na platbu…"

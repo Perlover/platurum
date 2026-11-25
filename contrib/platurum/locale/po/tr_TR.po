@@ -7020,7 +7020,7 @@ msgstr "kullanılamaz (bağlanıyor)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (frozen)"
-msgstr "yok (dondurulmuş)"
+msgstr "kullanılamaz (dondurulmuş)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (trampoline)"
@@ -7032,7 +7032,7 @@ msgstr "kullanılamaz (kapanıyor)"
 
 msgctxt "ChannelDetails|"
 msgid "n/a (channel not open)"
-msgstr "yok (kanal açık değil)"
+msgstr "kullanılamaz (kanal açık değil)"
 
 msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "Ödeme başına sınır."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Kanalın iki tarafı da tek ödemeyi sınırlar."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Kanalın her bir tarafı, kanaldan aynı anda ne kadar para geçebileceğini belirler: bu bir tutardır, ödeme sayısı değil; size gelen her ödeme en fazla iki sınırdan küçüğü kadar olabilir."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7714,7 +7714,7 @@ msgstr "Kanaldaki sizin tarafınız: paranız, Lightning bakiyenizin parçası."
 
 msgctxt "ExplainMoney|"
 msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
-msgstr "Kanal açılırken burada “yok” yazar, ama bu para zaten Lightning bakiyenizde."
+msgstr "Kanal açılırken burada “kullanılamaz” yazar, ama bu para zaten Lightning bakiyenizde."
 
 msgctxt "ExplainMoney|"
 msgid "The channel is closing, but this money is still in your Lightning balance for now."
@@ -7723,7 +7723,7 @@ msgstr "Kanal kapanıyor, ama bu para şimdilik hâlâ Lightning bakiyenizde."
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
-msgstr "Kanal kapanıyor: bu para artık Lightning bakiyenizde değil, bu yüzden burada “yok” yazar; ≈ %1 normal (zincir üstü) bitcoin olarak dönecek."
+msgstr "Kanal kapanıyor: bu para artık Lightning bakiyenizde değil, bu yüzden burada “kullanılamaz” yazar; ≈ %1 normal (zincir üstü) bitcoin olarak dönecek."
 
 msgctxt "ExplainMoney|"
 msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
@@ -7903,7 +7903,7 @@ msgstr "Bakiyeye göre"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Düğüm tek seferde geçirir"
+msgstr "Düğüm tek ödemede geçirir"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10720,6 +10720,10 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Kanalın iki tarafı da tek ödemeyi sınırlar."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Ödeme bekleniyor…"

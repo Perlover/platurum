@@ -7656,8 +7656,8 @@ msgid "Limit per payment."
 msgstr "سقف هر پرداخت."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "هر دو طرف کانال یک پرداخت را محدود می‌کنند."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "هر طرف کانال تعیین می‌کند چه مقدار پول می‌تواند هم‌زمان از کانال بگذرد؛ این یک مبلغ است، نه تعداد پرداخت‌ها. هر پرداخت به شما حداکثر برابر کمترینِ این دو است."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -10720,6 +10720,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "هر دو طرف کانال یک پرداخت را محدود می‌کنند."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "در انتظار پرداخت…"

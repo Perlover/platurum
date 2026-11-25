@@ -7622,8 +7622,8 @@ msgid "Limit per payment."
 msgstr "Fizetésenkénti korlát."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Egy fizetést a csatorna mindkét oldala korlátoz."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "A csatorna mindkét oldala külön-külön megszabja, mennyi pénz lehet egyszerre úton a csatornán – ez összeg, nem a fizetések száma; minden neked szóló fizetés legfeljebb a kettő közül a kisebb lehet."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7757,7 +7757,7 @@ msgstr "Ez nem a „Küldhet”"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Egy fizetés kevesebbet visz: minden csatornában marad tartalék és csatornadíj, a csomópontok korlátozzák a fizetéseket, az offline csatornák pedig kimaradnak."
+msgstr "Egy fizetés kevesebbet visz: minden csatornában marad tartalék és csatornadíj, a csomópontok korlátozzák az egyes fizetések összegét, az offline csatornák pedig kimaradnak."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7869,7 +7869,7 @@ msgstr "Egyenleg szerint"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "A csomópont egyszerre átenged"
+msgstr "Csomópontkorlát fizetésenként"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
@@ -10683,6 +10683,10 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Egy fizetést a csatorna mindkét oldala korlátoz."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Várakozás a fizetésre…"

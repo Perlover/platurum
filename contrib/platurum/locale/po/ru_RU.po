@@ -7559,7 +7559,7 @@ msgstr "у узла %1"
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1 · limit per payment %2"
-msgstr "у узла %1 · предел за раз %2"
+msgstr "у узла %1 · предел на платёж %2"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7673,11 +7673,11 @@ msgstr "Узел тоже держит резерв, а если канал от
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment."
-msgstr "Предел за раз."
+msgstr "Предел на платёж."
 
 msgctxt "ExplainMoney|"
-msgid "Both sides of a channel limit one payment."
-msgstr "Один платёж ограничивают обе стороны канала."
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr "Каждая сторона канала задаёт, сколько денег может одновременно идти через него, — это сумма, а не число платежей; каждый входящий платёж — не больше меньшего из двух пределов."
 
 msgctxt "ExplainMoney|"
 msgid "One channel."
@@ -7811,7 +7811,7 @@ msgstr "Это не «Можно отправить»"
 
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Одним платежом уходит меньше: в каждом канале остаются резерв и комиссии канала, узлы ограничивают платёж за раз, а каналы не на связи не участвуют."
+msgstr "Одним платежом уходит меньше: в каждом канале остаются резерв и комиссии канала, узлы ограничивают каждый платёж, а каналы не на связи не участвуют."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7924,11 +7924,11 @@ msgstr "По балансу"
 
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
-msgstr "Узел пропускает за раз"
+msgstr "Узел пропускает за один платёж"
 
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
-msgstr "Предел за раз"
+msgstr "Предел на платёж"
 
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
@@ -10753,6 +10753,10 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Both sides of a channel limit one payment."
+#~ msgstr "Один платёж ограничивают обе стороны канала."
 
 #~ msgid "Waiting for payment…"
 #~ msgstr "Ожидание платежа…"

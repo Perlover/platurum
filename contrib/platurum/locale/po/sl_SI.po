@@ -4550,6 +4550,19 @@ msgstr "Napaka pri razčlenjevanju URI"
 msgid "Openalias address invalid"
 msgstr "Naslov Openalias ni veljaven"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "Od {} je prišel odgovor, ki ga aplikacija ne zna prikazati. Da ne bi plačali zaman, plačilo ni bilo poslano in denar ni zapustil denarnice. Obvestite prejemnika ali storitev."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Aplikacija te vrste odgovora ne pozna."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Odgovor storitve je poškodovan."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Napaka pri razčlenjevanju računa Lightning"
 
@@ -8830,6 +8843,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Ni najdenih ponudnikov zamenjav"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Sporočilo od %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Povezava od %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Koda od %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Prikaži"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Odpri kanal Lightning"
@@ -10428,6 +10460,31 @@ msgstr "Povezano"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Drugi znani strežniki"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr "Koda QR"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Povezava vodi na %1, ne na %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Aplikacija takšnih povezav ne odpira."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Odpri"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Ni bilo mogoče dešifrirati, kar je poslala storitev."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Dokazilo o plačilu"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

@@ -4536,6 +4536,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Невалиден OpenAlias адрес"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} изпрати отговор, който приложението не може да покаже. За да не платите напразно, плащането не е изпратено — не са удържани пари. Уведомете получателя или услугата."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Приложението не познава такъв вид отговор."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Отговорът на услугата е повреден."
+
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Не са намерени доставчици на размяна"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Съобщение от %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Връзка от %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Код от %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Покажи"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Отваряне на Lightning канал"
@@ -10360,6 +10392,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Връзката води към %1, а не към %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Приложението не отваря такива връзки."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Отвори"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Изпратеното от услугата не можа да се дешифрира."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Доказателство за плащане"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

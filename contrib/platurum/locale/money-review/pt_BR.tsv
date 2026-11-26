@@ -854,3 +854,6 @@ ExplainMoney|	%1 is your regular (on-chain) bitcoin.	both	4e1ad842b82705878c1d6b
 ExplainMoney|	Can spend: %1, where the difference comes from	both	d0600fccaec658b981801f459b819e8366756ef804e0d736466e55043e1fe21e	fork	OK		Can spend: %1, where the difference comes from
 ExplainMoney|	Once the wallet is connected: up to %1, at least the invoice.	both	c5ee418ed797cacc218eb61d5eeed0f60e0db314e0ed7d75a574f74b2b54b619	fork	OK		When the wallet connects: up to %1, not less than the invoice.
 ExplainMoney|	Frozen.	both	20f7bf4ac34aab50b1ecea8a9b434bb37cd2582f724cd24498cbb9c6f9422e4e	fork	OK		Frozen.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	b3974360e7a1921143452d99fa5655656240134218d57928fe286f124670b035	fork	OK		{} sent a response that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left the wallet. Notify the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	1bdf20b5c5e20108ec85d1ddd7cf2cdec6180dd595cea6f7825cf94b04d0627e	fork	OK		Failed to decrypt what the service sent.
+SuccessAction|	Proof of payment	both	4b0def75fcc14944773a27226cee08ddad626b80c5ca3df8991f2805d8f4ba19	fork	OK		Proof of payment

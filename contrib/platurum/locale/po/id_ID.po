@@ -4521,6 +4521,19 @@ msgstr "Kesalahan saat membaca URI"
 msgid "Openalias address invalid"
 msgstr "Alamat OpenAlias tidak valid"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} mengirim balasan yang tidak dapat ditampilkan aplikasi. Agar Anda tidak membayar sia-sia, pembayaran tidak dikirim dan dana tidak terpotong. Beri tahu penerima atau layanan."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Aplikasi tidak mengenali jenis balasan ini."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Balasan layanan rusak."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Kesalahan saat membaca tagihan Lightning"
 
@@ -8738,6 +8751,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Tidak ada penyedia swap yang ditemukan"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Pesan dari %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Tautan dari %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Kode dari %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Lihat"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Buka saluran Lightning"
@@ -10318,6 +10350,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Tautan mengarah ke %1, bukan ke %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Aplikasi tidak membuka tautan seperti ini."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Buka"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Tidak dapat mendekripsi kiriman dari layanan."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Bukti pembayaran"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

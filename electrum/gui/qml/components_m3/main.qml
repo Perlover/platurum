@@ -1166,7 +1166,9 @@ ApplicationWindow
         }
         // TODO: add to notification queue instead of barging through
         function onPaymentSucceeded(key) {
-            notificationPopup.show(Daemon.currentWallet.name, qsTr('Payment succeeded'))
+            // Platurum (BR-193, plan lnurl-success D9'): with the reply of its service, «Show» opens the payment page
+            notificationPopup.showPaymentSucceeded(Daemon.currentWallet.name, key,
+                Daemon.currentWallet.successActionHeader(key), qsTr('Payment succeeded'))
         }
         function onPaymentFailed(key, reason) {
             notificationPopup.show(Daemon.currentWallet.name, qsTr('Payment failed') + ': ' + reason)

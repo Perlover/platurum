@@ -82,6 +82,7 @@ from .address_synchronizer import (
     TX_TIMESTAMP_INF
 )
 from .invoices import BaseInvoice, Invoice, Request, PR_PAID, PR_UNPAID, PR_EXPIRED, PR_UNCONFIRMED, PR_INFLIGHT
+from .invoices import PR_FAILED, PR_UNKNOWN
 from .contacts import Contacts
 from .mnemonic import Mnemonic
 from .lnworker import LNWallet
@@ -454,6 +455,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         self._invoices             = db.get_dict('invoices')  # type: Dict[str, Invoice]
         self._reserved_addresses   = set(db.get('reserved_addresses', []))
         self._num_parents          = db.get_dict('num_parents')
+        # Platurum (BR-193 + BR-194, plan lnurl-success D3'/D4'): one record per LNURL payment of the mobile GUI, by
+        # payment hash (lnurl.make_lnurl_pay_record); a record waits in memory (`_lnurl_pending`) until its invoice is
+        # saved by any door (save_invoice moves it)
+        self._lnurl_records        = db.get_dict('platurum_lnurl_pay_records')  # type: Dict[str, dict]
+        self._lnurl_pending = {}  # type: Dict[str, dict]
 
         self._freeze_lock = threading.RLock()  # for mutating/iterating frozen_{addresses,coins}
 
@@ -1402,11 +1408,54 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             with self.lock:
                 for txout in invoice.get_outputs():
                     self._invoices_from_scriptpubkey_map[txout.scriptpubkey].add(key)
+        self._commit_lnurl_pending(invoice)
         self._invoices[key] = invoice
         if write_to_disk:
             self.save_db()
 
+    # --- Platurum (BR-193 + BR-194, plan lnurl-success D4'/D5'): the LNURL payment records ---
+    def set_lnurl_pending(self, key: str, record: dict) -> None:
+        """the record of an LNURL invoice not saved yet; the first save_invoice of that invoice stores it"""
+        with self.lock:
+            self._lnurl_pending[key] = record
+
+    def get_lnurl_record(self, key: Optional[str]) -> Optional[dict]:
+        """the stored record of this payment hash, else the pending one, else None"""
+        if not key:
+            return None
+        with self.lock:
+            return self._lnurl_records.get(key) or self._lnurl_pending.get(key)
+
+    def _lnurl_record_unpaid(self, invoice: Invoice) -> bool:
+        """the wallet's status of the invoice (lightning, on-chain fallback and the paid cache) is one of a payment that
+        did not happen: only then may its record be replaced or deleted (D5')"""
+        return self.get_invoice_status(invoice) in (PR_UNPAID, PR_FAILED, PR_EXPIRED, PR_UNKNOWN)
+
+    def _commit_lnurl_pending(self, invoice: Invoice) -> None:
+        key = invoice.get_id()
+        with self.lock:
+            record = self._lnurl_pending.pop(key, None)
+            if record is None:
+                return
+            if key in self._lnurl_records and not self._lnurl_record_unpaid(invoice):
+                return  # the record of a payment made or under way is never overwritten (design §15 p.4)
+            self._lnurl_records[key] = record
+
+    def _drop_lnurl_record(self, invoice: Invoice) -> None:
+        """with an invoice whose payment did not happen (computed while the invoice is still known to the wallet)"""
+        key = invoice.get_id()
+        with self.lock:
+            if key not in self._lnurl_records and key not in self._lnurl_pending:
+                return
+        if not self._lnurl_record_unpaid(invoice):
+            return
+        with self.lock:
+            self._lnurl_pending.pop(key, None)
+            self._lnurl_records.pop(key, None)
+
     def clear_invoices(self):
+        for invoice in list(self._invoices.values()):
+            self._drop_lnurl_record(invoice)  # Platurum (BR-193, D5'): before the paid cache is cleared
         self._invoices.clear()
         self._paid_invoice_keys_cache.clear()
         self.save_db()
@@ -1867,7 +1916,14 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
     def _get_default_label_for_rhash(self, rhash: str) -> str:
         req = self.get_request(rhash)
-        return req.get_message() if req else ''
+        if req:
+            return req.get_message()
+        # Platurum (BR-194, plan lnurl-success D6): an LNURL payment is labelled by the typed Lightning address, a bare
+        # LNURL by its callback's host (design §15 p.5); nothing is written into the labels
+        record = self._lnurl_records.get(rhash)
+        if record:
+            return record.get('address') or record.get('callback_host') or ''
+        return ''
 
     def get_label_for_rhash(self, rhash: str) -> str:
         return self._labels.get(rhash) or self._get_default_label_for_rhash(rhash)
@@ -3288,9 +3344,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
     def delete_invoice(self, invoice_id, *, write_to_disk: bool = True):
         """ lightning or on-chain """
-        inv = self._invoices.pop(invoice_id, None)
+        inv = self._invoices.get(invoice_id)
         if inv is None:
             return
+        self._drop_lnurl_record(inv)  # Platurum (BR-193, D5'): while the invoice and its paid cache are still known
+        self._invoices.pop(invoice_id, None)
         self._paid_invoice_keys_cache.discard(invoice_id)
         if inv.is_lightning() and self.lnworker \
                 and self.lnworker.get_invoice_status(inv) not in (PR_PAID, PR_INFLIGHT):

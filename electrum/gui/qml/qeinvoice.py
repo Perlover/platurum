@@ -14,7 +14,7 @@ from electrum.invoices import (
 )
 from electrum.transaction import PartialTxOutput, TxOutput
 from electrum.lnutil import format_short_channel_id
-from electrum.lnurl import LNURL6Data
+from electrum.lnurl import LNURL6Data, make_lnurl_pay_record, success_action_view
 from electrum.lnchannel import PeerState, ChannelState
 from electrum.bitcoin import COIN, address_to_script
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
@@ -177,6 +177,27 @@ class QEInvoice(QObject, QtEventListener):
     def address(self):
         return self._effectiveInvoice.get_address() if self._effectiveInvoice else ''
 
+    # --- Platurum (BR-193, plan lnurl-success D10, D7) ---
+    def _lnurl_record(self) -> Optional[dict]:
+        if not self._wallet or not self._key:
+            return None
+        return self._wallet.wallet.get_lnurl_record(self._key)
+
+    def _payable_address(self) -> str:
+        """the address this app may pay the invoice to: its fallback address, except for a Lightning invoice whose
+        service sent an aes reply (its code exists only with the preimage of a Lightning payment, D10)"""
+        address = self.address
+        if address and self.invoiceType == QEInvoice.Type.LightningInvoice:
+            record = self._lnurl_record()
+            action = record.get('action') if record else None
+            if isinstance(action, dict) and action.get('tag') == 'aes':
+                return ''
+        return address
+
+    @pyqtProperty(str, notify=invoiceChanged)
+    def payableAddress(self):
+        return self._payable_address()
+
     @pyqtProperty(QEAmount, notify=invoiceChanged)
     def amount(self):
         if not self._effectiveInvoice:
@@ -216,6 +237,24 @@ class QEInvoice(QObject, QtEventListener):
             return ''
         status = self._wallet.wallet.get_invoice_status(self._effectiveInvoice)
         return self._effectiveInvoice.get_status_str(status)
+
+    # Platurum (BR-193, plan lnurl-success D7): re-read with the status (payment_succeeded emits statusChanged)
+    @pyqtProperty('QVariantMap', notify=statusChanged)
+    def successAction(self):
+        """the service's reply to show after paying (lnurl.success_action_view): {} unless the invoice is paid"""
+        try:
+            if (not self._effectiveInvoice or self.invoiceType != QEInvoice.Type.LightningInvoice
+                    or self.status != PR_PAID):
+                return {}
+            record = self._lnurl_record()
+            if not record:
+                return {}
+            lnworker = self._wallet.wallet.lnworker
+            preimage = lnworker.get_preimage(bytes.fromhex(self._key)) if lnworker else None
+            return success_action_view(record, preimage)
+        except Exception as e:
+            self._logger.error(f'successAction: {type(e).__name__}')
+            return {}
 
     isSavedChanged = pyqtSignal()
     @pyqtProperty(bool, notify=isSavedChanged)
@@ -413,7 +452,7 @@ class QEInvoice(QObject, QtEventListener):
             if count := self.count_connecting_channels():
                 userinfo = _('Connecting to Lightning peers...') if count > 1 else _('Connecting to Lightning peer...')
                 return None, userinfo
-            elif self.address and self.get_max_spendable_onchain() > amount.satsInt:
+            elif self._payable_address() and self.get_max_spendable_onchain() > amount.satsInt:
                 return True, None
         elif self.invoiceType == QEInvoice.Type.OnchainInvoice:
             if (amount.isMax and self.get_max_spendable_onchain() > 0) or (self.get_max_spendable_onchain() >= amount.satsInt):
@@ -483,7 +522,10 @@ class QEInvoice(QObject, QtEventListener):
         snap = self._wallet._money_snapshot() if lnworker else None
         C = int(snap.can_send.total) if snap else 0
         L = int(snap.lightning.total) if snap else 0
-        base = dict(kind='ln', A=A_msat, aMsat=a_msat, C=C, L=L, S=S, H=H, hasAddress=bool(self.address),
+        # Platurum (BR-193, plan lnurl-success D10): the fallback address the page would pay to — none for an aes reply
+        address = self._payable_address()
+        withheld = bool(self.address) and not address
+        base = dict(kind='ln', A=A_msat, aMsat=a_msat, C=C, L=L, S=S, H=H, hasAddress=bool(address),
                     connected=connected, chainRow='', chainMore=False, lnMore='', next=[], D=0, why='', path='')
         if self.get_max_spendable_lightning() * 1000 >= A_msat:
             lnaddr = self._effectiveInvoice._lnaddr
@@ -492,19 +534,21 @@ class QEInvoice(QObject, QtEventListener):
             return dict(base, code='ok', path='ln', lead='ok')
         if self.count_connecting_channels():
             return gone('connecting')
-        if self.address and S > A_sat:
+        if address and S > A_sat:
             return dict(base, code='ok', path='chain', lead='ok')
         if not lnworker:
-            if self.address:
+            if address:
                 return dict(base, code='short.noln', kind='chain', lead='noln')
             return dict(base, code='short.ln', lead='none', D=A_msat)
         cs = snap.can_send
         m = dict(base, D=A_msat - C * 1000)
-        if self.address:
+        if address:
             m.update(code='short.both', lead='both')
         else:
+            # a withheld address (D10) is not «the invoice has no address»: that row is left out, «also less» stays
             m.update(code='short.ln',
-                     chainRow='' if S == 0 and H == 0 else ('alsoless' if S * 1000 < A_msat else 'noaddr'))
+                     chainRow='' if S == 0 and H == 0 else ('alsoless' if S * 1000 < A_msat
+                                                            else '' if withheld else 'noaddr'))
             if not any(r.state == ChannelState.OPEN for r in cs.rows):
                 lead = 'none'
             elif not connected and C == 0 and any(
@@ -815,7 +859,8 @@ class QEInvoiceParser(QEInvoice):
         self._busy = True
         self.busyChanged.emit()
 
-        self._pi.finalize(amount_sat=amount, comment=comment, on_finished=on_finished)
+        # Platurum (BR-193): this GUI shows the service's successAction after paying (plan lnurl-success D2)
+        self._pi.finalize(amount_sat=amount, comment=comment, on_finished=on_finished, can_show_success_action=True)
 
     @pyqtSlot(object)
     def _on_lnurl_finished(self, pi):
@@ -832,6 +877,14 @@ class QEInvoiceParser(QEInvoice):
                 else:
                     self.lnurlError.emit('lnurl', pi.get_error())
             else:
+                # Platurum (BR-193 + BR-194, plan lnurl-success D4/D4'): the record of this payment (typed address,
+                # domains, the service's reply) is taken from THIS pi before on_lnurl_invoice replaces it by a new one,
+                # and waits in the wallet until the invoice is saved by either door. No guard of its own: a failure here
+                # ends the flow at the catch below, before any page or payment
+                record = make_lnurl_pay_record(address=pi.emaillike, lnurl_url=pi.lnurl,
+                                               callback_url=pi.lnurl_data.callback_url,
+                                               action=pi.lnurl_success_action)
+                self._wallet.wallet.set_lnurl_pending(pi.bolt11.get_id(), record)
                 self.on_lnurl_invoice(self.amountOverride.satsInt, pi.bolt11)
         except Exception as e:
             self._logger.exception(f'lnurl finished: {type(e).__name__}')

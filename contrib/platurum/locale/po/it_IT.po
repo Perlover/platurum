@@ -4525,6 +4525,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Indirizzo Openalias non valido"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} ha inviato una risposta che l'app non sa mostrare. Per evitare che paghi a vuoto, il pagamento non è partito: nessun addebito. Avvisa il destinatario o il servizio."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "L'app non conosce questo tipo di risposta."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "La risposta del servizio è danneggiata."
+
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
@@ -8724,6 +8737,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr ""
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Messaggio da %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Link da %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Codice da %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Mostra"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10307,6 +10339,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Il link porta a %1, non a %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "L'app non apre link di questo tipo."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Apri"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Impossibile decifrare quanto inviato dal servizio."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Prova di pagamento"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

@@ -866,3 +866,6 @@ ExplainMoney|	Can spend	both	4c2b5698eccb02153691a839a3c092cadf017b91bb8d59159aa
 ExplainMoney|	Enough	both	26ac7818ba6b3a9bb6e31f5b474c5aa077aff6ae01bce3751c0a6a6b1ff95c65	fork	OK		Sufficient
 ExplainMoney|	All of it can be spent.	both	003b11cb9c3fcca15ab8292bce7c504d5cc85e94083b7fddbb730b6d145e2856	fork	OK		All of it can be spent.
 ExplainMoney|	Once %1 is back online: up to %2, at least the invoice.	both	68ab0951cd871de8157770b23b133253d70087fd1a0dee6ae011d79be3bc2f7f	fork	OK		When %1 comes back online: at most %2, not less than the invoice.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	bf184cbe1e754f87c681c92c2fd3e8f5b002769a5f9064bc85efec0d14293d33	fork	OK		{} sent a response that the app cannot show. So that you do not pay for nothing, the payment was not sent; no money left your wallet. Report this to the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	b54b78b041915e3941ee4766b7aaa41496725b13d6a109b3212c8f6a97627928	fork	OK		The content the service sent could not be decrypted.
+SuccessAction|	Proof of payment	both	0262775149815c7a5b44942b82d94ede73f046dfeb32c94db34814fb60ed50f4	fork	OK		Proof of payment

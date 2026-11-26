@@ -4536,6 +4536,19 @@ msgstr "URI-ஐப் பாகுபடுத்துவதில் பிழ
 msgid "Openalias address invalid"
 msgstr "OpenAlias முகவரி தவறானது"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} அனுப்பிய பதிலைச் செயலியால் காட்ட முடியாது. நீங்கள் வீணாகச் செலுத்தாமல் இருக்க, பணம் அனுப்பப்படவில்லை, எதுவும் கழிக்கப்படவில்லை. பெறுநருக்கோ சேவைக்கோ தெரிவிக்கவும்."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "இந்த வகைப் பதில் செயலிக்குத் தெரியாது."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "சேவையின் பதில் சேதமடைந்துள்ளது."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning விலைப்பட்டியலைப் பாகுபடுத்துவதில் பிழை"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "ஸ்வாப் வழங்குநர்கள் எவரும் கிடைக்கவில்லை"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "%1 அனுப்பிய செய்தி"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "%1 அனுப்பிய இணைப்பு"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "%1 அனுப்பிய குறியீடு"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "காட்டு"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Lightning சேனலைத் திற"
@@ -10360,6 +10392,31 @@ msgstr "இணைக்கப்பட்டது"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "அறியப்பட்ட பிற சர்வர்கள்"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr "QR குறியீடு"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "இணைப்பின் இலக்கு %1, %2 அல்ல."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "இத்தகைய இணைப்புகளைச் செயலி திறக்காது."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "திற"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "சேவை அனுப்பியதை மறைகுறிநீக்கம் செய்ய முடியவில்லை."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "பணம் செலுத்திய சான்று"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

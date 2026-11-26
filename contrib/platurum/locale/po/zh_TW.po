@@ -4529,6 +4529,19 @@ msgstr "解析 URI 時發生錯誤"
 msgid "Openalias address invalid"
 msgstr "Openalias 位址無效"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} 傳來了應用程式無法顯示的回覆。為避免您白白付款，付款未發送，錢包未扣款。請告知收款方或該服務。"
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "應用程式無法辨識此類回覆。"
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "服務的回覆已損毀。"
+
 msgid "Error parsing Lightning invoice"
 msgstr "解析 Lightning 發票時發生錯誤"
 
@@ -8746,6 +8759,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "找不到交換服務商"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "來自 %1 的訊息"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "來自 %1 的連結"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "來自 %1 的代碼"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "顯示"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "開啟 Lightning 通道"
@@ -10326,6 +10358,31 @@ msgstr "已連線"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "其他已知伺服器"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "此連結指向 %1，而不是 %2。"
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "應用程式不會開啟此類連結。"
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "開啟"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "無法解密服務傳來的內容。"
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "付款證明"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

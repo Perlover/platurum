@@ -205,6 +205,33 @@ class QEQRImageProvider(QQuickImageProvider):
         return self.qimg, self.qimg.size()
 
 
+class QEQRExactImageProvider(QEQRImageProvider):
+    """Platurum (BR-193, plan lnurl-success D8″, agreed by the coordinator): the QR code of a text that must be drawn
+    exactly as it is shown (a service's reply: «%2F», «%», a line break, «#»). Measured at Qt 6.10: Qt hands an
+    image URL to the provider nearly as written (it does not decode «%2F», it re-encodes a line break and a lone «%»),
+    so M3QRImage (`encodeData`) asks 'image://qrexact/' + encodeURIComponent(text) and this provider decodes it once.
+    No bitcoin:/lightning: re-encoding: the text is data, not a payment URI. 'qrgen' is unchanged."""
+
+    @profiler
+    def requestImage(self, qstr, size):
+        qstr = urllib.parse.unquote(qstr)
+        qr = qrcode.main.QRCode(border=self.QR_BORDER, error_correction=self.ERROR_CORRECT_LEVEL)
+        pixelsize = min(self._max_size, self.MAX_QR_PIXELSIZE)
+        try:
+            qr.add_data(qstr)
+            modules = len(qr.get_matrix())
+            qr.box_size = math.floor(pixelsize/modules)
+            qr.make(fit=True)
+            self.qimg = QImage(modules * qr.box_size, modules * qr.box_size, QImage.Format.Format_RGB32)
+            draw_qr(qr=qr, paint_device=self.qimg)
+        except (ValueError, qrcode.exceptions.DataOverflowError):
+            modules = 17 + qr.border * 2
+            box_size = math.floor(pixelsize/modules)
+            self.qimg = QImage(box_size * modules, box_size * modules, QImage.Format.Format_RGB32)
+            self.qimg.fill(QColor('gray'))
+        return self.qimg, self.qimg.size()
+
+
 # helper for placing icon exactly where it should go on the QR code
 # pyqt5 is unwilling to accept slots on QEQRImageProvider, so we need to define
 # a separate class (sigh)

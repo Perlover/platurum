@@ -4530,6 +4530,19 @@ msgstr "Erreur lors de l'analyse de l'URI"
 msgid "Openalias address invalid"
 msgstr "Adresse OpenAlias invalide"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} a envoyé une réponse que l'application ne peut pas afficher. Pour ne pas payer en vain, le paiement n'a pas été envoyé : rien n'a été débité. Prévenez le destinataire ou le service."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "L'application ne connaît pas ce type de réponse."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "La réponse du service est corrompue."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Erreur lors de l'analyse de la facture Lightning"
 
@@ -8752,6 +8765,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Aucun fournisseur d'échange trouvé"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Message de %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Lien de %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Code de %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Afficher"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Ouvrir un canal Lightning"
@@ -10338,6 +10370,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Autres serveurs connus"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr "Code QR"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Le lien mène à %1, et non à %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "L'application n'ouvre pas ces liens."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Ouvrir"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Impossible de déchiffrer ce que le service a envoyé."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Preuve de paiement"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

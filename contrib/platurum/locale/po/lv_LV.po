@@ -4540,6 +4540,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Nederīga Openalias adrese"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} atsūtīja atbildi, ko lietotne nevar parādīt. Lai jūs nemaksātu velti, maksājums netika nosūtīts un nauda no maciņa netika noņemta. Informējiet saņēmēju vai pakalpojumu."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Lietotne nepazīst šāda veida atbildi."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Pakalpojuma atbilde ir bojāta."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Kļūda, parsējot Lightning rēķinu"
 
@@ -8796,6 +8809,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Nav atrasts neviens apmaiņas pakalpojuma sniedzējs"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Ziņojums no %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Saite no %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Kods no %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Rādīt"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Atvērt Lightning kanālu"
@@ -10388,6 +10420,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Saite ved uz %1, nevis uz %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Lietotne šādas saites neatver."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Atvērt"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Neizdevās atšifrēt to, ko atsūtīja pakalpojums."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Maksājuma pierādījums"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

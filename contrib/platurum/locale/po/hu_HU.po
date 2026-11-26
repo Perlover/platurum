@@ -4525,6 +4525,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Érvénytelen OpenAlias cím"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} olyan választ küldött, amit az alkalmazás nem tud megmutatni. Hogy ne fizess hiába, a fizetés nem lett elküldve, és nem ment ki pénz a tárcádból. Szólj a címzettnek vagy a szolgáltatónak."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Az alkalmazás nem ismeri ezt a választípust."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "A szolgáltató válasza sérült."
+
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
@@ -8740,6 +8753,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Nem található csereügylet-szolgáltató"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "%1 üzenete"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "%1 linkje"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "%1 kódja"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Megjelenítés"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10323,6 +10355,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "A link webhelye %1, nem %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Az alkalmazás nem nyit meg ilyen linkeket."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Megnyitás"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Nem sikerült visszafejteni a szolgáltató válaszát."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Fizetési igazolás"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

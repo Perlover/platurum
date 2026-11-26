@@ -853,3 +853,6 @@ ExplainMoney|	Frozen.	both	253ea96db8b2e07684309d2b8814e02d6281a674d4f0fd83a70b4
 ExplainMoney|	%1; the invoice has no address for an on-chain payment	both	853d319a37c38b45f35c5791a891b63d37385bec6a942228de4a51e8992255b8	fork	OK		%1; the invoice has no address for paying on-chain
 ExplainMoney|	This invoice	both	9df850467c9a6fa3eab3792226e6f98e182e5528ca289b6a2854adb36e02c89e	fork	OK		This invoice
 ExplainMoney|	Channel protection reserve.	both	0818cce1157e42f474f532f9ee6abad9f88cd4d51e6bf44bee96d37016824280	fork	OK		Channel protection allocation.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	8f355ff6155fc46ac5040c4810815a92cdb047671408282f394e4e2890a77fb0	fork	OK		The app cannot display the reply that {} sent. So that you do not pay in vain, the money was not sent, nothing was deducted. Inform the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	0fa8f95827075e72763d984ed4bacf5dfa7b5046284e0f98435305ad68e83d58	fork	OK		Could not decrypt what the service sent.
+SuccessAction|	Proof of payment	both	b79a602fb88cca53a720ea77a261dd776c770b7b978cdacb485c2691f59dd8dc	fork	OK		Proof of having paid

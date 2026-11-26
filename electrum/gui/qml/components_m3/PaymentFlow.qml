@@ -245,7 +245,9 @@ Item {
     // (payOnchain stores the txid in its broadcastTxid).
     function doPay(invoicedialog, invoice) {
         var lninvoiceButPayOnchain = false
-        if (invoice.invoiceType == Invoice.LightningInvoice && invoice.address) {
+        // Platurum (BR-193, plan lnurl-success D10): the address this app may pay to — none for an invoice whose service
+        // sent an aes reply (QEInvoice.payableAddress), so «Pay on-chain instead?» is never offered for it
+        if (invoice.invoiceType == Invoice.LightningInvoice && invoice.payableAddress) {
             // ln invoice with fallback
             var amountToSend = invoice.amountOverride.isEmpty
                 ? invoice.amount.satsInt

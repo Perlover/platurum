@@ -1,6 +1,7 @@
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 
 from electrum.logging import get_logger
+from electrum.lnurl import success_action_view
 from electrum.util import bfh, format_time
 
 from .qetypes import QEAmount
@@ -25,6 +26,7 @@ class QELnPaymentDetails(QObject):
         self._status = ''
         self._phash = ''
         self._preimage = ''
+        self._success_action = {}
 
     walletChanged = pyqtSignal()
     @pyqtProperty(QVariant, notify=walletChanged)
@@ -91,6 +93,23 @@ class QELnPaymentDetails(QObject):
     def fee(self):
         return self._fee
 
+    # Platurum (BR-193, plan lnurl-success D7): the service's reply of this (settled) payment, {} when there is none
+    @pyqtProperty('QVariantMap', notify=detailsChanged)
+    def successAction(self):
+        return self._success_action
+
+    def _update_success_action(self):
+        self._success_action = {}
+        try:
+            wallet = self._wallet.wallet
+            record = wallet.get_lnurl_record(self._key)
+            if record:
+                preimage = wallet.lnworker.get_preimage(bytes.fromhex(self._key)) if wallet.lnworker else None
+                self._success_action = success_action_view(record, preimage)
+        except Exception as e:
+            self._logger.error(f'successAction: {type(e).__name__}')
+            self._success_action = {}
+
     def update(self):
         if self._wallet is None:
             self._logger.error('wallet undefined')
@@ -108,5 +127,6 @@ class QELnPaymentDetails(QObject):
         self._status = 'settled'  # TODO: other states? get_lightning_history is deciding the filter for us :(
         self._phash = tx.payment_hash
         self._preimage = tx.preimage
+        self._update_success_action()
 
         self.detailsChanged.emit()

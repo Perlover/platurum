@@ -37,7 +37,7 @@ from .qeconfig import QEConfig
 from .qedaemon import QEDaemon
 from .qenetwork import QENetwork
 from .qewallet import QEWallet
-from .qeqr import QEQRParser, QEQRImageProvider, QEQRImageProviderHelper
+from .qeqr import QEQRParser, QEQRImageProvider, QEQRImageProviderHelper, QEQRExactImageProvider
 from .qebitcoin import QEBitcoin
 from .qefx import QEFX
 from .qetxfinalizer import QETxFinalizer, QETxRbfFeeBumper, QETxCpfpFeeBumper, QETxCanceller, QETxSweepFinalizer, FeeSlider
@@ -1809,6 +1809,8 @@ class ElectrumQmlApplication(QGuiApplication):
         qr_size = min(screensize.width(), screensize.height()) * 7/8
         self.qr_ip = QEQRImageProvider(qr_size)
         self.engine.addImageProvider('qrgen', self.qr_ip)
+        self.qr_ip_exact = QEQRExactImageProvider(qr_size)  # Platurum (BR-193, D8″): a reply's text drawn exactly
+        self.engine.addImageProvider('qrexact', self.qr_ip_exact)
         self.qr_ip_h = QEQRImageProviderHelper(qr_size)
 
         # add a monospace font as we can't rely on device having one

@@ -4527,6 +4527,19 @@ msgstr "เกิดข้อผิดพลาดในการแยกวิ
 msgid "Openalias address invalid"
 msgstr "ที่อยู่ OpenAlias ไม่ถูกต้อง"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} ส่งคำตอบที่แอปแสดงไม่ได้ เพื่อไม่ให้คุณชำระเงินโดยเปล่าประโยชน์ การชำระเงินจึงไม่ถูกส่งและไม่มีเงินออกจากกระเป๋าเงินของคุณ โปรดแจ้งผู้รับหรือผู้ให้บริการ"
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "แอปไม่รู้จักคำตอบประเภทนี้"
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "คำตอบของบริการเสียหาย"
+
 msgid "Error parsing Lightning invoice"
 msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ใบแจ้งหนี้ Lightning"
 
@@ -8744,6 +8757,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "ไม่พบผู้ให้บริการแลกเปลี่ยน"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "ข้อความจาก %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "ลิงก์จาก %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "โค้ดจาก %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "แสดง"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "เปิดช่อง Lightning"
@@ -10324,6 +10356,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "เซิร์ฟเวอร์อื่นที่รู้จัก"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "ลิงก์นี้ไปที่ %1 ไม่ใช่ %2"
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "แอปไม่เปิดลิงก์ประเภทนี้"
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "เปิด"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "ไม่สามารถถอดรหัสสิ่งที่บริการส่งมา"
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "หลักฐานการชำระเงิน"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

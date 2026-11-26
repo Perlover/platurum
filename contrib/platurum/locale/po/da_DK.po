@@ -4536,6 +4536,19 @@ msgstr "Fejl ved fortolkning af URI"
 msgid "Openalias address invalid"
 msgstr "Ugyldig OpenAlias-adresse"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} sendte et svar, som appen ikke kan vise. Så du ikke betaler forgæves, blev betalingen ikke sendt – ingen penge er trukket. Giv modtageren eller tjenesten besked."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Appen kender ikke denne type svar."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Tjenestens svar er beskadiget."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Fejl ved fortolkning af Lightning-faktura"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Ingen swap-udbydere fundet"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Besked fra %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Link fra %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Kode fra %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Vis"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Åbn Lightning-kanal"
@@ -10360,6 +10392,31 @@ msgstr "Forbundet"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Andre kendte servere"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Linket fører til %1, ikke til %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Appen åbner ikke sådanne links."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Åbn"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Kunne ikke dekryptere det, tjenesten sendte."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Betalingsbevis"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

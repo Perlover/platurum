@@ -842,3 +842,6 @@ ExplainMoney|	%1, less than the invoice too; Lightning and on-chain do not add u
 ExplainMoney|	Not mature yet	both	8123a73b32e0000044bd19cbecb63b6d341eb38ee839c2472bb63973512b2e0c	fork	OK		Not yet matured
 ExplainMoney|	Not enough for this invoice	both	e0d23cf31d3d3a34182693fda3559cb5b8519503b90d5a912513bc3a4434f384	fork	OK		Too little for this invoice
 ExplainMoney|	Not part of this figure: it is added to the amount when you pay.	both	62a74e0882aa9ff3f51947afcf3bb1e5958068efda3b946852f3f86fae75f3f8	fork	OK		Not in this number: when paying, it is added to the amount.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	1d1bf4140b84aca28e36eb357535df668bb0c037b857f620b985a6dcf3aed8ce	fork	OK		{} has sent a response that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money was debited. Tell the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	35e6b28c81f653c6b9797a7c25fffc190621a3fd658857a7089e7d56da6b907a	fork	OK		What the service sent could not be decrypted.
+SuccessAction|	Proof of payment	both	73bc26e1b25e187c0ef766496d88128b68cfdc83f5ebd147b6d7145bcd593a4e	fork	OK		Proof of payment

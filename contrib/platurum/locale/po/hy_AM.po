@@ -4536,6 +4536,19 @@ msgstr "URI-ն մշակելիս սխալ"
 msgid "Openalias address invalid"
 msgstr "OpenAlias հասցեն անվավեր է"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} ուղարկեց պատասխան, որը հավելվածը չի կարող ցուցադրել։ Որպեսզի իզուր չվճարեք, վճարումը չի ուղարկվել, և ձեր դրամապանակից գումար դուրս չի եկել։ Տեղեկացրեք ստացողին կամ ծառայությանը։"
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Հավելվածը չի ճանաչում պատասխանի այս տեսակը։"
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Ծառայության պատասխանը վնասված է։"
+
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning հաշիվ-ֆակտուրան մշակելիս սխալ"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Փոխանակման մատակարարներ չեն գտնվել"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "%1 — հաղորդագրություն"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "%1 — հղում"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "%1 — կոդ"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Ցույց տալ"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Lightning ալիքի բացում"
@@ -10360,6 +10392,31 @@ msgstr "Միացված է"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Այլ հայտնի սերվերներ"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Հղումը տանում է դեպի %1, ոչ թե %2։"
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Հավելվածը նման հղումներ չի բացում։"
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Բացել"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Չհաջողվեց վերծանել ծառայության ուղարկածը։"
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Վճարման ապացույց"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

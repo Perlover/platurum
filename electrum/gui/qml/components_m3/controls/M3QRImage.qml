@@ -13,6 +13,11 @@ Item {
     property bool render: true // init to false, then set true if render needs delay
     property bool enableToggleText: false  // if true, clicking the QR code shows the encoded text
     property bool isTextState: false    // internal state, if the above is enabled
+    // Platurum (BR-193, plan lnurl-success D8″): a text that must be drawn exactly as it is (a service's reply: «%2F», «%»,
+    // a line break, «#») goes encoded to the exact provider 'qrexact', which decodes it once (Qt passes an image URL
+    // nearly as written, re-encoding a line break and a lone «%»); the size is computed from `qrdata` itself, the string
+    // drawn. Off (every other caller): 'image://qrgen/' + qrdata as before.
+    property bool encodeData: false
 
     signal clicked()
 
@@ -41,7 +46,9 @@ Item {
     Image {
         x: r.x
         y: r.y
-        source: qrdata && render ? 'image://qrgen/' + qrdata : ''
+        source: qrdata && render
+            ? (root.encodeData ? 'image://qrexact/' + encodeURIComponent(qrdata) : 'image://qrgen/' + qrdata)
+            : ''
         visible: !isTextState
 
         Rectangle {  // container for logo inside qr code

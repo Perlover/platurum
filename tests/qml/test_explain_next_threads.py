@@ -121,6 +121,13 @@ try:
         def __init__(self, text):
             self.bolt11 = Invoice.from_bech32(text)
             self.state = None
+            # lnurl-success (plan v2 D4', E2): the fields of a finished LNURL-pay PaymentIdentifier the record is built from
+            from electrum.lnurl import LNURL6Data
+            self.emaillike = None
+            self.lnurl = 'https://coffee.example/.well-known/lnurlp/pay'
+            self.lnurl_data = LNURL6Data(callback_url='https://coffee.example/cb', max_sendable_sat=10**6,
+                                         min_sendable_sat=1, metadata_plaintext='', comment_allowed=0)
+            self.lnurl_success_action = None
         def is_error(self):
             return False
 
@@ -131,7 +138,7 @@ try:
             return True
         def need_resolve(self):
             return False
-        def finalize(self, *, amount_sat, comment, on_finished):
+        def finalize(self, *, amount_sat, comment, on_finished, can_show_success_action=False):  # lnurl-success D2
             # as PaymentIdentifier.finalize: the end comes on the loop thread
             asyncio.run_coroutine_threadsafe(self._end(on_finished), loop).result(timeout=60)
         async def _end(self, on_finished):

@@ -885,3 +885,6 @@ ExplainMoney|	Not all on-chain money can be spent: the channel protection reserv
 ExplainMoney|	Not mature yet	both	381a22230ba2e27ea8aa9dd751e7e6d3caab8d33aeb1c4daa14a983ed162935a	fork	OK		not yet ready to use
 ExplainMoney|	Channel protection reserve	both	5f5a7fb210a8d96b707285c988231887521df4b234bff6f1117dcab372a42a2a	fork	OK		channel-protection reserve
 ExplainMoney|	Channel protection reserve.	both	5f5a7fb210a8d96b707285c988231887521df4b234bff6f1117dcab372a42a2a	fork	OK		channel-protection reserve
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	a71d1283be6b608500aa79968191a6a0fd3395812004299e6625bb5ccdfdbede	fork	OK		{} sent a reply that the app cannot display. So that you do not pay for nothing, the payment was therefore not sent and no money left your wallet. Please inform the recipient or the service provider
+SuccessAction|	Could not decrypt what the service sent.	both	e8ef8f847c8102a6e6b9bdd7f915da06fdd32b37112b487959b8fb44d054193c	fork	OK		Unable to decrypt what the service sent
+SuccessAction|	Proof of payment	both	0adc8b3f61ac24db57006d5e27e34502e497cad72732b532552dceeb19b53409	fork	OK		Proof of payment

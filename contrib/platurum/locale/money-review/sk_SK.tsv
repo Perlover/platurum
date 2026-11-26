@@ -825,3 +825,6 @@ ExplainMoney|	Unconfirmed.	both	3a858f15f4cb24a3ab258189502f08d556a108cb26d6c10f
 ExplainMoney|	The invoice can be paid now: close this window and tap “Pay...”.	both	3681ba77c89d2df13af004fbc5e7af96390c20bc95f8e7b01b5f996300339e47	fork	OK		The invoice can already be paid: close the window and tap “Pay...”.
 ExplainMoney|	Frozen	both	ee94cb07e22f60c6d12d400940e4c7e40500520b7fe0faf26908119170f07fdf	fork	OK		Frozen
 ExplainMoney|	All of it can be spent.	both	9fdbd66d7ebc2127f46f7ddb89d8c846ed10104e6f4864e2de811aa2732644ec	fork	OK		Everything can be spent.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	fad1488f4be3184fda62ab7492869e36defd6159049887158c154df37a5f6469	fork	OK		From {} came a reply that the app does not know how to display. So that you would not pay needlessly, the payment was not sent – money was not deducted. Tell the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	d06b20cdc09900d839311d0614e4b731b9f93203f3f8fb59794bef8f874517c8	fork	OK		Could not decrypt what the service sent.
+SuccessAction|	Proof of payment	both	ac563c2dc5c5209044d8ec5e9aa8b73107cebb0fb22aa3bc215a1cd64d3e4cdc	fork	OK		Proof of payment

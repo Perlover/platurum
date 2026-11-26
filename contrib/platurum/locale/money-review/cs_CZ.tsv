@@ -843,3 +843,6 @@ ExplainMoney|	Once %1 is back online: up to %2, still less than the invoice.	bot
 ExplainMoney|	on-chain, to the invoice’s fallback address	both	922b89ce4398548a26faa13955c8a09598dc1da2209e8c176c3cc706a5cbf6f3	fork	OK		on-chain, to the backup address of the invoice
 ExplainMoney|	Can spend: %1, where the difference comes from	both	b59f85384265c8ea752e2ac862e27f6d2e5a57a5bcacd69eb1dd9b5c336b6810	fork	OK		Can be spent: %1, where the difference is from
 ExplainMoney|	This invoice	both	664a31094dae76804e993a2666349084d41eea8e3c42eee26a88afa3526ab28d	fork	OK		This invoice
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	2d6898a21bf3c865a31f09a1efb77f9aa49ec80708104daf55686650a9c5e2c3	fork	OK		From {} came a response that the app cannot display. So that you do not pay needlessly, the payment was not sent – money was not deducted. Let the recipient or the service know.
+SuccessAction|	Could not decrypt what the service sent.	both	150207fbf5d1cc6fa66186bf48885ef190aa733aa3994a0de0eb981282b546bd	fork	OK		Failed to decrypt what the service sent.
+SuccessAction|	Proof of payment	both	ff3e3dd520e3373fad207547c21bae17ef5e214957e5c367b7ddb10baeb2a008	fork	OK		Proof of payment

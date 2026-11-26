@@ -11,6 +11,7 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, Qt
 from electrum.i18n import _, ngettext
 from electrum.invoices import InvoiceError, PR_PAID, PR_BROADCASTING, PR_BROADCAST
 from electrum.logging import get_logger
+from electrum.lnurl import success_action_view
 from electrum.network import TxBroadcastError, BestEffortRequestFailed
 from electrum.transaction import PartialTransaction, Transaction
 from electrum.util import (
@@ -1254,6 +1255,22 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self._logger.debug('delete req %s' % key)
         self.wallet.delete_request(key)
         self.requestModel.delete_invoice(key)
+
+    # Platurum (BR-193, plan lnurl-success D9', agreed zone): the snackbar «Payment succeeded» asks whether the payment
+    # has a reply of its service to show — by the block's own rule (lnurl.success_action_view): {} or {kind, domain}
+    @pyqtSlot(str, result='QVariantMap')
+    def successActionHeader(self, key: str):
+        try:
+            record = self.wallet.get_lnurl_record(key)
+            if not record:
+                return {}
+            lnworker = self.wallet.lnworker
+            preimage = lnworker.get_preimage(bytes.fromhex(key)) if lnworker else None
+            view = success_action_view(record, preimage)
+            return {'kind': view['kind'], 'domain': view['domain']} if view else {}
+        except Exception as e:
+            self._logger.error(f'successActionHeader: {type(e).__name__}')
+            return {}
 
     @pyqtSlot(str)
     def deleteInvoice(self, key: str):

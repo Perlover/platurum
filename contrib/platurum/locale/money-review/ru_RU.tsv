@@ -839,3 +839,6 @@ ExplainMoney|	Once %1 is back online: up to %2, at least the invoice.	both	55a5f
 ExplainMoney|	The invoice is %1, but there are no open channels: nothing can be sent over Lightning.	both	6e3d30e9626062615eeaafb015e084415683e4a687fc1ac2df45d519e01429b8	fork	OK		The invoice is %1, but there are no open channels: there is nothing to send via Lightning.
 ExplainMoney|	Frozen.	both	2b90f7f70a4e2ff313e243c4d21313a2417f860f55b9ebfa0b645720115a86fd	fork	OK		Frozen.
 ExplainMoney|	while you have channels	both	ab65a57368cabe31bddd3bd53e972bf1d2b3e90e5f436476b1b0cce7b83d5cf7	fork	OK		while there are channels
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	769eea614d7d2326962d06d1c2cccfc256c7c1ecf5dbc63a7abe0bf6c6a0d0bb	fork	OK		From {} came a response that the app cannot show. So that you do not pay in vain, the payment has not been sent — money has not been debited. Tell the recipient or the service about this.
+SuccessAction|	Could not decrypt what the service sent.	both	a295f441962d871e99c7130bad86292541205a200fc01129e6d196e319ce7105	fork	OK		Failed to decrypt what the service sent.
+SuccessAction|	Proof of payment	both	145f874d51359b4f30b876322bdbde5469fe8e1a848bfd5e968252cac8cd719c	fork	OK		Proof of payment

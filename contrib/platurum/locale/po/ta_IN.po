@@ -500,6 +500,9 @@ msgstr "பணம் செலுத்துதல் தோல்வியட�
 msgid "Enter the amount you want to send"
 msgstr "நீங்கள் அனுப்ப விரும்பும் தொகையை உள்ளிடவும்"
 
+msgid "Insufficient balance"
+msgstr "போதுமான இருப்பு இல்லை"
+
 msgid "Paid!"
 msgstr "செலுத்தப்பட்டது!"
 
@@ -511,9 +514,6 @@ msgstr "Lightning பியர்களுடன் இணைக்கிறத�
 
 msgid "Connecting to Lightning peer..."
 msgstr "Lightning பியருடன் இணைக்கிறது..."
-
-msgid "Insufficient balance"
-msgstr "போதுமான இருப்பு இல்லை"
 
 msgid "Unknown invoice"
 msgstr "அறியப்படாத விலைப்பட்டியல்"
@@ -7454,6 +7454,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "இப்போது போதும்"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "இந்த விலைப்பட்டியலுக்குப் போதவில்லை"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "ஆன்-செயின்"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "அனுப்பக்கூடியது"
 
@@ -7636,6 +7648,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "இப்போது உங்கள் சேனல்கள் ஒரே உள்வரும் பணப்பரிமாற்றத்தில் அதிகபட்சம் %1 பெறலாம்."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "இப்போது விலைப்பட்டியலைச் செலுத்தலாம்: இந்தச் சாளரத்தை மூடி “செலுத்து...” என்பதைத் தட்டவும்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "விலைப்பட்டியல் %1, ஆனால் இப்போது Lightning வழியாக அதிகபட்சம் %2 அனுப்பலாம்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning இருப்பு (%1) விலைப்பட்டியலை விடப் பெரியது, ஆனால் அனுப்பக்கூடியது குறைவு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "முழு Lightning இருப்பும் (%1) விலைப்பட்டியலை விடக் குறைவு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "விலைப்பட்டியல் %1, ஆனால் இப்போது Lightning வழியாக எதையும் அனுப்ப முடியாது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "விலைப்பட்டியல் %1, ஆனால் திறந்த சேனல்கள் இல்லை: Lightning வழியாக எதையும் அனுப்ப முடியாது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "விலைப்பட்டியல் %1, ஆனால் வாலட் நெட்வொர்க்குடன் இணைக்கப்படவில்லை: சேனல்கள் ஆஃப்லைன், இப்போது Lightning வழியாக எதையும் அனுப்ப முடியாது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "விலைப்பட்டியல் %1, இப்போது அதை Lightning வழியாகவும் (அதிகபட்சம் %2 அனுப்பலாம்), மாற்று முகவரிக்கு ஆன்-செயினிலும் (%3 செலவழிக்கலாம்) செலுத்த முடியாது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "இந்த வாலட்டில் Lightning இல்லை, எனவே விலைப்பட்டியல் ஆன்-செயினில், அதன் மாற்று முகவரிக்குச் செலுத்தப்படும்; இப்போது %1 செலவழிக்கலாம்: இது மிகக் குறைவு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "விலைப்பட்டியல் %1, ஆனால் இப்போது ஆன்-செயின் இருப்பிலிருந்து அதிகபட்சம் %2 செலவழிக்கலாம்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "முகப்புத் திரையின் “ஆன்-செயின்” பெரியது (%1), ஆனால் அனைத்தையும் செலவழிக்க முடியாது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "%1 இணைந்தால்: %2 வரை, விலைப்பட்டியலுக்குக் குறையாமல்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "%1 இணைந்தால்: %2 வரை, இன்னும் விலைப்பட்டியலை விடக் குறைவு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "ஆஃப்லைன் சேனல் (%1) திரும்பினால்: %2 வரை, விலைப்பட்டியலுக்குக் குறையாமல்."
+msgstr[1] "ஆஃப்லைன் சேனல்கள் (%1) திரும்பினால்: %2 வரை, விலைப்பட்டியலுக்குக் குறையாமல்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "ஆஃப்லைன் சேனல் (%1) திரும்பினால்: %2 வரை, இன்னும் விலைப்பட்டியலை விடக் குறைவு."
+msgstr[1] "ஆஃப்லைன் சேனல்கள் (%1) திரும்பினால்: %2 வரை, இன்னும் விலைப்பட்டியலை விடக் குறைவு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "வாலட் இணைந்தால்: %1 வரை, விலைப்பட்டியலுக்குக் குறையாமல்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "வாலட் இணைந்தால்: %1 வரை, இன்னும் விலைப்பட்டியலை விடக் குறைவு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 என்பது உங்கள் வழக்கமான (ஆன்-செயின்) பிட்காயின்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "இப்போது அதிகபட்சம் %1 செலவழிக்கலாம்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "இப்போது அதிகமாக, %1 வரை செலவழிக்கலாம்: உள்வரும் பிட்காயினை உறுதிப்படுத்தும் முன்பே செலவழிக்கலாம்."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "அனைத்தையும் செலவழிக்கலாம்."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "சேனல் பாதுகாப்பு ஒதுக்கீடு."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Lightning சேனல்கள் உள்ளவரை, %1 ஆன்-செயின் இருப்பில் இருக்கும்: அது இல்லாமல், கட்டாயமாக மூடப்பட்ட சேனலின் பணத்தைத் திரும்பப் பெற முடியாது."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "உறையவைக்கப்பட்டது."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "நீங்கள் உறையவைத்த நாணயங்களும் முகவரிகளும் செலவழிக்கப்படாது; ஐயமான நாணயங்களை, எ.கா. சிறிய உறுதிப்படுத்தப்படாதவற்றை, வாலட்டும் தானே நிறுத்திவைக்கும்."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "உறுதிப்படுத்தப்படாதது."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "“உறுதிப்படுத்தப்படாதவற்றைச் செலவழி” இயக்கத்தில் இருக்கும்வரை (இயல்புநிலை) உள்வரும் பிட்காயினை உறுதிப்படுத்தும் முன்பே செலவழிக்கலாம்; உறுதிப்படுத்திய பின் “ஆன்-செயின்” அதைக் கணக்கிடும்."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "நெட்வொர்க் கட்டணம்."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "இந்த எண்ணில் சேராது: செலுத்தும்போது தொகையுடன் சேர்க்கப்படும்."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "ஆன்-செயின் (முகப்புத் திரையில் உள்ளபடி)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "இன்னும் உறுதிப்படுத்தப்படவில்லை"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "உள்வருவது; உறுதிப்படுத்திய பின் “ஆன்-செயின்” கணக்கிடும்"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "உறையவைக்கப்பட்டது"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "உங்களால்"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "வாலட்டால்"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "முதிர்ச்சியடையாதது"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "மைனிங் நாணயங்களை 100 பிளாக்குகளுக்குப் பின் செலவழிக்கலாம்"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "உறுதிப்படுத்தப்படாதவை, செலவழிக்கப்படாது"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "“உறுதிப்படுத்தப்படாதவற்றைச் செலவழி” முடக்கப்பட்டுள்ளது"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "சேனல் பாதுகாப்பு ஒதுக்கீடு"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "சேனல்கள் உள்ளவரை"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "உங்களால் %1, வாலட்டால் %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "நோட் பக்கம்."
 
@@ -7778,8 +7983,85 @@ msgid "Your figures"
 msgstr "உங்கள் தரவு"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "இந்த விலைப்பட்டியல்"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "அனுப்ப வேண்டிய தொகை"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "Lightning வழியாக"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "%1 குறைவு"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "செலவழிக்கக்கூடியது"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "ஆன்-செயின், விலைப்பட்டியலின் மாற்று முகவரிக்கு"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "அனுப்ப வேண்டிய தொகையை விட அதிகம் தேவை"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "பற்றாக்குறை"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "போதும்"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "ஆன்-செயின்: செலவழிக்கக்கூடியது"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "பயன்படாது"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; ஆன்-செயினில் செலுத்த விலைப்பட்டியலில் முகவரி இல்லை"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, இதுவும் விலைப்பட்டியலை விடக் குறைவு; Lightning, ஆன்-செயின் இரண்டையும் சேர்க்க முடியாது"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "ஏன் குறைவு"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "ஒரு பணப்பரிமாற்றம் குறைவாகவே கொண்டுசெல்லும்: ஒவ்வொரு சேனலும் இருப்பு ஒதுக்கீட்டையும் சேனல் கட்டணங்களையும் வைத்திருக்கும், நோட்கள் ஒவ்வொரு பணப்பரிமாற்றத்தையும் வரம்பிடும், ஆஃப்லைன் சேனல்கள் பங்கேற்காது."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "அனுப்பக்கூடியது: %1, ஏன் குறைவு"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "வித்தியாசம் எங்கிருந்து"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "எல்லா ஆன்-செயின் பணத்தையும் செலவழிக்க முடியாது: சேனல் பாதுகாப்பு ஒதுக்கீடு, உறையவைத்த நாணயங்கள், இன்னும் முதிர்ச்சியடையாத நாணயங்கள் ஆகியவை தங்கும். செலுத்தும்போது நெட்வொர்க் கட்டணம் தொகையுடன் சேர்க்கப்படும்."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "செலவழிக்கக்கூடியது: %1, வித்தியாசம் எங்கிருந்து"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7788,10 +8070,6 @@ msgstr "இந்த எண்ணின் மூலம்"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "“அனுப்பக்கூடியது” போன்றதல்ல"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "ஒரு பணப்பரிமாற்றம் குறைவாகவே கொண்டுசெல்லும்: ஒவ்வொரு சேனலும் இருப்பு ஒதுக்கீட்டையும் சேனல் கட்டணங்களையும் வைத்திருக்கும், நோட்கள் ஒவ்வொரு பணப்பரிமாற்றத்தையும் வரம்பிடும், ஆஃப்லைன் சேனல்கள் பங்கேற்காது."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7863,11 +8141,6 @@ msgstr "இப்போது எந்தச் சேனலும் பங்
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "பக்கத்தில் “உறையவைக்கப்பட்டது” (%1): மேலே “உறையவைத்தது” அல்லது “டிராம்போலின்” எனக் குறிக்கப்பட்ட சேனல்கள்."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "அனுப்பக்கூடியது: %1, ஏன் குறைவு"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8046,10 +8319,6 @@ msgid "Lightning Invoice"
 msgstr "Lightning விலைப்பட்டியல்"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "அனுப்ப வேண்டிய தொகை"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "எல்லா ஆன்-செயின் நிதியும்"
 
@@ -8060,6 +8329,10 @@ msgstr "குறிப்பிடப்படவில்லை"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "அதிகபட்சம்"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "ஏன்?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

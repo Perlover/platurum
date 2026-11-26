@@ -470,43 +470,81 @@ M3Page {
                             : root._statusStyle === 'warn'
                                 ? m3.tertiaryContainerOn
                                 : m3.secondaryContainerOn
+                    // Platurum (BR-164, design 4.2, variant 1): with the refusal «Insufficient balance» (only that one:
+                    // invoice.insufficient, never a comparison of the text) the whole card opens the sheet «Not enough
+                    // for this invoice»; its line «Why? ›» stands under the text. M3Card's tap handler refuses a swipe
+                    // (its drag threshold), its pressed layer is in the colour of the card's text (all three colours)
+                    clickable: invoice.insufficient
+                    contentColor: onColor
+                    onClicked: app.explainMoney('pay', false, '', invoice)
 
-                    RowLayout {
+                    ColumnLayout {
                         width: parent.width
-                        spacing: m3.space12
-                        M3BusyIndicator {
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-                            Layout.alignment: Qt.AlignTop
-                            visible: root._statusStyle === 'progress'
-                            running: visible
-                            // on the container of the status, in the colour of its text: one colour
-                            mono: true
-                            color: statusCard.onColor
-                        }
-                        M3Icon {
-                            Layout.alignment: Qt.AlignTop
-                            visible: root._statusStyle !== 'progress'
-                            color: statusCard.onColor
-                            iconName: root._statusStyle === 'done'
-                                ? 'check_circle'
-                                : root._statusStyle === 'error'
-                                    ? 'error'
-                                    : root._statusStyle === 'warn'
-                                        ? 'warning'
-                                        : 'info'
-                            // on a coloured container: one colour
-                            mono: true
-                        }
-                        M3Text {
-                            id: statusText
+                        spacing: m3.space4
+                        RowLayout {
                             Layout.fillWidth: true
-                            role: 'bodyMedium'
-                            color: statusCard.onColor
-                            wrapMode: Text.Wrap
-                            lineHeightMode: Text.ProportionalHeight
-                            lineHeight: 1.0
-                            text: invoice.userinfo ? invoice.userinfo : invoice.statusString
+                            spacing: m3.space12
+                            M3BusyIndicator {
+                                Layout.preferredWidth: 24
+                                Layout.preferredHeight: 24
+                                Layout.alignment: Qt.AlignTop
+                                visible: root._statusStyle === 'progress'
+                                running: visible
+                                // on the container of the status, in the colour of its text: one colour
+                                mono: true
+                                color: statusCard.onColor
+                            }
+                            M3Icon {
+                                Layout.alignment: Qt.AlignTop
+                                visible: root._statusStyle !== 'progress'
+                                color: statusCard.onColor
+                                iconName: root._statusStyle === 'done'
+                                    ? 'check_circle'
+                                    : root._statusStyle === 'error'
+                                        ? 'error'
+                                        : root._statusStyle === 'warn'
+                                            ? 'warning'
+                                            : 'info'
+                                // on a coloured container: one colour
+                                mono: true
+                            }
+                            M3Text {
+                                id: statusText
+                                Layout.fillWidth: true
+                                role: 'bodyMedium'
+                                color: statusCard.onColor
+                                wrapMode: Text.Wrap
+                                lineHeightMode: Text.ProportionalHeight
+                                lineHeight: 1.0
+                                text: invoice.userinfo ? invoice.userinfo : invoice.statusString
+                            }
+                        }
+                        // a text button of M3 (no underline, no frame), at the right edge under the text; the target is the
+                        // whole card (above)
+                        RowLayout {
+                            objectName: 'invoiceWhy'
+                            visible: invoice.insufficient
+                            // its own width only (a filling child would make the row fill the card and leave the
+                            // word at the left: seen on the emulator), at most the card's
+                            Layout.alignment: Qt.AlignRight
+                            Layout.fillWidth: false
+                            Layout.maximumWidth: parent.width
+                            spacing: 2
+                            M3Text {
+                                id: whyText
+                                Layout.maximumWidth: statusCard.availableWidth - 20
+                                role: 'labelLarge'
+                                color: statusCard.onColor
+                                wrapMode: Text.Wrap
+                                text: qsTranslate('InvoiceDialog', 'Why?')
+                            }
+                            M3Icon {
+                                iconName: 'chevron_right'
+                                size: 18
+                                // on a coloured container: one colour
+                                mono: true
+                                color: statusCard.onColor
+                            }
                         }
                     }
                 }
@@ -733,5 +771,12 @@ M3Page {
     Connections {
         target: Daemon.fx
         function onQuotesUpdated() { root.setFiatValue() }
+    }
+
+    // Platurum (BR-164, design 4.5): the page re-checks itself when the wallet's balance changes — while it shows the
+    // refusal, or for an on-chain invoice (QEInvoice.recheckOnBalance decides; a «Payment failed: ...» line stays)
+    Connections {
+        target: Daemon.currentWallet
+        function onBalanceChanged() { root.invoice.recheckOnBalance() }
     }
 }

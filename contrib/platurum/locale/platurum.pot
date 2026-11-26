@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3061\n"
+"X-Platurum-SourceStringCount: 3122\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -370,11 +370,11 @@ msgstr ""
 msgid "The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead."
 msgstr ""
 
-#: electrum/gui/messages.py:218 electrum/wallet.py:3663
+#: electrum/gui/messages.py:218 electrum/wallet.py:3715
 msgid "This transaction requires a higher fee, or it will not be propagated by your current server."
 msgstr ""
 
-#: electrum/gui/messages.py:219 electrum/wallet.py:3664
+#: electrum/gui/messages.py:219 electrum/wallet.py:3716
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
@@ -406,47 +406,47 @@ msgstr ""
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:409
+#: electrum/gui/qml/qeapp.py:491
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:565
+#: electrum/gui/qml/qeapp.py:647
 #, python-brace-format
 msgid "Payment received: {}"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1242 electrum/gui/qml/qeapp.py:1258
-#: electrum/gui/qml/qeapp.py:1309 electrum/gui/qml/qeapp.py:1359
+#: electrum/gui/qml/qeapp.py:1323 electrum/gui/qml/qeapp.py:1339
+#: electrum/gui/qml/qeapp.py:1390 electrum/gui/qml/qeapp.py:1440
 msgid "Could not collect the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1252 electrum/gui/qml/qeapp.py:1350
+#: electrum/gui/qml/qeapp.py:1333 electrum/gui/qml/qeapp.py:1431
 msgid "Collecting the log..."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1261 electrum/gui/qml/qeapp.py:1362
+#: electrum/gui/qml/qeapp.py:1342 electrum/gui/qml/qeapp.py:1443
 msgid "The log is empty"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1266 electrum/gui/qml/qeapp.py:1271
+#: electrum/gui/qml/qeapp.py:1347 electrum/gui/qml/qeapp.py:1352
 msgid "Platurum log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1270 electrum/gui/qml/qeapp.py:1371
+#: electrum/gui/qml/qeapp.py:1351 electrum/gui/qml/qeapp.py:1452
 msgid "Saved to Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1274 electrum/gui/qml/qeapp.py:1375
+#: electrum/gui/qml/qeapp.py:1355 electrum/gui/qml/qeapp.py:1456
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1365
+#: electrum/gui/qml/qeapp.py:1446
 msgctxt "Preferences"
 msgid "Share full log file"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1473
+#: electrum/gui/qml/qeapp.py:1554
 msgid "Sending crash reports is turned off in Platurum."
 msgstr ""
 
@@ -635,74 +635,74 @@ msgstr ""
 msgid "Invoice has unknown status"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:124
+#: electrum/gui/qml/qeinvoice.py:130
 msgid "Payment failed: "
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:357
+#: electrum/gui/qml/qeinvoice.py:377
 msgid "Enter the amount you want to send"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:374
-msgid "Paid!"
-msgstr ""
-
-#: electrum/gui/qml/qeinvoice.py:387
-msgid "Cannot pay less than the amount specified in the invoice"
-msgstr ""
-
-#: electrum/gui/qml/qeinvoice.py:391
-msgid "Connecting to Lightning peers..."
-msgstr ""
-
-#: electrum/gui/qml/qeinvoice.py:391
-msgid "Connecting to Lightning peer..."
-msgstr ""
-
-#: electrum/gui/qml/qeinvoice.py:399
+#: electrum/gui/qml/qeinvoice.py:388 electrum/gui/qml/qeinvoice.py:422
 msgid "Insufficient balance"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:564 electrum/gui/qml/qeinvoice.py:570
-#: electrum/gui/qml/qeinvoice.py:615
+#: electrum/gui/qml/qeinvoice.py:396
+msgid "Paid!"
+msgstr ""
+
+#: electrum/gui/qml/qeinvoice.py:410
+msgid "Cannot pay less than the amount specified in the invoice"
+msgstr ""
+
+#: electrum/gui/qml/qeinvoice.py:414
+msgid "Connecting to Lightning peers..."
+msgstr ""
+
+#: electrum/gui/qml/qeinvoice.py:414
+msgid "Connecting to Lightning peer..."
+msgstr ""
+
+#: electrum/gui/qml/qeinvoice.py:719 electrum/gui/qml/qeinvoice.py:725
+#: electrum/gui/qml/qeinvoice.py:770
 msgid "Unknown invoice"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:597
+#: electrum/gui/qml/qeinvoice.py:752
 msgid "Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found."
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:601
+#: electrum/gui/qml/qeinvoice.py:756
 msgid "Detected valid Lightning invoice, but there are no open channels"
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:142
+#: electrum/gui/qml/qenetwork.py:141
 msgid "The map of the Lightning Network is loading."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:144
+#: electrum/gui/qml/qenetwork.py:143
 #, python-brace-format
 msgid "The map of the Lightning Network is still downloading ({}%). Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:147
+#: electrum/gui/qml/qenetwork.py:146
 msgid "The map of the Lightning Network is still downloading. Until it is complete, payments may not find a route. The first download takes tens of megabytes; Wi-Fi is recommended."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:165
+#: electrum/gui/qml/qenetwork.py:164
 msgid "No route found: the map of the Lightning Network is still loading. Try again in a moment."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:167
+#: electrum/gui/qml/qenetwork.py:166
 #, python-brace-format
 msgid "No route found: the map of the Lightning Network is still downloading ({}%). Try again in a few minutes."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:169
+#: electrum/gui/qml/qenetwork.py:168
 msgid "No route found: the map of the Lightning Network is still downloading. Try again in a few minutes."
 msgstr ""
 
-#: electrum/gui/qml/qenetwork.py:502
+#: electrum/gui/qml/qenetwork.py:500
 #, python-brace-format
 msgid "{} (connecting…)"
 msgstr ""
@@ -862,8 +862,8 @@ msgid_plural "Are you sure you want to remove this transaction and {} child tran
 #: electrum/gui/qt/transaction_dialog.py:633
 #: electrum/gui/qt/transaction_dialog.py:964 electrum/gui/qt/util.py:289
 #: electrum/plugins/revealer/qt.py:272 electrum/plugins/revealer/qt.py:327
-#: electrum/wallet.py:3566 electrum/wallet.py:3569 electrum/wallet.py:3580
-#: electrum/wallet.py:3586 electrum/wallet.py:3593 electrum/wallet.py:3630
+#: electrum/wallet.py:3618 electrum/wallet.py:3621 electrum/wallet.py:3632
+#: electrum/wallet.py:3638 electrum/wallet.py:3645 electrum/wallet.py:3682
 msgid "Warning"
 msgstr ""
 
@@ -893,8 +893,8 @@ msgid "Cannot determine dynamic fees, not connected"
 msgstr ""
 
 #: electrum/gui/qml/qetxfinalizer.py:801 electrum/gui/qml/qetxfinalizer.py:924
-#: electrum/gui/qt/rbf_dialog.py:114 electrum/wallet.py:2422
-#: electrum/wallet.py:2739
+#: electrum/gui/qt/rbf_dialog.py:114 electrum/wallet.py:2474
+#: electrum/wallet.py:2791
 msgid "The new fee rate needs to be higher than the old fee rate."
 msgstr ""
 
@@ -926,7 +926,7 @@ msgid "Network error"
 msgstr ""
 
 #: electrum/gui/qml/qetxfinalizer.py:1243 electrum/gui/qt/main_window.py:1990
-#: electrum/wallet.py:3809 electrum/wallet.py:3819
+#: electrum/wallet.py:3861 electrum/wallet.py:3871
 msgid "Not enough funds"
 msgstr ""
 
@@ -946,66 +946,66 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:570 electrum/gui/qt/main_window.py:1063
+#: electrum/gui/qml/qewallet.py:602 electrum/gui/qt/main_window.py:1063
 #: electrum/gui/stdio.py:132 electrum/gui/text.py:213
 msgid "Synchronizing..."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:763
+#: electrum/gui/qml/qewallet.py:795
 msgid "A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:764
+#: electrum/gui/qml/qewallet.py:796
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:955
+#: electrum/gui/qml/qewallet.py:996
 #, python-brace-format
 msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
 
-#: electrum/gui/qml/qewallet.py:959
+#: electrum/gui/qml/qewallet.py:1000
 msgid "Turn trampoline routing on?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:993
+#: electrum/gui/qml/qewallet.py:1034
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:999
+#: electrum/gui/qml/qewallet.py:1040
 msgid "Sign on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1103 electrum/gui/qt/main_window.py:2967
+#: electrum/gui/qml/qewallet.py:1144 electrum/gui/qt/main_window.py:2967
 msgid "Transaction could not be saved."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1103 electrum/gui/qt/main_window.py:2968
+#: electrum/gui/qml/qewallet.py:1144 electrum/gui/qt/main_window.py:2968
 msgid "It conflicts with current history."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1116 electrum/gui/qt/send_tab.py:749
+#: electrum/gui/qml/qewallet.py:1157 electrum/gui/qt/send_tab.py:749
 #: electrum/gui/text.py:673
 msgid "Pay lightning invoice?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1188
+#: electrum/gui/qml/qewallet.py:1229
 msgid "No address available."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1189
+#: electrum/gui/qml/qewallet.py:1230
 msgid "All your addresses are used in pending requests."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1190
+#: electrum/gui/qml/qewallet.py:1231
 msgid "To see the list, press and hold the Receive button."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1199 electrum/gui/qt/receive_tab.py:320
+#: electrum/gui/qml/qewallet.py:1240 electrum/gui/qt/receive_tab.py:320
 msgid "Error creating payment request"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1335
+#: electrum/gui/qml/qewallet.py:1376
 msgid "Sign message?"
 msgstr ""
 
@@ -3877,8 +3877,8 @@ msgstr ""
 msgid "Lightning Request"
 msgstr ""
 
-#: electrum/gui/qt/receive_tab.py:309 electrum/wallet.py:3716
-#: electrum/wallet.py:3721
+#: electrum/gui/qt/receive_tab.py:309 electrum/wallet.py:3768
+#: electrum/wallet.py:3773
 msgid "Amount too small to be received onchain"
 msgstr ""
 
@@ -4787,7 +4787,7 @@ msgstr ""
 #: electrum/gui/qt/transaction_dialog.py:945
 #: electrum/gui/qt/wallet_info_dialog.py:139
 #: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2926
-#: electrum/wallet.py:1839 electrum/wallet.py:1865
+#: electrum/wallet.py:1891 electrum/wallet.py:1917
 msgid "unknown"
 msgstr ""
 
@@ -5828,7 +5828,7 @@ msgstr ""
 msgid "Invalid Bitcoin Address"
 msgstr ""
 
-#: electrum/hw_wallet/plugin.py:115 electrum/wallet.py:3385
+#: electrum/hw_wallet/plugin.py:115 electrum/wallet.py:3437
 msgid "Address not in wallet."
 msgstr ""
 
@@ -8691,7 +8691,7 @@ msgstr ""
 msgid "Local (future: {})"
 msgstr ""
 
-#: electrum/wallet.py:1046 electrum/wallet.py:1835
+#: electrum/wallet.py:1046 electrum/wallet.py:1887
 #, python-brace-format
 msgid "in {} block"
 msgid_plural "in {} blocks"
@@ -8708,250 +8708,250 @@ msgstr ""
 msgid "Partially signed"
 msgstr ""
 
-#: electrum/wallet.py:1385 electrum/wallet.py:1399
+#: electrum/wallet.py:1437 electrum/wallet.py:1451
 msgid "Invalid invoice format"
 msgstr ""
 
-#: electrum/wallet.py:2413 electrum/wallet.py:2730
+#: electrum/wallet.py:2465 electrum/wallet.py:2782
 msgid "Transaction is final"
 msgstr ""
 
-#: electrum/wallet.py:2482
+#: electrum/wallet.py:2534
 msgid "All outputs are non-change is_mine"
 msgstr ""
 
-#: electrum/wallet.py:2489
+#: electrum/wallet.py:2541
 msgid "Could not figure out which outputs to keep"
 msgstr ""
 
-#: electrum/wallet.py:2560 electrum/wallet.py:2605 electrum/wallet.py:2619
+#: electrum/wallet.py:2612 electrum/wallet.py:2657 electrum/wallet.py:2671
 msgid "Could not find suitable outputs"
 msgstr ""
 
-#: electrum/wallet.py:2693
+#: electrum/wallet.py:2745
 msgid "Could not find suitable output"
 msgstr ""
 
-#: electrum/wallet.py:2697
+#: electrum/wallet.py:2749
 msgid "Could not find coins for output"
 msgstr ""
 
-#: electrum/wallet.py:2704 electrum/wallet.py:2759
+#: electrum/wallet.py:2756 electrum/wallet.py:2811
 msgid "The output value remaining after fee is too low."
 msgstr ""
 
-#: electrum/wallet.py:3381 electrum/wallet.py:3413
+#: electrum/wallet.py:3433 electrum/wallet.py:3465
 msgid "Invalid Bitcoin address."
 msgstr ""
 
-#: electrum/wallet.py:3383 electrum/wallet.py:3428
+#: electrum/wallet.py:3435 electrum/wallet.py:3480
 msgid "This is a watching-only wallet."
 msgstr ""
 
-#: electrum/wallet.py:3390
+#: electrum/wallet.py:3442
 msgid "Cannot sign messages with this type of address:"
 msgstr ""
 
-#: electrum/wallet.py:3392
+#: electrum/wallet.py:3444
 msgid "Signing with an address actually means signing with the corresponding private key, and verifying with the corresponding public key. The address you have entered does not have a unique public key, so these operations cannot be performed."
 msgstr ""
 
-#: electrum/wallet.py:3396
+#: electrum/wallet.py:3448
 msgid "The operation is undefined. Not just in Electrum, but in general."
 msgstr ""
 
-#: electrum/wallet.py:3430
+#: electrum/wallet.py:3482
 msgid "Decrypting messages is currently not implemented for multisig wallets."
 msgstr ""
 
-#: electrum/wallet.py:3438 electrum/wallet.py:3443
+#: electrum/wallet.py:3490 electrum/wallet.py:3495
 msgid "Pubkey unrelated to wallet."
 msgstr ""
 
-#: electrum/wallet.py:3458
+#: electrum/wallet.py:3510
 msgid "Invalid Public key"
 msgstr ""
 
-#: electrum/wallet.py:3566
+#: electrum/wallet.py:3618
 msgid "The fee could not be verified!"
 msgstr ""
 
-#: electrum/wallet.py:3570
+#: electrum/wallet.py:3622
 msgid "Some inputs use non-default sighash flags, which might affect the fee."
 msgstr ""
 
-#: electrum/wallet.py:3581
+#: electrum/wallet.py:3633
 msgid ""
 "The input amounts could not be verified as the previous transactions are missing.\n"
 "The amount of money being spent CANNOT be verified."
 msgstr ""
 
-#: electrum/wallet.py:3587
+#: electrum/wallet.py:3639
 msgid ""
 "The fee could not be verified. Signing non-segwit inputs is risky:\n"
 "if this transaction was maliciously modified before you sign,\n"
 "you might end up paying a higher mining fee than displayed."
 msgstr ""
 
-#: electrum/wallet.py:3594
+#: electrum/wallet.py:3646
 msgid ""
 "If you received this transaction from an untrusted device, do not accept to sign it more than once,\n"
 "otherwise you could end up paying a different fee."
 msgstr ""
 
-#: electrum/wallet.py:3607
+#: electrum/wallet.py:3659
 #, python-brace-format
 msgid "Input {} is using an unknown sighash."
 msgstr ""
 
-#: electrum/wallet.py:3609
+#: electrum/wallet.py:3661
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_NONE."
 msgstr ""
 
-#: electrum/wallet.py:3610
+#: electrum/wallet.py:3662
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_SINGLE."
 msgstr ""
 
-#: electrum/wallet.py:3612
+#: electrum/wallet.py:3664
 #, python-brace-format
 msgid "Input {} is marked SIGHASH_ANYONECANPAY."
 msgstr ""
 
-#: electrum/wallet.py:3630
+#: electrum/wallet.py:3682
 msgid "Fatal"
 msgstr ""
 
-#: electrum/wallet.py:3633
+#: electrum/wallet.py:3685
 msgid "Danger! This transaction uses non-default sighash flags!"
 msgstr ""
 
-#: electrum/wallet.py:3666
+#: electrum/wallet.py:3718
 msgid "below relay fee"
 msgstr ""
 
-#: electrum/wallet.py:3670 electrum/wallet.py:3676
+#: electrum/wallet.py:3722 electrum/wallet.py:3728
 msgid "The fee for this transaction seems unusually high."
 msgstr ""
 
-#: electrum/wallet.py:3671
+#: electrum/wallet.py:3723
 #, python-brace-format
 msgid "({}% of amount)"
 msgstr ""
 
-#: electrum/wallet.py:3673
+#: electrum/wallet.py:3725
 msgid "high fee ratio"
 msgstr ""
 
-#: electrum/wallet.py:3677
+#: electrum/wallet.py:3729
 #, python-brace-format
 msgid "(feerate: {})"
 msgstr ""
 
-#: electrum/wallet.py:3679
+#: electrum/wallet.py:3731
 msgid "high fee rate"
 msgstr ""
 
-#: electrum/wallet.py:3709
+#: electrum/wallet.py:3761
 msgid "This request has expired"
 msgstr ""
 
-#: electrum/wallet.py:3714 electrum/wallet.py:3719
+#: electrum/wallet.py:3766 electrum/wallet.py:3771
 msgid "This request cannot be paid on-chain"
 msgstr ""
 
-#: electrum/wallet.py:3724
+#: electrum/wallet.py:3776
 msgid "This request does not have a Lightning invoice."
 msgstr ""
 
-#: electrum/wallet.py:3728
+#: electrum/wallet.py:3780
 msgid "This address has already been used. For better privacy, do not reuse it for new payments."
 msgstr ""
 
-#: electrum/wallet.py:3733
+#: electrum/wallet.py:3785
 msgid "You must have an open Lightning channel to receive payments."
 msgstr ""
 
-#: electrum/wallet.py:3736
+#: electrum/wallet.py:3788
 msgid "You must be online to receive Lightning payments."
 msgstr ""
 
-#: electrum/wallet.py:3744
+#: electrum/wallet.py:3796
 #, python-brace-format
 msgid "Cannot receive this payment. Request at least {} to purchase a Lightning channel from your service provider."
 msgstr ""
 
-#: electrum/wallet.py:3753
+#: electrum/wallet.py:3805
 msgid "You do not have enough capacity to receive with Lightning."
 msgstr ""
 
-#: electrum/wallet.py:3755
+#: electrum/wallet.py:3807
 msgid "You may have enough capacity if you rebalance your channels."
 msgstr ""
 
-#: electrum/wallet.py:3757
+#: electrum/wallet.py:3809
 msgid "You may have enough capacity if you swap some of your funds."
 msgstr ""
 
-#: electrum/wallet.py:3819
+#: electrum/wallet.py:3871
 #, python-brace-format
 msgid "({} are frozen)"
 msgstr ""
 
-#: electrum/wallet.py:3936
+#: electrum/wallet.py:3988
 #, python-brace-format
 msgid "{} new transaction"
 msgid_plural "{} new transactions"
 
-#: electrum/wallet.py:3951
+#: electrum/wallet.py:4003
 #, python-brace-format
 msgid "{} new transaction:"
 msgid_plural "{} new transactions:"
 
-#: electrum/wallet.py:3953
+#: electrum/wallet.py:4005
 #, python-brace-format
 msgid "Total amount sent {}"
 msgstr ""
 
-#: electrum/wallet.py:3955
+#: electrum/wallet.py:4007
 #, python-brace-format
 msgid "Total amount received {}"
 msgstr ""
 
-#: electrum/wallet.py:3957
+#: electrum/wallet.py:4009
 #, python-brace-format
 msgid "Total balance change: {}"
 msgstr ""
 
-#: electrum/wallet.py:3965
+#: electrum/wallet.py:4017
 #, python-brace-format
 msgid "sent {}"
 msgstr ""
 
-#: electrum/wallet.py:3967
+#: electrum/wallet.py:4019
 #, python-brace-format
 msgid "received {}"
 msgstr ""
 
-#: electrum/wallet.py:3968
+#: electrum/wallet.py:4020
 #, python-brace-format
 msgid "New transaction: {}"
 msgstr ""
 
-#: electrum/wallet.py:4055
+#: electrum/wallet.py:4107
 msgid "invalid address"
 msgstr ""
 
-#: electrum/wallet.py:4058
+#: electrum/wallet.py:4110
 msgid "address already in wallet"
 msgstr ""
 
-#: electrum/wallet.py:4079
+#: electrum/wallet.py:4131
 msgid "Cannot delete last remaining address from wallet"
 msgstr ""
 
-#: electrum/wallet.py:4664
+#: electrum/wallet.py:4716
 #, python-brace-format
 msgid "Unknown wallet type: {}"
 msgstr ""
@@ -9322,7 +9322,7 @@ msgid "On-chain (frozen)"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:160
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:209
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:210
 msgctxt "BalanceDetails|"
 msgid "Unconfirmed"
 msgstr ""
@@ -9343,33 +9343,33 @@ msgid "Total"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:189
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:202
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:203
 msgctxt "BalanceDetails|"
 msgid "Frozen"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:221
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:222
 msgctxt "BalanceDetails|"
 msgid "Lightning Liquidity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:246
-#: electrum/gui/qml/components_m3/InvoicePage.qml:548
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:247
+#: electrum/gui/qml/components_m3/InvoicePage.qml:586
 msgctxt "BalanceDetails|"
 msgid "Can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:278
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:279
 msgctxt "BalanceDetails|"
 msgid "Can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:326
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:327
 msgctxt "BalanceDetails|"
 msgid "Lightning swap"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:339
+#: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:340
 msgctxt "BalanceDetails|"
 msgid "Open Channel"
 msgstr ""
@@ -9629,7 +9629,7 @@ msgid "Channel close transaction"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:347
-#: electrum/gui/qml/components_m3/main.qml:1017
+#: electrum/gui/qml/components_m3/main.qml:1019
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -9690,7 +9690,7 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:123
-#: electrum/gui/qml/components_m3/main.qml:987
+#: electrum/gui/qml/components_m3/main.qml:989
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Save Channel Backup"
 msgstr ""
@@ -9701,7 +9701,7 @@ msgid "The channel you created is not recoverable from seed."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:126
-#: electrum/gui/qml/components_m3/main.qml:989
+#: electrum/gui/qml/components_m3/main.qml:991
 msgctxt "ChannelOpenProgressDialog|"
 msgid "To prevent fund losses, please save this backup on another device."
 msgstr ""
@@ -10009,597 +10009,936 @@ msgctxt "ExceptionDialog|"
 msgid "Close"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:47
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:52
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:847
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:986
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:67
+msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:67
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:68
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:69
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:74
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:863
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1263
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1402
 msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:48
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:53
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:848
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:987
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:70
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:75
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1264
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1403
 msgctxt "ExplainMoney|"
 msgid "Can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:49
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:849
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:71
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1265
 msgctxt "ExplainMoney|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:50
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:72
 msgctxt "ExplainMoney|"
 msgid "Capacity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:51
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:73
 msgctxt "ExplainMoney|"
 msgid "Local balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:131
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:215
 msgctxt "ExplainMoney|"
 msgid "offline"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:132
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:216
 msgctxt "ExplainMoney|"
 msgid "connecting"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:133
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:217
 msgctxt "ExplainMoney|"
 msgid "opening, waiting for confirmations"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:134
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:218
 msgctxt "ExplainMoney|"
 msgid "closing, still in Lightning for now"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:135
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:219
 msgctxt "ExplainMoney|"
 msgid "frozen by you for sending"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:136
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:220
 msgctxt "ExplainMoney|"
 msgid "can't send in trampoline mode"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:137
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:221
 msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:153
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:237
 msgctxt "ExplainMoney|"
 msgid "not counted"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:154
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:238
 msgctxt "ExplainMoney|"
 msgid "not included"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:155
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:239
 msgctxt "ExplainMoney|"
 msgid "does not add up"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:160
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:725
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:244
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1129
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:164
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:248
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "closing, already out of Lightning · ≈ %1 will come back as regular bitcoin"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:166
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:250
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:168
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:252
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "gives %1, but through another trampoline node"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:175
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:748
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:755
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:259
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1152
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1159
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:182
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:266
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1 · limit per payment %2"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:185
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:416
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:269
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:612
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1; you lack the channel fee, only small payments come in"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:188
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:419
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:272
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:615
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1; every slot for payments in flight is taken"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:193
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:199
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:228
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:234
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:277
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:283
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:312
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:318
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "in flight %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:194
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:423
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:278
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:619
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "the node has %1, no more than the reserve %2"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:201
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:236
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:726
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:749
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:756
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:285
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:320
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1130
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1153
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1160
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "reserve %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:203
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:238
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:727
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:287
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:322
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1131
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "fees %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:215
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:719
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:299
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1123
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1 · node's limit %2"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:218
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:415
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:302
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:611
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1; the node lacks the channel fee, only small payments pass"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:221
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:418
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:305
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:614
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1; every slot for payments in flight is taken"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:229
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:422
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:313
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:618
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "you have %1, no more than the reserve %2"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:259
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:343
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Once %1 is back online: up to %2."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:261
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:345
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Once the offline channel (%1) is back: up to %2."
 msgid_plural "Once the offline channels (%1) are back: up to %2."
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:263
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:347
 msgctxt "ExplainMoney|"
 msgid "The node lets no more through in one payment: a swap will not help here, only another channel will."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:265
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:349
 msgctxt "ExplainMoney|"
 msgid "The nodes let no more through in one payment: a swap will not help here, only another channel will."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:267
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:351
 msgctxt "ExplainMoney|"
 msgid "A larger invoice needs another channel or a swap."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:274
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:360
 msgctxt "ExplainMoney|"
 msgid "Right now there is nothing to send over Lightning: there are no open channels."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:275
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:361
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "At most %1 in one payment: %2 less than the Lightning balance (%3)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:277
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:363
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:279
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:365
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:284
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:378
 msgctxt "ExplainMoney|"
-msgid "The node's side."
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:285
-msgctxt "ExplainMoney|"
-msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:286
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:295
-msgctxt "ExplainMoney|"
-msgid "Reserve and channel fees."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:287
-msgctxt "ExplainMoney|"
-msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:288
-msgctxt "ExplainMoney|"
-msgid "Limit per payment."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:289
-msgctxt "ExplainMoney|"
-msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:290
-msgctxt "ExplainMoney|"
-msgid "One channel."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:291
-msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:292
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:299
-msgctxt "ExplainMoney|"
-msgid "Channels left out."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:293
-msgctxt "ExplainMoney|"
-msgid "Offline, opening, closing, frozen for receiving."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:296
-msgctxt "ExplainMoney|"
-msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:297
-msgctxt "ExplainMoney|"
-msgid "Node's limit."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:298
-msgctxt "ExplainMoney|"
-msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:300
-msgctxt "ExplainMoney|"
-msgid "Offline, opening, closing, frozen."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:304
-msgctxt "ExplainMoney|"
-msgid "Routing allowance."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:305
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:380
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:308
-msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:309
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:345
-msgctxt "ExplainMoney|"
-msgid "Your side of the channel: your money, part of your Lightning balance."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:348
-msgctxt "ExplainMoney|"
-msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:351
-msgctxt "ExplainMoney|"
-msgid "The channel is closing, but this money is still in your Lightning balance for now."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:354
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:382
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:356
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:384
+#, qt-format
 msgctxt "ExplainMoney|"
-msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:358
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:387
+#, qt-format
 msgctxt "ExplainMoney|"
-msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgid "The invoice is %1, but right now nothing can go over Lightning."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:363
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:389
+#, qt-format
 msgctxt "ExplainMoney|"
-msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:381
-msgctxt "ExplainMoney|"
-msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:391
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now one payment through this channel can carry at most %1."
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:392
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:393
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:395
 #, qt-format
 msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:397
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:399
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:411
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:413
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:415
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:417
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:419
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:421
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:434
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:436
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:438
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:439
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:443
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:444
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:446
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:447
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:449
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:450
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:451
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:452
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:457
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:458
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:459
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:461
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:462
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:463
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:465
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:466
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:467
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:468
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:469
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:470
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:475
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:480
+msgctxt "ExplainMoney|"
+msgid "The node's side."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:481
+msgctxt "ExplainMoney|"
+msgid "A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:482
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:491
+msgctxt "ExplainMoney|"
+msgid "Reserve and channel fees."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:483
+msgctxt "ExplainMoney|"
+msgid "The node keeps a reserve too and, if it opened the channel, money for fees."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:484
+msgctxt "ExplainMoney|"
+msgid "Limit per payment."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:485
+msgctxt "ExplainMoney|"
+msgid "Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:486
+msgctxt "ExplainMoney|"
+msgid "One channel."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:487
+msgctxt "ExplainMoney|"
+msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:488
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:495
+msgctxt "ExplainMoney|"
+msgid "Channels left out."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:489
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen for receiving."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:492
+msgctxt "ExplainMoney|"
+msgid "Part of every channel stays with you: the reserve (usually about 1%) and, if you opened the channel, money for fees."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:493
+msgctxt "ExplainMoney|"
+msgid "Node's limit."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:494
+msgctxt "ExplainMoney|"
+msgid "The node decides how much it lets through in one payment, sometimes less than half the channel."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:496
+msgctxt "ExplainMoney|"
+msgid "Offline, opening, closing, frozen."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:500
+msgctxt "ExplainMoney|"
+msgid "Routing allowance."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:501
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:504
+msgctxt "ExplainMoney|"
+msgid "Trampoline."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:505
+msgctxt "ExplainMoney|"
+msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:541
+msgctxt "ExplainMoney|"
+msgid "Your side of the channel: your money, part of your Lightning balance."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:544
+msgctxt "ExplainMoney|"
+msgid "While the channel is opening this row says “n/a”, but this money is already in your Lightning balance."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:547
+msgctxt "ExplainMoney|"
+msgid "The channel is closing, but this money is still in your Lightning balance for now."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:550
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 will come back as regular (on-chain) bitcoin."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:552
+msgctxt "ExplainMoney|"
+msgid "The channel is closed: this money is no longer in Lightning; your part is being swept as regular (on-chain) bitcoin."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:554
+msgctxt "ExplainMoney|"
+msgid "This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the channel closes."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:559
+msgctxt "ExplainMoney|"
+msgid "When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by whoever opened the channel."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:577
+msgctxt "ExplainMoney|"
+msgid "All the money in the channel: your side and the node's side together. While the channel is open it stays the same: payments only move money from one side to the other."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:587
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now one payment through this channel can carry at most %1."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:588
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:591
+#, qt-format
+msgctxt "ExplainMoney|"
 msgid "Right now one payment can bring at most %1 through this channel."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:396
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:592
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:405
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:601
 msgctxt "ExplainMoney|"
 msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:406
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:602
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:407
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:603
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:548
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:744
 msgctxt "ExplainMoney|"
 msgid "Your figures"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:602
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:852
+msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:857
+#: electrum/gui/qml/components_m3/InvoicePage.qml:175
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:866
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:868
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:867
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:874
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1262
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:877
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:879
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:878
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:887
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:894
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:914
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:915
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:917
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:918
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:930
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1006
 msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:603
-msgctxt "ExplainMoney|"
-msgid "Where this number comes from"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:604
-msgctxt "ExplainMoney|"
-msgid "Not the same as “Can send”"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:633
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:939
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1037
 msgctxt "ExplainMoney|"
 msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:643
-msgctxt "ExplainMoney|"
-msgid "This money is yours"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:653
-msgctxt "ExplainMoney|"
-msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:697
-msgctxt "ExplainMoney|"
-msgid "Example"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:711
-msgctxt "ExplainMoney|"
-msgid "made-up figures"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:717
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:723
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:746
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:753
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Channel with node %1"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:731
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:841
-msgctxt "ExplainMoney|"
-msgid "Routing allowance"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:737
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:761
-msgctxt "ExplainMoney|"
-msgid "Total"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:740
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "with a Lightning balance of %1"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:763
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "the largest channel, not the sum %1"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:797
-msgctxt "ExplainMoney|"
-msgid "Right now in your wallet"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:806
-msgctxt "ExplainMoney|"
-msgid "No channels. A channel is opened with “Open Channel”."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:816
-msgctxt "ExplainMoney|"
-msgid "largest"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:826
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Channel backup: %1"
-msgid_plural "Channel backups: %1"
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:828
-msgctxt "ExplainMoney|"
-msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:836
-msgctxt "ExplainMoney|"
-msgid "Right now no channel takes part."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:871
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:888
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:944
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1304
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Can send: %1, why less"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:941
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:954
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:977
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:963
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:968
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1007
+msgctxt "ExplainMoney|"
+msgid "Where this number comes from"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1008
+msgctxt "ExplainMoney|"
+msgid "Not the same as “Can send”"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1047
+msgctxt "ExplainMoney|"
+msgid "This money is yours"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1057
+msgctxt "ExplainMoney|"
+msgid "When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1101
+msgctxt "ExplainMoney|"
+msgid "Example"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1115
+msgctxt "ExplainMoney|"
+msgid "made-up figures"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1121
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1127
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1150
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1157
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel with node %1"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1135
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1245
+msgctxt "ExplainMoney|"
+msgid "Routing allowance"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1141
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1165
+msgctxt "ExplainMoney|"
+msgid "Total"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1144
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "with a Lightning balance of %1"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1167
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "the largest channel, not the sum %1"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1201
+msgctxt "ExplainMoney|"
+msgid "Right now in your wallet"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1210
+msgctxt "ExplainMoney|"
+msgid "No channels. A channel is opened with “Open Channel”."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1220
+msgctxt "ExplainMoney|"
+msgid "largest"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1230
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Channel backup: %1"
+msgid_plural "Channel backups: %1"
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1232
+msgctxt "ExplainMoney|"
+msgid "amounts unknown: the money comes back as regular bitcoin when the channel closes"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1240
+msgctxt "ExplainMoney|"
+msgid "Right now no channel takes part."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1287
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1357
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:942
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1358
 msgctxt "ExplainMoney|"
 msgid "By its last state"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:946
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1362
 msgctxt "ExplainMoney|"
 msgid "Your side"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:947
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1363
 msgctxt "ExplainMoney|"
 msgid "The node's side"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:954
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1370
 msgctxt "ExplainMoney|"
 msgid "− in flight"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:960
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1376
 msgctxt "ExplainMoney|"
 msgid "− reserve"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:966
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1382
 msgctxt "ExplainMoney|"
 msgid "− channel fees"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:973
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1389
 msgctxt "ExplainMoney|"
 msgid "By balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:979
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1395
 msgctxt "ExplainMoney|"
 msgid "The node lets through at once"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:980
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1396
 msgctxt "ExplainMoney|"
 msgid "Limit per payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:989
+#: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:1405
 msgctxt "ExplainMoney|"
 msgid "the smaller of the two"
 msgstr ""
@@ -10648,74 +10987,75 @@ msgid "Close"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HistoryTab.qml:60
-#: electrum/gui/qml/components_m3/HomeTab.qml:385
+#: electrum/gui/qml/components_m3/HomeTab.qml:447
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:111
+#: electrum/gui/qml/components_m3/HomeTab.qml:134
+#: electrum/gui/qml/components_m3/HomeTab.qml:161
 msgctxt "BalanceSummary|"
 msgid "Balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:198
+#: electrum/gui/qml/components_m3/HomeTab.qml:255
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "On-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:206
+#: electrum/gui/qml/components_m3/HomeTab.qml:266
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:225
+#: electrum/gui/qml/components_m3/HomeTab.qml:287
 msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:241
+#: electrum/gui/qml/components_m3/HomeTab.qml:303
 #: electrum/gui/qml/components_m3/SendPage.qml:26
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:275
+#: electrum/gui/qml/components_m3/HomeTab.qml:337
 msgctxt "HomeTab|"
 msgid "Server is lagging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:282
+#: electrum/gui/qml/components_m3/HomeTab.qml:344
 #: electrum/gui/qml/components_m3/NetworkPage.qml:111
 msgctxt "NetworkOverview|"
 msgid "Chain tips:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:288
+#: electrum/gui/qml/components_m3/HomeTab.qml:350
 #: electrum/gui/qml/components_m3/NetworkPage.qml:273
 #: electrum/gui/qml/components_m3/NetworkPage.qml:280
 msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:304
+#: electrum/gui/qml/components_m3/HomeTab.qml:366
 #: electrum/gui/qml/components_m3/NetworkPage.qml:243
 msgctxt "NetworkOverview|"
 msgid "Gossip"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:317
+#: electrum/gui/qml/components_m3/HomeTab.qml:379
 msgctxt "HomeTab|"
 msgid "Recent"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:321
+#: electrum/gui/qml/components_m3/HomeTab.qml:383
 msgctxt "HomeTab|"
 msgid "All"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:393
+#: electrum/gui/qml/components_m3/HomeTab.qml:455
 msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr ""
@@ -10780,11 +11120,6 @@ msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:175
-msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr ""
-
 #: electrum/gui/qml/components_m3/InvoicePage.qml:190
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -10800,83 +11135,88 @@ msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:529
-#: electrum/gui/qml/components_m3/InvoicePage.qml:534
-#: electrum/gui/qml/components_m3/InvoicePage.qml:609
+#: electrum/gui/qml/components_m3/InvoicePage.qml:539
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/InvoicePage.qml:567
+#: electrum/gui/qml/components_m3/InvoicePage.qml:572
+#: electrum/gui/qml/components_m3/InvoicePage.qml:647
 #: electrum/gui/qml/components_m3/ReceivePage.qml:245
 msgctxt "InvoiceDialog|"
 msgid "Address"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:541
+#: electrum/gui/qml/components_m3/InvoicePage.qml:579
 #: electrum/gui/qml/components_m3/ReceivePage.qml:235
 msgctxt "InvoicePage|"
 msgid "Expired"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:541
+#: electrum/gui/qml/components_m3/InvoicePage.qml:579
 #: electrum/gui/qml/components_m3/ReceivePage.qml:236
 msgctxt "InvoicePage|"
 msgid "Expires"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:565
+#: electrum/gui/qml/components_m3/InvoicePage.qml:603
 msgctxt "InvoiceDialog|"
 msgid "Technical properties"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:581
+#: electrum/gui/qml/components_m3/InvoicePage.qml:619
 msgctxt "InvoiceDialog|"
 msgid "Recipient Pubkey"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:585
+#: electrum/gui/qml/components_m3/InvoicePage.qml:623
 msgctxt "InvoiceDialog|"
 msgid "Node public key"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:589
-#: electrum/gui/qml/components_m3/InvoicePage.qml:593
+#: electrum/gui/qml/components_m3/InvoicePage.qml:627
+#: electrum/gui/qml/components_m3/InvoicePage.qml:631
 msgctxt "InvoiceDialog|"
 msgid "Payment hash"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:598
+#: electrum/gui/qml/components_m3/InvoicePage.qml:636
 msgctxt "InvoiceDialog|"
 msgid "Routing hints"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:606
+#: electrum/gui/qml/components_m3/InvoicePage.qml:644
 msgctxt "InvoiceDialog|"
 msgid "Fallback address"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:640
+#: electrum/gui/qml/components_m3/InvoicePage.qml:678
 msgctxt "InvoicePage|"
 msgid "Done"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:640
+#: electrum/gui/qml/components_m3/InvoicePage.qml:678
 msgctxt "InvoiceDialog|"
 msgid "Pay..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:657
+#: electrum/gui/qml/components_m3/InvoicePage.qml:695
 msgctxt "InvoiceDialog|"
 msgid "Save"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:678
+#: electrum/gui/qml/components_m3/InvoicePage.qml:716
 msgctxt "InvoicePage|"
 msgid "Hide"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:678
+#: electrum/gui/qml/components_m3/InvoicePage.qml:716
 msgctxt "ScanDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/InvoicePage.qml:726
+#: electrum/gui/qml/components_m3/InvoicePage.qml:764
 msgctxt "InvoiceDialog|"
 msgid "Payment sent."
 msgstr ""
@@ -13471,48 +13811,48 @@ msgctxt "main|"
 msgid "Network"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:682
-#: electrum/gui/qml/components_m3/main.qml:1066
+#: electrum/gui/qml/components_m3/main.qml:684
+#: electrum/gui/qml/components_m3/main.qml:1068
 msgctxt "main|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:790
+#: electrum/gui/qml/components_m3/main.qml:792
 msgctxt "main|"
 msgid "Close Platurum?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1011
+#: electrum/gui/qml/components_m3/main.qml:1013
 msgctxt "Channels|"
 msgid "Channel opened to you"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1012
+#: electrum/gui/qml/components_m3/main.qml:1014
 msgctxt "Channels|"
 msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1013
+#: electrum/gui/qml/components_m3/main.qml:1015
 msgctxt "Channels|"
 msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1026
+#: electrum/gui/qml/components_m3/main.qml:1028
 msgctxt "Channels|"
 msgid "Later"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1167
+#: electrum/gui/qml/components_m3/main.qml:1169
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1170
+#: electrum/gui/qml/components_m3/main.qml:1172
 msgctxt "main|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1227
+#: electrum/gui/qml/components_m3/main.qml:1229
 msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""

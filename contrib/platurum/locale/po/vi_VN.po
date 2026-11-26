@@ -497,6 +497,9 @@ msgstr "Thanh toán thất bại: "
 msgid "Enter the amount you want to send"
 msgstr "Nhập số tiền bạn muốn gửi"
 
+msgid "Insufficient balance"
+msgstr "Số dư không đủ"
+
 msgid "Paid!"
 msgstr "Đã thanh toán!"
 
@@ -508,9 +511,6 @@ msgstr "Đang kết nối với các nút ngang hàng Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Đang kết nối với nút ngang hàng Lightning..."
-
-msgid "Insufficient balance"
-msgstr "Số dư không đủ"
 
 msgid "Unknown invoice"
 msgstr "Hoá đơn không xác định"
@@ -7435,6 +7435,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Giờ đã đủ"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Không đủ cho hoá đơn này"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Có thể gửi"
 
@@ -7616,6 +7628,197 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Hiện các kênh của bạn nhận được tối đa %1 trong một khoản thanh toán đến."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Giờ có thể thanh toán hoá đơn: đóng cửa sổ này và nhấn “Thanh toán...”."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Hoá đơn là %1, nhưng hiện chỉ gửi được tối đa %2 qua Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Số dư Lightning của bạn (%1) lớn hơn hoá đơn, nhưng gửi được ít hơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Cả số dư Lightning (%1) cũng ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Hoá đơn là %1, nhưng hiện không gửi được gì qua Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Hoá đơn là %1, nhưng không có kênh nào đang mở: không gửi được gì qua Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Hoá đơn là %1, nhưng ví chưa kết nối mạng: các kênh đang ngoại tuyến và hiện không gửi được gì qua Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Hoá đơn là %1, và hiện không thanh toán được qua Lightning (gửi được tối đa %2), cũng không được on-chain tới địa chỉ dự phòng (chi tiêu được %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Ví này không có Lightning, nên hoá đơn được thanh toán on-chain, tới địa chỉ dự phòng của nó, và hiện chi tiêu được %1: quá ít."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Hoá đơn là %1, nhưng hiện chỉ chi tiêu được tối đa %2 từ số dư on-chain."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "“On-chain” trên màn hình chính lớn hơn (%1), nhưng không chi tiêu được hết."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Khi %1 trực tuyến lại: tối đa %2, không ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Khi %1 trực tuyến lại: tối đa %2, vẫn ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Khi kênh ngoại tuyến (%1) trở lại: tối đa %2, không ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Khi kênh ngoại tuyến (%1) trở lại: tối đa %2, vẫn ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Khi ví kết nối: tối đa %1, không ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Khi ví kết nối: tối đa %1, vẫn ít hơn hoá đơn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 là bitcoin thường (on-chain) của bạn."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Hiện chi tiêu được tối đa %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Hiện chi tiêu được nhiều hơn, tới %1: bitcoin đến có thể chi tiêu trước khi được xác nhận."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Có thể chi tiêu toàn bộ."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Dự trữ bảo vệ kênh."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Khi bạn còn kênh Lightning, %1 được giữ trong số dư on-chain: thiếu khoản này, tiền của kênh bị buộc đóng sẽ không lấy lại được."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Đã đóng băng."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Đồng coin và địa chỉ bạn đóng băng không bị chi tiêu; ví cũng tự giữ lại đồng coin đáng ngờ, ví dụ đồng coin nhỏ chưa xác nhận."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Chưa xác nhận."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Bitcoin đến có thể chi tiêu trước khi được xác nhận khi bật “Chi tiêu tiền chưa xác nhận” (mặc định); “On-chain” tính nó sau khi xác nhận."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Phí mạng."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Không nằm trong con số này: được cộng vào số tiền khi thanh toán."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (như trên màn hình chính)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Chưa được xác nhận"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "tiền đến; “On-chain” tính sau khi xác nhận"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Đã đóng băng"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "bởi bạn"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "bởi ví"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Chưa trưởng thành"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "đồng coin mới đào chi tiêu được sau 100 khối"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Chưa xác nhận, không chi tiêu"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "“Chi tiêu tiền chưa xác nhận” đang tắt"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Dự trữ bảo vệ kênh"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "khi còn kênh"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "bởi bạn %1, bởi ví %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Phía của nút."
 
@@ -7758,8 +7961,85 @@ msgid "Your figures"
 msgstr "Số liệu của bạn"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Hoá đơn này"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Số tiền gửi"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "qua Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "thiếu %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Có thể chi tiêu"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "on-chain, tới địa chỉ dự phòng của hoá đơn"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "cần nhiều hơn số tiền gửi"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Còn thiếu"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Đủ"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: có thể chi tiêu"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "không dùng được"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; hoá đơn không có địa chỉ on-chain"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, cũng ít hơn hoá đơn; Lightning và on-chain không cộng gộp được"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Vì sao ít hơn"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Một khoản thanh toán mang được ít hơn: mỗi kênh giữ lại dự trữ và phí kênh, các nút giới hạn mỗi khoản thanh toán, còn kênh ngoại tuyến không tham gia."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Có thể gửi: %1, vì sao ít hơn"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Chênh lệch từ đâu"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Không phải mọi tiền on-chain đều chi tiêu được: dự trữ bảo vệ kênh, đồng coin bị đóng băng và đồng coin chưa trưởng thành bị giữ lại. Phí mạng được cộng vào số tiền khi thanh toán."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Có thể chi tiêu: %1, chênh lệch từ đâu"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7768,10 +8048,6 @@ msgstr "Con số này từ đâu"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Không giống “Có thể gửi”"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Một khoản thanh toán mang được ít hơn: mỗi kênh giữ lại dự trữ và phí kênh, các nút giới hạn mỗi khoản thanh toán, còn kênh ngoại tuyến không tham gia."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7842,11 +8118,6 @@ msgstr "Hiện không có kênh nào tham gia."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "“Đã đóng băng” trên trang (%1): các kênh ở trên có ghi “đóng băng” hoặc “trampoline”."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Có thể gửi: %1, vì sao ít hơn"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8025,10 +8296,6 @@ msgid "Lightning Invoice"
 msgstr "Hoá đơn Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Số tiền gửi"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Toàn bộ tiền on-chain"
 
@@ -8039,6 +8306,10 @@ msgstr "không chỉ định"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Tối đa"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Vì sao?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

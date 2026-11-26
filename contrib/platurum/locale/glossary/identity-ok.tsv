@@ -33,6 +33,7 @@ ja_JP	WCScriptAndDerivation|	wrapped segwit (p2wpkh-p2sh)	script type name: the 
 ky_KG	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 lv_LV	Preferences|	Nostr Cosigner	plugin name (proper name)
 nb_NO	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
+nb_NO	ExplainMoney|	over Lightning	Norwegian: «over» is the Norwegian «via» (the app's «… over Lightning» lines), Lightning stays Latin (BR-164, the card's sub-line under «Kan sende»)
 pt_BR	ChannelDetails|	n/a (offline)	the channel page's n/a word (BR-163): "n/a" as this language's app already writes it (Electrum's n/a (…)) + the word of ExplainMoney|offline ("offline", the same in this language)
 pt_BR	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 sk_SK	Preferences|	Nostr Cosigner	plugin name (proper name)

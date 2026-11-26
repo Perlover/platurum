@@ -18,13 +18,13 @@ from electrum.lnurl import LNURL6Data
 from electrum.lnchannel import PeerState, ChannelState
 from electrum.bitcoin import COIN, address_to_script
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
-from electrum.util import event_listener, now, InvoiceError
+from electrum.util import now, InvoiceError
 
-from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
+from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed, qt_event_listener
 
 from .qetypes import QEAmount
 from .qenetwork import explain_payment_failure
-from .qewallet import QEWallet, recipient_sat
+from .qewallet import QEWallet, recipient_sat, _can_send_shown, explain_next_limits
 from .util import status_update_timer_interval
 
 
@@ -88,6 +88,7 @@ class QEInvoice(QObject, QtEventListener):
         self._effectiveInvoice = None  # type: Optional[Invoice]
         self._userinfo = ''
         self._userinfoStatus = QEInvoice.UserinfoStatus.Info
+        self._insufficient = False
         self._paid_in_this_session = False
         self._lnprops = {}
         self._amount = QEAmount()
@@ -107,29 +108,35 @@ class QEInvoice(QObject, QtEventListener):
     def on_destroy(self):
         self.unregister_callbacks()
 
-    @event_listener
+    # Platurum (BR-164, plan explain-next v3 D4''): the four handlers run on the Qt thread (qt_event_listener), queued
+    # after the core's event, never inline on the asyncio thread under a lock the core holds (add_transaction fires
+    # invoice_status inside adb.lock): every update_status of this object then runs on one thread, so the page's text
+    # and `insufficient` always come from one run. The two payment handlers got the wallet guard of the other two
+    # (re-check v3, E23): the event may now arrive after the page's wallet went away.
+    @qt_event_listener
     def on_event_payment_succeeded(self, wallet, key):
-        if wallet == self._wallet.wallet and key == self.key:
+        if self._wallet and wallet == self._wallet.wallet and key == self.key:
             self.statusChanged.emit()
             self.update_status()
 
-    @event_listener
+    @qt_event_listener
     def on_event_payment_failed(self, wallet, key, reason):
-        if wallet == self._wallet.wallet and key == self.key:
+        if self._wallet and wallet == self._wallet.wallet and key == self.key:
             self.statusChanged.emit()
             self.update_status()
             # deliberately override the userinfo computed by update_status()
             # Platurum (BR-17): "No path found" while the network map is still loading says so
             reason = explain_payment_failure(wallet.network, reason)
             self.set_userinfo(_('Payment failed: ') + reason, QEInvoice.UserinfoStatus.Error)
+            self._set_insufficient(False)   # BR-164: the page no longer shows the refusal
 
-    @event_listener
+    @qt_event_listener
     def on_event_invoice_status(self, wallet, key, status):
         if self._wallet and wallet == self._wallet.wallet and key == self.key:
             self.update_status()
             self.statusChanged.emit()
 
-    @event_listener
+    @qt_event_listener
     def on_event_channel(self, wallet, channel):
         if self._wallet and wallet == self._wallet.wallet:
             self.update_status()
@@ -268,6 +275,18 @@ class QEInvoice(QObject, QtEventListener):
             self._userinfo = userinfo
             self.userinfoChanged.emit()
 
+    # Platurum (BR-164): the page shows the refusal «Insufficient balance» (and its «Why?») — written by update_status
+    # with the text, by on_event_payment_failed and by clear()
+    insufficientChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=insufficientChanged)
+    def insufficient(self):
+        return self._insufficient
+
+    def _set_insufficient(self, insufficient: bool):
+        if self._insufficient != insufficient:
+            self._insufficient = insufficient
+            self.insufficientChanged.emit()
+
     @pyqtProperty('QVariantMap', notify=invoiceChanged)
     def lnprops(self):
         return self._lnprops
@@ -352,6 +371,7 @@ class QEInvoice(QObject, QtEventListener):
 
         userinfo = ''
         userinfo_status = QEInvoice.UserinfoStatus.Info
+        insufficient = False   # Platurum (BR-164, plan explain-next D4'/D4''): written with the text, in `finally`
         try:
             if self.amount.isEmpty:
                 userinfo = _('Enter the amount you want to send')
@@ -364,6 +384,8 @@ class QEInvoice(QObject, QtEventListener):
             if status in [PR_UNPAID, PR_FAILED]:
                 can_pay, userinfo = self.check_can_pay_amount(amount)
                 self.canPay = is_directly_payable and can_pay is True
+                insufficient = (can_pay is False and is_directly_payable and not amount.isMax
+                                and userinfo == _('Insufficient balance'))
                 if can_pay is None:
                     userinfo_status = QEInvoice.UserinfoStatus.Warning
                 elif can_pay is False:
@@ -376,6 +398,7 @@ class QEInvoice(QObject, QtEventListener):
                 userinfo = userinfo_for_invoice_status(status)
         finally:
             self.set_userinfo(userinfo if userinfo is not None else '', userinfo_status)
+            self._set_insufficient(insufficient)
 
     def check_can_pay_amount(self, amount: QEAmount) -> Tuple[Optional[bool], Optional[str]]:
         # can_pay bool: None is warning, False is Error
@@ -397,6 +420,133 @@ class QEInvoice(QObject, QtEventListener):
                 return True, None
 
         return False, _('Insufficient balance')
+
+    # --- Platurum (BR-164): the sheet «Not enough for this invoice» (plan explain-next v1 D3/D5, v2 D3', v3 D3'') ---
+    @pyqtSlot()
+    def recheck(self):
+        """the sheet's re-check before each of its maps: the page's line and the sheet from one check"""
+        self.update_status()
+
+    @pyqtSlot()
+    def recheckOnBalance(self):
+        """the page's re-check on the wallet's balanceChanged: only while it shows the refusal, or for an on-chain
+        invoice (no event of its own re-checks it on a new transaction); a «Payment failed: ...» line stays"""
+        if self._insufficient or self.invoiceType == QEInvoice.Type.OnchainInvoice:
+            self.update_status()
+
+    @pyqtSlot(result='QVariantMap')
+    def explainPay(self):
+        """What the sheet shows, decided by the SAME branches, in the same order and with the same comparisons as
+        check_can_pay_amount (which it never calls nor changes): `code` 'ok' | 'short.ln' | 'short.both' | 'short.noln'
+        | 'short.chain' | 'gone' (anything else: the sheet closes; `why` says which), with the figures it is drawn from.
+        Amounts: A and D in msat (D = A - C for Lightning, at A's precision; A - S for on-chain), C (the snapshot's "Can
+        send", the page's figure), L, S, H in sat. `next`: the lines under «Short by» (design 4.3)."""
+        try:
+            return self._explain_pay()
+        except Exception as e:
+            self._logger.exception(f'explainPay: {type(e).__name__}')
+            return dict(code='gone', why='error')
+
+    def _explain_pay(self) -> dict:
+        def gone(why):
+            return dict(code='gone', why=why)
+        if not self._effectiveInvoice or self.invoiceType not in (
+                QEInvoice.Type.LightningInvoice, QEInvoice.Type.OnchainInvoice):
+            return gone('type')
+        amount = self.amountOverride if not self.amountOverride.isEmpty else self.amount
+        status = self.status
+        if amount.isEmpty and status == PR_UNPAID:
+            return gone('empty')
+        if status not in (PR_UNPAID, PR_FAILED):
+            return gone('status')
+        wallet = self._wallet.wallet
+        S = self.get_max_spendable_onchain()
+        c, u, x = wallet.get_balance()
+        H = c + x
+        if self.invoiceType == QEInvoice.Type.OnchainInvoice:
+            A_sat = amount.satsInt
+            base = dict(kind='chain', A=A_sat * 1000, aMsat=False, C=0, L=0, S=S, H=H, hasAddress=True,
+                        connected=True, chainRow='', chainMore=False, lnMore='', next=[], why='')
+            if (amount.isMax and S > 0) or S >= A_sat:
+                return dict(base, code='ok', path='chain', lead='ok', D=0)
+            if amount.isMax:
+                return gone('max')
+            return dict(base, code='short.chain', path='', lead='chain', D=(A_sat - S) * 1000,
+                        chainMore=H > A_sat)
+        A_msat = amount.msatsInt
+        A_sat = amount.satsInt
+        a_msat = A_msat % 1000 != 0
+        lnworker = wallet.lnworker
+        network = wallet.network
+        is_connected = getattr(network, 'is_connected', None)
+        connected = bool(callable(is_connected) and is_connected())
+        snap = self._wallet._money_snapshot() if lnworker else None
+        C = int(snap.can_send.total) if snap else 0
+        L = int(snap.lightning.total) if snap else 0
+        base = dict(kind='ln', A=A_msat, aMsat=a_msat, C=C, L=L, S=S, H=H, hasAddress=bool(self.address),
+                    connected=connected, chainRow='', chainMore=False, lnMore='', next=[], D=0, why='', path='')
+        if self.get_max_spendable_lightning() * 1000 >= A_msat:
+            lnaddr = self._effectiveInvoice._lnaddr
+            if lnaddr.amount and A_msat < lnaddr.amount * COIN * 1000:
+                return gone('less')
+            return dict(base, code='ok', path='ln', lead='ok')
+        if self.count_connecting_channels():
+            return gone('connecting')
+        if self.address and S > A_sat:
+            return dict(base, code='ok', path='chain', lead='ok')
+        if not lnworker:
+            if self.address:
+                return dict(base, code='short.noln', kind='chain', lead='noln')
+            return dict(base, code='short.ln', lead='none', D=A_msat)
+        cs = snap.can_send
+        m = dict(base, D=A_msat - C * 1000)
+        if self.address:
+            m.update(code='short.both', lead='both')
+        else:
+            m.update(code='short.ln',
+                     chainRow='' if S == 0 and H == 0 else ('alsoless' if S * 1000 < A_msat else 'noaddr'))
+            if not any(r.state == ChannelState.OPEN for r in cs.rows):
+                lead = 'none'
+            elif not connected and C == 0 and any(
+                    r.state == ChannelState.OPEN and r.reason in ('offline', 'connecting') for r in cs.rows):
+                lead = 'offline'
+            elif C == 0:
+                lead = 'ln0'
+            else:
+                lead = 'ln'
+            m['lead'] = lead
+            m['lnMore'] = 'more' if L * 1000 > A_msat else 'less' if L * 1000 < A_msat else ''
+        m['next'] = self._pay_next(cs, A_msat=A_msat, a_msat=a_msat, C=C, connected=connected)
+        return m
+
+    def _pay_next(self, cs, *, A_msat: int, a_msat: bool, C: int, connected: bool) -> list:
+        """design 4.3, first match: rule 1 — the channels out only for the connection (as explain_next_step filters
+        them) would raise the printed figure: «… up to N: at least the invoice» (N at A's precision, floored, so the
+        words agree with the digits), or «… still less than the invoice» and then rule 2 or 3; rules 2-3 — the shared
+        explain_next_limits, without the "Can send" window's precondition (design §13 p.3)"""
+        out = []
+        offline = [r for r in cs.rows if r.reason in ('offline', 'connecting') and not r.frozen
+                   and (r.gives_msat or 0) > 0 and r.channel_id in cs.online_only]
+        if offline:
+            tio_msat = int(cs.total_if_online * 1000)
+            N = tio_msat if a_msat else (tio_msat // 1000) * 1000
+            if N > C * 1000:
+                low = not (cs.total_if_online * 1000 >= A_msat)
+                key = 'net' if not connected else 'offline' if len(offline) == 1 else 'offline.n'
+                name = ''
+                if key == 'offline':
+                    lnworker = self._wallet.wallet.lnworker
+                    chan = lnworker.channels.get(offline[0].channel_id)
+                    name = (lnworker.lnpeermgr.get_node_alias(offline[0].node_id)
+                            or (chan.short_id_for_GUI() if chan else offline[0].channel_id.hex()[:16]))
+                out.append(dict(key=key + ('.low' if low else ''), name=name, n=len(offline), N=N))
+                if not low:
+                    return out
+        counted, shown, _raised = _can_send_shown(cs)
+        limits = explain_next_limits(counted, shown)
+        if limits:
+            out.append(limits)
+        return out
 
     @pyqtSlot()
     def payLightningInvoice(self):
@@ -483,6 +633,9 @@ class QEInvoiceParser(QEInvoice):
     lnurlError = pyqtSignal([str, str], arguments=['code', 'message'])
 
     busyChanged = pyqtSignal()
+    # Platurum (BR-164, plan explain-next v3 E21): the end of an LNURL-pay finalize, sent from the asyncio thread to
+    # this object's (Qt) thread — the whole PaymentIdentifier
+    _lnurlFinished = pyqtSignal(object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -490,6 +643,7 @@ class QEInvoiceParser(QEInvoice):
         self._pi = None  # type: Optional[PaymentIdentifier]
         self._lnurlData = None
         self._busy = False
+        self._lnurlFinished.connect(self._on_lnurl_finished)
 
         self.clear()
 
@@ -520,6 +674,7 @@ class QEInvoiceParser(QEInvoice):
         self.canSave = False
         self.canPay = False
         self.set_userinfo('')
+        self._set_insufficient(False)   # BR-164
         self.invoiceChanged.emit()
 
     def setValidOnchainInvoice(self, invoice: Invoice):
@@ -654,6 +809,20 @@ class QEInvoiceParser(QEInvoice):
             comment = None
 
         def on_finished(pi):
+            # called on the asyncio thread (PaymentIdentifier.finalize): the work goes to the Qt thread (E21)
+            self._lnurlFinished.emit(pi)
+
+        self._busy = True
+        self.busyChanged.emit()
+
+        self._pi.finalize(amount_sat=amount, comment=comment, on_finished=on_finished)
+
+    @pyqtSlot(object)
+    def _on_lnurl_finished(self, pi):
+        """the former on_finished of lnurlGetInvoice, on the Qt thread (E21), same actions in the same order. An
+        exception is logged and goes no further, as it did on the asyncio thread (re-check v3, E24): it never reaches
+        sys.excepthook (the crash reporter)"""
+        try:
             self._busy = False
             self.busyChanged.emit()
 
@@ -664,11 +833,8 @@ class QEInvoiceParser(QEInvoice):
                     self.lnurlError.emit('lnurl', pi.get_error())
             else:
                 self.on_lnurl_invoice(self.amountOverride.satsInt, pi.bolt11)
-
-        self._busy = True
-        self.busyChanged.emit()
-
-        self._pi.finalize(amount_sat=amount, comment=comment, on_finished=on_finished)
+        except Exception as e:
+            self._logger.exception(f'lnurl finished: {type(e).__name__}')
 
     def on_lnurl_invoice(self, orig_amount, invoice):
         self._logger.debug('on_lnurl_invoice')

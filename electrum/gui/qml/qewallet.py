@@ -136,20 +136,31 @@ def _send_terms(r, row_sat: int, raised: bool) -> dict:
     return terms
 
 
-def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channel_db: bool,
-                     fee_millionths: int, fee_cutoff_msat: int, example_fee_sat: int) -> dict:
-    """The map of the "Can send" window from one can_send_breakdown() (no deltas). `names`: channel id -> name."""
+def _can_send_shown(bd):
+    """The counted rows of a can_send_breakdown() by what they give (largest first) and their whole sat as the "Can send"
+    window shows them: each down to the sat, then (O3) the sat still missing to the total go one each to the largest
+    remainders, so the routing allowance (their sum minus the total) is never below 0. Returns (counted, shown, raised):
+    raised[i] — row i got such a sat. Shared by the window and the invoice's sheet (BR-164, plan explain-next D3'(a)):
+    one rounding of the rows for both."""
     total = int(bd.total)
     counted = sorted((r for r in bd.rows if r.counted), key=lambda r: -r.gives_msat)
-    out = sorted((r for r in bd.rows if not r.counted), key=lambda r: -r.local_msat)
     shown = [_sat_floor(r.gives_msat) for r in counted]
-    fee = sum(shown) - total if counted else 0
     raised = [False] * len(counted)
+    fee = sum(shown) - total if counted else 0
     if fee < 0:   # O3: the allowance is never below 0; the missing sat go to the largest remainders
         for i in sorted(range(len(counted)), key=lambda i: -(counted[i].gives_msat % 1000))[:-fee]:
             shown[i] += 1
             raised[i] = True
-        fee = 0
+    return counted, shown, raised
+
+
+def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channel_db: bool,
+                     fee_millionths: int, fee_cutoff_msat: int, example_fee_sat: int) -> dict:
+    """The map of the "Can send" window from one can_send_breakdown() (no deltas). `names`: channel id -> name."""
+    total = int(bd.total)
+    counted, shown, raised = _can_send_shown(bd)
+    out = sorted((r for r in bd.rows if not r.counted), key=lambda r: -r.local_msat)
+    fee = max(0, sum(shown) - total) if counted else 0   # (O3: 0 after a raise, as before the shared helper)
     items = []
     for r, row_sat, up in zip(counted, shown, raised):
         d = dict(id=r.channel_id.hex(), name=names.get(r.channel_id, ''), amount=row_sat, right='',
@@ -208,6 +219,13 @@ def explain_next_step(bd, *, total: int, lightning_sat: int, rows: list, shown: 
         if len(offline) == 1:
             return dict(key='offline', name=names.get(offline[0].channel_id, ''), n=1, N=if_online)
         return dict(key='offline.n', name='', n=len(offline), N=if_online)
+    return explain_next_limits(rows, shown)
+
+
+def explain_next_limits(rows: list, shown: list):
+    """Rules 2-3 of the next step (design-v2 4.4; BR-164 design 4.3), shared by the "Can send" window and the invoice's
+    sheet: every counted row that gives something is held by its node's limit -> 'peer' / 'peer.n'; every counted row
+    is held by its balance -> 'bal'; else None. `rows`, `shown`: _can_send_shown()'s counted rows and their sat."""
     giving = [r for r, s in zip(rows, shown) if s > 0]
     if giving and all(r.hold == 'peer' for r in giving):
         return dict(key='peer' if len(giving) == 1 else 'peer.n', name='', n=len(giving), N=0)
@@ -290,6 +308,20 @@ def explain_can_receive(bd, *, names: dict, order: list) -> dict:
     return dict(kind='canReceive', total=total, rows=_explain_order(items, order), backups=bd.backups,
                 channels=len(bd.rows), counted=len(counted),
                 anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows))
+
+
+# --- Platurum (BR-164): the "On-chain" window ------------------------------------------------------------------------
+
+def explain_onchain(bd: Optional[dict]) -> dict:
+    """The map of the "On-chain" window (and of the on-chain block of the invoice's sheet) from one
+    Abstract_Wallet.onchain_breakdown(): the rows of design 4.4 as amounts in sat (the window draws those above 0, the
+    reserve row whenever the wallet keeps one) and the flags of its items. {} without a breakdown (no figure shown)."""
+    if not bd:
+        return {}
+    return dict(kind='onchain', home=bd['home'], unconf=bd['u'], frozenUser=bd['frozen_user'],
+                frozenAuto=bd['frozen_auto'], immature=bd['immature'], unconfOff=bd['unconf_off'],
+                reserveRule=bd['reserve_rule'], reserveHeld=bd['reserve_held'], total=bd['total'],
+                anchors=bd['reserve_rule'] > 0, confirmedOnly=bd['confirmed_only'])
 
 
 def channel_field_code(side: str, reason: str) -> str:
@@ -858,6 +890,15 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         map has no `kind` and no figure of the wallet: for "Can send" only its general part (explain_send_general,
         computed apart), else {}; the window then shows its texts without the wallet's figures (plan v2 D2). The
         figures never depend on this code."""
+        if kind == 'onchain':   # BR-164 (plan explain-next D2'): before the Lightning snapshot, works without Lightning
+            try:
+                m = explain_onchain(self.wallet.onchain_breakdown())
+                if m:
+                    m['gen'] = self._money_gen
+                return m
+            except Exception as e:
+                self._logger.exception(f'explainMoney({kind}): {type(e).__name__}')
+                return {}
         try:
             snap = self._money_snapshot()
             if snap is None or kind not in ('lightning', 'canSend', 'canReceive'):

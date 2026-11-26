@@ -510,6 +510,9 @@ msgstr "فشل الدفع: "
 msgid "Enter the amount you want to send"
 msgstr "أدخل المبلغ الذي تريد إرساله"
 
+msgid "Insufficient balance"
+msgstr "الرصيد غير كافٍ"
+
 msgid "Paid!"
 msgstr "تم الدفع!"
 
@@ -521,9 +524,6 @@ msgstr "جارٍ الاتصال بنظراء Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "جارٍ الاتصال بنظير Lightning..."
-
-msgid "Insufficient balance"
-msgstr "الرصيد غير كافٍ"
 
 msgid "Unknown invoice"
 msgstr "فاتورة غير معروفة"
@@ -7525,6 +7525,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "يكفي الآن"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "لا يكفي لهذه الفاتورة"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "على سلسلة الكتل"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "يمكن الإرسال"
 
@@ -7711,6 +7723,207 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "يمكن لقنواتك الآن استلام %1 على الأكثر في دفعة واردة واحدة."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "يمكن دفع الفاتورة الآن: أغلق هذه النافذة واضغط «دفع...»."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "الفاتورة %1، لكن لا يمكن الآن إرسال أكثر من %2 عبر Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "رصيدك في Lightning (%1) أكبر من الفاتورة، لكن ما يمكن إرساله أقل."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "حتى رصيدك كله في Lightning (%1) أقل من الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "الفاتورة %1، لكن لا يمكن الآن إرسال أي شيء عبر Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "الفاتورة %1، لكن لا توجد قنوات مفتوحة: لا يمكن إرسال أي شيء عبر Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "الفاتورة %1، لكن المحفظة غير متصلة بالشبكة: القنوات غير متصلة، ولا يمكن الآن إرسال أي شيء عبر Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "الفاتورة %1، ولا يمكن دفعها الآن لا عبر Lightning (يمكن إرسال %2 على الأكثر) ولا على سلسلة الكتل إلى عنوانها الاحتياطي (يمكن إنفاق %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "لا يوجد Lightning في هذه المحفظة، لذا تُدفع الفاتورة على سلسلة الكتل، إلى عنوانها الاحتياطي، ويمكن الآن إنفاق %1: وهذا قليل."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "الفاتورة %1، لكن لا يمكن الآن إنفاق أكثر من %2 من رصيدك على سلسلة الكتل."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "«على سلسلة الكتل» في الشاشة الرئيسية أكبر (%1)، لكن لا يمكن إنفاقه كله."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "عند عودة %1 للاتصال: حتى %2، وهذا لا يقل عن الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "عند عودة %1 للاتصال: حتى %2، وهذا لا يزال أقل من الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يقل عن الفاتورة."
+msgstr[1] "عند عودة القناة غير المتصلة (%1): حتى %2، وهذا لا يقل عن الفاتورة."
+msgstr[2] "عند عودة القناتين غير المتصلتين (%1): حتى %2، وهذا لا يقل عن الفاتورة."
+msgstr[3] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يقل عن الفاتورة."
+msgstr[4] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يقل عن الفاتورة."
+msgstr[5] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يقل عن الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يزال أقل من الفاتورة."
+msgstr[1] "عند عودة القناة غير المتصلة (%1): حتى %2، وهذا لا يزال أقل من الفاتورة."
+msgstr[2] "عند عودة القناتين غير المتصلتين (%1): حتى %2، وهذا لا يزال أقل من الفاتورة."
+msgstr[3] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يزال أقل من الفاتورة."
+msgstr[4] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يزال أقل من الفاتورة."
+msgstr[5] "عند عودة القنوات غير المتصلة (%1): حتى %2، وهذا لا يزال أقل من الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "عند اتصال المحفظة: حتى %1، وهذا لا يقل عن الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "عند اتصال المحفظة: حتى %1، وهذا لا يزال أقل من الفاتورة."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 هو بيتكوينك العادي (على سلسلة الكتل)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "يمكن الآن إنفاق %1 على الأكثر."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "يمكن الآن إنفاق أكثر، حتى %1: يمكن إنفاق البيتكوين الوارد قبل تأكيده."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "يمكن إنفاقه كله."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "احتياطي حماية القنوات."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "ما دامت لديك قنوات Lightning، يبقى %1 في رصيدك على سلسلة الكتل: فبدونه لا يمكن استعادة أموال قناة أُغلقت قسرًا."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "مجمّد."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "العملات والعناوين التي جمّدتها لا تُنفَق؛ والمحفظة نفسها تحجز أيضًا العملات المشكوك فيها، كالعملات الصغيرة غير المؤكدة."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "غير مؤكد."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "يمكن إنفاق البيتكوين الوارد قبل تأكيده ما دام «إنفاق العملات غير المؤكدة» مفعّلًا (الافتراضي)؛ ويحسبه «على سلسلة الكتل» بعد تأكيده."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "رسوم الشبكة."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "ليست ضمن هذا الرقم: تُضاف إلى المبلغ عند الدفع."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "على سلسلة الكتل (كما في الشاشة الرئيسية)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "لم يُؤكَّد بعد"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "وارد؛ يحسبه «على سلسلة الكتل» بعد تأكيده"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "مجمّد"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "بواسطتك"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "بواسطة المحفظة"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "غير ناضج بعد"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "عملات التعدين يمكن إنفاقها بعد 100 كتلة"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "غير مؤكد، لا يُنفَق"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "«إنفاق العملات غير المؤكدة» معطّل"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "احتياطي حماية القنوات"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "ما دامت لديك قنوات"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "بواسطتك %1، بواسطة المحفظة %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "جانب العقدة."
 
@@ -7853,8 +8066,85 @@ msgid "Your figures"
 msgstr "أرقامك"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "هذه الفاتورة"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "المبلغ المراد إرساله"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "عبر Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "ينقص %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "يمكن الإنفاق"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "على سلسلة الكتل، إلى العنوان الاحتياطي للفاتورة"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "يلزم أكثر من المبلغ المراد إرساله"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "ينقص"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "يكفي"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "على سلسلة الكتل: يمكن الإنفاق"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "لا يصلح"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1؛ لا عنوان في الفاتورة للدفع على سلسلة الكتل"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1، أقل من الفاتورة أيضًا؛ لا يمكن الجمع بين Lightning وسلسلة الكتل"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "لماذا أقل"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "الدفعة الواحدة تحمل أقل: كل قناة تحتفظ بالاحتياطي ورسوم القناة، والعُقد تحدّ كل دفعة، والقنوات غير المتصلة لا تشارك."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "يمكن الإرسال: %1، لماذا أقل"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "من أين يأتي الفرق"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "لا يمكن إنفاق كل الأموال على سلسلة الكتل: يبقى احتياطي حماية القنوات والعملات المجمّدة والعملات غير الناضجة بعد. تُضاف رسوم الشبكة إلى المبلغ عند الدفع."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "يمكن الإنفاق: %1، من أين يأتي الفرق"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7863,10 +8153,6 @@ msgstr "من أين هذا الرقم"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "ليس هو «يمكن الإرسال»"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "الدفعة الواحدة تحمل أقل: كل قناة تحتفظ بالاحتياطي ورسوم القناة، والعُقد تحدّ كل دفعة، والقنوات غير المتصلة لا تشارك."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7942,11 +8228,6 @@ msgstr "لا تشارك أي قناة الآن."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "«مجمّد» في الصفحة (%1): القنوات أعلاه المعلَّمة «مجمّدة» أو «الترامبولين»."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "يمكن الإرسال: %1، لماذا أقل"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8125,10 +8406,6 @@ msgid "Lightning Invoice"
 msgstr "فاتورة Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "المبلغ المراد إرساله"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "كل الأموال على سلسلة الكتل"
 
@@ -8139,6 +8416,10 @@ msgstr "غير محدد"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "لماذا؟"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

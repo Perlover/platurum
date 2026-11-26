@@ -492,6 +492,9 @@ msgstr ""
 msgid "Enter the amount you want to send"
 msgstr ""
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr ""
 
@@ -503,9 +506,6 @@ msgstr "Verbinden met Lightning-peers..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Verbinden met Lightning-peer..."
-
-msgid "Insufficient balance"
-msgstr ""
 
 msgid "Unknown invoice"
 msgstr ""
@@ -7401,6 +7401,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Nu genoeg"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Niet genoeg voor deze factuur"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7583,6 +7595,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Je kanalen kunnen nu hoogstens %1 in één inkomende betaling ontvangen."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "De factuur kan nu betaald worden: sluit dit venster en tik op ‘Betalen...’."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "De factuur is %1, maar via Lightning is nu hoogstens %2 te versturen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Je Lightning-saldo (%1) is groter dan de factuur, maar je kunt minder versturen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Zelfs je hele Lightning-saldo (%1) is minder dan de factuur."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "De factuur is %1, maar via Lightning is nu niets te versturen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "De factuur is %1, maar er zijn geen open kanalen: via Lightning is niets te versturen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "De factuur is %1, maar de portemonnee heeft geen netwerkverbinding: de kanalen zijn offline, via Lightning is nu niets te versturen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "De factuur is %1 en kan nu noch via Lightning (hoogstens %2 te versturen) noch on-chain naar het terugvaladres (%3 uit te geven) worden betaald."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Deze portemonnee heeft geen Lightning, dus de factuur wordt on-chain betaald, naar het terugvaladres, en nu kan %1 worden uitgegeven: te weinig."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "De factuur is %1, maar van je on-chain-saldo is nu hoogstens %2 uit te geven."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "‘On-chain’ op het startscherm is groter (%1), maar niet alles is uit te geven."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Zodra %1 weer online is: tot %2, minstens het factuurbedrag."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Zodra %1 weer online is: tot %2, nog altijd minder dan de factuur."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Zodra het offline kanaal (%1) terug is: tot %2, minstens het factuurbedrag."
+msgstr[1] "Zodra de offline kanalen (%1) terug zijn: tot %2, minstens het factuurbedrag."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Zodra het offline kanaal (%1) terug is: tot %2, nog altijd minder dan de factuur."
+msgstr[1] "Zodra de offline kanalen (%1) terug zijn: tot %2, nog altijd minder dan de factuur."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Zodra er verbinding is: tot %1, minstens het factuurbedrag."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Zodra er verbinding is: tot %1, nog altijd minder dan de factuur."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 is je gewone (on-chain) bitcoin."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Je kunt nu hoogstens %1 uitgeven."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Je kunt nu meer uitgeven, tot %1: inkomende bitcoin is al vóór bevestiging uit te geven."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Alles is uit te geven."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Reserve voor kanaalbescherming."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Zolang je Lightning-kanalen hebt, blijft %1 op het on-chain-saldo: zonder dit krijg je het geld van een geforceerd gesloten kanaal niet terug."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Bevroren."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Door jou bevroren munten en adressen worden niet uitgegeven; de portemonnee houdt ook zelf twijfelachtige munten tegen, bijvoorbeeld kleine onbevestigde."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Onbevestigd."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Inkomende bitcoin is al vóór bevestiging uit te geven zolang ‘Onbevestigd saldo uitgeven’ aan staat (standaard); ‘On-chain’ telt het pas na bevestiging."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Netwerkvergoeding."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Zit niet in dit cijfer: bij het betalen komt die bij het bedrag."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (zoals op het startscherm)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Nog niet bevestigd"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "inkomend; ‘On-chain’ telt het na bevestiging"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "door jou"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "door de portemonnee"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Nog niet gerijpt"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "gedolven munten zijn na 100 blokken uit te geven"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Onbevestigd, niet uit te geven"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "‘Onbevestigd saldo uitgeven’ staat uit"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Reserve voor kanaalbescherming"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "zolang je kanalen hebt"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "door jou %1, door de portemonnee %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Kant van de node."
 
@@ -7725,8 +7930,85 @@ msgid "Your figures"
 msgstr "Jouw cijfers"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Deze factuur"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "via Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "%1 tekort"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Kan uitgeven"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "on-chain, naar het terugvaladres van de factuur"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "vraagt meer dan het te verzenden bedrag"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Tekort"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Genoeg"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: kan uitgeven"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "niet bruikbaar"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; de factuur heeft geen on-chain-adres"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, ook minder dan de factuur; Lightning en on-chain tellen niet op"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Waarom minder"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Eén betaling draagt minder: elk kanaal houdt reserve en kanaalvergoedingen achter, nodes beperken elke betaling en offline kanalen doen niet mee."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Kan versturen: %1, waarom minder"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Waar het verschil vandaan komt"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Niet al het on-chain-geld is uit te geven: de reserve voor kanaalbescherming, bevroren en nog niet gerijpte munten blijven staan. De netwerkvergoeding komt bij het betalen bij het bedrag."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Kan uitgeven: %1, waar het verschil vandaan komt"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7735,10 +8017,6 @@ msgstr "Herkomst van dit getal"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Dit is niet ‘Kan versturen’"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Eén betaling draagt minder: elk kanaal houdt reserve en kanaalvergoedingen achter, nodes beperken elke betaling en offline kanalen doen niet mee."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7810,11 +8088,6 @@ msgstr "Nu doet geen enkel kanaal mee."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "‘Bevroren’ op de pagina (%1): de kanalen hierboven met ‘bevroren’ of ‘trampoline’."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Kan versturen: %1, waarom minder"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -7993,10 +8266,6 @@ msgid "Lightning Invoice"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr ""
 
@@ -8007,6 +8276,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Max"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Waarom?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

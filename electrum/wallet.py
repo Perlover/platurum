@@ -1168,6 +1168,58 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         oc_balance = sum([coin.value_sats() for coin in spendable_coins]) - anchor_reserve
         return max(0, oc_balance)
 
+    def onchain_breakdown(self) -> Optional[dict]:
+        """Platurum (BR-164, plan explain-next D1/D1'): what get_spendable_balance_sat() is made of, for the explanation
+        window of "On-chain" — display only, never a funds check. One pass under the address synchronizer's lock with
+        the local height pinned for the whole call, so every part below reads one state of the wallet:
+        c, u, x of get_balance(); the coins get_spendable_coins() leaves out, each in the FIRST group it matches
+        (frozen by the user: a frozen address or a coin frozen explicitly; frozen by the wallet: is_frozen_coin
+        otherwise; not mature; unconfirmed while "spend only confirmed" is set); the anchor reserve and what of it is
+        held now. The parts add up exactly: (c + x) + u - frozen - immature - unconf_off - reserve_held == total, and
+        total is get_spendable_balance_sat()'s own formula over the same calls. None (logged by the coin's outpoint
+        only) when a left-out coin matches no group: no figure is better than a wrong one."""
+        from .bitcoin import COINBASE_MATURITY
+        adb = self.adb
+        with adb.lock:
+            cache = adb.threadlocal_cache
+            outer = getattr(cache, 'local_height', None)
+            cache.local_height = outer or adb.get_local_height()
+            try:
+                local = cache.local_height
+                c, u, x = self.get_balance()
+                coins = self.get_utxos()
+                spend = self.get_spendable_coins()
+                confirmed_only = bool(self.config.WALLET_SPEND_CONFIRMED_ONLY)
+                with self._freeze_lock:
+                    frozen_addresses = self._frozen_addresses.copy()
+                    frozen_coins = dict(self._frozen_coins)
+                spendable = {coin.prevout.to_str() for coin in spend}
+                groups = dict(frozen_user=0, frozen_auto=0, immature=0, unconf_off=0)
+                for coin in coins:
+                    key = coin.prevout.to_str()
+                    if key in spendable:
+                        continue
+                    v = coin.value_sats()
+                    height = coin.block_height
+                    if coin.address in frozen_addresses or frozen_coins.get(key) is True:
+                        groups['frozen_user'] += v
+                    elif self.is_frozen_coin(coin):
+                        groups['frozen_auto'] += v
+                    elif coin.is_coinbase_output() and height + COINBASE_MATURITY > local + 1:
+                        groups['immature'] += v
+                    elif confirmed_only and not 0 < height <= local:
+                        groups['unconf_off'] += v
+                    else:
+                        self.logger.warning(f'onchain_breakdown: a coin left out for no known reason: {key}')
+                        return None
+                spendable_sum = sum(coin.value_sats() for coin in spend)
+                rule = self.anchor_reserve()
+                held = min(rule, spendable_sum)
+                return dict(c=c, u=u, x=x, home=c + x, spendable_sum=spendable_sum, reserve_rule=rule,
+                            reserve_held=held, total=spendable_sum - held, confirmed_only=confirmed_only, **groups)
+            finally:
+                cache.local_height = outer
+
     def get_addr_balance(self, address) -> tuple[int, int, int]:
         return self.adb.get_balance([address])
 

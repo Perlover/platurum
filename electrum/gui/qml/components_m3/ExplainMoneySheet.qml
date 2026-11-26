@@ -21,6 +21,13 @@ import "controls"
 // only chooses the texts by the codes of the map and draws it. It is asked again on every balanceChanged; the rows
 // keep the order they had when the window opened (4.5). The window closes when the wallet changes (A5).
 // Own figures in the user's unit (Config.formatSats); sub-lines without the unit; the example in sat.
+// BR-164 (design explain-money-next 4.3-4.5): two more topics. 'onchain' — what get_spendable_balance_sat() is made of
+// (QEWallet.explainMoney('onchain')): the first sentence, «Where the difference comes from» with the items the wallet
+// has, the block of rows adding up to «Can spend». 'pay' — the sheet «Not enough for this invoice» of the invoice page:
+// its map is invoice.explainPay() (the branches of the page's own check, QEInvoice), drawn as the first sentence, the
+// card «This invoice» with «Short by» and the next step right under it, «Why less» / «Where the difference comes
+// from», and the block of «Can send» or the on-chain one. Before each map the invoice re-checks itself
+// (invoice.recheck()); the sheet follows the page's flags and shows a refusal only while the page shows it (design 5.3).
 M3BottomSheet {
     id: root
 
@@ -30,11 +37,24 @@ M3BottomSheet {
     property var m: ({})
     property var _order: []
     property var _openedWallet: null
+    property var invoice: null            // BR-164: the invoice page's Invoice ('pay')
+    property var p: ({})                  // BR-164: the map of invoice.explainPay() ('pay')
+    property bool _payBusy: false
+    property bool _payClosing: false
 
     readonly property bool _ln: topic === 'lightning'
     readonly property bool _send: topic === 'canSend'
     readonly property bool _recv: topic === 'canReceive'
     readonly property bool _chan: topic.indexOf('channel.') === 0
+    readonly property bool _pay: topic === 'pay'
+    readonly property bool _oc: topic === 'onchain'
+    // the block «Right now in your wallet» of 'pay' is the "Can send" block or the on-chain one (by its map's kind)
+    readonly property bool _bSend: _send || (_pay && m.kind === 'canSend')
+    readonly property bool _bChain: _oc || (_pay && m.kind === 'onchain')
+    readonly property bool _pKnown: p.code !== undefined && p.code !== 'gone'
+    readonly property bool _pOk: _pKnown && p.code === 'ok'
+    readonly property bool _pLn: _pKnown && p.kind === 'ln'
+
     readonly property string _field: _chan ? topic.slice(8) : ''   // capacity | local | canSend | canReceive
     // the wallet's figures are known (the map has its kind): without them (explainMoney's error path, plan v2 D2) the
     // window shows its texts and nothing that states a figure of the wallet — no first sentence, no "Your figures"
@@ -44,7 +64,9 @@ M3BottomSheet {
     readonly property int _channels: m.channels ? m.channels : 0
     readonly property int _backups: m.backups ? m.backups : 0
 
-    title: _send ? qsTranslate('ExplainMoney', 'Can send')
+    title: _pay ? (_pOk ? qsTranslate('ExplainMoney', 'Enough now') : qsTranslate('ExplainMoney', 'Not enough for this invoice'))
+         : _oc ? qsTranslate('ExplainMoney', 'On-chain')
+         : _send ? qsTranslate('ExplainMoney', 'Can send')
          : _recv ? qsTranslate('ExplainMoney', 'Can receive')
          : _ln ? qsTranslate('ExplainMoney', 'Lightning')
          : _field === 'capacity' ? qsTranslate('ExplainMoney', 'Capacity')
@@ -53,6 +75,10 @@ M3BottomSheet {
          : qsTranslate('ExplainMoney', 'Can receive')
 
     function refresh() {
+        if (root._pay) {
+            root._refreshPay(true)
+            return
+        }
         if (root._chan) {   // a channel's windows: its map, no rows (BR-163)
             if (root.wallet && typeof root.wallet.explainChannel === 'function') {
                 var c = root.wallet.explainChannel(root.channelid)
@@ -66,6 +92,64 @@ M3BottomSheet {
         if (root._order.length === 0 && r && r.rows)
             root._order = r.rows.map(function(x) { return x.id })
         root.m = r ? r : ({})
+    }
+
+    // BR-164: the sheet 'pay'. `recheck`: the invoice re-checks itself first (on opening and on every balanceChanged: the
+    // page's line and this map from one check); on the invoice's own signals the map is only read again. The sheet
+    // believes the page (design 5.3 p.3): a refusal only while the page shows it (`insufficient`), «Enough now» only
+    // while the page can pay — a disagreement keeps the previous map until the next signal settles it (at opening: no
+    // figure at all until then). Anything else than ok / short.* (expired, paid, in flight, connecting…) closes it.
+    function _refreshPay(recheck) {
+        if (root._payBusy || root._payClosing)
+            return
+        root._payBusy = true
+        try {
+            var inv = root.invoice
+            if (!inv || typeof inv.explainPay !== 'function') {
+                root._closePay()
+                return
+            }
+            if (recheck)
+                inv.recheck()
+            var r = inv.explainPay()
+            if (!r || r.code === undefined || r.code === 'gone') {
+                root._closePay()
+                return
+            }
+            var shortCode = r.code.indexOf('short.') === 0
+            if ((shortCode && !inv.insufficient) || (r.code === 'ok' && !inv.canPay))
+                return
+            root.p = r
+            if (root.wallet && typeof root.wallet.explainMoney === 'function') {
+                var b = root.wallet.explainMoney(r.kind === 'chain' ? 'onchain' : 'canSend', root._order)
+                if (root._order.length === 0 && b && b.rows)
+                    root._order = b.rows.map(function(x) { return x.id })
+                root.m = b ? b : ({})
+            }
+        } finally {
+            root._payBusy = false
+        }
+    }
+    function _closePay() {
+        if (root._payClosing)
+            return
+        root._payClosing = true
+        Qt.callLater(root.closeNow)
+    }
+    Connections {
+        target: root._pay ? root.invoice : null
+        ignoreUnknownSignals: true
+        function onUserinfoChanged() { root._refreshPay(false) }
+        function onUserinfoStatusChanged() { root._refreshPay(false) }
+        function onStatusChanged() { root._refreshPay(false) }
+        function onCanPayChanged() { root._refreshPay(false) }
+        function onInsufficientChanged() { root._refreshPay(false) }
+        // another invoice in the same object (the page superseded, the parser cleared): this sheet is not about it
+        function onInvoiceChanged() { root._closePay() }
+    }
+    onInvoiceChanged: {
+        if (root._pay && root._openedWallet !== null && root.invoice === null)
+            root._closePay()   // the invoice object went away
     }
 
     Component.onCompleted: {
@@ -269,7 +353,9 @@ M3BottomSheet {
         return ''
     }
 
-    readonly property string _lead: _send
+    readonly property string _lead: _pay ? _payLead()
+        : _oc ? _ocLead()
+        : _send
         ? ((m.total === 0 && !m.anyOpen)
            ? _t(qsTranslate('ExplainMoney', 'Right now there is nothing to send over Lightning: there are no open channels.'))
            : _t(qsTranslate('ExplainMoney', 'At most %1 in one payment: %2 less than the Lightning balance (%3).')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>').arg(m3.styledText(Config.formatSats((m.lightning || 0) - (m.total || 0), true).replace(/ (?=\S+$)/, '\u00a0'))).arg(m3.styledText(Config.formatSats(m.lightning || 0, true).replace(/ (?=\S+$)/, '\u00a0'))))
@@ -278,6 +364,118 @@ M3BottomSheet {
         : _recv
         ? _t(qsTranslate('ExplainMoney', 'Right now your channels can take at most %1 in one incoming payment.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
         : _chanLead()
+
+    // --- BR-164: the sheet 'pay' (design 4.3, table 5.1) ---
+    // amounts: the invoice's amount and the shortfall at the precision of «Amount to send» on the page (msat when it has
+    // them: Config.formatMilliSats of the page, never rounded), the wallet's figures in whole sat; in a sentence with
+    // the unit, never split from it; what can be paid bold
+    function _payLead() {
+        if (!root._pKnown)
+            return ''
+        var ln = root.p.kind === 'ln'
+        switch (root.p.lead) {
+        case 'ok':
+            return root._t(qsTranslate('ExplainMoney', 'The invoice can be paid now: close this window and tap “Pay...”.'))
+        case 'ln':
+            var s = root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but right now at most %2 can be sent over Lightning.')).arg(m3.styledText(Config.formatMilliSats(root._amt(root.p.A), true).replace(/ (?=\S+$)/, '\u00a0'))).arg('<b>' + m3.styledText(Config.formatSats(root.p.C, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+            if (root.p.lnMore === 'more')
+                s += ' ' + root._t(qsTranslate('ExplainMoney', 'Your Lightning balance is larger than the invoice (%1), but less can be sent.')).arg(m3.styledText(Config.formatSats(root.p.L, true).replace(/ (?=\S+$)/, '\u00a0')))
+            else if (root.p.lnMore === 'less')
+                s += ' ' + root._t(qsTranslate('ExplainMoney', 'Even your whole Lightning balance (%1) is less than the invoice.')).arg(m3.styledText(Config.formatSats(root.p.L, true).replace(/ (?=\S+$)/, '\u00a0')))
+            return s
+        case 'ln0':
+            return root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but right now nothing can go over Lightning.')).arg(m3.styledText(Config.formatMilliSats(root._amt(root.p.A), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'none':
+            return root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but there are no open channels: nothing can be sent over Lightning.')).arg(m3.styledText(Config.formatMilliSats(root._amt(root.p.A), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'offline':
+            return root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now.')).arg(m3.styledText(Config.formatMilliSats(root._amt(root.p.A), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'both':
+            return root._t(qsTranslate('ExplainMoney', 'The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent).')).arg(m3.styledText(Config.formatMilliSats(root._amt(root.p.A), true).replace(/ (?=\S+$)/, '\u00a0'))).arg('<b>' + m3.styledText(Config.formatSats(root.p.C, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>').arg('<b>' + m3.styledText(Config.formatSats(root.p.S, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        case 'noln':
+            return root._t(qsTranslate('ExplainMoney', 'This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little.')).arg('<b>' + m3.styledText(Config.formatSats(root.p.S, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        case 'chain':
+            var c = root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but right now at most %2 of your on-chain balance can be spent.')).arg(m3.styledText(Config.formatSats(root.p.A / 1000, true).replace(/ (?=\S+$)/, '\u00a0'))).arg('<b>' + m3.styledText(Config.formatSats(root.p.S, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+            if (root.p.chainMore)
+                c += ' ' + root._t(qsTranslate('ExplainMoney', '“On-chain” on the home screen is larger (%1), but not all of it can be spent.')).arg(m3.styledText(Config.formatSats(root.p.H, true).replace(/ (?=\S+$)/, '\u00a0')))
+            return c
+        }
+        return ''
+    }
+    // the next step under «Short by» (design 4.3): rule 1 by its own words (N at the invoice's precision), rules 2-3
+    // by the lines of the "Can send" window (_nextText)
+    function _payNext(n) {
+        if (!n)
+            return ''
+        switch (n.key) {
+        case 'offline':
+            return root._t(qsTranslate('ExplainMoney', 'Once %1 is back online: up to %2, at least the invoice.')).arg(root._t(n.name)).arg(m3.styledText(Config.formatMilliSats(root._amt(n.N), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'offline.low':
+            return root._t(qsTranslate('ExplainMoney', 'Once %1 is back online: up to %2, still less than the invoice.')).arg(root._t(n.name)).arg(m3.styledText(Config.formatMilliSats(root._amt(n.N), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'offline.n':
+            return root._t(qsTranslate('ExplainMoney', 'Once the offline channel (%1) is back: up to %2, at least the invoice.', 'Once the offline channels (%1) are back: up to %2, at least the invoice.', n.n).arg(n.n)).arg(m3.styledText(Config.formatMilliSats(root._amt(n.N), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'offline.n.low':
+            return root._t(qsTranslate('ExplainMoney', 'Once the offline channel (%1) is back: up to %2, still less than the invoice.', 'Once the offline channels (%1) are back: up to %2, still less than the invoice.', n.n).arg(n.n)).arg(m3.styledText(Config.formatMilliSats(root._amt(n.N), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'net':
+            return root._t(qsTranslate('ExplainMoney', 'Once the wallet is connected: up to %1, at least the invoice.')).arg(m3.styledText(Config.formatMilliSats(root._amt(n.N), true).replace(/ (?=\S+$)/, '\u00a0')))
+        case 'net.low':
+            return root._t(qsTranslate('ExplainMoney', 'Once the wallet is connected: up to %1, still less than the invoice.')).arg(m3.styledText(Config.formatMilliSats(root._amt(n.N), true).replace(/ (?=\S+$)/, '\u00a0')))
+        }
+        return root._nextText(n)
+    }
+    // the amount to send as a card's row, at the page's precision: the page draws a Lightning invoice's amount in msat
+    // (InvoicePage: Config.formatMilliSats) whatever pays it — short.noln too, whose kind is 'chain' (the fallback
+    // address pays it, its block is the on-chain one) while A is still the invoice's msat (review A1)
+    function _payAmount() {
+        return root.p.kind === 'ln' || root.p.code === 'short.noln' ? root._aloneMsat(root.p.A) : root._alone(root.p.A / 1000)
+    }
+
+    // --- BR-164: the "On-chain" window (design 4.4) ---
+    function _ocLead() {
+        if (!root._known || root.m.kind !== 'onchain')
+            return ''
+        var s = root._t(qsTranslate('ExplainMoney', '%1 is your regular (on-chain) bitcoin.')).arg('<b>' + m3.styledText(Config.formatSats(root.m.home, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        if (root.m.total < root.m.home)
+            return s + ' ' + root._t(qsTranslate('ExplainMoney', 'Right now at most %1 can be spent.')).arg('<b>' + m3.styledText(Config.formatSats(root.m.total, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        if (root.m.total > root.m.home)
+            return s + ' ' + root._t(qsTranslate('ExplainMoney', 'Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed.')).arg('<b>' + m3.styledText(Config.formatSats(root.m.total, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        return s + ' ' + root._t(qsTranslate('ExplainMoney', 'All of it can be spent.'))
+    }
+    // «Where the difference comes from»: only the items the wallet has, the network fee always
+    readonly property var _ocItems: _oc && m.kind === 'onchain'
+        ? (m.anchors ? [[qsTranslate('ExplainMoney', 'Channel protection reserve.'),
+                         qsTranslate('ExplainMoney', 'While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back.').arg(Config.formatSats(m.reserveRule, true).replace(/ (?=\S+$)/, '\u00a0'))]] : [])
+          .concat(m.frozenUser + m.frozenAuto > 0
+                  ? [[qsTranslate('ExplainMoney', 'Frozen.'),
+                      qsTranslate('ExplainMoney', 'Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance.')]] : [])
+          .concat(m.unconf > 0 || m.confirmedOnly
+                  ? [[qsTranslate('ExplainMoney', 'Unconfirmed.'),
+                      qsTranslate('ExplainMoney', 'Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed.')]] : [])
+          .concat([[qsTranslate('ExplainMoney', 'Network fee.'),
+                    qsTranslate('ExplainMoney', 'Not part of this figure: it is added to the amount when you pay.')]])
+        : []
+    // the rows of the on-chain block (design 4.4 table): [objectName, name, sign, amount, sub]; each one only when it
+    // holds something (the reserve whenever the wallet keeps one)
+    readonly property var _ocRows: _bChain && m.kind === 'onchain'
+        ? [['explainOcHome', qsTranslate('ExplainMoney', 'On-chain (as on the home screen)'), '', m.home, '']]
+          .concat(m.unconf > 0 ? [['explainOcUnconf', qsTranslate('ExplainMoney', 'Not confirmed yet'), '+', m.unconf,
+                                   qsTranslate('ExplainMoney', 'incoming; “On-chain” counts it once confirmed')]] : [])
+          .concat(m.frozenUser + m.frozenAuto > 0
+                  ? [['explainOcFrozen', qsTranslate('ExplainMoney', 'Frozen'), '−', m.frozenUser + m.frozenAuto,
+                      m.frozenAuto === 0 ? qsTranslate('ExplainMoney', 'by you')
+                      : m.frozenUser === 0 ? qsTranslate('ExplainMoney', 'by the wallet')
+                      : 'MIX']] : [])
+          .concat(m.immature > 0 ? [['explainOcImmature', qsTranslate('ExplainMoney', 'Not mature yet'), '−', m.immature,
+                                     qsTranslate('ExplainMoney', 'mined coins can be spent after 100 blocks')]] : [])
+          .concat(m.unconfOff > 0 ? [['explainOcUnconfOff', qsTranslate('ExplainMoney', 'Unconfirmed, not spent'), '−',
+                                      m.unconfOff, qsTranslate('ExplainMoney', '“Spend unconfirmed” is off')]] : [])
+          .concat(m.anchors ? [['explainOcReserve', qsTranslate('ExplainMoney', 'Channel protection reserve'), '−',
+                                m.reserveHeld, qsTranslate('ExplainMoney', 'while you have channels')]] : [])
+        : []
+    function _ocSub(row) {
+        if (row[4] !== 'MIX')
+            return root._t(row[4])
+        return root._t(qsTranslate('ExplainMoney', 'by you %1, by the wallet %2')).arg(root._num(root.m.frozenUser)).arg(root._num(root.m.frozenAuto))
+    }
 
     // the general items: [term, phrase]
     readonly property var _items: _recv
@@ -560,6 +758,32 @@ M3BottomSheet {
         }
     }
 
+    // BR-164: a link that replaces this sheet by another window (as the "Lightning" window's link, explainLink)
+    component PayLink: AbstractButton {
+        id: plink
+        Layout.fillWidth: true
+        Layout.bottomMargin: m3.space12
+        implicitHeight: Math.max(48, plinkText.implicitHeight + m3.space8)
+        contentItem: RowLayout {
+            spacing: 2
+            M3Text {
+                id: plinkText
+                Layout.fillWidth: true
+                role: 'labelLarge'
+                color: m3.primary
+                wrapMode: Text.Wrap
+                textFormat: Text.StyledText
+                text: plink.text
+            }
+            M3Icon {
+                iconName: 'chevron_right'
+                size: 18
+                mono: true
+                color: m3.primary
+            }
+        }
+    }
+
     function scrollToNow() {
         flick.contentY = Math.max(0, Math.min(nowBlock.y, flick.contentHeight - flick.height))
     }
@@ -583,7 +807,7 @@ M3BottomSheet {
             // 1. the first sentence
             M3Text {
                 objectName: 'explainLead'
-                visible: root._chan ? root._lead !== '' : root._known
+                visible: root._chan ? root._lead !== '' : root._pay ? root._pKnown : root._known
                 Layout.fillWidth: true
                 Layout.bottomMargin: m3.space4
                 role: 'bodyLarge'
@@ -592,10 +816,192 @@ M3BottomSheet {
                 text: root._lead
             }
 
+            // BR-164, 'pay' (design 4.3): the card «This invoice» — the rows of the branch of the refusal (table 5.1),
+            // «Short by» and right under it the next step; the muted on-chain row of short.ln after them (§13 p.2: the
+            // answer first, at 150 % too)
+            Rectangle {
+                id: payCard
+                objectName: 'explainPayCard'
+                visible: root._pay && root._pKnown
+                Layout.fillWidth: true
+                Layout.topMargin: m3.space8
+                Layout.bottomMargin: m3.space8
+                implicitHeight: payColumn.implicitHeight + 2 * m3.space12
+                radius: m3.radiusM
+                color: m3.surfaceContainerHigh
+                readonly property bool ln: root.p.kind === 'ln'
+                readonly property string code: root._pKnown ? root.p.code : ''
+
+                ColumnLayout {
+                    id: payColumn
+                    x: m3.space12
+                    y: m3.space12
+                    width: parent.width - 2 * m3.space12
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: m3.space8
+                        M3Icon {
+                            iconName: payCard.ln ? 'bolt' : 'north_east'
+                            size: 18
+                            mono: false   // two colours on the neutral ground of the card
+                        }
+                        M3Text {
+                            Layout.fillWidth: true
+                            role: 'titleSmall'
+                            wrapMode: Text.Wrap
+                            text: qsTranslate('ExplainMoney', 'This invoice')
+                        }
+                    }
+                    CalcRow {
+                        objectName: 'explainPayAmount'
+                        name: root._t(qsTranslate('InvoiceDialog', 'Amount to send'))
+                        amount: root._pKnown ? root._payAmount() : ''
+                    }
+                    CalcRow {
+                        objectName: 'explainPayCanSend'
+                        visible: payCard.ln && root.p.code !== 'short.noln' && !(root._pOk && root.p.path === 'chain')
+                        name: root._t(qsTranslate('ExplainMoney', 'Can send'))
+                        amount: root._alone(root.p.C || 0)
+                        sub: root.p.code === 'short.both'
+                            ? [root._t(qsTranslate('ExplainMoney', 'over Lightning')),
+                               root._t(qsTranslate('ExplainMoney', '%1 short')).arg(root._msatNum(root.p.D || 0))].join(' · ')
+                            : root._t(qsTranslate('ExplainMoney', 'over Lightning'))
+                    }
+                    CalcRow {
+                        objectName: 'explainPayCanSpend'
+                        visible: root.p.code === 'short.both' || root.p.code === 'short.noln' || root.p.code === 'short.chain'
+                                 || (root._pOk && root.p.path === 'chain')
+                        name: root._t(qsTranslate('ExplainMoney', 'Can spend'))
+                        amount: root._alone(root.p.S || 0)
+                        sub: root.p.code === 'short.both' || root.p.code === 'short.noln'
+                            ? [root._t(qsTranslate('ExplainMoney', 'on-chain, to the invoice’s fallback address')),
+                               root._t(qsTranslate('ExplainMoney', 'needs more than the amount to send'))].join(' · ')
+                            : (root._pOk && payCard.ln) ? root._t(qsTranslate('ExplainMoney', 'on-chain, to the invoice’s fallback address'))
+                            : ''
+                    }
+                    CalcRow {
+                        objectName: 'explainPayShort'
+                        // never a «Short by» of 0 or less (a guard that should not fire)
+                        visible: (root.p.code === 'short.ln' || root.p.code === 'short.chain') && (root.p.D || 0) > 0
+                        total: true
+                        name: root._t(qsTranslate('ExplainMoney', 'Short by'))
+                        amount: !visible ? '' : payCard.ln ? root._aloneMsat(root.p.D, true) : root._alone(root.p.D / 1000, true)
+                    }
+                    CalcRow {
+                        objectName: 'explainPayEnough'
+                        visible: root._pOk
+                        total: true
+                        name: root._t(qsTranslate('ExplainMoney', 'Enough'))
+                        amount: ''
+                    }
+                    Repeater {
+                        model: root._pKnown && root.p.next ? root.p.next : []
+                        M3Text {
+                            objectName: 'explainPayNext'
+                            Layout.fillWidth: true
+                            Layout.topMargin: -4
+                            role: 'bodyMedium'
+                            color: m3.surfaceOn
+                            wrapMode: Text.Wrap
+                            textFormat: Text.StyledText
+                            text: root._payNext(modelData)
+                        }
+                    }
+                    CalcRow {
+                        objectName: 'explainPayChain'
+                        visible: root.p.code === 'short.ln' && root.p.chainRow !== ''
+                        muted: true
+                        name: root._t(qsTranslate('ExplainMoney', 'On-chain: can spend'))
+                        amount: root._t(qsTranslate('ExplainMoney', 'not usable'))
+                        sub: root.p.chainRow === 'noaddr'
+                            ? root._t(qsTranslate('ExplainMoney', '%1; the invoice has no address for an on-chain payment')).arg(root._num(root.p.S || 0))
+                            : root._t(qsTranslate('ExplainMoney', '%1, less than the invoice too; Lightning and on-chain do not add up')).arg(root._num(root.p.S || 0))
+                    }
+                }
+            }
+            // 'pay', a Lightning branch: «Why less» while «Can send» is below the Lightning balance — the paragraph of the
+            // "Lightning" window and its link to the full "Can send" window (it replaces this sheet)
+            SectionHead {
+                objectName: 'explainPayWhyHead'
+                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0)
+                Layout.topMargin: m3.space4
+                Layout.bottomMargin: m3.space4
+                jumpShown: root._known
+                text: qsTranslate('ExplainMoney', 'Why less')
+            }
+            M3Text {
+                objectName: 'explainPayWhy'
+                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0)
+                Layout.fillWidth: true
+                role: 'bodyMedium'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: qsTranslate('ExplainMoney', 'One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.')
+            }
+            PayLink {
+                objectName: 'explainPayWhyLink'
+                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0)
+                text: root._t(qsTranslate('ExplainMoney', 'Can send: %1, why less')).arg(m3.styledText(Config.formatSats(root.p.C || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
+                onClicked: app.explainMoney('canSend', true)
+            }
+            // 'pay', an on-chain branch: «Where the difference comes from» while «can spend» is below «On-chain»
+            SectionHead {
+                objectName: 'explainPayDiffHead'
+                visible: root._pay && root._pKnown && !root._pLn && !root._pOk && (root.p.S || 0) < (root.p.H || 0)
+                Layout.topMargin: m3.space4
+                Layout.bottomMargin: m3.space4
+                jumpShown: root._known
+                text: qsTranslate('ExplainMoney', 'Where the difference comes from')
+            }
+            M3Text {
+                objectName: 'explainPayDiff'
+                visible: root._pay && root._pKnown && !root._pLn && !root._pOk && (root.p.S || 0) < (root.p.H || 0)
+                Layout.fillWidth: true
+                role: 'bodyMedium'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: qsTranslate('ExplainMoney', 'Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay.')
+            }
+            PayLink {
+                objectName: 'explainPayDiffLink'
+                visible: root._pay && root._pKnown && !root._pLn && !root._pOk && (root.p.S || 0) < (root.p.H || 0)
+                text: root._t(qsTranslate('ExplainMoney', 'Can spend: %1, where the difference comes from')).arg(m3.styledText(Config.formatSats(root.p.S || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
+                onClicked: app.explainMoney('onchain', true)
+            }
+            // 'onchain' (design 4.4): «Where the difference comes from» only when «can spend» differs from «On-chain»
+            SectionHead {
+                objectName: 'explainOcHead'
+                visible: root._oc && root._known && root.m.total !== root.m.home
+                Layout.topMargin: m3.space4
+                Layout.bottomMargin: m3.space4
+                text: qsTranslate('ExplainMoney', 'Where the difference comes from')
+            }
+            ColumnLayout {
+                objectName: 'explainOcItems'
+                Layout.fillWidth: true
+                Layout.bottomMargin: m3.space12
+                spacing: 6
+                visible: root._oc && root._known && root.m.total !== root.m.home
+                Repeater {
+                    model: root._ocItems
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'bodyMedium'
+                        color: m3.surfaceVariantOn
+                        wrapMode: Text.Wrap
+                        textFormat: Text.StyledText
+                        text: '<font color="' + m3.surfaceOn + '"><b>' + m3.styledText(modelData[0]) + '</b></font> '
+                              + m3.styledText(modelData[1])
+                    }
+                }
+            }
+
             // 2. + 3. the section header with the link, the general items / paragraphs
             SectionHead {
                 objectName: 'explainHead'
-                visible: !root._chan
+                visible: root._ln || root._send || root._recv
                 Layout.topMargin: m3.space4
                 Layout.bottomMargin: m3.space4
                 jumpShown: root._known   // the link leads to the block
@@ -799,7 +1205,7 @@ M3BottomSheet {
                     }
                     M3Text {
                         objectName: 'explainNone'
-                        visible: (root._send || root._recv) && root._channels === 0 && root._backups === 0
+                        visible: (root._bSend || root._recv) && root._channels === 0 && root._backups === 0
                         Layout.fillWidth: true
                         role: 'bodyMedium'
                         wrapMode: Text.Wrap
@@ -815,7 +1221,7 @@ M3BottomSheet {
                             amount: modelData.right !== '' ? root._t(root._right(modelData)) : root._alone(modelData.amount)
                             chip: modelData.largest ? qsTranslate('ExplainMoney', 'largest') : ''
                             sub: modelData.right !== '' ? root._outSub(modelData)
-                                 : root._send ? root._sendSub(modelData)
+                                 : root._bSend ? root._sendSub(modelData)
                                  : root._recv ? root._recvSub(modelData) : root._lnSub(modelData)
                         }
                     }
@@ -829,7 +1235,7 @@ M3BottomSheet {
                     }
                     M3Text {
                         objectName: 'explainAllOut'
-                        visible: (root._send || root._recv) && root._channels > 0 && (root.m.counted || 0) === 0
+                        visible: (root._bSend || root._recv) && root._channels > 0 && (root.m.counted || 0) === 0
                         Layout.fillWidth: true
                         role: 'bodyMedium'
                         wrapMode: Text.Wrap
@@ -837,14 +1243,26 @@ M3BottomSheet {
                     }
                     CalcRow {
                         objectName: 'explainFee'
-                        visible: root._send && (root.m.counted || 0) > 0
+                        visible: root._bSend && (root.m.counted || 0) > 0
                         name: root._t(qsTranslate('ExplainMoney', 'Routing allowance'))
                         amount: '−&nbsp;' + root._alone(root.m.fee || 0)
+                    }
+                    // BR-164: the on-chain block (design 4.4): rows that add up to «Can spend» exactly
+                    Repeater {
+                        model: root._ocRows
+                        CalcRow {
+                            objectName: modelData[0]
+                            name: root._t(modelData[1])
+                            amount: (modelData[2] === '+' ? '+&nbsp;' : modelData[2] === '−' ? '−&nbsp;' : '')
+                                    + root._alone(modelData[3])
+                            sub: modelData[4] !== '' ? root._ocSub(modelData) : ''
+                        }
                     }
                     CalcRow {
                         objectName: 'explainTotal'
                         total: true
-                        name: root._send ? root._t(qsTranslate('ExplainMoney', 'Can send'))
+                        name: root._bChain ? root._t(qsTranslate('ExplainMoney', 'Can spend'))
+                            : root._bSend ? root._t(qsTranslate('ExplainMoney', 'Can send'))
                             : root._recv ? root._t(qsTranslate('ExplainMoney', 'Can receive'))
                             : root._t(qsTranslate('ExplainMoney', 'Lightning'))
                         amount: root._alone(root.m.total || 0, true)

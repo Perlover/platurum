@@ -500,6 +500,9 @@ msgstr "Վճարումը ձախողվեց: "
 msgid "Enter the amount you want to send"
 msgstr "Մուտքագրեք այն գումարը, որը ցանկանում եք ուղարկել"
 
+msgid "Insufficient balance"
+msgstr "Անբավարար հաշվեկշիռ"
+
 msgid "Paid!"
 msgstr "Վճարված է!"
 
@@ -511,9 +514,6 @@ msgstr "Միացում Lightning գործընկերներին..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Միացում Lightning գործընկերոջը..."
-
-msgid "Insufficient balance"
-msgstr "Անբավարար հաշվեկշիռ"
 
 msgid "Unknown invoice"
 msgstr "Անհայտ հաշիվ-ֆակտուրա"
@@ -7454,6 +7454,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Հիմա բավական է"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Այս հաշիվ-ֆակտուրայի համար բավական չէ"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "Շղթայական"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Կարող եք ուղարկել"
 
@@ -7636,6 +7648,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Հիմա ձեր ալիքները մեկ մուտքային վճարումով կարող են ընդունել առավելագույնը %1։"
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Հաշիվ-ֆակտուրան հիմա կարելի է վճարել: փակեք պատուհանը և սեղմեք «Վճարել...»։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Հաշիվ-ֆակտուրան %1 է, բայց հիմա Lightning-ով կարող եք ուղարկել առավելագույնը %2։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning հաշվեկշիռը (%1) մեծ է հաշիվ-ֆակտուրայից, բայց ուղարկել կարող եք պակաս։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Անգամ ամբողջ Lightning հաշվեկշիռը (%1) պակաս է հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Հաշիվ-ֆակտուրան %1 է, բայց հիմա Lightning-ով ոչինչ ուղարկել հնարավոր չէ։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Հաշիվ-ֆակտուրան %1 է, բայց բաց ալիքներ չկան: Lightning-ով ոչինչ ուղարկել հնարավոր չէ։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Հաշիվ-ֆակտուրան %1 է, բայց դրամապանակը միացված չէ ցանցին: ալիքներն անցանց են, և հիմա Lightning-ով ոչինչ ուղարկել հնարավոր չէ։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Հաշիվ-ֆակտուրան %1 է, և հիմա այն հնարավոր չէ վճարել ոչ Lightning-ով (կարող եք ուղարկել առավելագույնը %2), ոչ էլ շղթայում՝ դրա պահեստային հասցեով (կարող եք ծախսել %3)։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Այս դրամապանակում Lightning չկա, ուստի հաշիվ-ֆակտուրան վճարվում է շղթայում՝ դրա պահեստային հասցեով, իսկ հիմա կարող եք ծախսել %1: դա քիչ է։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Հաշիվ-ֆակտուրան %1 է, բայց հիմա շղթայական հաշվեկշռից կարող եք ծախսել առավելագույնը %2։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "Գլխավոր էկրանի «Շղթայական»-ը ավելի մեծ է (%1), բայց ամբողջը ծախսել հնարավոր չէ։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Երբ %1 միանա՝ մինչև %2, ոչ պակաս հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Երբ %1 միանա՝ մինչև %2, դեռևս պակաս հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Երբ անցանց ալիքը (%1) վերադառնա՝ մինչև %2, ոչ պակաս հաշիվ-ֆակտուրայից։"
+msgstr[1] "Երբ անցանց ալիքները (%1) վերադառնան՝ մինչև %2, ոչ պակաս հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Երբ անցանց ալիքը (%1) վերադառնա՝ մինչև %2, դեռևս պակաս հաշիվ-ֆակտուրայից։"
+msgstr[1] "Երբ անցանց ալիքները (%1) վերադառնան՝ մինչև %2, դեռևս պակաս հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Երբ դրամապանակը միանա՝ մինչև %1, ոչ պակաս հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Երբ դրամապանակը միանա՝ մինչև %1, դեռևս պակաս հաշիվ-ֆակտուրայից։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 — ձեր սովորական (շղթայական) բիթքոյններն են։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Հիմա կարող եք ծախսել առավելագույնը %1։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Հիմա կարող եք ծախսել ավելին՝ մինչև %1: մուտքային բիթքոյնը կարելի է ծախսել դեռ չհաստատված։"
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Կարող եք ծախսել ամբողջը։"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Ալիքների պաշտպանության պահուստ։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Քանի դեռ ունեք Lightning ալիքներ, %1 մնում է շղթայական հաշվեկշռում: առանց դրա հարկադիր փակված ալիքի գումարը հնարավոր չէր լինի հետ վերցնել։"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Սառեցված։"
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Ձեր սառեցրած մետաղադրամներն ու հասցեները չեն ծախսվում, դրամապանակն ինքն էլ չի ծախսում կասկածելի մետաղադրամները, օրինակ՝ մանր չհաստատվածները։"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Չհաստատված։"
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Մուտքային բիթքոյնը կարելի է ծախսել մինչև հաստատումը, քանի դեռ «Ծախսել չհաստատված միջոցները» միացված է (լռելյայն), «Շղթայական»-ը այն հաշվում է հաստատվելուց հետո։"
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Ցանցային վճար։"
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Այս թվի մեջ չի մտնում: վճարելիս այն ավելանում է գումարին։"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "Շղթայական (ինչպես գլխավոր էկրանին)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Դեռ չհաստատված"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "մուտքային, «Շղթայական»-ը հաշվում է հաստատվելուց հետո"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Սառեցված"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "ձեր կողմից"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "դրամապանակի կողմից"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Դեռ չհասունացած"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "արդյունահանված մետաղադրամները ծախսելի են 100 բլոկից հետո"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Չհաստատված, չի ծախսվում"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "«Ծախսել չհաստատված միջոցները» անջատված է"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Ալիքների պաշտպանության պահուստ"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "քանի դեռ կան ալիքներ"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "ձեր կողմից %1, դրամապանակի կողմից %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Հանգույցի կողմը։"
 
@@ -7778,8 +7983,85 @@ msgid "Your figures"
 msgstr "Ձեր թվերը"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Այս հաշիվ-ֆակտուրան"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Ուղարկվող գումար"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "Lightning-ով"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "պակասում է %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Կարող եք ծախսել"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "շղթայում, պահեստային հասցեով"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "պետք է ավելին, քան ուղարկվող գումարը"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Պակասում է"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Բավական է"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "Շղթայական: կարող եք ծախսել"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "պիտանի չէ"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1, հաշիվ-ֆակտուրայում շղթայական վճարման հասցե չկա"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1 — նույնպես պակաս է հաշիվ-ֆակտուրայից, Lightning-ը և շղթայականը չեն գումարվում"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Ինչու է պակաս"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Մեկ վճարումն ավելի փոքր գումար է տանում: ամեն ալիքում մնում են պահուստը և ալիքի վճարները, հանգույցները սահմանափակում են յուրաքանչյուր վճարման գումարը, իսկ անցանց ալիքները չեն մասնակցում։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Կարող եք ուղարկել: %1, ինչու է պակաս"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Որտեղից է տարբերությունը"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Ոչ բոլոր շղթայական միջոցները կարելի է ծախսել: մնում են ալիքների պաշտպանության պահուստը, սառեցված և դեռ չհասունացած մետաղադրամները։ Ցանցային վճարը վճարելիս ավելանում է գումարին։"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Կարող եք ծախսել: %1, որտեղից է տարբերությունը"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7788,10 +8070,6 @@ msgstr "Որտեղից է այս թիվը"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Ոչ նույնը, ինչ «Կարող եք ուղարկել»"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Մեկ վճարումն ավելի փոքր գումար է տանում: ամեն ալիքում մնում են պահուստը և ալիքի վճարները, հանգույցները սահմանափակում են յուրաքանչյուր վճարման գումարը, իսկ անցանց ալիքները չեն մասնակցում։"
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7863,11 +8141,6 @@ msgstr "Հիմա ոչ մի ալիք չի մասնակցում։"
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "«Սառեցված» էջում (%1): վերևում «սառեցված» կամ «տրամպլին» նշումով ալիքները։"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Կարող եք ուղարկել: %1, ինչու է պակաս"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8046,10 +8319,6 @@ msgid "Lightning Invoice"
 msgstr "Lightning հաշիվ-ֆակտուրա"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Ուղարկվող գումար"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Բոլոր շղթայական միջոցները"
 
@@ -8060,6 +8329,10 @@ msgstr "նշված չէ"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Առավելագույնը"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Ինչու?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

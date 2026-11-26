@@ -500,6 +500,9 @@ msgstr "Η πληρωμή απέτυχε: "
 msgid "Enter the amount you want to send"
 msgstr "Εισαγάγετε το ποσό που θέλετε να στείλετε"
 
+msgid "Insufficient balance"
+msgstr "Ανεπαρκές υπόλοιπο"
+
 msgid "Paid!"
 msgstr "Πληρώθηκε!"
 
@@ -511,9 +514,6 @@ msgstr "Σύνδεση με ομότιμους κόμβους Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Σύνδεση με ομότιμο κόμβο Lightning..."
-
-msgid "Insufficient balance"
-msgstr "Ανεπαρκές υπόλοιπο"
 
 msgid "Unknown invoice"
 msgstr "Άγνωστο παραστατικό"
@@ -7454,6 +7454,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Τώρα επαρκούν"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Δεν επαρκούν για αυτό το παραστατικό"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "Εντός αλυσίδας"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Μπορείτε να στείλετε"
 
@@ -7636,6 +7648,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Τώρα τα κανάλια σας δέχονται έως %1 σε μία εισερχόμενη πληρωμή."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Το παραστατικό πληρώνεται πλέον: κλείστε το παράθυρο και πατήστε «Πληρωμή...»."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Το παραστατικό είναι %1, αλλά μέσω Lightning τώρα μπορείτε να στείλετε έως %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Το υπόλοιπο Lightning (%1) ξεπερνά το παραστατικό, αλλά μπορείτε να στείλετε λιγότερα."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Ακόμη και όλο το υπόλοιπο Lightning (%1) είναι κάτω από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Το παραστατικό είναι %1, αλλά τώρα τίποτα δεν στέλνεται μέσω Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Το παραστατικό είναι %1, αλλά δεν υπάρχουν ανοιχτά κανάλια: τίποτα δεν στέλνεται μέσω Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Το παραστατικό είναι %1, αλλά το πορτοφόλι δεν συνδέεται στο δίκτυο: τα κανάλια είναι ασύνδετα και τώρα τίποτα δεν στέλνεται μέσω Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Το παραστατικό είναι %1 και τώρα δεν πληρώνεται ούτε μέσω Lightning (μπορείτε να στείλετε έως %2) ούτε εντός αλυσίδας στην εφεδρική του διεύθυνση (μπορείτε να ξοδέψετε %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Αυτό το πορτοφόλι δεν έχει Lightning, άρα το παραστατικό πληρώνεται εντός αλυσίδας, στην εφεδρική του διεύθυνση, και τώρα μπορείτε να ξοδέψετε %1: πολύ λίγα."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Το παραστατικό είναι %1, αλλά από το υπόλοιπο εντός αλυσίδας τώρα μπορείτε να ξοδέψετε έως %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "Το «Εντός αλυσίδας» της αρχικής οθόνης είναι μεγαλύτερο (%1), αλλά δεν μπορείτε να το ξοδέψετε όλο."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Όταν συνδεθεί το %1: έως %2, όχι λιγότερο από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Όταν συνδεθεί το %1: έως %2, και πάλι κάτω από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Όταν επανέλθει το κανάλι (%1): έως %2, όχι λιγότερο από το παραστατικό."
+msgstr[1] "Όταν επανέλθουν τα κανάλια (%1): έως %2, όχι λιγότερο από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Όταν επανέλθει το κανάλι (%1): έως %2, και πάλι κάτω από το παραστατικό."
+msgstr[1] "Όταν επανέλθουν τα κανάλια (%1): έως %2, και πάλι κάτω από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Όταν συνδεθεί το πορτοφόλι: έως %1, όχι λιγότερο από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Όταν συνδεθεί το πορτοφόλι: έως %1, και πάλι κάτω από το παραστατικό."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 — τα κανονικά σας bitcoin (εντός αλυσίδας)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Τώρα μπορείτε να ξοδέψετε έως %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Τώρα μπορείτε να ξοδέψετε περισσότερα, έως %1: τα εισερχόμενα μπορούν να ξοδευτούν και πριν επιβεβαιωθούν."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Μπορείτε να τα ξοδέψετε όλα."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Αποθεματικό προστασίας καναλιών."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Όσο έχετε κανάλια Lightning, %1 μένουν στο υπόλοιπο εντός αλυσίδας: χωρίς αυτά δεν θα παίρνατε πίσω τα χρήματα καναλιού που έκλεισε αναγκαστικά."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Παγωμένο."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Νομίσματα και διευθύνσεις που παγώσατε δεν ξοδεύονται· το πορτοφόλι κρατά και μόνο του αμφίβολα νομίσματα, π.χ. μικρά ανεπιβεβαίωτα."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Χωρίς επιβεβαίωση."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Τα εισερχόμενα μπορούν να ξοδευτούν πριν επιβεβαιωθούν όσο η «Δαπάνη ανεπιβεβαίωτων» είναι ενεργή (προεπιλογή)· το «Εντός αλυσίδας» τα μετρά μετά την επιβεβαίωση."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Χρέωση δικτύου."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Εκτός αυτού του ποσού: προστίθεται στο ποσό κατά την πληρωμή."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "Εντός αλυσίδας (όπως στην αρχική οθόνη)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Δεν επιβεβαιώθηκε ακόμη"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "εισερχόμενα· το «Εντός αλυσίδας» τα μετρά μετά την επιβεβαίωση"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Παγωμένο"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "από εσάς"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "από το πορτοφόλι"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Όχι ακόμη ώριμο"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "τα εξορυγμένα νομίσματα μπορούν να ξοδευτούν μετά από 100 μπλοκ"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Ανεπιβεβαίωτα, δεν ξοδεύονται"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "η «Δαπάνη ανεπιβεβαίωτων» είναι απενεργοποιημένη"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Αποθεματικό προστασίας καναλιών"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "όσο έχετε κανάλια"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "από εσάς %1, από το πορτοφόλι %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Η πλευρά του κόμβου."
 
@@ -7778,8 +7983,85 @@ msgid "Your figures"
 msgstr "Τα ποσά σας"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Αυτό το παραστατικό"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Ποσό προς αποστολή"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "μέσω Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "λείπουν %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Μπορείτε να ξοδέψετε"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "εντός αλυσίδας, στην εφεδρική διεύθυνση"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "θέλει πάνω από το ποσό προς αποστολή"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Λείπουν"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Επαρκούν"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "Εντός αλυσίδας: μπορείτε να ξοδέψετε"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "μη χρησιμοποιήσιμο"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1· το παραστατικό δεν έχει διεύθυνση εντός αλυσίδας"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, επίσης κάτω από το παραστατικό· Lightning και εντός αλυσίδας δεν αθροίζονται"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Γιατί λιγότερα"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Μία πληρωμή μεταφέρει λιγότερα: κάθε κανάλι κρατά αποθεματικό και χρεώσεις καναλιού, οι κόμβοι την περιορίζουν, τα εκτός σύνδεσης δεν μετέχουν."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Μπορείτε να στείλετε: %1, γιατί λιγότερα"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Από πού η διαφορά"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Δεν μπορούν να ξοδευτούν όλα τα χρήματα εντός αλυσίδας: μένουν το αποθεματικό προστασίας καναλιών, τα παγωμένα και τα μη ώριμα ακόμη νομίσματα. Η χρέωση δικτύου προστίθεται στο ποσό κατά την πληρωμή."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Μπορείτε να ξοδέψετε: %1, από πού η διαφορά"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7788,10 +8070,6 @@ msgstr "Από πού προκύπτει"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Όχι «Μπορείτε να στείλετε»"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Μία πληρωμή μεταφέρει λιγότερα: κάθε κανάλι κρατά αποθεματικό και χρεώσεις καναλιού, οι κόμβοι την περιορίζουν, τα εκτός σύνδεσης δεν μετέχουν."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7863,11 +8141,6 @@ msgstr "Τώρα κανένα κανάλι δεν συμμετέχει."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "«Παγωμένο» στη σελίδα (%1): κανάλια παραπάνω με «παγωμένο» ή «trampoline»."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Μπορείτε να στείλετε: %1, γιατί λιγότερα"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8046,10 +8319,6 @@ msgid "Lightning Invoice"
 msgstr "Παραστατικό Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Ποσό προς αποστολή"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Όλα τα κεφάλαια εντός αλυσίδας"
 
@@ -8060,6 +8329,10 @@ msgstr "δεν έχει καθοριστεί"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Μέγιστο"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Γιατί;"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

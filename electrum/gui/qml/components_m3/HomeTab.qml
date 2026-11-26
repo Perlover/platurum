@@ -98,113 +98,175 @@ Item {
                 contentColor: m3.primaryContainerOn
                 radius: m3.radiusXL
                 padding: root._narrow ? m3.space16 : m3.space24
-                clickable: true
-                onClicked: app.pushPage(app.routes.balanceDetails)
+                // Platurum (BR-164, design 4.1): the card's tap is the button cardTap under the content (below), not
+                // M3Card's own handler — a tap on a part goes to the part's button only; the pressed layer of the card
+                // is drawn here, by that button
+                background: Rectangle {
+                    color: m3.primaryContainer
+                    radius: m3.radiusXL
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        visible: cardTap.down
+                        color: Qt.rgba(m3.primaryContainerOn.r, m3.primaryContainerOn.g, m3.primaryContainerOn.b,
+                                       m3.statePressed)
+                    }
+                }
 
-                ColumnLayout {
+                // Platurum (BR-164, plan explain-next D8''): the card's ONE content child (a Pane sizes to its content only
+                // with one): this plain item, holding the column and the card's tap — the button cardTap under the
+                // column, over the whole card with its padding. The item takes no press, so the parts' buttons (in the
+                // column) get theirs first and every other press falls to cardTap. A swipe up or down that starts on
+                // the card opens nothing (M3SwipeGuard, BR-72; the containment mask of M3ListItem, BR-76)
+                Item {
                     width: parent.width
-                    spacing: m3.space4
+                    implicitHeight: cardColumn.implicitHeight
 
-                    M3Text {
-                        role: 'labelLarge'
-                        color: m3.primaryContainerOn
+                    AbstractButton {
+                        id: cardTap
+                        objectName: 'homeCardTap'
+                        z: -1
+                        x: -balanceCard.leftPadding
+                        y: -balanceCard.topPadding
+                        width: balanceCard.width
+                        height: balanceCard.height
+                        focusPolicy: Qt.TabFocus
                         text: qsTranslate('BalanceSummary', 'Balance')
-                    }
-
-                    // total, shrinking on narrow screens down to a lower limit
-                    HomeFitAmount {
-                        Layout.fillWidth: true
-                        visible: root._showBalance
-                        amountText: root.formattedTotalBalance
-                        amountRole: 'amountHero'
-                        unitRole: 'titleLarge'
-                        // down to 24 px (the 100 % size of headlineSmall): never below the app at 100 %, as the
-                        // other fitted amounts (then the unit goes below and the digits wrap)
-                        minimumPixelSize: m3.typeScale['headlineSmall'].size
-                        color: m3.primaryContainerOn
-                        unitColor: m3.primaryContainerOn
-                        spacing: m3.space8
-                    }
-
-                    M3Text {
-                        // a fiat value wider than the card wraps (never cut)
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: implicitWidth
-                        visible: root._showBalance && Daemon.fx.enabled
-                        role: 'bodyLarge'
-                        color: m3.primaryContainerOn
-                        wrapMode: Text.Wrap
-                        text: root.formattedTotalBalanceFiat + ' ' + Daemon.fx.fiatCurrency
-                    }
-
-                    // offline / synchronizing: the state instead of the figures, as BalanceSummary
-                    RowLayout {
-                        visible: !root._showBalance
-                        Layout.topMargin: m3.space4
-                        spacing: m3.space8
-                        M3Icon {
-                            iconName: Network.isConnected
-                                ? 'sync'
-                                : 'cloud_off'
-                            color: m3.primaryContainerOn
-                            // on a coloured container: one colour
-                            mono: true
+                        background: null
+                        M3SwipeGuard {
+                            id: cardSwipeGuard
+                            button: cardTap
                         }
+                        containmentMask: Item {
+                            width: cardSwipeGuard.swiped && cardFinger.active ? 0 : cardTap.width
+                            height: cardSwipeGuard.swiped && cardFinger.active ? 0 : cardTap.height
+                        }
+                        PointHandler {
+                            id: cardFinger
+                            onActiveChanged: cardSwipeGuard.swiped = false
+                        }
+                        onClicked: {
+                            if (!cardSwipeGuard.swiped)
+                                app.pushPage(app.routes.balanceDetails)
+                        }
+                    }
+                    ColumnLayout {
+                        id: cardColumn
+                        width: parent.width
+                        spacing: m3.space4
+
                         M3Text {
-                            id: balanceStateLabel
+                            role: 'labelLarge'
+                            color: m3.primaryContainerOn
+                            text: qsTranslate('BalanceSummary', 'Balance')
+                        }
+
+                        // total, shrinking on narrow screens down to a lower limit
+                        HomeFitAmount {
                             Layout.fillWidth: true
-                            role: 'headlineSmall'
+                            visible: root._showBalance
+                            amountText: root.formattedTotalBalance
+                            amountRole: 'amountHero'
+                            unitRole: 'titleLarge'
+                            // down to 24 px (the 100 % size of headlineSmall): never below the app at 100 %, as the
+                            // other fitted amounts (then the unit goes below and the digits wrap)
+                            minimumPixelSize: m3.typeScale['headlineSmall'].size
+                            color: m3.primaryContainerOn
+                            unitColor: m3.primaryContainerOn
+                            spacing: m3.space8
+                        }
+
+                        M3Text {
+                            // a fiat value wider than the card wraps (never cut)
+                            Layout.fillWidth: true
+                            Layout.maximumWidth: implicitWidth
+                            visible: root._showBalance && Daemon.fx.enabled
+                            role: 'bodyLarge'
                             color: m3.primaryContainerOn
                             wrapMode: Text.Wrap
-                            text: root._balanceStateText
-                            // with a large text size a word wider than the card ("Disconnected") would be broken in
-                            // the middle: the size goes down until the longest word fits, not below the 100 % size
-                            font.pixelSize: {
-                                var full = _style.size
-                                var widest = 0
-                                if (stateMetrics.font.pixelSize === full) {
-                                    var words = text.split(/\s+/)
-                                    for (var i = 0; i < words.length; i++)
-                                        widest = Math.max(widest, stateMetrics.advanceWidth(words[i]))
+                            text: root.formattedTotalBalanceFiat + ' ' + Daemon.fx.fiatCurrency
+                        }
+
+                        // offline / synchronizing: the state instead of the figures, as BalanceSummary
+                        RowLayout {
+                            visible: !root._showBalance
+                            Layout.topMargin: m3.space4
+                            spacing: m3.space8
+                            M3Icon {
+                                iconName: Network.isConnected
+                                    ? 'sync'
+                                    : 'cloud_off'
+                                color: m3.primaryContainerOn
+                                // on a coloured container: one colour
+                                mono: true
+                            }
+                            M3Text {
+                                id: balanceStateLabel
+                                Layout.fillWidth: true
+                                role: 'headlineSmall'
+                                color: m3.primaryContainerOn
+                                wrapMode: Text.Wrap
+                                text: root._balanceStateText
+                                // with a large text size a word wider than the card ("Disconnected") would be broken in
+                                // the middle: the size goes down until the longest word fits, not below the 100 % size
+                                font.pixelSize: {
+                                    var full = _style.size
+                                    var widest = 0
+                                    if (stateMetrics.font.pixelSize === full) {
+                                        var words = text.split(/\s+/)
+                                        for (var i = 0; i < words.length; i++)
+                                            widest = Math.max(widest, stateMetrics.advanceWidth(words[i]))
+                                    }
+                                    if (widest <= width || width <= 0)
+                                        return full
+                                    return Math.max(Math.min(full, m3.typeScale['headlineSmall'].size),
+                                                    Math.floor(full * width / widest))
                                 }
-                                if (widest <= width || width <= 0)
-                                    return full
-                                return Math.max(Math.min(full, m3.typeScale['headlineSmall'].size),
-                                                Math.floor(full * width / widest))
-                            }
-                            FontMetrics {
-                                id: stateMetrics
-                                font.pixelSize: balanceStateLabel._style.size
-                                font.weight: balanceStateLabel._style.weight
-                                font.letterSpacing: balanceStateLabel._style.tracking
+                                FontMetrics {
+                                    id: stateMetrics
+                                    font.pixelSize: balanceStateLabel._style.size
+                                    font.weight: balanceStateLabel._style.weight
+                                    font.letterSpacing: balanceStateLabel._style.tracking
+                                }
                             }
                         }
-                    }
 
-                    // on-chain and Lightning parts: Lightning wallets only (as BalanceSummary)
-                    GridLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: m3.space12
-                        visible: root._showBalance && root._lightning
-                        columns: root._narrow ? 1 : 2
-                        rowSpacing: m3.space8
-                        columnSpacing: m3.space8
+                        // on-chain and Lightning parts: Lightning wallets only (as BalanceSummary).
+                        // BR-164 (design 4.1): one column also when «icon + title + ⓘ» of a part does not fit the half of
+                        // the card on one line (a large text size): the title is never cut
+                        GridLayout {
+                            id: partsGrid
+                            Layout.fillWidth: true
+                            Layout.topMargin: m3.space12
+                            visible: root._showBalance && root._lightning
+                            readonly property bool partsFit: Math.max(onchainPart.needWidth, lightningPart.needWidth)
+                                <= (width - columnSpacing) / 2
+                            columns: root._narrow || !partsFit ? 1 : 2
+                            rowSpacing: m3.space8
+                            columnSpacing: m3.space8
 
-                        HomeBalancePart {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            iconName: 'link'
-                            iconColor: m3.primary
-                            title: qsTranslate('BalanceSummary', 'On-chain')
-                            amountText: root.formattedConfirmedBalance
-                        }
-                        HomeBalancePart {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            iconName: 'bolt'
-                            iconColor: m3.tertiary
-                            title: qsTranslate('BalanceSummary', 'Lightning')
-                            amountText: root.formattedLightningBalance
+                            HomeBalancePart {
+                                id: onchainPart
+                                objectName: 'homePartOnchain'
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                iconName: 'link'
+                                iconColor: m3.primary
+                                title: qsTranslate('BalanceSummary', 'On-chain')
+                                amountText: root.formattedConfirmedBalance
+                                topic: 'onchain'
+                            }
+                            HomeBalancePart {
+                                id: lightningPart
+                                objectName: 'homePartLightning'
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                iconName: 'bolt'
+                                iconColor: m3.tertiary
+                                title: qsTranslate('BalanceSummary', 'Lightning')
+                                amountText: root.formattedLightningBalance
+                                topic: 'lightning'
+                            }
                         }
                     }
                 }
@@ -397,13 +459,19 @@ Item {
         }
     }
 
-    // one part of the balance (on-chain or Lightning) on the balance card
+    // one part of the balance (on-chain or Lightning) on the balance card.
+    // Platurum (BR-164, design 4.1): its title carries the info glyph and the whole part opens the explanation window
+    // of `topic` (the button of M3InfoLabel over the part, its state layer rounded as the part); `needWidth`: the width
+    // «icon + title + ⓘ» takes on one line with the part's margins (the grid above goes to one column when it is more)
     component HomeBalancePart: Rectangle {
         id: part
         property string iconName
         property color iconColor
         property string title
         property string amountText
+        property string topic
+        readonly property real needWidth: 18 + m3.space4 + titleLabel.labelImplicitWidth + titleLabel.iconSpace
+            + 2 * m3.space12
 
         implicitHeight: partLayout.implicitHeight + 2 * m3.space12
         implicitWidth: partLayout.implicitWidth + 2 * m3.space12
@@ -415,8 +483,7 @@ Item {
             anchors.fill: parent
             anchors.margins: m3.space12
             spacing: 0
-            // (the title ends with "…" when the part is narrower than it, a large text size: it never widens the
-            // part, so the amount below keeps the part's width and wraps inside it)
+            // (the title is never cut: the grid goes to one column before it would not fit, `needWidth`)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: m3.space4
@@ -427,12 +494,22 @@ Item {
                     // the colour tells on-chain from Lightning: one colour
                     mono: true
                 }
-                M3Text {
+                M3InfoLabel {
+                    id: titleLabel
                     Layout.fillWidth: true
                     role: 'labelMedium'
+                    // on the neutral ground of the part, below the size of bodySmall: 18 dp, two colours (design 4.1)
+                    iconSize: 18
                     color: m3.surfaceVariantOn
-                    elide: Text.ElideRight
+                    elide: Text.ElideNone
                     text: part.title
+                    target: part
+                    onExplain: app.explainMoney(part.topic, false)
+                }
+                Binding {
+                    target: titleLabel.button.background
+                    property: 'radius'
+                    value: part.radius
                 }
             }
             HomeFitAmount {

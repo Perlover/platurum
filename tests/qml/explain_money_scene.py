@@ -29,7 +29,7 @@ def factory_from_main_qml():
     """the explanation-window factory of main.qml (linter: cut out of the product file as text)"""
     src = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
     start = src.index('    // Platurum (BR-156, BR-163): the explanation window')
-    fn = src.index('    function explainMoney(topic, replace, channelid) {', start)
+    fn = src.index('    function explainMoney(topic, replace, channelid, invoice) {', start)
     end = src.index('\n    }\n', fn) + len('\n    }\n')
     return src[start:end]
 

@@ -495,6 +495,9 @@ msgstr ""
 msgid "Enter the amount you want to send"
 msgstr ""
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr ""
 
@@ -505,9 +508,6 @@ msgid "Connecting to Lightning peers..."
 msgstr ""
 
 msgid "Connecting to Lightning peer..."
-msgstr ""
-
-msgid "Insufficient balance"
 msgstr ""
 
 msgid "Unknown invoice"
@@ -7423,6 +7423,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Teď už stačí"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Na tuto fakturu nestačí"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7606,6 +7618,201 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Teď vaše kanály přijmou jednou příchozí platbou nejvýše %1."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Fakturu teď lze zaplatit: zavřete okno a klepněte na „Zaplatit...“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Faktura je na %1, ale přes Lightning lze teď odeslat nejvýše %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning zůstatek (%1) je vyšší než faktura, ale odeslat lze méně."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "I celý Lightning zůstatek (%1) je menší než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Faktura je na %1, ale přes Lightning teď nelze nic odeslat."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Faktura je na %1, ale nemáte otevřené kanály: přes Lightning nelze nic odeslat."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Faktura je na %1, ale peněženka není připojena k síti: kanály jsou offline a přes Lightning teď nelze nic odeslat."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Faktura je na %1 a teď ji nelze zaplatit ani přes Lightning (odeslat lze nejvýše %2), ani on-chain na její záložní adresu (utratit lze %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Tato peněženka nemá Lightning, proto se faktura platí on-chain na její záložní adresu a teď lze utratit %1: to je málo."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Faktura je na %1, ale z on-chain zůstatku lze teď utratit nejvýše %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "„On-chain“ na hlavní obrazovce je vyšší (%1), ale utratit nelze vše."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Jakmile bude %1 opět online: až %2, ne méně než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Jakmile bude %1 opět online: až %2, stále méně než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Jakmile se offline kanál (%1) vrátí: až %2, ne méně než faktura."
+msgstr[1] "Jakmile se offline kanály (%1) vrátí: až %2, ne méně než faktura."
+msgstr[2] "Jakmile se offline kanály (%1) vrátí: až %2, ne méně než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Jakmile se offline kanál (%1) vrátí: až %2, stále méně než faktura."
+msgstr[1] "Jakmile se offline kanály (%1) vrátí: až %2, stále méně než faktura."
+msgstr[2] "Jakmile se offline kanály (%1) vrátí: až %2, stále méně než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Jakmile se peněženka připojí: až %1, ne méně než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Jakmile se peněženka připojí: až %1, stále méně než faktura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 jsou vaše běžné (on-chain) bitcoiny."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Teď lze utratit nejvýše %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Teď lze utratit víc, až %1: příchozí bitcoiny lze utrácet i před potvrzením."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Utratit lze vše."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Zásoba na ochranu kanálů."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Dokud máte kanály Lightning, zůstává %1 na on-chain zůstatku: bez toho by nešlo získat zpět peníze z vynuceně uzavřeného kanálu."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Zmrazeno."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Vámi zmrazené mince a adresy se neutrácejí; peněženka sama také zadržuje pochybné mince, třeba malé nepotvrzené."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Nepotvrzeno."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Příchozí bitcoiny lze utrácet i před potvrzením, dokud je zapnuto „Utrácet nepotvrzené mince“ (výchozí stav); „On-chain“ je započte po potvrzení."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Síťový poplatek."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Do tohoto čísla nepatří: při platbě se přičte k částce."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (jako na hlavní obrazovce)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Zatím nepotvrzeno"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "příchozí; „On-chain“ je započte po potvrzení"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "vámi"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "peněženkou"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Zatím nedozrálo"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "vytěžené mince lze utratit po 100 blocích"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Nepotvrzené se neutrácejí"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "„Utrácet nepotvrzené mince“ je vypnuto"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Zásoba na ochranu kanálů"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "dokud máte kanály"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "vámi %1, peněženkou %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Strana uzlu."
 
@@ -7748,8 +7955,85 @@ msgid "Your figures"
 msgstr "Vaše čísla"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Tato faktura"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "přes Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "chybí %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Lze utratit"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "on-chain, na záložní adresu faktury"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "je třeba víc než částka k odeslání"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Chybí"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Stačí"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: lze utratit"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "nelze použít"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; faktura nemá adresu pro on-chain platbu"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, také méně než faktura; Lightning a on-chain se nesčítají"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Proč méně"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Jedna platba unese méně: v každém kanálu zůstává rezerva a poplatky kanálu, uzly omezují každou platbu a offline kanály se neúčastní."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Může odeslat: %1, proč méně"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Odkud je rozdíl"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Ne všechny on-chain peníze lze utratit: zůstává zásoba na ochranu kanálů, zmrazené mince a mince, které ještě nedozrály. Síťový poplatek se při platbě přičte k částce."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Lze utratit: %1, odkud je rozdíl"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7758,10 +8042,6 @@ msgstr "Odkud je to číslo"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Není to „Může odeslat“"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Jedna platba unese méně: v každém kanálu zůstává rezerva a poplatky kanálu, uzly omezují každou platbu a offline kanály se neúčastní."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7834,11 +8114,6 @@ msgstr "Teď se neúčastní žádný kanál."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Zmrazeno“ na stránce (%1): kanály výše označené „zmrazen“ nebo „trampoline“."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Může odeslat: %1, proč méně"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8017,10 +8292,6 @@ msgid "Lightning Invoice"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr ""
 
@@ -8031,6 +8302,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Proč?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

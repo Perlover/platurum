@@ -369,7 +369,8 @@ class TestCountCallsLinter(unittest.TestCase):  # C7 (linter)
                        if os.path.isdir(os.path.join(plugins, p, 'qml_m3'))]
         calls = numerus_calls(dirs)
         print(f'C7: numerus calls in shipped QML: {len(calls)}')
-        self.assertEqual(16, len(calls))  # + 2 of ExplainMoneySheet.qml (BR-156)
+        # + 2 of ExplainMoneySheet.qml (BR-156); + 2 more there (BR-164, explain-next expected-red 3: the sheet 'pay')
+        self.assertEqual(18, len(calls))
         for rel, line, args, arg, before in calls:
             with self.subTest(at=f'{rel}:{line}'):
                 if any(re.search(r'%L?[1-9n]', t) for t in args[-3:-1]):

@@ -153,11 +153,11 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	Invoice has unknown status	1	regex		MONEY_RE: Invoice
 	Payment failed: 	1	regex		MONEY_RE: Payment
 	Enter the amount you want to send	1	regex		MONEY_RE: amount
+	Insufficient balance	1	regex		MONEY_RE: Insufficient
 	Paid!	1	regex		MONEY_RE: Paid
 	Cannot pay less than the amount specified in the invoice	1	regex		MONEY_RE: pay
 	Connecting to Lightning peers...	0	agent		peer connection progress
 	Connecting to Lightning peer...	0	agent		peer connection progress
-	Insufficient balance	1	regex		MONEY_RE: Insufficient
 	Unknown invoice	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but Lightning not enabled for wallet and no fallback address found.	1	regex		MONEY_RE: invoice
 	Detected valid Lightning invoice, but there are no open channels	1	regex		MONEY_RE: invoice
@@ -930,6 +930,9 @@ ExceptionDialog|	Something went wrong while executing Platurum.	0	agent		crash d
 ExceptionDialog|	Sending crash reports is turned off in this build: nothing leaves your device.	1	regex		MONEY_RE: Sending
 ExceptionDialog|	Show report contents	0	agent		crash dialog
 ExceptionDialog|	Close	0	agent		generic button
+ExplainMoney|	Enough now	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Not enough for this invoice	1	regex		MONEY_RE: invoice
+ExplainMoney|	On-chain	0	agent		BR-164: a title / navigation word (the window "On-chain", the link "Why?" of the refusal), no claim about an amount
 ExplainMoney|	Can send	1	regex		MONEY_RE: send
 ExplainMoney|	Can receive	1	regex		MONEY_RE: receive
 ExplainMoney|	Lightning	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
@@ -970,6 +973,48 @@ ExplainMoney|	Right now there is nothing to send over Lightning: there are no op
 ExplainMoney|	At most %1 in one payment: %2 less than the Lightning balance (%3).	1	regex		MONEY_RE: payment
 ExplainMoney|	%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.	1	regex		MONEY_RE: total
 ExplainMoney|	Right now your channels can take at most %1 in one incoming payment.	1	regex		MONEY_RE: incoming
+ExplainMoney|	The invoice can be paid now: close this window and tap “Pay...”.	1	regex		MONEY_RE: invoice
+ExplainMoney|	The invoice is %1, but right now at most %2 can be sent over Lightning.	1	regex		MONEY_RE: invoice
+ExplainMoney|	Your Lightning balance is larger than the invoice (%1), but less can be sent.	1	regex		MONEY_RE: balance
+ExplainMoney|	Even your whole Lightning balance (%1) is less than the invoice.	1	regex		MONEY_RE: balance
+ExplainMoney|	The invoice is %1, but right now nothing can go over Lightning.	1	regex		MONEY_RE: invoice
+ExplainMoney|	The invoice is %1, but there are no open channels: nothing can be sent over Lightning.	1	regex		MONEY_RE: invoice
+ExplainMoney|	The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now.	1	regex		MONEY_RE: invoice
+ExplainMoney|	The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent).	1	regex		MONEY_RE: invoice
+ExplainMoney|	This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little.	1	regex		MONEY_RE: invoice
+ExplainMoney|	The invoice is %1, but right now at most %2 of your on-chain balance can be spent.	1	regex		MONEY_RE: invoice
+ExplainMoney|	“On-chain” on the home screen is larger (%1), but not all of it can be spent.	1	regex		MONEY_RE: spent
+ExplainMoney|	Once %1 is back online: up to %2, at least the invoice.	1	regex		MONEY_RE: at least
+ExplainMoney|	Once %1 is back online: up to %2, still less than the invoice.	1	regex		MONEY_RE: less
+ExplainMoney|	Once the offline channel (%1) is back: up to %2, at least the invoice.	1	regex		MONEY_RE: at least
+ExplainMoney|	Once the offline channel (%1) is back: up to %2, still less than the invoice.	1	regex		MONEY_RE: less
+ExplainMoney|	Once the wallet is connected: up to %1, at least the invoice.	1	regex		MONEY_RE: at least
+ExplainMoney|	Once the wallet is connected: up to %1, still less than the invoice.	1	regex		MONEY_RE: less
+ExplainMoney|	%1 is your regular (on-chain) bitcoin.	1	regex		MONEY_RE: bitcoin
+ExplainMoney|	Right now at most %1 can be spent.	1	regex		MONEY_RE: spent
+ExplainMoney|	Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed.	1	regex		MONEY_RE: more
+ExplainMoney|	All of it can be spent.	1	regex		MONEY_RE: spent
+ExplainMoney|	Channel protection reserve.	1	regex		MONEY_RE: reserve
+ExplainMoney|	While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back.	1	regex		MONEY_RE: balance
+ExplainMoney|	Frozen.	1	regex		MONEY_RE: Frozen
+ExplainMoney|	Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance.	1	regex		MONEY_RE: spent
+ExplainMoney|	Unconfirmed.	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed.	1	regex		MONEY_RE: Incoming
+ExplainMoney|	Network fee.	1	regex		MONEY_RE: fee
+ExplainMoney|	Not part of this figure: it is added to the amount when you pay.	1	regex		MONEY_RE: amount
+ExplainMoney|	On-chain (as on the home screen)	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Not confirmed yet	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	incoming; “On-chain” counts it once confirmed	1	regex		MONEY_RE: incoming
+ExplainMoney|	Frozen	1	regex		MONEY_RE: Frozen
+ExplainMoney|	by you	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	by the wallet	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Not mature yet	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	mined coins can be spent after 100 blocks	1	regex		MONEY_RE: spent
+ExplainMoney|	Unconfirmed, not spent	1	regex		MONEY_RE: spent
+ExplainMoney|	“Spend unconfirmed” is off	1	regex		MONEY_RE: Spend
+ExplainMoney|	Channel protection reserve	1	regex		MONEY_RE: reserve
+ExplainMoney|	while you have channels	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	by you %1, by the wallet %2	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
 ExplainMoney|	The node's side.	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	A payment to you moves money from the node's side to yours: you can receive at most what the node has there; your own money does not help.	1	regex		MONEY_RE: payment
 ExplainMoney|	Reserve and channel fees.	1	regex		MONEY_RE: Reserve
@@ -1004,10 +1049,27 @@ ExplainMoney|	It does not add up to the wallet’s “Can send”: that counts t
 ExplainMoney|	Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.	1	regex		MONEY_RE: send
 ExplainMoney|	Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.	1	regex		MONEY_RE: receive
 ExplainMoney|	Your figures	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
+ExplainMoney|	This invoice	1	regex		MONEY_RE: invoice
+InvoiceDialog|	Amount to send	1	regex		MONEY_RE: Amount
+ExplainMoney|	over Lightning	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	%1 short	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Can spend	1	regex		MONEY_RE: spend
+ExplainMoney|	on-chain, to the invoice’s fallback address	1	regex		MONEY_RE: invoice
+ExplainMoney|	needs more than the amount to send	1	regex		MONEY_RE: more
+ExplainMoney|	Short by	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Enough	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	On-chain: can spend	1	regex		MONEY_RE: spend
+ExplainMoney|	not usable	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	%1; the invoice has no address for an on-chain payment	1	regex		MONEY_RE: invoice
+ExplainMoney|	%1, less than the invoice too; Lightning and on-chain do not add up	1	regex		MONEY_RE: less
 ExplainMoney|	Why less	1	regex		MONEY_RE: less
+ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	1	regex		MONEY_RE: payment
+ExplainMoney|	Can send: %1, why less	1	regex		MONEY_RE: send
+ExplainMoney|	Where the difference comes from	1	agent		BR-164: a sentence, a row name or a word that explains a money figure (the sheet "Not enough for this invoice", the "On-chain" window)
+ExplainMoney|	Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay.	1	regex		MONEY_RE: spent
+ExplainMoney|	Can spend: %1, where the difference comes from	1	regex		MONEY_RE: spend
 ExplainMoney|	Where this number comes from	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	Not the same as “Can send”	1	regex		MONEY_RE: send
-ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	1	regex		MONEY_RE: payment
 ExplainMoney|	This money is yours	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel.	1	regex		MONEY_RE: bitcoin
 ExplainMoney|	Example	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
@@ -1024,7 +1086,6 @@ ExplainMoney|	Channel backup: %1	1	implementer		BR-156: a sentence or a word tha
 ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	1	regex		MONEY_RE: amounts
 ExplainMoney|	Right now no channel takes part.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.	1	regex		MONEY_RE: Frozen
-ExplainMoney|	Can send: %1, why less	1	regex		MONEY_RE: send
 ExplainMoney|	This channel right now	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	By its last state	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	Your side	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
@@ -1069,10 +1130,10 @@ ImportAddressesKeysDialog|	Scan another private key	0	agent		key import
 ImportAddressesKeysDialog|	Import	0	agent		generic button
 InvoiceDialog|	On-chain Invoice	1	regex		MONEY_RE: Invoice
 InvoiceDialog|	Lightning Invoice	1	regex		MONEY_RE: Invoice
-InvoiceDialog|	Amount to send	1	regex		MONEY_RE: Amount
 InvoiceDialog|	All on-chain funds	1	regex		MONEY_RE: funds
 InvoiceDialog|	not specified	1	agent	amount	invoice amount not specified
 InvoiceDialog|	Max	1	regex		MONEY_RE: Max
+InvoiceDialog|	Why?	0	agent		BR-164: a title / navigation word (the window "On-chain", the link "Why?" of the refusal), no claim about an amount
 InvoiceDialog|	Address	0	agent		address label
 InvoicePage|	Expired	1	agent	status	invoice expired
 InvoicePage|	Expires	1	agent	status	invoice expiry

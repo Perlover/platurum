@@ -192,10 +192,11 @@ def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channe
 
 
 def explain_send_general(*, trampoline: bool, fee_millionths: int, fee_cutoff_msat: int, example_fee_sat: int) -> dict:
-    """The parts of the "Can send" window that are not the wallet's figures: whether the item "Trampoline." is shown,
-    the routing allowance item (the user's setting, clamped as the core clamps it) and the made-up example (its
-    allowance by the core's own estimate). The window shows them also when the "Right now" block could not be built
-    (a map without `kind`: no figure of the wallet is shown then; review A F1, plan v2 D2)."""
+    """The parts of the "Can send" window that are not the wallet's figures: whether the core routes by trampoline
+    (the mirror of the core; the window no longer shows anything for it, BR-192), the routing allowance item (the
+    user's setting, clamped as the core clamps it) and the made-up example (its allowance by the core's own
+    estimate). The window shows them also when the "Right now" block could not be built (a map without `kind`: no
+    figure of the wallet is shown then; review A F1, plan v2 D2)."""
     millionths = min(max(0, fee_millionths), PaymentFeeBudget.PAYMENT_FEE_MILLIONTHS_CLAMP)
     cutoff = min(max(0, fee_cutoff_msat), PaymentFeeBudget.PAYMENT_FEE_CUTOFF_CLAMP)
     example = dict(EXPLAIN_EXAMPLE, fee=example_fee_sat,

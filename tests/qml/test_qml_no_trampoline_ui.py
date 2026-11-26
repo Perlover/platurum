@@ -18,7 +18,9 @@ Linters (they read product sources and the catalogue as TEXT; never cited as beh
 - TestStartOrder (E4 of the plan check): in main.qml's Component.onCompleted every Daemon.loadWallet( sits in a block
   where Daemon.startNetwork() came first (the network, and with the map setting the map, exists before any wallet —
   the core reports its trampoline codes only without a map); the other Daemon.loadWallet( calls of the mobile QML
-  are the listed ones (a wallet the user opens later, by hand).
+  are the listed ones (a wallet the user opens later, by hand). The exit (the map gone at network.stop, in
+  daemon.stop(), which ends the GUI's main loop first) has no cell: unfalsifiable by a cell, because the claim is that
+  no frame is drawn once that loop is over.
 Behaviour:
 - TestShownDescriptions G5 (+ E8): the descriptions the mobile QML shows through Config.shortDescFor/longDescFor and
   Config.getTranslatedMessage — read from the real SimpleConfig variables and the real platurum_messages.message —

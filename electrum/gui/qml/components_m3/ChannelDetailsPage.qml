@@ -40,7 +40,10 @@ M3Page {
         case 'offline': return qsTranslate('ChannelDetails', 'n/a (offline)')
         case 'connecting': return qsTranslate('ChannelDetails', 'n/a (connecting)')
         // (BR-192: 'trampoline' is the core's code of a channel it freezes for sending while it has no map of the
-        // network — the app always has one, so only at its start or exit; the channel is frozen, and the page says so)
+        // network. The app has the map before any wallet opens (main.qml starts the network first, TestStartOrder);
+        // it loses it only at exit, in daemon.stop(), which ends the GUI's main loop before it stops the wallets and
+        // then the network — unfalsifiable by a cell, because the claim is that no frame is drawn once that loop is
+        // over. Kept for safety: the channel is frozen, and the page says so)
         case 'frozen':
         case 'trampoline': return qsTranslate('ChannelDetails', 'n/a (frozen)')
         case 'closing': return qsTranslate('ChannelDetails', 'n/a (closing)')

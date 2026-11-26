@@ -7,7 +7,7 @@ read from the code under test.
 
 - scenes (TestTheRow, TestTheNameOfTheRow, TestTheConsent, TestAnAcceptedRun, TestACollectionThatFails,
   TestTheShareButtonIsArmedLate, TestAClosingWindowTakesNoConsent, TestTheWindowsLife, TestBelowAndroid10,
-  TestTheWindowsLayout):
+  TestTheWindowsLayout; and TestTheLightningRows, BR-192, which uses the same scene for the Lightning rows of the tab):
   a subprocess (offscreen platform, Material style, Roboto) with the PRODUCT's controller: QEAppController built by
   its own __init__ over a real QEConfig, in a real QQmlApplicationEngine that loads a root file as the product loads
   its own, on a COPY of the Material 3 QML whose `main.qml` is the scene (the real SettingsTab, the window of a
@@ -344,6 +344,36 @@ ApplicationWindow {
                          : { headline: names[i], visible: null })
         }
         return JSON.stringify(out)
+    }
+    // the rows of the group under the section header `title` of the tab, in their order: the name, shown or not, the
+    // left padding; the group's children without a name (not rows) are left out
+    function sectionRows(title) {
+        var header = _header(tab, title)
+        var kids = header.parent.children
+        var group = null
+        for (var i = kids.indexOf(header) + 1; i < kids.length && !group; i++)
+            if (kids[i].rows !== undefined)
+                group = kids[i]
+        var out = []
+        for (var j = 0; j < group.rows.length; j++) {
+            var row = group.rows[j]
+            if (row.headline !== undefined)
+                out.push({ headline: row.headline, visible: row.visible, leftPadding: row.leftPadding })
+        }
+        return JSON.stringify(out)
+    }
+    function _header(item, title) {
+        if (item.role === 'titleSmall' && item.text === title)
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var found = _header(kids[i], title)
+            if (found)
+                return found
+        }
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            return _header(item.contentItem, title)
+        return null
     }
     function tapRow(headline) {
         var row = _find(tab, headline)
@@ -1313,6 +1343,44 @@ def _forms(secret) -> set:
     if isinstance(secret, str):
         forms.add(secret)
     return forms
+
+
+# BR-192 (track trampoline-ui, fix round 1): the rows of the Lightning section of Settings on the phone, in their order:
+# those of the base 0c99da18a (its SettingsTab.qml, read there by hand) without «Trampoline routing» - the brief,
+# acceptance 1: every other row, the background map catch-up rows and their conditions included, as before.
+# (the name, indented: the three rows that depend on the background updates)
+LIGHTNING_ROWS = [('Max lightning fees to pay', False), ('Update the network graph in the background', False),
+                  ('Update every', True), ('Only on unmetered networks (Wi-Fi)', True), ('Only while charging', True),
+                  ('Create recoverable channels', False)]
+BACKGROUND = 'Update the network graph in the background'
+PADDING = {False: 16, True: 16 + 24}  # m3.space16; m3.space16 + m3.space24 for an indented row (M3Theme, by hand)
+LIGHTNING = ['q', ['sectionRows', 'Lightning']]
+
+
+class TestTheLightningRows(_Scenes):
+    """BR-192, acceptance 1: on the phone (the real SettingsTab with isAndroid true, over the real QEConfig of a new
+    config: the map on, the background updates on) the Lightning section has the rows of the base without «Trampoline
+    routing», in their order, all shown, the three that depend on the background updates indented; a tap on «Update
+    the network graph in the background» hides those three, with no window, and a second tap shows them again; off
+    Android the four background rows are not shown. The group's note about battery restrictions is not a row (no
+    name) and is not listed: its condition, Network.backgroundRestricted, has no object in this scene."""
+
+    def test_the_rows_of_the_base_without_trampoline_and_their_conditions(self):
+        on, tapped, off, tapped_again, on_again = self.play(
+            [LIGHTNING, ['q', ['tapRow', BACKGROUND]], LIGHTNING, ['q', ['tapRow', BACKGROUND]], LIGHTNING], logs=False)
+        self.assertEqual([(r['headline'], r['visible'], r['leftPadding']) for r in on],
+                         [(name, True, PADDING[indented]) for name, indented in LIGHTNING_ROWS])
+        self.assertEqual((tapped['windows'], tapped_again['windows']), (0, 0))
+        self.assertEqual([(r['headline'], r['visible']) for r in off],
+                         [(name, shown) for (name, _), shown in zip(LIGHTNING_ROWS,
+                                                                    [True, True, False, False, False, True])])
+        self.assertEqual(on_again, on)
+
+    def test_off_android_the_background_rows_are_not_shown(self):
+        (rows,) = self.play([LIGHTNING], logs=False, android=False)
+        self.assertEqual([(r['headline'], r['visible']) for r in rows],
+                         [(name, shown) for (name, _), shown in zip(LIGHTNING_ROWS,
+                                                                    [True, False, False, False, False, True])])
 
 
 class TestNothingThatCanSpendIsLogged(ElectrumTestCase):

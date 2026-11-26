@@ -1,0 +1,198 @@
+# Platurum release key
+
+One developer key signs every public Platurum APK (the website, F-Droid if possible) and is the app-signing key in
+Google Play; a separate upload key signs the AAB sent to Play. Together with the package name the developer key
+identifies the app forever: an APK signed by another key cannot update an installed one.
+The debug key of the test builds (`android_debug.keystore`, password `unsafepassword`) never signs anything public.
+
+`release-key.sh` creates a key, signs an APK or an AAB, and verifies a signed file. Everything that touches the key
+runs in an offline container (`--network none`, never pulled) of one pinned image (keytool, apksigner, jarsigner),
+with this uid, a read-only root, no capabilities, a core size limit of 0, and only three mounts: the keystore
+(read-only), the input (read-only), one staging directory. The docker daemon must be local (a unix socket):
+`DOCKER_HOST` or a docker context pointing anywhere else is refused, because the password travels to the daemon
+through the docker CLI's standard input.
+
+```
+release-key.sh create --dir DIR --name developer --password generate
+release-key.sh create --dir DIR --name upload    --password generate
+release-key.sh sign   --keystore DIR/developer.p12 --name developer --expect DIR/developer.cert-sha256 \
+                      --password-file DIR/developer.password  Platurum-unsigned.apk  Platurum.apk
+release-key.sh sign   --keystore DIR/upload.p12 --name upload --expect DIR/upload.cert-sha256 \
+                      --password-file DIR/upload.password  Platurum-unsigned.aab  Platurum.aab
+release-key.sh verify --expect DIR/developer.cert-sha256 Platurum.apk
+release-key.sh selftest
+```
+
+## What `create` makes
+
+| File | Content | Mode |
+|---|---|---|
+| `NAME.p12` | PKCS12 keystore, RSA 4096, alias NAME, validity 12000 days, DN `CN=Platurum, O=Perlover Traffic s.r.o.` | 0600 |
+| `NAME.password` | the keystore password, one line (generated: 43 characters `[A-Za-z0-9]` from the kernel CSPRNG) | 0600 |
+| `NAME.cert.pem` | the public certificate | 0644 |
+| `NAME.cert-sha256` | the certificate's SHA-256, 64 hex digits; the public fingerprint | 0644 |
+| `NAME.image-id` | the ID (`sha256:…`) of the image that created the key: the image pin | 0644 |
+
+The DN is permanent and public: every signed release carries it.
+
+`create` never overwrites a file and refuses a DIR inside a git work tree or a git dir (any `.git` above it, or git
+itself says so), inside a Syncthing folder (a `.stfolder` above it), owned by another uid, or writable by group or
+others: a key there would be committed, copied off the machine or replaced without anyone deciding it. The keystore
+is placed last, so `NAME.p12` never exists without its companions: the certificate, the fingerprint, the image pin
+and, when the password is stored, the password file. The password reaches keytool only through the container's
+standard input; it is never printed.
+
+Password modes:
+- `--password generate` — the script makes the password and writes it into `NAME.password` only.
+- `--password tty` — typed twice at the terminal, never echoed; at least 16 printable ASCII characters, no leading or
+  trailing space. With `--store-password` it is written into `NAME.password`; without it no password file exists and
+  every `sign` must use `--password-tty`.
+
+## The image pin
+
+`create` runs the image `electrum-android-builder-img-platurum:latest` and records its ID in `NAME.image-id`. `sign`
+and `verify` read `NAME.image-id` next to the `--expect` file (`NAME.cert-sha256`) and run only the image with that
+ID, never the tag: the APK build (`contrib/android/build.sh`) rebuilds that tag from whatever tree it builds, so a
+changed Dockerfile or build input would otherwise reach the key at the next `sign`. An image ID names its content,
+so no other image can stand in for it. The pin must be owned by this uid and not writable by group or others;
+when the image under the pinned ID no longer exists (for example after `docker image prune`), `sign` and `verify`
+refuse.
+
+Re-pin only after a deliberate image update whose Dockerfile and inputs were reviewed:
+
+```
+docker image inspect -f '{{.Id}}' electrum-android-builder-img-platurum:latest > DIR/NAME.image-id
+```
+
+(the file keeps its mode). Signing is always a separate step after `contrib/android/build.sh qml <arch>
+release-unsigned`: the build container (hundreds of build dependencies) never sees the key or the password, and
+never builds the image the key is used with.
+
+## What `sign` and `verify` check
+
+`sign` refuses an existing OUT, a keystore or password file that is not 0600/0400 and owned by this uid, or that lives
+in a git or Syncthing folder, and a missing, malformed or writable image pin. It signs into a staging directory next
+to OUT and moves the file to OUT only after it has verified; any failure (a foreign key, a wrong password, a
+mismatch) leaves nothing at OUT.
+
+- APK: the input must already be aligned (`zipalign -c -P 16 4`; an unaligned input is refused, never re-aligned,
+  because a re-aligned file is no longer the build that was made). Signed with APK Signature Scheme v2 and v3 (no v1:
+  the minimum Android version is 8.0, API 26; no v4) and `--alignment-preserved true`: every zip entry keeps its
+  offset, which F-Droid's apksigcopier needs. Verified: v2 and v3 present, exactly one signer, no v1 signature
+  files, the signer certificate's SHA-256 equal to the expected file. The entry list and apksigner's output are read
+  apart, so an entry name cannot pass for a line of apksigner's output.
+- AAB: refused if already signed (any size of bundle); signed with `jarsigner` (SHA256withRSA, SHA-256 digests).
+  Verified: `jarsigner -verify -strict` exits 4 exactly (a self-signed certificate and nothing else: an entry added
+  after signing gives 20), one signer certificate, its SHA-256 equal to the expected file.
+
+`verify` is the same check without the key and the password; anyone with the public fingerprint and their own pin
+of a trusted image can run it.
+
+## Where the key and the password live
+
+| Option | Who can read the key and the password | Who can sign |
+|---|---|---|
+| A. DIR outside any git tree and Syncthing folder, e.g. `~/.local/share/platurum-release/` (0700), password file in it (`generate`, or `tty --store-password`) | every process of this uid (unattended jobs included) and root | any process of this uid, unattended |
+| B. As A, but `--password tty` without storing it | the keystore: this uid and root. The password: at rest only the person who knows it; while it is typed and the sign runs, it passes through this uid's terminal, the script and the docker CLI, where any process of this uid or root can catch it | only a person at a terminal |
+| C. A separate system user owns DIR; this uid may run only `sign` through a sudo rule | that user and root — and this uid as long as it is in the `docker` group: that group is root-equivalent (a container can mount any path), so this uid can copy the key unless it leaves the group, which the APK builds need | that user, or this uid through the sudo rule |
+
+Never put DIR inside the code repository: the build container mounts it.
+
+## Backups — two, off the machine
+
+Lost key = no update ever again for anyone who installed the APK from the website or from F-Droid with the developer
+signature. Keep two copies of `NAME.p12`, `NAME.cert-sha256` and `NAME.cert.pem` off this computer on two different
+media (for example two USB sticks in two places), and the password separately (a password manager and paper). Not
+in a Syncthing folder (`create` refuses that for the live copy for the same reason).
+
+After making a backup, check it: in a shell with `umask 077`, copy `NAME.p12` from the backup medium into a fresh
+directory on this machine (a FAT or exFAT stick cannot hold the 0600 mode and this uid's ownership that `sign`
+demands), put the password into a file there, copy `NAME.cert-sha256` and the current `NAME.image-id` next to it,
+`sign` a copy of any APK with them, `verify` it, and delete the directory.
+
+## The fingerprint on the website
+
+The download page publishes, next to each APK and its file SHA-256, the developer certificate's SHA-256
+(`developer.cert-sha256`). A user can check an APK with `apksigner verify --print-certs Platurum.apk` (line
+`Signer #1 certificate SHA-256 digest`) or with an app such as AppVerifier; Android itself refuses an update signed
+by another key.
+
+## Google Play
+
+Play App Signing with our own key, and a separate upload key, as Play recommends:
+1. In Play Console, at the first release: App integrity → App signing → choose to use your own key, "Export and upload
+   a key from Java keystore". The page gives the PEPK tool (`pepk.jar`) and Google's encryption public key; the
+   maintainer downloads them from that page.
+2. Run PEPK on this machine, offline, with the developer keystore, roughly:
+   `java -jar pepk.jar --keystore=developer.p12 --alias=developer --output=developer-pepk.zip --include-cert
+   --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem` (PEPK asks for the password) and upload the
+   zip. Not automated here, on purpose. Delete the zip afterwards.
+3. Create the upload key (`create --name upload`), upload `upload.cert.pem` in the same page, and sign every AAB with
+   it (`sign … .aab`). A lost or leaked upload key can be reset through Play support; the app-signing key cannot.
+
+## F-Droid
+
+F-Droid builds the app itself. It ships the developer's signature only for a reproducible build: its build must be
+byte-identical to ours except the signature, then it copies our signature onto its build (apksigcopier; this is why
+signing keeps the zip layout). Otherwise F-Droid signs with its own key, and F-Droid builds and website/Play builds do
+not update each other (a user must uninstall to switch).
+
+## Loss and leak
+
+- **Leak of the developer key:** rotate with APK Signature Scheme v3: `apksigner rotate --out lineage --old-signer
+  --ks old.p12 --new-signer --ks new.p12`, then sign by hand with `apksigner sign --ks old.p12 --next-signer --ks
+  new.p12 --lineage lineage --alignment-preserved true …` (this script does not do rotation). Android 9+ (API 28)
+  accepts the new key as a successor; Android 8.x (API 26–27) still checks the old one (the v2 signature). In Play:
+  App signing → "Request key upgrade". Publish the new fingerprint and the reason on the website.
+- **Loss of the developer key:** no rotation is possible without the old key. Play keeps working if Google holds the
+  app-signing key (PEPK above); website and F-Droid users must uninstall and reinstall (after saving their 12 words).
+- **Loss or leak of the upload key:** Play support resets it; nothing changes for users.
+
+## Core dumps
+
+The script sets the core size limit to 0 on the host and in every container, and every JVM runs with
+`-XX:-CreateCoredumpOnCrash`. The limit stops a core only where the kernel writes cores as files. When
+`kernel.core_pattern` pipes cores to a handler (`|/usr/lib/systemd/systemd-coredump …` on systemd hosts), the kernel
+does not apply the limit, and the handler decides: systemd-coredump stores the core of a crashing process (also one
+in a container) under `/var/lib/systemd/coredump/`, readable by that uid and root, and copies its environment into
+the journal. A crash, or a signal such as SIGABRT sent by any process of this uid, would then store the memory of
+the script or of a container process, password included. On such a host set `Storage=none` in
+`/etc/systemd/coredump.conf` (a root step), or accept the risk under option A, where this uid can read the password
+file anyway. `selftest` prints which case the host is.
+
+## Half-runs
+
+- `create` killed with SIGKILL leaves `DIR/.create.XXXXXX` (0700); it may hold the generated password and an
+  unfinished keystore. No final file is placed in that case. Delete the directory by hand once no `create` runs.
+  Any other failure or a normal signal removes it.
+- `sign` killed with SIGKILL may leave `OUTDIR/.sign.XXXXXX` with an unverified signed copy (no secret). Delete it.
+
+## Decisions for the maintainer
+
+Before the real key is created:
+- which DIR, and which password mode (options A, B, C above);
+- whether an encrypted copy of `NAME.p12` should live anywhere else (the keystore is encrypted by its password; the
+  code repository is excluded: the build container mounts it, and `.gitignore` here ignores `*.p12 *.pfx *.jks
+  *.keystore *.password`; never copy the password next to it);
+- which backup media and places (two, off the machine);
+- on a systemd host, whether to set `Storage=none` for core dumps (above);
+- before the first Play release: check that PEPK reads a PKCS12 keystore written by JDK 21 (newer PBE defaults); if
+  it does not, try the JDK of the image, and do not convert the keystore before deciding how.
+
+## Selftest
+
+`release-key.sh selftest [--apk TEST_APK]`, run from a git work tree of this repository (one cell checks its
+`.gitignore`), creates throwaway keys in a temporary directory and deletes them at the end (one to two minutes). It
+signs a copy of a test APK (default: a test build in the build area of `contrib/platurum/build-test-apk.sh`) and
+generated AABs, and checks the shape of a key, both password modes on a pseudo-terminal, every refusal and failure
+message, the image pin, the zip layout, the container flags (a logging shim for every `docker` call, and `docker
+inspect` of the running containers), and that no throwaway password appears:
+- in the argv or environment of any host process (every run under `strace`);
+- in the argv or environment of any container process (sampled from the container's cgroup);
+- in the stdout or stderr of any run, its terminal transcript, the shim's argv log, or the docker CLI's stdout and
+  stderr (copied by the shim; they carry the containers' output, the same bytes the daemon's log driver records);
+- in any file of the temporary tree except the run's known password files.
+
+Not measured, because this uid cannot read them: root's and the docker daemon's memory, the daemon's own copy of
+container output (a json-file log is deleted with the container; a journald log driver would keep it), kernel pipe
+buffers, and stored core dumps. Swap and the core dump handler are only reported.

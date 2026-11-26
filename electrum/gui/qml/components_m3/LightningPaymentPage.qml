@@ -86,6 +86,14 @@ M3Page {
                 }
             }
 
+            // Platurum (BR-193, design lnurl-success v2 §5-6): the reply its service sent with this payment, right under
+            // the amount
+            M3SuccessActionBlock {
+                objectName: 'paymentReply'
+                Layout.fillWidth: true
+                reply: lnpaymentdetails.successAction
+            }
+
             // --- details (LightningPaymentDetails.qml:42-132) ---
             M3ListGroup {
                 Layout.fillWidth: true

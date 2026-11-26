@@ -16,7 +16,8 @@ from .util import get_asyncio_loop, log_exceptions
 from .transaction import PartialTxOutput, script_GetOp
 from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     lightning_address_to_url, try_resolve_lnurlpay, LNURL6Data,
-                    LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES)
+                    LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
+                    parse_success_action, LNURLSuccessActionError, lnurl_pay_domain)
 from .bitcoin import opcodes, construct_script
 from .bolt11 import BOLT11InvoiceException
 from .lnutil import IncompatibleOrInsaneFeatures
@@ -145,6 +146,9 @@ class PaymentIdentifier(Logger):
         #
         self.lnurl = None  # type: Optional[str]
         self.lnurl_data = None # type: Optional[LNURLData]
+        # Platurum (BR-193, plan lnurl-success D2): the parsed LUD-09/10 successAction of the payRequest callback's reply
+        # (lnurl.parse_success_action), set by _do_finalize next to `bolt11`; None: nothing to show after paying
+        self.lnurl_success_action = None  # type: Optional[dict]
 
         self.parse(text)
 
@@ -374,10 +378,27 @@ class PaymentIdentifier(Logger):
         amount_sat: int = 0,
         comment: str | None = None,
         on_finished: Callable[['PaymentIdentifier'], None] = None,
+        can_show_success_action: bool = False,
     ):
+        """`can_show_success_action`: the caller shows the service's successAction after paying (the mobile GUI);
+        a caller that cannot (the default: the desktop) gets a refusal before paying instead (plan lnurl-success D2)"""
         assert self._state == PaymentIdentifierState.LNURLP_FINALIZE
-        coro = self._do_finalize(amount_sat=amount_sat, comment=comment, on_finished=on_finished)
+        coro = self._do_finalize(amount_sat=amount_sat, comment=comment, on_finished=on_finished,
+                                 can_show_success_action=can_show_success_action)
         asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
+
+    def _success_action_refusal(self, reason: str | None) -> str:
+        """Platurum (BR-193, design §7-8 №8-10): the reply cannot be shown after paying -> not paid, said in our words"""
+        domain = lnurl_pay_domain(address=self.emaillike, lnurl_url=self.lnurl)
+        # the context of all 13 strings of the reply (QML: qsTranslate('SuccessAction', ...), E19)
+        text = _('{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not '
+                 'sent and no money left your wallet. Let the recipient or the service know.',
+                 context='SuccessAction').format(domain)
+        if reason == 'unknown':
+            text += '\n\n' + _('The app does not know this kind of reply.', context='SuccessAction')
+        elif reason == 'damaged':
+            text += '\n\n' + _('The reply of the service is damaged.', context='SuccessAction')
+        return text
 
     @log_exceptions
     async def _do_finalize(
@@ -386,6 +407,7 @@ class PaymentIdentifier(Logger):
         amount_sat: int | None = None,
         comment: str | None = None,
         on_finished: Callable[['PaymentIdentifier'], None] | None = None,
+        can_show_success_action: bool = False,
     ):
         from .invoices import Invoice
         try:
@@ -415,6 +437,19 @@ class PaymentIdentifier(Logger):
             invoice = Invoice.from_bech32(bolt11_invoice)
             if invoice.get_amount_sat() != amount_sat:
                 raise Exception("lnurl returned invoice with wrong amount")
+            # Platurum (BR-193, plan lnurl-success D2): the service's successAction, parsed BEFORE the invoice is
+            # handed on (self.bolt11 stays None on a refusal, so nothing can be paid)
+            try:
+                success_action = parse_success_action(invoice_data.get('successAction'))
+            except LNURLSuccessActionError as e:
+                self.error = self._success_action_refusal(e.reason)
+                self.set_state(PaymentIdentifierState.ERROR)
+                return
+            if success_action is not None and not can_show_success_action:
+                self.error = self._success_action_refusal(None)
+                self.set_state(PaymentIdentifierState.ERROR)
+                return
+            self.lnurl_success_action = success_action
             # this will change what is returned by get_fields_for_GUI
             self.bolt11 = invoice
             self.set_state(PaymentIdentifierState.AVAILABLE)

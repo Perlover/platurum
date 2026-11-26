@@ -4525,6 +4525,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Dirección Openalias no válida"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} envió una respuesta que la aplicación no puede mostrar. Para que no pague en vano, el pago no se envió y no salió dinero de su cartera. Avise al destinatario o al servicio."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "La aplicación desconoce este tipo de respuesta."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "La respuesta del servicio está dañada."
+
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
@@ -8740,6 +8753,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "No se encontraron proveedores de swap"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Mensaje de %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Enlace de %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Código de %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Mostrar"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10326,6 +10358,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "El enlace lleva a %1, no a %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "La aplicación no abre estos enlaces."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Abrir"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "No se pudo descifrar lo que envió el servicio."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Prueba de pago"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

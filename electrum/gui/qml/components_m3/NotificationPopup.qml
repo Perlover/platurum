@@ -19,11 +19,21 @@ import "controls"
 // A new show() restarts the 5 s (closetimer.restart()): the classic calls start(), which does nothing on a running
 // Timer, so there a second notification is hidden 5 s after the FIRST one. A tap on the snackbar hides it at once
 // (the classic only swallows the tap; here the snackbar may lie over the bottom buttons of a page).
+// Platurum (BR-193, design lnurl-success v2 §10 + §15 p.1, plan D9'): showPaymentSucceeded() — a payment whose service
+// sent a reply, while the page of that invoice is not on top: a second line «Message / Link / Code from <domain>» and
+// «Show»; then a tap anywhere on it opens the payment page, a sideways swipe (past 30 % of its width) only hides it, a
+// shorter drag returns it; 5 s as every snackbar. Only such a snackbar can be swiped: a plain one hides on a tap, as
+// before. The swipe moves an offset (`_dx`), reset by the next show (not during the fade-out). «Show» belongs to the
+// wallet it was shown for: another wallet opened meanwhile, a tap only hides it.
 Item {
     id: root
 
     property string message
     property string wallet_name
+    property string line           // the second line of a snackbar with an action
+    property var _onShow: null     // its action (a function), null for a plain snackbar
+    property real _dx: 0           // the sideways offset of a swipe
+    readonly property bool _hasAction: _onShow !== null
     property bool _hide: true
 
     // the bottom of the free content area: the window content without the top app bar and the keyboard
@@ -49,55 +59,150 @@ Item {
     Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
 
     function show(wallet_name, message) {
+        root.line = ''
+        root._onShow = null
+        _show(wallet_name, message)
+    }
+
+    function _show(wallet_name, message) {
         root.wallet_name = wallet_name
         root.message = message
+        root._dx = 0
         root._hide = false
         closetimer.restart()
+    }
+
+    // Platurum (BR-193, plan D9'): `header` = QEWallet.successActionHeader(key) ({} or {kind, domain}); `message` is the
+    // caller's «Payment succeeded» (main.qml, its translation context). Plain when there is no reply, or when the page
+    // of this very invoice is on top (it shows the reply itself)
+    function showPaymentSucceeded(wallet_name, key, header, message) {
+        var top = app.stack.currentItem
+        var onThisInvoice = !!top && top.m3InvoicePage === true && top.superseded !== true
+            && !!top.invoice && top.invoice.key === key
+        var kind = header && header.kind ? header.kind : ''
+        if (kind === '' || onThisInvoice) {
+            show(wallet_name, message)
+            return
+        }
+        var domain = header.domain ? header.domain : ''
+        root.line = kind === 'message'
+            ? qsTranslate('SuccessAction', 'Message from %1').arg(domain)
+            : kind === 'url'
+                ? qsTranslate('SuccessAction', 'Link from %1').arg(domain)
+                : qsTranslate('SuccessAction', 'Code from %1').arg(domain)
+        root._onShow = function() {
+            // the payment page reads the CURRENT wallet's history: «Show» belongs to the wallet the snackbar was shown
+            // for, and after a switch to another one the tap only hides it (review B-7)
+            if (!Daemon.currentWallet || Daemon.currentWallet.name !== wallet_name)
+                return
+            app.pushPage(app.routes.lightningPaymentDetails, { 'key': key })
+        }
+        _show(wallet_name, message)
     }
 
     Rectangle {
         id: snackbar
         readonly property int margin: m3.space16
         width: Math.min(600, root.width - 2 * margin)
-        x: (root.width - width) / 2
+        x: (root.width - width) / 2 + root._dx
         height: layout.implicitHeight + 2 * m3.space12
         radius: m3.radiusXS
         color: m3.inverseSurface
 
-        // capture all clicks; a tap hides the snackbar (it may cover the bottom buttons of a page)
+        // capture all clicks; a tap hides the snackbar (it may cover the bottom buttons of a page); with an action the
+        // tap is the action, and a sideways swipe hides it without the action
         MouseArea {
+            id: touch
+            objectName: 'snackbarTouch'
             anchors.fill: parent
             enabled: !root._hide
+            preventStealing: root._hasAction
+            property real _pressX: 0
+            property bool _dragging: false
+            onPressed: (mouse) => {
+                _pressX = mapToItem(root, mouse.x, 0).x
+                _dragging = false
+            }
+            onPositionChanged: (mouse) => {
+                if (!root._hasAction)
+                    return
+                var d = mapToItem(root, mouse.x, 0).x - _pressX
+                if (!_dragging && Math.abs(d) > Qt.styleHints.startDragDistance)
+                    _dragging = true
+                if (_dragging)
+                    root._dx = d
+            }
+            onReleased: {
+                if (!_dragging)
+                    return
+                if (Math.abs(root._dx) > 0.3 * snackbar.width) {
+                    closetimer.stop()
+                    root._hide = true
+                } else {
+                    root._dx = 0
+                }
+            }
             onClicked: {
+                if (_dragging)
+                    return
                 closetimer.stop()
+                var action = root._onShow
                 root._hide = true
+                if (action)
+                    action()
             }
         }
 
-        ColumnLayout {
+        RowLayout {
             id: layout
             x: m3.space16
             y: m3.space12
             width: parent.width - 2 * m3.space16
-            spacing: m3.space4
+            spacing: m3.space12
 
-            M3Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                visible: root._showWallet
-                role: 'labelSmall'
-                color: m3.inversePrimary
-                elide: Text.ElideRight
-                text: root.wallet_name
+                spacing: m3.space4
+
+                M3Text {
+                    Layout.fillWidth: true
+                    visible: root._showWallet
+                    role: 'labelSmall'
+                    color: m3.inversePrimary
+                    elide: Text.ElideRight
+                    text: root.wallet_name
+                }
+
+                M3Text {
+                    Layout.fillWidth: true
+                    role: 'bodyMedium'
+                    color: m3.inverseSurfaceOn
+                    wrapMode: Text.Wrap
+                    lineHeightMode: Text.ProportionalHeight
+                    lineHeight: 1.0
+                    text: root.message
+                }
+
+                M3Text {
+                    objectName: 'snackbarLine'
+                    Layout.fillWidth: true
+                    visible: root._hasAction && root.line !== ''
+                    role: 'bodyMedium'
+                    color: m3.inverseSurfaceOn
+                    wrapMode: Text.Wrap
+                    lineHeightMode: Text.ProportionalHeight
+                    lineHeight: 1.0
+                    text: root.line
+                }
             }
 
             M3Text {
-                Layout.fillWidth: true
-                role: 'bodyMedium'
-                color: m3.inverseSurfaceOn
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.ProportionalHeight
-                lineHeight: 1.0
-                text: root.message
+                objectName: 'snackbarShow'
+                Layout.alignment: Qt.AlignVCenter
+                visible: root._hasAction
+                role: 'labelLarge'
+                color: m3.inversePrimary
+                text: qsTranslate('SuccessAction', 'Show')
             }
         }
     }

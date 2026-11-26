@@ -824,3 +824,6 @@ ExplainMoney|	mined coins can be spent after 100 blocks	both	02b974542ec326296c0
 ExplainMoney|	by the wallet	both	f1d9f5ec16bdc975deb23b5c3f22eea2d9453c33309b403e14fd687a85d47345	fork	OK		by the wallet
 ExplainMoney|	Can spend	both	ca9e2fa0baa9c8b2916db77708598b618cd8fa0a39f6ae3823bc4785a4370e38	fork	OK		Can use
 ExplainMoney|	Not enough for this invoice	both	2e9a212c449a630229ed6e076f5ee900d6ffaf6d35a4717ca172969724126409	fork	OK		Not enough for this invoice
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	6e7c2897e41d6232a7cc0be50342fc706417cf3f9975d990543216c7076b7a6b	fork	OK		{} sent a response that the app cannot show. So that you do not pay in vain, the payment was not sent – no money has been deducted. Notify the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	a3b46b76a12a70ceb99ba41928a181375db6b36eb40bb3ef43b471f712bc18a2	fork	OK		Could not decrypt what the service sent.
+SuccessAction|	Proof of payment	both	73d041b6f0753efb9aaf5c59d50ce4dd0a4c49cf8080cc44fab9ba7a556bf4ef	fork	OK		Proof of payment

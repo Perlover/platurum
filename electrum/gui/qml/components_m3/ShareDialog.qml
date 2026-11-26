@@ -29,6 +29,9 @@ M3FullScreenDialog {
 
     property string text_help
     property int helpTextIconStyle: M3InfoText.IconStyle.Info
+    // Platurum (BR-193, plan lnurl-success D8'): the QR code draws its data exactly as it is (M3QRImage.encodeData);
+    // set by the reply of a service, off for every other caller
+    property bool qrEncoded: false
 
     title: ''
 
@@ -86,6 +89,7 @@ M3FullScreenDialog {
                                 transformOrigin: Item.TopLeft
                                 scale: qrBox.fit
                                 render: false
+                                encodeData: dialog.qrEncoded
                                 qrdata: dialog.text_qr ? dialog.text_qr : dialog.text
                             }
                         }

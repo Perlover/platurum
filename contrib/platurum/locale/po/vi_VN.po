@@ -4529,6 +4529,19 @@ msgstr "Lỗi khi phân tích URI"
 msgid "Openalias address invalid"
 msgstr "Địa chỉ Openalias không hợp lệ"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} đã gửi phản hồi mà ứng dụng không hiển thị được. Để bạn không trả tiền vô ích, thanh toán chưa được gửi — ví không bị trừ tiền. Vui lòng báo cho người nhận hoặc dịch vụ."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Ứng dụng không biết loại phản hồi này."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Phản hồi của dịch vụ bị hỏng."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Lỗi khi phân tích hoá đơn Lightning"
 
@@ -8746,6 +8759,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Không tìm thấy nhà cung cấp hoán đổi nào"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Tin nhắn từ %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Liên kết từ %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Mã từ %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Xem"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Mở kênh Lightning"
@@ -10326,6 +10358,31 @@ msgstr "Đã kết nối"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Máy chủ đã biết khác"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr "Mã QR"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Liên kết dẫn tới %1, không phải %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Ứng dụng không mở các liên kết như vậy."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Mở"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Không thể giải mã nội dung dịch vụ đã gửi."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Bằng chứng thanh toán"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

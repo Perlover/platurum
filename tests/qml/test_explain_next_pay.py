@@ -46,8 +46,11 @@ REFUSED = (False, ERR, 'Insufficient balance', True)    # (canPay, style, text, 
 ANCHOR_RESERVE = 10_000                                  # LN_UTXO_RESERVE's default (simple_config.py)
 SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
 
+# Platurum, track lnurl-success (plan v2 D10, E18): one token of check_can_pay_amount changed there — its fallback branch
+# reads `self._payable_address()` instead of `self.address` (no on-chain payment of an invoice whose service sent an aes
+# reply); the hash below is of that source (base 48ec5b34…)
 BASE_SOURCES = {
-    (QEInvoice, 'check_can_pay_amount'): '48ec5b345a0a5787eda828361b030602a274c9d545ca8cb27c31c504cb2072f0',
+    (QEInvoice, 'check_can_pay_amount'): '2555624016bcb853c1e679d03d64686f7e65c987bb1dbd6fbd984df0066b7df8',
     (Abstract_Wallet, 'get_spendable_balance_sat'): '77730a8faf6a959b3f92af5d82b27d96899cf5214a3831fc5a47484713f01b29',
     (LNWallet, 'num_sats_can_send'): '0105717753be9fe199d794bd698e84ce0daca04872fa2f143624645505fc70fc',
     (Abstract_Wallet, 'get_spendable_coins'): 'f00946a8a8689e189b55c2b9f22534c037cc0f8b861333d9db6e016a709ce97c',

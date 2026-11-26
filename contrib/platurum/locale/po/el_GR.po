@@ -4536,6 +4536,19 @@ msgstr "Σφάλμα ανάλυσης URI"
 msgid "Openalias address invalid"
 msgstr "Μη έγκυρη διεύθυνση OpenAlias"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} έστειλε απάντηση που η εφαρμογή δεν μπορεί να εμφανίσει. Για να μην πληρώσετε άδικα, η πληρωμή δεν στάλθηκε — δεν χρεώθηκαν χρήματα. Ενημερώστε τον παραλήπτη ή την υπηρεσία."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Η εφαρμογή δεν γνωρίζει αυτό το είδος απάντησης."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Η απάντηση της υπηρεσίας είναι αλλοιωμένη."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Σφάλμα ανάλυσης παραστατικού Lightning"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Δεν βρέθηκαν πάροχοι ανταλλαγών"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Μήνυμα από %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Σύνδεσμος από %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Κωδικός από %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Εμφάνιση"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Άνοιγμα καναλιού Lightning"
@@ -10360,6 +10392,31 @@ msgstr "Συνδεδεμένο"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Ο σύνδεσμος οδηγεί σε %1, όχι σε %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Η εφαρμογή δεν ανοίγει τέτοιους συνδέσμους."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Άνοιγμα"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Η αποκρυπτογράφηση όσων έστειλε η υπηρεσία απέτυχε."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Απόδειξη πληρωμής"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

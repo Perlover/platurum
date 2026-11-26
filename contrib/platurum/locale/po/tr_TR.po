@@ -4536,6 +4536,19 @@ msgstr "URI ayrıştırılırken hata"
 msgid "Openalias address invalid"
 msgstr "Openalias adresi geçersiz"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} uygulamanın gösteremediği bir yanıt gönderdi. Boşuna ödeme yapmamanız için ödeme gönderilmedi, cüzdanınızdan para çıkmadı. Bunu alıcıya veya hizmete bildirin."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Uygulama bu tür yanıtı tanımıyor."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Hizmetin yanıtı bozuk."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning faturası ayrıştırılırken hata"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Takas sağlayıcısı bulunamadı"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "%1 mesajı"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "%1 bağlantısı"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "%1 kodu"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Göster"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr ""
@@ -10360,6 +10392,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Bilinen diğer sunucular"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Bağlantının hedefi %1, %2 değil."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Uygulama bu tür bağlantıları açmaz."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Aç"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Hizmetin gönderdiği içeriğin şifresi çözülemedi."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Ödeme kanıtı"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

@@ -832,3 +832,6 @@ ExplainMoney|	Enough	both	94d723accb36e0e378c087a106fdcae33d320229516d7cdae32836
 ExplainMoney|	over Lightning	both	45000b2367cf5aa1f8be21c30f94e09510048f7c9f36b39935357e70aaddd7f8	fork	OK		via Lightning
 ExplainMoney|	Channel protection reserve.	both	a8cb7622a66d5f7d9402574fb089fa879c368705e959487e6ee249facab5ddeb	fork	OK		Reserve for protection of the channels.
 ExplainMoney|	not usable	both	7fee5dc65005eb1784c45f474976ed335d25b4725e6cc2813339e88f961d23d3	fork	OK		unusable
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	7fdf249a36bb6f65ba37205c6c88a2cea272e68d01b3536f950031c698af9d26	fork	OK		{} sent a response that the app cannot show. So that you do not pay in vain, the payment has not been sent — no money has been deducted. Notify the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	564fca2e53b157d0db806af439acc650f447a08752a690375ae557fc62d6d174	fork	OK		What the service sent could not be decrypted.
+SuccessAction|	Proof of payment	both	8ddf50fadca71f62b2ce1920639e11c05ec66a5a7aafabec3ce84ac46d84e5f0	fork	OK		Proof of payment

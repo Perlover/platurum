@@ -837,3 +837,6 @@ ExplainMoney|	The invoice is %1, but there are no open channels: nothing can be 
 ExplainMoney|	Enough now	both	6385afd0671e3d6dfeea8bb81dce0415fda8ba1f0f7764cd962b65f20887d780	fork	OK		Now it is enough
 ExplainMoney|	Can spend	both	7dffa2bc9e91d119edd82267004d761325f8c0e5f0c4daa107908ffc30ab20c6	fork	OK		Spendable
 ExplainMoney|	Once the offline channel (%1) is back: up to %2, still less than the invoice.	both	bccc52671bc2f196c1da151976dc195e989b4189aeb906995d39d9c4d03d4fc6	fork	OK		[0] After the offline channel (1) recovers: at most %2, still less than the invoice amount.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	84235606c263f4f751c095c5c418cbb0ba63e1711531f407cd237d854cf9fe1d	fork	OK		{} sent a reply that the app cannot display. To avoid you paying for nothing, the payment was not sent, and the wallet was not debited. Please inform the payee or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	74db853d04d91b9f278c1d4db46850c56aa0a34e4883ab724290d6033fb9d70d	fork	OK		Unable to decrypt the content the service sent.
+SuccessAction|	Proof of payment	both	1f43bfb689df270b1e98dfcb6dc65b02b0e8be90859f21705011ad297d6ffefb	fork	OK		Proof of payment

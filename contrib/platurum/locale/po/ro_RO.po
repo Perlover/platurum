@@ -4543,6 +4543,19 @@ msgstr "Eroare la analizarea URI"
 msgid "Openalias address invalid"
 msgstr "Adresă OpenAlias nevalidă"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} a trimis un răspuns pe care aplicația nu-l poate afișa. Ca să nu plătești degeaba, plata nu a fost trimisă și nu s-au luat bani din portofel. Anunță destinatarul sau serviciul."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Aplicația nu cunoaște acest tip de răspuns."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Răspunsul serviciului e corupt."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Eroare la analizarea facturii Lightning"
 
@@ -8802,6 +8815,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Nu s-au găsit furnizori de schimb"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Mesaj de la %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Link de la %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Cod de la %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Arată"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Deschide canal Lightning"
@@ -10394,6 +10426,31 @@ msgstr "Conectat"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Alte servere cunoscute"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Linkul duce la %1, nu la %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Aplicația nu deschide astfel de linkuri."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Deschide"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Nu s-a putut decripta ce a trimis serviciul."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Dovada plății"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

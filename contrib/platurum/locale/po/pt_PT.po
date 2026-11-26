@@ -4536,6 +4536,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Endereço OpenAlias inválido"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} enviou uma resposta que a aplicação não consegue mostrar. Para não pagar em vão, o pagamento não foi enviado e não saiu dinheiro da carteira. Informe o destinatário ou o serviço."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "A aplicação desconhece este tipo de resposta."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "A resposta do serviço está danificada."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Erro ao analisar a fatura Lightning"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Nenhum fornecedor de swap encontrado"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Mensagem de %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Ligação de %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Código de %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Mostrar"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Abrir canal Lightning"
@@ -10360,6 +10392,31 @@ msgstr ""
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Outros servidores conhecidos"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "A ligação leva a %1, não a %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "A aplicação não abre ligações deste tipo."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Abrir"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Falha ao desencriptar o que o serviço enviou."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Prova de pagamento"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

@@ -86,6 +86,41 @@ M3Page {
             Qt.callLater(root.close)
     }
 
+    // Platurum (BR-193, design lnurl-success v2 §4, plan D8): when the invoice becomes paid while this page is shown, the
+    // reply block is brought into view once (its bottom above the bottom of the content area), when it has its size
+    property bool _replyScrollPending: false
+    on_PaidChanged: {
+        if (_paid) {
+            _replyScrollPending = true
+            _afterNextFrame()
+        }
+    }
+    // the column places the block at its next polish: measured after the next frame is out
+    function _afterNextFrame() {
+        var win = root.Window.window
+        if (!win) {
+            Qt.callLater(_showReply)
+            return
+        }
+        var once = function() {
+            win.frameSwapped.disconnect(once)
+            Qt.callLater(root._showReply)
+        }
+        win.frameSwapped.connect(once)
+    }
+    function _showReply() {
+        if (!_replyScrollPending || !replyBlock.visible || replyBlock.height <= 0)
+            return
+        var blockBottom = replyBlock.mapToItem(flickable.contentItem, 0, replyBlock.height).y
+        if (blockBottom > flickable.contentHeight)
+            return  // the content's height has not caught up with the block yet: again when it has
+        _replyScrollPending = false
+        var bottom = Math.min(blockBottom + m3.space16, flickable.contentHeight)
+        if (bottom > flickable.contentY + flickable.height)
+            flickable.contentY = Math.min(bottom - flickable.height,
+                                          Math.max(0, flickable.contentHeight - flickable.height))
+    }
+
     function share(title, text) {
         var dialog = app.genericShareDialog.createObject(app, { title: title, text: text })
         dialog.open()
@@ -134,6 +169,7 @@ M3Page {
             contentHeight: content.implicitHeight + 2 * m3.space16
             interactive: height < contentHeight
             boundsBehavior: Flickable.StopAtBounds
+            onContentHeightChanged: if (root._replyScrollPending) root._afterNextFrame()  // BR-193
 
             ColumnLayout {
                 id: content
@@ -549,6 +585,16 @@ M3Page {
                     }
                 }
 
+                // Platurum (BR-193, design lnurl-success v2 §4-5, plan D8): the reply of the service of a paid LNURL /
+                // Lightning-address invoice, AFTER the status card (never inside it: the card is the app's verdict)
+                M3SuccessActionBlock {
+                    id: replyBlock
+                    objectName: 'invoiceReply'
+                    Layout.fillWidth: true
+                    reply: root._paid ? invoice.successAction : ({})
+                    onHeightChanged: if (root._replyScrollPending) root._afterNextFrame()
+                }
+
                 // Platurum (BR-17): while the map of the Lightning Network is still loading, a payment may not find
                 // a route: said here, without blocking the payment (QENetwork.gossipMapNotice, '' when not loading)
                 M3InfoText {
@@ -692,6 +738,8 @@ M3Page {
                     Layout.fillWidth: !root._wide
                     Layout.preferredWidth: root._wide ? implicitWidth : 1
                     variant: 'text'
+                    // Platurum (BR-193, design C10): a paid invoice has «Done» only
+                    visible: !root._paid
                     text: qsTranslate('InvoiceDialog', 'Save')
                     enabled: !invoice.isSaved && invoice.canSave
                     onClicked: {
@@ -712,6 +760,7 @@ M3Page {
                     Layout.fillWidth: !root._wide
                     Layout.preferredWidth: root._wide ? implicitWidth : 1
                     variant: 'text'
+                    visible: !root._paid  // Platurum (BR-193, design C10)
                     // a payment in progress goes on when the page is left
                     text: root._inProgress ? qsTr('Hide') : qsTranslate('ScanDialog', 'Cancel')
                     onClicked: root.close()

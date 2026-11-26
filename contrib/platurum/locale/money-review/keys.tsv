@@ -381,6 +381,9 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	Error parsing LNURL	0	agent		parse error
 	Error parsing URI	0	agent		parse error
 	Openalias address invalid	0	agent		address validation
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
+SuccessAction	The app does not know this kind of reply.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 	Error parsing Lightning invoice	1	regex		MONEY_RE: invoice
 	Invoice requires unknown or incompatible Lightning feature	1	regex		MONEY_RE: Invoice
 	Nothing to plot.	0	agent		plot empty
@@ -1238,6 +1241,10 @@ NostrSwapServersDialog|	Last seen	0	agent		date label
 NostrSwapServersDialog|	Max Forward	1	regex		MONEY_RE: Max
 NostrSwapServersDialog|	Max Reverse	1	regex		MONEY_RE: Max
 NostrSwapServersDialog|	No swap providers found	1	regex		MONEY_RE: swap
+SuccessAction|	Message from %1	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	Link from %1	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	Code from %1	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	Show	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 OpenChannelDialog|	Open Lightning Channel	1	agent	action	opening channel commits funds
 OpenChannelDialog|	%1 channel	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
 OpenChannelDialog|	channel open	0	agent		node mark
@@ -1627,6 +1634,12 @@ ServerConfig|	Servers	0	agent		server list
 ServerConfig|	Connected @%1	0	agent		connection status
 ServerConfig|	Connected	0	agent		connection status
 ServerConfig|	Other known servers	0	agent		server list
+SuccessAction|	QR code	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	The link leads to %1, not to %2.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	The app does not open such links.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	Open	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
+SuccessAction|	Could not decrypt what the service sent.	1	regex		MONEY_RE: sent
+SuccessAction|	Proof of payment	1	regex		MONEY_RE: payment
 M3TopAppBar|	Back	0	agent		navigation
 M3TopAppBar|	More options	1	regex		MONEY_RE: More
 TxInput|	mine	1	agent	label	input ownership tag beside amount

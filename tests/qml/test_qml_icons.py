@@ -662,8 +662,9 @@ class TestRastersLeft(unittest.TestCase):
             # the TrustedCoin logo (the file lies beside the plugin, outside qml_m3)
             'literal raster paths': {(trustedcoin, '../trustedcoin-wizard.png')},
             # the QR code, drawn by the program
-            'image providers asked': {(m3 + 'controls/M3QRImage.qml', 'qrgen')},
-            'image providers registered': {'qrgen'},
+            # (+ 'qrexact': lnurl-success D8″, a service's reply drawn exactly)
+            'image providers asked': {(m3 + 'controls/M3QRImage.qml', 'qrgen'), (m3 + 'controls/M3QRImage.qml', 'qrexact')},
+            'image providers registered': {'qrgen', 'qrexact'},
             # the pie chart, drawn by the program
             'canvases': {m3 + 'controls/M3Piechart.qml'},
             # the large picture of a notification

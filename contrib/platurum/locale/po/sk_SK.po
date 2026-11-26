@@ -4543,6 +4543,19 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Neplatná adresa OpenAlias"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "Od {} prišla odpoveď, ktorú aplikácia nevie zobraziť. Aby ste neplatili zbytočne, platba nebola odoslaná – peniaze neboli strhnuté. Oznámte to príjemcovi alebo službe."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Tento druh odpovede aplikácia nepozná."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Odpoveď služby je poškodená."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Chyba pri spracovaní faktúry Lightning"
 
@@ -8793,6 +8806,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Nenašli sa žiadni poskytovatelia swapu"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "Správa od %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "Odkaz od %1"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "Kód od %1"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Zobraziť"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Otvoriť kanál Lightning"
@@ -10385,6 +10417,31 @@ msgstr "Pripojené"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr ""
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Odkaz vedie na %1, nie na %2."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Aplikácia takéto odkazy neotvára."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Otvoriť"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Nepodarilo sa dešifrovať, čo poslala služba."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Doklad o platbe"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

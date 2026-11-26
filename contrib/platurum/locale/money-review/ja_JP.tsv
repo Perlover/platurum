@@ -848,3 +848,6 @@ ExplainMoney|	Can spend: %1, where the difference comes from	both	96ba6a10672551
 ExplainMoney|	needs more than the amount to send	both	25b41caf3141077c728384a93281564dff17428e8b3c70ea30fc4e372089a498	fork	OK		An amount exceeding the sending amount is needed
 ExplainMoney|	Not confirmed yet	both	de90bf305aaa0ddab65b55467fd9b73b71a1814702bd1c823f236bd2c3baff18	fork	OK		Awaiting confirmation
 ExplainMoney|	Where the difference comes from	both	750984dcb3cd2c24b68cee56b41242260cf1385cb15f91ad913ac5adda7927a0	fork	OK		Reason for the difference
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	70b72fbea0026101eec7e050e2ade0cd4c17c1f8e421eadd6f2f0731e1e8f53a	fork	OK		From {}, a response arrived that the app cannot display. To prevent a wasted payment, the payment was not sent, and funds have not left the wallet. Please notify the recipient or the service.
+SuccessAction|	Could not decrypt what the service sent.	both	8ae4a58a438e38a6d4eebe51b82e8bee8f96803b71bf10f8d80b18ad615b0918	fork	OK		Could not decrypt the content sent from the service.
+SuccessAction|	Proof of payment	both	f37d61bc084d8df12ea4fb1fbf2d034f1b2d281af9caf0e4b8a12583b885eeec	fork	OK		Payment proof

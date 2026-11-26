@@ -835,3 +835,6 @@ ExplainMoney|	not usable	both	b4e2cb9c08e0f1b6c1393db0eba5695457f67fc69f41e4c8fd
 ExplainMoney|	“On-chain” on the home screen is larger (%1), but not all of it can be spent.	both	780e8e624cd9b509cd87eb9579727a81eb094d61a139192437393c40c1e6a967	fork	OK		The home screen's “On blockchain” amount is larger (%1), but not all of it can be spent.
 ExplainMoney|	Not mature yet	both	ed0cf8d5368265f3fa59b86f021261280fc38eb79d8170b4fdda75fd725a37ae	fork	OK		Not yet matured
 ExplainMoney|	Frozen.	both	f51c59d0add51dcea32d029f84b058cd72d9379bbda107eff3f6373ad0fb1865	fork	OK		Frozen.
+SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	both	6efe390699339ecbfc910ef6981f465845757806a2232558b1954a2392cd05cc	fork	OK		{} sent a response that the app cannot show. So that you do not pay in vain, the payment was not sent, and no money went out of your wallet. Tell the recipient or the service provider.
+SuccessAction|	Could not decrypt what the service sent.	both	bce2948557b2a61844fee044692b94432736565485aa1cf8d719e8734895d4a7	fork	OK		Failed to decrypt the service provider's response.
+SuccessAction|	Proof of payment	both	e73a4a55bbabef8668f77c2e1961198b6185ac6daea20712467914795dc317e2	fork	OK		Payment proof

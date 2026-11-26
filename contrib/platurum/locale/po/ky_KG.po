@@ -4536,6 +4536,19 @@ msgstr "URI-ди талдоодо ката"
 msgid "Openalias address invalid"
 msgstr "Openalias дареги туура эмес"
 
+#, python-brace-format
+msgctxt "SuccessAction"
+msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
+msgstr "{} колдонмо көрсөтө албаган жооп жиберди. Текке төлөп албашыңыз үчүн төлөм жөнөтүлгөн жок, акча капчыгыңыздан чыккан жок. Бул тууралуу алуучуга же кызматка кабарлаңыз."
+
+msgctxt "SuccessAction"
+msgid "The app does not know this kind of reply."
+msgstr "Колдонмо мындай жооп түрүн билбейт."
+
+msgctxt "SuccessAction"
+msgid "The reply of the service is damaged."
+msgstr "Кызматтын жообу бузулган."
+
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning эсебин талдоодо ката"
 
@@ -8774,6 +8787,25 @@ msgctxt "NostrSwapServersDialog|"
 msgid "No swap providers found"
 msgstr "Своп провайдерлери табылган жок"
 
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Message from %1"
+msgstr "%1 жиберген билдирүү"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Link from %1"
+msgstr "%1 жиберген шилтеме"
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "Code from %1"
+msgstr "%1 жиберген код"
+
+msgctxt "SuccessAction|"
+msgid "Show"
+msgstr "Көрсөтүү"
+
 msgctxt "OpenChannelDialog|"
 msgid "Open Lightning Channel"
 msgstr "Lightning каналын ачуу"
@@ -10360,6 +10392,31 @@ msgstr "Туташкан"
 msgctxt "ServerConfig|"
 msgid "Other known servers"
 msgstr "Башка белгилүү серверлер"
+
+msgctxt "SuccessAction|"
+msgid "QR code"
+msgstr ""
+
+#, qt-format
+msgctxt "SuccessAction|"
+msgid "The link leads to %1, not to %2."
+msgstr "Шилтеме %2 эмес, %1 сайтына алып барат."
+
+msgctxt "SuccessAction|"
+msgid "The app does not open such links."
+msgstr "Мындай шилтемелерди колдонмо ачпайт."
+
+msgctxt "SuccessAction|"
+msgid "Open"
+msgstr "Ачуу"
+
+msgctxt "SuccessAction|"
+msgid "Could not decrypt what the service sent."
+msgstr "Кызмат жибергендин шифрин чечүү мүмкүн болбоду."
+
+msgctxt "SuccessAction|"
+msgid "Proof of payment"
+msgstr "Төлөмдүн далили"
 
 msgctxt "M3TopAppBar|"
 msgid "Back"

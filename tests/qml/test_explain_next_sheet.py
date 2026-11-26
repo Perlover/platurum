@@ -45,7 +45,8 @@ class TestPaySheet(ElectrumTestCase):
 
     async def test_s1_every_code(self):
         """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the window, its controls and the maps are the real ones"""
-        rec = {n: record_pay(self, n) for n in ('3', '1', '0', 'net', 'low', 'both', 'chain', 'chainUnconf', 'ok')}
+        rec = {n: record_pay(self, n) for n in ('3', '1', '0', 'net', 'low', 'both', 'noln', 'chain', 'chainUnconf',
+                                                 'ok')}
         jobs = [dict(name=n, topic='pay', maps=r['maps'], pay=r['pay']) for n, r in rec.items()]
         runs = {r['job']: r for r in run_pay_sheet(jobs)['runs']}
         C = rec['3']['figures']['canSend']         # the page's «Can send» of the falsifier's wallet
@@ -120,6 +121,18 @@ class TestPaySheet(ElectrumTestCase):
                                                   'address · needs more than the amount to send'],
                               explainPayShort=None, explainPayEnough=None, explainPayChain=None), card(r))
 
+        # no Lightning, the fallback address: the invoice of 800 000 500 msat, 800 000 on-chain (review A1: «Amount to
+        # send» at the page's precision — the page draws a Lightning invoice with formatMilliSats: 800 000.5 sat)
+        r = runs['noln']
+        self.assertEqual(('short.noln', True), (rec['noln']['pay']['map']['code'], rec['noln']['pay']['insufficient']))
+        self.assertEqual(norm(r['lead']['text']),
+                         'This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and '
+                         'right now 800 000 sat can be spent: too little.')
+        self.assertEqual(dict(explainPayAmount=['Amount to send', '800 000.5 sat'], explainPayCanSend=None,
+                              explainPayCanSpend=['Can spend', '800 000 sat', 'on-chain, to the invoice’s fallback '
+                                                  'address · needs more than the amount to send'],
+                              explainPayShort=None, explainPayEnough=None, explainPayChain=None), card(r))
+
         r = runs['chain']
         self.assertEqual(norm(r['lead']['text']),
                          'The invoice is 90 000 sat, but right now at most 81 000 sat of your on-chain balance can be '
@@ -176,6 +189,71 @@ class TestPaySheet(ElectrumTestCase):
         for job, run in runs.items():
             with self.subTest(job=job):
                 self.assertEqual([], run['overflow'])
+
+    async def test_s1_the_owners_case(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the window, its controls and the maps are the real ones. The owner's live case of BR-164 (review B, B4; the set 'owner' of explain_next_scene: his on-chain balance, three
+        anchor channels, an on-chain invoice between what can be spent and «On-chain») — refused for the channel
+        protection reserve alone; the real page's line and flags, the real sheet in English and Russian (the
+        catalogue's texts); the figures by hand next to the literals"""
+        rec = record_pay(self, 'owner')
+        m, pay = rec['pay']['map'], rec['pay']
+        self.assertEqual((True, False, 'Insufficient balance'), (pay['insufficient'], pay['canPay'], pay['userinfo']))
+        # S = 1 117 630 − 10 000 (the reserve: LN_UTXO_RESERVE's default) = 1 107 630; D = 1 116 000 − 1 107 630 = 8 370
+        # sat (msat in the map); «On-chain» 1 117 630 > the invoice: chainMore
+        self.assertEqual(('short.chain', 'chain', 1_107_630, 1_117_630, 8_370 * 1000, True),
+                         (m['code'], m['lead'], m['S'], m['H'], m['D'], m['chainMore']))
+        oc = rec['maps']['onchain']
+        self.assertEqual((1_117_630, 10_000, 1_107_630), (oc['home'], oc['reserveHeld'], oc['total']))
+        jobs = [dict(name='owner', topic='pay', maps=rec['maps'], pay=pay)]
+        runs = {r['lang']: r for r in run_pay_sheet(jobs, langs=('en_UK', 'ru_RU'))['runs']}
+        texts = {
+            'en_UK': dict(
+                title='Not enough for this invoice',
+                lead='The invoice is 1 116 000 sat, but right now at most 1 107 630 sat of your on-chain balance can be '
+                     'spent. “On-chain” on the home screen is larger (1 117 630 sat), but not all of it can be spent.',
+                short=['Short by', '8 370 sat'], head=['Where the difference comes from', 'Your figures'],
+                link=['Can spend: 1 107 630 sat, where the difference comes from'],
+                home=['On-chain (as on the home screen)', '1 117 630 sat'],
+                reserve=['Channel protection reserve', '− 10 000 sat', 'while you have channels'],
+                total=['Can spend', '1 107 630 sat']),
+            'ru_RU': dict(
+                title='Не хватает на этот счёт',
+                lead='Счёт — 1 116 000 sat, а потратить с ончейн-баланса сейчас можно не больше 1 107 630 sat. «Ончейн» '
+                     'на главном экране больше (1 117 630 sat), но потратить можно не всё.',
+                short=['Не хватает', '8 370 sat'], head=['Откуда разница', 'Ваши цифры'],
+                link=['Можно потратить 1 107 630 sat — откуда разница'],
+                home=['Ончейн (как на главном экране)', '1 117 630 sat'],
+                reserve=['Запас для защиты каналов', '− 10 000 sat', 'пока есть каналы'],
+                total=['Можно потратить', '1 107 630 sat']),
+        }
+        for lang, t in texts.items():
+            with self.subTest(lang=lang):
+                r = runs[lang]
+                self.assertEqual(t['title'], r['title'])
+                self.assertEqual(t['lead'], norm(r['lead']['text']))
+                self.assertEqual(t['short'], norm(r['pay']['card']['explainPayShort']))
+                self.assertEqual(t['head'], r['pay']['parts']['explainPayDiffHead'])
+                self.assertEqual(t['link'], norm(r['pay']['parts']['explainPayDiffLink']))
+                self.assertEqual(dict(explainOcHome=t['home'], explainOcUnconf=None, explainOcFrozen=None,
+                                      explainOcImmature=None, explainOcUnconfOff=None, explainOcReserve=t['reserve']),
+                                 {k: norm(v) for k, v in r['pay']['oc'].items()})
+                self.assertEqual(t['total'], norm(r['pay']['ocTotal']))
+                self.assertEqual([], r['overflow'])
+
+    async def test_s1_the_links_replace_the_sheet(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the window, its controls and the maps are the real ones. Review B, B1: a REAL tap (a mouse click at the control's centre, the sheet scrolled to it) on the two links
+        of the sheet 'pay' — «Can send: N, why less ›» on the falsifier's wallet, «Can spend: N, where the difference
+        comes from ›» on the owner's case — replaces the sheet by the window it names, one window open"""
+        r3, rown = record_pay(self, '3'), record_pay(self, 'owner')
+        jobs = [dict(name='why', topic='pay', maps=r3['maps'], pay=r3['pay'],
+                     actions=[dict(do='realtap', name='explainPayWhyLink')]),
+                dict(name='diff', topic='pay', maps=rown['maps'], pay=rown['pay'],
+                     actions=[dict(do='realtap', name='explainPayDiffLink')])]
+        runs = {r['job']: r for r in run_pay_sheet(jobs)['runs']}
+        for name, topic in (('why', 'canSend'), ('diff', 'onchain')):
+            with self.subTest(link=name):
+                a = runs[name]['after'][0]
+                self.assertEqual((True, True, topic, 1), (a['point']['visible'], a['replaced'], a['topic'], a['n']))
 
     async def test_s1_the_sheet_follows_the_page(self):
         """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the window, its controls and the maps are the real ones. E1 / D6′: the flags of the page settle the sheet without a change of the text; a disagreement keeps the

@@ -23,7 +23,7 @@ from unittest import mock
 
 from PyQt6.QtCore import QCoreApplication
 
-from electrum.invoices import PR_UNPAID, PR_PAID, PR_EXPIRED
+from electrum.invoices import PR_UNPAID, PR_PAID, PR_EXPIRED, PR_FAILED
 from electrum.lnchannel import ChannelState, PeerState
 from electrum.lnworker import LNWallet
 from electrum.payment_identifier import PaymentIdentifier
@@ -329,6 +329,19 @@ class TestConvergence(_PayKit):
             page, m = self.both(paid)
         self.assertEqual((False, False), (page[0], page[3]))
         self.assertEqual(('gone', 'status'), (m['code'], m['why']))
+
+    async def test_failed_status(self):
+        # review A, A3: a payment of the invoice failed (PR_FAILED), then a channel event re-checks the page and the
+        # refusal stands — the check runs for UNPAID and FAILED alike (check_can_pay_amount's assert, design 5.1), so
+        # the sheet says short.*, never «gone»
+        self.wallet_of('3')
+        p = self.parser(bolt11(amount_msat=800_000 * M))
+        with mock.patch.object(type(self.wallet), 'get_invoice_status', return_value=PR_FAILED):
+            self.assertEqual(PR_FAILED, p.status)
+            page, m = self.both(p)
+        C = self.c_core()
+        self.assertEqual(REFUSED, page)
+        self.assertEqual(('short.ln', 'ln', 800_000 * M - C * M), (m['code'], m.get('lead'), m.get('D')))
 
     def test_sources_unchanged(self):
         """linter (P1-L, acceptance 8)"""

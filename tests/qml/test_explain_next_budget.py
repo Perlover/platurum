@@ -5,7 +5,8 @@ catalogue and in English, in sat and in BTC (the guard cell of the first batch, 
 topics 'pay' and 'onchain').
 
 Jobs: 'pay' on the wallets of design §8 with 0, 1 and 3 channels (the falsifier's: carol offline), no network, an
-invoice too large even with carol back, a fallback address (S = A), an on-chain invoice (and with unconfirmed coins);
+invoice too large even with carol back, a fallback address (S = A), a wallet without Lightning paying to the fallback
+address (short.noln, plan v1 B; added in review round 1, B5), an on-chain invoice (and with unconfirmed coins);
 'onchain' from the home screen, with unconfirmed coins, the first day. 7 channels (beyond the falsifier, design §8
 and A4: «many — the list scrolls») is measured and printed, not held. The window is the real one
 (explain_next_scene.run_pay_sheet), the maps recorded from the real objects.
@@ -27,7 +28,7 @@ from .explain_next_scene import record_pay, record_onchain, run_pay_sheet
 from .qt_util import create_qcoreapplication
 from .test_explain_money_budget import BUDGET, NOT_IN_IMAGE_FONTS, _langs
 
-PAY_JOBS = ('3', '1', '0', 'net', 'low', 'both', 'chain', 'chainUnconf')
+PAY_JOBS = ('3', '1', '0', 'net', 'low', 'both', 'noln', 'chain', 'chainUnconf')
 ONCHAIN_JOBS = ('home', 'unconf', 'first')
 PRINTED_ONLY = ('7',)
 # the coordinator's exception for the sheet 'pay' (see the docblock)

@@ -11,6 +11,9 @@ driver runs in a subprocess (E22, the pattern of test_front_state.py).
   inside adb.lock, the wallet fires invoice_status inline). When that call has returned, no update_status has run on
   the loop thread (a value read after the call, no time window); after one processEvents() on the main thread it has
   run there, and the page shows the new status. The same for remove_transaction.
+- the four handlers (review A2 / B9): each of the four events of QEInvoice (channel, payment_succeeded,
+  payment_failed, invoice_status) triggered on the loop thread through util.trigger_callback: no update_status on the
+  loop thread when the call has returned, one on the main thread after one processEvents().
 - E21: an LNURL-pay finalize that ends on the loop thread (its on_finished) runs on_lnurl_invoice on the main thread
   only, and the invoice object becomes the Lightning invoice.
 - E24: an exception of on_lnurl_invoice there (the server's invoice has another amount) is logged and reaches no
@@ -89,6 +92,20 @@ try:
     app.processEvents()
     out['removed_after'] = list(where)
     out['removed'] = dict(status=page.status, userinfo=page.userinfo)
+
+    # the four handlers (review A, A2 = review B, B9) ---------------------------------------------------------------
+    # each event through the core's own util.trigger_callback, called ON THE LOOP THREAD: a plain (sync) callback then
+    # runs there before trigger_callback returns (run_sync_function_on_asyncio_thread) — so an @event_listener body
+    # would have run update_status on the loop by then; a @qt_event_listener only queued it to the main thread
+    out['handlers'] = {}
+    for name, cb_args in (('channel', (wallet, None)), ('payment_succeeded', (wallet, page.key)),
+                          ('payment_failed', (wallet, page.key, 'x')), ('invoice_status', (wallet, page.key, 0))):
+        where.clear()
+        on_loop(lambda: util.trigger_callback(name, *cb_args))
+        r = dict(on_loop=list(where))
+        app.processEvents()
+        r['after'] = list(where)
+        out['handlers'][name] = r
 
     # E21, E24 -----------------------------------------------------------------------------------------------------
     QEInvoice.update_status = original
@@ -177,6 +194,14 @@ class TestThreadOfThePage(unittest.TestCase):
         self.assertEqual([], o['removed_on_loop'])
         self.assertEqual(['main'], o['removed_after'])
         self.assertEqual(dict(status=0, userinfo='Insufficient balance'), o['removed'])
+
+    def test_the_four_handlers_run_on_the_main_thread(self):
+        # review A, A2 / review B, B9 (plan v3's surface row «the four handlers of QEInvoice are qt_event_listener»,
+        # measured by run, not read as text): each of the four events triggered on the loop thread runs update_status
+        # nowhere before trigger_callback returned, once on the main thread after one processEvents()
+        for name in ('channel', 'payment_succeeded', 'payment_failed', 'invoice_status'):
+            with self.subTest(event=name):
+                self.assertEqual(dict(on_loop=[], after=['main']), self.out['handlers'][name])
 
     def test_e21_the_lnurl_end_runs_on_the_main_thread(self):
         r = self.out['lnurl']

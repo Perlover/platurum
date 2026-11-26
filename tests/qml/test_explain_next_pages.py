@@ -3,11 +3,17 @@
 - S2 (home): the real HomeTab in a 360 x 800 window over a wallet object with the home figures (a stub: the tab only
   reads its balances) — a tap on a part opens only that part's window (app.explainMoney(topic, false)), a tap on the
   total, on the card's padding or between the parts opens only «Wallet balance» (app.pushPage(balanceDetails)); a
-  vertical swipe from a part, the total or the padding opens nothing; a press on a part does not light the card's
-  layer (cardTap.down), a press on the total does; at 100 % and 115 % the parts stand side by side, at 130 % and 150 %
-  in one column (design 4.1, §8), the titles never cut. 115 % and 130 % are the phone's font scale 1.15 / 1.3 over the
-  app's setting 100 % (the app's own steps are 100 / 125 / 150). The card's button is D8'' (the plan change agreed by
-  the coordinator): under the column inside the card's one content item. The taps are real mouse events (QTest).
+  vertical swipe from a part, the total or the padding opens nothing; a press on a part does not light the card
+  (neither cardTap.down nor the pressed layer the card's background draws, review B3), a press on the total does; at
+  100 % and 115 % the parts stand side by side, at 130 % and 150 % in one column (design 4.1, §8), the titles never cut.
+  115 % and 130 % are the phone's font scale 1.15 / 1.3 over the app's setting 100 % (the app's own steps are 100 / 125
+  / 150). The same taps, swipes and titles at the widths S2 had not run (review B6, its probe): 320 dp (below 360 the
+  card is compact and its parts one column — the base's rule, e417c96a5) and 411 dp (the emulator of the device run:
+  side by side at 150 % too, as the device showed, device/NOTES.md). The card's button is D8'' (the plan change agreed
+  by the coordinator): under the column inside the card's one content item. The taps are real mouse events (QTest).
+- «Wallet balance» (review B2): the REAL BalanceDetailsPage over a wallet object with the page's figures (a stub), the
+  REAL factory app.explainMoney (cut out of main.qml AS TEXT: linter) and the REAL ExplainMoneySheet — a tap on the row
+  «On-chain» opens the window 'onchain' (design 9), one window; a tap on «Total» (no explanation) opens none.
 - S3 (invoice page): the real InvoicePage over a REAL QEInvoiceParser and QEWallet (a wallet with no coin and no
   channel: every invoice is refused): «Why? ›» only with the refusal «Insufficient balance», in the three colours of
   the status card (an invoice with an expiry: errorContainer; an address: secondaryContainer; a failed payment:
@@ -65,8 +71,13 @@ class Fx(QObject):
     def enabled(self): return False
     @pyqtProperty(str, constant=True)
     def fiatCurrency(self): return 'EUR'
+    @pyqtSlot('QVariant', result=str)
     @pyqtSlot('QVariant', bool, result=str)
     def fiatValue(self, v, plain=True): return ''
+    @pyqtProperty(bool, constant=True)
+    def historicRates(self): return False
+    @pyqtSlot('QVariant', result=bool)
+    def isRecent(self, timestamp): return True
 
 class HomeWallet(QObject):
     balanceChanged = pyqtSignal()
@@ -90,6 +101,35 @@ class HomeWallet(QObject):
     def totalBalance(self): return self._t
     @pyqtProperty(QObject, constant=True)
     def historyModel(self): return None
+
+class BalanceWallet(HomeWallet):
+    """the figures «Wallet balance» reads (HomeWallet's, the rest empty) and the sheet's call of explainMoney"""
+    def __init__(self):
+        super().__init__()
+        self._empty = QEAmount(parent=self)
+        self._send = QEAmount(amount_sat=673_287, parent=self)
+        self._recv = QEAmount(amount_sat=500_000, parent=self)
+        self.asked = []
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningBalanceFrozen(self): return self._empty
+    @pyqtProperty(QEAmount, constant=True)
+    def frozenBalance(self): return self._empty
+    @pyqtProperty(QEAmount, constant=True)
+    def unconfirmedBalance(self): return self._empty
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningCanSend(self): return self._send
+    @pyqtProperty(QEAmount, constant=True)
+    def lightningCanReceive(self): return self._recv
+    @pyqtProperty(str, constant=True)
+    def channelFundingNote(self): return ''
+    @pyqtSlot(result='QVariantMap')
+    def getBalancesForPiechart(self):
+        return dict(total=1_283_500, lightning=1_188_500, confirmed=95_000, frozen=0, unconfirmed=0, unmatured=0,
+                    f_lightning=0)
+    @pyqtSlot(str, 'QVariantList', result='QVariantMap')
+    def explainMoney(self, topic, order):
+        self.asked.append(topic)
+        return {}
 
 class Daemon(QObject):
     walletLoaded = pyqtSignal()
@@ -166,6 +206,8 @@ if args['mode'] == 'invoice':
     daemon = Daemon(qw)
     invoice = RecParser()
     invoice.wallet = qw
+elif args['mode'] == 'balance':
+    daemon = Daemon(BalanceWallet())
 else:
     daemon = Daemon(HomeWallet())
 
@@ -231,6 +273,18 @@ if args['mode'] == 'home':
     out['swipes'] = {n: swipe(n, 60) for n in ('onchain', 'lightning', 'total', 'padding')}
     out['swipesUp'] = {n: swipe(n, -60) for n in ('onchain', 'total', 'padding')}
     out['pressed'] = {n: press_state(n) for n in ('onchain', 'total')}
+elif args['mode'] == 'balance':
+    from PyQt6.QtCore import QCoreApplication, QEvent
+    out['rows'] = {}
+    for name in ('On-chain', 'Total'):
+        daemon.currentWallet.asked.clear()
+        QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point(name))
+        settle(0.8)
+        out['rows'][name] = dict(json.loads(w.sheetState()), asked=list(daemon.currentWallet.asked))
+        w.closeSheet()
+        settle(0.5)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)   # destroy() of the closed window
+        settle(0.1)
 else:
     for job in args['jobs']:
         if job.get('failed'):
@@ -340,7 +394,11 @@ ApplicationWindow {
         return JSON.stringify([on.mapToItem(null, on.width / 2, 0).x, on.mapToItem(null, 0, on.height + 4).y])
     }
     function pressed() {
-        return JSON.stringify({ card: find(tab, 'homeCardTap').down })
+        // the button's state and the pressed layer the card's background draws (HomeTab: the background's one child,
+        // `visible: cardTap.down`; review B3)
+        var bg = card().background
+        return JSON.stringify({ card: find(tab, 'homeCardTap').down, layers: bg.children.length,
+                                layer: bg.children[0].visible })
     }
     function titleOf(part) {
         // the part's title (the M3InfoLabel's text) as laid out
@@ -429,10 +487,59 @@ ApplicationWindow {
 '''
 
 
-def _run(mode, *, setting=100, system=1.0, jobs=None):
+_STUB = r'''    function explainMoney(topic, replace, channelid, invoice) {
+        log.push(['explainMoney', topic, replace, channelid === undefined ? null : channelid,
+                  invoice === undefined ? null : (invoice === theInvoiceOrNull ? 'the invoice' : 'other')])
+    }
+'''
+
+
+def _balance_scene():
+    """«Wallet balance» with the app's own factory (linter: cut out of main.qml as text) instead of the stub"""
+    from .explain_money_scene import factory_from_main_qml
+    assert _STUB in _COMMON
+    return r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    color: m3.surface
+    readonly property var theInvoiceOrNull: null
+''' + _COMMON.replace(_STUB, '') + factory_from_main_qml() + r'''
+    BalanceDetailsPage { id: page; anchors.fill: parent }
+    function pointOf(name) {
+        // the label of the row `name` (its M3InfoLabel): the row's button lies under it
+        var stack = [page], label = null
+        while (stack.length) {
+            var it = stack.pop()
+            if (it.labelImplicitWidth !== undefined && it.text === name && it.visible) { label = it; break }
+            var kids = it.children || []
+            for (var i = 0; i < kids.length; i++) stack.push(kids[i])
+            if (it.contentItem && it.contentItem !== it && kids.indexOf(it.contentItem) < 0) stack.push(it.contentItem)
+        }
+        return mid(label)
+    }
+    function sheetState() {
+        var s = app._explainSheet
+        return JSON.stringify({ n: app.activeDialogs.length, topic: s ? s.topic : '', title: s ? s.title : '',
+                                opened: s ? s.opened : false })
+    }
+    function closeSheet() {
+        if (app._explainSheet)
+            app._explainSheet.closeNow()
+    }
+}
+'''
+
+
+def _run(mode, *, setting=100, system=1.0, jobs=None, width=360):
     tmp = tempfile.mkdtemp(prefix='explain-next-pages-')
     try:
-        scene = _HOME_SCENE if mode == 'home' else _INVOICE_SCENE
+        scene = (_HOME_SCENE if mode == 'home' else _balance_scene() if mode == 'balance' else _INVOICE_SCENE)
+        if width != 360:   # the window's width (review B6: the home card at the widths S2 had not run)
+            assert mode == 'home' and '    width: 360\n' in scene
+            scene = scene.replace('    width: 360\n', '    width: %d\n' % width, 1)
         a = dict(mode=mode, setting=setting, system=system, jobs=jobs or [], m3=M3, scene=scene, tmp=tmp, seed=SEED)
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
         try:
@@ -456,13 +563,18 @@ PAGE = ['pushPage', 'balanceDetails']
 
 
 class TestHomeTaps(unittest.TestCase):
+    # (width dp, text size %) → the run's arguments: the text scale of design §8 at 360 dp — 100 % and 150 % (the app's
+    # setting), 115 % and 130 % (the phone's font size 1.15 / 1.3 over the setting 100 %: the app's own steps are 100,
+    # 125, 150); 320 and 411 dp at 100 % and 150 % (review B6)
+    RUNS = {(360, 100): dict(setting=100), (360, 115): dict(setting=100, system=1.15),
+            (360, 130): dict(setting=100, system=1.3), (360, 150): dict(setting=150),
+            (320, 100): dict(setting=100), (320, 150): dict(setting=150),
+            (411, 100): dict(setting=100), (411, 150): dict(setting=150)}
+
     @classmethod
     def setUpClass(cls):
-        # the text scale of design §8: 100 % and 150 % (the app's setting), 115 % and 130 % (the phone's font size
-        # 1.15 / 1.3 over the setting 100 %: the app's own steps are 100, 125, 150)
-        cls.runs = {100: _run('home', setting=100), 115: _run('home', setting=100, system=1.15),
-                    130: _run('home', setting=100, system=1.3), 150: _run('home', setting=150)}
-        print('S2', json.dumps(cls.runs))
+        cls.runs = {k: _run('home', width=k[0], **kw) for k, kw in cls.RUNS.items()}
+        print('S2', json.dumps({'%d/%d' % k: v for k, v in cls.runs.items()}))
 
     def test_s2_a_part_opens_its_window_the_rest_the_page(self):
         for setting, r in self.runs.items():
@@ -482,10 +594,15 @@ class TestHomeTaps(unittest.TestCase):
     def test_s2_a_press_on_a_part_does_not_light_the_card(self):
         for setting, r in self.runs.items():
             with self.subTest(setting=setting):
-                self.assertEqual(dict(onchain=dict(card=False), total=dict(card=True)), r['pressed'])
+                self.assertEqual(dict(onchain=dict(card=False, layers=1, layer=False),
+                                      total=dict(card=True, layers=1, layer=True)), r['pressed'])
 
     def test_s2_columns_and_whole_titles(self):
-        expected = {100: (1.0, True), 115: (1.15, True), 130: (1.3, False), 150: (1.5, False)}   # design §8
+        # design §8 at 360 dp; 320 dp: one column (the base's compact card below 360 dp, e417c96a5); 411 dp: side by
+        # side at 150 % too (the device run, device/NOTES.md: the fit rule of design 4.1 decides by width)
+        expected = {(360, 100): (1.0, True), (360, 115): (1.15, True), (360, 130): (1.3, False), (360, 150): (1.5, False),
+                    (320, 100): (1.0, False), (320, 150): (1.5, False), (411, 100): (1.0, True), (411, 150): (1.5, True)}
+        self.assertEqual(set(expected), set(self.runs))
         for setting, r in self.runs.items():
             with self.subTest(setting=setting):
                 L = r['layout']
@@ -496,6 +613,26 @@ class TestHomeTaps(unittest.TestCase):
                     # «icon + title + ⓘ» inside the part, within its 12 dp margin (design 4.1: never cut)
                     self.assertGreater(L[part]['glyphRight'], L[part]['right'])
                     self.assertLessEqual(L[part]['glyphRight'], L[part]['partWidth'] - 12)
+
+
+class TestBalancePage(unittest.TestCase):
+    """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the page, its
+    rows, the window and the taps are the real ones"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = _run('balance')
+        print('S4', json.dumps(cls.out))
+
+    def test_s4_on_chain_opens_its_window(self):
+        """linter (the factory cut out of main.qml as text); the page, the window and the tap are the real ones"""
+        # design 9: «On-chain» of «Wallet balance» opens the "On-chain" window (the same as the home part's)
+        self.assertEqual(dict(n=1, topic='onchain', title='On-chain', opened=True, asked=['onchain']),
+                         self.out['rows']['On-chain'])
+
+    def test_s4_a_row_without_an_explanation_opens_none(self):
+        """linter (the factory cut out of main.qml as text); the page and the tap are the real ones"""
+        self.assertEqual(dict(n=0, topic='', title='', opened=False, asked=[]), self.out['rows']['Total'])
 
 
 class TestInvoiceCard(unittest.TestCase):

@@ -422,9 +422,11 @@ M3BottomSheet {
         }
         return root._nextText(n)
     }
-    // the amount to send as a card's row (the page's precision)
+    // the amount to send as a card's row, at the page's precision: the page draws a Lightning invoice's amount in msat
+    // (InvoicePage: Config.formatMilliSats) whatever pays it — short.noln too, whose kind is 'chain' (the fallback
+    // address pays it, its block is the on-chain one) while A is still the invoice's msat (review A1)
     function _payAmount() {
-        return root.p.kind === 'ln' ? root._aloneMsat(root.p.A) : root._alone(root.p.A / 1000)
+        return root.p.kind === 'ln' || root.p.code === 'short.noln' ? root._aloneMsat(root.p.A) : root._alone(root.p.A / 1000)
     }
 
     // --- BR-164: the "On-chain" window (design 4.4) ---

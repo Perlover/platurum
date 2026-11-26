@@ -9,7 +9,9 @@
   app's style, translator and catalogue, a 360 x 800 phone) with an invoice object for 'pay' (a QObject carrying the
   recorded explainPay map and flags, recording what the sheet calls) and the parts of the two new topics in its
   measure (`pay`). A job may carry `pay` (the invoice's map and flags) and actions `{'do': 'invoice', 'set': {...},
-  'emit': [...]}` (the invoice changes its map / flags and emits the named signals, then the sheet's state is read).
+  'emit': [...]}` (the invoice changes its map / flags and emits the named signals, then the sheet's state is read) and
+  `{'do': 'realtap', 'name': objectName}` (the sheet scrolled to that control, a real mouse click at its centre, then
+  which window is open: `replaced`, the open window's `topic`, the number of open windows `n`; review B, B1).
 """
 import json
 
@@ -20,6 +22,8 @@ from .explain_money_scene import CASES, M
 
 ANCHOR_RESERVE = 10_000
 H = 600_000   # MockBlockchain's height
+PLAIN_H = 1010   # the stored height of the wallet without Lightning (as test_explain_next_pay's)
+SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
 
 # the wallets of the 'pay' cells: (channels case, coins [(value, depth)] (depth 0: unconfirmed), network connected)
 PAY_SETS = {
@@ -35,6 +39,11 @@ PAY_SETS = {
     'chain': dict(case='3', coins=[(91_000, 10), (4_000, 10)], frozen=[1], invoice=('chain', 90_000, False)),
     # + an incoming unconfirmed coin and a small one the wallet holds back (design §8 «+ неподтверждённые и мелочь»)
     'chainUnconf': dict(case='3', coins=[(71_000, 10), (6_000, 0), (3_000, 0)], invoice=('chain', 90_000, False)),
+    # no Lightning (a wallet watching one address: no lnworker, no anchor reserve), an invoice with a fallback address
+    # and msat (plan v1 B «short.noln»; review A1): S equals the invoice's whole sat, the fallback needs MORE: refused
+    'noln': dict(plain=True, coins=[(800_000, 10)], invoice=('ln', 800_000 * M + 500, True)),
+    # the owner's live case (BR-164, 26.11): on-chain 1 117 630, anchor channels, an on-chain invoice of 1 116 000
+    'owner': dict(case='3', coins=[(1_117_630, 10)], invoice=('chain', 1_116_000, False)),
     # the refusal gone: carol back, the invoice can be paid (title «Enough now»)
     'ok': dict(case='3', coins=[(91_000, 10)], invoice=('ln', 300_000 * M, False)),
     # 7 channels (beyond the falsifier, design §8): an invoice above what they can send
@@ -56,11 +65,13 @@ ONCHAIN_SETS = {
 
 
 def build(testcase, spec):
-    """(kit, wallet, QEWallet) of a spec of PAY_SETS / ONCHAIN_SETS"""
+    """(kit, wallet, QEWallet) of a spec of PAY_SETS / ONCHAIN_SETS (kit None for a `plain` wallet)"""
     from electrum.gui.qml.qewallet import QEWallet
     from ..explain_money_helpers import ChannelKit
     from ..explain_next_helpers import receive, address
     from .qt_util import delete_qobject
+    if spec.get('plain'):
+        return (None,) + _plain_wallet(testcase, spec)
     chans = CASES[spec['case']]
     kit = ChannelKit(testcase, n_peers=max(1, len(chans)))
     aliases = {}
@@ -96,6 +107,28 @@ def build(testcase, spec):
     testcase.addCleanup(delete_qobject, qw)
     testcase.addCleanup(qw.unregister_callbacks)
     return kit, wallet, qw
+
+
+def _plain_wallet(testcase, spec):
+    """(wallet, QEWallet) without Lightning: a wallet watching the first receiving address of SEED (no lnworker, no
+    anchor reserve), its coins [(value, depth)] to that address (as test_explain_next_pay's _plain_wallet)"""
+    from electrum.simple_config import SimpleConfig
+    from electrum.gui.qml.qewallet import QEWallet
+    from .. import restore_wallet_from_text__for_unittest
+    from ..explain_next_helpers import receive
+    from .qt_util import delete_qobject
+    config = SimpleConfig({'electrum_path': testcase.electrum_path})
+    seeded = restore_wallet_from_text__for_unittest(SEED, path=None, config=config)['wallet']
+    addr = seeded.get_receiving_addresses()[0]
+    wallet = restore_wallet_from_text__for_unittest(addr, path=None, config=config)['wallet']
+    assert wallet.lnworker is None
+    wallet.db.put('stored_height', PLAIN_H)
+    for value, depth in spec.get('coins', ()):
+        receive(wallet, value, addr, height=depth and PLAIN_H - depth)
+    qw = QEWallet(wallet)
+    testcase.addCleanup(delete_qobject, qw)
+    testcase.addCleanup(qw.unregister_callbacks)
+    return wallet, qw
 
 
 def _plain(obj):
@@ -206,6 +239,36 @@ _PAY_MEASURE = r'''
 '''
 
 
+# a real tap on a control of the sheet (review B, B1: its probe test_review_b_probe.py): the sheet scrolled so the control
+# is in view, a mouse click at its centre, then which window is open
+_ACT = r'''
+        if (a.do === 'pointOf') {
+            var pl = find(s.contentItem, a.name, [])[0]
+            var pf = s.contentItem
+            pf.contentY = Math.max(0, Math.min(pl.mapToItem(pf.contentItem, 0, 0).y - 100, pf.contentHeight - pf.height))
+            var pp = pl.mapToItem(null, pl.width / 2, pl.height / 2)
+            return JSON.stringify({ x: pp.x, y: pp.y, visible: pl.visible })
+        }
+        if (a.do === 'linkState') {
+            return JSON.stringify({ replaced: app._explainSheet !== app.sheet,
+                                    topic: app._explainSheet ? app._explainSheet.topic : '',
+                                    n: app.activeDialogs.length })
+        }
+'''
+_REALTAP = (
+    "                if act['do'] == 'realtap':\n"
+    "                    from PyQt6.QtCore import QPoint\n"
+    "                    pt = json.loads(w.act(json.dumps({'do': 'pointOf', 'name': act['name']})))\n"
+    "                    settle(0.3)\n"
+    "                    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,\n"
+    "                                     QPoint(round(pt['x']), round(pt['y'])))\n"
+    "                    settle(act.get('settle', 0.8))\n"
+    "                    st = json.loads(w.act(json.dumps({'do': 'linkState'})))\n"
+    "                    st['point'] = pt\n"
+    "                    r.setdefault('after', []).append(st)\n"
+    "                    continue\n")
+
+
 def _script():
     s = base._SCRIPT
     s = s.replace('\nclass Daemon(QObject):', _INVOICE, 1)
@@ -225,8 +288,8 @@ def _script():
                   "                        st.update(json.loads(w.payMeasure()))\n"
                   "                    st['log'] = list(fake_invoice.log)\n"
                   "                    r.setdefault('after', []).append(st)\n"
-                  "                    continue\n", 1)
-    for marker in ('fake_invoice.set_job', 'w.payMeasure()', "act['do'] == 'invoice'", 'PayInvoice'):
+                  "                    continue\n" + _REALTAP, 1)
+    for marker in ('fake_invoice.set_job', 'w.payMeasure()', "act['do'] == 'invoice'", 'PayInvoice', "'realtap'"):
         assert marker in s, marker
     return s
 
@@ -236,7 +299,8 @@ def _scene():
     s = s.replace("        app.explainMoney(topic, false, channelid)\n",
                   "        app.explainMoney(topic, false, channelid, topic === 'pay' ? PayInvoice : null)\n", 1)
     s = s.replace("    function measure() {", _PAY_MEASURE + "    function measure() {", 1)
-    assert 'PayInvoice' in s and 'payMeasure' in s
+    s = s.replace("        if (a.do === 'jump') {", _ACT + "        if (a.do === 'jump') {", 1)
+    assert 'PayInvoice' in s and 'payMeasure' in s and "a.do === 'linkState'" in s
     return s
 
 

@@ -500,6 +500,9 @@ msgstr "Төлөм ишке ашкан жок: "
 msgid "Enter the amount you want to send"
 msgstr "Жөнөткүңүз келген сумманы киргизиңиз"
 
+msgid "Insufficient balance"
+msgstr "Баланс жетишсиз"
+
 msgid "Paid!"
 msgstr "Төлөндү!"
 
@@ -511,9 +514,6 @@ msgstr "Lightning өнөктөштөрүнө туташууда..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Lightning өнөктөшүнө туташууда..."
-
-msgid "Insufficient balance"
-msgstr "Баланс жетишсиз"
 
 msgid "Unknown invoice"
 msgstr "Белгисиз эсеп"
@@ -7454,6 +7454,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Эми жетет"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Бул эсепке жетпейт"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "Ончейн"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Жөнөтүүгө болот"
 
@@ -7636,6 +7648,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Азыр каналдарыңыз аркылуу бир төлөм менен эң көп %1 алууга болот."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Эми эсепти төлөсө болот: терезени жаап, «Төлөө...» баскычын басыңыз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Эсеп — %1, бирок азыр Lightning аркылуу эң көп %2 жөнөтүүгө болот."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning балансыңыз (%1) эсептен чоң, бирок азыраак жөнөтүүгө болот."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Lightning балансыңыздын баары (%1) да эсептен аз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Эсеп — %1, бирок азыр Lightning аркылуу эч нерсе жөнөтүүгө болбойт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Эсеп — %1, бирок ачык каналдар жок: Lightning аркылуу эч нерсе жөнөтүүгө болбойт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Эсеп — %1, бирок капчык тармакка туташкан эмес: каналдар оффлайн, азыр Lightning аркылуу эч нерсе жөнөтүүгө болбойт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Эсеп — %1, азыр аны Lightning аркылуу да (эң көп %2 жөнөтүүгө болот), ончейн резервдик дарегине да (%3 сарптоого болот) төлөөгө болбойт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Бул капчыкта Lightning жок, ошондуктан эсеп ончейн, анын резервдик дарегине төлөнөт, азыр %1 сарптоого болот: бул аз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Эсеп — %1, бирок азыр ончейн балансыңыздан эң көп %2 сарптоого болот."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "Башкы экрандагы «Ончейн» чоңураак (%1), бирок баарын сарптоого болбойт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "%1 кайтканда: эң көп %2, эсептен аз эмес."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "%1 кайтканда: эң көп %2, баары бир эсептен аз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Оффлайн канал (%1) кайтканда: эң көп %2, эсептен аз эмес."
+msgstr[1] "Оффлайн каналдар (%1) кайтканда: эң көп %2, эсептен аз эмес."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Оффлайн канал (%1) кайтканда: эң көп %2, баары бир эсептен аз."
+msgstr[1] "Оффлайн каналдар (%1) кайтканда: эң көп %2, баары бир эсептен аз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Капчык туташканда: эң көп %1, эсептен аз эмес."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Капчык туташканда: эң көп %1, баары бир эсептен аз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 — кадимки (ончейн) биткоиндериңиз."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Азыр эң көп %1 сарптоого болот."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Азыр көбүрөөк — эң көп %1 сарптоого болот: келген биткоинди тастыкталганга чейин да сарптоого болот."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Баарын сарптоого болот."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Каналдарды коргоо резерви."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Lightning каналдарыңыз бар кезде %1 ончейн балансында калат: ансыз мажбурлап жабылган каналдын акчасын кайтарып алуу мүмкүн болбойт."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Тоңдурулган."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Сиз тоңдурган монеталар жана даректер сарпталбайт; капчык өзү да шектүү монеталарды сарптабайт, мисалы, майда тастыкталбагандарды."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Тастыкталбаган."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "«Тастыкталбаган монеталарды сарптоо» күйгүзүлгөн кезде (демейки) келген биткоинди тастыкталганга чейин сарптоого болот; «Ончейн» аны тастыкталгандан кийин эсептейт."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Тармак комиссиясы."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Бул санга кирбейт: төлөгөндө суммага кошулат."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "Ончейн (башкы экрандагыдай)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Азырынча тастыкталбаган"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "келген; «Ончейн» тастыкталгандан кийин эсептейт"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Тоңдурулган"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "сиз тарабынан"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "капчык тарабынан"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Али жетиле элек"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "казылган монеталарды 100 блоктон кийин сарптоого болот"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Тастыкталбагандар сарпталбайт"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "«Тастыкталбаган монеталарды сарптоо» өчүрүлгөн"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Каналдарды коргоо резерви"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "каналдар бар кезде"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "сиз тарабынан %1, капчык тарабынан %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Түйүндүн тарабы."
 
@@ -7778,8 +7983,85 @@ msgid "Your figures"
 msgstr "Сандарыңыз"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Бул эсеп"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Жөнөтүлүүчү сумма"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "Lightning аркылуу"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "%1 жетпейт"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Сарптоого болот"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "ончейн, эсептин резервдик дарегине"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "жөнөтүлүүчү суммадан көбүрөөк керек"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Жетпейт"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Жетет"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "Ончейн: сарптоого болот"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "жарабайт"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; эсепте ончейн төлөм үчүн дарек жок"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1 — бул да эсептен аз; Lightning менен ончейн кошулбайт"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Эмне үчүн аз"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Бир төлөм азыраак алып кетет: ар бир каналда резерв жана канал комиссиялары калат, түйүндөр төлөмдү чектейт, оффлайн каналдар катышпайт."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Жөнөтүүгө болот: %1, эмне үчүн аз"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Айырма кайдан чыкты"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Ончейн акчанын баарын сарптоого болбойт: каналдарды коргоо резерви, тоңдурулган жана али жетиле элек монеталар калат. Тармак комиссиясы төлөгөндө суммага кошулат."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Сарптоого болот: %1, айырма кайдан чыкты"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7788,10 +8070,6 @@ msgstr "Бул сан кайдан чыкты"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Бул «Жөнөтүүгө болот» эмес"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Бир төлөм азыраак алып кетет: ар бир каналда резерв жана канал комиссиялары калат, түйүндөр төлөмдү чектейт, оффлайн каналдар катышпайт."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7863,11 +8141,6 @@ msgstr "Азыр бир да канал катышпайт."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "Барактагы «Тоңдурулган» (%1): жогоруда «тоңдургансыз» же «трамплин» деп белгиленген каналдар."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Жөнөтүүгө болот: %1, эмне үчүн аз"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8046,10 +8319,6 @@ msgid "Lightning Invoice"
 msgstr "Lightning эсеби"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Жөнөтүлүүчү сумма"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Бардык ончейн каражат"
 
@@ -8060,6 +8329,10 @@ msgstr "көрсөтүлгөн эмес"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Макс"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Эмне үчүн?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

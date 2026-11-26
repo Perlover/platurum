@@ -489,6 +489,9 @@ msgstr "Pembayaran gagal: "
 msgid "Enter the amount you want to send"
 msgstr "Masukkan jumlah yang ingin Anda kirim"
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr "Lunas!"
 
@@ -500,9 +503,6 @@ msgstr "Menghubungkan ke rekan Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Menghubungkan ke rekan Lightning..."
-
-msgid "Insufficient balance"
-msgstr ""
 
 msgid "Unknown invoice"
 msgstr "Tagihan tidak dikenal"
@@ -7427,6 +7427,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Sekarang cukup"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Tidak cukup untuk tagihan ini"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7608,6 +7620,197 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Kini saluran Anda dapat menerima maksimal %1 dalam satu pembayaran."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Tagihan kini dapat dibayar: tutup jendela ini dan ketuk “Bayar...”."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Tagihan %1, tetapi kini paling banyak %2 dapat dikirim lewat Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Saldo Lightning (%1) melebihi tagihan, tetapi yang dapat dikirim lebih kecil."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Bahkan seluruh saldo Lightning (%1) kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Tagihan %1, tetapi kini tidak ada yang dapat dikirim lewat Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Tagihan %1, tetapi tidak ada saluran terbuka: Lightning tidak dapat mengirim apa pun."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Tagihan %1, tetapi dompet tidak terhubung ke jaringan: saluran offline dan kini tidak ada yang dapat dikirim lewat Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Tagihan %1, dan kini tidak dapat dibayar lewat Lightning (paling banyak %2 dapat dikirim) maupun on-chain ke alamat cadangannya (%3 dapat dibelanjakan)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Dompet ini tidak punya Lightning, jadi tagihan dibayar on-chain, ke alamat cadangannya, dan kini %1 dapat dibelanjakan: terlalu sedikit."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Tagihan %1, tetapi kini paling banyak %2 dari saldo on-chain dapat dibelanjakan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "“On-chain” di layar utama lebih besar (%1), tetapi tak semuanya dapat dibelanjakan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Saat %1 kembali online: hingga %2, tidak kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Saat %1 kembali online: hingga %2, masih kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Saat saluran offline (%1) kembali: hingga %2, tidak kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Saat saluran offline (%1) kembali: hingga %2, masih kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Saat dompet terhubung: hingga %1, tidak kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Saat dompet terhubung: hingga %1, masih kurang dari tagihan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 adalah bitcoin biasa (on-chain) Anda."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Kini paling banyak %1 dapat dibelanjakan."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Kini lebih banyak dapat dibelanjakan, hingga %1: bitcoin masuk dapat dibelanjakan sebelum dikonfirmasi."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Semua dapat dibelanjakan."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Dana pengaman saluran."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Selama Anda punya saluran Lightning, %1 tetap di saldo on-chain: tanpanya, dana saluran yang ditutup paksa tidak dapat diambil kembali."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Dibekukan."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Koin dan alamat yang Anda bekukan tidak dibelanjakan; dompet juga menahan sendiri koin yang meragukan, misalnya koin kecil yang belum dikonfirmasi."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Belum dikonfirmasi."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Bitcoin masuk dapat dibelanjakan sebelum dikonfirmasi selama “Belanjakan yang belum dikonfirmasi” aktif (bawaan); “On-chain” menghitungnya setelah dikonfirmasi."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Biaya jaringan."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Tidak termasuk angka ini: ditambahkan ke jumlah saat membayar."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (seperti di layar utama)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Belum dikonfirmasi"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "masuk; “On-chain” menghitungnya setelah dikonfirmasi"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Dibekukan"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "oleh Anda"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "oleh dompet"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Belum matang"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "koin hasil tambang dapat dibelanjakan setelah 100 blok"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Belum dikonfirmasi, tidak dibelanjakan"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "“Belanjakan yang belum dikonfirmasi” nonaktif"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Dana pengaman saluran"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "selama ada saluran"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "oleh Anda %1, oleh dompet %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Sisi node."
 
@@ -7750,8 +7953,85 @@ msgid "Your figures"
 msgstr "Angka Anda"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Tagihan ini"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Jumlah yang dikirim"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "lewat Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "kurang %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Dapat dibelanjakan"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "on-chain, ke alamat cadangan tagihan"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "perlu lebih dari jumlah yang dikirim"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Kurang"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Cukup"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: dapat dibelanjakan"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "tak dapat dipakai"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; tagihan tanpa alamat untuk pembayaran on-chain"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, juga kurang dari tagihan; Lightning dan on-chain tidak dapat digabung"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Mengapa kurang"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Satu pembayaran membawa lebih sedikit: tiap saluran menahan dana cadangan dan biaya saluran, node membatasi tiap pembayaran, dan saluran offline tidak ikut."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Dapat mengirim: %1, mengapa kurang"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Asal selisihnya"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Tidak semua dana on-chain dapat dibelanjakan: dana pengaman saluran, koin yang dibekukan, dan koin yang belum matang tetap tertahan. Biaya jaringan ditambahkan ke jumlah saat Anda membayar."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Dapat dibelanjakan: %1, asal selisihnya"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7760,10 +8040,6 @@ msgstr "Asal angka ini"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Bukan “Dapat mengirim”"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Satu pembayaran membawa lebih sedikit: tiap saluran menahan dana cadangan dan biaya saluran, node membatasi tiap pembayaran, dan saluran offline tidak ikut."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7834,11 +8110,6 @@ msgstr "Saat ini tidak ada saluran yang ikut."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "“Dibekukan” di halaman (%1): saluran di atas yang bertanda “dibekukan” atau “trampoline”."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Dapat mengirim: %1, mengapa kurang"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8017,10 +8288,6 @@ msgid "Lightning Invoice"
 msgstr "Tagihan Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Jumlah yang dikirim"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Semua dana on-chain"
 
@@ -8031,6 +8298,10 @@ msgstr "tidak ditentukan"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Mengapa?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

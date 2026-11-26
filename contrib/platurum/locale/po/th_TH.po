@@ -495,6 +495,9 @@ msgstr "การชำระเงินล้มเหลว: "
 msgid "Enter the amount you want to send"
 msgstr ""
 
+msgid "Insufficient balance"
+msgstr "ยอดคงเหลือไม่เพียงพอ"
+
 msgid "Paid!"
 msgstr ""
 
@@ -506,9 +509,6 @@ msgstr ""
 
 msgid "Connecting to Lightning peer..."
 msgstr ""
-
-msgid "Insufficient balance"
-msgstr "ยอดคงเหลือไม่เพียงพอ"
 
 msgid "Unknown invoice"
 msgstr ""
@@ -7433,6 +7433,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "ตอนนี้เพียงพอแล้ว"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "ไม่พอสำหรับใบแจ้งหนี้นี้"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7614,6 +7626,197 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "ตอนนี้ช่องของคุณรับได้สูงสุด %1 ต่อการชำระขาเข้าหนึ่งครั้ง"
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "ตอนนี้ชำระใบแจ้งหนี้ได้แล้ว: ปิดหน้าต่างนี้แล้วแตะ “ชำระเงิน...”"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "ใบแจ้งหนี้คือ %1 แต่ตอนนี้ส่งผ่าน Lightning ได้ไม่เกิน %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "ยอดคงเหลือ Lightning ของคุณ (%1) มากกว่าใบแจ้งหนี้ แต่ส่งได้น้อยกว่านั้น"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "แม้แต่ยอด Lightning ทั้งหมด (%1) ก็น้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "ใบแจ้งหนี้คือ %1 แต่ตอนนี้ส่งอะไรผ่าน Lightning ไม่ได้เลย"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "ใบแจ้งหนี้คือ %1 แต่ไม่มีช่องที่เปิดอยู่: ส่งอะไรผ่าน Lightning ไม่ได้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "ใบแจ้งหนี้คือ %1 แต่กระเป๋าเงินไม่ได้เชื่อมต่อเครือข่าย: ช่องออฟไลน์ และตอนนี้ส่งอะไรผ่าน Lightning ไม่ได้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "ใบแจ้งหนี้คือ %1 และตอนนี้ชำระไม่ได้ทั้งผ่าน Lightning (ส่งได้ไม่เกิน %2) และบนบล็อกเชนไปยังที่อยู่สำรอง (ใช้จ่ายได้ %3)"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "กระเป๋าเงินนี้ไม่มี Lightning ใบแจ้งหนี้จึงชำระบนบล็อกเชนไปยังที่อยู่สำรองของใบแจ้งหนี้ และตอนนี้ใช้จ่ายได้ %1: น้อยเกินไป"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "ใบแจ้งหนี้คือ %1 แต่ตอนนี้ใช้จ่ายจากยอดคงเหลือบนบล็อกเชนได้ไม่เกิน %2"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "“On-chain” บนหน้าจอหลักมากกว่า (%1) แต่ใช้จ่ายได้ไม่ทั้งหมด"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "เมื่อ %1 กลับมาออนไลน์: สูงสุด %2 ไม่น้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "เมื่อ %1 กลับมาออนไลน์: สูงสุด %2 ยังน้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "เมื่อช่องที่ออฟไลน์ (%1) กลับมา: สูงสุด %2 ไม่น้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "เมื่อช่องที่ออฟไลน์ (%1) กลับมา: สูงสุด %2 ยังน้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "เมื่อกระเป๋าเงินเชื่อมต่อ: สูงสุด %1 ไม่น้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "เมื่อกระเป๋าเงินเชื่อมต่อ: สูงสุด %1 ยังน้อยกว่าใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 คือบิตคอยน์ปกติ (บนบล็อกเชน) ของคุณ"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "ตอนนี้ใช้จ่ายได้ไม่เกิน %1"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "ตอนนี้ใช้จ่ายได้มากกว่านั้น สูงสุด %1: บิตคอยน์ขาเข้าใช้จ่ายได้ก่อนได้รับการยืนยัน"
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "ใช้จ่ายได้ทั้งหมด"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "เงินสำรองป้องกันช่อง"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "ขณะที่คุณมีช่อง Lightning %1 จะคงอยู่ในยอดคงเหลือบนบล็อกเชน: หากไม่มีเงินส่วนนี้ จะเอาเงินของช่องที่ถูกบังคับปิดคืนไม่ได้"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "แช่แข็ง"
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "เหรียญและที่อยู่ที่คุณแช่แข็งไว้จะไม่ถูกใช้จ่าย และกระเป๋าเงินเองก็กันเหรียญที่น่าสงสัยไว้ด้วย เช่น เหรียญเล็กที่ยังไม่ได้รับการยืนยัน"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "ยังไม่ได้รับการยืนยัน"
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "บิตคอยน์ขาเข้าใช้จ่ายได้ก่อนได้รับการยืนยัน ขณะที่เปิด “ใช้จ่ายเงินที่ยังไม่ได้รับการยืนยัน” อยู่ (ค่าเริ่มต้น) ส่วน “On-chain” จะนับเมื่อได้รับการยืนยันแล้ว"
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "ค่าธรรมเนียมเครือข่าย"
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "ไม่รวมอยู่ในตัวเลขนี้: จะบวกเพิ่มในจำนวนเงินเมื่อคุณชำระ"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (ตามหน้าจอหลัก)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "ยังไม่ได้รับการยืนยัน"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "ขาเข้า; “On-chain” จะนับเมื่อได้รับการยืนยัน"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "โดยคุณ"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "โดยกระเป๋าเงิน"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "ยังไม่พร้อมใช้"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "เหรียญที่ขุดได้ใช้จ่ายได้หลังผ่านไป 100 บล็อก"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "ยังไม่ได้รับการยืนยัน ไม่ใช้จ่าย"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "“ใช้จ่ายเงินที่ยังไม่ได้รับการยืนยัน” ปิดอยู่"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "เงินสำรองป้องกันช่อง"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "ขณะที่มีช่อง"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "โดยคุณ %1 โดยกระเป๋าเงิน %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "ฝั่งโหนด"
 
@@ -7756,8 +7959,85 @@ msgid "Your figures"
 msgstr "ตัวเลขของคุณ"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "ใบแจ้งหนี้นี้"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "จำนวนเงินที่จะส่ง"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "ผ่าน Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "ขาด %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "สามารถใช้จ่าย"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "บนบล็อกเชน ไปยังที่อยู่สำรองของใบแจ้งหนี้"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "ต้องมากกว่าจำนวนเงินที่จะส่ง"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "ขาดอีก"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "เพียงพอ"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: สามารถใช้จ่าย"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "ใช้ไม่ได้"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; ใบแจ้งหนี้ไม่มีที่อยู่สำหรับชำระบนบล็อกเชน"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1 ก็น้อยกว่าใบแจ้งหนี้เช่นกัน; Lightning กับ On-chain รวมกันไม่ได้"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "ทำไมน้อยกว่า"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "การชำระหนึ่งรายการส่งได้น้อยกว่า: ทุกช่องเก็บเงินสำรองและค่าธรรมเนียมช่องไว้ โหนดจำกัดการชำระแต่ละรายการ และช่องที่ออฟไลน์ไม่มีส่วนร่วม"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "สามารถส่ง: %1 ทำไมน้อยกว่า"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "ส่วนต่างมาจากไหน"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "ใช้จ่ายเงินบนบล็อกเชนได้ไม่ทั้งหมด: เงินสำรองป้องกันช่อง เหรียญที่แช่แข็ง และเหรียญที่ยังไม่พร้อมใช้จะคงอยู่ ค่าธรรมเนียมเครือข่ายจะบวกเพิ่มในจำนวนเงินเมื่อคุณชำระ"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "สามารถใช้จ่าย: %1 ส่วนต่างมาจากไหน"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7766,10 +8046,6 @@ msgstr "ตัวเลขนี้มาจากไหน"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "ไม่เหมือนกับ “สามารถส่ง”"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "การชำระหนึ่งรายการส่งได้น้อยกว่า: ทุกช่องเก็บเงินสำรองและค่าธรรมเนียมช่องไว้ โหนดจำกัดการชำระแต่ละรายการ และช่องที่ออฟไลน์ไม่มีส่วนร่วม"
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7840,11 +8116,6 @@ msgstr "ตอนนี้ไม่มีช่องใดมีส่วนร
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "“แช่แข็ง” บนหน้า (%1): ช่องด้านบนที่ระบุว่า “แช่แข็ง” หรือ “Trampoline”"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "สามารถส่ง: %1 ทำไมน้อยกว่า"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8023,10 +8294,6 @@ msgid "Lightning Invoice"
 msgstr "ใบแจ้งหนี้ Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "จำนวนเงินที่จะส่ง"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "เงินบนบล็อกเชนทั้งหมด"
 
@@ -8037,6 +8304,10 @@ msgstr "ไม่ได้ระบุ"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "สูงสุด"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "ทำไม?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

@@ -343,8 +343,9 @@ class TestPaymentErrors(unittest.TestCase):
         self.assertEqual('k', key)
         # the invoice page says the same
         inv = types.SimpleNamespace(_wallet=types.SimpleNamespace(wallet=wallet), key='k', statusChanged=mock.Mock(),
-                                    update_status=mock.Mock(), set_userinfo=mock.Mock())
-        QEInvoice.on_event_payment_failed(inv, wallet, 'k', reason)
+                                    update_status=mock.Mock(), set_userinfo=mock.Mock(), _set_insufficient=mock.Mock())
+        # (BR-164, explain-next plan v3 D4'': the handler is a qt_event_listener; its body is __wrapped__)
+        QEInvoice.on_event_payment_failed.__wrapped__(inv, wallet, 'k', reason)
         inv.set_userinfo.assert_called_once_with('Payment failed: ' + text, QEInvoice.UserinfoStatus.Error)
         return text
 

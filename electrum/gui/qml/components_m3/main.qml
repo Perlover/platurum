@@ -567,6 +567,7 @@ ApplicationWindow
     // 'canSend', 'canReceive', and a channel's 'channel.capacity' / '.local' / '.canSend' / '.canReceive' with its
     // `channelid`). One window at a time: a tap on a field's row while a window is open (or sliding in) does nothing;
     // the window's own link to another topic replaces it (replace: true; the window closes at once, no stack).
+    // BR-164: 'onchain', and 'pay' with its `invoice` (the invoice page's Invoice object), the 4th argument.
     property var _explainSheet: null
     Component {
         id: _explainMoneySheet
@@ -574,7 +575,7 @@ ApplicationWindow
             onClosed: destroy()
         }
     }
-    function explainMoney(topic, replace, channelid) {
+    function explainMoney(topic, replace, channelid, invoice) {
         if (app._explainSheet) {
             if (!replace)
                 return
@@ -582,7 +583,8 @@ ApplicationWindow
             app._explainSheet = null
             old.closeNow()
         }
-        var sheet = _explainMoneySheet.createObject(app, { topic: topic, channelid: channelid ? channelid : '' })
+        var sheet = _explainMoneySheet.createObject(app, { topic: topic, channelid: channelid ? channelid : '',
+                                                           invoice: invoice ? invoice : null })
         app._explainSheet = sheet
         sheet.closed.connect(function() {
             if (app._explainSheet === sheet)

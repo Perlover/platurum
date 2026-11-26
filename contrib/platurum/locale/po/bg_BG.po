@@ -500,6 +500,9 @@ msgstr "Плащането не бе успешно: "
 msgid "Enter the amount you want to send"
 msgstr ""
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr "Платено!"
 
@@ -511,9 +514,6 @@ msgstr "Свързване с Lightning партньори..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Свързване с Lightning партньор..."
-
-msgid "Insufficient balance"
-msgstr ""
 
 msgid "Unknown invoice"
 msgstr "Неизвестна фактура"
@@ -7454,6 +7454,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Вече е достатъчно"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Не стига за тази фактура"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "В блокчейна"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Може да се изпрати"
 
@@ -7636,6 +7648,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Сега през каналите ви може да се получи най-много %1 с едно плащане."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Фактурата вече може да се плати: затворете прозореца и натиснете „Плати...“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Фактурата е %1, а през Lightning сега може да се изпрати най-много %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning балансът (%1) надвишава фактурата, но може да се изпрати по-малко."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Дори целият Lightning баланс (%1) е по-малък от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Фактурата е %1, а през Lightning сега нищо не може да се изпрати."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Фактурата е %1, а няма отворени канали: през Lightning нищо не може да се изпрати."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Фактурата е %1, а портфейлът няма връзка с мрежата: каналите нямат връзка и през Lightning сега нищо не може да се изпрати."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Фактурата е %1 и сега не може да се плати нито през Lightning (може да се изпрати до %2), нито в блокчейна на резервния ѝ адрес (може да се похарчи %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Този портфейл няма Lightning, затова фактурата се плаща в блокчейна, на резервния ѝ адрес, а сега може да се похарчи %1: твърде малко."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Фактурата е %1, а от баланса в блокчейна сега може да се похарчи най-много %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "„В блокчейна“ на началния екран е повече (%1), но не всичко може да се похарчи."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Щом %1 отново има връзка: до %2, не по-малко от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Щом %1 отново има връзка: до %2, пак по-малко от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Щом каналът без връзка (%1) се върне: до %2, не по-малко от фактурата."
+msgstr[1] "Щом каналите без връзка (%1) се върнат: до %2, не по-малко от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Щом каналът без връзка (%1) се върне: до %2, пак по-малко от фактурата."
+msgstr[1] "Щом каналите без връзка (%1) се върнат: до %2, пак по-малко от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Щом портфейлът се свърже: до %1, не по-малко от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Щом портфейлът се свърже: до %1, пак по-малко от фактурата."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 са обикновените ви биткойни (в блокчейна)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Сега може да се похарчи най-много %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Сега може да се похарчи повече, до %1: входящите могат да се харчат и преди потвърждение."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Всичко може да се похарчи."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Запас за защита на каналите."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Докато имате Lightning канали, %1 остават на баланса в блокчейна: без тях парите на принудително затворен канал не биха могли да се върнат."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Замразено."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Замразените от вас монети и адреси не се харчат; портфейлът и сам задържа съмнителни монети, например малки непотвърдени."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Непотвърдено."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Входящите биткойни могат да се харчат и преди потвърждение, докато е включено „Харчене на непотвърдени“ (по подразбиране); „В блокчейна“ ги отчита след потвърждение."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Мрежова такса."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Не влиза в тази цифра: при плащане се добавя към сумата."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "В блокчейна (както на началния екран)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Още непотвърдено"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "входящи; „В блокчейна“ ги отчита след потвърждение"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Замразено"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "от вас"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "от портфейла"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Още неузряло"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "изкопаните монети могат да се харчат след 100 блока"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Непотвърдените не се харчат"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "„Харчене на непотвърдени“ е изключено"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Запас за защита на каналите"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "докато имате канали"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "от вас %1, от портфейла %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Страната на възела."
 
@@ -7778,8 +7983,85 @@ msgid "Your figures"
 msgstr "Цифрите ви"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Тази фактура"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Сума за изпращане"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "през Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "липсват %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Може да се похарчи"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "в блокчейна, на резервния ѝ адрес"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "нужно е повече от сумата за изпращане"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Липсват"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Достатъчно"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "В блокчейна: може да се похарчи"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "неизползваемо"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; фактурата няма адрес за плащане в блокчейна"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, също по-малко от фактурата; Lightning и блокчейнът не се събират"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Защо по-малко"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "С едно плащане излиза по-малко: всеки канал пази резерв и такси на канала, възлите ограничават всяко плащане, а каналите без връзка не участват."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Може да се изпрати: %1, защо по-малко"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Откъде е разликата"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Не всичко в блокчейна може да се похарчи: остават запасът за защита на каналите, замразените и още неузрелите монети. Мрежовата такса се добавя към сумата при плащане."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Може да се похарчи: %1, откъде разликата"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7788,10 +8070,6 @@ msgstr "Откъде е това число"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Не е „Може да се изпрати“"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "С едно плащане излиза по-малко: всеки канал пази резерв и такси на канала, възлите ограничават всяко плащане, а каналите без връзка не участват."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7863,11 +8141,6 @@ msgstr "Сега не участва нито един канал."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Замразено“ на страницата (%1): каналите горе с отметка „замразен“ или „трамплин“."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Може да се изпрати: %1, защо по-малко"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8046,10 +8319,6 @@ msgid "Lightning Invoice"
 msgstr "Lightning фактура"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Сума за изпращане"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Всички средства в блокчейна"
 
@@ -8060,6 +8329,10 @@ msgstr "не е посочена"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Макс."
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Защо?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

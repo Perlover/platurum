@@ -270,6 +270,7 @@ pt_BR	TxOutput|	swap	trocar	1	1
 th_TH		Mempool	สระน้ำความทรงจำ 	0	1
 th_TH	BalanceDetails|	Lightning	สายฟ้า	0	1
 th_TH	BalanceDetails|	On-chain	บน-โซ๋	0	1
+th_TH	ExplainMoney|	On-chain	บน-โซ๋	0	1
 th_TH	ExplainMoney|	Lightning	สายฟ้า	0	1
 th_TH	BalanceSummary|	On-chain	บน-โซ๋	0	1
 th_TH	BalanceSummary|	Lightning	สายฟ้า	0	1

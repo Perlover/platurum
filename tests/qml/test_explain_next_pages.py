@@ -1,0 +1,559 @@
+"""Platurum, track explain-next (BR-164; plan v1 S2, S3, v2 + E7, E14): the REAL HomeTab.qml and InvoicePage.qml.
+
+- S2 (home): the real HomeTab in a 360 x 800 window over a wallet object with the home figures (a stub: the tab only
+  reads its balances) — a tap on a part opens only that part's window (app.explainMoney(topic, false)), a tap on the
+  total, on the card's padding or between the parts opens only «Wallet balance» (app.pushPage(balanceDetails)); a
+  vertical swipe from a part, the total or the padding opens nothing; a press on a part does not light the card's
+  layer (cardTap.down), a press on the total does; at 100 % and 115 % the parts stand side by side, at 130 % and 150 %
+  in one column (design 4.1, §8), the titles never cut. 115 % and 130 % are the phone's font scale 1.15 / 1.3 over the
+  app's setting 100 % (the app's own steps are 100 / 125 / 150). The card's button is D8'' (the plan change agreed by
+  the coordinator): under the column inside the card's one content item. The taps are real mouse events (QTest).
+- S3 (invoice page): the real InvoicePage over a REAL QEInvoiceParser and QEWallet (a wallet with no coin and no
+  channel: every invoice is refused): «Why? ›» only with the refusal «Insufficient balance», in the three colours of
+  the status card (an invoice with an expiry: errorContainer; an address: secondaryContainer; a failed payment:
+  tertiaryContainer), a tap anywhere on the card → app.explainMoney('pay', false, '', invoice), a vertical swipe → no
+  call; nothing for «Max». The page's wiring: the wallet's balanceChanged reaches invoice.recheckOnBalance() (a
+  recorder subclass of the parser counts the calls).
+Expected values: literals (the topics, the route, the column counts of design §8, the M3 colour roles by name).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
+SEED = 'bitter grass shiver impose acquire brush forget axis eager alone wine silver'
+
+_DRIVER = r'''
+import json, os, sys, time
+sys.path.insert(0, sys.argv[1])
+args = json.loads(sys.argv[2])
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QPoint, Qt, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication, QFont
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType, qmlRegisterUncreatableType
+from PyQt6.QtTest import QTest
+from electrum import constants
+constants.BitcoinTestnet.set_as_network()
+from electrum.simple_config import SimpleConfig
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qetypes import QEAmount
+from electrum.gui.qml.qeinvoice import QEInvoice, QEInvoiceParser
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+import traceback
+from PyQt6.QtCore import qInstallMessageHandler
+qml_messages = []
+qInstallMessageHandler(lambda _t, _c, text: qml_messages.append(text))
+python_errors = []   # an exception in a slot (without a hook PyQt aborts): recorded, the run goes on
+sys.excepthook = lambda kind, value, tb: python_errors.append(''.join(traceback.format_exception(kind, value, tb))[-600:])
+
+class Dummy(QObject):
+    pass
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+qmlRegisterType(QEInvoice, 'org.electrum', 1, 0, 'Invoice')
+qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')   # as the app (qeapp.py)
+
+class Fx(QObject):
+    enabledUpdated = pyqtSignal()
+    quotesUpdated = pyqtSignal()
+    @pyqtProperty(bool, constant=True)
+    def enabled(self): return False
+    @pyqtProperty(str, constant=True)
+    def fiatCurrency(self): return 'EUR'
+    @pyqtSlot('QVariant', bool, result=str)
+    def fiatValue(self, v, plain=True): return ''
+
+class HomeWallet(QObject):
+    balanceChanged = pyqtSignal()
+    synchronizingChanged = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self._c = QEAmount(amount_sat=95_000, parent=self)
+        self._l = QEAmount(amount_sat=1_188_500, parent=self)
+        self._t = QEAmount(amount_sat=1_283_500, parent=self)
+    @pyqtProperty(bool, constant=True)
+    def isLightning(self): return True
+    @pyqtProperty(bool, notify=synchronizingChanged)
+    def synchronizing(self): return False
+    @pyqtProperty(str, constant=True)
+    def synchronizingProgress(self): return ''
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def confirmedBalance(self): return self._c
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningBalance(self): return self._l
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def totalBalance(self): return self._t
+    @pyqtProperty(QObject, constant=True)
+    def historyModel(self): return None
+
+class Daemon(QObject):
+    walletLoaded = pyqtSignal()
+    currentWalletChanged = pyqtSignal()
+    def __init__(self, wallet):
+        super().__init__()
+        self._fx, self._w = Fx(), wallet
+    @pyqtProperty(QObject, notify=currentWalletChanged)
+    def currentWallet(self): return self._w
+    @pyqtProperty(QObject, constant=True)
+    def fx(self): return self._fx
+
+class Network(QObject):
+    statusChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=statusChanged)
+    def isConnected(self): return True
+    @pyqtProperty(str, notify=statusChanged)
+    def serverStatus(self): return 'Connected'
+    @pyqtProperty(int, constant=True)
+    def gossipSyncProgress(self): return -1
+    @pyqtProperty(int, constant=True)
+    def chaintips(self): return 1
+    @pyqtProperty('QVariantMap', constant=True)
+    def proxy(self): return {'enabled': False}
+    @pyqtProperty(str, constant=True)
+    def networkName(self): return 'regtest'
+    @pyqtProperty(bool, constant=True)
+    def isTestNet(self): return True
+    @pyqtProperty(bool, constant=True)
+    def isLagging(self): return False
+    @pyqtProperty(str, constant=True)
+    def gossipMapNotice(self): return ''
+    @pyqtProperty(bool, constant=True)
+    def gossipMapLoading(self): return False
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return args.get('system', 1.0)
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+    @pyqtSlot(str, result=bool)
+    def isPluginEnabled(self, _name): return False
+    @pyqtSlot()
+    def haptic(self): pass
+
+class RecParser(QEInvoiceParser):
+    """the real parser; counts the page's calls of recheckOnBalance"""
+    def __init__(self):
+        super().__init__()
+        self.rechecks = 0
+    @pyqtSlot()
+    def recheckOnBalance(self):
+        self.rechecks += 1
+        super().recheckOnBalance()
+
+tmp = args['tmp']
+config = SimpleConfig({'electrum_path': tmp})
+config.GUI_QML_M3_TEXT_SCALE = args['setting']
+config.BTC_AMOUNTS_DECIMAL_POINT = 0
+qeconfig = QEConfig(config)
+
+out = {}
+if args['mode'] == 'invoice':
+    from tests import restore_wallet_from_text__for_unittest
+    from electrum.payment_identifier import PaymentIdentifier
+    from electrum.gui.qml.qewallet import QEWallet
+    from electrum import util
+    loop, stop_loop, loop_thread = util.create_and_start_event_loop()   # the app's loop, in its own thread
+    wallet =restore_wallet_from_text__for_unittest(args['seed'], path=None, config=config)['wallet']
+    wallet.db.put('stored_height', 1010)
+    qw = QEWallet(wallet)
+    daemon = Daemon(qw)
+    invoice = RecParser()
+    invoice.wallet = qw
+else:
+    daemon = Daemon(HomeWallet())
+
+engine = QQmlEngine()
+ctx = engine.rootContext()
+keep = [AppController(), Network()]   # (a context property does not own its object)
+for name, obj in (('Config', qeconfig), ('AppController', keep[0]), ('Daemon', daemon), ('Network', keep[1])):
+    ctx.setContextProperty(name, obj)
+if args['mode'] == 'invoice':
+    ctx.setContextProperty('TheInvoice', invoice)
+m3dir = args['m3']
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\n'
+       'import "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + args['scene'])
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.stdout.flush()
+    os._exit(0)
+
+def settle(s=0.4):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < s:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        time.sleep(0.005)
+
+def point(name):
+    p = json.loads(w.pointOf(name))
+    return QPoint(round(p[0]), round(p[1]))
+
+def tap(name):
+    w.clear()
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point(name))
+    settle(0.3)
+    return json.loads(w.calls())
+
+def press_state(name):
+    p = point(name)
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, p)
+    settle(0.15)
+    st = json.loads(w.pressed())
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, p)
+    settle(0.3)
+    return st
+
+def swipe(name, dy):
+    w.clear()
+    p = point(name)
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, p)
+    for k in range(1, 11):
+        QTest.mouseMove(w, QPoint(p.x(), p.y() + round(dy * k / 10)), 20)
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(p.x(), p.y() + dy), 20)
+    settle(0.3)
+    return json.loads(w.calls())
+
+settle(0.6)
+if args['mode'] == 'home':
+    out['layout'] = json.loads(w.layout())
+    out['taps'] = {n: tap(n) for n in ('onchain', 'lightning', 'total', 'padding', 'gap')}
+    out['swipes'] = {n: swipe(n, 60) for n in ('onchain', 'lightning', 'total', 'padding')}
+    out['swipesUp'] = {n: swipe(n, -60) for n in ('onchain', 'total', 'padding')}
+    out['pressed'] = {n: press_state(n) for n in ('onchain', 'total')}
+else:
+    for job in args['jobs']:
+        if job.get('failed'):
+            from electrum.invoices import PR_FAILED
+            wallet.get_invoice_status = lambda inv: PR_FAILED   # a payment of it failed before
+        else:
+            wallet.__dict__.pop('get_invoice_status', None)
+        print('stage resolve', job['name'], file=sys.stderr, flush=True)
+        invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, job['text']))
+        w.showPage(json.dumps({}))
+        settle(0.5)
+        if job.get('override'):   # (after the page: its amount field hands its own text out when it is made)
+            invoice.amountOverride = QEAmount(amount_sat=job['override'], amount_msat=job['override'] * 1000,
+                                              is_max=job.get('max', False))
+            settle(0.3)
+        print('stage shown', job['name'], file=sys.stderr, flush=True)
+        r = dict(json.loads(w.card()), userinfo=invoice.userinfo, insufficient=invoice.insufficient)
+        if job.get('taps'):
+            r['tap'] = tap('card')
+            r['tapWhy'] = tap('why') if r['why'] else None
+            r['swipe'] = swipe('card', 80)
+            before = invoice.rechecks
+            qw.balanceChanged.emit()
+            settle(0.3)
+            r['rechecks'] = invoice.rechecks - before
+        w.hidePage()
+        settle(0.2)
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)   # the page is gone before the next
+        settle(0.1)
+        out.setdefault('jobs', []).append(r)
+out['pythonErrors'] = python_errors
+out['qmlMessages'] = [m for m in qml_messages if 'pipewire' not in m][:40]
+print('JSON ' + json.dumps(out))
+sys.stdout.flush()
+os._exit(0)
+'''
+
+_COMMON = r'''
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    Material.theme: m3.dark ? Material.Dark : Material.Light
+    Material.foreground: m3.surfaceOn
+    font.pixelSize: m3.scaled(15)
+    property var routes: ({ balanceDetails: 'balanceDetails' })
+    property var log: []
+    function pushPage(page, props) { log.push(['pushPage', '' + page]) }
+    function pushPageOnRoot(page, props) { log.push(['pushPage', '' + page]) }
+    function explainMoney(topic, replace, channelid, invoice) {
+        log.push(['explainMoney', topic, replace, channelid === undefined ? null : channelid,
+                  invoice === undefined ? null : (invoice === theInvoiceOrNull ? 'the invoice' : 'other')])
+    }
+    function clear() { log = [] }
+    function calls() { return JSON.stringify(log) }
+    function find(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var f = find(kids[i], name)
+            if (f)
+                return f
+        }
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            return find(item.contentItem, name)
+        return null
+    }
+    function mid(item, dx, dy) {
+        var p = item.mapToItem(null, dx === undefined ? item.width / 2 : dx, dy === undefined ? item.height / 2 : dy)
+        return JSON.stringify([p.x, p.y])
+    }
+'''
+
+_HOME_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    color: m3.surface
+    readonly property var theInvoiceOrNull: null
+''' + _COMMON + r'''
+    HomeTab { id: tab; anchors.fill: parent }
+    function card() {   // the M3Card that holds the card's button
+        var c = find(tab, 'homeCardTap').parent
+        while (c && c.clickable === undefined) c = c.parent
+        return c
+    }
+    function pointOf(name) {
+        var on = find(tab, 'homePartOnchain'), ln = find(tab, 'homePartLightning')
+        if (name === 'onchain') return mid(on)
+        if (name === 'lightning') return mid(ln)
+        if (name === 'total') {   // the total amount: the card's content, under «Balance»
+            var c = card()
+            return mid(c, c.width / 2, c.topPadding + 40)
+        }
+        if (name === 'padding') return mid(card(), 6, card().height / 2)
+        // between the parts (side by side: the column gap; one above the other: the row gap)
+        var sideBySide = Math.abs(on.y - ln.y) < 1
+        if (sideBySide)
+            return JSON.stringify([on.mapToItem(null, on.width + 4, on.height / 2).x, on.mapToItem(null, 0, on.height / 2).y])
+        return JSON.stringify([on.mapToItem(null, on.width / 2, 0).x, on.mapToItem(null, 0, on.height + 4).y])
+    }
+    function pressed() {
+        return JSON.stringify({ card: find(tab, 'homeCardTap').down })
+    }
+    function titleOf(part) {
+        // the part's title (the M3InfoLabel's text) as laid out
+        var stack = [part], t = null
+        while (stack.length) {
+            var it = stack.pop()
+            if (it.text === (part === find(tab, 'homePartOnchain') ? 'On-chain' : 'Lightning') && it.truncated !== undefined
+                    && it.visible) { t = it; break }
+            for (var i = 0; i < it.children.length; i++) stack.push(it.children[i])
+        }
+        // the info glyph after it (the M3InfoLabel's M3Icon 'info', a sibling of the text)
+        var icon = null
+        var kids = t ? t.parent.children : []
+        for (var i = 0; i < kids.length; i++)
+            if (kids[i].iconName === 'info') icon = kids[i]
+        return t ? { truncated: t.truncated, contentWidth: t.contentWidth, width: t.width,
+                     right: t.mapToItem(part, t.contentWidth, 0).x, partWidth: part.width,
+                     glyphRight: icon ? icon.mapToItem(part, icon.width, 0).x : -1 } : null
+    }
+    function layout() {
+        var on = find(tab, 'homePartOnchain'), ln = find(tab, 'homePartLightning')
+        var grid = on.parent
+        // side by side: the second part starts to the right of the first (their y differ when one amount wraps)
+        return JSON.stringify({ textScale: m3.textScale, sideBySide: ln.x > on.x + on.width - 1,
+                                on: titleOf(on), ln: titleOf(ln), needOn: on.needWidth, needLn: ln.needWidth,
+                                half: (grid.width - grid.columnSpacing) / 2 })
+    }
+}
+'''
+
+_INVOICE_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    color: m3.surface
+    readonly property var theInvoiceOrNull: TheInvoice
+    property var stack: ({ currentItem: null })
+''' + _COMMON + r'''
+    property Item page: null
+    Component {
+        id: pageComponent
+        InvoicePage { }
+    }
+    function showPage(json) {
+        page = pageComponent.createObject(app.contentItem, { invoice: TheInvoice, width: 360, height: 800 })
+        return 'null'
+    }
+    function hidePage() {
+        page.destroy()
+        page = null
+        return 'null'
+    }
+    function statusCard() {
+        // the status card: the M3Card that holds the line «Why?» (objectName invoiceWhy)
+        var why = find(page, 'invoiceWhy')
+        var p = why.parent
+        while (p && p.clickable === undefined) p = p.parent
+        return p
+    }
+    function pointOf(name) {
+        if (name === 'why') return mid(find(page, 'invoiceWhy'))
+        var c = statusCard()
+        return mid(c, 8, c.height / 2)   // the card's left padding, away from the line «Why?»
+    }
+    function role(color) {
+        var names = ['errorContainer', 'secondaryContainer', 'tertiaryContainer', 'successContainer']
+        for (var i = 0; i < names.length; i++)
+            if (Qt.colorEqual(color, m3[names[i]])) return names[i]
+        return '' + color
+    }
+    function card() {
+        var c = statusCard()
+        var why = find(page, 'invoiceWhy')
+        var t = why.children[0], ic = why.children[1]
+        var tx = t.mapToItem(c, 0, 0).x, ix = ic.mapToItem(c, 0, 0).x
+        return JSON.stringify({ visible: c.visible, clickable: c.clickable, color: role(c.color), why: why.visible,
+                                whyText: why.visible ? why.children[0].text : '',
+                                // where «Why? ›» stands: the word's left and right edge, the chevron's edges, the
+                                // card's content right edge and width (design 4.2: under the text, at the right edge)
+                                geo: { textLeft: tx, textRight: tx + t.contentWidth, iconLeft: ix, iconRight: ix + ic.width,
+                                       contentRight: c.width - c.rightPadding, width: c.width } })
+    }
+}
+'''
+
+
+def _run(mode, *, setting=100, system=1.0, jobs=None):
+    tmp = tempfile.mkdtemp(prefix='explain-next-pages-')
+    try:
+        scene = _HOME_SCENE if mode == 'home' else _INVOICE_SCENE
+        a = dict(mode=mode, setting=setting, system=system, jobs=jobs or [], m3=M3, scene=scene, tmp=tmp, seed=SEED)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
+        try:
+            proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, json.dumps(a)], capture_output=True, text=True,
+                                  env=env, timeout=int(os.environ.get('PAGES_TIMEOUT', '600')), cwd=ROOT)
+        except subprocess.TimeoutExpired as e:
+            err = e.stderr.decode(errors='replace') if isinstance(e.stderr, bytes) else (e.stderr or '')
+            raise AssertionError('driver timed out: ' + err[-4000:])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-5000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'] + '\n' + proc.stderr[-3000:])
+    return out
+
+
+PAGE = ['pushPage', 'balanceDetails']
+
+
+class TestHomeTaps(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # the text scale of design §8: 100 % and 150 % (the app's setting), 115 % and 130 % (the phone's font size
+        # 1.15 / 1.3 over the setting 100 %: the app's own steps are 100, 125, 150)
+        cls.runs = {100: _run('home', setting=100), 115: _run('home', setting=100, system=1.15),
+                    130: _run('home', setting=100, system=1.3), 150: _run('home', setting=150)}
+        print('S2', json.dumps(cls.runs))
+
+    def test_s2_a_part_opens_its_window_the_rest_the_page(self):
+        for setting, r in self.runs.items():
+            with self.subTest(setting=setting):
+                self.assertEqual([['explainMoney', 'onchain', False, None, None]], r['taps']['onchain'])
+                self.assertEqual([['explainMoney', 'lightning', False, None, None]], r['taps']['lightning'])
+                self.assertEqual([PAGE], r['taps']['total'])
+                self.assertEqual([PAGE], r['taps']['padding'])
+                self.assertEqual([PAGE], r['taps']['gap'])
+
+    def test_s2_a_swipe_opens_nothing(self):
+        for setting, r in self.runs.items():
+            with self.subTest(setting=setting):
+                self.assertEqual(dict(onchain=[], lightning=[], total=[], padding=[]), r['swipes'])
+                self.assertEqual(dict(onchain=[], total=[], padding=[]), r['swipesUp'])
+
+    def test_s2_a_press_on_a_part_does_not_light_the_card(self):
+        for setting, r in self.runs.items():
+            with self.subTest(setting=setting):
+                self.assertEqual(dict(onchain=dict(card=False), total=dict(card=True)), r['pressed'])
+
+    def test_s2_columns_and_whole_titles(self):
+        expected = {100: (1.0, True), 115: (1.15, True), 130: (1.3, False), 150: (1.5, False)}   # design §8
+        for setting, r in self.runs.items():
+            with self.subTest(setting=setting):
+                L = r['layout']
+                self.assertEqual(expected[setting], (round(L['textScale'], 2), L['sideBySide']))
+                for part in ('on', 'ln'):
+                    self.assertFalse(L[part]['truncated'])
+                    self.assertLessEqual(L[part]['right'], L[part]['partWidth'])
+                    # «icon + title + ⓘ» inside the part, within its 12 dp margin (design 4.1: never cut)
+                    self.assertGreater(L[part]['glyphRight'], L[part]['right'])
+                    self.assertLessEqual(L[part]['glyphRight'], L[part]['partWidth'] - 12)
+
+
+class TestInvoiceCard(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from ..explain_next_helpers import bolt11, outside_address
+        from electrum import constants
+        saved = constants.net
+        constants.BitcoinTestnet.set_as_network()
+        try:
+            ln = bolt11(amount_msat=800_000_000)
+            ln2 = bolt11(amount_msat=500_000_000)
+            addr = outside_address()
+        finally:
+            constants.net = saved
+        jobs = [dict(name='ln', text=ln, taps=True),                       # an expiry: errorContainer
+                dict(name='addr', text='bitcoin:%s?amount=0.0009' % addr, taps=True),   # secondaryContainer
+                dict(name='failed', text=ln2, failed=True, taps=True),     # tertiaryContainer
+                dict(name='max', text=addr, override=1_000, max=True)]     # «Max»: the transient refusal
+        out = _run('invoice', jobs=jobs)
+        cls.jobs = {j['name']: r for j, r in zip(jobs, out['jobs'])}
+        cls.errors = out['pythonErrors']
+        print('S3', json.dumps(cls.jobs))
+        print('S3 python errors in slots (recorded, not ours: see the report)', cls.errors, out['qmlMessages'])
+
+    def test_s3_why_in_the_three_colours(self):
+        for name, colour in (('ln', 'errorContainer'), ('addr', 'secondaryContainer'), ('failed', 'tertiaryContainer')):
+            with self.subTest(name=name):
+                r = self.jobs[name]
+                self.assertEqual(('Insufficient balance', True), (r['userinfo'], r['insufficient']))
+                self.assertEqual((True, True, colour, True, 'Why?'),
+                                 (r['visible'], r['clickable'], r['color'], r['why'], r['whyText']))
+
+    def test_s3_why_at_the_right_edge(self):
+        # design 4.2: «Why? ›» under the text at the right edge — the chevron ends at the content's right edge, the
+        # word right before it (2 dp apart), in the right half of the card (on the emulator the word stood at the left)
+        for name in ('ln', 'addr', 'failed'):
+            with self.subTest(name=name):
+                g = self.jobs[name]['geo']
+                self.assertAlmostEqual(g['contentRight'], g['iconRight'], delta=1)
+                self.assertAlmostEqual(g['iconLeft'] - 2, g['textRight'], delta=1)
+                self.assertGreater(g['textLeft'], g['width'] / 2)
+
+    def test_s3_a_tap_anywhere_opens_the_sheet_a_swipe_nothing(self):
+        call = ['explainMoney', 'pay', False, '', 'the invoice']
+        for name in ('ln', 'addr', 'failed'):
+            with self.subTest(name=name):
+                r = self.jobs[name]
+                self.assertEqual([call], r['tap'])
+                self.assertEqual([call], r['tapWhy'])
+                self.assertEqual([], r['swipe'])
+
+    def test_s3_the_page_rechecks_on_the_balance(self):
+        for name in ('ln', 'addr', 'failed'):
+            with self.subTest(name=name):
+                self.assertEqual(1, self.jobs[name]['rechecks'])
+
+    def test_s3_no_why_with_max(self):
+        r = self.jobs['max']
+        self.assertEqual(('Insufficient balance', False), (r['userinfo'], r['insufficient']))
+        self.assertEqual((False, False), (r['clickable'], r['why']))

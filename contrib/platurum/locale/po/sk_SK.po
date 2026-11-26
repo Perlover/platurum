@@ -503,6 +503,9 @@ msgstr "Platba zlyhala: "
 msgid "Enter the amount you want to send"
 msgstr "Zadajte sumu, ktorú chcete odoslať"
 
+msgid "Insufficient balance"
+msgstr "Nedostatočný zostatok"
+
 msgid "Paid!"
 msgstr "Zaplatené!"
 
@@ -514,9 +517,6 @@ msgstr "Pripája sa k partnerom Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Pripája sa k partnerovi Lightning..."
-
-msgid "Insufficient balance"
-msgstr "Nedostatočný zostatok"
 
 msgid "Unknown invoice"
 msgstr "Neznáma faktúra"
@@ -7464,6 +7464,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Teraz už stačí"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Na túto faktúru nestačí"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7647,6 +7659,201 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Teraz vaše kanály prijmú jednou prichádzajúcou platbou najviac %1."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Faktúru už možno zaplatiť: zatvorte okno a ťuknite na „Zaplatiť...“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Faktúra je na %1, ale cez Lightning možno teraz odoslať najviac %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Zostatok Lightning (%1) prevyšuje faktúru, ale odoslať možno menej."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Aj celý zostatok Lightning (%1) je nižší ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Faktúra je na %1, ale cez Lightning teraz nemožno nič odoslať."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Faktúra je na %1, ale nemáte otvorené kanály: cez Lightning nemožno nič odoslať."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Faktúra je na %1, ale peňaženka nie je pripojená k sieti: kanály sú offline a cez Lightning teraz nemožno nič odoslať."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Faktúra je na %1 a teraz ju nemožno zaplatiť ani cez Lightning (odoslať možno najviac %2), ani on-chain na jej záložnú adresu (minúť možno %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Táto peňaženka nemá Lightning, preto sa faktúra platí on-chain na jej záložnú adresu a teraz možno minúť %1: to je málo."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Faktúra je na %1, ale z on-chain zostatku možno teraz minúť najviac %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "„On-chain“ na hlavnej obrazovke je vyšší (%1), ale minúť nemožno všetko."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Keď bude %1 znova online: do %2, nie menej ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Keď bude %1 znova online: do %2, stále menej ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Keď sa offline kanál (%1) vráti: do %2, nie menej ako faktúra."
+msgstr[1] "Keď sa offline kanály (%1) vrátia: do %2, nie menej ako faktúra."
+msgstr[2] "Keď sa offline kanály (%1) vrátia: do %2, nie menej ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Keď sa offline kanál (%1) vráti: do %2, stále menej ako faktúra."
+msgstr[1] "Keď sa offline kanály (%1) vrátia: do %2, stále menej ako faktúra."
+msgstr[2] "Keď sa offline kanály (%1) vrátia: do %2, stále menej ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Keď sa peňaženka pripojí: do %1, nie menej ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Keď sa peňaženka pripojí: do %1, stále menej ako faktúra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 sú vaše bežné (on-chain) bitcoiny."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Teraz možno minúť najviac %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Teraz možno minúť viac, až %1: prichádzajúce bitcoiny možno míňať aj pred potvrdením."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Minúť možno všetko."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Zásoba na ochranu kanálov."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Kým máte kanály Lightning, %1 zostáva na on-chain zostatku: bez toho by sa peniaze kanála po vynútenom zatvorení nedali získať späť."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Zmrazené."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Vami zmrazené mince a adresy sa nemíňajú; peňaženka aj sama zadržiava pochybné mince, napríklad malé nepotvrdené."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Nepotvrdené."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Prichádzajúce bitcoiny možno míňať aj pred potvrdením, kým je zapnuté „Míňať nepotvrdené“ (predvolene); „On-chain“ ich započíta po potvrdení."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Sieťový poplatok."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Nie je v tomto čísle: pri platbe sa pripočíta k sume."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (ako na hlavnej obrazovke)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Zatiaľ nepotvrdené"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "prichádzajúce; „On-chain“ ich započíta po potvrdení"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Zmrazené"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "vami"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "peňaženkou"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Zatiaľ nedozreté"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "vyťažené mince možno minúť po 100 blokoch"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Nepotvrdené sa nemíňajú"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "„Míňať nepotvrdené“ je vypnuté"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Zásoba na ochranu kanálov"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "kým máte kanály"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "vami %1, peňaženkou %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Strana uzla."
 
@@ -7789,8 +7996,85 @@ msgid "Your figures"
 msgstr "Vaše čísla"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Táto faktúra"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Suma na odoslanie"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "cez Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "chýba %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Možno minúť"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "on-chain, na záložnú adresu faktúry"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "treba viac ako suma na odoslanie"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Chýba"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Stačí"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: možno minúť"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "nemožno použiť"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; faktúra nemá adresu na on-chain platbu"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, tiež menej ako faktúra; Lightning a on-chain sa nesčítavajú"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Prečo menej"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Jedna platba unesie menej: každý kanál drží rezervu a poplatky kanála, uzly obmedzujú každú platbu a offline kanály sa nezúčastňujú."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Môže odosielať: %1, prečo menej"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Odkiaľ je rozdiel"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Nie všetky on-chain peniaze možno minúť: zostáva zásoba na ochranu kanálov, zmrazené mince a mince, ktoré ešte nedozreli. Sieťový poplatok sa pri platbe pripočíta k sume."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Možno minúť: %1, odkiaľ je rozdiel"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7799,10 +8083,6 @@ msgstr "Odkiaľ je toto číslo"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "To nie je „Môže odosielať“"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Jedna platba unesie menej: každý kanál drží rezervu a poplatky kanála, uzly obmedzujú každú platbu a offline kanály sa nezúčastňujú."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7875,11 +8155,6 @@ msgstr "Teraz sa nezúčastňuje žiadny kanál."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Zmrazené“ na stránke (%1): kanály vyššie s označením „zmrazený“ alebo „trampolínovom“."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Môže odosielať: %1, prečo menej"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8058,10 +8333,6 @@ msgid "Lightning Invoice"
 msgstr "Faktúra Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Suma na odoslanie"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Všetky on-chain prostriedky"
 
@@ -8072,6 +8343,10 @@ msgstr "neuvedená"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Max"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Prečo?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

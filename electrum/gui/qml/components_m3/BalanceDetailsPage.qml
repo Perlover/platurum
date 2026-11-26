@@ -196,6 +196,7 @@ M3Page {
                         label: qsTranslate('BalanceDetails', 'On-chain')
                         amount: Daemon.currentWallet.confirmedBalance
                         swatch: rootItem._colorOnchain
+                        explainTopic: 'onchain'   // BR-164 (design 9)
                     }
                     BalanceRow {
                         visible: !Daemon.currentWallet.frozenBalance.isEmpty

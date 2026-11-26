@@ -489,6 +489,9 @@ msgstr ""
 msgid "Enter the amount you want to send"
 msgstr ""
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr ""
 
@@ -499,9 +502,6 @@ msgid "Connecting to Lightning peers..."
 msgstr ""
 
 msgid "Connecting to Lightning peer..."
-msgstr ""
-
-msgid "Insufficient balance"
 msgstr ""
 
 msgid "Unknown invoice"
@@ -7383,6 +7383,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "现在足够了"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "不足以支付此发票"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7564,6 +7576,197 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "目前您的通道单笔入账最多可接收 %1。"
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "现在可以支付此发票：请关闭此窗口并点击“支付”。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "发票金额为 %1，但目前通过闪电网络最多只能发送 %2。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "您的闪电网络余额（%1）大于发票金额，但可发送的金额更少。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "即使您全部的闪电网络余额（%1）也少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "发票金额为 %1，但目前无法通过闪电网络发送任何款项。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "发票金额为 %1，但没有已打开的通道：无法通过闪电网络发送任何款项。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "发票金额为 %1，但钱包未连接到网络：通道离线，目前无法通过闪电网络发送任何款项。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "发票金额为 %1，目前既无法通过闪电网络支付（最多可发送 %2），也无法在链上向其备用地址支付（可花费 %3）。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "此钱包没有闪电网络，因此发票需在链上向其备用地址支付，而目前可花费 %1：太少了。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "发票金额为 %1，但目前您的链上余额最多只能花费 %2。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "主屏幕上的“链上”更多（%1），但并非全部都能花费。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "%1 重新上线后：最多 %2，不少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "%1 重新上线后：最多 %2，仍少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "离线通道（%1）恢复后：最多 %2，不少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "离线通道（%1）恢复后：最多 %2，仍少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "钱包连接后：最多 %1，不少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "钱包连接后：最多 %1，仍少于发票金额。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 是您的普通（链上）比特币。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "目前最多可花费 %1。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "目前可花费更多，最多 %1：收到的比特币在确认前即可花费。"
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "全部都可花费。"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "通道保护储备金。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "只要您有闪电通道，%1 就会留在链上余额中：没有它们，被强制关闭的通道中的资金将无法取回。"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "已冻结。"
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "您冻结的币和地址不会被花费；钱包自身也会保留可疑的币，例如小额未确认的币。"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "未确认。"
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "开启“使用未确认资金”（默认）时，收到的比特币在确认前即可花费；确认后才计入“链上”。"
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "网络手续费。"
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "不包含在此数字中：付款时会加到金额上。"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "链上（与主屏幕一致）"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "尚未确认"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "入账中；确认后计入“链上”"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "由您"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "由钱包"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "尚未成熟"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "挖出的币需经过 100 个区块才能花费"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "未确认，不花费"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "“使用未确认资金”已关闭"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "通道保护储备金"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "有通道时"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "由您 %1，由钱包 %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "节点一方。"
 
@@ -7706,8 +7909,85 @@ msgid "Your figures"
 msgstr "您的数字"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "此发票"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "通过闪电网络"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "不足 %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "可花费"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "链上，付至发票的备用地址"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "需超过付款金额"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "不足"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "足够"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "链上：可花费"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "不可用"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1；发票中没有用于链上付款的地址"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1，同样少于发票金额；闪电网络与链上资金无法合并使用"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "为何更少"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "单笔付款能发送的更少：每个通道都保留储备金和通道手续费，节点限制每笔付款，离线通道不参与。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "可发送：%1，为何更少"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "差额从何而来"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "并非所有链上资金都可花费：通道保护储备金、已冻结的币和尚未成熟的币会保留。网络手续费会在付款时加到金额上。"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "可花费：%1，差额从何而来"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7716,10 +7996,6 @@ msgstr "这个数字从何而来"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "与“可发送”不同"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "单笔付款能发送的更少：每个通道都保留储备金和通道手续费，节点限制每笔付款，离线通道不参与。"
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7790,11 +8066,6 @@ msgstr "目前没有通道参与。"
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "页面上的“已冻结”（%1）：即上方标有“冻结”或“蹦床”的通道。"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "可发送：%1，为何更少"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -7973,10 +8244,6 @@ msgid "Lightning Invoice"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr ""
 
@@ -7987,6 +8254,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "为什么？"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

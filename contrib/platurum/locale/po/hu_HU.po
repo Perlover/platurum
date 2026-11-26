@@ -492,6 +492,9 @@ msgstr ""
 msgid "Enter the amount you want to send"
 msgstr ""
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr ""
 
@@ -503,9 +506,6 @@ msgstr "Csatlakozás a Lightning partnerekhez..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Csatlakozás a Lightning partnerhez..."
-
-msgid "Insufficient balance"
-msgstr ""
 
 msgid "Unknown invoice"
 msgstr ""
@@ -7420,6 +7420,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Most már elég"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Nem elég ehhez a fizetési kérelemhez"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7602,6 +7614,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "A csatornáidon most egy bejövő fizetésben legfeljebb %1 érkezhet."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "A kérelem most kifizethető: zárd be az ablakot, és koppints a „Fizetés...” gombra."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "A kérelem %1, de Lightningon most legfeljebb %2 küldhető."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "A Lightning egyenleged (%1) több a kérelemnél, de kevesebb küldhető."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Még a teljes Lightning egyenleged (%1) is kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "A kérelem %1, de Lightningon most semmi sem küldhető."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "A kérelem %1, de nincs nyitott csatorna: Lightningon semmi sem küldhető."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "A kérelem %1, de a tárca nem csatlakozik a hálózathoz: a csatornák offline állapotúak, és Lightningon most semmi sem küldhető."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "A kérelem %1, és most sem Lightningon (legfeljebb %2 küldhető), sem blokkláncon, az alternatív címére (%3 költhető el) nem fizethető ki."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Ebben a tárcában nincs Lightning, ezért a kérelmet blokkláncon, az alternatív címére kell fizetni, és most %1 költhető el: ez kevés."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "A kérelem %1, de a blokkláncos egyenlegedből most legfeljebb %2 költhető el."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "A kezdőképernyő „Blokkláncon” összege nagyobb (%1), de nem költhető el mind."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Ha %1 újra online lesz: legfeljebb %2, nem kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Ha %1 újra online lesz: legfeljebb %2, még mindig kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Ha az offline csatorna (%1) visszatér: legfeljebb %2, nem kevesebb a kérelemnél."
+msgstr[1] "Ha az offline csatornák (%1) visszatérnek: legfeljebb %2, nem kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Ha az offline csatorna (%1) visszatér: legfeljebb %2, még mindig kevesebb a kérelemnél."
+msgstr[1] "Ha az offline csatornák (%1) visszatérnek: legfeljebb %2, még mindig kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Ha a tárca csatlakozik: legfeljebb %1, nem kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Ha a tárca csatlakozik: legfeljebb %1, még mindig kevesebb a kérelemnél."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 a rendes (blokkláncos) bitcoinod."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Most legfeljebb %1 költhető el."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Most több is elkölthető, legfeljebb %1: a bejövő bitcoin megerősítés előtt is elkölthető."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Mind elkölthető."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Csatornavédelmi tartalék."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Amíg Lightning csatornáid vannak, %1 a blokkláncos egyenlegen marad: enélkül egy kényszerítetten lezárt csatorna pénzét nem lehetne visszaszerezni."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Befagyasztott."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Az általad befagyasztott érmék és címek nem költődnek el; a tárca maga is visszatart kétes érméket, például apró, nem megerősített érméket."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Nem megerősített."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "A bejövő bitcoin megerősítés előtt is elkölthető, amíg a „Nem megerősített összegek elköltése” be van kapcsolva (alapból); a „Blokkláncon” megerősítés után számolja."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Hálózati díj."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Nincs benne ebben a számban: fizetéskor hozzáadódik az összeghez."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "Blokkláncon (mint a kezdőképernyőn)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Még nem megerősített"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "bejövő; a „Blokkláncon” megerősítés után számolja"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "általad"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "a tárca által"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Még nem érett"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "a bányászott érmék 100 blokk után költhetők el"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Nem megerősített, nem költhető el"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "a „Nem megerősített összegek elköltése” kikapcsolva"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Csatornavédelmi tartalék"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "amíg van csatornád"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "általad %1, a tárca által %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "A csomópont oldala."
 
@@ -7744,8 +7949,85 @@ msgid "Your figures"
 msgstr "A számaid"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Ez a fizetési kérelem"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "Lightningon"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "%1 hiányzik"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Elkölthető"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "blokkláncon, az alternatív címére"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "a küldendő összegnél több kell"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Hiányzik"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Elég"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "Blokkláncon: elkölthető"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "nem használható"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; a kérelemben nincs cím blokkláncos fizetéshez"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, ez is kevesebb a kérelemnél; Lightning és blokkláncos pénz nem adható össze"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Miért kevesebb"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Egy fizetés kevesebbet visz: minden csatornában marad tartalék és csatornadíj, a csomópontok korlátozzák az egyes fizetések összegét, az offline csatornák pedig kimaradnak."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Küldhet: %1, miért kevesebb"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Honnan a különbség"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Nem minden blokkláncos pénz költhető el: a csatornavédelmi tartalék, a befagyasztott és a még nem érett érmék maradnak. A hálózati díj fizetéskor hozzáadódik az összeghez."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Elkölthető: %1, honnan a különbség"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7754,10 +8036,6 @@ msgstr "Honnan jön ez a szám"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Ez nem a „Küldhet”"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Egy fizetés kevesebbet visz: minden csatornában marad tartalék és csatornadíj, a csomópontok korlátozzák az egyes fizetések összegét, az offline csatornák pedig kimaradnak."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7829,11 +8107,6 @@ msgstr "Most egyik csatorna sem vesz részt."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Befagyasztott” az oldalon (%1): a fenti, „befagyasztva” vagy „trampoline” jelölésű csatornák."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Küldhet: %1, miért kevesebb"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8012,10 +8285,6 @@ msgid "Lightning Invoice"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr ""
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr ""
 
@@ -8026,6 +8295,10 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Miért?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

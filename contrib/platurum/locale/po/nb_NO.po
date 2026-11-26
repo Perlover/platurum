@@ -500,6 +500,9 @@ msgstr "Betalingen mislyktes: "
 msgid "Enter the amount you want to send"
 msgstr "Skriv inn beløpet du vil sende"
 
+msgid "Insufficient balance"
+msgstr "Utilstrekkelig saldo"
+
 msgid "Paid!"
 msgstr "Betalt!"
 
@@ -511,9 +514,6 @@ msgstr "Kobler til Lightning-peers..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Kobler til Lightning-peer..."
-
-msgid "Insufficient balance"
-msgstr "Utilstrekkelig saldo"
 
 msgid "Unknown invoice"
 msgstr "Ukjent faktura"
@@ -7454,6 +7454,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Nå rekker pengene"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Ikke nok til denne fakturaen"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "På kjeden"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7636,6 +7648,199 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Kanalene dine kan nå motta høyst %1 i én innkommende betaling."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Fakturaen kan betales nå: lukk vinduet og trykk på «Betal...»."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Fakturaen er på %1, men over Lightning kan høyst %2 sendes nå."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning-saldoen din (%1) er større enn fakturaen, men mindre kan sendes."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Selv hele Lightning-saldoen din (%1) er mindre enn fakturaen."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Fakturaen er på %1, men ingenting kan sendes over Lightning nå."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Fakturaen er på %1, men det er ingen åpne kanaler: ingenting kan sendes over Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Fakturaen er på %1, men lommeboken er ikke koblet til nettverket: kanalene er frakoblet, og ingenting kan sendes over Lightning nå."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Fakturaen er på %1 og kan nå verken betales over Lightning (høyst %2 kan sendes) eller på kjeden til reserveadressen (%3 kan brukes)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Denne lommeboken har ikke Lightning, så fakturaen betales på kjeden, til reserveadressen, og nå kan %1 brukes: for lite."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Fakturaen er på %1, men av saldoen på kjeden kan høyst %2 brukes nå."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "«På kjeden» på startskjermen er større (%1), men ikke alt kan brukes."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Når %1 er tilbake på nett: opptil %2, minst fakturabeløpet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Når %1 er tilbake på nett: opptil %2, fortsatt under fakturabeløpet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Når den frakoblede kanalen (%1) er tilbake: opptil %2, minst fakturabeløpet."
+msgstr[1] "Når de frakoblede kanalene (%1) er tilbake: opptil %2, minst fakturabeløpet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Når den frakoblede kanalen (%1) er tilbake: opptil %2, fortsatt under fakturabeløpet."
+msgstr[1] "Når de frakoblede kanalene (%1) er tilbake: opptil %2, fortsatt under fakturabeløpet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Når lommeboken er tilkoblet: opptil %1, minst fakturabeløpet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Når lommeboken er tilkoblet: opptil %1, fortsatt under fakturabeløpet."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 er dine vanlige bitcoin (på kjeden)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Nå kan høyst %1 brukes."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Nå kan mer brukes, opptil %1: innkommende bitcoin kan brukes før de er bekreftet."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Alt kan brukes."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Reserve for kanalbeskyttelse."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Så lenge du har Lightning-kanaler, blir %1 stående på saldoen på kjeden: uten dem kunne ikke pengene i en tvangslukket kanal hentes tilbake."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Fryst."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Mynter og adresser du har fryst, brukes ikke; lommeboken holder også selv tilbake tvilsomme mynter, for eksempel små ubekreftede."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Ubekreftet."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Innkommende bitcoin kan brukes før de er bekreftet så lenge «Bruk ubekreftede midler» er på (standard); «På kjeden» teller dem når de er bekreftet."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Nettverksgebyr."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Ikke med i dette tallet: det legges til beløpet når du betaler."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "På kjeden (som på startskjermen)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Ikke bekreftet ennå"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "innkommende; «På kjeden» teller dem etter bekreftelse"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Fryst"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "av deg"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "av lommeboken"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Ikke modne ennå"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "utvunne mynter kan brukes etter 100 blokker"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Ubekreftede, brukes ikke"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "«Bruk ubekreftede midler» er av"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Reserve for kanalbeskyttelse"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "så lenge du har kanaler"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "av deg %1, av lommeboken %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Nodens side."
 
@@ -7778,8 +7983,85 @@ msgid "Your figures"
 msgstr "Dine tall"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Denne fakturaen"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Beløp å sende"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "over Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "mangler %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Kan bruke"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "på kjeden, til fakturaens reserveadresse"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "krever mer enn beløpet å sende"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Mangler"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Nok"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "På kjeden: kan bruke"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "ikke brukbar"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; fakturaen har ingen adresse på kjeden"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, også mindre enn fakturaen; midler på Lightning og på kjeden summeres ikke"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Hvorfor mindre"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Én betaling rommer mindre: hver kanal holder av reserve og kanalgebyrer, noder begrenser hver betaling, og frakoblede kanaler er ikke med."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Kan sende: %1, hvorfor mindre"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Hvor forskjellen kommer fra"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Ikke alle pengene på kjeden kan brukes: reserven for kanalbeskyttelse, frosne mynter og mynter som ikke er modne ennå, blir stående. Nettverksgebyret legges til beløpet når du betaler."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Kan bruke: %1, hvor forskjellen kommer fra"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7788,10 +8070,6 @@ msgstr "Hvor tallet kommer fra"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Dette er ikke «Kan sende»"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Én betaling rommer mindre: hver kanal holder av reserve og kanalgebyrer, noder begrenser hver betaling, og frakoblede kanaler er ikke med."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7863,11 +8141,6 @@ msgstr "Akkurat nå er ingen kanal med."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "«Fryst» på siden (%1): kanalene ovenfor merket «fryst» eller «trampoline»."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Kan sende: %1, hvorfor mindre"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8046,10 +8319,6 @@ msgid "Lightning Invoice"
 msgstr "Lightning-faktura"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Beløp å sende"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Alle midler på kjeden"
 
@@ -8060,6 +8329,10 @@ msgstr "ikke angitt"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Maks"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Hvorfor?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

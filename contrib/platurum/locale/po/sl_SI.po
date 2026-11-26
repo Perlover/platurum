@@ -506,6 +506,9 @@ msgstr "Plačilo ni uspelo: "
 msgid "Enter the amount you want to send"
 msgstr "Vnesite znesek, ki ga želite poslati"
 
+msgid "Insufficient balance"
+msgstr "Nezadostno stanje"
+
 msgid "Paid!"
 msgstr "Plačano!"
 
@@ -517,9 +520,6 @@ msgstr "Povezujem se s soležniki Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Povezujem se s soležnikom Lightning..."
-
-msgid "Insufficient balance"
-msgstr "Nezadostno stanje"
 
 msgid "Unknown invoice"
 msgstr "Neznan račun"
@@ -7492,6 +7492,18 @@ msgid "Close"
 msgstr "Zapri"
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Zdaj je dovolj"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Premalo za ta račun"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "Na verigi"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Lahko pošljete"
 
@@ -7676,6 +7688,203 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Trenutno vaši kanali v enem dohodnem plačilu prejmejo največ %1."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Račun je zdaj mogoče plačati: zaprite okno in tapnite „Plačaj...“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Račun je %1, prek omrežja Lightning pa lahko zdaj pošljete največ %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Stanje Lightning (%1) presega račun, vendar lahko pošljete manj."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Celo vse stanje Lightning (%1) je manjše od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Račun je %1, prek omrežja Lightning pa zdaj ne gre nič."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Račun je %1, odprtih kanalov pa ni: prek omrežja Lightning ne pošljete ničesar."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Račun je %1, denarnica pa ni povezana z omrežjem: kanali so brez povezave, prek omrežja Lightning zdaj ne gre nič."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Račun je %1 in ga zdaj ne morete plačati ne prek omrežja Lightning (pošljete lahko največ %2), ne na verigi na nadomestni naslov (porabite lahko %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Ta denarnica nima Lightning, zato se račun plača na verigi, na njegov nadomestni naslov, zdaj pa lahko porabite %1: to je premalo."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Račun je %1, s stanja na verigi pa lahko zdaj porabite največ %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "„Na verigi“ na začetnem zaslonu kaže več (%1), a vsega ne morete porabiti."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Ko se %1 spet poveže: do %2, ne manj od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Ko se %1 spet poveže: do %2, še vedno manj od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Ko se kanal brez povezave (%1) vrne: do %2, ne manj od računa."
+msgstr[1] "Ko se kanala brez povezave (%1) vrneta: do %2, ne manj od računa."
+msgstr[2] "Ko se kanali brez povezave (%1) vrnejo: do %2, ne manj od računa."
+msgstr[3] "Ko se kanali brez povezave (%1) vrnejo: do %2, ne manj od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Ko se kanal brez povezave (%1) vrne: do %2, še vedno manj od računa."
+msgstr[1] "Ko se kanala brez povezave (%1) vrneta: do %2, še vedno manj od računa."
+msgstr[2] "Ko se kanali brez povezave (%1) vrnejo: do %2, še vedno manj od računa."
+msgstr[3] "Ko se kanali brez povezave (%1) vrnejo: do %2, še vedno manj od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Ko se denarnica poveže: do %1, ne manj od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Ko se denarnica poveže: do %1, še vedno manj od računa."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 so vaši običajni bitcoini (na verigi)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Zdaj lahko porabite največ %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Zdaj lahko porabite več, do %1: dohodne bitcoine lahko porabite že pred potrditvijo."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Porabite lahko vse."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Zaloga za zaščito kanalov."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Dokler imate kanale Lightning, ostane %1 na stanju na verigi: brez tega denarja iz prisilno zaprtega kanala ne bi mogli dobiti nazaj."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Zamrznjeno."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Kovanci in naslovi, ki ste jih zamrznili, se ne porabijo; denarnica tudi sama zadrži dvomljive kovance, na primer majhne nepotrjene."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Nepotrjeno."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Dohodne bitcoine lahko porabite že pred potrditvijo, dokler je vklopljeno „Porabi nepotrjeno“ (privzeto); „Na verigi“ jih šteje po potrditvi."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Omrežna provizija."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Ni del te številke: pri plačilu se prišteje znesku."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "Na verigi (kot na začetnem zaslonu)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Še nepotrjeno"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "dohodno; „Na verigi“ ga šteje po potrditvi"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Zamrznjeno"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "zamrznili ste vi"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "zamrznila denarnica"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Še nedozorelo"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "izkopane kovance lahko porabite po 100 blokih"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Nepotrjeno se ne porabi"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "„Porabi nepotrjeno“ je izklopljeno"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Zaloga za zaščito kanalov"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "dokler imate kanale"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "vi ste zamrznili %1, denarnica %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Stran vozlišča."
 
@@ -7818,8 +8027,85 @@ msgid "Your figures"
 msgstr "Vaše številke"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Ta račun"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Znesek za pošiljanje"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "prek omrežja Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "manjka %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Lahko porabite"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "na verigi, na nadomestni naslov računa"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "treba je več od zneska za pošiljanje"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Manjka"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Dovolj"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "Na verigi: lahko porabite"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "ni uporabno"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; račun nima naslova za plačilo na verigi"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, tudi manj od računa; Lightning in na verigi se ne seštejeta"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Zakaj manj"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Eno plačilo prenese manj: vsak kanal zadrži rezervo in provizije kanala, vozlišča omejijo vsako plačilo, kanali brez povezave pa ne sodelujejo."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Lahko pošljete: %1, zakaj manj"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "Od kod razlika"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Vseh sredstev na verigi ni mogoče porabiti: ostanejo zaloga za zaščito kanalov, zamrznjeni in še nedozoreli kovanci. Omrežna provizija se pri plačilu prišteje znesku."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Lahko porabite: %1, od kod razlika"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7828,10 +8114,6 @@ msgstr "Od kod ta številka"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Ni isto kot „Lahko pošljete“"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Eno plačilo prenese manj: vsak kanal zadrži rezervo in provizije kanala, vozlišča omejijo vsako plačilo, kanali brez povezave pa ne sodelujejo."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7905,11 +8187,6 @@ msgstr "Trenutno ne sodeluje noben kanal."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Zamrznjeno“ na strani (%1): kanali zgoraj, ki ste jih zamrznili ali imajo „trampolin“."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Lahko pošljete: %1, zakaj manj"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8088,10 +8365,6 @@ msgid "Lightning Invoice"
 msgstr "Račun Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Znesek za pošiljanje"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Vsa sredstva na verigi"
 
@@ -8102,6 +8375,10 @@ msgstr "ni določeno"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr "Največ"
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Zakaj?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

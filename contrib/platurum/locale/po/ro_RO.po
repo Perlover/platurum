@@ -503,6 +503,9 @@ msgstr "Plata a eșuat: "
 msgid "Enter the amount you want to send"
 msgstr "Introdu suma pe care vrei să o trimiți"
 
+msgid "Insufficient balance"
+msgstr "Sold insuficient"
+
 msgid "Paid!"
 msgstr "Plătit!"
 
@@ -514,9 +517,6 @@ msgstr "Se conectează la partenerii Lightning..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Se conectează la partenerul Lightning..."
-
-msgid "Insufficient balance"
-msgstr "Sold insuficient"
 
 msgid "Unknown invoice"
 msgstr "Factură necunoscută"
@@ -7473,6 +7473,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Acum e suficient"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Nu ajunge pentru factura asta"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr "On-chain"
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr "Poate trimite"
 
@@ -7656,6 +7668,201 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Acum canalele tale pot primi cel mult %1 într-o singură plată."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Acum factura poate fi plătită: închide fereastra și apasă „Plătește...”."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Factura e de %1, dar acum prin Lightning poți trimite cel mult %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Soldul tău Lightning (%1) depășește factura, dar poți trimite mai puțin."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Chiar și tot soldul tău Lightning (%1) e mai mic decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Factura e de %1, dar acum nu poți trimite nimic prin Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Factura e de %1, dar nu ai canale deschise: nu poți trimite nimic prin Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Factura e de %1, dar portofelul nu e conectat la rețea: canalele sunt offline și acum nu poți trimite nimic prin Lightning."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Factura e de %1 și acum nu poate fi plătită nici prin Lightning (poți trimite cel mult %2), nici on-chain la adresa ei de rezervă (poți cheltui %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Acest portofel nu are Lightning, deci factura se plătește on-chain, la adresa ei de rezervă, iar acum poți cheltui %1: prea puțin."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Factura e de %1, dar acum poți cheltui cel mult %2 din soldul on-chain."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "„On-chain” pe ecranul principal e mai mare (%1), dar nu poți cheltui tot."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Când %1 revine online: până la %2, nu mai puțin decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Când %1 revine online: până la %2, totuși mai puțin decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Când canalul offline (%1) revine: până la %2, nu mai puțin decât factura."
+msgstr[1] "Când canalele offline (%1) revin: până la %2, nu mai puțin decât factura."
+msgstr[2] "Când canalele offline (%1) revin: până la %2, nu mai puțin decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Când canalul offline (%1) revine: până la %2, totuși mai puțin decât factura."
+msgstr[1] "Când canalele offline (%1) revin: până la %2, totuși mai puțin decât factura."
+msgstr[2] "Când canalele offline (%1) revin: până la %2, totuși mai puțin decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Când portofelul se conectează: până la %1, nu mai puțin decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Când portofelul se conectează: până la %1, totuși mai puțin decât factura."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 este bitcoinul tău obișnuit (on-chain)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Acum poți cheltui cel mult %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Acum poți cheltui mai mult, până la %1: bitcoinii care intră pot fi cheltuiți înainte de confirmare."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Poți cheltui tot."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Rezerva de protecție a canalelor."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Cât timp ai canale Lightning, %1 rămân în soldul on-chain: fără această sumă, banii unui canal închis forțat nu ar putea fi recuperați."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Înghețat."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Monedele și adresele înghețate de tine nu se cheltuiesc; portofelul reține și singur monedele îndoielnice, de exemplu cele mici neconfirmate."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Neconfirmat."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Bitcoinii care intră pot fi cheltuiți înainte de confirmare cât timp „Cheltuiește fondurile neconfirmate” e activat (implicit); „On-chain” îi numără după confirmare."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Comision de rețea."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Nu intră în această cifră: se adaugă la sumă când plătești."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "On-chain (ca pe ecranul principal)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Încă neconfirmat"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "care intră; „On-chain” îi numără după confirmare"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr "Înghețat"
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "de tine"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "de portofel"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Încă nematurizat"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "monedele minate pot fi cheltuite după 100 de blocuri"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Neconfirmat, nu se cheltuiește"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "„Cheltuiește fondurile neconfirmate” dezactivat"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Rezerva de protecție a canalelor"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "cât timp ai canale"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "de tine %1, de portofel %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Partea nodului."
 
@@ -7798,8 +8005,85 @@ msgid "Your figures"
 msgstr "Cifrele tale"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Această factură"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Suma de trimis"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "prin Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "lipsesc %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Poate cheltui"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "on-chain, la adresa de rezervă a facturii"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "cere mai mult decât suma de trimis"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Lipsesc"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Suficient"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "On-chain: poate cheltui"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "inutilizabil"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; factura nu are adresă on-chain"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1, și asta sub valoarea facturii; Lightning și on-chain nu se adună"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "De ce mai puțin"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "O plată duce mai puțin: fiecare canal păstrează rezerva și comisioanele canalului, nodurile limitează fiecare plată, iar canalele offline nu participă."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Poate trimite: %1, de ce mai puțin"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "De unde vine diferența"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Nu toți banii on-chain pot fi cheltuiți: rămân rezerva de protecție a canalelor, monedele înghețate și cele încă nematurizate. Comisionul de rețea se adaugă la sumă când plătești."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Poate cheltui: %1, de unde vine diferența"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7808,10 +8092,6 @@ msgstr "De unde vine cifra"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Nu e „Poate trimite”"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "O plată duce mai puțin: fiecare canal păstrează rezerva și comisioanele canalului, nodurile limitează fiecare plată, iar canalele offline nu participă."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7884,11 +8164,6 @@ msgstr "Acum niciun canal nu participă."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Înghețat” pe pagină (%1): canalele de mai sus marcate „înghețat” sau „trampolină”."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Poate trimite: %1, de ce mai puțin"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8067,10 +8342,6 @@ msgid "Lightning Invoice"
 msgstr "Factură Lightning"
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Suma de trimis"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Toate fondurile on-chain"
 
@@ -8081,6 +8352,10 @@ msgstr "nespecificat"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "De ce?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

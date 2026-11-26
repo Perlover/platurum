@@ -786,3 +786,62 @@ ExplainMoney|	One payment carries less: every channel keeps its reserve and chan
 ExplainMoney|	The node lets through at once	both	c47b33ec007c06c944c650975538496b9885c99888bede93f144735b8de57240	fork	DOUBT		The node lets through each time [or: per time / at a time]
 ExplainMoney|	The node lets through at once	both	f26686a4e61746589d0d50568ee8e533944ebd3d8d2b71c0858fb9708c4ad134	fork	OK		Limit of the node each payment [i.e. per payment]
 ExplainMoney|	One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part.	both	798d895d821e79a076c1dd62785ff9664bf8a685f897dd1adecc3f2be3585088	fork	OK		One payment can carry less: each channel holds back a reserve and channel fee, the nodes limit each payment, while offline channels do not take part.
+ExplainMoney|	On-chain (as on the home screen)	both	7038453ea79f3a3b041f69779b5aa22f84ad4cb82f9853e5e3d2b407399d5fd7	fork	OK		On-chain (as on the main screen)
+ExplainMoney|	This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little.	both	cf3bf39f859fcb96bcbb59bc66d6cbc3e97f2d57b33ea5feee90a2f6b7a6a885	fork	OK		This wallet has no Lightning, so the invoice is paid on-chain, to its backup address, and currently %1 can be spent: too little.
+ExplainMoney|	This invoice	both	77bc869beb29695902d4b9b0d6fc0ee0d039d2b21f398fb499b7070737ccaffe	fork	OK		This invoice
+ExplainMoney|	Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed.	both	ff83ed5af8ce040096f6177fc0dd891d3ba7e39b899c6fe74e0b3bcc4262e4c8	fork	OK		Incoming bitcoin can be spent before being confirmed when “Spend unconfirmed money” is on (default); “On-chain” counts it after confirmation.
+ExplainMoney|	Channel protection reserve	both	bb8e0979cd77cf2f24784c6a223fbbcd53a91363c0544e5e20a765dd306b02e8	fork	OK		Channel protection reserve
+ExplainMoney|	Once the offline channel (%1) is back: up to %2, at least the invoice.	both	7a509cf94f68ad9f8213000d0e3c2a4fc6735b640dc30795c81dfa529968ace9	fork	OK		[0] When the offline channel (1) comes back: at most %2, not less than the invoice.
+ExplainMoney|	The invoice is %1, but right now at most %2 of your on-chain balance can be spent.	both	da4f7d185432a78b18b23e7d87e62ae351f326223f9c598aa22e6f3036319db9	fork	OK		The invoice is %1, but currently only at most %2 can be spent from the on-chain balance.
+ExplainMoney|	Short by	both	c6aa65539f2ceff2467b583c25bacb093e173015a5db1907127d08fa4986bac3	fork	OK		Still missing
+ExplainMoney|	“On-chain” on the home screen is larger (%1), but not all of it can be spent.	both	42d5f6d97aa83a98dfed6c5e247c2a83663c80bdb7cc22295c18454287ee0b7a	fork	OK		“On-chain” on the main screen is larger (%1), but not all of it can be spent.
+ExplainMoney|	Frozen.	both	ab61e3c139ed7121b9bb4b974fa7ff7ca3570c843915c3fdffd074f298f33dfa	fork	OK		Frozen.
+ExplainMoney|	by you %1, by the wallet %2	both	7ed8b7cb27b2e533c590f0273ffa90506cba54bf595cc316c4e7e2b64355f4a5	fork	OK		by you %1, by the wallet %2
+ExplainMoney|	The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now.	both	59ecda1072821ce3b1379f0036e5da4f29828b37796f18681d4fecf53520c5e4	fork	OK		The invoice is %1, but the wallet is not yet connected to the network: the channels are offline and currently nothing can be sent via Lightning.
+ExplainMoney|	“Spend unconfirmed” is off	both	d6ef9af52a3b561be12df4300ef556624002d8ea1e9f6ce557dfc256bfc748fa	fork	OK		“Spend unconfirmed money” is off
+ExplainMoney|	The invoice is %1, but right now at most %2 can be sent over Lightning.	both	37ba66923a50354cd78f4484e796d5e04d3cdd3d9b8b49ee08b3765ac3f79b54	fork	OK		The invoice is %1, but currently only at most %2 can be sent via Lightning.
+ExplainMoney|	Channel protection reserve.	both	3d8c917459bdd96f07d787e12a3e3b40ffb81bd173fb226a0e11b19c6d137513	fork	OK		Channel protection reserve.
+ExplainMoney|	Enough	both	88e9063b7f8e73be47d607249bbcb6aa88e425980aa1fab51f8717417929ac14	fork	OK		Enough
+ExplainMoney|	The invoice is %1, but there are no open channels: nothing can be sent over Lightning.	both	fcd860f031d21acfee95da32dfebfd51a5a3d90437a8d8dca73f6454499ff317	fork	OK		The invoice is %1, but there is no channel open: nothing can be sent via Lightning.
+ExplainMoney|	Can spend	both	16858905bdbce776133a747b3dc2fe3b89b27cec510965532c81c020705bf7d5	fork	OK		Can spend
+ExplainMoney|	The invoice can be paid now: close this window and tap “Pay...”.	both	562cf4d02ba1a71bd5b1e8879ede036e8b3d8095df6688c9969d3fd8cff3e615	fork	OK		Now the invoice can be paid: close this window and press “Pay...”.
+ExplainMoney|	Once the wallet is connected: up to %1, still less than the invoice.	both	a14509013771d901b3601b5eaeb9178c1102de9ea81fafa6c6c7de1a434b413e	fork	OK		When the wallet connects: at most %1, still less than the invoice.
+ExplainMoney|	by you	both	22de9af6a83f4ac76c343425e36e17f59eb0a3e2b08032633ad6d39da23bcec8	fork	OK		by you
+ExplainMoney|	while you have channels	both	89f15f117e8c6384f6e75d65c95545da9ad87403d8c8a9231f77f1820794cfe8	fork	OK		while there are still channels
+ExplainMoney|	Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed.	both	1d6bf3013a518099d2d13bff288903a4aaab0de94c8c4f5eda9a811c1367f630	fork	OK		Currently more can be spent, up to %1: incoming bitcoin can be spent before being confirmed.
+ExplainMoney|	Once the wallet is connected: up to %1, at least the invoice.	both	80fb183622fcc90948be895d56797a2ffe1442ba004bc2c74ca3dda0e8e97e51	fork	OK		When the wallet connects: at most %1, not less than the invoice.
+ExplainMoney|	by the wallet	both	14957e2c124e345ac660ea0f71732a548d89649e494c65abe49259e280b1fe0f	fork	OK		by the wallet
+ExplainMoney|	%1, less than the invoice too; Lightning and on-chain do not add up	both	9f51a6e3bc50e8194ab95e789284ecca1d66712b6c4af9e33db052ab9ae432d8	fork	OK		%1, also less than the invoice; Lightning and on-chain cannot be added together
+ExplainMoney|	Can spend: %1, where the difference comes from	both	3ded9f9f7cd35a6141a900a2c00c6d60a641659038a8bc55492c2f67f516029b	fork	OK		Can spend: %1, where the difference comes from
+ExplainMoney|	mined coins can be spent after 100 blocks	both	1d3c953116a1b2fbc0bf0eb794b489cd6f62dfdaed82375b3a741b2065b35289	fork	OK		newly mined coins can be spent after 100 blocks
+ExplainMoney|	not usable	both	1192cc7e326d9f7dca498f5a586473bae5c9ac66b7c5320bcbf3b90f38f9d289	fork	OK		not usable
+ExplainMoney|	Your Lightning balance is larger than the invoice (%1), but less can be sent.	both	3adb329a23ff3f4323efb9217290a598ea6662115da65e001ed48a1de93bfc46	fork	OK		Your Lightning balance (%1) is larger than the invoice, but less can be sent.
+ExplainMoney|	over Lightning	both	86176f3c785333514f557c088b5d89b0eb885b6bb3e22aadc8c33489af1bcbf2	fork	OK		via Lightning
+ExplainMoney|	Right now at most %1 can be spent.	both	6de8a12912f0fa177e011c0c95aecc851784f42bc4fe920e2a3a0dce360f2d42	fork	OK		Currently at most %1 can be spent.
+ExplainMoney|	Not confirmed yet	both	446843286f162471b7d5abd0140941bf504f32f1b29d331602b0c3ffa4d5889e	fork	OK		Not yet confirmed
+ExplainMoney|	On-chain: can spend	both	eb5f7f28e8e95a6d20cb39ec23384b538b92ebf9472e36cb5e0c2fb935fe1988	fork	OK		On-chain: can spend
+ExplainMoney|	Not enough for this invoice	both	53f985f24811c020e06495054e7c3a2f5d6148875a351469a7be70d9781f5e09	fork	OK		Not enough for this invoice
+ExplainMoney|	Not mature yet	both	c1c93a6dca099b1c60c07507fdf745424f171b1ffdeebc93d8343b9fa142150a	fork	OK		Not yet matured
+ExplainMoney|	The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent).	both	9ddeee3d985e09b7175b9b2894e2ad2a2f0b956a62a2a04ebcfc975d297ddf55	fork	OK		The invoice is %1, and currently it cannot be paid via Lightning (at most %2 can be sent), nor on-chain to the backup address (%3 can be spent).
+ExplainMoney|	All of it can be spent.	both	3bfb5cc20c8eec98890e19352981aca681767081c249de8ae4f3570e7a94336e	fork	OK		The whole amount can be spent.
+ExplainMoney|	Where the difference comes from	both	5cab82fc13ce80009e04c482161b4e3306958088e3b60758a8cf2b13a198a7ca	fork	OK		Where the difference comes from
+ExplainMoney|	Network fee.	both	2640ed579633f896de25f576d8abccbb69d5b7edcc96e44317081bd4898b6666	fork	OK		Network fee.
+ExplainMoney|	Enough now	both	8e4ae7f9fa5d810cadd86f2f1b0564ef7f06d91d478c7b0dc17349f5698e85aa	fork	OK		Now it is enough
+ExplainMoney|	Once %1 is back online: up to %2, at least the invoice.	both	5514e1db380a6c201d447715c4b2559b569d4621191a62c4c1aa7809943e9ee1	fork	OK		When %1 is online again: at most %2, not less than the invoice.
+ExplainMoney|	on-chain, to the invoice’s fallback address	both	6c643c77a0bd3fdd21a284e0df88281615c487b59e41bc35bdfa24aba34ad899	fork	OK		on-chain, to the invoice's backup address
+ExplainMoney|	needs more than the amount to send	both	12c7566a9902f46d1cff13d9bc78c7e3009cfdc89e1304fa4c37deb92099e51f	fork	OK		needs more than the sending amount
+ExplainMoney|	Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay.	both	d2b54aee4dd2ef940f637e53c5572098dd35e688b3dc4d9e400e60b3156c26b2	fork	OK		Not all on-chain money can be spent: the channel protection reserve, frozen coins and not-yet-matured coins are held back. The network fee is added to the amount when paying.
+ExplainMoney|	%1 is your regular (on-chain) bitcoin.	both	760fcdb95e2ce6e8ac92a13b7b114aee3396279924b1c778f63462aed9eba42f	fork	OK		%1 is your ordinary (on-chain) bitcoin.
+ExplainMoney|	Unconfirmed.	both	67a381812c2af8aec4be6ac1007780492439506b6a287971abf8c1bd41fe90d0	fork	OK		Unconfirmed.
+ExplainMoney|	incoming; “On-chain” counts it once confirmed	both	3deee4c7f852f96e18151acc3764fbb6adacb767fdaa34f7a6bdf34a3ef59089	fork	OK		incoming money; “On-chain” counts after confirmation
+ExplainMoney|	%1 short	both	07e350e64276d5272d3afe9490a0a5967d44e0ffe3b97644c80d2e04fdf0713c	fork	OK		%1 missing
+ExplainMoney|	Unconfirmed, not spent	both	cee9d4d94cfe02628e59cfc032ab9d805009e96e379df8f94c7d634174abed99	fork	OK		Unconfirmed, not spent
+ExplainMoney|	Frozen	both	05d0045b2be73bf984d178fe059f7af304edba68c426deed669ce71def79a02f	fork	OK		Frozen
+ExplainMoney|	While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back.	both	5c9cc95165d824457892297abcad33b74389ac52d4cb96c355f3c31281d6b033	fork	OK		While you still have Lightning channels, %1 is kept in the on-chain balance: without this amount, the money of a force-closed channel will not be recoverable.
+ExplainMoney|	Even your whole Lightning balance (%1) is less than the invoice.	both	846251f1a5f30ef9e9134b265dc1875e9df9e48178d5d891ff9d8b6464383e01	fork	OK		Even the Lightning balance (%1) is also less than the invoice.
+ExplainMoney|	Once the offline channel (%1) is back: up to %2, still less than the invoice.	both	95c371942342f652a2a1c4299d04fab9367d93e943c6056f74497394bd9febd2	fork	OK		[0] When the offline channel (1) comes back: at most %2, still less than the invoice.
+ExplainMoney|	Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance.	both	c99d6b448ace8326baff0b54436602ab620a57b0bc2ab651fcb7e8a95e5c41c7	fork	OK		Coins and addresses you freeze are not spent; the wallet also holds back suspicious coins by itself, for example small unconfirmed coins.
+ExplainMoney|	Not part of this figure: it is added to the amount when you pay.	both	8653ff0818809c485a194fa8c1be803b729ba86e8181e81cbb74d1c8c5735e9f	fork	OK		Not in this figure: it is added to the amount when paying.
+ExplainMoney|	The invoice is %1, but right now nothing can go over Lightning.	both	aafb98140e0367aa5f41549c9284959c0b96f406f72d476415bb2400a67bf973	fork	OK		The invoice is %1, but currently nothing can be sent via Lightning.
+ExplainMoney|	Once %1 is back online: up to %2, still less than the invoice.	both	edff24c427b8071feca16287310d8b9c3291ef7781c3ff6274118379f1705894	fork	OK		When %1 is online again: at most %2, still less than the invoice.
+ExplainMoney|	%1; the invoice has no address for an on-chain payment	both	89aa0106c0467571df5065b9f1c0db9053a9a3dc4e88f9c048049f789a0d174d	fork	OK		%1; the invoice has no on-chain address

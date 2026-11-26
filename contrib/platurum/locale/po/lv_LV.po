@@ -503,6 +503,9 @@ msgstr "Maksājums neizdevās: "
 msgid "Enter the amount you want to send"
 msgstr "Ievadiet summu, ko vēlaties nosūtīt"
 
+msgid "Insufficient balance"
+msgstr ""
+
 msgid "Paid!"
 msgstr ""
 
@@ -514,9 +517,6 @@ msgstr "Notiek savienošanās ar Lightning dalībniekiem..."
 
 msgid "Connecting to Lightning peer..."
 msgstr "Notiek savienošanās ar Lightning dalībnieku..."
-
-msgid "Insufficient balance"
-msgstr ""
 
 msgid "Unknown invoice"
 msgstr ""
@@ -7467,6 +7467,18 @@ msgid "Close"
 msgstr ""
 
 msgctxt "ExplainMoney|"
+msgid "Enough now"
+msgstr "Tagad pietiek"
+
+msgctxt "ExplainMoney|"
+msgid "Not enough for this invoice"
+msgstr "Nepietiek šim rēķinam"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain"
+msgstr ""
+
+msgctxt "ExplainMoney|"
 msgid "Can send"
 msgstr ""
 
@@ -7650,6 +7662,201 @@ msgid "Right now your channels can take at most %1 in one incoming payment."
 msgstr "Jūsu kanāli šobrīd var pieņemt ne vairāk kā %1 vienā ienākošā maksājumā."
 
 msgctxt "ExplainMoney|"
+msgid "The invoice can be paid now: close this window and tap “Pay...”."
+msgstr "Tagad rēķinu var samaksāt: aizveriet logu un nospiediet „Maksāt...“."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 can be sent over Lightning."
+msgstr "Rēķins — %1, bet caur Lightning tagad var sūtīt ne vairāk kā %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Your Lightning balance is larger than the invoice (%1), but less can be sent."
+msgstr "Lightning bilance (%1) pārsniedz rēķinu, bet sūtīt var mazāk."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Even your whole Lightning balance (%1) is less than the invoice."
+msgstr "Pat visa Lightning bilance (%1) ir mazāka par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now nothing can go over Lightning."
+msgstr "Rēķins — %1, bet caur Lightning tagad neko nevar nosūtīt."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but there are no open channels: nothing can be sent over Lightning."
+msgstr "Rēķins — %1, bet nav atvērtu kanālu: caur Lightning nav ko sūtīt."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but the wallet is not connected to the network: the channels are offline and nothing can go over Lightning right now."
+msgstr "Rēķins — %1, bet maciņam nav savienojuma ar tīklu: kanāli ir nesaistē, un caur Lightning tagad neko nevar nosūtīt."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, and right now it can be paid neither over Lightning (at most %2 can be sent) nor on-chain to its fallback address (%3 can be spent)."
+msgstr "Rēķins — %1, un tagad to nevar samaksāt ne caur Lightning (var sūtīt ne vairāk kā %2), ne uz ķēdes, uz tā rezerves adresi (var iztērēt %3)."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little."
+msgstr "Šim maciņam nav Lightning, tāpēc rēķinu maksā uz ķēdes, uz tā rezerves adresi, un tagad var iztērēt %1: tas ir par maz."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "The invoice is %1, but right now at most %2 of your on-chain balance can be spent."
+msgstr "Rēķins — %1, bet no bilances uz ķēdes tagad var iztērēt ne vairāk kā %2."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "“On-chain” on the home screen is larger (%1), but not all of it can be spent."
+msgstr "„Uz ķēdes“ galvenajā ekrānā ir vairāk (%1), bet iztērēt var ne visu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, at least the invoice."
+msgstr "Kad %1 atkal būs tiešsaistē: līdz %2, ne mazāk par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once %1 is back online: up to %2, still less than the invoice."
+msgstr "Kad %1 atkal būs tiešsaistē: līdz %2, joprojām mazāk par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, at least the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, at least the invoice."
+msgstr[0] "Kad kanāls nesaistē (%1) atgriezīsies: līdz %2, ne mazāk par rēķinu."
+msgstr[1] "Kad kanāli nesaistē (%1) atgriezīsies: līdz %2, ne mazāk par rēķinu."
+msgstr[2] "Kad kanāli nesaistē (%1) atgriezīsies: līdz %2, ne mazāk par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the offline channel (%1) is back: up to %2, still less than the invoice."
+msgid_plural "Once the offline channels (%1) are back: up to %2, still less than the invoice."
+msgstr[0] "Kad kanāls nesaistē (%1) atgriezīsies: līdz %2, joprojām mazāk par rēķinu."
+msgstr[1] "Kad kanāli nesaistē (%1) atgriezīsies: līdz %2, joprojām mazāk par rēķinu."
+msgstr[2] "Kad kanāli nesaistē (%1) atgriezīsies: līdz %2, joprojām mazāk par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, at least the invoice."
+msgstr "Kad maciņš būs savienots: līdz %1, ne mazāk par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Once the wallet is connected: up to %1, still less than the invoice."
+msgstr "Kad maciņš būs savienots: līdz %1, joprojām mazāk par rēķinu."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 is your regular (on-chain) bitcoin."
+msgstr "%1 ir jūsu parastie (uz ķēdes) bitcoini."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now at most %1 can be spent."
+msgstr "Tagad var iztērēt ne vairāk kā %1."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Right now more can be spent, up to %1: incoming bitcoin can be spent before it is confirmed."
+msgstr "Tagad var iztērēt vairāk — līdz %1: ienākošos var tērēt jau pirms apstiprinājuma."
+
+msgctxt "ExplainMoney|"
+msgid "All of it can be spent."
+msgstr "Var iztērēt visu."
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve."
+msgstr "Kanālu aizsardzības rezerve."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back."
+msgstr "Kamēr jums ir Lightning kanāli, %1 paliek bilancē uz ķēdes: bez tiem nevarētu atgūt naudu no kanāla, kas aizvērts piespiedu kārtā."
+
+msgctxt "ExplainMoney|"
+msgid "Frozen."
+msgstr "Iesaldēts."
+
+msgctxt "ExplainMoney|"
+msgid "Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance."
+msgstr "Monētas un adreses, ko iesaldējāt, netiek tērētas; maciņš arī pats patur malā apšaubāmas monētas, piemēram, sīkas neapstiprinātas."
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed."
+msgstr "Neapstiprināts."
+
+msgctxt "ExplainMoney|"
+msgid "Incoming bitcoin can be spent before it is confirmed while “Spend unconfirmed” is on (the default); “On-chain” counts it once confirmed."
+msgstr "Ienākošos var tērēt pirms apstiprinājuma, kamēr ieslēgts „Tērēt neapstiprinātās monētas“ (pēc noklusējuma); „Uz ķēdes“ tos ieskaita pēc apstiprinājuma."
+
+msgctxt "ExplainMoney|"
+msgid "Network fee."
+msgstr "Tīkla komisijas maksa."
+
+msgctxt "ExplainMoney|"
+msgid "Not part of this figure: it is added to the amount when you pay."
+msgstr "Neietilpst šajā skaitlī: maksājot to pieskaita summai."
+
+msgctxt "ExplainMoney|"
+msgid "On-chain (as on the home screen)"
+msgstr "Uz ķēdes (kā galvenajā ekrānā)"
+
+msgctxt "ExplainMoney|"
+msgid "Not confirmed yet"
+msgstr "Vēl nav apstiprināts"
+
+msgctxt "ExplainMoney|"
+msgid "incoming; “On-chain” counts it once confirmed"
+msgstr "ienākošie; „Uz ķēdes“ ieskaita pēc apstiprinājuma"
+
+msgctxt "ExplainMoney|"
+msgid "Frozen"
+msgstr ""
+
+msgctxt "ExplainMoney|"
+msgid "by you"
+msgstr "iesaldējāt jūs"
+
+msgctxt "ExplainMoney|"
+msgid "by the wallet"
+msgstr "iesaldēja maciņš"
+
+msgctxt "ExplainMoney|"
+msgid "Not mature yet"
+msgstr "Vēl nav nobriedis"
+
+msgctxt "ExplainMoney|"
+msgid "mined coins can be spent after 100 blocks"
+msgstr "iegūtās monētas var tērēt pēc 100 blokiem"
+
+msgctxt "ExplainMoney|"
+msgid "Unconfirmed, not spent"
+msgstr "Neapstiprinātās netiek tērētas"
+
+msgctxt "ExplainMoney|"
+msgid "“Spend unconfirmed” is off"
+msgstr "„Tērēt neapstiprinātās monētas“ izslēgts"
+
+msgctxt "ExplainMoney|"
+msgid "Channel protection reserve"
+msgstr "Kanālu aizsardzības rezerve"
+
+msgctxt "ExplainMoney|"
+msgid "while you have channels"
+msgstr "kamēr ir kanāli"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "by you %1, by the wallet %2"
+msgstr "jūs iesaldējāt %1, maciņš — %2"
+
+msgctxt "ExplainMoney|"
 msgid "The node's side."
 msgstr "Mezgla puse."
 
@@ -7792,8 +7999,85 @@ msgid "Your figures"
 msgstr "Jūsu skaitļi"
 
 msgctxt "ExplainMoney|"
+msgid "This invoice"
+msgstr "Šis rēķins"
+
+msgctxt "InvoiceDialog|"
+msgid "Amount to send"
+msgstr "Sūtāmā summa"
+
+msgctxt "ExplainMoney|"
+msgid "over Lightning"
+msgstr "caur Lightning"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1 short"
+msgstr "trūkst %1"
+
+msgctxt "ExplainMoney|"
+msgid "Can spend"
+msgstr "Var iztērēt"
+
+msgctxt "ExplainMoney|"
+msgid "on-chain, to the invoice’s fallback address"
+msgstr "uz ķēdes, uz rēķina rezerves adresi"
+
+msgctxt "ExplainMoney|"
+msgid "needs more than the amount to send"
+msgstr "vajag vairāk nekā sūtāmā summa"
+
+msgctxt "ExplainMoney|"
+msgid "Short by"
+msgstr "Trūkst"
+
+msgctxt "ExplainMoney|"
+msgid "Enough"
+msgstr "Pietiek"
+
+msgctxt "ExplainMoney|"
+msgid "On-chain: can spend"
+msgstr "Uz ķēdes: var iztērēt"
+
+msgctxt "ExplainMoney|"
+msgid "not usable"
+msgstr "neder"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1; the invoice has no address for an on-chain payment"
+msgstr "%1; rēķinā nav adreses maksājumam uz ķēdes"
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "%1, less than the invoice too; Lightning and on-chain do not add up"
+msgstr "%1 — arī mazāk par rēķinu; Lightning un uz ķēdes nesummējas"
+
+msgctxt "ExplainMoney|"
 msgid "Why less"
 msgstr "Kāpēc mazāk"
+
+msgctxt "ExplainMoney|"
+msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
+msgstr "Viens maksājums aiznes mazāk: katrā kanālā paliek rezerve un kanāla komisijas, mezgli ierobežo katru maksājumu, un kanāli nesaistē nepiedalās."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can send: %1, why less"
+msgstr "Var sūtīt: %1, kāpēc mazāk"
+
+msgctxt "ExplainMoney|"
+msgid "Where the difference comes from"
+msgstr "No kurienes starpība"
+
+msgctxt "ExplainMoney|"
+msgid "Not all on-chain money can be spent: the channel protection reserve, frozen coins and coins not mature yet stay. The network fee is added to the amount when you pay."
+msgstr "Ne visu naudu uz ķēdes var iztērēt: paliek kanālu aizsardzības rezerve, iesaldētās un vēl nenobriedušās monētas. Tīkla komisijas maksu maksājot pieskaita summai."
+
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can spend: %1, where the difference comes from"
+msgstr "Var iztērēt: %1, no kurienes starpība"
 
 msgctxt "ExplainMoney|"
 msgid "Where this number comes from"
@@ -7802,10 +8086,6 @@ msgstr "No kurienes šis skaitlis"
 msgctxt "ExplainMoney|"
 msgid "Not the same as “Can send”"
 msgstr "Tas nav „Var sūtīt“"
-
-msgctxt "ExplainMoney|"
-msgid "One payment carries less: every channel keeps its reserve and channel fees, nodes limit each payment, and offline channels take no part."
-msgstr "Viens maksājums aiznes mazāk: katrā kanālā paliek rezerve un kanāla komisijas, mezgli ierobežo katru maksājumu, un kanāli nesaistē nepiedalās."
 
 msgctxt "ExplainMoney|"
 msgid "This money is yours"
@@ -7878,11 +8158,6 @@ msgstr "Šobrīd neviens kanāls nepiedalās."
 msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
 msgstr "„Iesaldēts“ lapā (%1): kanāli augstāk ar atzīmi „iesaldēts“ vai „trampoline“."
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "Can send: %1, why less"
-msgstr "Var sūtīt: %1, kāpēc mazāk"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8061,10 +8336,6 @@ msgid "Lightning Invoice"
 msgstr ""
 
 msgctxt "InvoiceDialog|"
-msgid "Amount to send"
-msgstr "Sūtāmā summa"
-
-msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
 msgstr "Visi līdzekļi uz ķēdes"
 
@@ -8075,6 +8346,10 @@ msgstr "nav norādīts"
 msgctxt "InvoiceDialog|"
 msgid "Max"
 msgstr ""
+
+msgctxt "InvoiceDialog|"
+msgid "Why?"
+msgstr "Kāpēc?"
 
 msgctxt "InvoiceDialog|"
 msgid "Address"

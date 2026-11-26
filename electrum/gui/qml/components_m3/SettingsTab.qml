@@ -379,30 +379,6 @@ Item {
                     }
                 }
 
-                M3SwitchRow {
-                    headline: qsTranslate('Preferences', 'Trampoline routing')
-                    headlineMaxLines: 2
-                    checked: !Config.useGossip  // inverted
-                    // Platurum (BR-17): turning it on first warns about the channels it would freeze for sending
-                    // (QEWallet.trampolineOnWarning, '' when none or without a wallet); turning it off states the
-                    // price of the network map
-                    onUserToggled: (checked) => {
-                        if (checked) {
-                            var warning = Daemon.currentWallet ? Daemon.currentWallet.trampolineOnWarning() : ''
-                            if (warning) {
-                                root._confirm(qsTranslate('Preferences', 'Trampoline routing'), warning,
-                                    function() { Config.useGossip = false })
-                            } else {
-                                Config.useGossip = false
-                            }
-                        } else {
-                            root._confirm(qsTranslate('Preferences', 'Are you sure?'),
-                                qsTranslate('Preferences', 'Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background.'),
-                                function() { Config.useGossip = true })
-                        }
-                    }
-                }
-
                 // the updates of the network graph while the app is not in use (Android only); the rows that
                 // depend on the switch are indented
                 M3SwitchRow {

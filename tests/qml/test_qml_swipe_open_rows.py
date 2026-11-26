@@ -243,7 +243,7 @@ class TestSettingsRows(_RealSettings):
 EVERY_ROW = ['Theme', 'Icon theme', 'Text size', 'Language', 'Increase brightness when displaying QR codes',
              'Base unit', 'Fiat Currency', 'Currency', 'Historic rates', 'Exchange rate provider',
              'Request authentication for payments', 'Biometric authentication', 'Protect secrets from screenshots',
-             'Spend unconfirmed', 'Avoid spending from used addresses', 'Trampoline routing',
+             'Spend unconfirmed', 'Avoid spending from used addresses',
              'Create recoverable channels', 'Synchronize labels', 'Nostr Cosigner',
              'Enable debug logs (for developers)', 'Network', 'About']
 

@@ -709,15 +709,6 @@ msgstr "کانال از بیت‌کوین عادی (درون‌زنجیره‌ا
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "کانال از بیت‌کوین عادی (درون‌زنجیره‌ای) تأمین می‌شود: ابتدا مقداری دریافت کنید."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "{} کانال از این کیف پول با گره‌ای است که گره ترامپولین نیست. تا وقتی مسیریابی ترامپولین روشن است، این کانال نمی‌تواند پرداخت ارسال کند."
-msgstr[1] "{} کانال از این کیف پول با گره‌هایی است که گره ترامپولین نیستند. تا وقتی مسیریابی ترامپولین روشن است، این کانال‌ها نمی‌توانند پرداخت ارسال کنند."
-
-msgid "Turn trampoline routing on?"
-msgstr "مسیریابی ترامپولین روشن شود؟"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "تراکنش درون‌زنجیره‌ای امضا و ارسال شود؟"
 
@@ -7036,10 +7027,6 @@ msgid "n/a (frozen)"
 msgstr "در دسترس نیست (مسدودشده)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "در دسترس نیست (ترامپولین)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "در دسترس نیست (در حال بسته شدن)"
 
@@ -7183,18 +7170,6 @@ msgstr "رفع مسدودی"
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr "مسدود کردن"
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "رفع مسدودی کانال ممکن نیست"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "در حالت ترامپولین نمی‌توان از کانال‌های غیرترامپولین برای ارسال استفاده کرد."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "برای فعال شدن ارسال از این کانال، حالت ترامپولین را غیرفعال کنید."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7519,10 +7494,6 @@ msgid "frozen by you for sending"
 msgstr "مسدودشده توسط شما برای ارسال"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "در حالت ترامپولین ارسال نمی‌کند"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "مسدودشده توسط شما برای دریافت"
 
@@ -7551,11 +7522,6 @@ msgstr "در حال بسته شدن، دیگر خارج از Lightning · ≈ %1
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "بسته شده · سهم شما هنوز در حال بازگشت به بیت‌کوین معمولی است"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "%1 می‌دهد، اما از طریق گرهٔ ترامپولین دیگری"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7919,14 +7885,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "تا %1% (حداقل %2) برای گره‌های مسیر: یک سقف است، معمولاً کمتر خرج می‌شود."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "ترامپولین."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "پرداخت از یک گرهٔ ترامپولین می‌گذرد، پس فقط کانال‌های با همان گره جمع می‌شوند."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "سهم شما از کانال: پول شما، بخشی از موجودی Lightning."
 
@@ -7978,10 +7936,6 @@ msgstr "اکنون یک پرداخت حداکثر %1 از این کانال می
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "اکنون از این کانال چیزی دریافت نمی‌شود: %1. در «قابل دریافت» کیف پول حساب نمی‌شود؛ طبق آخرین وضعیت، حداکثر %2."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "به «می توان ارسال نمود» کیف پول افزوده نمی‌شود: آنجا کانال‌های یک گرهٔ ترامپولین شمرده می‌شوند و این کانال از گرهٔ دیگری می‌گذرد."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8152,8 +8106,8 @@ msgstr "اکنون هیچ کانالی شرکت ندارد."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "«مسدودشده» در صفحه (%1): کانال‌های بالا با برچسب «مسدودشده» یا «ترامپولین»."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "«مسدودشده» در صفحه (%1): کانال‌های بالا با برچسب «مسدودشده»."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8684,16 +8638,12 @@ msgid "updated in the background %1"
 msgstr "%1 در پس‌زمینه به‌روز شد"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr "ترامپولین"
+msgid "Channel peers:"
+msgstr "همتایان کانال:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr "فعال"
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "همتایان کانال:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -8908,10 +8858,6 @@ msgstr "نام گره‌ها را مالکانشان انتخاب می‌کنن�
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "هیچ گره‌ای پیدا نشد"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "گره ترامپولین"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9424,18 +9370,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "<b>%1%</b> از پرداخت"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr "مسیریابی ترامپولین"
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr "مطمئن هستید؟"
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum نقشهٔ شبکهٔ Lightning را دانلود می‌کند و مسیرهای پرداخت را خودش پیدا می‌کند. نخستین دانلود ده‌ها مگابایت حجم دارد و چند دقیقه طول می‌کشد (Wi-Fi توصیه می‌شود)؛ پس از آن نقشه در پس‌زمینه به‌روز می‌شود."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "به‌روزرسانی گراف شبکه در پس‌زمینه"
 
@@ -9478,6 +9412,10 @@ msgstr "اجازه دادن"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "ایجاد کانال‌های قابل بازیابی"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr "مطمئن هستید؟"
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10184,10 +10122,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "ترامپولین"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11050,6 +10984,70 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "{} کانال از این کیف پول با گره‌ای است که گره ترامپولین نیست. تا وقتی مسیریابی ترامپولین روشن است، این کانال نمی‌تواند پرداخت ارسال کند."
+#~ msgstr[1] "{} کانال از این کیف پول با گره‌هایی است که گره ترامپولین نیستند. تا وقتی مسیریابی ترامپولین روشن است، این کانال‌ها نمی‌توانند پرداخت ارسال کنند."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "مسیریابی ترامپولین روشن شود؟"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "در دسترس نیست (ترامپولین)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "رفع مسدودی کانال ممکن نیست"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "در حالت ترامپولین نمی‌توان از کانال‌های غیرترامپولین برای ارسال استفاده کرد."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "برای فعال شدن ارسال از این کانال، حالت ترامپولین را غیرفعال کنید."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "در حالت ترامپولین ارسال نمی‌کند"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "%1 می‌دهد، اما از طریق گرهٔ ترامپولین دیگری"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "ترامپولین."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "پرداخت از یک گرهٔ ترامپولین می‌گذرد، پس فقط کانال‌های با همان گره جمع می‌شوند."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "به «می توان ارسال نمود» کیف پول افزوده نمی‌شود: آنجا کانال‌های یک گرهٔ ترامپولین شمرده می‌شوند و این کانال از گرهٔ دیگری می‌گذرد."
+
+#~ msgctxt "NetworkOverview|"
+#~ msgid "Trampoline"
+#~ msgstr "ترامپولین"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "گره ترامپولین"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Trampoline routing"
+#~ msgstr "مسیریابی ترامپولین"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum نقشهٔ شبکهٔ Lightning را دانلود می‌کند و مسیرهای پرداخت را خودش پیدا می‌کند. نخستین دانلود ده‌ها مگابایت حجم دارد و چند دقیقه طول می‌کشد (Wi-Fi توصیه می‌شود)؛ پس از آن نقشه در پس‌زمینه به‌روز می‌شود."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "ترامپولین"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

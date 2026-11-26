@@ -491,8 +491,6 @@ class TestLinters(ElectrumTestCase):
         inv = _read(M3 + 'InvoicePage.qml')
         self.assertIn("visible: root._isLightning && !root._paid && Network.gossipMapNotice !== ''", inv)
         self.assertIn('text: Network.gossipMapNotice', inv)
-        settings = _read(M3 + 'SettingsTab.qml')
-        self.assertIn("var warning = Daemon.currentWallet ? Daemon.currentWallet.trampolineOnWarning() : ''", settings)
 
     def test_aliases_only_in_plain_text_controls(self):  # L3 (linter), N1
         """Rule (N1): in OpenChannelDialog.qml every DISPLAYING binding (`text:`, `headline:`, `supporting:`) whose

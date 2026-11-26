@@ -12,18 +12,17 @@ import "controls"
 // conditions (lightningHasDeterministicNodeId, seedType, Config.useRecoverableChannels); with gossip the node
 // URI field (written to channelopener.connectStr while edited and when it loses the focus), Paste (the clipboard
 // validated by validateConnectString, else "Invalid node-id or connect string") and Scan (app.scanDialog with its
-// hint, the same validation, the scanner closed); without gossip the choice of a trampoline node, a random one
-// preselected; the amount (written to channelopener.amount unless Max) with Max (isMax + updateMaxAmount(), the
-// field read-only and filled from the max estimate); the warning of the opener; "Open Channel..." enabled when
-// valid -> openChannel(); the ChannelOpener object and all its handlers: authRequired, validationError
-// ('invalid_nodeid'), conflictingBackup (yes -> openChannel(true)), finalizerChanged -> ConfirmTxDialog (the
-// Material 3 one, "Channel capacity" / "Open Channel", accepted -> signAndSend()), channelOpening /
+// hint, the same validation, the scanner closed); the amount (written to channelopener.amount unless Max) with Max
+// (isMax + updateMaxAmount(), the field read-only and filled from the max estimate); the warning of the opener;
+// "Open Channel..." enabled when valid -> openChannel(); the ChannelOpener object and all its handlers: authRequired,
+// validationError ('invalid_nodeid'), conflictingBackup (yes -> openChannel(true)), finalizerChanged -> ConfirmTxDialog
+// (the Material 3 one, "Channel capacity" / "Open Channel", accepted -> signAndSend()), channelOpening /
 // channelOpenError / channelOpenSuccess -> app.channelOpenProgressDialog (the history refreshed for an incomplete
 // funding transaction, the channel backup handed over when it has no on-chain backup, this dialog closed).
 // Differences: Material 3 look (the top bar of M3FullScreenDialog, X closes; M3TextArea with Paste and Scan as icon
-// buttons; the trampoline node as an M3SelectRow; M3AmountField with the Max switch; "Open Channel..." in the bar at
-// the bottom). Max is written on onToggled (user change only, as the classic onCheckedChanged + activeFocus); the
-// trampoline node is written on the user's choice (the classic onCurrentValueChanged + activeFocus) and at start.
+// buttons; M3AmountField with the Max switch; "Open Channel..." in the bar at the bottom). Max is written on onToggled
+// (user change only, as the classic onCheckedChanged + activeFocus).
+// Platurum (BR-192): no choice of a trampoline node (the classic's other mode): the app always has the map.
 // New Material 3 calls pass the Material 3 warning glyph (the Material 3 MessageDialog takes it as is).
 // Platurum (BR-30): the dialog opens without funds (suggestion and search to look at); "Open Channel..." also needs a
 // confirmed balance, and the note above the bar (QEWallet.channelFundingNote) says why.
@@ -36,9 +35,6 @@ M3FullScreenDialog {
 
     title: qsTranslate('OpenChannelDialog', 'Open Lightning Channel')
     iconName: 'bolt'
-
-    // the trampoline node shown by the select row (OpenChannelDialog.qml:145-161)
-    property string _trampolineNode
 
     // Platurum: the supporting text of a node row: id prefix, channels (BR-47: no capacity, the map of the network
     // does not carry it); the marks on a line of their own
@@ -412,22 +408,6 @@ M3FullScreenDialog {
                     }
                 }
 
-                // trampoline (OpenChannelDialog.qml:144-161)
-                M3ListGroup {
-                    Layout.fillWidth: true
-                    visible: !Config.useGossip
-
-                    M3SelectRow {
-                        headline: qsTr('Trampoline node')
-                        model: channelopener.trampolineNodeNames
-                        currentValue: root._trampolineNode
-                        onSelected: (value) => {
-                            root._trampolineNode = value
-                            channelopener.connectStr = value
-                        }
-                    }
-                }
-
                 // amount (OpenChannelDialog.qml:165-227)
                 M3AmountField {
                     id: amountBtc
@@ -551,15 +531,6 @@ M3FullScreenDialog {
             // Platurum (BR-39): and not while Connect runs from this window
             enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0 && !channelopener.connecting
             onClicked: channelopener.openChannel()
-        }
-    }
-
-    // preselect a random node (OpenChannelDialog.qml:154-160)
-    Component.onCompleted: {
-        if (!Config.useGossip && channelopener.trampolineNodeNames.length > 0) {
-            var names = channelopener.trampolineNodeNames
-            root._trampolineNode = names[Math.floor(Math.random() * names.length)]
-            channelopener.connectStr = root._trampolineNode
         }
     }
 

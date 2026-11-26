@@ -10,7 +10,7 @@ import "controls"
 // the Channels tab; replaces the classic ChannelDetails).
 // repeats: components/ChannelDetails.qml:10-482: the page contract (the only property `channelid`, not
 // required, as in the classic page), the
-// ChannelDetails object and its trampolineFrozenInGossipMode message; node name, state (highlighted when OPEN);
+// ChannelDetails object; node name, state (highlighted when OPEN);
 // capacity and ratio: the capacity bar (not for redeemed / closed channels and backups), capacity, local balance,
 // can send and can receive (n/a while the channel is not open, n/a (frozen) while frozen) with Freeze / Unfreeze
 // (freezeForSending() / freezeForReceiving()); the technical properties and their conditions (short channel ID,
@@ -39,8 +39,10 @@ M3Page {
         switch (field) {
         case 'offline': return qsTranslate('ChannelDetails', 'n/a (offline)')
         case 'connecting': return qsTranslate('ChannelDetails', 'n/a (connecting)')
-        case 'frozen': return qsTranslate('ChannelDetails', 'n/a (frozen)')
-        case 'trampoline': return qsTranslate('ChannelDetails', 'n/a (trampoline)')
+        // (BR-192: 'trampoline' is the core's code of a channel it freezes for sending while it has no map of the
+        // network — the app always has one, so only at its start or exit; the channel is frozen, and the page says so)
+        case 'frozen':
+        case 'trampoline': return qsTranslate('ChannelDetails', 'n/a (frozen)')
         case 'closing': return qsTranslate('ChannelDetails', 'n/a (closing)')
         }
         return qsTranslate('ChannelDetails', 'n/a (channel not open)')
@@ -463,14 +465,6 @@ M3Page {
         id: channeldetails
         wallet: Daemon.currentWallet
         channelid: root.channelid
-        onTrampolineFrozenInGossipMode: {
-            var dialog = app.messageDialog.createObject(root, {
-                title: qsTranslate('ChannelDetails', 'Cannot unfreeze channel'),
-                text: [qsTranslate('ChannelDetails', 'Non-Trampoline channels cannot be used for sending while in trampoline mode.'),
-                        qsTranslate('ChannelDetails', 'Disable trampoline mode to enable sending from this channel.')].join(' ')
-            })
-            dialog.open()
-        }
     }
 
     // ChannelDetails.qml:478-481: not destroyed on close (see the header)

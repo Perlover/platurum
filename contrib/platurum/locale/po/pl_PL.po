@@ -714,16 +714,6 @@ msgstr "Kanał jest finansowany zwykłymi bitcoinami (on-chain). Twoje przychodz
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "Kanał jest finansowany zwykłymi bitcoinami (on-chain): najpierw odbierz trochę bitcoinów."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "{} kanał tego portfela jest otwarty z węzłem, który nie jest węzłem trampolinowym. Nie może wysyłać płatności, gdy routing trampolinowy jest włączony."
-msgstr[1] "{} kanały tego portfela są otwarte z węzłami, które nie są węzłami trampolinowymi. Nie mogą wysyłać płatności, gdy routing trampolinowy jest włączony."
-msgstr[2] "{} kanałów tego portfela jest otwartych z węzłami, które nie są węzłami trampolinowymi. Nie mogą wysyłać płatności, gdy routing trampolinowy jest włączony."
-
-msgid "Turn trampoline routing on?"
-msgstr "Włączyć routing trampolinowy?"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "Podpisać i wysłać transakcję on-chain?"
 
@@ -7050,10 +7040,6 @@ msgid "n/a (frozen)"
 msgstr "n/d (zamrożone)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "n/d (trampolina)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "n/d (zamykanie)"
 
@@ -7197,18 +7183,6 @@ msgstr "Odmroź"
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "Nie można odmrozić kanału"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "Kanałów nietrampolinowych nie można używać do wysyłania w trybie trampoliny."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "Wyłącz tryb trampoliny, aby umożliwić wysyłanie z tego kanału."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7535,10 +7509,6 @@ msgid "frozen by you for sending"
 msgstr "zamrożony przez ciebie do wysyłki"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "nie wysyła w trybie trampoliny"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "zamrożony przez ciebie do odbioru"
 
@@ -7567,11 +7537,6 @@ msgstr "zamykanie, już poza Lightning · ≈ %1 wróci jako zwykłe bitcoiny"
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "zamknięty · twoja część jeszcze wraca jako zwykłe bitcoiny"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "daje %1, ale przez inny węzeł trampolinowy"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7938,14 +7903,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "Do %1% (od %2) dla węzłów po drodze: to limit, zwykle zużywa się mniej."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "Trampolina."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "Płatność idzie przez jeden węzeł trampolinowy, więc sumują się tylko kanały z tym węzłem."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "Twoja strona kanału: twoje pieniądze, część salda Lightning."
 
@@ -7997,10 +7954,6 @@ msgstr "Teraz jedna płatność może przynieść przez ten kanał najwyżej %1.
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "Teraz przez ten kanał nic nie wpłynie: %1. Nie wchodzi do „Można odebrać” portfela; według ostatniego stanu najwyżej %2."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "Nie sumuje się w „Można wysłać” portfela: tam liczą się kanały jednego węzła trampolinowego, a ten idzie przez inny."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8172,8 +8125,8 @@ msgstr "Teraz żaden kanał nie bierze udziału."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "„Zamrożone” na stronie (%1): kanały powyżej oznaczone „zamrożony” lub „trampoliny”."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "„Zamrożone” na stronie (%1): kanały powyżej oznaczone „zamrożony”."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8709,16 +8662,12 @@ msgid "updated in the background %1"
 msgstr "zaktualizowano w tle %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr "Trampolina"
+msgid "Channel peers:"
+msgstr "Peery kanałów:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr "włączone"
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "Peery kanałów:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -8934,10 +8883,6 @@ msgstr "Nazwy węzłów wybierają ich właściciele i nie są one weryfikowane:
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "Nie znaleziono węzła"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "Węzeł trampolinowy"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9451,18 +9396,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "<b>%1%</b> płatności"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr "Routing trampolinowy"
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr "Czy na pewno?"
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum pobierze mapę sieci Lightning i sam będzie wyszukiwał trasy płatności. Pierwsze pobranie zajmuje kilkadziesiąt megabajtów i kilka minut (zalecane Wi-Fi); później mapa jest aktualizowana w tle."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "Aktualizuj graf sieci w tle"
 
@@ -9505,6 +9438,10 @@ msgstr "Zezwól"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "Twórz kanały możliwe do odzyskania"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr "Czy na pewno?"
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10214,10 +10151,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "Trampolina"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11082,6 +11015,71 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "{} kanał tego portfela jest otwarty z węzłem, który nie jest węzłem trampolinowym. Nie może wysyłać płatności, gdy routing trampolinowy jest włączony."
+#~ msgstr[1] "{} kanały tego portfela są otwarte z węzłami, które nie są węzłami trampolinowymi. Nie mogą wysyłać płatności, gdy routing trampolinowy jest włączony."
+#~ msgstr[2] "{} kanałów tego portfela jest otwartych z węzłami, które nie są węzłami trampolinowymi. Nie mogą wysyłać płatności, gdy routing trampolinowy jest włączony."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "Włączyć routing trampolinowy?"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "n/d (trampolina)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "Nie można odmrozić kanału"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "Kanałów nietrampolinowych nie można używać do wysyłania w trybie trampoliny."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "Wyłącz tryb trampoliny, aby umożliwić wysyłanie z tego kanału."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "nie wysyła w trybie trampoliny"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "daje %1, ale przez inny węzeł trampolinowy"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "Trampolina."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "Płatność idzie przez jeden węzeł trampolinowy, więc sumują się tylko kanały z tym węzłem."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "Nie sumuje się w „Można wysłać” portfela: tam liczą się kanały jednego węzła trampolinowego, a ten idzie przez inny."
+
+#~ msgctxt "NetworkOverview|"
+#~ msgid "Trampoline"
+#~ msgstr "Trampolina"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "Węzeł trampolinowy"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Trampoline routing"
+#~ msgstr "Routing trampolinowy"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum pobierze mapę sieci Lightning i sam będzie wyszukiwał trasy płatności. Pierwsze pobranie zajmuje kilkadziesiąt megabajtów i kilka minut (zalecane Wi-Fi); później mapa jest aktualizowana w tle."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "Trampolina"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

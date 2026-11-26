@@ -14,8 +14,8 @@ import "controls"
 // height, the server height with "(lagging)" / "(syncing...)" when it differs, the chain tips when more than one
 // (fading in); the mempool fee histogram of Network.feeHistogram (bars by share of the total, tooltips, a tick per
 // MB, max / min fee); Lightning: Gossip (peers, channels to fetch, nodes and channels, only from
-// Network.gossipInfo) or Trampoline "enabled" by Config.useGossip, the channel peers of a Lightning wallet; the
-// proxy (enabled, server, type with TOR); the Server / Proxy / Nostr settings dialogs, each created on a tap and
+// Network.gossipInfo; Platurum, BR-192: the map of the network always, no row of the other mode), the channel peers
+// of a Lightning wallet; the proxy (enabled, server, type with TOR); the Server / Proxy / Nostr settings dialogs, each created on a tap and
 // destroyed when closed.
 // Differences: the details are M3DetailRow rows in groups; the chain tips show the account_tree glyph instead of
 // the classic status indicator (OnchainNetworkStatusIndicator); TOR is a word with the vpn_lock glyph
@@ -253,11 +253,6 @@ M3Page {
                     ]).concat(Network.gossipInfo.last_background_catch_up != ''
                         ? [qsTranslate('NetworkOverview', 'updated in the background %1').arg(Network.gossipInfo.last_background_catch_up)]
                         : []).join('\n')
-                }
-                M3DetailRow {
-                    visible: !Config.useGossip
-                    label: qsTranslate('NetworkOverview', 'Trampoline')
-                    text: qsTranslate('NetworkOverview', 'enabled')
                 }
                 M3DetailRow {
                     visible: root._lightningWallet

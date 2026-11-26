@@ -696,14 +696,6 @@ msgstr "通道使用普通（链上）比特币注资。您收到的比特币确
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "通道使用普通（链上）比特币注资：请先接收一些比特币。"
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "此钱包有 {} 个通道的对端节点不是蹦床节点。在蹦床路由开启期间，这些通道无法发送付款。"
-
-msgid "Turn trampoline routing on?"
-msgstr "开启蹦床路由？"
-
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
@@ -6967,10 +6959,6 @@ msgid "n/a (frozen)"
 msgstr ""
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "不适用（蹦床）"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "不适用（正在关闭）"
 
@@ -7113,18 +7101,6 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Freeze"
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
 msgstr ""
 
 msgctxt "ChannelOpenProgressDialog|"
@@ -7448,10 +7424,6 @@ msgid "frozen by you for sending"
 msgstr "已被您冻结发送"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "蹦床模式下无法发送"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "已被您冻结接收"
 
@@ -7480,11 +7452,6 @@ msgstr "正在关闭，已离开闪电网络 · ≈ %1 将以普通比特币退�
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "已关闭 · 您的部分仍在以普通比特币扫回"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "提供 %1，但经由另一个蹦床节点"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7845,14 +7812,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "最多 %1%（%2 起）用于途经节点：这是上限，通常花费更少。"
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "蹦床。"
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "一笔付款只经过一个蹦床节点，因此只有与该节点的通道才会累加。"
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "您在通道中的一方：这是您的钱，计入闪电网络余额。"
 
@@ -7904,10 +7863,6 @@ msgstr "目前通过此通道单笔最多可收到 %1。"
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "目前无法通过此通道接收：%1。它不计入钱包的“可接收”；按其最后状态，最多 %2。"
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "它不累加到钱包的“可发送”中：那里只计一个蹦床节点的通道，而此通道经由另一个节点。"
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8077,8 +8032,8 @@ msgstr "目前没有通道参与。"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "页面上的“已冻结”（%1）：即上方标有“冻结”或“蹦床”的通道。"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "页面上的“已冻结”（%1）：即上方标有“冻结”的通道。"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8604,15 +8559,11 @@ msgid "updated in the background %1"
 msgstr "后台更新于 %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
+msgid "Channel peers:"
 msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
-msgstr ""
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
 msgstr ""
 
 msgctxt "NetworkOverview|"
@@ -8827,10 +8778,6 @@ msgstr "节点名称由其所有者自行设定，未经验证：请核对节点
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "未找到节点"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "蹦床节点"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9339,18 +9286,6 @@ msgid "<b>%1%</b> of payment"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum 将下载闪电网络地图并自行寻找付款路由。首次下载需要数十 MB 数据和几分钟时间（建议使用 Wi-Fi）；之后地图会在后台更新。"
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "在后台更新网络图"
 
@@ -9392,6 +9327,10 @@ msgstr "允许"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
+msgstr ""
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
 msgstr ""
 
 msgctxt "Preferences|"
@@ -10096,10 +10035,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "蹦床"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -10960,6 +10895,49 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "此钱包有 {} 个通道的对端节点不是蹦床节点。在蹦床路由开启期间，这些通道无法发送付款。"
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "开启蹦床路由？"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "不适用（蹦床）"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "蹦床模式下无法发送"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "提供 %1，但经由另一个蹦床节点"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "蹦床。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "一笔付款只经过一个蹦床节点，因此只有与该节点的通道才会累加。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "它不累加到钱包的“可发送”中：那里只计一个蹦床节点的通道，而此通道经由另一个节点。"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "蹦床节点"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum 将下载闪电网络地图并自行寻找付款路由。首次下载需要数十 MB 数据和几分钟时间（建议使用 Wi-Fi）；之后地图会在后台更新。"
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "蹦床"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

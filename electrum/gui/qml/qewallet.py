@@ -8,7 +8,7 @@ from functools import partial
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, Qt
 
-from electrum.i18n import _, ngettext
+from electrum.i18n import _
 from electrum.invoices import InvoiceError, PR_PAID, PR_BROADCASTING, PR_BROADCAST
 from electrum.logging import get_logger
 from electrum.lnurl import success_action_view
@@ -981,24 +981,6 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         """Platurum (BR-163): the windows of a channel's fields ("Capacity", "Local balance", "Can send", "Can
         receive"): money_channel(channelid)."""
         return self.money_channel(channelid)
-
-    @pyqtSlot(result=str)
-    def trampolineOnWarning(self) -> str:
-        """Platurum (BR-17): what turning trampoline routing on would freeze. The channels whose peer is not a
-        trampoline node by the core's own test (Channel.is_frozen_for_sending) cannot send while trampoline is on.
-        Returns the warning, or '' when there is no such channel."""
-        lnworker = self.wallet.lnworker
-        if not lnworker:
-            return ''
-        count = sum(1 for chan in list(lnworker.channels.values())
-                    if not chan.is_closed() and not lnworker.is_trampoline_peer(chan.node_id))
-        if not count:
-            return ''
-        text = ngettext('{} channel of this wallet is with a node that is not a trampoline node. '
-                        'It cannot send payments while trampoline routing is on.',
-                        '{} channels of this wallet are with nodes that are not trampoline nodes. '
-                        'They cannot send payments while trampoline routing is on.', count).format(count)
-        return text + '\n\n' + _('Turn trampoline routing on?')
 
     @pyqtProperty(bool, notify=balanceChanged)
     def isLowReserve(self):

@@ -696,14 +696,6 @@ msgstr "チャネルの資金は通常の（オンチェーンの）ビットコ
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "チャネルの資金は通常の（オンチェーンの）ビットコインから供給されます：まずビットコインを受け取ってください。"
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "このウォレットの{}個のチャネルは、トランポリンノードではないノードとのチャネルです。トランポリンルーティングがオンの間、これらのチャネルでは支払いを送信できません。"
-
-msgid "Turn trampoline routing on?"
-msgstr "トランポリンルーティングをオンにしますか？"
-
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
@@ -6980,10 +6972,6 @@ msgid "n/a (frozen)"
 msgstr ""
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "n/a (トランポリン)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "n/a (クローズ中)"
 
@@ -7126,18 +7114,6 @@ msgstr ""
 
 msgctxt "ChannelDetails|"
 msgid "Freeze"
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
 msgstr ""
 
 msgctxt "ChannelOpenProgressDialog|"
@@ -7461,10 +7437,6 @@ msgid "frozen by you for sending"
 msgstr "あなたが送信用に凍結"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "トランポリンモードでは送信不可"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "あなたが受信用に凍結"
 
@@ -7493,11 +7465,6 @@ msgstr "クローズ中、既にライトニング外 · ≈ %1 が通常のビ�
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "クローズ済み · あなたの分は通常のビットコインとしてまだ回収中"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "%1 可能、ただし別のトランポリンノード経由"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7858,14 +7825,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "経路上のノードに最大 %1%（最低 %2）：上限であり、通常はもっと少なく済みます。"
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "トランポリン。"
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "支払いは1つのトランポリンノードを通るため、そのノードとのチャネルだけが合算されます。"
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "チャネルのあなたの側：あなたの資金で、ライトニング残高の一部です。"
 
@@ -7917,10 +7876,6 @@ msgstr "現在、このチャネルで1回に受け取れるのは最大 %1 で�
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "現在、このチャネルでは受け取れません：%1。ウォレットの「受け取り可能」には含まれません。最後の状態では最大 %2 です。"
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "ウォレットの「送信可能」には合算されません：そちらは1つのトランポリンノードのチャネルを数えますが、このチャネルは別のノードを経由します。"
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8090,8 +8045,8 @@ msgstr "現在、参加しているチャネルはありません。"
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "ページの「凍結済み」（%1）：上の「凍結」または「トランポリン」と表示されたチャネル。"
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "ページの「凍結済み」（%1）：上の「凍結」と表示されたチャネル。"
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8617,15 +8572,11 @@ msgid "updated in the background %1"
 msgstr "%1にバックグラウンドで更新"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
+msgid "Channel peers:"
 msgstr ""
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
-msgstr ""
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
 msgstr ""
 
 msgctxt "NetworkOverview|"
@@ -8840,10 +8791,6 @@ msgstr "ノード名は所有者が付けたもので検証されていません
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "ノードが見つかりません"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "トランポリンノード"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9352,18 +9299,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "支払いの<b>%1%</b>"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurumはライトニングネットワークのマップをダウンロードし、自分で支払いルートを見つけます。初回のダウンロードは数十メガバイトで数分かかります（Wi-Fiをおすすめします）。その後、マップはバックグラウンドで更新されます。"
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "バックグラウンドでネットワークグラフを更新"
 
@@ -9405,6 +9340,10 @@ msgstr "許可"
 
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
+msgstr ""
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
 msgstr ""
 
 msgctxt "Preferences|"
@@ -10109,10 +10048,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "トランポリン"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -10973,6 +10908,49 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "このウォレットの{}個のチャネルは、トランポリンノードではないノードとのチャネルです。トランポリンルーティングがオンの間、これらのチャネルでは支払いを送信できません。"
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "トランポリンルーティングをオンにしますか？"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "n/a (トランポリン)"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "トランポリンモードでは送信不可"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "%1 可能、ただし別のトランポリンノード経由"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "トランポリン。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "支払いは1つのトランポリンノードを通るため、そのノードとのチャネルだけが合算されます。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "ウォレットの「送信可能」には合算されません：そちらは1つのトランポリンノードのチャネルを数えますが、このチャネルは別のノードを経由します。"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "トランポリンノード"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurumはライトニングネットワークのマップをダウンロードし、自分で支払いルートを見つけます。初回のダウンロードは数十メガバイトで数分かかります（Wi-Fiをおすすめします）。その後、マップはバックグラウンドで更新されます。"
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "トランポリン"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

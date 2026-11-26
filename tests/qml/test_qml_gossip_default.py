@@ -10,7 +10,6 @@ Behaviour (the real code; stand-ins only for the core objects it reads):
   go away), driven directly by the cells.
 - TestPaymentErrors (C6): the real QEWallet.on_event_payment_failed and QEInvoice.on_event_payment_failed with
   stand-in selves: what the user is told for each reason and map state.
-- TestTrampolineOnWarning (C8): the real QEWallet.trampolineOnWarning on stand-in channels.
 - TestStartWritesNoKey (C1d): the start paths of a fresh Android install write no `use_gossip` into the config
   file (QEConfig, QENetwork, the background manager, Daemon.start_network), after a forced save.
 - TestChannelOpenerNodes (C7, C9): the real QEChannelOpener: suggestion, "another", search, the worker thread and
@@ -375,34 +374,6 @@ class TestPaymentErrors(unittest.TestCase):
     def test_other_reasons_unchanged_while_loading(self):
         loading = FakeNetwork(FakeDB(), FakeGossip((20_000, 44_000, 45)))
         self.assertEqual('Insufficient balance', self.told(loading, 'Insufficient balance'))
-
-
-class TestTrampolineOnWarning(unittest.TestCase):
-
-    def warning(self, chans, trampoline_peers):
-        lnworker = types.SimpleNamespace(
-            channels={i: c for i, c in enumerate(chans)},
-            is_trampoline_peer=lambda node_id: node_id in trampoline_peers)
-        return QEWallet.trampolineOnWarning(types.SimpleNamespace(wallet=types.SimpleNamespace(lnworker=lnworker)))
-
-    @staticmethod
-    def chan(node_id, closed=False):
-        return types.SimpleNamespace(node_id=node_id, is_closed=lambda: closed)
-
-    def test_one_channel(self):
-        self.assertEqual('1 channel of this wallet is with a node that is not a trampoline node. It cannot send '
-                         'payments while trampoline routing is on.\n\nTurn trampoline routing on?',
-                         self.warning([self.chan(b'a'), self.chan(b't'), self.chan(b'c', closed=True)], {b't'}))
-
-    def test_several_channels(self):
-        self.assertEqual('2 channels of this wallet are with nodes that are not trampoline nodes. They cannot send '
-                         'payments while trampoline routing is on.\n\nTurn trampoline routing on?',
-                         self.warning([self.chan(b'a'), self.chan(b'b'), self.chan(b't')], {b't'}))
-
-    def test_none(self):
-        self.assertEqual('', self.warning([self.chan(b't'), self.chan(b'c', closed=True)], {b't'}))
-        self.assertEqual('', QEWallet.trampolineOnWarning(types.SimpleNamespace(
-            wallet=types.SimpleNamespace(lnworker=None))))
 
 
 class TestStartWritesNoKey(unittest.TestCase):  # C1d

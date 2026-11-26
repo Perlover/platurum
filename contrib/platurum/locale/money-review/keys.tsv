@@ -219,8 +219,6 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	Synchronizing...	0	agent		sync progress
 	A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed.	1	regex		MONEY_RE: bitcoin
 	A channel is funded from regular (on-chain) bitcoin: receive some first.	1	regex		MONEY_RE: bitcoin
-	{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on.	1	regex		MONEY_RE: send
-	Turn trampoline routing on?	0	agent		routing setting
 	Sign and send on-chain transaction?	1	regex		MONEY_RE: send
 	Sign on-chain transaction?	1	agent	action	sign spending transaction
 	Transaction could not be saved.	0	agent		save error
@@ -827,7 +825,6 @@ RbfCancelDialog|	Ok	0	agent		generic button
 ChannelDetails|	n/a (offline)	1	implementer		BR-163: the n/a word of a channel's money field (why it shows no amount)
 ChannelDetails|	n/a (connecting)	1	implementer		BR-163: the n/a word of a channel's money field (why it shows no amount)
 ChannelDetails|	n/a (frozen)	1	regex		MONEY_RE: frozen
-ChannelDetails|	n/a (trampoline)	1	implementer		BR-163: the n/a word of a channel's money field (why it shows no amount)
 ChannelDetails|	n/a (closing)	1	implementer		BR-163: the n/a word of a channel's money field (why it shows no amount)
 ChannelDetails|	n/a (channel not open)	1	agent	label	replaces balance/can send amount
 ChannelDetails|	Lightning Channel	0	agent		page title
@@ -864,9 +861,6 @@ ChannelDetails|	Close channel	1	agent	action	close channel with funds
 ChannelDetails|	Delete channel	1	agent	action	delete channel
 ChannelDetails|	Unfreeze	1	regex		MONEY_RE: Unfreeze
 ChannelDetails|	Freeze	1	regex		MONEY_RE: Freeze
-ChannelDetails|	Cannot unfreeze channel	1	regex		MONEY_RE: unfreeze
-ChannelDetails|	Non-Trampoline channels cannot be used for sending while in trampoline mode.	1	regex		MONEY_RE: sending
-ChannelDetails|	Disable trampoline mode to enable sending from this channel.	1	regex		MONEY_RE: sending
 ChannelOpenProgressDialog|	Opening Channel...	1	agent	action	opening channel commits funds
 ChannelOpenProgressDialog|	Success!	0	agent		generic success
 ChannelOpenProgressDialog|	Problem opening channel	1	agent	action	channel opening failure
@@ -946,7 +940,6 @@ ExplainMoney|	connecting	1	implementer		BR-156: a sentence or a word that explai
 ExplainMoney|	opening, waiting for confirmations	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	closing, still in Lightning for now	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	frozen by you for sending	1	regex		MONEY_RE: frozen
-ExplainMoney|	can't send in trampoline mode	1	regex		MONEY_RE: send
 ExplainMoney|	frozen by you for receiving	1	regex		MONEY_RE: frozen
 ExplainMoney|	not counted	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	not included	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
@@ -954,7 +947,6 @@ ExplainMoney|	does not add up	1	implementer		BR-156: a sentence or a word that e
 ExplainMoney|	you have %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	closing, already out of Lightning · ≈ %1 will come back as regular bitcoin	1	regex		MONEY_RE: bitcoin
 ExplainMoney|	closed · your part is still being swept as regular bitcoin	1	regex		MONEY_RE: bitcoin
-ExplainMoney|	gives %1, but through another trampoline node	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	the node has %1	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	the node has %1 · limit per payment %2	1	regex		MONEY_RE: payment
 ExplainMoney|	the node has %1; you lack the channel fee, only small payments come in	1	regex		MONEY_RE: fee
@@ -1034,8 +1026,6 @@ ExplainMoney|	The node decides how much it lets through in one payment, sometime
 ExplainMoney|	Offline, opening, closing, frozen.	1	regex		MONEY_RE: frozen
 ExplainMoney|	Routing allowance.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.	1	regex		MONEY_RE: less
-ExplainMoney|	Trampoline.	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
-ExplainMoney|	A payment goes through one trampoline node, so only the channels with that node add up.	1	regex		MONEY_RE: payment
 ExplainMoney|	Your side of the channel: your money, part of your Lightning balance.	1	regex		MONEY_RE: balance
 ExplainMoney|	While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.	1	regex		MONEY_RE: balance
 ExplainMoney|	The channel is closing, but this money is still in your Lightning balance for now.	1	regex		MONEY_RE: balance
@@ -1048,7 +1038,6 @@ ExplainMoney|	Right now one payment through this channel can carry at most %1.	1
 ExplainMoney|	Right now nothing can be sent through this channel: %1. It is not counted in the wallet’s “Can send”; by its last state, at most %2.	1	regex		MONEY_RE: sent
 ExplainMoney|	Right now one payment can bring at most %1 through this channel.	1	regex		MONEY_RE: payment
 ExplainMoney|	Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2.	1	regex		MONEY_RE: receive
-ExplainMoney|	It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another.	1	regex		MONEY_RE: send
 ExplainMoney|	Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.	1	regex		MONEY_RE: send
 ExplainMoney|	Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.	1	regex		MONEY_RE: receive
 ExplainMoney|	Your figures	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
@@ -1088,7 +1077,7 @@ ExplainMoney|	largest	1	implementer		BR-163: a sentence, a row name or a word th
 ExplainMoney|	Channel backup: %1	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
 ExplainMoney|	amounts unknown: the money comes back as regular bitcoin when the channel closes	1	regex		MONEY_RE: amounts
 ExplainMoney|	Right now no channel takes part.	1	implementer		BR-156: a sentence or a word that explains a money figure of the wallet
-ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.	1	regex		MONEY_RE: Frozen
+ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” above.	1	regex		MONEY_RE: Frozen
 ExplainMoney|	This channel right now	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	By its last state	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
 ExplainMoney|	Your side	1	implementer		BR-163: a sentence, a row name or a word that explains a money figure (Can receive, a channel's window)
@@ -1215,9 +1204,8 @@ NetworkOverview|	%1, %2	0	agent		format joiner
 NetworkOverview|	%1 node	0	agent		node count
 NetworkOverview|	%1 channel	0	agent		channel count
 NetworkOverview|	updated in the background %1	0	agent		gossip progress
-NetworkOverview|	Trampoline	0	agent		network setting
-NetworkOverview|	enabled	0	agent		setting state
 NetworkOverview|	Channel peers:	0	agent		peer count
+NetworkOverview|	enabled	0	agent		setting state
 NetworkOverview|	disabled	0	agent		setting state
 NetworkOverview|	Proxy server:	0	agent		network setting
 NetworkOverview|	Proxy type:	0	agent		network setting
@@ -1270,7 +1258,6 @@ OpenChannelDialog|	Search a node by name	0	agent		node search
 OpenChannelDialog|	Choose the suggested node	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
 OpenChannelDialog|	Node names are chosen by their owners and are not verified: check the node id.	0	agent		node name warning
 OpenChannelDialog|	No node found	0	agent		node search empty
-OpenChannelDialog|	Trampoline node	0	agent		node type
 OpenChannelDialog|	Max	1	regex		MONEY_RE: Max
 OpenChannelDialog|	Open Channel...	1	agent	action	opening channel commits funds
 OpenChannelDialog|	Channel capacity	1	regex		MONEY_RE: capacity
@@ -1395,9 +1382,6 @@ Preferences|	Wallet behavior	0	agent		settings section header
 Preferences|	Spend unconfirmed	1	regex		MONEY_RE: Spend
 Preferences|	Lightning	0	agent		settings section header
 Preferences|	<b>%1%</b> of payment	1	regex		MONEY_RE: payment
-Preferences|	Trampoline routing	0	agent		routing mode setting
-Preferences|	Are you sure?	0	agent		generic confirmation
-Preferences|	Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background.	1	regex		MONEY_RE: payment
 Preferences|	Update the network graph in the background	0	agent		graph sync setting
 Preferences|	Update every	0	agent		graph sync interval
 Preferences|	1 hour	0	agent		graph sync interval option
@@ -1409,6 +1393,7 @@ Preferences|	Only while charging	0	agent		battery condition setting
 Preferences|	Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions.	0	agent		background battery hint
 Preferences|	Allow	0	agent		permission button
 Preferences|	Create recoverable channels	0	agent		channel backup setting
+Preferences|	Are you sure?	0	agent		generic confirmation
 Preferences|	This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups.	1	regex		MONEY_RE: funds
 Preferences|	Advanced	0	agent		advanced section
 Preferences|	Synchronize labels	0	agent		label sync setting
@@ -1583,7 +1568,6 @@ BtcField|	Amount	1	regex		MONEY_RE: Amount
 FiatField|	Amount	1	regex		MONEY_RE: Amount
 M3Banner|	Details	0	agent		details link
 M3BottomSheet|	Close	0	implementer		a title / navigation word of the explanation window (BR-156), no claim about an amount
-M3ChannelDelegate|	Trampoline	1	agent	label	channel tag beside capacity figure
 M3DetailRow|	Share	0	agent		generic share
 FeePicker|	Target	1	agent	fee	fee picker target label
 FeePicker|	Mining fee	1	regex		MONEY_RE: fee

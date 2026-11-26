@@ -217,7 +217,6 @@ M3BottomSheet {
         case 'opening': return qsTranslate('ExplainMoney', 'opening, waiting for confirmations')
         case 'closing_in': return qsTranslate('ExplainMoney', 'closing, still in Lightning for now')
         case 'frozen': return qsTranslate('ExplainMoney', 'frozen by you for sending')
-        case 'tramp': return qsTranslate('ExplainMoney', "can't send in trampoline mode")
         case 'frozen_r': return qsTranslate('ExplainMoney', 'frozen by you for receiving')
         }
         return ''
@@ -228,8 +227,6 @@ M3BottomSheet {
             parts.push(root._t(root._why('closing_in')))
         if (r.frozenMark === 'frozen')
             parts.push(root._t(root._why('frozen')))
-        else if (r.frozenMark === 'tramp')
-            parts.push(root._t(root._why('tramp')))
         return parts
     }
     function _right(r) {
@@ -248,8 +245,6 @@ M3BottomSheet {
             return root._t(qsTranslate('ExplainMoney', 'closing, already out of Lightning · ≈ %1 will come back as regular bitcoin')).arg(root._num(r.L))
         if (r.reason === 'closed')
             return root._t(qsTranslate('ExplainMoney', 'closed · your part is still being swept as regular bitcoin'))
-        if (r.reason === 'tramp_other')
-            return root._t(qsTranslate('ExplainMoney', 'gives %1, but through another trampoline node')).arg(root._num(r.N))
         var why = root._why(r.reason)
         // receiving: the node's side is what could come in (BR-163); sending: the user's side
         var side = root._recv ? (r.R === null || r.R === undefined ? '' : root._nodeHas(r.R)) : root._youHave(r.L)
@@ -502,10 +497,6 @@ M3BottomSheet {
                   ? [[qsTranslate('ExplainMoney', 'Routing allowance.'),
                       qsTranslate('ExplainMoney', 'Up to %1% (from %2) for the nodes along the way: a limit, usually less is spent.').arg(m.feePercent).arg(m.feeCutoff + ' sat')]]
                   : [])
-          .concat(m.trampoline
-                  ? [[qsTranslate('ExplainMoney', 'Trampoline.'),
-                      qsTranslate('ExplainMoney', 'A payment goes through one trampoline node, so only the channels with that node add up.')]]
-                  : [])
         : []
 
     // --- the windows of a channel's fields (BR-163, design-v2 4.4) ---
@@ -599,9 +590,7 @@ M3BottomSheet {
         if (!sd || root._kind !== 'in' || sd.reason === 'other')
             return ''
         if (root._field === 'canSend')
-            return sd.reason === 'tramp_other'
-                ? qsTranslate('ExplainMoney', 'It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another.')
-                : qsTranslate('ExplainMoney', 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.')
+            return qsTranslate('ExplainMoney', 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.')
         return qsTranslate('ExplainMoney', 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.')
     }
     // the sentence of a card without arithmetic (holds slots / below / short; '' for a card whose reads were torn)
@@ -1059,13 +1048,12 @@ M3BottomSheet {
                 text: qsTranslate('ExplainMoney', 'When a channel closes, your side comes back as regular (on-chain) bitcoin. The network fee for closing is usually paid by whoever opened the channel.')
             }
 
-            // 4. the made-up example ("Can send" and "Can receive"): a dashed frame, always in sat. "Can send" in
-            // trampoline mode has none: two nodes adding up is what the item "Trampoline." says does not happen
-            // (BR-171, the coordinator's decision (a)); "Can receive" draws its own constants, whatever the map holds
+            // 4. the made-up example ("Can send" and "Can receive"): a dashed frame, always in sat; "Can receive"
+            // draws its own constants, whatever the map holds
             Item {
                 id: exampleBox
                 objectName: 'explainExample'
-                visible: (root._send && root.m.example !== undefined && !root.m.trampoline) || root._recv
+                visible: (root._send && root.m.example !== undefined) || root._recv
                 Layout.fillWidth: true
                 Layout.bottomMargin: m3.space16
                 implicitHeight: exampleColumn.implicitHeight + 2 * m3.space12
@@ -1286,7 +1274,7 @@ M3BottomSheet {
                         color: m3.surfaceVariantOn
                         wrapMode: Text.Wrap
                         textFormat: Text.StyledText
-                        text: root._t(qsTranslate('ExplainMoney', '“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above.')).arg(m3.styledText(Config.formatSats(root.m.frozen || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
+                        text: root._t(qsTranslate('ExplainMoney', '“Frozen” on the page (%1): the channels marked “frozen” above.')).arg(m3.styledText(Config.formatSats(root.m.frozen || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
                     }
                     AbstractButton {
                         id: link

@@ -167,7 +167,9 @@ android.accept_sdk_license = True
 # OUYA-ODK/libs/*.jar
 #android.add_jars = foo.jar,bar.jar,path/to/more/*.jar
 
-android.add_jars = .buildozer/android/platform/*/build/libs_collections/Electrum/jar/*.jar
+# Platurum (BR-20): the p4a dist is named after package.name (Electrum for test builds, wallet for release builds,
+# see contrib/android/make_apk.sh), and Qt installs its jars into libs_collections/<dist>
+android.add_jars = .buildozer/android/platform/*/build/libs_collections/%(package.name)s/jar/*.jar
 
 
 # (list) List of Java files to add to the android project (can be java or a

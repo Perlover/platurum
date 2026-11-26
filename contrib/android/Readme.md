@@ -36,6 +36,18 @@ similar system.
 
 3. The generated binary is in `./dist`.
 
+### Platurum: package ids, versionCode, file names (BR-20)
+
+- `debug` builds are test builds: package `app.platurum.test.electrum` (installs beside Electrum and beside the
+  release, with its own data), versionCode from `ELECTRUM_VERSION` (Electrum's scheme, unchanged), file
+  `Electrum-<version>-<abi>-debug.apk`. Use `contrib/platurum/build-test-apk.sh`.
+- `release` and `release-unsigned` builds are the app: package `app.platurum.wallet` (permanent on Google Play),
+  versionCode from `PLATURUM_VERSION`, file `Platurum-<version>-<abi>-<mode>.apk`. Use
+  `contrib/platurum/build-release-apk.sh`, which builds in its own area, never in the cache of the test builds.
+- The versionCode schemes are written down in one place: the docstring of `get_apk_versioncode.py`.
+- A release build on a cache made by test builds copies the p4a directories of the `Electrum` dist to the `wallet`
+  dist once (see `make_apk.sh`); a release build without any cache was not measured.
+
 
 ## Verifying reproducibility and comparing against official binary
 

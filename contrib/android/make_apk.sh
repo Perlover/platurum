@@ -53,6 +53,13 @@ info "apk building phase starts."
 #        However, even with a clean build, the build appears to break in the final stages (~4.7.0).
 #        To avoid these issues; only change "APP_PACKAGE_DOMAIN" instead.
 #
+# Platurum (BR-20): why, and how release builds change "APP_PACKAGE_NAME" anyway. buildozer uses package.name as
+# the p4a dist name, and p4a keys build/{libs_collections,python-installs,javaclasses,aidl,aars}/<dist> and
+# dists/<dist> by it. Qt installs itself into libs_collections/<dist> only when it is (re)built, so a new name on a
+# warm cache got no Qt jars, plugins or QML; and android.add_jars of the spec named libs_collections/Electrum, so
+# a clean build added no Qt jars either. The spec now says %(package.name)s, and seed_release_dist below copies
+# those directories once from the Electrum dist of the cache (a copy: Qt's files keep absolute .../Electrum paths).
+#
 # So, in particular, to build testnet APKs, simply uncomment one of the following at a time (per-build):
 #
 # Testnet3
@@ -65,6 +72,56 @@ info "apk building phase starts."
 # installs next to Electrum and next to other test builds, with its own data. Never a domain of the form
 # org.electrum.<chain>: simple_config.py would switch the network for it.
 export APP_PACKAGE_DOMAIN=app.platurum.test
+
+# Platurum (BR-20): a release build is the app itself, package id app.platurum.wallet (the owner's choice of
+# 26.11.2026; permanent on Google Play), versionCode from PLATURUM_VERSION (get_apk_versioncode.py --release), APK
+# file Platurum-<version>-<abi>-<mode>.apk. Test builds (debug) keep everything above.
+RELEASE_MODE=""
+if [[ "$3" == "release" || "$3" == "release-unsigned" ]] ; then
+    RELEASE_MODE="$3"
+    export APP_PACKAGE_DOMAIN=app.platurum
+    export APP_PACKAGE_NAME=wallet
+    APK_VERSION=$(python3 -c 'import re, sys; print(re.search(r"PLATURUM_VERSION = '"'"'(.*)'"'"'", open(sys.argv[1], encoding="utf-8").read()).group(1))' \
+        "$PROJECT_ROOT/electrum/version.py") || fail "could not read PLATURUM_VERSION"
+fi
+
+# Platurum (BR-20): give a release dist its p4a build directories from the cache's Electrum dist, once per ABI
+seed_release_dist() {
+    local arch="$1" d base
+    for d in aidl javaclasses libs_collections python-installs aars; do
+        base="$PROJECT_ROOT/.buildozer/android/platform/build-$arch/build/$d"
+        [ -d "$base/Electrum" ] || continue
+        [ ! -e "$base/$APP_PACKAGE_NAME" ] || continue
+        rm -rf "$base/$APP_PACKAGE_NAME.partial"
+        info "seeding $base/$APP_PACKAGE_NAME from $base/Electrum (one-time copy)"
+        cp -a "$base/Electrum" "$base/$APP_PACKAGE_NAME.partial" || fail "copy of $base/Electrum failed"
+        mv "$base/$APP_PACKAGE_NAME.partial" "$base/$APP_PACKAGE_NAME"
+    done
+}
+
+# Platurum (BR-20): one ABI. For a release: the versionCode of the release scheme (a refused version fails the
+# build), stale APKs of this version and ABI removed BEFORE the build (the Makefile ignores buildozer's exit code,
+# so only a fresh file proves the build), then buildozer's wallet-... file renamed to Platurum-...
+build_abi() {
+    local arch="$1" vc built="" named=""
+    export APP_ANDROID_ARCHS="$arch"
+    if [ -n "$RELEASE_MODE" ]; then
+        vc=$("$CONTRIB_ANDROID"/get_apk_versioncode.py --release "$arch") || fail "no release versionCode for $arch"
+        built="$PROJECT_ROOT/dist/$APP_PACKAGE_NAME-$APK_VERSION-$arch-$RELEASE_MODE.apk"
+        named="$PROJECT_ROOT/dist/Platurum-$APK_VERSION-$arch-$RELEASE_MODE.apk"
+        rm -f "$built" "$named"
+        seed_release_dist "$arch"
+    else
+        vc=$("$CONTRIB_ANDROID"/get_apk_versioncode.py "$arch") || fail "no versionCode for $arch"
+    fi
+    export APP_ANDROID_NUMERIC_VERSION="$vc"
+    make $TARGET
+    if [ -n "$RELEASE_MODE" ]; then
+        [ -f "$built" ] || fail "the build made no $built (see the buildozer output above)"
+        mv "$built" "$named"
+        info "release APK: $named"
+    fi
+}
 
 if [ $CI ]; then
     # override log level specified in buildozer.spec to "debug":
@@ -109,21 +166,11 @@ fi
 if [[ "$2" == "all" ]] ; then
     # build all apks
     # FIXME failures are not propagated out: we should fail the script if any arch build fails
-    export APP_ANDROID_ARCHS=armeabi-v7a
-    export APP_ANDROID_NUMERIC_VERSION=$("$CONTRIB_ANDROID"/get_apk_versioncode.py "$APP_ANDROID_ARCHS")
-    make $TARGET
-
-    export APP_ANDROID_ARCHS=arm64-v8a
-    export APP_ANDROID_NUMERIC_VERSION=$("$CONTRIB_ANDROID"/get_apk_versioncode.py "$APP_ANDROID_ARCHS")
-    make $TARGET
-
-    export APP_ANDROID_ARCHS=x86_64
-    export APP_ANDROID_NUMERIC_VERSION=$("$CONTRIB_ANDROID"/get_apk_versioncode.py "$APP_ANDROID_ARCHS")
-    make $TARGET
+    build_abi armeabi-v7a
+    build_abi arm64-v8a
+    build_abi x86_64
 else
-    export APP_ANDROID_ARCHS=$2
-    export APP_ANDROID_NUMERIC_VERSION=$("$CONTRIB_ANDROID"/get_apk_versioncode.py "$APP_ANDROID_ARCHS")
-    make $TARGET
+    build_abi "$2"
 fi
 
 popd

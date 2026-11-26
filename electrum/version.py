@@ -1,7 +1,8 @@
 ELECTRUM_VERSION = '4.8.4'       # version of the client package
 # Platurum: the version of the app as its user sees it (the About page of the mobile app, the Android versionName
-# read by contrib/android/buildozer_qml.spec). ELECTRUM_VERSION above stays the upstream number: wallet files,
-# the client name for servers, plugins, the CLI and the APK versionCode (get_apk_versioncode.py) all read it.
+# read by contrib/android/buildozer_qml.spec) and the versionCode of RELEASE builds (get_apk_versioncode.py --release,
+# BR-20). ELECTRUM_VERSION above stays the upstream number: wallet files, the client name for servers, plugins, the
+# CLI and the versionCode of test builds (get_apk_versioncode.py without --release) all read it.
 PLATURUM_VERSION = '0.1.0'
 
 PROTOCOL_VERSION_MIN = '1.4'     # electrum protocol

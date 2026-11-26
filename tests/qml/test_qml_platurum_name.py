@@ -118,9 +118,16 @@ class _AndroidClasses:
 class TestNotification(unittest.TestCase):
 
     def test_android_gets_the_platurum_name_and_icons(self):
+        self._android_notification(PACKAGE)
+
+    def test_android_under_the_release_package_id(self):
+        """BR-20: a release build is app.platurum.wallet; its channel and its icon lookup follow the package id"""
+        self._android_notification('app.platurum.wallet')
+
+    def _android_notification(self, package):
         android = _AndroidClasses()
         activity = mock.MagicMock(name='PythonActivity.mActivity')
-        activity.getPackageName.return_value = PACKAGE
+        activity.getPackageName.return_value = package
         activity.getResources.return_value.getIdentifier.return_value = 2131165300
         fake = SimpleNamespace(logger=mock.Mock(), isAndroid=lambda: True)
         fake._notify_android = lambda title, message, *, large_icon: QEAppController._notify_android(
@@ -132,12 +139,12 @@ class TestNotification(unittest.TestCase):
             QEAppController.doNotify(fake, 'wallet_1', 'Payment received')
         fake.logger.error.assert_not_called()
         channel = android.classes['android.app.NotificationChannel']
-        self.assertEqual(channel.call_args_list, [mock.call(PACKAGE, 'Platurum', 3)])
+        self.assertEqual(channel.call_args_list, [mock.call(package, 'Platurum', 3)])
         builder = android.classes['android.app.Notification$Builder'].return_value
         self.assertEqual(builder.setContentTitle.call_args_list, [mock.call('Platurum')])
         self.assertEqual(builder.setContentText.call_args_list, [mock.call('Payment received')])
         self.assertEqual(activity.getResources.return_value.getIdentifier.call_args_list,
-                         [mock.call('platurum_notification_icon', 'drawable', PACKAGE)])
+                         [mock.call('platurum_notification_icon', 'drawable', package)])
         self.assertEqual(builder.setSmallIcon.call_args_list, [mock.call(2131165300)])
         decode = android.classes['android.graphics.BitmapFactory'].decodeFile
         self.assertEqual(len(decode.call_args_list), 1)

@@ -6,6 +6,8 @@
   text and qrEncoded (the QR draws exactly the text); «Open» only for an openable link, its tap hands the raw link to the
   system (QDesktopServices URL handler); otherwise the line «The app does not open such links.»; a foreign host's warning
   stands ABOVE the link; an aes text that could not be decrypted: the failure line and «Proof of payment» with its QR.
+  The map of the real producer (lnurl.success_action_view) for a host written with %N or a mark of direction: no
+  server text in the warning sentence (round 1, F-A3/F-A4).
 - qr (Q4', D8″): the real M3QRImage with the real providers qrgen and qrexact (recording the data each hands to the QR
   encoder: what is drawn) and the real QRIP helper: with encodeData the code draws exactly the content (a %2F, #, ?&=,
   a space, a literal %20, a lone %, Cyrillic, a line break, U+FFFD) and the white frame is sized from the same string
@@ -17,19 +19,25 @@
   'payment_succeeded')) — the block appears AFTER the status card with the decrypted code, Save and Cancel go, Done
   stays; without a record nothing appears; at 150 % in 360 x 800 (status bar, gestures and the top app bar taken: a page
   of 360 x 688) each kind of block lies wholly on the first screen; on a short page the paid moment scrolls the block
-  into view.
+  into view, once: scrolled back to the top, a later change of the content's height leaves it there (round 1, B-2); in
+  flight (PR_INFLIGHT set by the core on its loop) the bar keeps «Save» and «Hide» (round 1, B-3).
 - payment (Q9): the real LightningPaymentPage with the real QELnPaymentDetails (its history item given by a stub of
   get_lightning_history): the block between the amount and the details.
 - snackbar (Q10, Q11): the real NotificationPopup: showPaymentSucceeded with a reply while another page is on top —
   the second line and «Show», a tap opens the payment page of THIS key once; a sideways swipe hides it without opening,
   a short drag returns it, the next show is centred; the page of this very invoice on top -> plain; the page of another
   key, or this key's superseded page -> with the line; no reply -> plain; a plain snackbar hides on a tap and does not
-  move under a drag; the 5 s timer runs as for every snackbar. A linter: main.qml calls showPaymentSucceeded with the key.
+  move under a drag; the 5 s timer runs as for every snackbar. Round 1: the swipe to the left as to the right (B-1);
+  another wallet opened before the tap -> the tap only hides it (B-7). A linter: main.qml calls showPaymentSucceeded
+  with the key.
+- every scene: no Python error, and (round 1, B-9) no QML message but QTest's own about a drag released beyond the
+  window's edge (the block scene: none from the block's file or the scene).
 Expected values: literals (the English texts of design-v2 §8, the contents, the route name, the 5 s of
 NotificationPopup's own contract at the base).
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,12 +89,15 @@ class Fx(QObject):
     def enabled(self): return False
     @pyqtProperty(str, constant=True)
     def fiatCurrency(self): return 'EUR'
+    # the 1- and 2-argument slots as the real qefx.py has them (M3Amount.qml calls them so; round 1, B-9)
+    @pyqtSlot(QEAmount, result=str)
     @pyqtSlot(QEAmount, bool, result=str)
     def fiatValue(self, v, plain=True): return ''
     @pyqtProperty(bool, constant=True)
     def historicRates(self): return False
     @pyqtSlot(int, result=bool)
     def isRecent(self, timestamp): return True
+    @pyqtSlot(QEAmount, int, result=str)
     @pyqtSlot(QEAmount, int, bool, result=str)
     def fiatValueHistoric(self, v, ts, plain=True): return ''
     quotesUpdated = pyqtSignal()
@@ -125,14 +136,27 @@ class AppController(QObject):
     def textToClipboard(self, text): self.clipboard.append(text)
 
 class Daemon(QObject):
+    walletLoaded = pyqtSignal()
     def __init__(self, wallet):
         super().__init__()
         self._w = wallet
         self._fx = Fx()
-    @pyqtProperty(QObject, constant=True)
+    @pyqtProperty(QObject, notify=walletLoaded)
     def currentWallet(self): return self._w
+    def switch_to(self, wallet):
+        """another wallet opened (as QEDaemon.currentWallet changes, notify walletLoaded)"""
+        self._w = wallet
+        self.walletLoaded.emit()
     @pyqtProperty(QObject, constant=True)
     def fx(self): return self._fx
+
+class StubWallet(QObject):
+    """the current wallet of the snackbar scene: its name only (QEWallet.name)"""
+    def __init__(self, name):
+        super().__init__()
+        self._name = name
+    @pyqtProperty(str, constant=True)
+    def name(self): return self._name
 
 import qrcode
 from electrum.gui.qml.qeqr import QEQRExactImageProvider
@@ -193,7 +217,9 @@ if args['mode'] in ('invoice', 'payment'):
     the_invoice = QEInvoice()   # the page's object (a context property, as the app's PaymentFlow holds one)
     the_invoice.wallet = qw
 else:
-    daemon = Daemon(QObject())
+    # the snackbar is shown for the wallet 'w' (the scene passes 'w' where main.qml passes Daemon.currentWallet.name)
+    wallets = {name: StubWallet(name) for name in ('w', 'other')}
+    daemon = Daemon(wallets['w'])
     the_invoice = QObject()
 
 engine = QQmlEngine()
@@ -282,19 +308,23 @@ elif args['mode'] == 'snackbar':
             w.showPlain()
         settle(0.5)
         r = dict(shown=json.loads(w.state()))
+        if job.get('switch'):              # another wallet opened while the snackbar is shown
+            daemon.switch_to(wallets[job['switch']])
+            settle(0.2)
         if job.get('act') == 'tap':
             tap('snackbar')
         elif job.get('act') == 'swipe':
             r['mid'] = drag('snackbar', job['dx'])
         r['after'] = json.loads(w.state())
         r['calls'] = json.loads(w.calls())
+        daemon.switch_to(wallets['w'])
         if job.get('again'):
             w.showPlain()
             settle(0.5)
             r['again'] = json.loads(w.state())
         out.setdefault('jobs', []).append(r)
 else:
-    from electrum.invoices import Invoice, PR_PAID, PR_UNPAID
+    from electrum.invoices import Invoice, PR_PAID, PR_UNPAID, PR_INFLIGHT
     from electrum.lnutil import LnFeatures, SENT
     from electrum.lnworker import PaymentInfo
     from tests.test_lnurl_success import ln_invoice
@@ -334,10 +364,24 @@ else:
             w.showPage(job.get('height', 688))
             settle(0.8)
             r = dict(before=json.loads(w.state()))
-            if not job.get('paidBefore'):
+            if job.get('inflight'):
+                # the payment under way: the core's own mark, on its loop (as pay_invoice sets it)
+                on_loop(lambda: lnworker.set_invoice_status(key, PR_INFLIGHT))
+                settle(1.0)
+                r['after'] = json.loads(w.state())
+            elif not job.get('paidBefore'):
                 on_loop(pay)
                 settle(1.0)
                 r['after'] = json.loads(w.state())
+                if job.get('later'):
+                    # the user scrolls back to the top, then the content's height changes once (the page gets
+                    # narrower: the text wraps anew)
+                    w.toTop()
+                    settle(0.5)
+                    r['top'] = json.loads(w.state())
+                    w.setPageWidth(job['later']['width'])
+                    settle(1.0)
+                    r['later'] = json.loads(w.state())
             w.hidePage()
             settle(0.2)
             from PyQt6.QtCore import QCoreApplication, QEvent
@@ -539,6 +583,13 @@ ApplicationWindow {
         return 'null'
     }
     function hidePage() { page.destroy(); page = null; return 'null' }
+    function flickOf() {
+        var flick = find(page, 'invoiceReply').parent
+        while (flick && flick.contentY === undefined) flick = flick.parent
+        return flick
+    }
+    function toTop() { flickOf().contentY = 0; return 'null' }
+    function setPageWidth(width) { page.width = width; return 'null' }
     function button(text) {
         var stack = [page], b = null
         while (stack.length) {
@@ -562,8 +613,9 @@ ApplicationWindow {
             text: shown(txt) ? txt.text : null, afterCard: blockTop >= card.mapToItem(flick.contentItem, 0, 0).y + card.height,
             save: button('Save') ? shown(button('Save')) : null, cancel: button('Cancel') ? shown(button('Cancel')) : null,
             done: button('Done') ? shown(button('Done')) : null, pay: button('Pay...') ? shown(button('Pay...')) : null,
+            hide: button('Hide') ? shown(button('Hide')) : null,
             contentY: flick.contentY, flickHeight: flick.height, blockBottom: blockTop + block.height,
-            textScale: m3.textScale })
+            contentHeight: flick.contentHeight, textScale: m3.textScale })
     }
 }
 '''
@@ -624,6 +676,15 @@ def _run(mode, jobs, *, setting=100):
     return out
 
 
+_QTEST_OUTSIDE = re.compile(r'Mouse event at -?\d+, -?\d+ occurs outside target window \(\d+x\d+\)\.')
+
+
+def _qml_messages(out):
+    """the QML messages of a scene run, without QTest's own warning about a synthetic mouse event beyond the window's
+    edge (a drag of a cell released there; Qt still delivers the event)"""
+    return [m for m in out['qmlMessages'] if not _QTEST_OUTSIDE.fullmatch(m)]
+
+
 def _reply(kind, **kw):
     r = dict(kind=kind, domain='coffee.example', description='', text='', qr=True, openable=False, url='',
              foreignHost='', failed=False, preimage='')
@@ -651,6 +712,13 @@ class TestBlock(unittest.TestCase):
             dict(reply=_reply('message', text='x' * 601, qr=False), taps=['replyQr']),
             dict(reply={}),
         ]
+        # round 1, F-A3/F-A4 (= B-8): the map of the REAL producer (lnurl.success_action_view) for a link whose host a
+        # server wrote with %N or a mark of direction, handed to the block as QEInvoice.successAction hands it
+        from electrum.lnurl import success_action_view
+        for url in ('https://%2/x', 'https://%1/x', 'https://evil‮.example/x'):
+            record = {'v': 1, 'address': 'pay@coffee.example', 'domain': 'coffee.example',
+                      'callback_host': 'pay.cb.example', 'action': {'tag': 'url', 'description': '', 'url': url}}
+            jobs.append(dict(reply=success_action_view(record, None)))
         cls.out = _run('block', jobs)
         cls.j = cls.out['jobs']
 
@@ -710,6 +778,14 @@ class TestBlock(unittest.TestCase):
     def test_nothing(self):
         self.assertEqual(False, self.j[7]['visible'])
 
+    def test_the_warning_names_no_server_text(self):
+        # round 1, F-A3/F-A4: a host with %2 or %1 is no plain host name: no warning sentence (the link is not opened,
+        # the line says so); a host with U+202E is named as the link is shown, without the mark
+        no_open = 'The app does not open such links.'
+        self.assertEqual([(None, no_open), (None, no_open),
+                          ('The link leads to evil.example, not to coffee.example.', no_open)],
+                         [(s['warning'], s['noOpen']) for s in self.j[8:11]])
+
 
 QR_TEXTS = ['https://coffee.example/order/4217?t=a%2Fb', 'a#b', '?&=', 'a b', 'a%20b as typed', '100% sure',
             'Спасибо! Заказ №4217', 'line 1\nline 2', 'bad � byte']
@@ -767,12 +843,18 @@ class TestSnackbar(unittest.TestCase):
             dict(how='payment', key=KEY, header={'kind': 'message', 'domain': 'shop.example'}, top=None),    # 8
             dict(how='payment', key=KEY, header={'kind': 'url', 'domain': 'shop.example'}, top=None),        # 9
             dict(how='plain', top=None, act='tap'),                                                          # 10
+            # round 1: B-1 a swipe to the LEFT, past 30 % and short of it; B-7 another wallet opened before the tap
+            dict(how='payment', key=KEY, header=code, top=None, act='swipe', dx=-200),                       # 11
+            dict(how='payment', key=KEY, header=code, top=None, act='swipe', dx=-40),                        # 12
+            dict(how='payment', key=KEY, header=code, top=None, act='tap', switch='other'),                  # 13
         ]
         cls.out = _run('snackbar', jobs)
         cls.j = cls.out['jobs']
 
     def test_no_errors(self):
-        self.assertEqual([], self.out['pythonErrors'])
+        # round 1, B-9: no Python error and no QML message (a TypeError of NotificationPopup would be one); QTest's own
+        # warning about the cells' drags released beyond the window's edge is not a message of the QML under test
+        self.assertEqual(([], []), (self.out['pythonErrors'], _qml_messages(self.out)))
 
     def test_with_a_reply_a_tap_opens_the_payment(self):
         j = self.j[0]
@@ -823,6 +905,23 @@ class TestSnackbar(unittest.TestCase):
         self.assertEqual(('Message from shop.example', 'Link from shop.example'),
                          (self.j[8]['shown']['line'], self.j[9]['shown']['line']))
 
+    def test_a_swipe_to_the_left_only_hides(self):
+        # round 1, B-1: «смахиванием вбок» (design §15 p.1) is either way
+        # (half-way through the drag the finger is 100 px left of where it was pressed, and so is the snackbar)
+        j = self.j[11]
+        self.assertEqual(([], True, j['mid']['centre'] - 100), (j['calls'], j['after']['hidden'], j['mid']['x']))
+
+    def test_a_short_drag_to_the_left_returns(self):
+        j = self.j[12]
+        self.assertEqual(([], False, j['after']['centre']), (j['calls'], j['after']['hidden'], j['after']['x']))
+
+    def test_show_after_a_wallet_switch_only_hides(self):
+        # round 1, B-7: «Show» belongs to the wallet the snackbar was shown for; another wallet opened by the tap ->
+        # the tap only hides it (the payment page reads the current wallet's history)
+        j = self.j[13]
+        self.assertEqual(('Code from coffee.example', 'Show', [], True),
+                         (j['shown']['line'], j['shown']['show'], j['calls'], j['after']['hidden']))
+
     def test_main_qml_hands_the_key(self):
         """linter: main.qml's onPaymentSucceeded calls showPaymentSucceeded with the key and the wallet's header"""
         text = open(os.path.join(M3, 'main.qml'), encoding='utf-8').read()
@@ -849,13 +948,17 @@ class TestInvoicePage(unittest.TestCase):
         jobs = [
             dict(name='aes', record=_aes_record(), preimage=KEY_HEX),
             dict(name='no record'),
-            dict(name='short page', height=330, record=_record({'tag': 'message', 'message': 'Thanks! ' * 30})),
+            # (round 1, B-2: after the paid-moment scroll, back to the top and the page made narrower once)
+            dict(name='short page', height=330, record=_record({'tag': 'message', 'message': 'Thanks! ' * 30}),
+                 later=dict(width=300)),
+            dict(name='in flight', record=_aes_record(), inflight=True),   # round 1, B-3 (its own payment hash)
         ]
         cls.out = _run('invoice', jobs)
         cls.j = {j['name']: j for j in cls.out['jobs']}
 
     def test_no_errors(self):
-        self.assertEqual([], self.out['pythonErrors'])
+        # round 1, B-9: no Python error and no QML message (a TypeError of InvoicePage or of the block would be one)
+        self.assertEqual(([], []), (self.out['pythonErrors'], _qml_messages(self.out)))
 
     def test_paid_on_the_page_shows_the_code(self):
         b, a = self.j['aes']['before'], self.j['aes']['after']
@@ -875,6 +978,21 @@ class TestInvoicePage(unittest.TestCase):
         self.assertGreater(a['blockBottom'], a['flickHeight'])        # the block ends below the first screen
         self.assertGreater(a['contentY'], 0)
         self.assertLessEqual(a['blockBottom'], a['contentY'] + a['flickHeight'])
+
+    def test_the_paid_moment_scrolls_once(self):
+        # round 1, B-2: the user scrolled back to the top; the content's height then changes (the page narrower) while
+        # the block still ends below the first screen — the page stays where the user put it
+        t, later = self.j['short page']['top'], self.j['short page']['later']
+        self.assertEqual((0, 0, True, True),
+                         (t['contentY'], later['contentY'], later['contentHeight'] != t['contentHeight'],
+                          later['blockBottom'] > later['flickHeight']))
+
+    def test_in_flight_the_page_keeps_save_and_hide(self):
+        # round 1, B-3: the bottom bar in the third state of its parent — a payment under way (PR_INFLIGHT): not paid,
+        # so «Save» and «Hide» (the «Cancel» of an unpaid page) stay, no «Done», no reply block
+        a = self.j['in flight']['after']
+        self.assertEqual((4, True, True, None, None, False),
+                         (a['status'], a['save'], a['hide'], a['cancel'], a['done'], a['block']))
 
 
 class TestRoomAt150(unittest.TestCase):
@@ -914,3 +1032,7 @@ class TestPaymentPage(unittest.TestCase):
         self.assertEqual((True, 'aes', 'QX7F-22KD-9M4P', True, True),
                          (s['block'], s['kind'], s['text'], s['afterAmount'], s['beforeDetails']))
         self.assertEqual([], self.out['pythonErrors'])
+
+    def test_no_errors(self):
+        # round 1, B-9: no Python error and no QML message (a TypeError of LightningPaymentPage or of the block)
+        self.assertEqual(([], []), (self.out['pythonErrors'], _qml_messages(self.out)))

@@ -343,9 +343,10 @@ def _strict_base64(value) -> bytes:
 
 def parse_success_action(success_action) -> Optional[dict]:
     """LUD-09/10 `successAction` of a payRequest callback's reply -> None (nothing to show: absent, null, {}, "", [],
-    false, 0, or a message / url that is empty or not a string) or the normalized action, its strings as received (lone
-    surrogates replaced): {'tag': 'message', 'message'} | {'tag': 'url', 'description', 'url'} |
-    {'tag': 'aes', 'description', 'ciphertext', 'iv'}; a missing description is ''.
+    false, 0, or a message / url that is empty or not a string) or the normalized action, its texts as received (lone
+    surrogates replaced), `ciphertext` and `iv` as the canonical base64 of their bytes (whitespace gone):
+    {'tag': 'message', 'message'} | {'tag': 'url', 'description', 'url'} | {'tag': 'aes', 'description', 'ciphertext',
+    'iv'}; a missing description is ''.
     Raises LNURLSuccessActionError('unknown' | 'damaged')."""
     if not success_action:
         return None
@@ -374,8 +375,10 @@ def parse_success_action(success_action) -> Optional[dict]:
     iv = _strict_base64(success_action.get('iv'))
     if len(iv) != 16 or not ciphertext or len(ciphertext) % 16 != 0 or len(ciphertext) > SUCCESS_ACTION_CIPHER_LIMIT:
         raise LNURLSuccessActionError('damaged')
+    # stored as the canonical base64 of the decoded bytes, not as sent (review F-A1, coordinator's round-1 decision):
+    # whitespace allowed above is not counted by the limits, so the stored size follows the decoded ones only
     return {'tag': 'aes', 'description': description,
-            'ciphertext': success_action['ciphertext'], 'iv': success_action['iv']}
+            'ciphertext': base64.b64encode(ciphertext).decode('ascii'), 'iv': base64.b64encode(iv).decode('ascii')}
 
 
 def host_of_url(url: str) -> str:
@@ -435,11 +438,15 @@ def clean_service_text(text: str) -> str:
 
 
 _LDH_HOST_RE = re.compile(r'[a-z0-9-]+(\.[a-z0-9-]+)*')
+# the last label of a host a browser reads as an IPv4 address (WHATWG URL, «ends in a number»): all digits, or 0x and
+# hex digits — 1.2.3.4, 2130706433, 0x7f000001, 0177.0.0.1
+_NUMERIC_LAST_LABEL_RE = re.compile(r'[0-9]+|0x[0-9a-f]*')
 
 
 def is_openable_url(url: str) -> bool:
     """«Open» is offered (design §7, stricter by plan D7): https, or http to a .onion host; a host name of ASCII letters,
-    digits, dashes and dots; no userinfo; no whitespace, control, format (bidi, zero width) or surrogate character"""
+    digits, dashes and dots that is not an IP address in any form (review F-A5: what Qt opens for a numeric host is not
+    what the screen names); no userinfo; no whitespace, control, format (bidi, zero width) or surrogate character"""
     if not isinstance(url, str) or not url:
         return False
     for c in url:
@@ -453,6 +460,8 @@ def is_openable_url(url: str) -> bool:
         return False
     if not host or '@' in u.netloc or not _LDH_HOST_RE.fullmatch(host):
         return False
+    if _NUMERIC_LAST_LABEL_RE.fullmatch(host.rsplit('.', 1)[-1]):
+        return False  # an IPv4 address (an IPv6 literal is no LDH host above)
     scheme = u.scheme.lower()
     return scheme == 'https' or (scheme == 'http' and host.endswith('.onion'))
 
@@ -491,9 +500,14 @@ def success_action_view(record: Optional[dict], preimage: Optional[bytes]) -> di
         if is_openable_url(raw):
             view['openable'] = True
             view['url'] = raw
-        host = host_of_url(raw)
-        if host and not is_own_host(host, (record.get('domain'), record.get('callback_host'))):
-            view['foreignHost'] = ascii_host(host)
+        # the host the warning names (review F-A3/F-A4, B-8): of the link AS SHOWN (its invisible marks removed) and
+        # only a plain ASCII host name (letters, digits, '-', '.'; IDN as xn--), so nothing else a server wrote — a
+        # %N for QML's .arg, a mark of direction — reaches the sentence. Not a plain host even then: no warning (such
+        # a link is never openable, line №7 says so)
+        host = ascii_host(host_of_url(view['text']))
+        if (host and _LDH_HOST_RE.fullmatch(host)
+                and not is_own_host(host, (record.get('domain'), record.get('callback_host')))):
+            view['foreignHost'] = host
     else:  # aes
         from .crypto import aes_decrypt_with_iv
         try:

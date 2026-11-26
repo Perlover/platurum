@@ -2,14 +2,17 @@
 sends with its invoice (LUD-09 / LUD-10 `successAction`), core side.
 
 - P1 parse_success_action: every row of design-v2 §7 «До оплаты» and plan v2 D1' (falsy reply, whitespace base64, lone
-  surrogates), the limits on both sides of each.
-- P2 is_openable_url, P3 is_own_host, P4 clean_service_text: hand tables.
+  surrogates), the limits on both sides of each; an aes reply stored as the canonical base64 of its bytes (round 1, F-A1).
+- P2 is_openable_url (a numeric host in any IPv4 form and an IPv6 literal never: round 1, F-A5), P3 is_own_host,
+  P4 clean_service_text: hand tables.
 - P5 success_action_view of an aes record: ciphertexts made ONCE outside the code with openssl (the command is below), the
-  decrypted text, a wrong key, a non-UTF-8 plaintext, no preimage, an empty plaintext.
+  decrypted text, a wrong key, a non-UTF-8 plaintext, no preimage, an empty plaintext; the description cleaned (round 1,
+  F-A7); the host the warning names is a plain host name of the link as shown, or none (round 1, F-A3/F-A4).
 - P6 PaymentIdentifier._do_finalize through the REAL callback_lnurl (only Network.async_send_http_on_proxy is replaced):
   each refusal says our exact words, carries no server words, and leaves no invoice to pay (`bolt11` None); a reply the
-  caller cannot show (the desktop's default) is refused with the main sentence alone; a good reply is kept; an
-  LNURL-withdraw callback with `successAction` passes.
+  caller cannot show (the desktop's default) is refused with the main sentence alone — also through the PUBLIC
+  finalize without the flag, as the desktop calls it (round 1, F-A6); a good reply is kept; an LNURL-withdraw callback
+  with `successAction` passes.
 - P7 the callback's log line: the kind and the field lengths, never the server's words.
 - P8 the wallet's records (D4'/D5'): the pending record moves into the dict at save_invoice, a record of a payment made or
   under way is never replaced, the reverse side (unpaid / failed) is; deletion with an unpaid invoice, never with a paid /
@@ -18,7 +21,9 @@ sends with its invoice (LUD-09 / LUD-10 `successAction`), core side.
   (linter).
 - P9 the history label (BR-194): the typed address, the callback's host for a bare LNURL, a written label wins, the
   labels dict and their export stay untouched.
-- P12 WalletDB keeps an unknown top-level dict and the record dict through load -> dump (an older build sees the same).
+- P12 WalletDB keeps an unknown top-level dict and the record dict through load -> dump (an older build sees the same);
+  «Save» of an aes reply padded with whitespace grows the wallet file exactly as the unpadded reply (round 1, F-A1).
+(The in-flight record after a restart, round 1 F-A2: tests/test_lnurl_success_inflight.py.)
 
 openssl vectors (made once, in electrum-m3-qml:6.10, no network; K = 00..1f, IV = a0..af):
   printf '<plaintext>' | openssl enc -aes-256-cbc -K 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f \
@@ -156,10 +161,12 @@ class TestParse(ElectrumTestCase):
         self.assertEqual('aes', parse_success_action({'tag': 'aes', 'ciphertext': b64(8192), 'iv': b64(16)})['tag'])
         self.assertEqual('aes', parse_success_action({'tag': 'aes', 'ciphertext': b64(32), 'iv': b64(16)})['tag'])
 
-    def test_whitespace_in_base64_and_kept_as_sent(self):
+    def test_whitespace_in_base64_stored_canonical(self):
+        # round 1, F-A1: what is stored is the canonical base64 of the decoded bytes (the openssl vectors themselves),
+        # so the stored size follows the decoded limits, not the whitespace a server pads its reply with
         wrapped = 'cWJlzlKQ\nTthOBfbP\r\n0jSX AA==\t'
         a = parse_success_action({'tag': 'aes', 'ciphertext': wrapped, 'iv': ' oKGio6Sl\npqeoqaqrrK2urw== '})
-        self.assertEqual(wrapped, a['ciphertext'])
+        self.assertEqual((CT_CODE, IV_B64), (a['ciphertext'], a['iv']))
         view = success_action_view({'domain': 'coffee.example', 'action': a}, KEY)
         self.assertEqual('QX7F-22KD-9M4P', view['text'])
 
@@ -183,7 +190,12 @@ class TestLinkAndText(ElectrumTestCase):
         rows = [
             ('https://coffee.example/x', True), ('HTTPS://Coffee.Example/x?a=1&b=%2F#f', True),
             ('https://coffee.example:8443/x', True), ('https://xn--80aqu.example/', True),
-            ('http://abc.onion/x', True), ('https://1.2.3.4/', True),
+            ('http://abc.onion/x', True), ('https://1.2.3.4/', False),
+            # round 1, F-A5: a numeric host — every form a browser reads as an IPv4 address (the last label all digits,
+            # or 0x + hex digits) and an IPv6 literal — is not openable; a host that only begins with digits or 0x is
+            ('https://0x7f000001/', False), ('https://2130706433/', False), ('https://0177.0.0.1/', False),
+            ('https://a.0x/', False), ('https://[2001:db8::1]/', False), ('https://1.2.3.4.example/', True),
+            ('https://0xcafe.example/', True), ('https://shop.xn--p1ai/', True), ('https://4217.example/x', True),
             ('http://coffee.example', False), ('intent://x.onion/#Intent;end', False), ('javascript:alert(1)', False),
             ('file:///etc/hosts', False), ('tel:123', False), ('https://a@b.example/', False),
             ('https://coffee.example/a b', False), ('https://coffee.example/‮', False),
@@ -277,6 +289,35 @@ class TestView(ElectrumTestCase):
                 v = success_action_view(_record({'tag': 'url', 'description': 'Receipt', 'url': url}), None)
                 self.assertEqual(('url', url, openable, url if openable else '', foreign),
                                  (v['kind'], v['text'], v['openable'], v['url'], v['foreignHost']))
+
+    def test_the_warning_names_a_plain_host(self):
+        # round 1, F-A3/F-A4 (= B-8): the host the warning sentence names (QML `.arg`) is the host of the link AS SHOWN
+        # (its invisible marks removed, as in the text) and only a plain ASCII host name - letters, digits, '-', '.';
+        # a host that is not one even then gets no warning sentence (such a link is never openable: no «Open»)
+        rows = [
+            # url, the text shown, foreign host
+            ('https://%2/x', 'https://%2/x', ''),
+            ('https://%1/x', 'https://%1/x', ''),
+            ('https://a%1b%2c.example/x', 'https://a%1b%2c.example/x', ''),
+            ('https://evil\u202e.example/x', 'https://evil.example/x', 'evil.example'),
+            ('https://ev\x07il\u2066.example/x', 'https://evil.example/x', 'evil.example'),
+            ('https://coffee\u202e.example/x', 'https://coffee.example/x', ''),     # the service's own host once shown
+            ('https://evil_shop.example/x', 'https://evil_shop.example/x', ''),
+            ('https://1.2.3.4/x', 'https://1.2.3.4/x', '1.2.3.4'),
+            ('https://0x7f000001/x', 'https://0x7f000001/x', '0x7f000001'),
+        ]
+        for url, text, foreign in rows:
+            with self.subTest(url=url):
+                v = success_action_view(_record({'tag': 'url', 'description': 'Receipt', 'url': url}), None)
+                self.assertEqual((text, False, foreign), (v['text'], v['openable'], v['foreignHost']))
+
+    def test_description_cleaned(self):
+        # round 1, F-A7: the service's description is cleaned as its other words (marks of direction and control
+        # characters removed, CR LF -> LF), for a link and for a code
+        url = success_action_view(_record({'tag': 'url', 'description': 'Your\u202e receipt\x07\r\nno. 7',
+                                           'url': 'https://coffee.example/r'}), None)
+        aes = success_action_view(self.aes(CT_CODE, description='Drink\u2066 code\u200e'), KEY)
+        self.assertEqual(('Your receipt\nno. 7', 'Drink code'), (url['description'], aes['description']))
 
 
 class TestRecordFields(ElectrumTestCase):
@@ -374,6 +415,27 @@ class TestFinalize(ElectrumTestCase):
             with self.subTest(tag=value['tag']):
                 pi = await self.finalize(value, can_show=False)
                 self.assertEqual((PaymentIdentifierState.ERROR, REFUSAL, None), (pi.state, pi.error, pi.bolt11))
+
+    async def test_the_desktop_door_refuses(self):
+        # round 1, F-A6 (Reviewer A's closing cell): the desktop calls the PUBLIC finalize without the flag
+        # (gui/qt/send_tab.py: pi.finalize(amount_sat=…, comment=…, on_finished=…)), so finalize's own default decides;
+        # a reply without successAction through the same door is the control (the door itself pays)
+        for name, reply_action in (('message', {'tag': 'message', 'message': 'm'}),
+                                   ('aes', {'tag': 'aes', 'ciphertext': CT_CODE, 'iv': IV_B64}), ('none', None)):
+            with self.subTest(name):
+                preimage = os.urandom(32)
+                reply = {'pr': ln_invoice(amount_msat=1_000_000, preimage=preimage)}
+                if reply_action is not None:
+                    reply['successAction'] = reply_action
+                http = _Http(reply)
+                pi = self.pi()
+                done = asyncio.get_running_loop().create_future()
+                with mock.patch.object(Network, 'async_send_http_on_proxy', new=http):
+                    pi.finalize(amount_sat=1000, comment=None, on_finished=done.set_result)
+                    await asyncio.wait_for(done, 10)
+                expected = ((PaymentIdentifierState.AVAILABLE, None, sha256(preimage).hex()) if name == 'none'
+                            else (PaymentIdentifierState.ERROR, REFUSAL, None))
+                self.assertEqual(expected, (pi.state, pi.error, pi.bolt11.get_id() if pi.bolt11 else None))
 
     async def test_refusal_names_the_bare_lnurl_host(self):
         pi = self.pi('lnurlp://shop.example/l')
@@ -592,6 +654,33 @@ class TestWalletFile(ElectrumTestCase):
         again.save_invoice(again.get_invoice(key))   # the pay door, after the restart (nothing pending)
         self.assertEqual(A, json.loads(json.dumps(again.get_lnurl_record(key))))
         self.assertEqual('pay@coffee.example', again.get_label_for_rhash(key))
+
+    async def test_a_padded_reply_stores_what_an_unpadded_one_does(self):
+        # round 1, F-A1 (Reviewer A's probe): an aes reply whose base64 a server pads with whitespace (accepted, D1'(b))
+        # is stored as the canonical base64 of its bytes: «Save» of it grows the wallet file exactly as «Save» of the
+        # same reply without the padding (the control, measured in this cell), and the record read back from the
+        # reopened file holds the openssl vectors themselves
+        grown, stored = [], []
+        for pad in (0, 2_000_000):
+            path = os.path.join(tempfile.mkdtemp(dir=self.unittest_base_path), 'w')
+            config = SimpleConfig({'electrum_path': os.path.dirname(path)})
+            wallet = restore_wallet_from_text('9dk', path=path, config=config, gap_limit=2)['wallet']
+            wallet.save_db()
+            before = os.path.getsize(path)
+            action = parse_success_action({'tag': 'aes', 'description': 'd', 'ciphertext': CT_CODE + ' ' * pad,
+                                           'iv': IV_B64 + '\n' * pad})
+            inv = Invoice.from_bech32(ln_invoice(preimage=KEY))
+            wallet.set_lnurl_pending(inv.get_id(), make_lnurl_pay_record(
+                address='pay@coffee.example', lnurl_url='https://coffee.example/.well-known/lnurlp/pay',
+                callback_url='https://coffee.example/cb', action=action))
+            wallet.save_invoice(inv)          # «Save» (the pay door stores it the same way)
+            await wallet.stop()
+            grown.append(os.path.getsize(path) - before)
+            storage = WalletStorage(path)
+            again = Wallet(WalletDB(storage.read(), storage=storage, upgrade=True), config=config)
+            stored.append(json.loads(json.dumps(again.get_lnurl_record(inv.get_id())['action'])))
+        aes = {'tag': 'aes', 'description': 'd', 'ciphertext': CT_CODE, 'iv': IV_B64}
+        self.assertEqual(([aes, aes], grown[0]), (stored, grown[1]))
 
     def test_unknown_top_level_dict_is_kept(self):
         data = {'seed_version': 74, 'platurum_lnurl_pay_records': {'ab' * 32: A},

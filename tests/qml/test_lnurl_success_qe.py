@@ -6,7 +6,8 @@ explain-next's cells).
   finalized through the real callback_lnurl (only the network call replaced): the record (typed address, domains, the
   reply) waits in the wallet when validationSuccess fires (the page opens on it); «Save» (saveInvoice) and the pay door
   (QEWallet.pay_lightning_invoice, its lnworker.pay_invoice replaced) both store it with its fields; a record that
-  cannot be built ends the flow: no validationSuccess, no pending record, the type stays LNURLPayRequest.
+  cannot be built ends the flow: no validationSuccess, no pending record, the type stays LNURLPayRequest. «Get invoice»
+  (lnurlGetInvoice) calls the public finalize saying it shows the reply, and a message reply is then paid (round 1, F-A9).
 - QEInvoice.successAction: {} unpaid, {} failed, the decrypted reply when paid; QELnPaymentDetails.successAction (its
   history item given); QEWallet.successActionHeader: {kind, domain}, {} for no record and for a reply with nothing to
   show; their forced-exception branches return {} and log no word of the reply.
@@ -16,6 +17,7 @@ explain-next's cells).
   without Lightning: the page refuses, the sheet `short.ln` lead `none`; the fallback address is still shown.
 Expected values: literals (the texts of design-v2 §8, the record fields by hand, the vectors of tests/test_lnurl_success).
 """
+import asyncio
 import json
 from unittest import mock
 
@@ -77,6 +79,36 @@ class TestLnurlEnd(_PayKit):
         p.setValidLNURLPayRequest()
         p.amountOverride = QEAmount(amount_sat=amount_sat, amount_msat=amount_sat * 1000)
         return p
+
+    async def test_the_mobile_finalizes_as_a_caller_that_shows(self):
+        # round 1, F-A9: «Get invoice» of the mobile (lnurlGetInvoice) calls the PUBLIC finalize of a real
+        # PaymentIdentifier saying it shows the reply after paying; recorded on the way through, and seen in its effect:
+        # a reply with a message is paid (the desktop's default would refuse it)
+        self.wallet_of('3')
+        pi = PaymentIdentifier(self.wallet, 'pay@coffee.example')
+        pi._type = PaymentIdentifierType.LNADDR
+        pi.lnurl = 'https://coffee.example/.well-known/lnurlp/pay'
+        pi.lnurl_data = LNURL6Data(callback_url='https://pay.cb.example/cb', max_sendable_sat=10_000,
+                                   min_sendable_sat=1, metadata_plaintext='', comment_allowed=0)
+        pi.set_state(PaymentIdentifierState.LNURLP_FINALIZE)
+        p = self.parser_at_lnurl()
+        p._pi = pi
+        asked = []
+        real_finalize = PaymentIdentifier.finalize
+
+        def recording_finalize(self_, **kwargs):
+            asked.append(kwargs.get('can_show_success_action', 'not given'))
+            return real_finalize(self_, **kwargs)
+        reply = {'pr': ln_invoice(amount_msat=2_100_000), 'successAction': {'tag': 'message', 'message': CANARY}}
+        with mock.patch.object(PaymentIdentifier, 'finalize', new=recording_finalize), \
+                mock.patch.object(Network, 'async_send_http_on_proxy', new=_Http(reply)):
+            p.lnurlGetInvoice()
+            for _ in range(200):                     # the end comes on the loop (PaymentIdentifier.finalize)
+                if pi.state != PaymentIdentifierState.LNURLP_FINALIZE:
+                    break
+                await asyncio.sleep(0.01)
+        self.assertEqual(([True], PaymentIdentifierState.AVAILABLE, {'tag': 'message', 'message': CANARY}),
+                         (asked, pi.state, pi.lnurl_success_action))
 
     def expected(self):
         return {'v': 1, 'address': 'pay@coffee.example', 'domain': 'coffee.example', 'callback_host': 'pay.cb.example',

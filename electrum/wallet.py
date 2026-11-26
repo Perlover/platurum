@@ -1428,8 +1428,15 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
     def _lnurl_record_unpaid(self, invoice: Invoice) -> bool:
         """the wallet's status of the invoice (lightning, on-chain fallback and the paid cache) is one of a payment that
-        did not happen: only then may its record be replaced or deleted (D5')"""
-        return self.get_invoice_status(invoice) in (PR_UNPAID, PR_FAILED, PR_EXPIRED, PR_UNKNOWN)
+        did not happen, and no HTLC of it is still out: only then may its record be replaced or deleted (D5')"""
+        if self.get_invoice_status(invoice) not in (PR_UNPAID, PR_FAILED, PR_EXPIRED, PR_UNKNOWN):
+            return False
+        # review F-A2: the «in flight» mark (lnworker.inflight_payments) is not persisted, so after a restart a payment
+        # under way reads UNPAID; the channels' HTLCs are persisted and say whether the receiver may still take it
+        lnworker = self.lnworker
+        if lnworker and invoice.is_lightning() and lnworker.has_unresolved_sent_htlcs(bytes.fromhex(invoice.rhash)):
+            return False
+        return True
 
     def _commit_lnurl_pending(self, invoice: Invoice) -> None:
         key = invoice.get_id()

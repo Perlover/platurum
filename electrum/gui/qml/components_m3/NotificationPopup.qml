@@ -23,7 +23,8 @@ import "controls"
 // sent a reply, while the page of that invoice is not on top: a second line «Message / Link / Code from <domain>» and
 // «Show»; then a tap anywhere on it opens the payment page, a sideways swipe (past 30 % of its width) only hides it, a
 // shorter drag returns it; 5 s as every snackbar. Only such a snackbar can be swiped: a plain one hides on a tap, as
-// before. The swipe moves an offset (`_dx`), reset by the next show (not during the fade-out).
+// before. The swipe moves an offset (`_dx`), reset by the next show (not during the fade-out). «Show» belongs to the
+// wallet it was shown for: another wallet opened meanwhile, a tap only hides it.
 Item {
     id: root
 
@@ -90,6 +91,10 @@ Item {
                 ? qsTranslate('SuccessAction', 'Link from %1').arg(domain)
                 : qsTranslate('SuccessAction', 'Code from %1').arg(domain)
         root._onShow = function() {
+            // the payment page reads the CURRENT wallet's history: «Show» belongs to the wallet the snackbar was shown
+            // for, and after a switch to another one the tap only hides it (review B-7)
+            if (!Daemon.currentWallet || Daemon.currentWallet.name !== wallet_name)
+                return
             app.pushPage(app.routes.lightningPaymentDetails, { 'key': key })
         }
         _show(wallet_name, message)

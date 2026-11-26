@@ -719,17 +719,6 @@ msgstr "Kanal se financira iz običajnih bitcoinov (na verigi). Dohodne bitcoine
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "Kanal se financira iz običajnih bitcoinov (na verigi): najprej jih nekaj prejmite."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "{} kanal te denarnice je z vozliščem, ki ni vozlišče trampolin. Dokler je usmerjanje trampolin vklopljeno, ne more pošiljati plačil."
-msgstr[1] "{} kanala te denarnice sta z vozlišči, ki niso vozlišča trampolin. Dokler je usmerjanje trampolin vklopljeno, ne moreta pošiljati plačil."
-msgstr[2] "{} kanali te denarnice so z vozlišči, ki niso vozlišča trampolin. Dokler je usmerjanje trampolin vklopljeno, ne morejo pošiljati plačil."
-msgstr[3] "{} kanalov te denarnice je z vozlišči, ki niso vozlišča trampolin. Dokler je usmerjanje trampolin vklopljeno, ne morejo pošiljati plačil."
-
-msgid "Turn trampoline routing on?"
-msgstr "Želite vklopiti usmerjanje trampolin?"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "Želite podpisati in poslati transakcijo na verigi?"
 
@@ -7070,10 +7059,6 @@ msgid "n/a (frozen)"
 msgstr "ni na voljo (zamrznjeno)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "ni na voljo (trampolin)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "ni na voljo (se zapira)"
 
@@ -7217,18 +7202,6 @@ msgstr "Odmrzni"
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr "Zamrzni"
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "Kanala ni mogoče odmrzniti"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "Kanalov, ki niso trampolin, v načinu trampolin ni mogoče uporabiti za pošiljanje."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "Izklopite način trampolin, da omogočite pošiljanje iz tega kanala."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7557,10 +7530,6 @@ msgid "frozen by you for sending"
 msgstr "zamrznili ste ga za pošiljanje"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "v načinu trampolin ne pošilja"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "zamrznili ste ga za prejemanje"
 
@@ -7589,11 +7558,6 @@ msgstr "se zapira, že zunaj omrežja Lightning · ≈ %1 se vrne kot navadni bi
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "zaprt · vaš del se še prenaša kot navadni bitcoini"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "da %1, a prek drugega vozlišča trampolin"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7963,14 +7927,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "Do %1 % (od %2) za vozlišča na poti: to je meja, običajno se porabi manj."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "Trampolin."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "Plačilo gre prek enega vozlišča trampolin, zato se seštevajo le kanali s tem vozliščem."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "Vaša stran kanala: vaš denar, del stanja Lightning."
 
@@ -8022,10 +7978,6 @@ msgstr "Trenutno lahko eno plačilo prek tega kanala prinese največ %1."
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "Trenutno prek tega kanala ni mogoče prejemati: %1. Ne šteje v „Lahko prejmete“ denarnice; po zadnjem stanju največ %2."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "Ne sešteva se v „Lahko pošljete“ denarnice: tam se štejejo kanali enega vozlišča trampolin, ta pa gre prek drugega."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8198,8 +8150,8 @@ msgstr "Trenutno ne sodeluje noben kanal."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "„Zamrznjeno“ na strani (%1): kanali zgoraj, ki ste jih zamrznili ali imajo „trampolin“."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "„Zamrznjeno“ na strani (%1): kanali zgoraj, ki ste jih zamrznili."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8740,16 +8692,12 @@ msgid "updated in the background %1"
 msgstr "posodobljeno v ozadju %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr "Trampolin"
+msgid "Channel peers:"
+msgstr "Soležniki kanalov:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr "vklopljeno"
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "Soležniki kanalov:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -8966,10 +8914,6 @@ msgstr "Imena vozlišč izberejo njihovi lastniki in niso preverjena: preverite 
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "Vozlišče ni najdeno"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "Vozlišče trampolin"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9484,18 +9428,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "<b>%1%</b> plačila"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr "Usmerjanje trampolin"
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr "Ali ste prepričani?"
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum bo prenesel zemljevid omrežja Lightning in sam iskal poti za plačila. Prvi prenos obsega več deset megabajtov in traja nekaj minut (priporočamo Wi-Fi); nato se zemljevid posodablja v ozadju."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "Posodabljaj graf omrežja v ozadju"
 
@@ -9538,6 +9470,10 @@ msgstr "Dovoli"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "Ustvarjaj obnovljive kanale"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr "Ali ste prepričani?"
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10250,10 +10186,6 @@ msgstr "Podrobnosti"
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "Trampolin"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11120,6 +11052,72 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "{} kanal te denarnice je z vozliščem, ki ni vozlišče trampolin. Dokler je usmerjanje trampolin vklopljeno, ne more pošiljati plačil."
+#~ msgstr[1] "{} kanala te denarnice sta z vozlišči, ki niso vozlišča trampolin. Dokler je usmerjanje trampolin vklopljeno, ne moreta pošiljati plačil."
+#~ msgstr[2] "{} kanali te denarnice so z vozlišči, ki niso vozlišča trampolin. Dokler je usmerjanje trampolin vklopljeno, ne morejo pošiljati plačil."
+#~ msgstr[3] "{} kanalov te denarnice je z vozlišči, ki niso vozlišča trampolin. Dokler je usmerjanje trampolin vklopljeno, ne morejo pošiljati plačil."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "Želite vklopiti usmerjanje trampolin?"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "ni na voljo (trampolin)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "Kanala ni mogoče odmrzniti"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "Kanalov, ki niso trampolin, v načinu trampolin ni mogoče uporabiti za pošiljanje."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "Izklopite način trampolin, da omogočite pošiljanje iz tega kanala."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "v načinu trampolin ne pošilja"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "da %1, a prek drugega vozlišča trampolin"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "Trampolin."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "Plačilo gre prek enega vozlišča trampolin, zato se seštevajo le kanali s tem vozliščem."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "Ne sešteva se v „Lahko pošljete“ denarnice: tam se štejejo kanali enega vozlišča trampolin, ta pa gre prek drugega."
+
+#~ msgctxt "NetworkOverview|"
+#~ msgid "Trampoline"
+#~ msgstr "Trampolin"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "Vozlišče trampolin"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Trampoline routing"
+#~ msgstr "Usmerjanje trampolin"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum bo prenesel zemljevid omrežja Lightning in sam iskal poti za plačila. Prvi prenos obsega več deset megabajtov in traja nekaj minut (priporočamo Wi-Fi); nato se zemljevid posodablja v ozadju."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "Trampolin"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

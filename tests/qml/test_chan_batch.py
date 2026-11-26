@@ -4,7 +4,7 @@ BR-177 — the words of the channel page and of its explanation windows in hy_AM
 loader (electrum/i18n.py) over the committed fork catalogue compiled by the shipped compiler (tests/i18n_fixtures).
 The expected texts are literals written by hand from the brief's item: ONE word for "capacity" (the section header
 and the field and its window agree; in Armenian the word of capacity, not of throughput) and ONE word for "n/a" in
-the six n/a states and in the two window sentences that quote the row's n/a.
+the five n/a states and in the two window sentences that quote the row's n/a.
 
 BR-180 — the item «Limit per payment.» of the «Can receive» window says that each side limits an AMOUNT on its way
 at once, not one payment at a time (the coordinator's addendum, acceptance 4; the English and Russian texts written
@@ -35,28 +35,28 @@ from ..i18n_fixtures import LoaderStateMixin, ROOT
 from .explain_money_scene import run_sheet
 
 
-# the six n/a states of the channel page (ChannelDetailsPage.qml naText / _naWord), English keys
-NA_KEYS = ['n/a (offline)', 'n/a (connecting)', 'n/a (frozen)', 'n/a (trampoline)', 'n/a (closing)',
-           'n/a (channel not open)']
+# the five n/a states of the channel page (ChannelDetailsPage.qml naText / _naWord), English keys (track
+# trampoline-ui, BR-192: no «n/a (trampoline)» any more)
+NA_KEYS = ['n/a (offline)', 'n/a (connecting)', 'n/a (frozen)', 'n/a (closing)', 'n/a (channel not open)']
 OPENING = ('While the channel is opening this row says “n/a”, but this money is already in your Lightning balance.')
 CLOSING = ('The channel is closing: this money is no longer in your Lightning balance, so the row says “n/a”; ≈ %1 '
            'will come back as regular (on-chain) bitcoin.')
 
-# by hand (brief chan-batch, BR-177): per language the one capacity word, the one n/a word, the six n/a texts, and the
+# by hand (brief chan-batch, BR-177): per language the one capacity word, the one n/a word, the five n/a texts, and the
 # quoted n/a of the two window sentences; OLD = the words the board item names as the second word ("throughput" in
 # Armenian, "none" in all three), which none of these texts may hold any more
 WORDS = {
     'hy_AM': dict(capacity='Տարողություն', header='Տարողություն և հարաբերակցություն',
                   na=['անհասանելի (անցանց)', 'անհասանելի (միանում է)', 'անհասանելի (սառեցված)',
-                      'անհասանելի (տրամպլին)', 'անհասանելի (փակվում է)', 'անհասանելի (ալիքը բաց չէ)'],
+                      'անհասանելի (փակվում է)', 'անհասանելի (ալիքը բաց չէ)'],
                   quoted='«անհասանելի»', old=['Թողունակություն', 'չկա']),
     'tr_TR': dict(capacity='Kapasite', header='Kapasite ve oran',
                   na=['kullanılamaz (çevrimdışı)', 'kullanılamaz (bağlanıyor)', 'kullanılamaz (dondurulmuş)',
-                      'kullanılamaz (trampoline)', 'kullanılamaz (kapanıyor)', 'kullanılamaz (kanal açık değil)'],
+                      'kullanılamaz (kapanıyor)', 'kullanılamaz (kanal açık değil)'],
                   quoted='“kullanılamaz”', old=['yok']),
     'vi_VN': dict(capacity='Dung lượng', header='Dung lượng và tỷ lệ',
                   na=['không khả dụng (ngoại tuyến)', 'không khả dụng (đang kết nối)', 'không khả dụng (đã đóng băng)',
-                      'không khả dụng (trampoline)', 'không khả dụng (đang đóng)', 'không khả dụng (kênh chưa mở)'],
+                      'không khả dụng (đang đóng)', 'không khả dụng (kênh chưa mở)'],
                   quoted='“không khả dụng”', old=['không có']),
 }
 
@@ -87,7 +87,7 @@ class TestChannelPageWords(LoaderStateMixin):
             word = w['quoted'][1:-1]
             with self.subTest(lang=lang):
                 self.assertEqual(w['na'], got['na'])
-                self.assertEqual([word] * 6, [t.split(' (')[0] for t in got['na']])
+                self.assertEqual([word] * 5, [t.split(' (')[0] for t in got['na']])
                 self.assertEqual((1, 1), (got['opening'].count(w['quoted']), got['closing'].count(w['quoted'])))
 
     def test_no_second_word_left(self):

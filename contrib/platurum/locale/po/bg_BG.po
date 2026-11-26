@@ -709,15 +709,6 @@ msgstr "Каналът се финансира от обикновени бит�
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "Каналът се финансира от обикновени биткойни (в блокчейна): първо получете малко."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "{} канал на този портфейл е с възел, който не е трамплин възел. Той не може да изпраща плащания, докато трамплин маршрутизацията е включена."
-msgstr[1] "{} канала на този портфейл са с възли, които не са трамплин възли. Те не могат да изпращат плащания, докато трамплин маршрутизацията е включена."
-
-msgid "Turn trampoline routing on?"
-msgstr "Да се включи ли трамплин маршрутизацията?"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "Подписване и изпращане на транзакцията в блокчейна?"
 
@@ -7036,10 +7027,6 @@ msgid "n/a (frozen)"
 msgstr "н/п (замразен)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "н/п (трамплин)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "н/п (затваря се)"
 
@@ -7183,18 +7170,6 @@ msgstr "Размрази"
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr "Замрази"
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "Каналът не може да бъде размразен"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "Каналите, които не са трамплин, не могат да се използват за изпращане в трамплин режим."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "Изключете трамплин режима, за да разрешите изпращането от този канал."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7519,10 +7494,6 @@ msgid "frozen by you for sending"
 msgstr "замразен от вас за изпращане"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "не изпраща в режим трамплин"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "замразен от вас за получаване"
 
@@ -7551,11 +7522,6 @@ msgstr "затваря се, вече извън Lightning · ≈ %1 се връ
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "затворен · частта ви още се прибира в обикновени биткойни"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "дава %1, но през друг трамплин възел"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7919,14 +7885,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "До %1% (от %2) за възлите по пътя: лимит, обикновено се харчи по-малко."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "Трамплин."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "Плащането минава през един трамплин възел: сумират се само каналите с него."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "Вашата страна на канала — вашите пари, част от Lightning баланса ви."
 
@@ -7978,10 +7936,6 @@ msgstr "Сега през този канал може да дойде най-м
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "Сега през този канал не може да се получи: %1. Не влиза в „Може да се получи“ на портфейла; по последно състояние — най-много %2."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "Не се сумира в „Може да се изпрати“ на портфейла: там се броят каналите на един трамплин възел, а този минава през друг."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8152,8 +8106,8 @@ msgstr "Сега не участва нито един канал."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "„Замразено“ на страницата (%1): каналите горе с отметка „замразен“ или „трамплин“."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "„Замразено“ на страницата (%1): каналите горе с отметка „замразен“."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8684,16 +8638,12 @@ msgid "updated in the background %1"
 msgstr "обновено във фонов режим %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr ""
+msgid "Channel peers:"
+msgstr "Партньори по канали:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr ""
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "Партньори по канали:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -8908,10 +8858,6 @@ msgstr "Имената на възлите се избират от собств
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "Не е намерен възел"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "Трамплин възел"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9424,18 +9370,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "<b>%1%</b> от плащането"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum ще изтегли картата на Lightning мрежата и сам ще намира маршрути за плащанията. Първото изтегляне е десетки мегабайти и отнема няколко минути (препоръчва се Wi-Fi); след това картата се обновява във фонов режим."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "Обновяване на графа на мрежата във фонов режим"
 
@@ -9478,6 +9412,10 @@ msgstr "Позволи"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "Създаване на възстановими канали"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr ""
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10184,10 +10122,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "Трамплин"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11050,6 +10984,62 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "{} канал на този портфейл е с възел, който не е трамплин възел. Той не може да изпраща плащания, докато трамплин маршрутизацията е включена."
+#~ msgstr[1] "{} канала на този портфейл са с възли, които не са трамплин възли. Те не могат да изпращат плащания, докато трамплин маршрутизацията е включена."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "Да се включи ли трамплин маршрутизацията?"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "н/п (трамплин)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "Каналът не може да бъде размразен"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "Каналите, които не са трамплин, не могат да се използват за изпращане в трамплин режим."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "Изключете трамплин режима, за да разрешите изпращането от този канал."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "не изпраща в режим трамплин"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "дава %1, но през друг трамплин възел"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "Трамплин."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "Плащането минава през един трамплин възел: сумират се само каналите с него."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "Не се сумира в „Може да се изпрати“ на портфейла: там се броят каналите на един трамплин възел, а този минава през друг."
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "Трамплин възел"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum ще изтегли картата на Lightning мрежата и сам ще намира маршрути за плащанията. Първото изтегляне е десетки мегабайти и отнема няколко минути (препоръчва се Wi-Fi); след това картата се обновява във фонов режим."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "Трамплин"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

@@ -23,6 +23,8 @@ Expected values: the design's numbers (20 / 18 dp, 4 dp, design-v2 3, 4.1), the 
   read), the glyph iff its side has a status (Capacity always), and the topic and channel a real tap passes; and the
   Channels card's two rows (cut out of ChannelsTab.qml): the topic each passes, no glyph without Lightning. The rule
   per row is written here by hand from plan v1 D7 / v2 D7 (the n/a words by hand, as TestNaWords).
+Track trampoline-ui (BR-192, plan D4): the core's code 'trampoline' (a channel it freezes for sending without the map)
+reads «n/a (frozen)» — the app shows no trampoline; the trampoline wallet stays, as the core can still give the code.
 """
 import json
 import os
@@ -265,7 +267,7 @@ class TestNaWords(unittest.TestCase):
         """linter"""
         out = _run('en', 100, 1.0)
         self.assertEqual({'': 'n/a (channel not open)', 'offline': 'n/a (offline)', 'connecting': 'n/a (connecting)',
-                          'frozen': 'n/a (frozen)', 'trampoline': 'n/a (trampoline)', 'closing': 'n/a (closing)',
+                          'frozen': 'n/a (frozen)', 'trampoline': 'n/a (frozen)', 'closing': 'n/a (closing)',
                           'notopen': 'n/a (channel not open)'}, out['na'])
 
 
@@ -273,7 +275,7 @@ class TestNaWords(unittest.TestCase):
 
 SAT = 1000
 NA = {'offline': 'n/a (offline)', 'connecting': 'n/a (connecting)', 'frozen': 'n/a (frozen)',
-      'trampoline': 'n/a (trampoline)', 'closing': 'n/a (closing)', 'notopen': 'n/a (channel not open)'}
+      'trampoline': 'n/a (frozen)', 'closing': 'n/a (closing)', 'notopen': 'n/a (channel not open)'}
 PAGE_TOPICS = {'Capacity': 'channel.capacity', 'Local balance': 'channel.local', 'Can send': 'channel.canSend',
                'Can receive': 'channel.canReceive'}
 TAB_TOPICS = {'You can send': 'canSend', 'You can receive': 'canReceive'}

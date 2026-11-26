@@ -52,8 +52,8 @@ CASES = {
           ('regtest-carol', CAROL),
           ('regtest-grace', dict(local_msat=95_000 * M, remote_msat=105_000 * M, frozen=True))],
     'backups': [],
-    # the 3 channels in trampoline mode (no gossip), every peer a trampoline node: the item "Trampoline." is shown and
-    # the channels of the other nodes do not add up
+    # the 3 channels while the core is in its trampoline mode (no map of the network), every peer a trampoline node: the
+    # map says trampoline: true; the window shows nothing of it (track trampoline-ui, BR-192: sheet_b's C-render)
     '3tramp': [('regtest-alice', ALICE), ('regtest-bob', BOB), ('regtest-carol', CAROL)],
     'rare': [('regtest-alice', ALICE),
              ('regtest-ivan', dict(local_msat=150_000 * M, remote_msat=50_000 * M, state=ChannelState.OPENING)),

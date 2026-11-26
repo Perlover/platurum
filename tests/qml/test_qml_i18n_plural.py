@@ -280,19 +280,6 @@ class TestTxIoSectionHeadings(unittest.TestCase):  # round 1, review B-F1 / A-6
 
 class TestQmlPythonSitesInRussian(LoaderStateMixin):  # C9q
 
-    def test_trampoline_warning(self):
-        from electrum.gui.qml.qewallet import QEWallet
-        self.install_shipped_fork('ru_RU')
-
-        def warning(n_bad):
-            chans = {i: types.SimpleNamespace(node_id=b'x%d' % i, is_closed=lambda: False) for i in range(n_bad)}
-            lnworker = types.SimpleNamespace(channels=chans, is_trampoline_peer=lambda node_id: False)
-            return QEWallet.trampolineOnWarning(types.SimpleNamespace(wallet=types.SimpleNamespace(lnworker=lnworker)))
-        self.assertTrue(warning(1).startswith('1 канал этого кошелька открыт с узлом, который не является '
-                                              'трамплинным.'), warning(1))
-        self.assertTrue(warning(3).startswith('3 канала этого кошелька открыты с узлами'), warning(3))
-        self.assertTrue(warning(5).startswith('5 каналов этого кошелька открыты с узлами'), warning(5))
-
     def test_force_close_backup_message(self):
         from electrum.gui.qml.qechanneldetails import QEChannelDetails
         self.install_shipped_fork('ru_RU')

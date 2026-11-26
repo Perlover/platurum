@@ -709,15 +709,6 @@ msgstr "சேனலுக்கு வழக்கமான (ஆன்-செ�
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "சேனலுக்கு வழக்கமான (ஆன்-செயின்) பிட்காயினிலிருந்து நிதியளிக்கப்படுகிறது: முதலில் சிறிது பெறவும்."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "இந்த வாலட்டின் {} சேனல் டிராம்போலின் நோட் அல்லாத ஒரு நோட்டுடன் உள்ளது. டிராம்போலின் வழிச்செலுத்தல் இயக்கத்தில் இருக்கும்போது அதனால் பணப்பரிமாற்றங்களை அனுப்ப முடியாது."
-msgstr[1] "இந்த வாலட்டின் {} சேனல்கள் டிராம்போலின் நோட்கள் அல்லாத நோட்களுடன் உள்ளன. டிராம்போலின் வழிச்செலுத்தல் இயக்கத்தில் இருக்கும்போது அவற்றால் பணப்பரிமாற்றங்களை அனுப்ப முடியாது."
-
-msgid "Turn trampoline routing on?"
-msgstr "டிராம்போலின் வழிச்செலுத்தலை இயக்கவா?"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "ஆன்-செயின் பரிவர்த்தனையைக் கையொப்பமிட்டு அனுப்பவா?"
 
@@ -7036,10 +7027,6 @@ msgid "n/a (frozen)"
 msgstr "பொருந்தாது (உறையவைக்கப்பட்டது)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "பொருந்தாது (டிராம்போலின்)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "பொருந்தாது (மூடுகிறது)"
 
@@ -7183,18 +7170,6 @@ msgstr "உறைநிலை நீக்கு"
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr "உறையவை"
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "சேனலின் உறைநிலையை நீக்க முடியாது"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "டிராம்போலின் பயன்முறையில் இருக்கும்போது டிராம்போலின் அல்லாத சேனல்களை அனுப்புவதற்குப் பயன்படுத்த முடியாது."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "இந்தச் சேனலிலிருந்து அனுப்புவதை இயக்க, டிராம்போலின் பயன்முறையை முடக்கவும்."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7519,10 +7494,6 @@ msgid "frozen by you for sending"
 msgstr "அனுப்புவதற்கு நீங்கள் உறையவைத்தது"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "டிராம்போலின் பயன்முறையில் அனுப்ப இயலாது"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "பெறுவதற்கு நீங்கள் உறையவைத்தது"
 
@@ -7551,11 +7522,6 @@ msgstr "மூடுகிறது, ஏற்கனவே Lightning-க்க�
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "மூடப்பட்டது · உங்கள் பங்கு இன்னும் சாதாரண பிட்காயினாக உங்களுக்குத் திரும்புகிறது"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "%1 தரும், ஆனால் வேறு டிராம்போலின் நோட் வழியாக"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7919,14 +7885,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "வழி நோட்களுக்கு %1% வரை (%2 முதல்): பொதுவாகக் குறைவே செலவாகும்."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "டிராம்போலின்."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "பணப்பரிமாற்றம் ஒரே டிராம்போலின் நோட் வழியாகச் செல்லும், எனவே அந்த நோடுடனான சேனல்கள் மட்டுமே கூட்டப்படும்."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "சேனலில் உங்கள் பக்கம்: உங்கள் பணம், Lightning இருப்பின் பகுதி."
 
@@ -7978,10 +7936,6 @@ msgstr "இப்போது இந்தச் சேனல் வழியா
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "இப்போது இந்தச் சேனல் வழியாகப் பெற இயலாது: %1. வாலட்டின் “பெறக்கூடியது”-இல் இது சேராது; கடைசி நிலைப்படி அதிகபட்சம் %2."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "வாலட்டின் “அனுப்பக்கூடியது”-உடன் இது கூட்டப்படாது: அது ஒரே டிராம்போலின் நோடின் சேனல்களை எண்ணும், இது வேறொரு நோட் வழியாகச் செல்கிறது."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8152,8 +8106,8 @@ msgstr "இப்போது எந்தச் சேனலும் பங்
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "பக்கத்தில் “உறையவைக்கப்பட்டது” (%1): மேலே “உறையவைத்தது” அல்லது “டிராம்போலின்” எனக் குறிக்கப்பட்ட சேனல்கள்."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "பக்கத்தில் “உறையவைக்கப்பட்டது” (%1): மேலே “உறையவைத்தது” எனக் குறிக்கப்பட்ட சேனல்கள்."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8684,16 +8638,12 @@ msgid "updated in the background %1"
 msgstr "பின்னணியில் புதுப்பிக்கப்பட்டது %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr "டிராம்போலின்"
+msgid "Channel peers:"
+msgstr "சேனல் பியர்கள்:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr "இயக்கப்பட்டது"
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "சேனல் பியர்கள்:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -8908,10 +8858,6 @@ msgstr "நோட் பெயர்கள் அவற்றின் உரி
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "நோட் எதுவும் கிடைக்கவில்லை"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "டிராம்போலின் நோட்"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9424,18 +9370,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "செலுத்தும் தொகையின் <b>%1%</b>"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr "டிராம்போலின் வழிச்செலுத்தல்"
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr "உறுதியாக இருக்கிறீர்களா?"
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum, Lightning நெட்வொர்க் வரைபடத்தைப் பதிவிறக்கி, பணம் செலுத்துவதற்கான வழித்தடங்களைத் தானே கண்டறியும். முதல் பதிவிறக்கத்திற்குப் பல பத்து மெகாபைட்களும் சில நிமிடங்களும் ஆகும் (Wi-Fi பரிந்துரைக்கப்படுகிறது); அதன் பிறகு வரைபடம் பின்னணியில் புதுப்பிக்கப்படும்."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "நெட்வொர்க் வரைபடத்தைப் பின்னணியில் புதுப்பி"
 
@@ -9478,6 +9412,10 @@ msgstr "அனுமதி"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "மீட்டெடுக்கக்கூடிய சேனல்களை உருவாக்கு"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr "உறுதியாக இருக்கிறீர்களா?"
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10184,10 +10122,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "டிராம்போலின்"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11050,6 +10984,70 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "இந்த வாலட்டின் {} சேனல் டிராம்போலின் நோட் அல்லாத ஒரு நோட்டுடன் உள்ளது. டிராம்போலின் வழிச்செலுத்தல் இயக்கத்தில் இருக்கும்போது அதனால் பணப்பரிமாற்றங்களை அனுப்ப முடியாது."
+#~ msgstr[1] "இந்த வாலட்டின் {} சேனல்கள் டிராம்போலின் நோட்கள் அல்லாத நோட்களுடன் உள்ளன. டிராம்போலின் வழிச்செலுத்தல் இயக்கத்தில் இருக்கும்போது அவற்றால் பணப்பரிமாற்றங்களை அனுப்ப முடியாது."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "டிராம்போலின் வழிச்செலுத்தலை இயக்கவா?"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "பொருந்தாது (டிராம்போலின்)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "சேனலின் உறைநிலையை நீக்க முடியாது"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "டிராம்போலின் பயன்முறையில் இருக்கும்போது டிராம்போலின் அல்லாத சேனல்களை அனுப்புவதற்குப் பயன்படுத்த முடியாது."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "இந்தச் சேனலிலிருந்து அனுப்புவதை இயக்க, டிராம்போலின் பயன்முறையை முடக்கவும்."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "டிராம்போலின் பயன்முறையில் அனுப்ப இயலாது"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "%1 தரும், ஆனால் வேறு டிராம்போலின் நோட் வழியாக"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "டிராம்போலின்."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "பணப்பரிமாற்றம் ஒரே டிராம்போலின் நோட் வழியாகச் செல்லும், எனவே அந்த நோடுடனான சேனல்கள் மட்டுமே கூட்டப்படும்."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "வாலட்டின் “அனுப்பக்கூடியது”-உடன் இது கூட்டப்படாது: அது ஒரே டிராம்போலின் நோடின் சேனல்களை எண்ணும், இது வேறொரு நோட் வழியாகச் செல்கிறது."
+
+#~ msgctxt "NetworkOverview|"
+#~ msgid "Trampoline"
+#~ msgstr "டிராம்போலின்"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "டிராம்போலின் நோட்"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Trampoline routing"
+#~ msgstr "டிராம்போலின் வழிச்செலுத்தல்"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum, Lightning நெட்வொர்க் வரைபடத்தைப் பதிவிறக்கி, பணம் செலுத்துவதற்கான வழித்தடங்களைத் தானே கண்டறியும். முதல் பதிவிறக்கத்திற்குப் பல பத்து மெகாபைட்களும் சில நிமிடங்களும் ஆகும் (Wi-Fi பரிந்துரைக்கப்படுகிறது); அதன் பிறகு வரைபடம் பின்னணியில் புதுப்பிக்கப்படும்."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "டிராம்போலின்"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

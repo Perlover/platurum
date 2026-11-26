@@ -1,6 +1,7 @@
 """Platurum, track explain-money-b (BR-163, BR-171; plan v2 D7-D9, re-check R3): the REAL explanation window
 (ExplainMoneySheet.qml) for "Can receive" and for the four fields of a channel's page, over maps RECORDED from the real
-QEWallet over real channels (explain_money_scene.record_maps / record_wallet), and the trampoline variant of "Can send".
+QEWallet over real channels (explain_money_scene.record_maps / record_wallet), and (track trampoline-ui, BR-192) the
+windows over maps the core gives in its trampoline mode.
 
 Where the expected values come from: the figures are the real QEWallet properties recorded with the maps (what the
 page under the window shows) and the channels' own available_to_spend (in the recorded map); the texts and the rules of
@@ -12,21 +13,22 @@ decimals) by msat() below — the inverse of the formatter, not the formatter.
        row is marked once; the Lightning-only parts and the send-only parts are hidden; the five items; the example;
        the words of the rows out of the calculation (receive: "the node has"); {} still draws the example.
 - S-ch the channel windows: title, the first sentence by the status (the reason word for offline, connecting, opening,
-       frozen, trampoline, frozen for receiving), the card (rows by the hold; drawn amounts == the map's exact msat;
+       frozen, frozen for receiving), the card (rows by the hold; drawn amounts == the map's exact msat;
        side − in flight − reserve − fees = by balance; the total == the page's figure), the line under it; the
        closing note; no part of the wallet's windows. Review round 1: every window asked the wallet for ITS channel
        (the calls the scene's FakeWallet records; review B finding 3); the 'below' card's sentence of a channel whose
        payment in flight took all it could give (mia: 101 000 − 100 000 = 1 000, the reserve 1 000; review B finding
        5); a channel backup's two windows with ⓘ: the backup sentence, no card (review A finding 3, B finding 4).
-- S-t  (BR-171) "Can send" in trampoline mode has no example (the items "Trampoline." and the routing allowance stay);
-       in default mode the example is drawn (300 000 + 199 880 − 4 950 = 494 930); the general part alone in trampoline
-       mode: no example either.
+- C-render (track trampoline-ui, BR-192, brief acceptance 6; it replaces S-t of BR-171): over the maps the real QEWallet
+       records while the core has no map of the network (its trampoline mode: every peer a trampoline node — the map
+       says trampoline: true —, or bob's channel reported 'tramp' / 'tramp_other'), in English and Russian, no drawn
+       text of the windows "Can send", "Lightning" and of bob's channel fields has the word, there is no item
+       "Trampoline.", and "Can send" draws its example (300 000 + 199 880 − 4 950 = 494 930, design-v2 §6).
 The scene cuts the factory app.explainMoney out of main.qml as text (linter part); everything else is behaviour.
 """
 import json
 import re
 
-from electrum.gui.qml import qewallet as qewallet_module
 
 from .. import ElectrumTestCase
 from .explain_money_scene import record_maps, record_wallet, run_sheet, digits, build_case
@@ -38,8 +40,6 @@ ITEMS_RECV = ["The node's side.", 'Reserve and channel fees.', 'Limit per paymen
               'Channels left out.']
 CH_IN_SEND = 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.'
 CH_IN_RECV = 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.'
-NOT_ADDED = ('It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and '
-             'this one goes through another.')
 CAP = ("All the money in the channel: your side and the node's side together. While the channel is open it stays the "
        "same: payments only move money from one side to the other.")
 TAIL = ('When the channel closes it comes back as regular (on-chain) bitcoin; the network fee is usually paid by '
@@ -53,8 +53,7 @@ LOCAL = {'open': 'Your side of the channel: your money, part of your Lightning b
 BACKUP = ('This is a channel backup: the amounts are unknown; the money comes back as regular bitcoin when the '
           'channel closes.')
 WHY = {'offline': 'offline', 'connecting': 'connecting', 'opening': 'opening, waiting for confirmations',
-       'frozen': 'frozen by you for sending', 'tramp': "can't send in trampoline mode",
-       'frozen_r': 'frozen by you for receiving'}
+       'frozen': 'frozen by you for sending', 'frozen_r': 'frozen by you for receiving'}
 
 
 def numbers(text):
@@ -185,8 +184,8 @@ class TestChannelWindows(_Maps):
         # (+ the rare states' judy — the node lacks the channel fee — and kate — every HTLC slot taken: cards
         # without arithmetic, the hold's sentence; the flip of the else-branch below found it never ran without them)
         # (+ inflight's mia — its payment in flight took all it could give: the 'below' card; review B finding 5)
-        picks = [('3', 'regtest-alice'), ('3', 'regtest-bob'), ('3', 'regtest-carol'), ('tramp1', 'regtest-bob'),
-                 ('tramp2', 'regtest-bob'), ('rare', 'regtest-judy'), ('rare', 'regtest-kate'),
+        picks = [('3', 'regtest-alice'), ('3', 'regtest-bob'), ('3', 'regtest-carol'), ('rare', 'regtest-judy'),
+                 ('rare', 'regtest-kate'),
                  ('inflight', 'regtest-mia')] \
             + [('chstates', n) for n in maps['chstates']['channels']]
         jobs = []
@@ -235,12 +234,12 @@ class TestChannelWindows(_Maps):
                     self.assertFalse(r['card']['visible'])
                     self.assertTrue(lead.startswith(('The channel is clos',)), lead)
                     continue
-                if reason in ('ok', 'frozen_recv', 'tramp_other', 'other'):
+                if reason in ('ok', 'frozen_recv', 'other'):
                     self.assertEqual(('Right now one payment through this channel can carry at most #.' if send else
                                       'Right now one payment can bring at most # through this channel.'),
                                      re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', lead))
                     self.assertEqual('This channel right now', r['cardHead']['text'])
-                    self.assertEqual(NOT_ADDED if reason == 'tramp_other' else CH_IN_SEND if send else CH_IN_RECV,
+                    self.assertEqual(CH_IN_SEND if send else CH_IN_RECV,
                                      r['chanIn']['text'])
                 else:
                     self.assertEqual(('Right now nothing can be sent through this channel: %s. It is not counted in '
@@ -288,7 +287,7 @@ class TestChannelWindows(_Maps):
         seen = {(maps[r['job'].split('/')[0]]['channels'][r['job'].split('/')[1]][
                  'send' if r['topic'] == 'channel.canSend' else 'recv']['reason'])
                 for r in out['runs'] if r['topic'] in ('channel.canSend', 'channel.canReceive')}
-        self.assertLessEqual({'ok', 'offline', 'connecting', 'opening', 'frozen', 'tramp', 'tramp_other', 'frozen_r',
+        self.assertLessEqual({'ok', 'offline', 'connecting', 'opening', 'frozen', 'frozen_r',
                               'frozen_recv', 'closing_in', 'closing_out', 'closed'}, seen)
 
     async def test_sch_msat_like_the_page(self):
@@ -325,42 +324,40 @@ class TestChannelWindows(_Maps):
                                                                r['example']['visible'], r['now']['visible']))
 
 
-class TestTrampolineVariant(_Maps):
-    """S-t (BR-171, the coordinator's decision (a)): no example in trampoline mode; default mode unchanged"""
+class TestCoreTrampolineCodes(_Maps):
+    """C-render (track trampoline-ui, BR-192): the core in its trampoline mode, the window without it"""
 
-    async def test_st_the_example(self):
-        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window and the maps are the real
-        ones"""
+    async def test_no_trampoline_drawn(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window and the maps are the
+        real ones"""
         maps = await self.maps()
-        _kit, qw = build_case(self, '3tramp')
-        tramp = json.loads(json.dumps(qw.explainMoney('canSend', [])))
-        self.assertTrue(tramp['trampoline'])
-
-        def boom(*a, **kw):
-            raise RuntimeError('explain')
-        saved = qewallet_module.explain_can_send
-        qewallet_module.explain_can_send = boom
-        try:
-            general = json.loads(json.dumps(qw.explainMoney('canSend', [])))
-        finally:
-            qewallet_module.explain_can_send = saved
-        self.assertEqual(True, general['trampoline'])
-        jobs = [dict(name='tramp', topic='canSend', maps={'canSend': tramp}),
-                dict(name='general', topic='canSend', maps={'canSend': general}),
-                dict(name='default', topic='canSend', maps=maps['3'])]
-        out = run_sheet(jobs, units=('sat', 'BTC'))
+        kit, qw = build_case(self, '3tramp')
+        tramp = json.loads(json.dumps(record_wallet(kit, qw)))
+        # the states are produced, not guarded on: the core is in its trampoline mode and says so in the maps
+        self.assertIs(True, tramp['canSend']['trampoline'])
+        self.assertEqual('tramp', maps['tramp1']['channels']['regtest-bob']['send']['reason'])
+        self.assertEqual('tramp_other', maps['tramp2']['channels']['regtest-bob']['send']['reason'])
+        jobs = []
+        for name, m in (('3tramp', tramp), ('tramp1', maps['tramp1']), ('tramp2', maps['tramp2'])):
+            jobs += [dict(name=name, topic='canSend', maps=m), dict(name=name, topic='lightning', maps=m)]
+            ch = m['channels']['regtest-bob']
+            jobs += [dict(name=name + '/bob', topic=t, maps={'channel': ch}, channelid=ch['cid'])
+                     for t in ('channel.capacity', 'channel.local', 'channel.canSend', 'channel.canReceive')]
+        out = run_sheet(jobs, langs=('en_UK', 'ru_RU'), units=('sat', 'BTC'), keep_texts=True)
+        self.assertEqual(len(jobs) * 2 * 2, len(out['runs']))
+        word = re.compile('trampolin|трамплин', re.IGNORECASE)
         for r in out['runs']:
-            with self.subTest(job=r['job'], unit=r['unit']):
-                terms = [t.split(' ')[0] for t in r['items']['texts']]
-                if r['job'] == 'default':
+            with self.subTest(job=r['job'], topic=r['topic'], lang=r['lang'], unit=r['unit']):
+                texts = [t['text'] for t in r['textsKept']]
+                self.assertIn(r['title'], texts)   # the window was drawn
+                self.assertEqual([], [t for t in texts if word.search(t)])
+                if r['topic'] == 'canSend' and r['lang'] == 'en_UK':
+                    terms = [t.split(' ')[0] for t in r['items']['texts']]
+                    self.assertNotIn('Trampoline.', terms)
+                    self.assertIn('Routing', terms)
                     self.assertTrue(r['example']['visible'])
                     nums = [n for t in r['example']['texts'] for n in numbers(t)]
                     # design-v2 6: A 300 000 (512 300 · limit 300 000), B 199 880 (203 400 − 2 000 − 1 520),
                     # allowance 4 950, total 494 930, with a Lightning balance of 715 700
                     self.assertEqual([300_000, 512_300, 300_000, 199_880, 203_400, 2_000, 1_520, 4_950, 494_930,
                                       715_700], nums)
-                    self.assertNotIn('Trampoline.', terms)
-                else:
-                    self.assertFalse(r['example']['visible'])
-                    self.assertIn('Trampoline.', terms)
-                    self.assertIn('Routing', terms)

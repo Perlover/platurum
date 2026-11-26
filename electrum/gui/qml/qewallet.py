@@ -8,7 +8,7 @@ from functools import partial
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, Qt
 
-from electrum.i18n import _, ngettext
+from electrum.i18n import _
 from electrum.invoices import InvoiceError, PR_PAID, PR_BROADCASTING, PR_BROADCAST
 from electrum.logging import get_logger
 from electrum.lnurl import success_action_view
@@ -192,10 +192,11 @@ def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channe
 
 
 def explain_send_general(*, trampoline: bool, fee_millionths: int, fee_cutoff_msat: int, example_fee_sat: int) -> dict:
-    """The parts of the "Can send" window that are not the wallet's figures: whether the item "Trampoline." is shown,
-    the routing allowance item (the user's setting, clamped as the core clamps it) and the made-up example (its
-    allowance by the core's own estimate). The window shows them also when the "Right now" block could not be built
-    (a map without `kind`: no figure of the wallet is shown then; review A F1, plan v2 D2)."""
+    """The parts of the "Can send" window that are not the wallet's figures: whether the core routes by trampoline
+    (the mirror of the core; the window no longer shows anything for it, BR-192), the routing allowance item (the
+    user's setting, clamped as the core clamps it) and the made-up example (its allowance by the core's own
+    estimate). The window shows them also when the "Right now" block could not be built (a map without `kind`: no
+    figure of the wallet is shown then; review A F1, plan v2 D2)."""
     millionths = min(max(0, fee_millionths), PaymentFeeBudget.PAYMENT_FEE_MILLIONTHS_CLAMP)
     cutoff = min(max(0, fee_cutoff_msat), PaymentFeeBudget.PAYMENT_FEE_CUTOFF_CLAMP)
     example = dict(EXPLAIN_EXAMPLE, fee=example_fee_sat,
@@ -981,24 +982,6 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         """Platurum (BR-163): the windows of a channel's fields ("Capacity", "Local balance", "Can send", "Can
         receive"): money_channel(channelid)."""
         return self.money_channel(channelid)
-
-    @pyqtSlot(result=str)
-    def trampolineOnWarning(self) -> str:
-        """Platurum (BR-17): what turning trampoline routing on would freeze. The channels whose peer is not a
-        trampoline node by the core's own test (Channel.is_frozen_for_sending) cannot send while trampoline is on.
-        Returns the warning, or '' when there is no such channel."""
-        lnworker = self.wallet.lnworker
-        if not lnworker:
-            return ''
-        count = sum(1 for chan in list(lnworker.channels.values())
-                    if not chan.is_closed() and not lnworker.is_trampoline_peer(chan.node_id))
-        if not count:
-            return ''
-        text = ngettext('{} channel of this wallet is with a node that is not a trampoline node. '
-                        'It cannot send payments while trampoline routing is on.',
-                        '{} channels of this wallet are with nodes that are not trampoline nodes. '
-                        'They cannot send payments while trampoline routing is on.', count).format(count)
-        return text + '\n\n' + _('Turn trampoline routing on?')
 
     @pyqtProperty(bool, notify=balanceChanged)
     def isLowReserve(self):

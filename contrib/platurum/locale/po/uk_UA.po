@@ -714,16 +714,6 @@ msgstr "Канал фінансується зі звичайних (ончей�
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "Канал фінансується зі звичайних (ончейн) біткоїнів: спершу отримайте трохи."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "{} канал цього гаманця відкрито з вузлом, який не є трамплінним. Він не може надсилати платежі, поки ввімкнено трамплінну маршрутизацію."
-msgstr[1] "{} канали цього гаманця відкрито з вузлами, які не є трамплінними. Вони не можуть надсилати платежі, поки ввімкнено трамплінну маршрутизацію."
-msgstr[2] "{} каналів цього гаманця відкрито з вузлами, які не є трамплінними. Вони не можуть надсилати платежі, поки ввімкнено трамплінну маршрутизацію."
-
-msgid "Turn trampoline routing on?"
-msgstr "Увімкнути трамплінну маршрутизацію?"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "Підписати й надіслати ончейн-транзакцію?"
 
@@ -7044,10 +7034,6 @@ msgid "n/a (frozen)"
 msgstr "н/д (заморожено)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "н/д (трамплін)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "н/д (закривається)"
 
@@ -7191,18 +7177,6 @@ msgstr ""
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr ""
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "Неможливо розморозити канал"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "Нетрамплінні канали не можна використовувати для надсилання в режимі трамплінної маршрутизації."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "Вимкніть режим трамплінної маршрутизації, щоб увімкнути надсилання з цього каналу."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7529,10 +7503,6 @@ msgid "frozen by you for sending"
 msgstr "заморожений вами для надсилання"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "у режимі трамплін не надсилає"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "заморожений вами для отримання"
 
@@ -7561,11 +7531,6 @@ msgstr "закривається, уже поза Lightning · ≈ %1 повер
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "закритий · ваша частина ще виводиться звичайними біткоїнами"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "дає %1, але через інший трамплінний вузол"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -7932,14 +7897,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "До %1% (від %2) на плату вузлам дорогою — це ліміт, зазвичай іде менше."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "Трамплін."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "Платіж іде через один трамплінний вузол, тому додаються лише канали з ним."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "Ваша сторона каналу — ваші гроші, вони входять у баланс Lightning."
 
@@ -7991,10 +7948,6 @@ msgstr "Через цей канал одним платежем зараз мо
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "Зараз через цей канал не отримати: %1. У «Можна отримувати» гаманця він не входить; за останнім станом — не більше %2."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "У «Можна надіслати» гаманця він не додається: там рахуються канали одного трамплінного вузла, а цей — через інший."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8166,8 +8119,8 @@ msgstr "Зараз жоден канал не бере участі."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "«Заморожено» на сторінці (%1) — канали вище з позначкою «заморожений» або «трамплін»."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "«Заморожено» на сторінці (%1) — канали вище з позначкою «заморожений»."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8703,16 +8656,12 @@ msgid "updated in the background %1"
 msgstr "оновлено у фоновому режимі %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr "Трамплінна маршрутизація"
+msgid "Channel peers:"
+msgstr "Партнери по каналах:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr "увімкнено"
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "Партнери по каналах:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -8928,10 +8877,6 @@ msgstr "Назви вузлів обирають їхні власники, і �
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "Вузол не знайдено"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "Трамплінний вузол"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9445,18 +9390,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "<b>%1%</b> від платежу"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr "Трамплінна маршрутизація"
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr "Ви впевнені?"
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "Platurum завантажить карту мережі Lightning і сам знаходитиме маршрути платежів. Перше завантаження займає десятки мегабайтів і кілька хвилин (рекомендовано Wi-Fi); далі карта оновлюється у фоновому режимі."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "Оновлювати карту мережі у фоновому режимі"
 
@@ -9499,6 +9432,10 @@ msgstr "Дозволити"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "Створювати відновлювані канали"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr "Ви впевнені?"
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10208,10 +10145,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "Трамплінний"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11076,6 +11009,71 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "{} канал цього гаманця відкрито з вузлом, який не є трамплінним. Він не може надсилати платежі, поки ввімкнено трамплінну маршрутизацію."
+#~ msgstr[1] "{} канали цього гаманця відкрито з вузлами, які не є трамплінними. Вони не можуть надсилати платежі, поки ввімкнено трамплінну маршрутизацію."
+#~ msgstr[2] "{} каналів цього гаманця відкрито з вузлами, які не є трамплінними. Вони не можуть надсилати платежі, поки ввімкнено трамплінну маршрутизацію."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "Увімкнути трамплінну маршрутизацію?"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "н/д (трамплін)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "Неможливо розморозити канал"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "Нетрамплінні канали не можна використовувати для надсилання в режимі трамплінної маршрутизації."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "Вимкніть режим трамплінної маршрутизації, щоб увімкнути надсилання з цього каналу."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "у режимі трамплін не надсилає"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "дає %1, але через інший трамплінний вузол"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "Трамплін."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "Платіж іде через один трамплінний вузол, тому додаються лише канали з ним."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "У «Можна надіслати» гаманця він не додається: там рахуються канали одного трамплінного вузла, а цей — через інший."
+
+#~ msgctxt "NetworkOverview|"
+#~ msgid "Trampoline"
+#~ msgstr "Трамплінна маршрутизація"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "Трамплінний вузол"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Trampoline routing"
+#~ msgstr "Трамплінна маршрутизація"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "Platurum завантажить карту мережі Lightning і сам знаходитиме маршрути платежів. Перше завантаження займає десятки мегабайтів і кілька хвилин (рекомендовано Wi-Fi); далі карта оновлюється у фоновому режимі."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "Трамплінний"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

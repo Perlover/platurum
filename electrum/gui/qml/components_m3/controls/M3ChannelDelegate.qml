@@ -8,13 +8,13 @@ import org.electrum 1.0
 // Daemon.currentWallet.channelModel: reads the roles of qechannellistmodel.py through the context property
 // `model`, as the classic delegate does.
 // repeats: components/controls/ChannelDelegate.qml:8-133 (closed = state Closed or Redeemed and dimmed;
-// the icon by kind: imported backup, on-chain backup, trampoline, normal; node alias, else the node id in the
+// the icon by kind: imported backup, on-chain backup, normal; node alias, else the node id in the
 // fixed font (2 lines for an alias, 1 for an id); the state, highlighted when OPEN; the short channel id; the
 // capacity with the base unit; the capacity bar for channels that are neither closed nor backups).
-// Look: a 40 dp avatar with a Material 3 glyph instead of the colored classic icons: normal and
-// trampoline channels `bolt` on tertiaryContainer (the Lightning role), an on-chain backup `link_off` and an
-// imported backup `cloud_off` on surfaceContainerHighest; a trampoline channel says "Trampoline" after the short
-// channel id (no kangaroo glyph in Material Symbols). The OPEN state is in m3.success.
+// Look: a 40 dp avatar with a Material 3 glyph instead of the colored classic icons: a channel `bolt` on
+// tertiaryContainer (the Lightning role), an on-chain backup `link_off` and an imported backup `cloud_off` on
+// surfaceContainerHighest; the line under the name is the short channel id alone, for every channel (Platurum,
+// BR-192: no mark of the node's kind). The OPEN state is in m3.success.
 ItemDelegate {
     id: root
 
@@ -131,9 +131,7 @@ ItemDelegate {
                     role: 'bodyMedium'
                     color: m3.surfaceVariantOn
                     elide: Text.ElideRight
-                    text: model.is_trampoline && !model.is_backup
-                        ? model.short_cid + ' \u00B7 ' + qsTr('Trampoline')
-                        : model.short_cid
+                    text: model.short_cid
                 }
 
                 M3AmountText {

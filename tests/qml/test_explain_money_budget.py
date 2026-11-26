@@ -3,8 +3,8 @@
 most 4.0 "screens" (the content of the window's body over its visible height, design-v2 §1) at the app's text size
 150 % and the phone's font 1.0, on a 360 x 800 phone with its status bar (24) and navigation bar (48), in EVERY
 language of the catalog and in English, in sat and in BTC, on the 3-channel wallet with one channel offline (the
-falsifier's wallet): "Can send", "Lightning", "Can receive", "Can send" in trampoline mode (BR-171: no example there),
-and the windows of a channel's fields (Capacity; Local balance of an open and of a closing channel; Can send and Can
+falsifier's wallet): "Can send", "Lightning", "Can receive" (track trampoline-ui, BR-192: no window of a trampoline
+mode any more), and the windows of a channel's fields (Capacity; Local balance of an open and of a closing channel; Can send and Can
 receive of a counted and of an offline channel). The window is the real one (explain_money_scene.run_sheet) over maps
 recorded from the real QEWallet over real channels.
 
@@ -24,12 +24,11 @@ it opens only when the user wants to know — «пускай будет боль
 BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
 numbers in its report); the cell prints every measured value.
 """
-import json
 import os
 
 from .. import ElectrumTestCase
 from .explain_money_b1_base import PHONE as BASE_PHONE, IMAGE as BASE_IMAGE
-from .explain_money_scene import ROOT, record_maps, build_case, run_sheet
+from .explain_money_scene import ROOT, record_maps, run_sheet
 from .qt_util import create_qcoreapplication
 
 # the owner's word 25.11 (the coordinator's amendment): a guard against silent growth, not a target (was 3.0, then
@@ -67,14 +66,10 @@ class TestBudget(ElectrumTestCase):
         and the maps are the real ones"""
         fonts = os.environ.get('EXPLAIN_PHONE_FONTS')
         maps = record_maps(self, cases=('3', 'chstates'))
-        _kit, qw = build_case(self, '3tramp')
-        tramp = {'canSend': json.loads(json.dumps(qw.explainMoney('canSend', [])))}
-        self.assertTrue(tramp['canSend']['trampoline'])
         langs = _langs()
         three, ch = maps['3'], maps['3']['channels']
         jobs = [dict(name='3', topic='canSend', maps=three), dict(name='3', topic='lightning', maps=three),
-                dict(name='3', topic='canReceive', maps=three),
-                dict(name='3tramp', topic='canSend', maps=tramp)]
+                dict(name='3', topic='canReceive', maps=three)]
         for name, topics in (('regtest-alice', ('capacity', 'local', 'canSend', 'canReceive')),
                              ('regtest-carol', ('canSend', 'canReceive'))):
             for topic in topics:
@@ -109,7 +104,7 @@ class TestBudget(ElectrumTestCase):
         print('B1 fonts=%s loaded=%s' % (fonts, out['loadedFonts']))
         for k in sorted(table):
             lang, unit, job, topic = k
-            label = topic if job == '3' else ('trampoline ' + topic if job == '3tramp' else job + ' ' + topic)
+            label = topic if job == '3' else job + ' ' + topic
             print('B1 %-6s %-4s %-9s %.3f%s' % (lang, unit, label, table[k],
                                                 '  (not the phone\'s fonts: not asserted)' if lang in uncovered else ''))
         self.assertEqual(len(jobs) * len(langs) * 2, len(table))

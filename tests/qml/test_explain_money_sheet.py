@@ -103,8 +103,7 @@ class TestSheetDrawsTheMap(_Maps):
                     self.assertEqual('Lightning', r['title'])
                     inl = [x for x in rows if x['texts'][1] != 'not included']
                     self.assertEqual(fig['lightning'], sum(digits(x['texts'][1]) for x in inl))
-                    marked = [x for x in inl if len(x['texts']) > 2 and ('frozen by you' in x['texts'][2]
-                                                                         or 'trampoline' in x['texts'][2])]
+                    marked = [x for x in inl if len(x['texts']) > 2 and 'frozen by you' in x['texts'][2]]
                     self.assertEqual(fig['frozen'], sum(digits(x['texts'][1]) for x in marked))
                     self.assertEqual(fig['frozen'] > 0, r['foot']['visible'])
                     if fig['frozen']:

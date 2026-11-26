@@ -727,19 +727,6 @@ msgstr "تُموَّل القناة من بيتكوين عادية (على سل�
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr "تُموَّل القناة من بيتكوين عادية (على سلسلة الكتل): استلم بعضها أولًا."
 
-#, python-brace-format
-msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
-msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
-msgstr[0] "{} قناة في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
-msgstr[1] "قناة واحدة في هذه المحفظة مع عقدة ليست عقدة ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
-msgstr[2] "قناتان في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنهما إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
-msgstr[3] "{} قنوات في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
-msgstr[4] "{} قناةً في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
-msgstr[5] "{} قناة في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
-
-msgid "Turn trampoline routing on?"
-msgstr "تفعيل توجيه الترامبولين؟"
-
 msgid "Sign and send on-chain transaction?"
 msgstr "توقيع حوالة على سلسلة الكتل وإرسالها؟"
 
@@ -7099,10 +7086,6 @@ msgid "n/a (frozen)"
 msgstr "غير متاح (مجمّد)"
 
 msgctxt "ChannelDetails|"
-msgid "n/a (trampoline)"
-msgstr "غير متاح (ترامبولين)"
-
-msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr "غير متاح (قيد الإغلاق)"
 
@@ -7246,18 +7229,6 @@ msgstr "إلغاء التجميد"
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr "تجميد"
-
-msgctxt "ChannelDetails|"
-msgid "Cannot unfreeze channel"
-msgstr "تعذّر إلغاء تجميد القناة"
-
-msgctxt "ChannelDetails|"
-msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
-msgstr "لا يمكن استخدام قنوات غير الترامبولين للإرسال في وضع الترامبولين."
-
-msgctxt "ChannelDetails|"
-msgid "Disable trampoline mode to enable sending from this channel."
-msgstr "عطّل وضع الترامبولين لتفعيل الإرسال من هذه القناة."
 
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Opening Channel..."
@@ -7590,10 +7561,6 @@ msgid "frozen by you for sending"
 msgstr "مجمّدة منك للإرسال"
 
 msgctxt "ExplainMoney|"
-msgid "can't send in trampoline mode"
-msgstr "لا ترسل في وضع الترامبولين"
-
-msgctxt "ExplainMoney|"
 msgid "frozen by you for receiving"
 msgstr "مجمّدة منك للاستلام"
 
@@ -7622,11 +7589,6 @@ msgstr "قيد الإغلاق، خارج Lightning بالفعل · ≈ %1 ستع
 msgctxt "ExplainMoney|"
 msgid "closed · your part is still being swept as regular bitcoin"
 msgstr "مغلقة · حصتك لا تزال تُسحب كبيتكوين عادي"
-
-#, qt-format
-msgctxt "ExplainMoney|"
-msgid "gives %1, but through another trampoline node"
-msgstr "تعطي %1، لكن عبر عقدة ترامبولين أخرى"
 
 #, qt-format
 msgctxt "ExplainMoney|"
@@ -8002,14 +7964,6 @@ msgid "Up to %1% (from %2) for the nodes along the way: a limit, usually less is
 msgstr "حتى %1٪ (بحد أدنى %2) للعُقد على المسار: هذا حدّ، وعادةً يُنفق أقل."
 
 msgctxt "ExplainMoney|"
-msgid "Trampoline."
-msgstr "ترامبولين."
-
-msgctxt "ExplainMoney|"
-msgid "A payment goes through one trampoline node, so only the channels with that node add up."
-msgstr "تمر الدفعة عبر عقدة ترامبولين واحدة، لذا لا تُجمع إلا القنوات مع هذه العقدة."
-
-msgctxt "ExplainMoney|"
 msgid "Your side of the channel: your money, part of your Lightning balance."
 msgstr "جانبك من القناة: مالك، وهو جزء من رصيد Lightning."
 
@@ -8061,10 +8015,6 @@ msgstr "يمكن الآن لدفعة واحدة أن تجلب %1 على الأك
 msgctxt "ExplainMoney|"
 msgid "Right now nothing can come in through this channel: %1. It is not counted in the wallet’s “Can receive”; by its last state, at most %2."
 msgstr "لا يمكن الآن الاستلام عبر هذه القناة: %1. لا تُحتسب في «يمكن الاستلام» للمحفظة؛ وفق آخر حالة لها: %2 على الأكثر."
-
-msgctxt "ExplainMoney|"
-msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
-msgstr "لا تُضاف إلى «يمكن الإرسال» للمحفظة: هناك تُحتسب قنوات عقدة ترامبولين واحدة، وهذه تمر عبر عقدة أخرى."
 
 msgctxt "ExplainMoney|"
 msgid "Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total."
@@ -8239,8 +8189,8 @@ msgstr "لا تشارك أي قناة الآن."
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "“Frozen” on the page (%1): the channels marked “frozen” or “trampoline” above."
-msgstr "«مجمّد» في الصفحة (%1): القنوات أعلاه المعلَّمة «مجمّدة» أو «الترامبولين»."
+msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
+msgstr "«مجمّد» في الصفحة (%1): القنوات أعلاه المعلَّمة «مجمّدة»."
 
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
@@ -8791,16 +8741,12 @@ msgid "updated in the background %1"
 msgstr "حُدّثت في الخلفية %1"
 
 msgctxt "NetworkOverview|"
-msgid "Trampoline"
-msgstr "الترامبولين"
+msgid "Channel peers:"
+msgstr "نظراء القنوات:"
 
 msgctxt "NetworkOverview|"
 msgid "enabled"
 msgstr "مفعّل"
-
-msgctxt "NetworkOverview|"
-msgid "Channel peers:"
-msgstr "نظراء القنوات:"
 
 msgctxt "NetworkOverview|"
 msgid "disabled"
@@ -9019,10 +8965,6 @@ msgstr "أسماء العُقد يختارها مالكوها ولا يُتحق�
 msgctxt "OpenChannelDialog|"
 msgid "No node found"
 msgstr "لم يُعثر على أي عقدة"
-
-msgctxt "OpenChannelDialog|"
-msgid "Trampoline node"
-msgstr "عقدة ترامبولين"
 
 msgctxt "OpenChannelDialog|"
 msgid "Max"
@@ -9539,18 +9481,6 @@ msgid "<b>%1%</b> of payment"
 msgstr "<b>%1%</b> من الدفعة"
 
 msgctxt "Preferences|"
-msgid "Trampoline routing"
-msgstr "توجيه الترامبولين"
-
-msgctxt "Preferences|"
-msgid "Are you sure?"
-msgstr "هل أنت متأكد؟"
-
-msgctxt "Preferences|"
-msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
-msgstr "سينزّل Platurum خريطة شبكة Lightning ويجد مسارات الدفع بنفسه. يستهلك التنزيل الأول عشرات الميغابايتات وبضع دقائق (يُنصح باستخدام Wi-Fi)؛ ثم تُحدَّث الخريطة في الخلفية."
-
-msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr "تحديث خريطة الشبكة في الخلفية"
 
@@ -9593,6 +9523,10 @@ msgstr "السماح"
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr "إنشاء قنوات قابلة للاسترداد"
+
+msgctxt "Preferences|"
+msgid "Are you sure?"
+msgstr "هل أنت متأكد؟"
 
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
@@ -10311,10 +10245,6 @@ msgstr ""
 msgctxt "M3BottomSheet|"
 msgid "Close"
 msgstr ""
-
-msgctxt "M3ChannelDelegate|"
-msgid "Trampoline"
-msgstr "ترامبولين"
 
 msgctxt "M3DetailRow|"
 msgid "Share"
@@ -11185,6 +11115,74 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
+#~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."
+#~ msgstr[0] "{} قناة في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
+#~ msgstr[1] "قناة واحدة في هذه المحفظة مع عقدة ليست عقدة ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
+#~ msgstr[2] "قناتان في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنهما إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
+#~ msgstr[3] "{} قنوات في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
+#~ msgstr[4] "{} قناةً في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
+#~ msgstr[5] "{} قناة في هذه المحفظة مع عُقد ليست عُقد ترامبولين. لا يمكنها إرسال المدفوعات ما دام توجيه الترامبولين مفعّلًا."
+
+#~ msgid "Turn trampoline routing on?"
+#~ msgstr "تفعيل توجيه الترامبولين؟"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "n/a (trampoline)"
+#~ msgstr "غير متاح (ترامبولين)"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Cannot unfreeze channel"
+#~ msgstr "تعذّر إلغاء تجميد القناة"
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Non-Trampoline channels cannot be used for sending while in trampoline mode."
+#~ msgstr "لا يمكن استخدام قنوات غير الترامبولين للإرسال في وضع الترامبولين."
+
+#~ msgctxt "ChannelDetails|"
+#~ msgid "Disable trampoline mode to enable sending from this channel."
+#~ msgstr "عطّل وضع الترامبولين لتفعيل الإرسال من هذه القناة."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "can't send in trampoline mode"
+#~ msgstr "لا ترسل في وضع الترامبولين"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "gives %1, but through another trampoline node"
+#~ msgstr "تعطي %1، لكن عبر عقدة ترامبولين أخرى"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Trampoline."
+#~ msgstr "ترامبولين."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "A payment goes through one trampoline node, so only the channels with that node add up."
+#~ msgstr "تمر الدفعة عبر عقدة ترامبولين واحدة، لذا لا تُجمع إلا القنوات مع هذه العقدة."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "It does not add up to the wallet’s “Can send”: that counts the channels of one trampoline node, and this one goes through another."
+#~ msgstr "لا تُضاف إلى «يمكن الإرسال» للمحفظة: هناك تُحتسب قنوات عقدة ترامبولين واحدة، وهذه تمر عبر عقدة أخرى."
+
+#~ msgctxt "NetworkOverview|"
+#~ msgid "Trampoline"
+#~ msgstr "الترامبولين"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Trampoline node"
+#~ msgstr "عقدة ترامبولين"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Trampoline routing"
+#~ msgstr "توجيه الترامبولين"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Platurum will download the map of the Lightning Network and find payment routes itself. The first download takes tens of megabytes and a few minutes (Wi-Fi is recommended); then the map is updated in the background."
+#~ msgstr "سينزّل Platurum خريطة شبكة Lightning ويجد مسارات الدفع بنفسه. يستهلك التنزيل الأول عشرات الميغابايتات وبضع دقائق (يُنصح باستخدام Wi-Fi)؛ ثم تُحدَّث الخريطة في الخلفية."
+
+#~ msgctxt "M3ChannelDelegate|"
+#~ msgid "Trampoline"
+#~ msgstr "ترامبولين"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Both sides of a channel limit one payment."

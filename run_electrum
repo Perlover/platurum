@@ -409,6 +409,10 @@ def main():
         gossip_catch_up.set_config_options_for_android_service(config_options)
         # or only to check the channels (Platurum, BR-135)?
         channel_watch.set_config_options_for_android_service(config_options)
+        # Platurum (BR-192): the app always finds payment routes itself, with the map of the network (the app and both
+        # services). An option of the command line: it wins over the config file, which keeps the user's old value
+        # and is not rewritten, and the setting cannot be changed while the app runs. The desktop reads the file.
+        config_options[SimpleConfig.LIGHTNING_USE_GOSSIP.key()] = True
     else:
         # save sys args for next parser
         saved_sys_argv = sys.argv[:]

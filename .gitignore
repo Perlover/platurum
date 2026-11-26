@@ -53,3 +53,10 @@ electrum/*.so.*
 electrum/*.dll
 electrum/*.dylib
 contrib/osx/*.dylib
+
+# Platurum release keys (contrib/platurum/release): keystores and password files never belong in this repository
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.password

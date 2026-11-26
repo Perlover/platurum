@@ -2,27 +2,37 @@
 # Selftest of release-key.sh with throwaway keys in a temporary directory (deleted at the end).
 #
 # usage: release-key.sh selftest [--apk TEST_APK]
-#   TEST_APK  an aligned, debug-signed APK to copy (default: the test build named below); the expected certificate
-#             of its debug signature is read from TEST_APK's sibling .txt (written by build-test-apk.sh)
+#   TEST_APK  an aligned, debug-signed APK to copy (default: the test build named below, in the build area of
+#             build-test-apk.sh); the expected certificate of its debug signature is read from TEST_APK's sibling
+#             .txt (written by build-test-apk.sh)
+# Run it from a git work tree of this repository (one cell checks the repository's .gitignore).
 #
 # Every release-key.sh run is traced with strace (execve with argv and envp of every host process, short ones
-# included) under `env -i`, and every docker call goes through a logging shim. While containers run, a sampler reads
-# the cmdline and environ of the processes in the labelled containers' cgroups, matching in memory against the
-# throwaway passwords; it records only hit counts. Passwords are handed to grep only as `-f FILE`.
+# included) under `env -i`, and every docker call goes through a shim that logs its argv and its core limits and
+# copies the docker CLI's stdout and stderr (which carry the containers' output) into the temp tree. While
+# containers run, a sampler reads the cmdline and environ of the processes in the labelled containers' cgroups,
+# matching in memory against the throwaway passwords; it records only hit counts. Passwords are handed to grep only
+# as `-f FILE`.
 # Cells print PASS/FAIL lines; the exit code is 0 only if every cell passed.
-# PLATURUM_SELFTEST_FLIP=1 replaces every expected value with a wrong one (cell rule 1, batched): every cell must fail.
+# PLATURUM_SELFTEST_FLIP=1 replaces every expected value with a wrong one: every cell must fail (proof that each
+# assertion can fail at all).
 
 # The container scripts are single-quoted on purpose: they expand inside the container, not here.
 # shellcheck disable=SC2016
 set -Euo pipefail
 umask 077
 
+fatal() { echo "selftest: cannot run: $*" >&2; exit 2; }
 SELF_DIR=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
 RK="$SELF_DIR/release-key.sh"
-REPO=$(git -C "$SELF_DIR" rev-parse --show-toplevel)
+command -v git >/dev/null || fatal "git not found"
+REPO=$(git -C "$SELF_DIR" rev-parse --show-toplevel 2>/dev/null) \
+    || fatal "$SELF_DIR is not inside a git work tree; run the selftest from a checkout of the repository"
+COMMON_DIR=$(git -C "$SELF_DIR" rev-parse --path-format=absolute --git-common-dir)
+BUILD_DIR="${PLATURUM_BUILD_DIR:-$(dirname "$COMMON_DIR")/.apk-build}"   # as build-test-apk.sh
 IMAGE=electrum-android-builder-img-platurum:latest
 BT=/opt/android/android-sdk/build-tools/36.0.0
-APK_SRC=/home/perlover/src/platurum/.apk-build/out/Platurum-test-2026-11-26-182844-arm64-v8a-43b47cffe.apk
+APK_SRC="$BUILD_DIR/out/Platurum-test-2026-11-26-182844-arm64-v8a-43b47cffe.apk"
 FLIP=${PLATURUM_SELFTEST_FLIP:-0}
 UG="$(id -u):$(id -g)"
 
@@ -33,15 +43,19 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-fatal() { echo "selftest: cannot run: $*" >&2; exit 2; }
-for c in docker strace script python3 setsid git; do command -v "$c" >/dev/null || fatal "$c not found"; done
+for c in docker strace script python3 setsid; do command -v "$c" >/dev/null || fatal "$c not found"; done
 REAL_DOCKER=$(command -v docker)
-"$REAL_DOCKER" image inspect "$IMAGE" >/dev/null 2>&1 || fatal "image $IMAGE not found"
-[ -f "$APK_SRC" ] || fatal "test APK not found: $APK_SRC"
+# the image ID the product must pin and run by, read here independently of the product
+PIN_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) || fatal "image $IMAGE not found"
+[[ "$PIN_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || fatal "unexpected image ID form: $PIN_ID"
+[ -f "$APK_SRC" ] || fatal "test APK not found: $APK_SRC (give one with --apk)"
 DEBUG_TXT="${APK_SRC%.apk}.txt"
 [ -f "$DEBUG_TXT" ] || fatal "no $DEBUG_TXT next to the test APK"
-# E16: the cells find their containers by label; a real create/sign running now would be sampled or waited on
+# the cells find their containers by label; a real create/sign running now would be sampled or waited on
 [ -z "$("$REAL_DOCKER" ps -q --filter label=platurum.release)" ] || fatal "a platurum.release container is running"
+# the product's runs start with the soft core limit raised to the hard one, so that its own `ulimit -c 0` is what
+# makes it 0 (cell C25)
+CORE_HARD=$(ulimit -H -c)
 
 PASS=0; FAIL=0
 ok_eq() {   # ok_eq CELL WHAT ACTUAL EXPECTED
@@ -62,27 +76,36 @@ finish() {
 }
 trap finish EXIT
 trap 'exit 130' INT TERM HUP
-mkdir -p "$T"/{bin,home,tmp,trace,io,secrets,keys,out,work,sample,tty}
+mkdir -p "$T"/{bin,home,tmp,trace,io,secrets,keys,out,work,sample,tty,dockerio,pin}
 PATS="$T/secrets/all.pat"   # one password per line, never an empty line
 : > "$PATS"
 SHIM_LOG="$T/shim.log"
 : > "$SHIM_LOG"
+: > "$T/dockerio/stdout"; : > "$T/dockerio/stderr"
 
 echo "selftest: temp dir $T"
-# E18: the endpoint the traced runs use (env -i, temporary HOME) and the caller's
+# the endpoint the traced runs use (env -i, temporary HOME) and the caller's
 EP_TRACED=$(env -i PATH=/usr/bin:/bin HOME="$T/home" docker context inspect -f '{{.Endpoints.docker.Host}}' 2>/dev/null || echo "?")
 EP_CALLER=$(docker context inspect -f '{{.Endpoints.docker.Host}}' 2>/dev/null || echo "?")
 echo "selftest: docker endpoint of the traced runs: $EP_TRACED; of the caller: $EP_CALLER"
 [ "$EP_TRACED" = "$EP_CALLER" ] || echo "WARNING: the selftest does not test the daemon that real use goes to"
-# V17: a host fact, printed, not a cell
+# host facts, printed, not cells
 if [ -z "$(swapon --show --noheadings 2>/dev/null)" ]; then echo "selftest: swap: none"
 else echo "selftest: swap: present (a JVM heap holding a password may be paged out)"; fi
+CORE_PATTERN=$(cat /proc/sys/kernel/core_pattern 2>/dev/null || echo "?")
+case "$CORE_PATTERN" in
+    '|'*) echo "selftest: core dumps: piped to a handler; the kernel does not apply the core limit to it ($CORE_PATTERN)" ;;
+    *) echo "selftest: core dumps: written as files, the core limit 0 stops them ($CORE_PATTERN)" ;;
+esac
 
-# ---------- the docker shim (C5) ----------
+# ---------- the docker shim (C4d, C5, C25) ----------
+# logs one record per call (the core limits it inherited, then argv), then copies the CLI's stdout and stderr into
+# $T/dockerio (stdin, which carries the password, is passed through untouched)
 {
     echo '#!/bin/bash'
-    printf 'LOG=%q\n' "$SHIM_LOG"
-    printf '%s\n' '{ printf "%s\x1f" "$@"; printf "\n"; } >> "$LOG"'
+    printf 'LOG=%q IO=%q\n' "$SHIM_LOG" "$T/dockerio"
+    printf '%s\n' '{ printf "core=%s %s\x1f" "$(ulimit -S -c)" "$(ulimit -H -c)"; printf "%s\x1f" "$@"; printf "\n"; } >> "$LOG"'
+    printf '%s\n' 'exec > >(exec tee -a "$IO/stdout") 2> >(exec tee -a "$IO/stderr" >&2)'
     printf 'exec %q "$@"\n' "$REAL_DOCKER"
 } > "$T/bin/docker"
 chmod 700 "$T/bin/docker"
@@ -90,6 +113,7 @@ chmod 700 "$T/bin/docker"
 TRACE_ENV=(env -i "PATH=$T/bin:/usr/local/bin:/usr/bin:/bin" LANG=C "HOME=$T/home" "TMPDIR=$T/tmp")
 STRACE=(strace -f -qq -e trace=execve -e signal=none -v -s 65535)
 RUNS=0
+RK_ENV=()   # extra VAR=VALUE entries for the next rk run only
 
 # rk ID [--xtrace] ARGS... -> RC, $T/io/ID.out, $T/io/ID.err
 rk() {
@@ -97,13 +121,14 @@ rk() {
     local bx=()
     if [ "$1" = --xtrace ]; then bx=(-x); shift; fi
     RUNS=$((RUNS + 1))
-    "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/$id.log" bash "${bx[@]}" "$RK" "$@" \
-        > "$T/io/$id.out" 2> "$T/io/$id.err" < /dev/null
+    ( ulimit -S -c "$CORE_HARD"; exec "${TRACE_ENV[@]}" "${RK_ENV[@]}" "${STRACE[@]}" -o "$T/trace/$id.log" \
+        bash "${bx[@]}" "$RK" "$@" ) > "$T/io/$id.out" 2> "$T/io/$id.err" < /dev/null
     RC=$?
+    RK_ENV=()
 }
 
 # rk_tty ID PROMPT=FILE... -- ARGS...: runs release-key.sh on a pty (script(1)); each FILE is sent only after its
-# PROMPT has appeared in the transcript (input that arrives before `read -s` would be echoed: E3a)
+# PROMPT has appeared in the transcript (input that arrives before `read -s` would be echoed)
 rk_tty() {
     local id=$1; shift
     local feeds=()
@@ -113,7 +138,7 @@ rk_tty() {
     local cmd fifo="$T/tty/$id.fifo" ts="$T/tty/$id.typescript" f prompt file n i spid
     printf -v cmd '%q ' "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/$id.log" bash "$RK" "$@"
     mkfifo "$fifo"
-    script -q -f -e -c "$cmd" "$ts" < "$fifo" > "$T/io/$id.out" 2> "$T/io/$id.err" &
+    ( ulimit -S -c "$CORE_HARD"; exec script -q -f -e -c "$cmd" "$ts" ) < "$fifo" > "$T/io/$id.out" 2> "$T/io/$id.err" &
     spid=$!
     exec 7> "$fifo"
     for f in "${feeds[@]}"; do
@@ -137,7 +162,7 @@ own_box() {
     while [ "$1" != -- ]; do mounts+=(-v "$1"); shift; done
     shift
     local script=$1; shift
-    "$REAL_DOCKER" run --rm -i --network none --user "$UG" --read-only --tmpfs /tmp --workdir /tmp -e HOME=/tmp \
+    "$REAL_DOCKER" run --rm -i --pull never --network none --user "$UG" --read-only --tmpfs /tmp --workdir /tmp -e HOME=/tmp \
         --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --ulimit core=0 --label platurum.selftest=1 \
         "${mounts[@]}" --entrypoint /bin/bash "$IMAGE" -c "set -euo pipefail; BT=$BT; $script" own "$@"
 }
@@ -158,16 +183,17 @@ leftovers() { find "$1" -maxdepth 1 -name "$2" | wc -l; }
 mkpw() { { printf 'Tty pw-%s ' "$1"; head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; echo; } > "$T/secrets/$1.pw"; cat -- "$T/secrets/$1.pw" >> "$PATS"; }
 mkpw tty1; mkpw tty2; mkpw tty3a; mkpw tty3b
 
-# ---------- sampler (C4b, C5 inspect, V10) ----------
+# ---------- sampler (C4b, C5 inspect) ----------
 sampler() {
-    local cid pid cg p label seen_java round_java_sign=0 round_java_create=0 hits=0 nocore=0 js jc cmdl comm
+    local cid pid cg p label seen_java round_java_sign=0 round_java_create=0 hits=0 nocore=0 js jc cmdl comm line
     local -A inspected=()
     while [ ! -e "$T/sample/stop" ]; do
         js=0; jc=0
         for cid in $("$REAL_DOCKER" ps -q --filter label=platurum.release 2>/dev/null); do
-            if [ -z "${inspected[$cid]:-}" ]; then
-                "$REAL_DOCKER" inspect -f '{{index .Config.Labels "platurum.release"}} {{.HostConfig.NetworkMode}}|{{.Config.User}}|{{.HostConfig.ReadonlyRootfs}}|{{json .HostConfig.CapDrop}}|{{json .HostConfig.Ulimits}}|{{json .HostConfig.SecurityOpt}}|{{.HostConfig.Privileged}}|{{.HostConfig.PidMode}}|{{.HostConfig.IpcMode}}' \
-                    "$cid" >> "$T/sample/inspect.txt" 2>/dev/null && inspected[$cid]=1
+            # a container gone since `docker ps` makes inspect fail with an empty line on stdout: keep only a reading
+            if [ -z "${inspected[$cid]:-}" ] && line=$("$REAL_DOCKER" inspect -f '{{index .Config.Labels "platurum.release"}} {{.HostConfig.NetworkMode}}|{{.Config.User}}|{{.HostConfig.ReadonlyRootfs}}|{{json .HostConfig.CapDrop}}|{{json .HostConfig.Ulimits}}|{{json .HostConfig.SecurityOpt}}|{{.HostConfig.Privileged}}|{{.HostConfig.PidMode}}|{{.HostConfig.IpcMode}}' \
+                    "$cid" 2>/dev/null) && [ -n "$line" ]; then
+                printf '%s\n' "$line" >> "$T/sample/inspect.txt"; inspected[$cid]=1
             fi
             pid=$("$REAL_DOCKER" inspect -f '{{.State.Pid}}' "$cid" 2>/dev/null) || continue
             label=$("$REAL_DOCKER" inspect -f '{{index .Config.Labels "platurum.release"}}' "$cid" 2>/dev/null) || continue
@@ -176,8 +202,10 @@ sampler() {
             while read -r p; do
                 grep -qaF -f "$PATS" "/proc/$p/cmdline" 2>/dev/null && hits=$((hits + 1))
                 grep -qaF -f "$PATS" "/proc/$p/environ" 2>/dev/null && hits=$((hits + 1))
-                cmdl=$( { tr '\0' '\n' < "/proc/$p/cmdline"; } 2>/dev/null ) || continue
                 comm=$( { cat "/proc/$p/comm"; } 2>/dev/null ) || continue
+                cmdl=$( { tr '\0' '\n' < "/proc/$p/cmdline"; } 2>/dev/null ) || continue
+                # an exec between the reads would pair one program's argv with another's name: read the name again
+                [ "$( { cat "/proc/$p/comm"; } 2>/dev/null )" = "$comm" ] || continue
                 [ -n "$cmdl" ] || continue
                 seen_java=0
                 case "$comm" in java|keytool|jarsigner) seen_java=1 ;; esac
@@ -207,8 +235,13 @@ ok_eq C1 "create dev-b exit code" "$RC" 0
 cat -- "$KD/dev-a.password" >> "$PATS" 2>/dev/null
 cat -- "$KD/dev-b.password" >> "$PATS" 2>/dev/null
 ok_eq C1 "files of dev-a and their modes" \
-    "$(cd "$KD" && stat -c '%n %a' dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256 2>&1 | tr '\n' ' ')" \
-    "dev-a.p12 600 dev-a.password 600 dev-a.cert.pem 644 dev-a.cert-sha256 644 "
+    "$(cd "$KD" && stat -c '%n %a' dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256 dev-a.image-id 2>&1 | tr '\n' ' ')" \
+    "dev-a.p12 600 dev-a.password 600 dev-a.cert.pem 644 dev-a.cert-sha256 644 dev-a.image-id 644 "
+ok_eq C1 "image pin of dev-a: the ID the selftest read from the image tag" "$(cat "$KD/dev-a.image-id")" "$PIN_ID"
+# C26: the keystore is placed last — the order of create's links, read from its execve trace
+LN=$(grep -oE '^[0-9]+ +execve\("[^"]*/ln", \["ln", "-T", "--", "[^"]*", "[^"]*"' "$T/trace/c1a.log" | sed -E 's/.*", "([^"]*)"$/\1/')
+ok_eq C26 "create of dev-a: number of placed files, the last one placed" \
+    "$(grep -c . <<<"$LN") $(basename -- "$(tail -n1 <<<"$LN")")" "5 dev-a.p12"
 ok_eq C1 "key dir mode" "$(stat -c %a "$KD")" 700
 ok_eq C1 "password: one line of 43 [A-Za-z0-9]" "$(grep -c '^[A-Za-z0-9]\{43\}$' "$KD/dev-a.password") $(wc -l < "$KD/dev-a.password")" "1 1"
 LIST_A=$(own_box "$KD/dev-a.p12:/k/ks.p12:ro" -- 'keytool -list -v -keystore /k/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin' \
@@ -224,7 +257,7 @@ ok_eq C1 "valid for at least 30 years" \
 DA=$(ks_digest "$KD/dev-a.p12" "$KD/dev-a.password")
 DB=$(ks_digest "$KD/dev-b.p12" "$KD/dev-b.password")
 ok_eq C1 "cert-sha256 file equals the keystore's certificate (own keytool)" "$(cat "$KD/dev-a.cert-sha256")" "$DA"
-# C1b: the generator (the checker's break: a weak generator keeps "43 chars" green)
+# C1b: the generator (a weak generator would keep "43 characters" green)
 ok_eq C1b "password has upper and lower letters" \
     "$(grep -c '[A-Z]' "$KD/dev-a.password") $(grep -c '[a-z]' "$KD/dev-a.password")" "1 1"
 ok_eq C1b "two creates give different passwords" \
@@ -242,7 +275,7 @@ ok_eq C2 "own apksigner digest == own keytool digest of dev-a" "$(apk_digest "$V
 ok_eq C2 "no v1 signature entries in OUT" "$(grep -cE '^META-INF/([^/]+\.(SF|RSA|DSA|EC)|MANIFEST\.MF)$' <<<"$VIEW_A")" 0
 ok_eq C2 "no staging left" "$(leftovers "$T/out" '.sign.*')" 0
 
-# ---------- C13: zip layout preserved (F-Droid, E4) ----------
+# ---------- C13: zip layout preserved (F-Droid) ----------
 OFFS=$(python3 -I - "$APK" "$T/out/a.apk" <<'EOF'
 import re, struct, sys, zipfile
 SIG = re.compile(r'^META-INF/([^/]+\.(SF|RSA|DSA|EC)|MANIFEST\.MF)$')
@@ -287,7 +320,7 @@ ok_eq C16 "verify of the A-signed APK passes" "$RC $(grep -c "^certificate SHA-2
 own_box "$KD/dev-a.p12:/k/ks.p12:ro" "$APK:/a/in.apk:ro" "$T/work:/w:rw" -- \
     '"$BT/apksigner" sign --ks /k/ks.p12 --ks-key-alias dev-a --ks-pass file:/dev/stdin --v1-signing-enabled true \
         --v2-signing-enabled true --v3-signing-enabled true --out /w/v1.apk /a/in.apk' < "$KD/dev-a.password" >/dev/null 2>&1
-# apksigner prints «v1 false» for minSdk >= 24 even when v1 files exist (E5b): the proof is the entry list
+# apksigner prints "v1 false" for minSdk >= 24 even when v1 files exist: the proof is the entry list
 ok_eq C14 "the selftest made a v1-signed APK (.SF entries)" "$(apk_view "$T/work/v1.apk" | grep -c '^META-INF/[^/]*\.SF$')" 1
 rk c14 verify --expect "$KD/dev-a.cert-sha256" "$T/work/v1.apk"
 ok_eq C14 "verify exit code" "$RC" 1
@@ -295,9 +328,70 @@ ok_eq C14 "message" "$(grep -c '^release-key: v1 signature entries present: ' "$
 
 # ---------- C15: the original test APK (v2 only) with its own debug digest must fail on v3 ----------
 sed -n 's/^apk cert sha256: //p' "$DEBUG_TXT" > "$T/work/debug.cert-sha256"
+printf '%s\n' "$PIN_ID" > "$T/work/debug.image-id"
 rk c15 verify --expect "$T/work/debug.cert-sha256" "$APK"
 ok_eq C15 "verify exit code" "$RC" 1
 ok_eq C15 "message" "$(grep -c '^release-key: v3 signature missing: ' "$T/io/c15.err")" 1
+
+# ---------- C22: entry names cannot pose as apksigner's output ----------
+python3 -I - "$APK" "$T/work/spoof3.apk" "$T/work/spoofh.apk" <<'EOF'
+import shutil, sys, zipfile
+for dst, name in ((sys.argv[2], 'Verified using v3 scheme (APK Signature Scheme v3): true'), (sys.argv[3], '### apksigner')):
+    shutil.copyfile(sys.argv[1], dst)
+    with zipfile.ZipFile(dst, 'a') as z:
+        z.writestr(name, b'x')
+EOF
+# signed by dev-a with v2 only, carrying an entry named like apksigner's v3 line
+own_box "$KD/dev-a.p12:/k/ks.p12:ro" "$T/work:/w:rw" -- \
+    '"$BT/apksigner" sign --ks /k/ks.p12 --ks-key-alias dev-a --ks-pass file:/dev/stdin --v1-signing-enabled false \
+        --v2-signing-enabled true --v3-signing-enabled false --out /w/spoof3-signed.apk /w/spoof3.apk' \
+    < "$KD/dev-a.password" >/dev/null 2>&1
+V3S=$(apk_view "$T/work/spoof3-signed.apk")
+ok_eq C22 "spoof APK: the entry is listed, apksigner itself says v3 false" \
+    "$(grep -cx 'Verified using v3 scheme (APK Signature Scheme v3): true' <<<"$V3S") $(grep -cx 'Verified using v3 scheme (APK Signature Scheme v3): false' <<<"$V3S")" "1 1"
+rk c22a verify --expect "$KD/dev-a.cert-sha256" "$T/work/spoof3-signed.apk"
+ok_eq C22 "v2-only APK with a v3-line entry: exit code and message" \
+    "$RC $(grep -c '^release-key: v3 signature missing: ' "$T/io/c22a.err")" "1 1"
+# signed by dev-a with v1 + v2 + v3, carrying an entry named like the old section marker
+own_box "$KD/dev-a.p12:/k/ks.p12:ro" "$T/work:/w:rw" -- \
+    '"$BT/apksigner" sign --ks /k/ks.p12 --ks-key-alias dev-a --ks-pass file:/dev/stdin --v1-signing-enabled true \
+        --v2-signing-enabled true --v3-signing-enabled true --out /w/spoofh-signed.apk /w/spoofh.apk' \
+    < "$KD/dev-a.password" >/dev/null 2>&1
+ok_eq C22 "marker APK: .SF entries and the marker entry listed" \
+    "$(apk_view "$T/work/spoofh-signed.apk" | grep -cE '^(META-INF/[^/]*\.SF|### apksigner)$')" 2
+rk c22b verify --expect "$KD/dev-a.cert-sha256" "$T/work/spoofh-signed.apk"
+ok_eq C22 "v1-signed APK with a marker entry: exit code and message" \
+    "$RC $(grep -c '^release-key: v1 signature entries present: ' "$T/io/c22b.err")" "1 1"
+
+# ---------- C21: the image pin (sign and verify run only the image that made the key) ----------
+P="$T/pin"
+BAD_ID="${PIN_ID%?}$([ "${PIN_ID: -1}" = 0 ] && echo 1 || echo 0)"   # a well-formed ID that no image has
+for n in nopin gw tag gone; do cp -- "$KD/dev-a.cert-sha256" "$P/$n.cert-sha256"; done
+cp -- "$KD/dev-a.image-id" "$P/gw.image-id"; chmod 664 "$P/gw.image-id"
+printf '%s\n' "$IMAGE" > "$P/tag.image-id"
+printf '%s\n' "$BAD_ID" > "$P/gone.image-id"
+shim_runs() { grep -c $'^core=[^\x1f]*\x1frun\x1f' "$SHIM_LOG"; }
+R0=$(shim_runs)
+c21() {   # c21 ID PIN_NAME -> signs with dev-a and that pin
+    rk "$1" sign --keystore "$KD/dev-a.p12" --name dev-a --expect "$P/$2.cert-sha256" --password-file "$KD/dev-a.password" \
+        "$APK" "$T/out/$1.apk"
+}
+c21 c21a nopin
+ok_eq C21 "no pin: exit code, message, no OUT" \
+    "$RC $(grep -c "^release-key: refused: image pin $P/nopin.image-id is not a regular file (create writes NAME.image-id next to NAME.cert-sha256)\$" "$T/io/c21a.err") $(absent "$T/out/c21a.apk")" "1 1 absent"
+c21 c21b gw
+ok_eq C21 "group-writable pin: exit code, message, no OUT" \
+    "$RC $(grep -c "^release-key: refused: image pin $P/gw.image-id must be owned by uid $(id -u) and not writable by group or others\$" "$T/io/c21b.err") $(absent "$T/out/c21b.apk")" "1 1 absent"
+c21 c21c tag
+ok_eq C21 "a tag in the pin: exit code, message, no OUT" \
+    "$RC $(grep -c "^release-key: refused: $P/tag.image-id does not hold one image ID (sha256: and 64 hex digits)\$" "$T/io/c21c.err") $(absent "$T/out/c21c.apk")" "1 1 absent"
+c21 c21d gone
+ok_eq C21 "pinned ID of no image: exit code, message, no OUT, no staging" \
+    "$RC $(grep -c "^release-key: refused: the pinned image $BAD_ID is not present; re-pin only after a deliberate image update (README)\$" "$T/io/c21d.err") $(absent "$T/out/c21d.apk") $(leftovers "$T/out" '.sign.*')" "1 1 absent 0"
+rk c21e verify --expect "$P/gone.cert-sha256" "$T/out/a.apk"
+ok_eq C21 "verify with a pinned ID of no image: exit code and message" \
+    "$RC $(grep -c "^release-key: refused: the pinned image $BAD_ID is not present; re-pin only after a deliberate image update (README)\$" "$T/io/c21e.err")" "1 1"
+ok_eq C21 "no container was started by the five refused runs" "$(( $(shim_runs) - R0 ))" 0
 
 # ---------- C8: password file readable by others ----------
 cp -- "$KD/dev-a.password" "$T/work/open.password"; chmod 644 "$T/work/open.password"
@@ -364,6 +458,32 @@ rk c9b verify --expect "$KD/dev-b.cert-sha256" "$T/work/tampered.aab"
 ok_eq C9b "tampered bundle: exit code and message" \
     "$RC $(grep -c '^release-key: bundle verification failed (jarsigner exit 20): ' "$T/io/c9b.err")" "1 1"
 
+# ---------- C27: a large bundle signed by another key is refused as signed (its listing fills the pipe) ----------
+python3 -I - "$T/work/big.aab" <<'EOF'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('BundleConfig.pb', b'x')
+    for i in range(3000):
+        z.writestr('base/assets/some/rather/long/directory/name/for/listing/entry-%06d.txt' % i, b'y')
+EOF
+own_box "$KD/dev-a.p12:/k/ks.p12:ro" "$T/work:/w:rw" -- \
+    'jarsigner -keystore /k/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin -sigalg SHA256withRSA -digestalg SHA-256 \
+        -signedjar /w/big-a.aab /w/big.aab dev-a' < "$KD/dev-a.password" >/dev/null 2>&1
+BIG=$(python3 -I -c 'import sys, zipfile
+n = zipfile.ZipFile(sys.argv[1]).namelist()
+print(sum(1 for x in n if x.startswith("META-INF/") and x.endswith(".SF")), sum(len(x) + 1 for x in n))' "$T/work/big-a.aab")
+ok_eq C27 "the bundle is signed (.SF entries) and its listing exceeds a pipe buffer (bytes printed: ${BIG#* })" \
+    "${BIG% *} $([ "${BIG#* }" -gt 65536 ] 2>/dev/null && echo yes || echo no)" "1 yes"
+rk c27 sign --keystore "$KD/dev-b.p12" --name dev-b --expect "$KD/dev-b.cert-sha256" --password-file "$KD/dev-b.password" \
+    "$T/work/big-a.aab" "$T/out/c27.aab"
+ok_eq C27 "large pre-signed bundle: exit code, message, no OUT" \
+    "$RC $(grep -c '^release-key: refused: bundle is already signed: ' "$T/io/c27.err") $(absent "$T/out/c27.aab")" "1 1 absent"
+printf 'not a zip archive\n' > "$T/work/broken.aab"
+rk c27b sign --keystore "$KD/dev-b.p12" --name dev-b --expect "$KD/dev-b.cert-sha256" --password-file "$KD/dev-b.password" \
+    "$T/work/broken.aab" "$T/out/c27b.aab"
+ok_eq C27b "a bundle that is no zip: exit code, message, no OUT" \
+    "$RC $(grep -c "^release-key: could not read the bundle: $T/work/broken.aab\$" "$T/io/c27b.err") $(absent "$T/out/c27b.aab")" "1 1 absent"
+
 # ---------- C6: refusals for git and Syncthing ----------
 git init -q "$T/repo"
 rk c6 create --dir "$T/repo/keys" --name dev-g --password generate
@@ -381,7 +501,7 @@ rk c6c sign --keystore "$T/sync/dev-a.p12" --name dev-a --expect "$KD/dev-a.cert
 ok_eq C6c "sign with a keystore in a Syncthing folder refused" \
     "$RC $(grep -c "^release-key: refused: $T/sync/dev-a.p12 is inside a Syncthing folder ($T/sync)\$" "$T/io/c6c.err") $(absent "$T/out/c6c.apk")" \
     "1 1 absent"
-# C6e: a bare repository has no .git entry above the target; only git's own boolean catches it (E11, second layer)
+# C6e: a bare repository has no .git entry above the target; only git's own boolean catches it
 git init -q --bare "$T/bare.git"
 rk c6e create --dir "$T/bare.git/keys" --name dev-r --password generate
 ok_eq C6e "bare git dir: exit code and message" \
@@ -393,11 +513,46 @@ for p in x.p12 x.pfx x.jks x.keystore x.password; do
 done
 ok_eq C6d ".gitignore ignores keystores and password files (of 5)" "$n" 5
 
+# ---------- C23: create refuses a DIR not owned by this uid, or writable by group or others ----------
+rk c23a create --dir /usr --name dev-u --password generate
+ok_eq C23 "DIR owned by another uid (/usr): exit code, message, nothing created" \
+    "$RC $(grep -c "^release-key: refused: /usr is not owned by uid $(id -u)\$" "$T/io/c23a.err") $(leftovers /usr 'dev-u.*') $(leftovers /usr '.create.*')" "1 1 0 0"
+mkdir -m 770 "$T/gw"; mkdir -m 707 "$T/ow"
+rk c23b create --dir "$T/gw" --name dev-w --password generate
+ok_eq C23 "group-writable DIR: exit code, message, nothing created" \
+    "$RC $(grep -c "^release-key: refused: $T/gw is writable by group or others\$" "$T/io/c23b.err") $(find "$T/gw" -mindepth 1 | wc -l)" "1 1 0"
+rk c23c create --dir "$T/ow" --name dev-w --password generate
+ok_eq C23 "other-writable DIR: exit code, message, nothing created" \
+    "$RC $(grep -c "^release-key: refused: $T/ow is writable by group or others\$" "$T/io/c23c.err") $(find "$T/ow" -mindepth 1 | wc -l)" "1 1 0"
+
+# ---------- C24: only a local docker daemon (a unix socket) may receive the password ----------
+RK_ENV=(DOCKER_HOST=tcp://127.0.0.1:1)
+rk c24a create --dir "$T/keys24" --name dev-h --password generate
+ok_eq C24 "DOCKER_HOST=tcp://…: create exit code, message, nothing created" \
+    "$RC $(grep -c '^release-key: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1$' "$T/io/c24a.err") $(absent "$T/keys24")" "1 1 absent"
+DOCKER_CONFIG="$T/dockercfg" "$REAL_DOCKER" context create rk-tcp --docker host=tcp://127.0.0.1:1 >/dev/null 2>&1
+RK_ENV=("DOCKER_CONFIG=$T/dockercfg" DOCKER_CONTEXT=rk-tcp)
+rk c24b sign --keystore "$KD/dev-a.p12" --name dev-a --expect "$KD/dev-a.cert-sha256" --password-file "$KD/dev-a.password" \
+    "$APK" "$T/out/c24b.apk"
+ok_eq C24 "a docker context with a tcp endpoint: sign exit code, message, no OUT" \
+    "$RC $(grep -c '^release-key: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1$' "$T/io/c24b.err") $(absent "$T/out/c24b.apk")" "1 1 absent"
+RK_ENV=("DOCKER_CONFIG=$T/dockercfg" DOCKER_CONTEXT=rk-none)
+rk c24c verify --expect "$KD/dev-a.cert-sha256" "$T/out/a.apk"
+ok_eq C24 "a docker context that does not exist: verify exit code and message" \
+    "$RC $(grep -c '^release-key: refused: cannot read the docker endpoint (docker context inspect)$' "$T/io/c24c.err")" "1 1"
+
+# ---------- C28: the selftest outside a git work tree stops with its own message ----------
+mkdir -p "$T/nogit"; cp -- "$SELF_DIR/selftest.sh" "$T/nogit/"
+bash "$T/nogit/selftest.sh" --apk "$T/nogit/none.apk" > "$T/io/c28.out" 2> "$T/io/c28.err" < /dev/null
+RC=$?
+ok_eq C28 "exit code and message" \
+    "$RC $(grep -c "^selftest: cannot run: $(readlink -e "$T/nogit") is not inside a git work tree; run the selftest from a checkout of the repository\$" "$T/io/c28.err")" "2 1"
+
 # ---------- C7: no overwrite ----------
-H0=$(cd "$KD" && sha256sum dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256)
+H0=$(cd "$KD" && sha256sum dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256 dev-a.image-id)
 rk c7 create --dir "$KD" --name dev-a --password generate
 ok_eq C7 "exit code and message" "$RC $(grep -c "^release-key: refused: $KD/dev-a.p12 already exists\$" "$T/io/c7.err")" "1 1"
-ok_eq C7 "files unchanged" "$(cd "$KD" && sha256sum dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256)" "$H0"
+ok_eq C7 "files unchanged" "$(cd "$KD" && sha256sum dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256 dev-a.image-id)" "$H0"
 
 # ---------- C10: bash -x on the path where the host holds the password (generate) ----------
 rk c10 --xtrace create --dir "$KD" --name dev-x --password generate
@@ -434,11 +589,11 @@ ok_eq C11d "entries differ: exit code and message" \
     "$RC $(grep -c '^release-key: refused: the two entries differ' "$T/tty/c11d.typescript")" "1 1"
 ok_eq C11d "nothing of tty-c, no staging" "$(leftovers "$KD" 'tty-c.*') $(leftovers "$KD" '.create.*')" "0 0"
 
-# ---------- C17: SIGKILL in the middle of create (E14) ----------
+# ---------- C17: SIGKILL in the middle of create ----------
 D17="$T/keys17"
 RUNS=$((RUNS + 1))
-setsid "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/c17.log" bash "$RK" create --dir "$D17" --name k17 --password generate \
-    > "$T/io/c17.out" 2> "$T/io/c17.err" < /dev/null &
+( ulimit -S -c "$CORE_HARD"; exec setsid "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/c17.log" bash "$RK" create \
+    --dir "$D17" --name k17 --password generate ) > "$T/io/c17.out" 2> "$T/io/c17.err" < /dev/null &
 K17=$!
 PG=""
 for ((i = 0; i < 200; i++)); do
@@ -471,9 +626,9 @@ ok_eq C17 "the leftover holds the generated password file (mode 600)" "$(stat -c
 
 # ---------- C20: SIGTERM in the middle of sign leaves no OUT and no staging ----------
 RUNS=$((RUNS + 1))
-setsid "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/c20.log" bash "$RK" sign --keystore "$KD/dev-a.p12" --name dev-a \
-    --expect "$KD/dev-a.cert-sha256" --password-file "$KD/dev-a.password" "$APK" "$T/out/c20.apk" \
-    > "$T/io/c20.out" 2> "$T/io/c20.err" < /dev/null &
+( ulimit -S -c "$CORE_HARD"; exec setsid "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/c20.log" bash "$RK" sign \
+    --keystore "$KD/dev-a.p12" --name dev-a --expect "$KD/dev-a.cert-sha256" --password-file "$KD/dev-a.password" \
+    "$APK" "$T/out/c20.apk" ) > "$T/io/c20.out" 2> "$T/io/c20.err" < /dev/null &
 K20=$!
 PG=""
 for ((i = 0; i < 200; i++)); do
@@ -517,12 +672,12 @@ BOUNDARY="none|$UG|true|[\"ALL\"]|[{\"Name\":\"core\",\"Hard\":0,\"Soft\":0}]|[\
 ok_eq C5 "inspected containers not matching the boundary" \
     "$(cut -d' ' -f2- "$T/sample/inspect.txt" 2>/dev/null | grep -cvxF -- "$BOUNDARY")" 0
 grep -vF -- " $BOUNDARY" "$T/sample/inspect.txt" 2>/dev/null | sed 's/^/selftest: inspect mismatch: /'
-SHIM=$(python3 -I - "$SHIM_LOG" "$T" "$HOME" "$IMAGE" "$UG" <<'EOF'
+SHIM=$(python3 -I - "$SHIM_LOG" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" <<'EOF'
 import re, sys
-log, T, home, image, ug = sys.argv[1:6]
+log, T, home, image, ug, tag = sys.argv[1:7]
 VAL = {'--network', '--user', '--tmpfs', '--workdir', '-e', '--cap-drop', '--security-opt', '--pids-limit', '--ulimit',
-       '--label', '-v', '--entrypoint'}
-REQ = {('--rm', None), ('-i', None), ('--network', 'none'), ('--user', ug), ('--read-only', None), ('--tmpfs', '/tmp'),
+       '--label', '-v', '--entrypoint', '--pull'}
+REQ = {('--rm', None), ('-i', None), ('--pull', 'never'), ('--network', 'none'), ('--user', ug), ('--read-only', None), ('--tmpfs', '/tmp'),
        ('--workdir', '/tmp'), ('-e', 'HOME=/tmp'), ('--cap-drop', 'ALL'), ('--security-opt', 'no-new-privileges'),
        ('--pids-limit', '256'), ('--ulimit', 'core=0'), ('--entrypoint', '/bin/bash')}
 st = r'[A-Za-z0-9]{6}'
@@ -535,8 +690,12 @@ MOUNTS = {
 bad, counts = [], {}
 for line in open(log, encoding='utf-8', errors='replace'):
     a = line.rstrip('\n').split('\x1f')[:-1]
+    if not a or not a[0].startswith('core='):
+        continue   # a line of a multi-line container script
+    a = a[1:]
     if not a or a[0] != 'run':
         continue
+    if tag in a: bad.append('run by the image tag')
     seen, mounts, label, i = set(), [], None, 1
     while i < len(a) and a[i] != image:
         t = a[i]
@@ -584,10 +743,32 @@ ok_eq C4a "strace logs without any execve" "$(grep -L 'execve(' "$T"/trace/*.log
 ok_eq C4a "password in argv/envp of any traced host process" "$(hits_in "$T/trace")" 0
 ok_eq C4d "password in stdout/stderr/transcripts of any run" "$(hits_in "$T/io" "$T/tty")" 0
 ok_eq C4d "password in the docker shim log" "$(hits_in "$SHIM_LOG")" 0
-ok_eq C4e "files holding a password, outside password files and the selftest's own copies" \
-    "$(grep -rlaF -D skip -f "$PATS" --exclude='*.password' --exclude-dir=secrets -- "$T" 2>/dev/null | wc -l)" 0
+ok_eq C4d "password in the docker CLI's stdout and stderr (the containers' output, copied by the shim)" \
+    "$(hits_in "$T/dockerio")" 0
+# the copies are real: create's keytool output (stdout) and docker's error for the pinned ID of no image (stderr)
+ok_eq C4d "CLI stdout copy: keytool's SHA256 line of dev-a's certificate, printed by its create" \
+    "$(sed -n 's/^[[:space:]]*SHA256: *//p' "$T/dockerio/stdout" | tr -d ':' | tr 'A-F' 'a-f' | grep -cx -- "$DA")" 1
+ok_eq C4d "CLI stderr copy: docker's 'No such image' for the pinned ID of no image (sign C21d, verify C21e)" \
+    "$(grep -c "No such image: $BAD_ID" "$T/dockerio/stderr")" 2
+# C4e: every file under the temp tree that holds a password must be one of the run's known password files
+KNOWN="$T/known.list"
+{
+    printf '%s\n' "$KD/dev-a.password" "$KD/dev-b.password" "$KD/dev-x.password" "$KD/tty-b.password" \
+        "$T/work/open.password" "$T/sync/dev-a.password" "$PATS" "$T"/secrets/tty{1,2,3a,3b}.pw
+    find "$D17" -path "$D17/.create.*/k17.password"
+} > "$KNOWN"
+HITS="$T/hits.list"
+grep -rlaF -D skip -f "$PATS" -- "$T" > "$HITS" 2>/dev/null
+ok_eq C4e "files holding a password that are not known password files" "$(grep -vxcF -f "$KNOWN" "$HITS")" 0
+ok_eq C4e "known password files that hold a password (each of the list)" "$(grep -xcF -f "$KNOWN" "$HITS")" "$(wc -l < "$KNOWN")"
 ok_eq C4e "pattern file: passwords known (tty 4 + generated 4), no empty line" \
     "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "8 0"
+# C25: the processes release-key.sh starts (the docker CLI, seen by the shim) inherit its core limit 0
+ok_eq C25 "the product's runs start with a soft core limit above 0 (raised to the hard limit: $CORE_HARD)" \
+    "$([ "$CORE_HARD" != 0 ] && echo yes || echo no)" yes
+NCALLS=$(grep -c '^core=' "$SHIM_LOG")
+ok_eq C25 "the shim recorded docker calls of the product (count printed: $NCALLS)" "$([ "$NCALLS" -ge 1 ] && echo yes || echo no)" yes
+ok_eq C25 "docker calls with a core limit other than soft 0 hard 0" "$(( NCALLS - $(grep -c $'^core=0 0\x1f' "$SHIM_LOG") ))" 0
 # C4c — LINTER (reads product source as text): in the container scripts `$pw` appears only as
 # `printf "%s\n" "$pw" |`; on the host side only in builtins of the allowed forms
 LINT=$(python3 -I - "$RK" "$SELF_DIR/selftest.sh" <<'EOF'

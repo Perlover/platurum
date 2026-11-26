@@ -12,25 +12,31 @@
 #   release-key.sh selftest [--apk TEST_APK]
 #
 # create writes DIR/NAME.p12 (PKCS12, RSA 4096, alias NAME, DN "CN=Platurum, O=Perlover Traffic s.r.o."), DIR/NAME.password
-# (--password generate, or tty with --store-password), DIR/NAME.cert.pem and DIR/NAME.cert-sha256 (public). It never
+# (--password generate, or tty with --store-password), and the public DIR/NAME.cert.pem, DIR/NAME.cert-sha256 and
+# DIR/NAME.image-id (the ID of the image that made the key; sign and verify run only that image). It never
 # overwrites a file, and refuses any DIR inside a git work tree or a Syncthing folder. The keystore is placed last:
 # if NAME.p12 exists, its companions exist too.
 # sign writes OUT only after OUT has verified against CERT_SHA256_FILE; on any failure nothing is left at OUT.
+# sign and verify read the image pin NAME.image-id next to CERT_SHA256_FILE (NAME.cert-sha256).
 # APK: v2 + v3 signatures (no v1, no v4), zip layout of the input preserved (F-Droid can copy the signature);
 # AAB: one JAR signature (jarsigner, SHA-256), for the Play upload key.
 #
 # The password never travels in argv, in an environment variable or in a temporary file: it reaches the tools only
 # through the standard input of an offline container (--network none, own uid, read-only root, no capabilities,
-# no core dumps), read there as file:/dev/stdin. No option of this script takes a password value.
+# core size limit 0), read there as file:/dev/stdin, and only through a local docker daemon (a unix socket).
+# No option of this script takes a password value.
 # Details, storage options and the release procedure: README.md next to this script.
 
 set -Eeuo pipefail
-ulimit -c 0
+# core size 0 for this script and its children (it stops cores where the kernel writes them as files; README
+# "Core dumps"); the selftest, which handles throwaway keys only, keeps the caller's limits to show this takes effect
+[ "${1:-}" = selftest ] || ulimit -c 0
 umask 077
 
-IMAGE=electrum-android-builder-img-platurum:latest
+IMAGE_TAG=electrum-android-builder-img-platurum:latest   # create pins the ID this tag has; nothing runs by the tag
+IMAGE_REF=""                                            # the pinned image ID every container of this run uses
 BT=/opt/android/android-sdk/build-tools/36.0.0
-DNAME="CN=Platurum, O=Perlover Traffic s.r.o."   # permanent and public; confirmed by the owner 26.11.2026
+DNAME="CN=Platurum, O=Perlover Traffic s.r.o."   # permanent and public: every signed release carries it
 VALIDITY_DAYS=12000
 GEN_LEN=43
 TTY_MIN_LEN=16
@@ -66,7 +72,7 @@ safe_path() {
     [[ "$1" != *$'\n'* ]] || die "refused: path contains a newline"
 }
 
-# Refuse a path that lives inside a git work tree / git dir or inside a Syncthing folder (acceptance 4; E10, E11).
+# Refuse a path that lives inside a git work tree / git dir or inside a Syncthing folder.
 # Every ancestor is checked for a .git entry (file or dir) and a .stfolder marker; then git itself is asked, and
 # only its two booleans are read (never its localized text or its exit code).
 guard_private() {
@@ -87,17 +93,46 @@ guard_private() {
     fi
 }
 
-# One offline container. usage: box LABEL MOUNT... -- SCRIPT ARG...
-# MOUNT is SRC:DST:ro or SRC:DST:rw. Nothing else is ever mounted (E13).
+# The password reaches the docker daemon through the CLI's standard input: only a local daemon may receive it.
+# The endpoint is the one the CLI uses (DOCKER_HOST, else DOCKER_CONTEXT, else the configured context).
+check_docker_endpoint() {
+    local ep
+    ep=$(docker context inspect -f '{{.Endpoints.docker.Host}}' 2>/dev/null) \
+        || die "refused: cannot read the docker endpoint (docker context inspect)"
+    [[ "$ep" == unix:///* ]] || die "refused: the docker endpoint is not a local socket: $ep"
+}
+
+# An image ID as docker prints it: sha256: and 64 hex digits (a short or a tag form never counts).
+valid_image_id() { [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]]; }
+
+# sets IMAGE_REF from the image pin NAME.image-id next to NAME.cert-sha256 (written by create). The image under that
+# ID is the one that made the key; a later image build moves the tag, never the ID, so it cannot reach the key.
+read_pin() {
+    local pin=${1%.cert-sha256}.image-id id got
+    [ -f "$pin" ] && [ ! -L "$pin" ] \
+        || die "refused: image pin $pin is not a regular file (create writes NAME.image-id next to NAME.cert-sha256)"
+    if [ "$(stat -c %u -- "$pin")" != "$(id -u)" ] || [ $((8#$(stat -c %a -- "$pin") & 8#022)) != 0 ]; then
+        die "refused: image pin $pin must be owned by uid $(id -u) and not writable by group or others"
+    fi
+    id=$(tr -d ' \n\r\t' < "$pin")
+    valid_image_id "$id" || die "refused: $pin does not hold one image ID (sha256: and 64 hex digits)"
+    got=$(docker image inspect -f '{{.Id}}' "$id" 2>/dev/null) || got=""
+    [ "$got" = "$id" ] || die "refused: the pinned image $id is not present; re-pin only after a deliberate image update (README)"
+    IMAGE_REF=$id
+}
+
+# One offline container of the pinned image, never pulled. usage: box LABEL MOUNT... -- SCRIPT ARG...
+# MOUNT is SRC:DST:ro or SRC:DST:rw. Nothing else is ever mounted.
 box() {
     local label=$1; shift
+    valid_image_id "$IMAGE_REF" || die "no pinned image for this run"
     local mounts=()
     while [ "$1" != -- ]; do mounts+=(-v "$1"); shift; done
     shift
     local script=$1; shift
-    docker run --rm -i --network none --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp --workdir /tmp \
+    docker run --rm -i --pull never --network none --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp --workdir /tmp \
         -e HOME=/tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --ulimit core=0 \
-        --label "platurum.release=$label" "${mounts[@]}" --entrypoint /bin/bash "$IMAGE" \
+        --label "platurum.release=$label" "${mounts[@]}" --entrypoint /bin/bash "$IMAGE_REF" \
         -c "umask 077; set -euo pipefail; BT=$BT; $script" box "$@"
 }
 
@@ -121,7 +156,7 @@ read_expect() {
     [[ "$EXPECT" =~ ^[0-9a-f]{64}$ ]] || die "refused: $f does not hold one SHA-256 hex digest"
 }
 
-# typed password: prompt on the terminal, no echo, never on stdout/stderr (D3)
+# typed password: prompt on the terminal, no echo, never on stdout/stderr
 read_tty_password() {
     local prompt=$1 __v
     { exec 3<>/dev/tty; } 2>/dev/null || die "refused: --password tty needs a terminal (/dev/tty)"
@@ -142,30 +177,35 @@ valid_tty_password() {
 
 # ---------- verify ----------
 
+# field TEXT PREFIX: the rest of the one line of TEXT that starts with PREFIX; empty unless exactly one line does
+field() { awk -v p="$2" 'index($0, p) == 1 { n++; v = substr($0, length(p) + 1) } END { if (n == 1) print v }' <<<"$1"; }
+
 # verify_file HOSTFILE KIND EXPECTED_HEX -> dies on any mismatch, sets GOT to the verified digest
 verify_file() {
-    local f=$1 kind=$2 expect=$3 out got n
+    local f=$1 kind=$2 expect=$3 out got n signer
     safe_path "$f"
     STEP="verify $kind"
     if [ "$kind" = apk ]; then
+        # every line comes back prefixed: E = an entry name, A = apksigner's output, R = apksigner's exit code,
+        # so no entry name can stand for a line of apksigner's output or hide an entry
         out=$(box verify "$f:/in/input.apk:ro" -- '
-            echo "### entries"; unzip -Z1 /in/input.apk
-            echo "### apksigner"
-            rc=0; "$BT/apksigner" -JXX:-CreateCoredumpOnCrash verify -v --print-certs /in/input.apk 2>&1 || rc=$?
-            echo "### apksigner-rc $rc"' < /dev/null 2>/dev/null) || die "verification container failed for $f"
-        rc=$(sed -n 's/^### apksigner-rc //p' <<<"$out")
+            unzip -Z1 /in/input.apk > /tmp/entries
+            rc=0; "$BT/apksigner" -JXX:-CreateCoredumpOnCrash verify -v --print-certs /in/input.apk > /tmp/apksigner 2>&1 || rc=$?
+            sed "s/^/E /" /tmp/entries; sed "s/^/A /" /tmp/apksigner; echo "R $rc"' < /dev/null 2>/dev/null) \
+            || die "verification container failed for $f"
+        rc=$(sed -n 's/^R //p' <<<"$out")
         [ "$rc" = 0 ] || die "verification failed (apksigner exit $rc): $f"
-        n=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' <<<"$out" || true)
-        if [ "$n" != 1 ] || ! grep -qx 'Number of signers: 1' <<<"$out"; then
+        signer=$(sed -n 's/^A //p' <<<"$out")
+        n=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' <<<"$signer" || true)
+        if [ "$n" != 1 ] || [ "$(field "$signer" 'Number of signers: ')" != 1 ]; then
             die "expected exactly one signer, found $n: $f"
         fi
-        grep -qx 'Verified using v2 scheme (APK Signature Scheme v2): true' <<<"$out" || die "v2 signature missing: $f"
-        grep -qx 'Verified using v3 scheme (APK Signature Scheme v3): true' <<<"$out" || die "v3 signature missing: $f"
-        if sed -n '/^### entries$/,/^### apksigner$/p' <<<"$out" \
-            | grep -qE '^META-INF/([^/]+\.(SF|RSA|DSA|EC)|MANIFEST\.MF)$'; then
-            die "v1 signature entries present: $f"
-        fi
-        got=$(sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' <<<"$out" | tr -d ': ' | tr 'A-F' 'a-f')
+        [ "$(field "$signer" 'Verified using v2 scheme (APK Signature Scheme v2): ')" = true ] || die "v2 signature missing: $f"
+        [ "$(field "$signer" 'Verified using v3 scheme (APK Signature Scheme v3): ')" = true ] || die "v3 signature missing: $f"
+        # grep -c reads its whole input (grep -q would stop early and kill the writer under pipefail)
+        n=$(sed -n 's/^E //p' <<<"$out" | grep -cE '^META-INF/([^/]+\.(SF|RSA|DSA|EC)|MANIFEST\.MF)$' || true)
+        [ "$n" = 0 ] || die "v1 signature entries present: $f"
+        got=$(field "$signer" 'Signer #1 certificate SHA-256 digest: ' | tr -d ': ' | tr 'A-F' 'a-f')
     else
         out=$(box verify "$f:/in/input.aab:ro" -- '
             rc=0; jarsigner -J-XX:-CreateCoredumpOnCrash -verify -strict /in/input.aab >/dev/null 2>&1 || rc=$?
@@ -173,7 +213,7 @@ verify_file() {
             keytool -J-XX:-CreateCoredumpOnCrash -printcert -jarfile /in/input.aab 2>&1' < /dev/null 2>/dev/null) \
             || die "verification container failed for $f"
         rc=$(sed -n 's/^### jarsigner-rc //p' <<<"$out")
-        # -strict exits 4 for a self-signed chain and nothing else; 16 = an unsigned entry, 1 = broken (E5a)
+        # -strict exits 4 for a self-signed chain and nothing else; 16 = an unsigned entry, 1 = broken
         [ "$rc" = 4 ] || die "bundle verification failed (jarsigner exit $rc): $f"
         n=$(grep -cE '^[[:space:]]*SHA256:' <<<"$out" || true)
         if [ "$n" != 1 ] || [ "$(grep -c '^Signer #' <<<"$out" || true)" != 1 ]; then
@@ -204,9 +244,12 @@ cmd_verify() {
         esac
     done
     [ -n "$expect_file" ] && [ -n "$f" ] || die "usage: release-key.sh verify --expect CERT_SHA256_FILE FILE"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
     f=$(realpath -e -- "$f") || die "file not found"
     kind=$(kind_of "$f")
     read_expect "$expect_file"
+    read_pin "$expect_file"
     verify_file "$f" "$kind" "$EXPECT"
     SUCCESS=1
     echo "verified: $f"
@@ -234,13 +277,15 @@ cmd_create() {
         *) die "--password must be generate or tty" ;;
     esac
     command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
 
     STEP="check targets"
     dir=$(realpath -m -- "$dir")
     safe_path "$dir"
     guard_private "$dir"
     local ks="$dir/$name.p12" pwf="$dir/$name.password" pem="$dir/$name.cert.pem" sha="$dir/$name.cert-sha256"
-    for t in "$ks" "$pwf" "$pem" "$sha"; do
+    local pin="$dir/$name.image-id"
+    for t in "$ks" "$pwf" "$pem" "$sha" "$pin"; do
         [ ! -e "$t" ] && [ ! -L "$t" ] || die "refused: $t already exists"
     done
     if [ -d "$dir" ]; then
@@ -249,6 +294,10 @@ cmd_create() {
     else
         mkdir -p -- "$dir"   # umask 077: every new level is 0700
     fi
+
+    STEP="pin image"
+    IMAGE_REF=$(docker image inspect -f '{{.Id}}' "$IMAGE_TAG" 2>/dev/null) || die "image $IMAGE_TAG not found"
+    valid_image_id "$IMAGE_REF" || die "could not read the ID of image $IMAGE_TAG"
 
     STEP="staging"
     STAGING=$(mktemp -d "$dir/.create.XXXXXX")
@@ -300,15 +349,17 @@ cmd_create() {
     fp=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$out" | tr -d ': ' | tr 'A-F' 'a-f')
     [[ "$fp" =~ ^[0-9a-f]{64}$ ]] || die "could not read the certificate fingerprint"
     printf '%s\n' "$fp" > "$STAGING/cert-sha256"
+    printf '%s\n' "$IMAGE_REF" > "$STAGING/image-id"
     chmod 600 "$STAGING/ks/ks.p12"
     [ "$(stat -c %a "$STAGING/ks/ks.p12")" = 600 ] || die "keystore mode is not 0600"
-    chmod 644 "$STAGING/ks/cert.pem" "$STAGING/cert-sha256"
+    chmod 644 "$STAGING/ks/cert.pem" "$STAGING/cert-sha256" "$STAGING/image-id"
 
     STEP="place files"
     # no-clobber links; the keystore goes last, so a keystore never exists without its companions
     if [ "$store" = 1 ]; then ln -T -- "$STAGING/$name.password" "$pwf"; PLACED+=("$pwf"); fi
     ln -T -- "$STAGING/ks/cert.pem" "$pem"; PLACED+=("$pem")
     ln -T -- "$STAGING/cert-sha256" "$sha"; PLACED+=("$sha")
+    ln -T -- "$STAGING/image-id" "$pin"; PLACED+=("$pin")
     ln -T -- "$STAGING/ks/ks.p12" "$ks"; PLACED+=("$ks")
     SUCCESS=1
     rm -rf -- "$STAGING"; STAGING=""
@@ -316,6 +367,7 @@ cmd_create() {
     [ "$store" = 1 ] && echo "password file: $pwf" || echo "password file: none (typed password not stored)"
     echo "certificate: $pem"
     echo "certificate SHA-256: $fp (also in $sha)"
+    echo "image: $IMAGE_REF (pinned in $pin)"
 }
 
 # ---------- sign ----------
@@ -339,6 +391,7 @@ cmd_sign() {
     if [ -z "$pwfile" ] && [ "$pwtty" != 1 ]; then die "one of --password-file or --password-tty is required"; fi
     valid_name "$name"
     command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
 
     STEP="check inputs"
     ks=$(realpath -e -- "$ks") || die "keystore not found"
@@ -348,6 +401,7 @@ cmd_sign() {
         guard_private "$pwfile"; check_secret_file "password file" "$pwfile"
     fi
     read_expect "$expect_file"
+    read_pin "$expect_file"
     in=$(realpath -e -- "$in") || die "input not found"
     [ -f "$in" ] || die "input is not a regular file: $in"
     safe_path "$in"
@@ -361,13 +415,13 @@ cmd_sign() {
 
     STEP="check input layout"
     if [ "$kind" = apk ]; then
-        # an unaligned input is refused, not re-aligned: a re-aligned file is no longer the build that was made (E4)
+        # an unaligned input is refused, not re-aligned: a re-aligned file is no longer the build that was made
         box precheck "$in:/in/input.apk:ro" -- '"$BT/zipalign" -c -P 16 4 /in/input.apk >/dev/null 2>&1' \
             < /dev/null 2>/dev/null || die "refused: input is not aligned (zipalign -c -P 16 4): $in"
     else
         rc=0
         box precheck "$in:/in/input.aab:ro" -- \
-            'unzip -Z1 /in/input.aab | grep -qE "^META-INF/[^/]+\.(SF|RSA|DSA|EC)$" && exit 3; exit 0' \
+            'unzip -Z1 /in/input.aab > /tmp/entries || exit 4; grep -qE "^META-INF/[^/]+\.(SF|RSA|DSA|EC)$" /tmp/entries && exit 3; exit 0' \
             < /dev/null 2>/dev/null || rc=$?
         [ "$rc" != 3 ] || die "refused: bundle is already signed: $in"
         [ "$rc" = 0 ] || die "could not read the bundle: $in"
@@ -414,13 +468,13 @@ cmd_sign() {
 
 # ---------- main ----------
 
-[ $# -ge 1 ] || { sed -n '3,12p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '6,12p' "$0" >&2; exit 2; }
 sub=$1; shift
 case "$sub" in
     create) cmd_create "$@" ;;
     sign) cmd_sign "$@" ;;
     verify) cmd_verify "$@" ;;
     selftest) SUCCESS=1; exec bash "$SELF_DIR/selftest.sh" "$@" ;;
-    -h|--help) sed -n '3,24p' "$0"; SUCCESS=1 ;;
+    -h|--help) sed -n '4,28p' "$0"; SUCCESS=1 ;;
     *) die "unknown command: $sub (create | sign | verify | selftest)" ;;
 esac

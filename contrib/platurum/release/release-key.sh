@@ -52,10 +52,10 @@
 #
 # The password and the token PIN never travel in argv, in an environment variable or in a temporary file: they reach
 # the tools only through the standard input of an offline container (--network none, own uid, read-only root, no
-# capabilities, core size limit 0), read there as a file descriptor, or, for ykman, typed into the terminal of such a
-# container (docker run -t), and only through a local docker daemon (a unix socket). Inside the signing container
-# the PIN reaches the signer and, through pkcs11-spy's dump of C_Login, the touch-prompt reader, which prints only
-# its fixed line. No option of this script takes a password or a PIN value.
+# capabilities, core size limit 0, no daemon log), read there as a file descriptor, or, for ykman, typed into the
+# terminal of such a container (docker run -t), and only through a local docker daemon (a unix socket). Inside the
+# signing container the PIN reaches the signer and, through pkcs11-spy's dump of C_Login, the touch-prompt reader,
+# which prints only its fixed line. No option of this script takes a password or a PIN value.
 # Details, storage options and the release procedure: README.md next to this script.
 
 set -Eeuo pipefail
@@ -195,7 +195,8 @@ warn_core_pipe() {
 # the token only the PC/SC daemon's socket directory (PCSCD_DIR:/run/pcscd:ro, check_pcscd_dir) or a SoftHSM token
 # store (SOFTHSM_DIR:/softhsm:rw, check_softhsm_dir), and for ykman the key's certificate and keystore files
 # (read-only). Nothing else is ever mounted. BOX_TTY=1 gives the container a terminal (-t) for ykman's own prompts;
-# the caller then hands it /dev/tty as standard input.
+# the caller then hands it /dev/tty as standard input. The daemon keeps no log of the output (--log-driver none: what
+# a terminal echoes before ykman turns echo off stays on the terminal); docker run itself still passes it here.
 BOX_TTY=0
 box() {
     local label=$1; shift
@@ -206,7 +207,7 @@ box() {
     shift
     local script=$1; shift
     docker run --rm -i "${tty[@]}" --pull never --network none --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp --workdir /tmp \
-        -e HOME=/tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --ulimit core=0 \
+        -e HOME=/tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --ulimit core=0 --log-driver none \
         --label "platurum.release=$label" "${mounts[@]}" --entrypoint /bin/bash "$IMAGE_REF" \
         -c "umask 077; set -euo pipefail; BT=$BT; $script" box "$@"
 }
@@ -828,7 +829,7 @@ cmd_token_image() {
     echo "built from: $base; Dockerfile.token sha256 $dsha"
     sed -n 's/^P /package: /p' <<<"$pk"
     sed -n 's/^Y //p' <<<"$pk"
-    echo "review Dockerfile.token, then pin it for the key: make pin KEY_NAME=$(basename -- "${expect_file%.cert-sha256}") SIGN_IMAGE=$id REVIEWED_ID=$id"
+    echo "review Dockerfile.token, then pin it for the key: make -C contrib/platurum/release pin KEY_NAME=$(basename -- "${expect_file%.cert-sha256}") SIGN_IMAGE=$id REVIEWED_ID=$id"
 }
 
 # ---------- the token: PIN file, import ----------
@@ -1082,7 +1083,9 @@ exec 5<>/tmp/spy.fifo; exec 5<&-
 i=0
 while kill -0 "$rp" 2>/dev/null && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
 kill "$rp" 2>/dev/null || true; wait "$rp" 2>/dev/null || true
-{ grep -oE "CKR_[A-Z_]+" /tmp/sig.out || true; } | sort -u | sed "s/^/K /"
+# the PKCS#11 error names of the signer, never from a pkcs11-spy hex-dump line ("    <8 hex digits>  …"): the spy
+# writes its dump here only when it could not open the FIFO, and its dump of C_Login holds the PIN
+{ grep -vE "^    [0-9A-F]{8}  " /tmp/sig.out | grep -oE "CKR_[A-Z_]+" || true; } | sort -u | sed "s/^/K /"
 if [ "$rc" != 0 ]; then
     rc2=0; L=$(timeout -k 5 30 pkcs11-tool --module "$MOD" -L 2>/dev/null) || rc2=$?
     printf "%s\n" "$L" > /tmp/L2
@@ -1409,6 +1412,12 @@ case "$op" in
         ours=""
         if [ "$CS" = PRESENT ]; then
             if [ "$(sha256sum < /tmp/cert.der | cut -c1-64)" = "$expect" ]; then ours="certificate SHA-256 $expect"; fi
+            # a key beside it is ours only when its public key is the one of the certificate (a key written into
+            # slot 9c later leaves the certificate there)
+            if [ -n "$ours" ] && [ "$KS" = PRESENT ]; then
+                [ "$(rd /tmp/pub.der "$NOKEY" piv keys export -F der 9c -)" = PRESENT ] || exit 56
+                [ "$(sha256sum < /tmp/pub.der | cut -c1-64)" = "$(spki_of_cert "/key/$name.cert.pem")" ] || ours=""
+            fi
         else
             [ "$(rd /tmp/pub.der "$NOKEY" piv keys export -F der 9c -)" = PRESENT ] || exit 56
             if [ "$(sha256sum < /tmp/pub.der | cut -c1-64)" = "$(spki_of_cert "/key/$name.cert.pem")" ]; then ours="the key of $name.cert.pem, no certificate"; fi
@@ -1526,8 +1535,9 @@ cmd_token_import() {
     if [ "$action" = import ]; then
         mounts+=("$ks:/key/$name.p12:ro")
         echo "YubiKey $s, firmware $fw: importing $ks into slot 9c (PIN policy once, touch policy always: a touch for every signature, two per APK)"
-        warn_core_pipe
     fi
+    # the PIN is typed in both cases (the resume: for the certificate's check), the keystore password on an import
+    warn_core_pipe
     mounts+=("$PCSCD_DIR:/run/pcscd:ro")
     rc=0
     BOX_TTY=1

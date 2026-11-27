@@ -541,7 +541,10 @@ writes under `/var/crash/`). A crash, or a signal such as SIGABRT sent by any pr
 the memory of the script or of a container process, password included. On such a host set `Storage=none` in
 `/etc/systemd/coredump.conf` (a root step), or accept the risk under option A, where this uid can read the password
 file anyway. When the password is typed (`create --password tty`, `sign --password-tty`, `check` of a key without a
-password file, `token-pin-file`) on a host whose `kernel.core_pattern` starts with `|`, the script prints one
+password file, `token-pin-file`), and before the ykman container of `token-import` (ykman asks for the keystore
+password and the PIN, only the PIN when it adds the certificate), `token-change-pin`, `token-change-puk`,
+`token-change-management-key`, `token-unblock-pin`, `token-slot-clear` and `token-piv-reset`, on a host whose
+`kernel.core_pattern` starts with `|`, the script prints one
 `release-key: WARNING: kernel.core_pattern pipes core dumps to a handler …` line before the prompt. `selftest` prints
 which case the host is.
 
@@ -585,7 +588,8 @@ appears:
 - in the argv or environment of any host process (every run under `strace`);
 - in the argv or environment of any container process (sampled from the container's cgroup);
 - in the stdout or stderr of any run, its terminal transcript, the shim's argv log, or the docker CLI's stdout and
-  stderr (copied by the shim; they carry the containers' output, the same bytes the daemon's log driver records);
+  stderr (copied by the shim; they carry the containers' output, which the daemon does not log: every container runs
+  with `--log-driver none`, a flag the shim checks);
 - in any file of the temporary tree except the run's known password files.
 
 The release command (`release-tag.sh`, "The release command") is tested in a throwaway git repository holding
@@ -610,9 +614,9 @@ token): ykcs11 itself (labels, PIN flags, the PIV PIN policy — steps 8, 9, 10)
 against a real pcscd (steps 1, 3, 8), ykman 5.6.1 against a real token (steps 1, 4, 5 and its second run), the touch
 itself and the token's own wait for it (steps 5, 10).
 
-Not measured, because this uid cannot read them: root's and the docker daemon's memory, the daemon's own copy of
-container output (a json-file log is deleted with the container; a journald log driver would keep it), kernel pipe
-buffers, and stored core dumps. Swap and the core dump handler are only reported. Not measured here at all: the
+Not measured, because this uid cannot read them: root's and the docker daemon's memory (the containers run with
+`--log-driver none`, so the daemon keeps no log of their output; the flag is measured, the daemon's side is not), kernel
+pipe buffers, and stored core dumps. Swap and the core dump handler are only reported. Not measured here at all: the
 download branch of `image` against the real registry (a fake docker stands in for it), `docker image prune` itself
 (the cells read the dangling list it acts on), and Docker's containerd image store (the first `make image && make key
 && make verify` on such a machine is the test).

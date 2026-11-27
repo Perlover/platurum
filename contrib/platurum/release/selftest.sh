@@ -212,7 +212,8 @@ rk() {
 }
 
 # rk_tty ID [--xtrace] PROMPT=FILE... -- ARGS...: runs release-key.sh on a pty (script(1)); each FILE is sent only after
-# its PROMPT has appeared in the transcript (input that arrives before `read -s` would be echoed)
+# its PROMPT has appeared in the transcript (input that arrives before `read -s` would be echoed); once the run has
+# ended, the FILEs left are not sent (a run refused before a prompt does not wait for it)
 rk_tty() {
     local id=$1; shift
     local feeds=() bx=()
@@ -233,6 +234,7 @@ rk_tty() {
         for ((i = 0; i < 600; i++)); do
             n=$(grep -cF -- "$prompt" "$ts" 2>/dev/null || true)
             [ "${n:-0}" -ge 1 ] && break
+            kill -0 "$spid" 2>/dev/null || break 2
             sleep 0.05
         done
         cat -- "$file" >&7
@@ -1503,14 +1505,23 @@ mkdir -m 700 "$T/touth"
 ( rk tsh sign --token --expect "$T/th/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$H/hold" "$T/work/t.apk" "$T/touth/h.apk"
   echo "$RC" > "$T/hold/rc" ) &
 HP=$!
+HOLD2=""
 for k in 1 2; do
     for ((i = 0; i < 1200; i++)); do grep -qF "($k of 2)" "$T/io/tsh.err" 2>/dev/null && break; sleep 0.05; done
+    # HOLD2 (A F-A6): signature 1 is held now (go-1 is not there yet), so the second operation has not started: a
+    # second later, stderr holds "(1 of 2)" and not yet "(2 of 2)" (a prompt printed EARLY, e.g. both at the first
+    # C_SignInit, would be there)
+    if [ "$k" = 1 ]; then
+        sleep 1
+        HOLD2="$(grep -cF '(1 of 2)' "$T/io/tsh.err" 2>/dev/null) $(grep -cF '(2 of 2)' "$T/io/tsh.err" 2>/dev/null)"
+    fi
     : > "$H/hold/go-$k"
 done
 wait "$HP"; RUNS=$((RUNS + 1))   # the run happened in a subshell
 ok_eq HOLD "(F2) a held signing: exit code, the module's log (go k = released only after '(k of 2)' was on stderr), the prompts" \
     "$(cat -- "$T/hold/rc" 2>&1) $(tr '\n' '|' < "$H/hold/hold.log" 2>&1) $(touch_lines "$T/io/tsh.err")" \
     "0 go 1|go 2| TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)|"
+ok_eq HOLD2 "(A F-A6) while signature 1 is held: the lines '(1 of 2)' and '(2 of 2)' on stderr (the second not yet)" "$HOLD2" "1 0"
 # F3: a signer that exits at once (image A: apksigner = exit 1) never opens the spy's FIFO: the reader is released,
 # the container ends, the host prints the signer's own failure (E2), no prompt
 printf '#!/bin/sh\nexit 1\n' > "$T/work/apksigner1"; chmod 755 "$T/work/apksigner1"
@@ -1520,6 +1531,20 @@ rk tsa sign --token --expect "$T/ta/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]
 ok_eq F3 "(F3, E2) the signer exits at once: exit code, its own failure line, no 'token container failed', no prompt, no OUT" \
     "$RC $(grep -cx 'release-key: signing failed (apksigner exit 1)' "$T/io/tsa.err") $(grep -c 'token container failed' "$T/io/tsa.err") $(touch_lines "$T/io/tsa.err")$(absent "$T/tout/ta.apk")" \
     "1 1 0 absent"
+# TSK (A F-A7): the PKCS#11 names on the failure line never come from a pkcs11-spy hex-dump line, where the spy's
+# fallback to stderr (it could not open the FIFO) would put the dump of C_Login and the PIN. Image AK: an apksigner
+# that writes such a dump (the form recorded from the spy: "    00000000  <hex>  <ascii>") with a canary of the form
+# CKR_… in place of the PIN, then an error name of its own, and exits 1
+printf '%s\n' '#!/bin/sh' \
+    "printf '78: C_Login\n[in] pPin[ulPinLen] 00007d7e7463c820 / 10\n    00000000  43 4B 52 5F 43 41 4E 41 52 59                    CKR_CANARY      \njava.security.ProviderException: CKR_DEVICE_ERROR\n' >&2" \
+    'exit 1' > "$T/work/apksignerk"
+chmod 755 "$T/work/apksignerk"
+AK_ID=$(derive "$TOKEN_ID" "$TDF_SHA" "$T/work/apksignerk" "$BT/apksigner"); DERIVED+=("$AK_ID")
+pindir "$T/tak" "$AK_ID"
+rk tsk sign --token --expect "$T/tak/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$H/one" "$T/work/t.apk" "$T/tout/tk.apk"
+ok_eq TSK "(A F-A7) a spy dump line in the signer's output: exit code, the failure line with the signer's own name only, the canary nowhere in the run's output" \
+    "$RC $(grep -cx 'release-key: signing failed (apksigner exit 1) CKR_DEVICE_ERROR' "$T/io/tsk.err") $(cat -- "$T/io/tsk.out" "$T/io/tsk.err" | grep -c CANARY)" \
+    "1 1 0"
 # TS11 (A-I1, B-F2): sign --token on a token reporting the final try or a locked PIN (fake pkcs11-tool of F; SoftHSM
 # itself never does), carrying the WRONG PIN file: stopped before the PIN — the line, no OUT, no count low (own reading)
 for c in "name final user PIN try:fs1" "name user PIN locked:fs2" "bit 40000:fs3"; do
@@ -1818,6 +1843,8 @@ TB=$(tr $'\x1f' '\n' < "$T/tib/log")
 ok_eq TI1 "token-image (build replaced by the recorded result): exit code, the lines" \
     "$RC $(grep -cx "token image: $TOKEN_ID (tag $TOKEN_REPO:${TOKEN_ID#sha256:})" "$T/io/ti1.out") $(grep -cx "built from: $PIN_ID; Dockerfile.token sha256 $TDF_SHA" "$T/io/ti1.out") $(grep -c '^package: ykcs11'$'\t''2.7.1-1$' "$T/io/ti1.out")" \
     "0 1 1 1"
+ok_eq TI1 "(A F-A8) the pin hint: make -C contrib/platurum/release (runnable from the top of the clone, as README), the key's name, the ID twice" \
+    "$(grep -cxF "review Dockerfile.token, then pin it for the key: make -C contrib/platurum/release pin KEY_NAME=dev-t SIGN_IMAGE=$TOKEN_ID REVIEWED_ID=$TOKEN_ID" "$T/io/ti1.out")" 1
 ok_eq TI1 "(R1, E14) the build's argv: plain progress, an iidfile, the three build arguments, this Dockerfile.token, no -q, no --pull" \
     "$(grep -cx -e build -e --progress=plain -e --iidfile -e "BASE=$TOKEN_BASE_PREFIX${PIN_ID#sha256:}" -e "BASE_ID=$PIN_ID" -e "DOCKERFILE_SHA=$TDF_SHA" -e --file -e "$SELF_DIR/Dockerfile.token" <<<"$TB") $(grep -cx -e -q -e --quiet -e --pull <<<"$TB") $(grep -c . <<<"$TB")" \
     "8 0 13"
@@ -1987,6 +2014,13 @@ ok_eq TY1 "(D2) the mounts: the check = certificate + pcscd, the import = certif
     "$T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/pq/yk/pcscd:/run/pcscd:ro| $T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/tyk/dev-t.p12:/key/dev-t.p12:ro|$T/pq/yk/pcscd:/run/pcscd:ro|"
 ok_eq TY1 "(D5) the import says touch policy always and prints its touch line before the certificate step" \
     "$(tr -d '\r' < "$YTS" | grep -c 'PIN policy once, touch policy always: a touch for every signature, two per APK') $(inty 'TOUCH the token after the PIN (1 of 1) / Коснитесь токена после PIN (1 из 1)')" "1 1"
+# TYO (A F-A2): the line comes BEFORE the certificate step, i.e. above the PIN prompt of the fake's certificate import
+L_TO=$(tr -d '\r' < "$YTS" | grep -nxF 'TOUCH the token after the PIN (1 of 1) / Коснитесь токена после PIN (1 из 1)' | head -n 1 | cut -d: -f1)
+L_PC=$(tr -d '\r' < "$YTS" | grep -nF 'Enter PIN (fake certificate import): ' | head -n 1 | cut -d: -f1)
+ok_eq TYO "(D5, A F-A2) the import's touch line comes before the certificate step's PIN prompt (transcript lines)" \
+    "$([ -n "$L_TO" ] && [ -n "$L_PC" ] && [ "$L_TO" -lt "$L_PC" ] && echo before || echo "no:$L_TO:$L_PC")" before
+ok_eq TY1 "(README Core dumps) the import: core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(tr -d '\r' < "$YTS" | grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler')" "$WARN_EXP"
 
 ysc key=present cert=absent
 tyi ty1b "$PINC"
@@ -1995,6 +2029,8 @@ ok_eq TY1b "(BR-236) the key of dev-t without its certificate: exit code, the li
 ok_eq TY1b "(BR-236, N7) calls: the check with the public key, no keys import; mounts of the import: no keystore" \
     "$(tr '\n' '|' <<<"$YL") $(mounts_of tyimport)" \
     "$(printf '%s\n' "$PROBE5" "-d 12345678 piv keys export -F der 9c -" "$RECHECK" "-d 12345678 piv certificates import --verify 9c /key/dev-t.cert.pem" "$READBACK" | tr '\n' '|') $T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/pq/yk/pcscd:/run/pcscd:ro|"
+ok_eq TY1b "(README Core dumps) the resume types the PIN too: core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(tr -d '\r' < "$YTS" | grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler')" "$WARN_EXP"
 
 ysc version=5.4.3
 tyi ty2
@@ -2048,6 +2084,15 @@ ysc 'serials.tty=87654321\n'
 tyi ty15
 ok_eq TY15 "(C3) another token at the import: exit code, the line, no write call" \
     "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: the token changed since the check') $(grep -cE 'import|delete' <<<"$YL")" "1 1 0"
+# TYX (A F-A3, B1): slot 9c changes between the check and the import — the check sees it empty, the import container
+# (the one with a terminal) a key, then a certificate: its re-check refuses before any write (ykman's keys import
+# would overwrite an occupied slot). The answers are there for a regression that goes on to the prompts.
+for c in key:tyxk cert:tyxc; do
+    ysc "${c%%:*}.tty=present"
+    tyi "${c#*:}" "$P12F" "$PINK" "$PINC"
+    ok_eq TYX "(A F-A3) slot 9c gains a ${c%%:*} between the check and the import: exit code, the line, no write call, one import container" \
+        "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: the token changed since the check') $(grep -cE 'import|delete' <<<"$YL") $(runs_of tyimport)" "1 1 0 1"
+done
 ysc fail=keys-import
 tyi ty16 "$P12F" "$PINK"
 ok_eq TY16 "keys import fails: exit code, the line (slot still empty), no certificate import call" \
@@ -2089,6 +2134,8 @@ tk tk3 change-pin "Enter the current PIN: =$T/pins/right.pin" "Enter the new PIN
 ok_eq TK3 "change-pin: exit code, the call, its line, what it read (own digests)" \
     "$RC $(tail -n 1 <<<"$YL") $(inty 'New PIN set.') $(grep '^read' <<<"$YR" | tr '\n' '|')" \
     "0 -d 12345678 piv access change-pin 1 read pin $(dgst "$T/pins/right.pin")|read newpin $(dgst "$T/pins/newpin.pin")|"
+ok_eq TK3 "(README Core dumps) change-pin: core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(tr -d '\r' < "$YTS" | grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler')" "$WARN_EXP"
 tk tk4 change-puk "Enter the current PUK: =$T/pins/puk.pin" "Enter the new PUK: =$T/pins/newpin.pin"
 ok_eq TK4 "change-puk: exit code, the call, its line, what it read" \
     "$RC $(tail -n 1 <<<"$YL") $(inty 'New PUK set.') $(grep '^read' <<<"$YR" | tr '\n' '|')" \
@@ -2125,6 +2172,12 @@ ysc key=present cert=absent
 tks tk10b "$SC_Q=$T/work/y.ans" "Enter PIN (fake key delete): =$T/pins/right.pin"
 ok_eq TK10 "slot-clear of dev-t's key without a certificate: exit code, the key deleted only" \
     "$RC $(grep -E 'delete' <<<"$YL" | tr '\n' '|')" "0 -d 12345678 piv keys delete 9c|"
+# TK16 (A F-A4): dev-t's certificate beside a key that is not dev-t's (dev-u's public key): not ours, nothing deleted.
+# The answers are there for a regression that goes on to the question.
+ysc key=present cert=present; cp -- "$T/work/dev-u.pub.der" "$YD/pub.der"
+tks tk16 "$SC_Q=$T/work/y.ans" "Enter PIN (fake certificate delete): =$T/pins/right.pin" "Enter PIN (fake key delete): =$T/pins/right.pin"
+ok_eq TK16 "(A F-A4) slot-clear of dev-t's certificate beside another key: exit code, the line, no question, no delete call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: slot 9c does not hold the developer key of this certificate: nothing was deleted') $(tr -d '\r' < "$YTS" | grep -cF "$SC_Q") $(grep -c delete <<<"$YL")" "1 1 0 0"
 ysc key=present cert=present
 mkdir -m 700 "$T/tko"
 RK_ENV=("$YPATH")
@@ -3008,10 +3061,12 @@ IMAGES = {'create': {key_id}, 'check': {key_id}, 'precheck': SIGN_IDS, 'sign': S
 TTY_LABELS = {'tyimport', 'tykman', 'tyslot'}
 K_TAGS = ('eclipse-temurin:21-jre', key_tag)
 VAL = {'--network', '--user', '--tmpfs', '--workdir', '-e', '--cap-drop', '--security-opt', '--pids-limit', '--ulimit',
-       '--label', '-v', '--entrypoint', '--pull'}
+       '--log-driver', '--label', '-v', '--entrypoint', '--pull'}
+# --log-driver none (A F-A1): the daemon keeps no copy of what a container prints, e.g. a typed secret echoed by its
+# terminal before ykman turned echo off
 REQ = {('--rm', None), ('-i', None), ('--pull', 'never'), ('--network', 'none'), ('--user', ug), ('--read-only', None), ('--tmpfs', '/tmp'),
        ('--workdir', '/tmp'), ('-e', 'HOME=/tmp'), ('--cap-drop', 'ALL'), ('--security-opt', 'no-new-privileges'),
-       ('--pids-limit', '256'), ('--ulimit', 'core=0'), ('--entrypoint', '/bin/bash')}
+       ('--pids-limit', '256'), ('--ulimit', 'core=0'), ('--log-driver', 'none'), ('--entrypoint', '/bin/bash')}
 st = r'[A-Za-z0-9]{6}'
 MOUNTS = {
     'create': [r'^(?P<s>/.+/\.create\.' + st + '/ks):/out:rw$'],

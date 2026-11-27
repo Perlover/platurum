@@ -8,7 +8,14 @@
 #   make -C contrib/platurum/release pin SIGN_IMAGE=sha256:... REVIEWED_ID=sha256:...
 #                                                   pin the signing image you built and reviewed, for KEY_NAME
 #   make -C contrib/platurum/release token-image    build the token image from KEY_NAME's pinned signing image (network)
-#   make -C contrib/platurum/release token-import   import KEY_NAME's .p12 into slot 9c of the inserted YubiKey (ykman)
+#   make -C contrib/platurum/release token-polkit   write the polkit rule that lets your containers reach pcscd (sudo, after y)
+#   make -C contrib/platurum/release token-import   import KEY_NAME's .p12 into slot 9c of the inserted YubiKey (ykman in
+#                                                   the token image, offline; touch policy always)
+#   make -C contrib/platurum/release token-info | token-piv-info | token-change-pin | token-change-puk
+#                                    | token-change-management-key | token-unblock-pin | token-piv-reset | token-slot-clear
+#                                                   one ykman operation on the one inserted YubiKey, in the token image
+#   make -C contrib/platurum/release token-cert-export OUT=/abs/developer.cert.pem
+#                                                   write slot 9c's certificate (only if it is KEY_NAME's) to OUT
 #   make -C contrib/platurum/release token-pin-file write KEY_NAME.token-pin, the token PIN typed twice
 #   make -C contrib/platurum/release token-check    find the inserted token with KEY_NAME's certificate (no PIN)
 #   make -C contrib/platurum/release token-sign IN=/abs/in.apk OUT=/abs/out.apk
@@ -28,7 +35,9 @@
 .NOTPARALLEL:
 .SUFFIXES:
 .DEFAULT_GOAL := help
-.PHONY: help image key upload-key verify pin token-image token-import token-pin-file token-check token-sign release selftest
+.PHONY: help image key upload-key verify pin token-image token-polkit token-import token-pin-file token-check token-sign release selftest \
+    token-info token-piv-info token-change-pin token-change-puk token-change-management-key token-unblock-pin token-piv-reset \
+    token-slot-clear token-cert-export
 
 ifeq ($(wildcard release-key.sh),)
 $(error run this Makefile from its own directory: make -C contrib/platurum/release <target>)
@@ -145,9 +154,21 @@ token-image:
 	$(need_dir)
 	bash release-key.sh token-image --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256"
 
+token-polkit:
+	bash release-key.sh token-polkit
+
 token-import:
 	$(need_dir)
 	bash release-key.sh token-import --dir "$$KEY_DIR" --name "$$KEY_NAME"
+
+token-info token-piv-info token-change-pin token-change-puk token-change-management-key token-unblock-pin token-piv-reset token-slot-clear:
+	$(need_dir)
+	bash release-key.sh token-ykman --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256" $(patsubst token-%,%,$@)
+
+token-cert-export:
+	$(need_dir)
+	@case "$$OUT" in /*) ;; *) echo "release keys: OUT must be an absolute path" >&2; exit 1 ;; esac
+	bash release-key.sh token-ykman --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256" --out "$$OUT" cert-export
 
 token-pin-file:
 	$(need_dir)

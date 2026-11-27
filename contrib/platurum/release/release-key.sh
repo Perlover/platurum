@@ -13,6 +13,12 @@
 #   release-key.sh sign   --keystore KS --name NAME --expect CERT_SHA256_FILE
 #                         (--password-file FILE | --password-tty) IN OUT
 #   release-key.sh verify --expect CERT_SHA256_FILE FILE
+#   release-key.sh token-image    --expect CERT_SHA256_FILE
+#   release-key.sh token-import   --dir DIR --name NAME
+#   release-key.sh token-pin-file --dir DIR --name NAME
+#   release-key.sh token-check    --expect CERT_SHA256_FILE [TOKEN_OPTIONS]
+#   release-key.sh sign --token   --expect CERT_SHA256_FILE --pin-file PIN_FILE [TOKEN_OPTIONS] IN OUT
+#                  TOKEN_OPTIONS: [--module ykcs11|softhsm] [--pcscd-dir DIR] [--softhsm-dir DIR]
 #   release-key.sh selftest [--apk TEST_APK]
 #
 # Two images. The key image (KEY_IMAGE below: a public JRE image fixed by its digest, reviewed with this file) is the
@@ -31,10 +37,16 @@
 # APK: v2 + v3 signatures (no v1, no v4), zip layout of the input preserved (F-Droid can copy the signature);
 # AAB: one JAR signature (jarsigner, SHA-256), for the Play upload key.
 #
-# The password never travels in argv, in an environment variable or in a temporary file: it reaches the tools only
-# through the standard input of an offline container (--network none, own uid, read-only root, no capabilities,
-# core size limit 0), read there as file:/dev/stdin, and only through a local docker daemon (a unix socket).
-# No option of this script takes a password value.
+# The token (README "The token"): the developer key imported into slot 9c of a YubiKey (token-import, the owner's ykman
+# on the host), its PIN in DIR/NAME.token-pin (token-pin-file), the token image (token-image: the pinned signing image
+# plus ykcs11, pkcs11-tool and SoftHSM; pinned like any signing image). token-check and sign --token find the one
+# inserted token whose certificate is CERT_SHA256 before the PIN is presented; sign --token then signs with the key in
+# the token (one login, never a retry) and verifies as sign does. Exit code 3: the token refused the PIN.
+#
+# The password and the token PIN never travel in argv, in an environment variable or in a temporary file: they reach
+# the tools only through the standard input of an offline container (--network none, own uid, read-only root, no
+# capabilities, core size limit 0), read there as a file descriptor, and only through a local docker daemon (a unix
+# socket). No option of this script takes a password or a PIN value.
 # Details, storage options and the release procedure: README.md next to this script.
 
 set -Eeuo pipefail
@@ -55,15 +67,27 @@ VALIDITY_DAYS=12000
 GEN_LEN=43
 TTY_MIN_LEN=16
 SELF_DIR=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
+# the token (README "The token")
+TOKEN_REPO=platurum-release-token                       # token-image tags its result TOKEN_REPO:<64 hex of its ID>
+TOKEN_BASE_REPO=localhost/platurum-release-token-base   # the build's temporary base tag: a miss can only reach 127.0.0.1
+TOKEN_DOCKERFILE="$SELF_DIR/Dockerfile.token"
+YKMAN_MIN=5.5.0      # RSA 4096 in PIV needs ykman 5.5+
+FIRMWARE_MIN=5.7.0   # and YubiKey firmware 5.7+
+PCSCD_DIR=/run/pcscd
+SOFTHSM_DIR=""
+MODULE=ykcs11
 
 STEP=start
 SUCCESS=0
 STAGING=""
+TMP_TAG=""
 PLACED=()
 EXPECT=""
 GOT=""
 
 die() { echo "release-key: $*" >&2; exit 1; }
+# die with an exit code of its own (3: the token refused the PIN)
+die_code() { local c=$1; shift; echo "release-key: $*" >&2; exit "$c"; }
 # the ERR trap names only the step and the line, never the command text
 trap 'echo "release-key: FAILED at step $STEP (line $LINENO)" >&2' ERR
 cleanup() {
@@ -71,7 +95,10 @@ cleanup() {
     if [ "$SUCCESS" != 1 ]; then
         for p in "${PLACED[@]}"; do rm -f -- "$p"; done
     fi
-    if [ -n "$STAGING" ] && [ -d "$STAGING" ]; then rm -rf -- "$STAGING"; fi
+    # a staging directory or a staging file (pin's .pin.XXXXXX)
+    if [ -n "$STAGING" ] && { [ -e "$STAGING" ] || [ -L "$STAGING" ]; }; then rm -rf -- "$STAGING"; fi
+    # token-image's temporary base tag, also after a failed or interrupted build
+    if [ -n "$TMP_TAG" ]; then docker rmi "$TMP_TAG" >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
@@ -122,7 +149,10 @@ valid_image_id() { [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]]; }
 # sets IMAGE_REF from the image pin NAME.image-id next to NAME.cert-sha256 (written by pin). The image under that ID is
 # the reviewed signing image; a later image build moves the tag, never the ID, so it cannot reach the key.
 read_pin() {
-    local pin=${1%.cert-sha256}.image-id id got
+    # the pin lies next to the resolved CERT_SHA256 file, where pin writes it (through a symlink too)
+    local f pin id got
+    f=$(realpath -e -- "$1" 2>/dev/null) || f=$1
+    pin=${f%.cert-sha256}.image-id
     [ -f "$pin" ] && [ ! -L "$pin" ] \
         || die "refused: image pin $pin is not a regular file; pin the reviewed signing image first: release-key.sh pin (README \"The image pin\")"
     if [ "$(stat -c %u -- "$pin")" != "$(id -u)" ] || [ $((8#$(stat -c %a -- "$pin") & 8#022)) != 0 ]; then
@@ -152,7 +182,9 @@ warn_core_pipe() {
 }
 
 # One offline container of the pinned image, never pulled. usage: box LABEL MOUNT... -- SCRIPT ARG...
-# MOUNT is SRC:DST:ro or SRC:DST:rw. Nothing else is ever mounted.
+# MOUNT is SRC:DST:ro or SRC:DST:rw. The sources are: a keystore, a certificate, an input, a staging directory, and for
+# the token only the PC/SC daemon's socket directory (PCSCD_DIR:/run/pcscd:ro, check_pcscd_dir) or a SoftHSM token
+# store (SOFTHSM_DIR:/softhsm:rw, check_softhsm_dir). Nothing else is ever mounted.
 box() {
     local label=$1; shift
     valid_image_id "$IMAGE_REF" || die "no pinned image for this run"
@@ -189,7 +221,7 @@ read_expect() {
 # typed password: prompt on the terminal, no echo, never on stdout/stderr
 read_tty_password() {
     local prompt=$1 __v
-    { exec 3<>/dev/tty; } 2>/dev/null || die "refused: --password tty needs a terminal (/dev/tty)"
+    { exec 3<>/dev/tty; } 2>/dev/null || die "refused: typing a password or a PIN needs a terminal (/dev/tty)"
     printf '%s' "$prompt" >&3
     IFS= read -rs __v <&3 || { exec 3>&-; die "refused: no password entered"; }
     printf '\n' >&3
@@ -602,7 +634,8 @@ cmd_pin() {
 # ---------- sign ----------
 
 cmd_sign() {
-    local ks="" name="" expect_file="" pwfile="" pwtty=0 in="" out="" pw="" kind outdir rc
+    local ks="" name="" expect_file="" pwfile="" pwtty=0 in="" out="" pw="" kind outdir rc a
+    for a in "$@"; do [ "$a" != --token ] || { cmd_sign_token "$@"; return; }; done
     while [ $# -gt 0 ]; do
         case "$1" in
             --keystore) [ $# -ge 2 ] || die "--keystore needs a value"; ks=$2; shift 2 ;;
@@ -696,9 +729,515 @@ cmd_sign() {
     echo "certificate SHA-256: $GOT"
 }
 
+# ---------- the token: image ----------
+
+# the image's RootFS layers as one JSON line
+layers_of() { docker image inspect -f '{{json .RootFS.Layers}}' "$1" 2>/dev/null; }
+label_of() { docker image inspect -f "{{index .Config.Labels \"$2\"}}" "$1" 2>/dev/null; }
+
+# a check of the token tools in IMAGE_REF; prints one line per package, then "pcsc-4.4 yes|no"
+TOKEN_TOOLS='[ -r /usr/lib/x86_64-linux-gnu/libykcs11.so.2 ] && [ -r /usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so ] \
+    && command -v pkcs11-tool >/dev/null && command -v python3 >/dev/null && [ -x "$BT/apksigner" ] && command -v jarsigner >/dev/null \
+    && [ -r /opt/pcsc-4.4/libpcsclite.so.1 ] || exit 40'
+
+# build the token image FROM the pinned signing image of a key (the one network step besides image), check it, tag it;
+# the pin of the result stays the reviewed step (pin)
+cmd_token_image() {
+    local expect_file="" base lb df dsha id bl il pk
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --expect) [ $# -ge 2 ] || die "--expect needs a file"; expect_file=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$expect_file" ] || die "usage: release-key.sh token-image --expect DIR/NAME.cert-sha256"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+
+    STEP="token image base"
+    read_expect "$expect_file"
+    read_pin "$expect_file"
+    base=$IMAGE_REF
+    # a pinned token image is rebuilt from the signing image it was built from
+    lb=$(label_of "$base" platurum.release.token-base) || lb=""
+    [ "$lb" != "<no value>" ] || lb=""
+    if [ -n "$lb" ]; then
+        valid_image_id "$lb" || die "refused: the pinned image $base carries a malformed token-base label"
+        [ "$(docker image inspect -f '{{.Id}}' "$lb" 2>/dev/null || true)" = "$lb" ] \
+            || die "refused: the signing image $lb that the pinned token image was built from is not present"
+        base=$lb
+    fi
+    df=$TOKEN_DOCKERFILE
+    [ -f "$df" ] && [ ! -L "$df" ] || die "refused: $df is not a regular file"
+    # a parser directive (# syntax=…) would make BuildKit fetch a frontend from a registry
+    if head -n 1 -- "$df" | grep -qE '^[[:space:]]*#[[:space:]]*[A-Za-z]+[[:space:]]*='; then
+        die "refused: $df starts with a parser directive"
+    fi
+    dsha=$(sha256sum < "$df" | cut -c1-64)
+
+    STEP="token image build"
+    STAGING=$(mktemp -d "${TMPDIR:-/tmp}/platurum-token-image.XXXXXX")
+    mkdir -m 700 "$STAGING/ctx"
+    TMP_TAG="$TOKEN_BASE_REPO:${base#sha256:}"
+    docker tag "$base" "$TMP_TAG" >/dev/null || die "could not tag $base as $TMP_TAG"
+    [ "$(docker image inspect -f '{{.Id}}' "$TMP_TAG" 2>/dev/null || true)" = "$base" ] \
+        || die "refused: $TMP_TAG does not resolve to $base"
+    echo "building the token image from $base (network: snapshot.debian.org only; the build log follows on stderr)"
+    docker build --progress=plain --iidfile "$STAGING/iid" --build-arg "BASE=$TMP_TAG" --build-arg "BASE_ID=$base" \
+        --build-arg "DOCKERFILE_SHA=$dsha" --file "$df" "$STAGING/ctx" >&2 || die "the token image build failed"
+    docker rmi "$TMP_TAG" >/dev/null 2>&1 || die "could not remove the temporary tag $TMP_TAG"
+    TMP_TAG=""
+
+    STEP="token image check"
+    id=$(tr -d ' \n\r\t' < "$STAGING/iid" 2>/dev/null || true)
+    valid_image_id "$id" || die "refused: the build wrote no image ID (--iidfile)"
+    [ "$(docker image inspect -f '{{.Id}}' "$id" 2>/dev/null || true)" = "$id" ] \
+        || die "refused: the built image $id is not in the local image store (a buildx builder of another driver? docker buildx use default)"
+    bl=$(layers_of "$base") || bl=""
+    il=$(layers_of "$id") || il=""
+    [ -n "$bl" ] && [ "${il#"${bl%]},"}" != "$il" ] || die "refused: the layers of $id do not start with those of $base"
+    [ "$(label_of "$id" platurum.release.token-base || true)" = "$base" ] || die "refused: $id does not name $base as its base"
+    [ "$(label_of "$id" platurum.release.token-dockerfile || true)" = "$dsha" ] \
+        || die "refused: $id does not carry the sha256 of $df"
+    IMAGE_REF=$id
+    pk=$(box tprobe -- "$TOKEN_TOOLS"'
+        dpkg-query -W ykcs11 libykpiv2 opensc softhsm2 libsofthsm2 libpcsclite1' < /dev/null 2>/dev/null) \
+        || die "refused: the built image $id lacks the token tools"
+    docker tag "$id" "$TOKEN_REPO:${id#sha256:}" >/dev/null || die "could not tag $id"
+    SUCCESS=1
+    rm -rf -- "$STAGING"; STAGING=""
+    echo "token image: $id (tag $TOKEN_REPO:${id#sha256:})"
+    echo "built from: $base; Dockerfile.token sha256 $dsha"
+    sed 's/^/package: /' <<<"$pk"
+    echo "review Dockerfile.token, then pin it for the key: make pin KEY_NAME=$(basename -- "${expect_file%.cert-sha256}") SIGN_IMAGE=$id REVIEWED_ID=$id"
+}
+
+# ---------- the token: PIN file, import ----------
+
+# a typed token PIN: 6 to 8 printable ASCII characters (PIV), never the factory value
+valid_token_pin() {
+    local LC_ALL=C
+    [[ "$1" =~ ^[!-~]{6,8}$ ]] || die "refused: the token PIN must be 6 to 8 printable ASCII characters without spaces"
+    [ "$1" != 123456 ] || die "refused: that is the factory PIN; change it on the token first (README \"The token\")"
+}
+
+# the token PIN file before it goes to a container: a secret file of this uid outside git and Syncthing, holding one line
+# of the PIN's form; read only by grep and wc, never into a variable (a malformed file would burn a PIV try)
+check_token_pin_file() {
+    local f=$1 n
+    guard_private "$f"
+    check_secret_file "token PIN file" "$f"
+    [ -s "$f" ] || die "refused: token PIN file $f is empty"
+    n=$(LC_ALL=C grep -c -x -E '[!-~]{6,8}' < "$f" || true)
+    if [ "$n" != 1 ] || [ "$(wc -l < "$f")" -gt 1 ] || [ "$(wc -c < "$f")" -gt 9 ]; then
+        die "refused: token PIN file $f must hold one line of 6 to 8 printable ASCII characters (make token-pin-file)"
+    fi
+    if LC_ALL=C grep -qxF 123456 < "$f"; then
+        die "refused: token PIN file $f holds the factory PIN; change the PIN on the token first (README \"The token\")"
+    fi
+}
+
+# a key directory for a new file: outside git and Syncthing, existing, of this uid, not writable by group or others
+check_key_dir() {
+    local dir=$1
+    safe_path "$dir"
+    guard_private "$dir"
+    [ -d "$dir" ] || die "refused: key directory $dir does not exist"
+    [ "$(stat -c %u -- "$dir")" = "$(id -u)" ] || die "refused: $dir is not owned by uid $(id -u)"
+    [ $((8#$(stat -c %a -- "$dir") & 8#022)) = 0 ] || die "refused: $dir is writable by group or others"
+}
+
+cmd_token_pin_file() {
+    local dir="" name="" f tpin="" tpin2=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) [ $# -ge 2 ] || die "--dir needs a value"; dir=$2; shift 2 ;;
+            --name) [ $# -ge 2 ] || die "--name needs a value"; name=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$dir" ] && [ -n "$name" ] || die "usage: release-key.sh token-pin-file --dir DIR --name NAME"
+    valid_name "$name"
+    STEP="check target"
+    dir=$(realpath -m -- "$dir")
+    check_key_dir "$dir"
+    f="$dir/$name.token-pin"
+    [ ! -e "$f" ] && [ ! -L "$f" ] || die "refused: $f already exists"
+    STEP="token PIN"
+    warn_core_pipe
+    read_tty_password "New token PIN for key '$name': " tpin
+    valid_token_pin "$tpin"
+    read_tty_password "Repeat the token PIN for key '$name': " tpin2
+    [ "$tpin" = "$tpin2" ] || { tpin=; tpin2=; die "refused: the two entries differ"; }
+    tpin2=
+    STEP="write token PIN file"
+    ( set -o noclobber; printf '%s\n' "$tpin" > "$f" )
+    tpin=
+    PLACED+=("$f")
+    [ "$(stat -c %a -- "$f")" = 600 ] || die "token PIN file mode is not 0600"
+    SUCCESS=1
+    echo "token PIN file: $f (0600)"
+}
+
+# a >= b for dotted versions
+version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]; }
+
+# the SHA-256 of the DER of the first certificate in a PEM file, with coreutils only (keytool -rfc ends its base64
+# lines with CR LF)
+pem_digest() {
+    awk '/^-----BEGIN CERTIFICATE-----\r?$/ { on = 1; next } /^-----END CERTIFICATE-----\r?$/ { if (on) exit } on' "$1" \
+        | tr -d '\r' | base64 -d 2>/dev/null | sha256sum | cut -c1-64
+}
+
+# import DIR/NAME.p12 into slot 9c of the one inserted YubiKey with the owner's ykman on this host; ykman itself asks
+# for every secret (the .p12 password, the management key or the PIN): no secret option is ever passed
+cmd_token_import() {
+    local dir="" name="" ks pem sha v serials n s info fw got
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) [ $# -ge 2 ] || die "--dir needs a value"; dir=$2; shift 2 ;;
+            --name) [ $# -ge 2 ] || die "--name needs a value"; name=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$dir" ] && [ -n "$name" ] || die "usage: release-key.sh token-import --dir DIR --name NAME"
+    valid_name "$name"
+    STEP="check inputs"
+    dir=$(realpath -e -- "$dir") || die "key directory not found"
+    safe_path "$dir"
+    guard_private "$dir"
+    ks="$dir/$name.p12" pem="$dir/$name.cert.pem" sha="$dir/$name.cert-sha256"
+    check_secret_file keystore "$ks"
+    [ -f "$pem" ] && [ ! -L "$pem" ] || die "refused: certificate $pem is not a regular file"
+    read_expect "$sha"
+    [ "$(pem_digest "$pem")" = "$EXPECT" ] || die "refused: $pem is not the certificate of $sha"
+    { exec 3<>/dev/tty; } 2>/dev/null || die "refused: token-import needs a terminal (ykman asks for the secrets)"
+    exec 3>&-
+    command -v ykman >/dev/null || die "refused: ykman not found; install ykman $YKMAN_MIN or newer: pipx install yubikey-manager (README \"The token\")"
+
+    STEP="ykman"
+    v=$(ykman --version 2>/dev/null | sed -n 's/^YubiKey Manager (ykman) version: *\([0-9][0-9.]*\).*$/\1/p' | head -n 1)
+    [ -n "$v" ] || die "refused: could not read the ykman version (ykman --version)"
+    version_ge "$v" "$YKMAN_MIN" \
+        || die "refused: ykman $v is older than $YKMAN_MIN (RSA 4096 needs it): pipx install yubikey-manager (README \"The token\")"
+    serials=$(ykman list --serials 2>/dev/null || true)
+    n=$(grep -c . <<<"$serials" || true)
+    [ "$n" = 1 ] || die "refused: insert exactly one YubiKey (found $n)"
+    s=$(tr -d ' \r\t' <<<"$serials")
+    [[ "$s" =~ ^[0-9]{1,12}$ ]] || die "refused: unexpected YubiKey serial"
+    info=$(ykman -d "$s" info 2>/dev/null) || die "refused: ykman -d $s info failed"
+    fw=$(sed -n 's/^Firmware version: *\([0-9][0-9.]*\).*$/\1/p' <<<"$info" | head -n 1)
+    [ -n "$fw" ] || die "refused: could not read the firmware version of YubiKey $s"
+    version_ge "$fw" "$FIRMWARE_MIN" || die "refused: YubiKey $s has firmware $fw; RSA 4096 in PIV needs $FIRMWARE_MIN or newer"
+    if ykman -d "$s" piv keys info 9c >/dev/null 2>&1 || ykman -d "$s" piv certificates export -F der 9c - >/dev/null 2>&1; then
+        die "refused: slot 9c of YubiKey $s is occupied; import only into an empty slot (README \"The token\")"
+    fi
+
+    STEP="import"
+    echo "YubiKey $s, firmware $fw: importing $ks into slot 9c (PIN policy once, touch policy cached)"
+    echo "ykman asks for the keystore password, then for the management key or the PIN"
+    ykman -d "$s" piv keys import --pin-policy once --touch-policy cached 9c "$ks" < /dev/tty \
+        || die "ykman could not import the key"
+    echo "importing $pem into slot 9c; ykman checks it against the key (PIN, touch)"
+    ykman -d "$s" piv certificates import --verify 9c "$pem" < /dev/tty || die "ykman could not import the certificate"
+    got=$(ykman -d "$s" piv certificates export -F der 9c - < /dev/null 2>/dev/null | sha256sum | cut -c1-64)
+    [ "$got" = "$EXPECT" ] || die "certificate mismatch in slot 9c of YubiKey $s: expected $EXPECT got $got"
+    SUCCESS=1
+    echo "YubiKey $s: slot 9c certificate SHA-256 $got (= $sha)"
+}
+
+# ---------- the token: check and sign ----------
+
+check_pcscd_dir() {
+    local d h
+    d=$(realpath -e -- "$1" 2>/dev/null) \
+        || die "refused: no PC/SC daemon directory $1: install and start pcscd (README \"The token\")"
+    [ -d "$d" ] || die "refused: --pcscd-dir $d is not a directory"
+    safe_path "$d"
+    [ "$(basename -- "$d")" = pcscd ] || die "refused: --pcscd-dir must be the PC/SC daemon's directory named pcscd (e.g. /run/pcscd): $d"
+    h=$(realpath -m -- "${HOME:-/nonexistent}")
+    case "$d/" in "$h/"*) die "refused: --pcscd-dir $d is inside HOME" ;; esac
+    case "$h/" in "$d/"*) die "refused: --pcscd-dir $d contains HOME" ;; esac
+    PCSCD_DIR=$d
+}
+
+check_softhsm_dir() {
+    local d
+    d=$(realpath -e -- "$1" 2>/dev/null) || die "refused: SoftHSM directory $1 not found"
+    [ -d "$d" ] || die "refused: --softhsm-dir $d is not a directory"
+    check_key_dir "$d"
+    SOFTHSM_DIR=$d
+}
+
+# the PC/SC probe inside the token container: one SCardEstablishContext; prints the result as 8 hex digits
+PCSC_PROBE='import ctypes
+lib = ctypes.CDLL("libpcsclite.so.1")
+f = lib.SCardEstablishContext
+f.restype = ctypes.c_long
+f.argtypes = [ctypes.c_ulong, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_long)]
+c = ctypes.c_long(0)
+rv = f(2, None, None, ctypes.byref(c)) & 0xffffffff
+if rv == 0:
+    lib.SCardReleaseContext(c)
+print("%08x" % rv)'
+
+# the token container: ARGS mode (check|apk|aab) module expect probe. Every step before the signer runs with stdin on
+# /dev/null and without fd 3; the PIN (the container's stdin, kept on fd 3) reaches the signer only, and only after
+# exactly one certificate object of the inserted tokens matched and its token is not at the final PIN try or locked.
+# Lines: C client rv | S slot flags | M slot id | W count-low | OK slot | K CKR_name | A flags-after | R exit-of-signer.
+# Exits: 40 tools, 41 no socket, 42 polkit, 43 protocol, 44 other PC/SC, 45 no match, 46 several, 47 final try/locked,
+# 48 module, 49 no answer in 30 s, 50 no label.
+TOKEN_SCRIPT='
+exec 3<&0 </dev/null
+mode=$1 module=$2 expect=$3 probe=$4
+case "$module" in
+    ykcs11) MOD=/usr/lib/x86_64-linux-gnu/libykcs11.so.2 ;;
+    softhsm) MOD=/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so
+        printf "directories.tokendir = /softhsm\nobjectstore.backend = file\nlog.level = ERROR\n" > /tmp/softhsm2.conf
+        export SOFTHSM2_CONF=/tmp/softhsm2.conf ;;
+    *) exit 40 ;;
+esac
+{ [ -r "$MOD" ] && command -v pkcs11-tool && command -v python3 && [ -x "$BT/apksigner" ] && command -v jarsigner; } \
+    >/dev/null 2>&1 3<&- || exit 40
+if [ "$module" = ykcs11 ]; then
+    client="native 4:5"
+    rv=$(timeout -k 5 30 python3 -I -c "$probe" 3<&- 2>/dev/null) || rv="rc$?"
+    if [ "$rv" = 8010001e ] && [ -r /opt/pcsc-4.4/libpcsclite.so.1 ]; then
+        export LIBPCSCLITE_DELEGATE=/opt/pcsc-4.4/libpcsclite.so.1
+        client="delegate 4:4"
+        rv=$(timeout -k 5 30 python3 -I -c "$probe" 3<&- 2>/dev/null) || rv="rc$?"
+    fi
+    echo "C $client $rv"
+    case "$rv" in
+        00000000) ;; 8010001d) exit 41 ;; 8010006a) exit 42 ;; 8010001e) exit 43 ;; rc124|rc137) exit 49 ;; *) exit 44 ;;
+    esac
+fi
+flags_of() { awk -v s="$1" '"'"'/^Slot [0-9]+ \(0x[0-9a-f]+\)/ { c = $3; gsub(/[():]/, "", c) } /^  token flags *: / && c == s { sub(/^  token flags *: /, ""); print; exit }'"'"' "$2"; }
+# a flag by its pkcs11-tool name (recorded from opensc 0.26.1) or by its bit in "other flags=0x…"
+has_flag() {
+    local name=$2 bit=$3 o
+    case ", $1," in *", $name,"*) return 0 ;; esac
+    o=$(sed -n "s/.*other flags=0x\([0-9a-f]*\).*/\1/p" <<<"$1")
+    [ -n "$o" ] && [ $(( 16#$o & bit )) != 0 ]
+}
+rc=0; L=$(timeout -k 5 30 pkcs11-tool --module "$MOD" -L 3<&- 2>/dev/null) || rc=$?
+case "$rc" in 0) ;; 124|137) exit 49 ;; *) exit 48 ;; esac
+printf "%s\n" "$L" > /tmp/L1
+n=0 mslot="" mlabel=""
+for slot in $(awk '"'"'/^Slot [0-9]+ \(0x[0-9a-f]+\)/ { c = $3; gsub(/[():]/, "", c) } /^  token flags *: / && c != "" { print c; c = "" }'"'"' /tmp/L1); do
+    echo "S $slot $(flags_of "$slot" /tmp/L1)"
+    O=$(timeout -k 5 30 pkcs11-tool --module "$MOD" --slot "$slot" -O --type cert 3<&- 2>/dev/null) || { rc=$?; [ "$rc" != 124 ] && [ "$rc" != 137 ] || exit 49; O=""; }
+    printf "%s\n" "$O" | awk '"'"'/^Certificate Object/ { if (have) print id "\t" label; have = 1; id = ""; label = "" }
+        /^  label: / { sub(/^  label: */, ""); label = $0 } /^  ID: / { sub(/^  ID: */, ""); id = $0 }
+        END { if (have) print id "\t" label }'"'"' > /tmp/objs
+    while IFS=$'"'\t'"' read -r id label; do
+        [[ "$id" =~ ^[0-9a-f]+$ ]] || continue
+        rm -f /tmp/c.der
+        rc=0; timeout -k 5 30 pkcs11-tool --module "$MOD" --slot "$slot" --read-object --type cert --id "$id" -o /tmp/c.der \
+            >/dev/null 2>&1 3<&- || rc=$?
+        [ "$rc" != 124 ] && [ "$rc" != 137 ] || exit 49
+        [ -s /tmp/c.der ] || continue
+        if [ "$(sha256sum < /tmp/c.der | cut -c1-64)" = "$expect" ]; then
+            n=$((n + 1)); mslot=$slot; mlabel=$label; echo "M $slot $id"
+        fi
+    done < /tmp/objs
+done
+[ "$n" -ge 1 ] || exit 45
+[ "$n" = 1 ] || exit 46
+fl=$(flags_of "$mslot" /tmp/L1)
+if has_flag "$fl" "final user PIN try" $((0x20000)) || has_flag "$fl" "user PIN locked" $((0x40000)); then exit 47; fi
+if has_flag "$fl" "user PIN count low" $((0x10000)); then echo "W count-low"; fi
+[ -n "$mlabel" ] || exit 50
+echo "OK $mslot"
+[ "$mode" != check ] || exit 0
+printf "name = platurum\nlibrary = %s\nslot = %d\n" "$MOD" "$((16#${mslot#0x}))" > /tmp/p11.cfg
+printf "security.provider.13=SunPKCS11 /tmp/p11.cfg\n" > /tmp/p11.security
+rc=0
+if [ "$mode" = apk ]; then
+    timeout -k 5 300 "$BT/apksigner" -JXX:-CreateCoredumpOnCrash -JDjava.security.properties=/tmp/p11.security sign \
+        --ks NONE --ks-type PKCS11 --ks-provider-name SunPKCS11-platurum --ks-key-alias "$mlabel" --ks-pass file:/dev/fd/3 \
+        --alignment-preserved true --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+        --v4-signing-enabled false --out /out/signed.apk /in/input.apk > /tmp/sig.out 2>&1 || rc=$?
+else
+    timeout -k 5 300 jarsigner -J-XX:-CreateCoredumpOnCrash -J-Djava.security.properties=/tmp/p11.security \
+        -keystore NONE -storetype PKCS11 -providerName SunPKCS11-platurum -storepass:file /dev/fd/3 \
+        -sigalg SHA256withRSA -digestalg SHA-256 -signedjar /out/signed.aab /in/input.aab "$mlabel" > /tmp/sig.out 2>&1 || rc=$?
+fi
+exec 3<&-
+{ grep -oE "CKR_[A-Z_]+" /tmp/sig.out || true; } | sort -u | sed "s/^/K /"
+if [ "$rc" != 0 ]; then
+    rc2=0; L=$(timeout -k 5 30 pkcs11-tool --module "$MOD" -L 2>/dev/null) || rc2=$?
+    printf "%s\n" "$L" > /tmp/L2
+    echo "A $(flags_of "$mslot" /tmp/L2)"
+fi
+echo "R $rc"'
+
+# the token options of token-check and sign --token
+parse_token_option() {   # sets MODULE / PCSCD_DIR / SOFTHSM_DIR; returns 1 when $1 is not a token option
+    case "$1" in
+        --module) [ $# -ge 2 ] || die "--module needs ykcs11 or softhsm"
+            case "$2" in ykcs11|softhsm) MODULE=$2 ;; *) die "refused: --module must be ykcs11 or softhsm" ;; esac ;;
+        --pcscd-dir) [ $# -ge 2 ] || die "--pcscd-dir needs a directory"; PCSCD_DIR=$2 ;;
+        --softhsm-dir) [ $# -ge 2 ] || die "--softhsm-dir needs a directory"; SOFTHSM_DIR=$2 ;;
+        *) return 1 ;;
+    esac
+}
+
+# the mount of the token's module for box
+TOKEN_MOUNT=""
+token_setup() {
+    if [ "$MODULE" = softhsm ]; then
+        [ -n "$SOFTHSM_DIR" ] || die "refused: --module softhsm needs --softhsm-dir DIR"
+        check_softhsm_dir "$SOFTHSM_DIR"
+        TOKEN_MOUNT="$SOFTHSM_DIR:/softhsm:rw"
+    else
+        [ -z "$SOFTHSM_DIR" ] || die "refused: --softhsm-dir is for --module softhsm"
+        check_pcscd_dir "$PCSCD_DIR"
+        TOKEN_MOUNT="$PCSCD_DIR:/run/pcscd:ro"
+    fi
+}
+
+# the pinned image must be a token image of this checkout's Dockerfile.token
+token_image_current() {
+    local dsha lsha
+    dsha=$(sha256sum < "$TOKEN_DOCKERFILE" | cut -c1-64)
+    lsha=$(label_of "$IMAGE_REF" platurum.release.token-dockerfile || true)
+    [ "$lsha" = "$dsha" ] || die "refused: the pinned image $IMAGE_REF is not a token image of this Dockerfile.token: build one (make token-image) and pin it (README \"The token\")"
+}
+
+# the host's reading of the token container's lines and exit code; dies with the cause
+token_result() {   # token_result EXIT OUTPUT
+    local rc=$1 out=$2 c
+    c=$(sed -n 's/^C //p' <<<"$out")
+    [ -z "$c" ] || echo "PC/SC client: ${c% *} (EstablishContext ${c##* })"
+    case "$rc" in
+        0) ;;
+        40) die "refused: the pinned image $IMAGE_REF lacks the token tools: build the token image (make token-image) and pin it (README \"The token\")" ;;
+        41) die "refused: no PC/SC daemon answers in $PCSCD_DIR (no socket): install and start pcscd (README \"The token\")" ;;
+        42) die "refused: pcscd refused this process (polkit, 0x8010006a): install the polkit rule (README \"The token\")" ;;
+        43) die "refused: pcscd refused both PC/SC protocols of the image (0x8010001e) (README \"The token\")" ;;
+        44) die "refused: PC/SC error ${c##* } (README \"The token\")" ;;
+        45) die "refused: no inserted token holds the certificate $EXPECT: insert the token" ;;
+        46) die "refused: the certificate $EXPECT is in more than one place (several tokens or objects): leave one token inserted" ;;
+        47) die "refused: the token reports the final PIN try or a locked PIN; the PIN is not presented (README \"The token\", a locked token)" ;;
+        48) die "refused: the PKCS#11 module could not list the tokens" ;;
+        49) die "refused: the PC/SC daemon or the token did not answer within 30 s (README \"The token\")" ;;
+        50) die "refused: the certificate object on the token has no label (the key is named by it)" ;;
+        *) die "token container failed (exit $rc)" ;;
+    esac
+    if grep -qx 'W count-low' <<<"$out"; then
+        echo "release-key: WARNING: the token reports a wrong PIN entered before (PIN count low); check the token PIN file and the tries left (ykman piv info) before the next run" >&2
+    fi
+}
+
+cmd_token_check() {
+    local expect_file="" out rc
+    while [ $# -gt 0 ]; do
+        if parse_token_option "$@"; then shift 2; continue; fi
+        case "$1" in
+            --expect) [ $# -ge 2 ] || die "--expect needs a file"; expect_file=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$expect_file" ] || die "usage: release-key.sh token-check --expect DIR/NAME.cert-sha256 [--module ykcs11|softhsm] [--pcscd-dir DIR] [--softhsm-dir DIR]"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+    STEP="check inputs"
+    read_expect "$expect_file"
+    read_pin "$expect_file"
+    token_image_current
+    token_setup
+    STEP="token check in container"
+    rc=0
+    out=$(box tcheck "$TOKEN_MOUNT" -- "$TOKEN_SCRIPT" check "$MODULE" "$EXPECT" "$PCSC_PROBE" < /dev/null 2>/dev/null) || rc=$?
+    token_result "$rc" "$out"
+    SUCCESS=1
+    echo "token ok: slot $(sed -n 's/^OK //p' <<<"$out") holds the certificate SHA-256 $EXPECT (no PIN was used)"
+}
+
+cmd_sign_token() {
+    local expect_file="" pinfile="" in="" out="" kind outdir rc res tool
+    while [ $# -gt 0 ]; do
+        if parse_token_option "$@"; then shift 2; continue; fi
+        case "$1" in
+            --token) shift ;;
+            --expect) [ $# -ge 2 ] || die "--expect needs a file"; expect_file=$2; shift 2 ;;
+            --pin-file) [ $# -ge 2 ] || die "--pin-file needs a file"; pinfile=$2; shift 2 ;;
+            --keystore|--name|--password-file|--password-tty) die "refused: $1 is not used with --token" ;;
+            -*) die "unknown option: $1" ;;
+            *) if [ -z "$in" ]; then in=$1; elif [ -z "$out" ]; then out=$1; else die "extra argument: $1"; fi; shift ;;
+        esac
+    done
+    [ -n "$expect_file" ] && [ -n "$pinfile" ] && [ -n "$in" ] && [ -n "$out" ] \
+        || die "usage: release-key.sh sign --token --expect FILE --pin-file PIN_FILE [--module ykcs11|softhsm] [--pcscd-dir DIR] [--softhsm-dir DIR] IN OUT"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+
+    STEP="check inputs"
+    pinfile=$(realpath -e -- "$pinfile") || die "token PIN file not found"
+    safe_path "$pinfile"
+    check_token_pin_file "$pinfile"
+    read_expect "$expect_file"
+    read_pin "$expect_file"
+    token_image_current
+    token_setup
+    in=$(realpath -e -- "$in") || die "input not found"
+    [ -f "$in" ] || die "input is not a regular file: $in"
+    safe_path "$in"
+    kind=$(kind_of "$in")
+    [ "$(kind_of "$out")" = "$kind" ] || die "refused: OUT must have the same extension as IN"
+    out=$(realpath -m -- "$out")
+    safe_path "$out"
+    [ ! -e "$out" ] && [ ! -L "$out" ] || die "refused: $out already exists"
+    outdir=$(dirname -- "$out")
+    [ -d "$outdir" ] || die "output directory does not exist: $outdir"
+
+    STEP="check input layout"
+    if [ "$kind" = apk ]; then
+        box precheck "$in:/in/input.apk:ro" -- '"$BT/zipalign" -c -P 16 4 /in/input.apk >/dev/null 2>&1' \
+            < /dev/null 2>/dev/null || die "refused: input is not aligned (zipalign -c -P 16 4): $in"
+    else
+        rc=0
+        box precheck "$in:/in/input.aab:ro" -- \
+            'unzip -Z1 /in/input.aab > /tmp/entries || exit 4; grep -qE "^META-INF/[^/]+\.(SF|RSA|DSA|EC)$" /tmp/entries && exit 3; exit 0' \
+            < /dev/null 2>/dev/null || rc=$?
+        [ "$rc" != 3 ] || die "refused: bundle is already signed: $in"
+        [ "$rc" = 0 ] || die "could not read the bundle: $in"
+    fi
+
+    STEP="sign with the token in container"
+    [ "$MODULE" != ykcs11 ] || echo "touch the token when it flashes"
+    STAGING=$(mktemp -d "$outdir/.sign.XXXXXX")
+    rc=0
+    res=$(box tsign "$in:/in/input.$kind:ro" "$STAGING:/out:rw" "$TOKEN_MOUNT" -- \
+        "$TOKEN_SCRIPT" "$kind" "$MODULE" "$EXPECT" "$PCSC_PROBE" < "$pinfile" 2>/dev/null) || rc=$?
+    token_result "$rc" "$res"
+    tool=apksigner; [ "$kind" = apk ] || tool=jarsigner
+    rc=$(sed -n 's/^R //p' <<<"$res")
+    if [ "$rc" != 0 ]; then
+        # the PIN was refused: a PKCS#11 PIN code in the output, or a PIN flag the token did not report before the run
+        local after; after=$(sed -n 's/^A //p' <<<"$res")
+        if grep -qxE 'K CKR_PIN_(INCORRECT|LEN_RANGE|LOCKED|EXPIRED)' <<<"$res" \
+            || grep -qE 'final user PIN try|user PIN locked' <<<"$after" \
+            || { ! grep -qx 'W count-low' <<<"$res" && grep -q 'user PIN count low' <<<"$after"; }; then
+            die_code 3 "the token refused the PIN in $pinfile: one try used, not retried; correct the file (make token-pin-file) and check the tries left (ykman piv info) before the next run"
+        fi
+        die "signing failed ($tool exit $rc)$(sed -n 's/^K / /p' <<<"$res" | tr -d '\n')"
+    fi
+    [ -s "$STAGING/signed.$kind" ] || die "signing produced no file"
+    verify_file "$STAGING/signed.$kind" "$kind" "$EXPECT"
+    chmod 644 "$STAGING/signed.$kind"
+    STEP="place output"
+    ln -T -- "$STAGING/signed.$kind" "$out"; PLACED+=("$out")
+    SUCCESS=1
+    rm -rf -- "$STAGING"; STAGING=""
+    echo "signed with the token and verified: $out"
+    echo "certificate SHA-256: $GOT"
+}
+
 # ---------- main ----------
 
-[ $# -ge 1 ] || { sed -n '7,16p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '/^# usage:$/,/^#$/p' "$0" >&2; exit 2; }
 sub=$1; shift
 case "$sub" in
     image) cmd_image "$@" ;;
@@ -707,7 +1246,11 @@ case "$sub" in
     pin) cmd_pin "$@" ;;
     sign) cmd_sign "$@" ;;
     verify) cmd_verify "$@" ;;
+    token-image) cmd_token_image "$@" ;;
+    token-import) cmd_token_import "$@" ;;
+    token-pin-file) cmd_token_pin_file "$@" ;;
+    token-check) cmd_token_check "$@" ;;
     selftest) SUCCESS=1; exec bash "$SELF_DIR/selftest.sh" "$@" ;;
-    -h|--help) sed -n '4,38p' "$0"; SUCCESS=1 ;;
-    *) die "unknown command: $sub (image | create | check | pin | sign | verify | selftest)" ;;
+    -h|--help) sed -n '4,/^# Details, storage options/p' "$0"; SUCCESS=1 ;;
+    *) die "unknown command: $sub (image | create | check | pin | sign | verify | token-image | token-import | token-pin-file | token-check | selftest)" ;;
 esac

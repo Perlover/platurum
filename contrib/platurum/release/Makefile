@@ -7,10 +7,16 @@
 #   make -C contrib/platurum/release verify         check the keys in KEY_DIR
 #   make -C contrib/platurum/release pin SIGN_IMAGE=sha256:... REVIEWED_ID=sha256:...
 #                                                   pin the signing image you built and reviewed, for KEY_NAME
+#   make -C contrib/platurum/release token-image    build the token image from KEY_NAME's pinned signing image (network)
+#   make -C contrib/platurum/release token-import   import KEY_NAME's .p12 into slot 9c of the inserted YubiKey (ykman)
+#   make -C contrib/platurum/release token-pin-file write KEY_NAME.token-pin, the token PIN typed twice
+#   make -C contrib/platurum/release token-check    find the inserted token with KEY_NAME's certificate (no PIN)
+#   make -C contrib/platurum/release token-sign IN=/abs/in.apk OUT=/abs/out.apk
+#                                                   sign IN with the key in the token (APK or AAB)
 #   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
 #
-# No variable of this Makefile ever holds a password, and no target reads a key file. Only a value given on the make
+# No variable of this Makefile ever holds a password or a PIN, and no target reads a key file. Only a value given on the make
 # command line counts: a variable of the same name exported in the shell is ignored, so it cannot move the key or
 # change the password mode unseen. One exception: make reads a definition inside an exported MAKEFLAGS or GNUMAKEFLAGS
 # as a command-line value. The key directory is KEY_DIR=; DIR= is refused, not ignored.
@@ -18,7 +24,7 @@
 .NOTPARALLEL:
 .SUFFIXES:
 .DEFAULT_GOAL := help
-.PHONY: help image key upload-key verify pin selftest
+.PHONY: help image key upload-key verify pin token-image token-import token-pin-file token-check token-sign selftest
 
 ifeq ($(wildcard release-key.sh),)
 $(error run this Makefile from its own directory: make -C contrib/platurum/release <target>)
@@ -52,7 +58,13 @@ endif
 ifneq ($(origin REVIEWED_ID),command line)
 override REVIEWED_ID :=
 endif
-export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID
+ifneq ($(origin IN),command line)
+override IN :=
+endif
+ifneq ($(origin OUT),command line)
+override OUT :=
+endif
+export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT
 unexport PASSWORD_MODE
 
 # the password mode becomes literal flags; any other value stops here and is not echoed
@@ -66,6 +78,10 @@ endif
 
 override define need_dir
 @case "$$KEY_DIR" in /*) ;; *) echo "release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)" >&2; exit 1 ;; esac
+endef
+
+override define need_io
+@case "$$IN" in /*) ;; *) echo "release keys: IN must be an absolute path" >&2; exit 1 ;; esac; case "$$OUT" in /*) ;; *) echo "release keys: OUT must be an absolute path" >&2; exit 1 ;; esac
 endef
 
 override define need_mode
@@ -100,7 +116,26 @@ pin:
 	$(need_dir)
 	bash release-key.sh pin --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256" --image "$$SIGN_IMAGE" --reviewed "$$REVIEWED_ID"
 
+token-image:
+	$(need_dir)
+	bash release-key.sh token-image --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256"
+
+token-import:
+	$(need_dir)
+	bash release-key.sh token-import --dir "$$KEY_DIR" --name "$$KEY_NAME"
+
+token-pin-file:
+	$(need_dir)
+	bash release-key.sh token-pin-file --dir "$$KEY_DIR" --name "$$KEY_NAME"
+
+token-check:
+	$(need_dir)
+	bash release-key.sh token-check --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256"
+
+token-sign:
+	$(need_dir)
+	$(need_io)
+	bash release-key.sh sign --token --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256" --pin-file "$$KEY_DIR/$$KEY_NAME.token-pin" "$$IN" "$$OUT"
+
 selftest:
 	bash release-key.sh selftest
-
-# import (BR-221, later): write the developer key into the YubiKeys' PIV slot; not built yet

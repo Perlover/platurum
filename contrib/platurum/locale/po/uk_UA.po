@@ -246,8 +246,8 @@ msgstr "У вас недостатньо ончейн-коштів, щоб за�
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Щоб мати змогу забрати кошти з виходів каналів, у вас має бути щонайменше {} ончейн."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum поширюється компанією Gracias Bitcoin S.A.S. de C.V. за ліцензією MIT. Він базується на Electrum. Насамперед це означає, що програма Platurum надається «як є» і без гарантії."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum поширюється компанією Perlover Traffic s.r.o. за ліцензією MIT. Він базується на Electrum. Насамперед це означає, що програма Platurum надається «як є» і без гарантії."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Ми не банк і не постачальник фінансових послуг. Крім того, ми не зберігаємо дані облікових записів користувачів і не є посередником у взаємодії нашої програми з блокчейном Bitcoin. Тому ми не маємо можливості заморозити кошти або скасувати шахрайську транзакцію."
@@ -323,6 +323,62 @@ msgstr "Platurum використовує статичні резервні ко
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "У Platurum натисніть кнопку «Надіслати», щоб відсканувати цей QR-код."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Узгодження"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Відкривається"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Фінансування підтверджено"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Відкрито"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Розпочато закриття"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Закривається"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Примусове закриття"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Запитано примусове закриття"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Застарілий стан"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Закрито"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Кошти повернуто"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Немає підключення"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Повторне підключення"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Помилка підключення"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6295,10 +6351,6 @@ msgid "{} ago"
 msgstr "{} тому"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "через {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} секунду"
@@ -6354,6 +6406,63 @@ msgid_plural "over {} years"
 msgstr[0] "понад {} рік"
 msgstr[1] "понад {} роки"
 msgstr[2] "понад {} років"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "через {} секунду"
+msgstr[1] "через {} секунди"
+msgstr[2] "через {} секунд"
+
+msgid "in less than a minute"
+msgstr "менш ніж за хвилину"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "приблизно через {} хвилину"
+msgstr[1] "приблизно через {} хвилини"
+msgstr[2] "приблизно через {} хвилин"
+
+msgid "in about 1 hour"
+msgstr "приблизно через 1 годину"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "приблизно через {} годину"
+msgstr[1] "приблизно через {} години"
+msgstr[2] "приблизно через {} годин"
+
+msgid "in about 1 day"
+msgstr "приблизно через 1 день"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "приблизно через {} день"
+msgstr[1] "приблизно через {} дні"
+msgstr[2] "приблизно через {} днів"
+
+msgid "in about 1 month"
+msgstr "приблизно через 1 місяць"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "приблизно через {} місяць"
+msgstr[1] "приблизно через {} місяці"
+msgstr[2] "приблизно через {} місяців"
+
+msgid "in about 1 year"
+msgstr "приблизно через 1 рік"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "більш ніж через {} рік"
+msgstr[1] "більш ніж через {} роки"
+msgstr[2] "більш ніж через {} років"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6702,8 +6811,8 @@ msgid "MIT License"
 msgstr "Ліцензія MIT"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "Автор"
+msgid "Developer"
+msgstr "Розробник"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -11009,6 +11118,13 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgid "in {}"
+#~ msgstr "через {}"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "Автор"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

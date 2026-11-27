@@ -163,6 +163,11 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def state(self) -> str:
         return self._channel.get_state_for_GUI()
 
+    @pyqtProperty(str, notify=channelChanged)
+    def stateText(self) -> str:
+        """Platurum (BR-214): the state as the page shows it (state stays the core's value the QML compares)"""
+        return platurum_messages.channel_state_text(self._channel.get_state_for_GUI())
+
     @pyqtProperty(int, notify=channelChanged)
     def stateCode(self) -> ChannelState:
         return self._channel.get_state()

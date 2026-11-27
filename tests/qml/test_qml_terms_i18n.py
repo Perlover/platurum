@@ -6,8 +6,9 @@ tests/test_platurum_defaults.TERMS_TEXT (the hand-written literal of BR-16); the
 (acceptance 3); the English note and the list of languages are written by hand in this file (the brief gives the
 note's meaning, and the directory and the count of the languages); the direction a text reads in comes from
 Python's unicodedata (a second implementation of the Unicode bidi classes, not Qt's). NOT from outside: NOTE_RU and
-TERMS_RU are the catalog's own Russian text pinned as of 773311011 — a regression trap that turns red on any change of
-the Russian text, not a proof of its meaning; the Russian meaning rests on
+TERMS_RU are the catalog's own Russian text pinned as of 773311011 (paragraph 1: as of track app-texts, the publisher
+Perlover Traffic s.r.o.) — a regression trap that turns red on any change of the Russian text, not a proof of its
+meaning; the Russian meaning rests on
 contrib/platurum/locale/money-review/ru_RU.tsv (blind back translation and judge) and the coordinator's reading. The
 catalog is the committed contrib/platurum/locale/po compiled by the shipped compiler
 (i18n_tool.compile_po) into a temporary directory, Electrum's catalog left empty, the language set by
@@ -52,15 +53,16 @@ CATALOG_LANGUAGES = ['ar_SA', 'bg_BG', 'cs_CZ', 'da_DK', 'de_DE', 'el_GR', 'eo_U
                      'ro_RO', 'ru_RU', 'sk_SK', 'sl_SI', 'sv_SE', 'ta_IN', 'th_TH', 'tr_TR', 'uk_UA', 'vi_VN', 'zh_CN',
                      'zh_TW']
 # the brief, acceptance 3: names stay as written in every language
-NAMES_OF_PARAGRAPH_1 = ['Platurum', 'Electrum', 'MIT', 'Gracias Bitcoin S.A.S. de C.V.']
+NAMES_OF_PARAGRAPH_1 = ['Platurum', 'Electrum', 'MIT', 'Perlover Traffic s.r.o.']
 NOTE_EN = ('This is a translation for convenience. If it differs from the English text shown below, the English text '
            'applies.')
 # the four parts of the terms the all-or-nothing rule covers, in English (the catalog keys): the note and the paragraphs
 PARTS = [['note', NOTE_EN]] + [[f'paragraph {i}', p] for i, p in enumerate(TERMS_TEXT.split('\n\n'), 1)]
-# the catalog's Russian text pinned as of 773311011: a regression trap, not a proof of the meaning (see the docblock)
+# the catalog's Russian text pinned as of 773311011 (paragraph 1 as of app-texts): a regression trap, not a proof of
+# the meaning (see the docblock)
 NOTE_RU = 'Это перевод для удобства. Если он расходится с английским текстом ниже, действует английский текст.'
 TERMS_RU = (
-    '1. Platurum распространяется компанией Gracias Bitcoin S.A.S. de C.V. по лицензии MIT. Он основан на Electrum. '
+    '1. Platurum распространяется компанией Perlover Traffic s.r.o. по лицензии MIT. Он основан на Electrum. '
     'Прежде всего это означает, что программа Platurum предоставляется «как есть» и без гарантии.'
     '\n\n'
     '2. Мы не банк и не поставщик финансовых услуг. Кроме того, мы не храним данные учётных записей пользователей и не '

@@ -234,8 +234,8 @@ msgstr ""
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum 由 Gracias Bitcoin S.A.S. de C.V. 依据 MIT 许可证发布。它基于 Electrum。最重要的是，这意味着 Platurum 软件按“原样”提供，且不附带担保。"
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum 由 Perlover Traffic s.r.o. 依据 MIT 许可证发布。它基于 Electrum。最重要的是，这意味着 Platurum 软件按“原样”提供，且不附带担保。"
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. 我们既不是银行，也不是金融服务提供商。此外，我们不存储用户账户数据，也不是我们的软件与比特币区块链之间交互的中间方。因此，我们无法冻结资金，也无法撤销欺诈交易。"
@@ -311,6 +311,62 @@ msgstr "Platurum 使用静态通道备份。如果您丢失了钱包文件，您
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "在 Platurum 中，使用“发送”按钮扫描此二维码。"
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "协商中"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "打开中"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "注资已确认"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "已打开"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "已发起关闭"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "关闭中"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "强制关闭中"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "已请求强制关闭"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "状态已过时"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "已关闭"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "已赎回"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "未连接"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "重新连接中"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "连接错误"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6249,10 +6305,6 @@ msgid "{} ago"
 msgstr ""
 
 #, python-brace-format
-msgid "in {}"
-msgstr ""
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} 秒"
@@ -6296,6 +6348,51 @@ msgstr ""
 msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "超过 {} 年"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "还剩 {} 秒"
+
+msgid "in less than a minute"
+msgstr "还剩不到一分钟"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "还剩大约 {} 分钟"
+
+msgid "in about 1 hour"
+msgstr "还剩大约 1 小时"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "还剩大约 {} 小时"
+
+msgid "in about 1 day"
+msgstr "还剩大约 1 天"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "还剩大约 {} 天"
+
+msgid "in about 1 month"
+msgstr "还剩大约 1 个月"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "还剩大约 {} 个月"
+
+msgid "in about 1 year"
+msgstr "还剩大约 1 年"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "还剩超过 {} 年"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6627,8 +6724,8 @@ msgid "MIT License"
 msgstr ""
 
 msgctxt "About|"
-msgid "Author"
-msgstr ""
+msgid "Developer"
+msgstr "开发者"
 
 msgctxt "About|"
 msgid "Homepage"

@@ -498,7 +498,8 @@ def _coin(n):
 
 
 def _channel(n):
-    return {'cid': 'cid%02d' % n, 'state': 'OPEN', 'state_code': 3, 'is_backup': False, 'is_imported': False,
+    return {'cid': 'cid%02d' % n, 'state': 'OPEN', 'state_code': 3, 'state_text': 'Open', 'is_backup': False,
+            'is_imported': False,
             'is_trampoline': False, 'node_alias': 'Node %d' % n, 'node_id': '02' + '%02d' % n * 32,
             'short_cid': '123x4x%d' % n, 'capacity': AMOUNT, 'local_capacity': AMOUNT, 'remote_capacity': AMOUNT,
             'can_send': AMOUNT, 'can_receive': AMOUNT, 'receive_frozen': False, 'send_frozen': False}

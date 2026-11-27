@@ -240,8 +240,8 @@ msgstr ""
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum เผยแพร่ภายใต้สัญญาอนุญาต MIT โดย Gracias Bitcoin S.A.S. de C.V. และพัฒนาขึ้นจาก Electrum ที่สำคัญที่สุดคือ หมายความว่าซอฟต์แวร์ Platurum ให้มาตามสภาพที่เป็นอยู่ และไม่มีการรับประกัน"
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum เผยแพร่ภายใต้สัญญาอนุญาต MIT โดย Perlover Traffic s.r.o. และพัฒนาขึ้นจาก Electrum ที่สำคัญที่สุด ข้อนี้หมายความว่าซอฟต์แวร์ Platurum ให้มาตามสภาพที่เป็นอยู่ และไม่มีการรับประกัน"
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. เราไม่ใช่ธนาคารและไม่ใช่ผู้ให้บริการทางการเงิน นอกจากนี้ เราไม่จัดเก็บข้อมูลบัญชีผู้ใช้ และไม่ได้เป็นตัวกลางในการทำงานร่วมกันระหว่างซอฟต์แวร์ของเรากับบล็อกเชน Bitcoin ดังนั้น เราจึงไม่สามารถอายัดเงินหรือยกเลิกธุรกรรมที่เป็นการฉ้อโกงได้"
@@ -317,6 +317,62 @@ msgstr "Platurum ใช้ข้อมูลสำรองของช่อง
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "ใน Platurum ให้ใช้ปุ่ม 'ส่ง' เพื่อสแกนคิวอาร์โค้ดนี้"
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "กำลังเจรจา"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "กำลังเปิด"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "ยืนยันการโอนเงินแล้ว"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "เปิดอยู่"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "เริ่มปิดแล้ว"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "กำลังปิด"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "กำลังบังคับปิด"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "ขอให้บังคับปิดแล้ว"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "สถานะล้าสมัย"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "ปิดแล้ว"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "ได้รับเงินคืนแล้ว"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "ไม่มีการเชื่อมต่อ"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "กำลังเชื่อมต่อใหม่"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "การเชื่อมต่อผิดพลาด"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6290,10 +6346,6 @@ msgid "{} ago"
 msgstr "{} ที่แล้ว"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "ในอีก {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} วินาที"
@@ -6337,6 +6389,51 @@ msgstr "ประมาณ 1 ปี"
 msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "มากกว่า {} ปี"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "ในอีก {} วินาที"
+
+msgid "in less than a minute"
+msgstr "ในอีกไม่ถึงหนึ่งนาที"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "ในอีกประมาณ {} นาที"
+
+msgid "in about 1 hour"
+msgstr "ในอีกประมาณ 1 ชั่วโมง"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "ในอีกประมาณ {} ชั่วโมง"
+
+msgid "in about 1 day"
+msgstr "ในอีกประมาณ 1 วัน"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "ในอีกประมาณ {} วัน"
+
+msgid "in about 1 month"
+msgstr "ในอีกประมาณ 1 เดือน"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "ในอีกประมาณ {} เดือน"
+
+msgid "in about 1 year"
+msgstr "ในอีกประมาณ 1 ปี"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "ในอีกมากกว่า {} ปี"
 
 msgid "Invalid JSON code."
 msgstr "รหัส JSON ไม่ถูกต้อง"
@@ -6677,8 +6774,8 @@ msgid "MIT License"
 msgstr "สัญญาอนุญาต MIT"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "ผู้เขียน"
+msgid "Developer"
+msgstr "ผู้พัฒนา"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10948,6 +11045,13 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgid "in {}"
+#~ msgstr "ในอีก {}"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "ผู้เขียน"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

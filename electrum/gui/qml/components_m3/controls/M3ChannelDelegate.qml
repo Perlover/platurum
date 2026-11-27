@@ -90,9 +90,15 @@ ItemDelegate {
             Layout.fillWidth: true
             spacing: m3.space4
 
-            RowLayout {
+            // Platurum (BR-214): the state in words beside the name while it takes at most half the row; a wider word
+            // (a long translation, a larger text size) goes on its own line below the name and wraps there, never cut
+            // (a cut state word is a wrong state), and the name has the whole row
+            GridLayout {
+                id: nameRow
                 Layout.fillWidth: true
-                spacing: m3.space8
+                columns: stateText.implicitWidth > root._textWidth / 2 ? 1 : 2
+                columnSpacing: m3.space8
+                rowSpacing: 0
 
                 M3Text {
                     Layout.fillWidth: true
@@ -106,9 +112,13 @@ ItemDelegate {
                 }
 
                 M3Text {
+                    id: stateText
                     Layout.alignment: Qt.AlignTop
+                    Layout.fillWidth: nameRow.columns === 1
                     role: 'labelLarge'
-                    text: model.state
+                    wrapMode: Text.Wrap
+                    // the state in words (role state_text); the colour compares the core's value
+                    text: model.state_text
                     color: root._closed
                         ? m3.surfaceVariantOn
                         : model.state == 'OPEN'

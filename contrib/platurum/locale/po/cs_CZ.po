@@ -238,8 +238,8 @@ msgstr ""
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum šíří společnost Gracias Bitcoin S.A.S. de C.V. pod licencí MIT. Je založen na programu Electrum. To především znamená, že software Platurum je poskytován „tak, jak je“, a že je bez záruky."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum šíří společnost Perlover Traffic s.r.o. pod licencí MIT. Je založen na programu Electrum. To především znamená, že software Platurum je poskytován „tak, jak je“, a že je bez záruky."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Nejsme banka ani poskytovatel finančních služeb. Kromě toho neukládáme data uživatelských účtů a nejsme prostředníkem v interakci mezi naším softwarem a blockchainem Bitcoin. Proto nemáme možnost zmrazit prostředky ani vrátit podvodnou transakci."
@@ -315,6 +315,62 @@ msgstr "Platurum používá statické zálohy kanálů. Pokud ztratíte soubor p
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "V aplikaci Platurum naskenujte tento QR kód tlačítkem 'Odeslat'."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Vyjednávání"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Otevírání"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Financování potvrzeno"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Otevřený"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Ukončování"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Uzavírání"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Vynucené uzavírání"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Vyžádáno vynucené uzavření"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Zastaralý stav"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Uzavřený"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Vypořádaný"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Bez připojení"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Opětovné připojování"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Chyba připojení"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6258,10 +6314,6 @@ msgid "{} ago"
 msgstr ""
 
 #, python-brace-format
-msgid "in {}"
-msgstr ""
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} sekundu"
@@ -6317,6 +6369,63 @@ msgid_plural "over {} years"
 msgstr[0] "více než {} rok"
 msgstr[1] "více než {} roky"
 msgstr[2] "více než {} let"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "za {} sekundu"
+msgstr[1] "za {} sekundy"
+msgstr[2] "za {} sekund"
+
+msgid "in less than a minute"
+msgstr "za méně než minutu"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "za přibližně {} minutu"
+msgstr[1] "za přibližně {} minuty"
+msgstr[2] "za přibližně {} minut"
+
+msgid "in about 1 hour"
+msgstr "za přibližně 1 hodinu"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "za přibližně {} hodinu"
+msgstr[1] "za přibližně {} hodiny"
+msgstr[2] "za přibližně {} hodin"
+
+msgid "in about 1 day"
+msgstr "za přibližně 1 den"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "za přibližně {} den"
+msgstr[1] "za přibližně {} dny"
+msgstr[2] "za přibližně {} dní"
+
+msgid "in about 1 month"
+msgstr "za přibližně 1 měsíc"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "za přibližně {} měsíc"
+msgstr[1] "za přibližně {} měsíce"
+msgstr[2] "za přibližně {} měsíců"
+
+msgid "in about 1 year"
+msgstr "za přibližně 1 rok"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "za více než {} rok"
+msgstr[1] "za více než {} roky"
+msgstr[2] "za více než {} let"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6661,8 +6770,8 @@ msgid "MIT License"
 msgstr ""
 
 msgctxt "About|"
-msgid "Author"
-msgstr ""
+msgid "Developer"
+msgstr "Vývojář"
 
 msgctxt "About|"
 msgid "Homepage"

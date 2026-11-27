@@ -246,8 +246,8 @@ msgstr "Jums nav pietiekami daudz līdzekļu uz ķēdes, lai aizsargātu savus L
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Jums vajadzētu būt vismaz {} uz ķēdes, lai varētu izslaucīt kanālu izvadus."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum izplata Gracias Bitcoin S.A.S. de C.V. saskaņā ar MIT licenci. Platurum pamatā ir Electrum. Tas galvenokārt nozīmē, ka programmatūra Platurum tiek nodrošināta tāda, kāda tā ir, un bez garantijas."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum saskaņā ar MIT licenci izplata uzņēmums Perlover Traffic s.r.o. Platurum pamatā ir Electrum. Tas galvenokārt nozīmē, ka programmatūra Platurum tiek nodrošināta tāda, kāda tā ir, un bez garantijas."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Mēs neesam ne banka, ne finanšu pakalpojumu sniedzējs. Turklāt mēs neglabājam lietotāju kontu datus un neesam starpnieks mijiedarbībā starp mūsu programmatūru un Bitcoin blokķēdi. Tāpēc mums nav iespējas iesaldēt līdzekļus vai atcelt krāpniecisku transakciju."
@@ -323,6 +323,62 @@ msgstr "Platurum izmanto statiskas kanālu rezerves kopijas. Ja pazaudēsiet mac
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Lietotnē Platurum izmantojiet pogu 'Sūtīt', lai skenētu šo QR kodu."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Notiek saskaņošana"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Notiek atvēršana"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Finansēšana apstiprināta"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Atvērts"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Sākta aizvēršana"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Notiek aizvēršana"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Piespiedu aizvēršana"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Pieprasīta piespiedu aizvēršana"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Novecojis stāvoklis"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Slēgts"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Atgūts"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Nav savienojuma"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Atkārtota savienošana"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Savienojuma kļūda"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6301,10 +6357,6 @@ msgid "{} ago"
 msgstr "pirms {}"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "pēc {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} sekundes"
@@ -6360,6 +6412,63 @@ msgid_plural "over {} years"
 msgstr[0] "vairāk nekā {} gada"
 msgstr[1] "vairāk nekā {} gadiem"
 msgstr[2] "vairāk nekā {} gadiem"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "pēc {} sekundes"
+msgstr[1] "pēc {} sekundēm"
+msgstr[2] "pēc {} sekundēm"
+
+msgid "in less than a minute"
+msgstr "pēc nepilnas minūtes"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "pēc aptuveni {} minūtes"
+msgstr[1] "pēc aptuveni {} minūtēm"
+msgstr[2] "pēc aptuveni {} minūtēm"
+
+msgid "in about 1 hour"
+msgstr "pēc aptuveni 1 stundas"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "pēc aptuveni {} stundas"
+msgstr[1] "pēc aptuveni {} stundām"
+msgstr[2] "pēc aptuveni {} stundām"
+
+msgid "in about 1 day"
+msgstr "pēc aptuveni 1 dienas"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "pēc aptuveni {} dienas"
+msgstr[1] "pēc aptuveni {} dienām"
+msgstr[2] "pēc aptuveni {} dienām"
+
+msgid "in about 1 month"
+msgstr "pēc aptuveni 1 mēneša"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "pēc aptuveni {} mēneša"
+msgstr[1] "pēc aptuveni {} mēnešiem"
+msgstr[2] "pēc aptuveni {} mēnešiem"
+
+msgid "in about 1 year"
+msgstr "pēc aptuveni 1 gada"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "pēc vairāk nekā {} gada"
+msgstr[1] "pēc vairāk nekā {} gadiem"
+msgstr[2] "pēc vairāk nekā {} gadiem"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6705,8 +6814,8 @@ msgid "MIT License"
 msgstr "MIT licence"
 
 msgctxt "About|"
-msgid "Author"
-msgstr ""
+msgid "Developer"
+msgstr "Izstrādātājs"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -11012,6 +11121,9 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "in {}"
+#~ msgstr "pēc {}"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

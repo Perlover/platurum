@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3119\n"
+"X-Platurum-SourceStringCount: 3143\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -207,7 +207,7 @@ msgid ""
 "Are you sure?"
 msgstr ""
 
-#: electrum/gui/messages.py:62 electrum/gui/qml/platurum_messages.py:43
+#: electrum/gui/messages.py:62 electrum/gui/qml/platurum_messages.py:44
 msgid "Channel backups can be imported in another instance of the same wallet."
 msgstr ""
 
@@ -215,11 +215,11 @@ msgstr ""
 msgid "In the Electrum mobile app, use the 'Send' button to scan this QR code."
 msgstr ""
 
-#: electrum/gui/messages.py:65 electrum/gui/qml/platurum_messages.py:46
+#: electrum/gui/messages.py:65 electrum/gui/qml/platurum_messages.py:47
 msgid "Please note that channel backups cannot be used to restore your channels."
 msgstr ""
 
-#: electrum/gui/messages.py:66 electrum/gui/qml/platurum_messages.py:47
+#: electrum/gui/messages.py:66 electrum/gui/qml/platurum_messages.py:48
 msgid "If you lose your wallet file, the only thing you can do with a backup is to request your channel to be closed, so that your funds will be sent on-chain."
 msgstr ""
 
@@ -302,108 +302,178 @@ msgstr ""
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-#: electrum/gui/messages.py:134
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+#: electrum/gui/messages.py:136
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
 msgstr ""
 
-#: electrum/gui/messages.py:137
+#: electrum/gui/messages.py:139
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr ""
 
-#: electrum/gui/messages.py:141
+#: electrum/gui/messages.py:143
 msgid "3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins."
 msgstr ""
 
-#: electrum/gui/messages.py:151
+#: electrum/gui/messages.py:153
 msgid "This is a translation for convenience. If it differs from the English text shown below, the English text applies."
 msgstr ""
 
-#: electrum/gui/messages.py:169
+#: electrum/gui/messages.py:171
 msgid "Auto-connect"
 msgstr ""
 
-#: electrum/gui/messages.py:170
+#: electrum/gui/messages.py:172
 msgid "Manual server selection"
 msgstr ""
 
-#: electrum/gui/messages.py:171
+#: electrum/gui/messages.py:173
 msgid "Connect only to a single server"
 msgstr ""
 
-#: electrum/gui/messages.py:174
+#: electrum/gui/messages.py:176
 msgid "Electrum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr ""
 
-#: electrum/gui/messages.py:178
+#: electrum/gui/messages.py:180
 msgid "In addition to your history server, Electrum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations."
 msgstr ""
 
-#: electrum/gui/messages.py:185
+#: electrum/gui/messages.py:187
 msgid "Electrum will always use a history server that is on the longest blockchain. If your current server is unresponsive or lagging, Electrum will switch to another server."
 msgstr ""
 
-#: electrum/gui/messages.py:190
+#: electrum/gui/messages.py:192
 msgid "Electrum will stay with the server you selected. It will warn you if your server is lagging."
 msgstr ""
 
-#: electrum/gui/messages.py:194
+#: electrum/gui/messages.py:196
 msgid "Electrum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr ""
 
-#: electrum/gui/messages.py:201
+#: electrum/gui/messages.py:203
 msgid "Submarine Payments use a reverse submarine swap to do on-chain transactions directly from your lightning balance."
 msgstr ""
 
-#: electrum/gui/messages.py:203
+#: electrum/gui/messages.py:205
 msgid "Submarine Payments happen in two stages. In the first stage, your wallet sends a lightning payment to the submarine swap provider. The swap provider will lock funds to a funding output in an on-chain transaction (the funding transaction)."
 msgstr ""
 
-#: electrum/gui/messages.py:206
+#: electrum/gui/messages.py:208
 msgid "Once the funding transaction has one confirmation, your wallet will broadcast a claim transaction as the second stage of the payment. This claim transaction spends the funding output to the payee's address."
 msgstr ""
 
-#: electrum/gui/messages.py:209
+#: electrum/gui/messages.py:211
 msgid "Warning:"
 msgstr ""
 
-#: electrum/gui/messages.py:210
+#: electrum/gui/messages.py:212
 msgid "The funding transaction is not visible to the payee. They will only see a pending transaction in the mempool after your wallet broadcasts the claim transaction. Since confirmation of the funding transaction can take over 30 minutes, avoid using Submarine Payments when the payee expects to see the transaction within a limited time frame (e.g., an online shop checkout). Use a regular on-chain payment instead."
 msgstr ""
 
-#: electrum/gui/messages.py:218 electrum/wallet.py:3780
+#: electrum/gui/messages.py:220 electrum/wallet.py:3780
 msgid "This transaction requires a higher fee, or it will not be propagated by your current server."
 msgstr ""
 
-#: electrum/gui/messages.py:219 electrum/wallet.py:3781
+#: electrum/gui/messages.py:221 electrum/wallet.py:3781
 msgid "Try to raise your transaction fee, or use a server with a lower relay fee."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:16
+#: electrum/gui/qml/platurum_messages.py:17
 msgid "Platurum connects to a unique server in order to receive your transaction history. This server will learn your wallet addresses."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:20
+#: electrum/gui/qml/platurum_messages.py:21
 msgid "In addition to your history server, Platurum will try to maintain connections with ~10 extra servers, in order to download block headers and find out the longest blockchain. These servers are only used for block header notifications and fee estimates; they do not learn your wallet addresses. Getting block headers from multiple sources is useful to detect lagging servers and forks. Fork detection is security-critical for determining number of confirmations."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:26
+#: electrum/gui/qml/platurum_messages.py:27
 msgid "Platurum will always use a history server that is on the longest blockchain. If your current server is unresponsive or lagging, Platurum will switch to another server."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:30
+#: electrum/gui/qml/platurum_messages.py:31
 msgid "Platurum will stay with the server you selected. It will warn you if your server is lagging."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:33
+#: electrum/gui/qml/platurum_messages.py:34
 msgid "Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:39
+#: electrum/gui/qml/platurum_messages.py:40
 msgid "Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data."
 msgstr ""
 
-#: electrum/gui/qml/platurum_messages.py:44
+#: electrum/gui/qml/platurum_messages.py:45
 msgid "In Platurum, use the 'Send' button to scan this QR code."
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:70
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:72
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:74
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:76
+msgctxt "ChannelState"
+msgid "Open"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:78
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:80
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:82
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:84
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:86
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:88
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:90
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:92
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:94
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr ""
+
+#: electrum/gui/qml/platurum_messages.py:96
+msgctxt "ChannelState"
+msgid "Connection error"
 msgstr ""
 
 #: electrum/gui/qml/qeapp.py:491
@@ -468,43 +538,43 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:176
+#: electrum/gui/qml/qechanneldetails.py:181
 msgctxt "ChannelDetails"
 msgid "Local"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:177
+#: electrum/gui/qml/qechanneldetails.py:182
 msgctxt "ChannelDetails"
 msgid "Remote"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:266
+#: electrum/gui/qml/qechanneldetails.py:271
 msgctxt "ChannelDetails"
 msgid "Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:299
+#: electrum/gui/qml/qechanneldetails.py:304
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
 
-#: electrum/gui/qml/qechanneldetails.py:302
+#: electrum/gui/qml/qechanneldetails.py:307
 msgid "During that time, funds will not be recoverable from your seed, and may be lost if you lose your device."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:303
+#: electrum/gui/qml/qechanneldetails.py:308
 msgid "To prevent that, please save this channel backup."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:304
+#: electrum/gui/qml/qechanneldetails.py:309
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:353
+#: electrum/gui/qml/qechanneldetails.py:358
 msgid "Close Lightning channel?"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:381
+#: electrum/gui/qml/qechanneldetails.py:386
 msgid "Could not close channel: "
 msgstr ""
 
@@ -946,57 +1016,57 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:603 electrum/gui/qt/main_window.py:1063
+#: electrum/gui/qml/qewallet.py:604 electrum/gui/qt/main_window.py:1063
 #: electrum/gui/stdio.py:132 electrum/gui/text.py:213
 msgid "Synchronizing..."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:796
+#: electrum/gui/qml/qewallet.py:797
 msgid "A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:797
+#: electrum/gui/qml/qewallet.py:798
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1017
+#: electrum/gui/qml/qewallet.py:1018
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1023
+#: electrum/gui/qml/qewallet.py:1024
 msgid "Sign on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1127 electrum/gui/qt/main_window.py:2967
+#: electrum/gui/qml/qewallet.py:1128 electrum/gui/qt/main_window.py:2967
 msgid "Transaction could not be saved."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1127 electrum/gui/qt/main_window.py:2968
+#: electrum/gui/qml/qewallet.py:1128 electrum/gui/qt/main_window.py:2968
 msgid "It conflicts with current history."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1140 electrum/gui/qt/send_tab.py:749
+#: electrum/gui/qml/qewallet.py:1141 electrum/gui/qt/send_tab.py:749
 #: electrum/gui/text.py:673
 msgid "Pay lightning invoice?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1212
+#: electrum/gui/qml/qewallet.py:1213
 msgid "No address available."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1213
+#: electrum/gui/qml/qewallet.py:1214
 msgid "All your addresses are used in pending requests."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1214
+#: electrum/gui/qml/qewallet.py:1215
 msgid "To see the list, press and hold the Receive button."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1223 electrum/gui/qt/receive_tab.py:320
+#: electrum/gui/qml/qewallet.py:1224 electrum/gui/qt/receive_tab.py:320
 msgid "Error creating payment request"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1375
+#: electrum/gui/qml/qewallet.py:1376
 msgid "Sign message?"
 msgstr ""
 
@@ -8557,71 +8627,116 @@ msgstr ""
 msgid "No Data"
 msgstr ""
 
-#: electrum/util.py:1007
+#: electrum/util.py:1008
 #, python-brace-format
 msgid "{} ago"
 msgstr ""
 
-#: electrum/util.py:1007
-#, python-brace-format
-msgid "in {}"
-msgstr ""
-
-#: electrum/util.py:1015
+#: electrum/util.py:1048
 #, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 
-#: electrum/util.py:1017
+#: electrum/util.py:1050
 msgid "less than a minute"
 msgstr ""
 
-#: electrum/util.py:1019
+#: electrum/util.py:1052
 #, python-brace-format
 msgid "about {} minute"
 msgid_plural "about {} minutes"
 
-#: electrum/util.py:1021
+#: electrum/util.py:1054
 msgid "about 1 hour"
 msgstr ""
 
-#: electrum/util.py:1023
+#: electrum/util.py:1056
 #, python-brace-format
 msgid "about {} hour"
 msgid_plural "about {} hours"
 
-#: electrum/util.py:1025
+#: electrum/util.py:1058
 msgid "about 1 day"
 msgstr ""
 
-#: electrum/util.py:1027
+#: electrum/util.py:1060
 #, python-brace-format
 msgid "about {} day"
 msgid_plural "about {} days"
 
-#: electrum/util.py:1029
+#: electrum/util.py:1062
 msgid "about 1 month"
 msgstr ""
 
-#: electrum/util.py:1031
+#: electrum/util.py:1064
 #, python-brace-format
 msgid "about {} month"
 msgid_plural "about {} months"
 
-#: electrum/util.py:1033
+#: electrum/util.py:1066
 msgid "about 1 year"
 msgstr ""
 
-#: electrum/util.py:1035
+#: electrum/util.py:1068
 #, python-brace-format
 msgid "over {} year"
 msgid_plural "over {} years"
 
-#: electrum/util.py:1235
+#: electrum/util.py:1075
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+
+#: electrum/util.py:1077
+msgid "in less than a minute"
+msgstr ""
+
+#: electrum/util.py:1079
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+
+#: electrum/util.py:1081
+msgid "in about 1 hour"
+msgstr ""
+
+#: electrum/util.py:1083
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+
+#: electrum/util.py:1085
+msgid "in about 1 day"
+msgstr ""
+
+#: electrum/util.py:1087
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+
+#: electrum/util.py:1089
+msgid "in about 1 month"
+msgstr ""
+
+#: electrum/util.py:1091
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+
+#: electrum/util.py:1093
+msgid "in about 1 year"
+msgstr ""
+
+#: electrum/util.py:1095
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+
+#: electrum/util.py:1295
 msgid "Invalid JSON code."
 msgstr ""
 
-#: electrum/util.py:1422
+#: electrum/util.py:1482
 msgid "Not yet available"
 msgstr ""
 
@@ -9037,22 +9152,22 @@ msgctxt "About|"
 msgid "MIT License"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:93
+#: electrum/gui/qml/components_m3/AboutPage.qml:94
 msgctxt "About|"
-msgid "Author"
+msgid "Developer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:102
+#: electrum/gui/qml/components_m3/AboutPage.qml:103
 msgctxt "About|"
 msgid "Homepage"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:118
+#: electrum/gui/qml/components_m3/AboutPage.qml:119
 msgctxt "About|"
 msgid "Based on Electrum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:137
+#: electrum/gui/qml/components_m3/AboutPage.qml:138
 msgctxt "About|"
 msgid "Electrum developers"
 msgstr ""
@@ -9461,197 +9576,197 @@ msgctxt "ChannelDetails|"
 msgid "n/a (connecting)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:45
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:196
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:212
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:48
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:200
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:216
 msgctxt "ChannelDetails|"
 msgid "n/a (frozen)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:46
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:49
 msgctxt "ChannelDetails|"
 msgid "n/a (closing)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:48
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:181
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:195
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:211
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:51
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:185
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:199
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:215
 msgctxt "ChannelDetails|"
 msgid "n/a (channel not open)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:52
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:55
 msgctxt "ChannelDetails|"
 msgid "Lightning Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:53
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:56
 msgctxt "ChannelDetails|"
 msgid "Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:59
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:62
 msgctxt "ChannelDetailsPage|"
 msgid "More options"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:68
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:71
 #, qt-format
 msgctxt "ChannelDetails|"
 msgid "Channel Backup for %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:85
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:88
 msgctxt "ChannelDetails|"
 msgid "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:86
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:89
 msgctxt "ChannelDetails|"
 msgid "This will purge associated transactions from your wallet history."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:124
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:127
 msgctxt "ChannelDetails|"
 msgid "Node name"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:129
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:132
 msgctxt "ChannelDetails|"
 msgid "State"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:140
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:144
 msgctxt "ChannelDetails|"
 msgid "Capacity and ratio"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:171
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:175
 msgctxt "ChannelDetails|"
 msgid "Capacity"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:178
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:182
 msgctxt "ChannelDetails|"
 msgid "Local balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:189
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:193
 msgctxt "ChannelDetails|"
 msgid "Can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:205
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:209
 msgctxt "ChannelDetails|"
 msgid "Can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:226
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:230
 msgctxt "ChannelDetails|"
 msgid "Technical properties"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:233
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:237
 msgctxt "ChannelDetails|"
 msgid "Short channel ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:239
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:243
 msgctxt "ChannelDetails|"
 msgid "Local SCID alias"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:245
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:249
 msgctxt "ChannelDetails|"
 msgid "Remote SCID alias"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:251
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:255
 msgctxt "ChannelDetails|"
 msgid "Initiator"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:256
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:260
 msgctxt "ChannelDetails|"
 msgid "Channel type"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:262
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:266
 msgctxt "ChannelDetails|"
 msgid "Current feerate"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:268
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:272
 msgctxt "ChannelDetails|"
 msgid "Backup type"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:270
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:274
 msgctxt "ChannelDetails|"
 msgid "imported"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:272
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:276
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:277
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:281
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:281
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:285
 msgctxt "ChannelDetails|"
 msgid "Channel node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:286
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:290
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:294
 msgctxt "ChannelDetails|"
 msgid "Funding Outpoint"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:293
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:311
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:297
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:315
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:38
 msgctxt "TxDetails|"
 msgid "On-chain Transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:304
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:308
 msgctxt "ChannelDetails|"
 msgid "Closing transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:308
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:312
 msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:349
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:353
 #: electrum/gui/qml/components_m3/main.qml:1019
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:362
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:366
 msgctxt "ChannelDetails|"
 msgid "Close channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:377
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:381
 msgctxt "ChannelDetails|"
 msgid "Delete channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:457
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:461
 msgctxt "ChannelDetails|"
 msgid "Unfreeze"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:458
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:462
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr ""

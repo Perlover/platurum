@@ -73,7 +73,7 @@ msgctxt	msgid	money	by	referent	reason
 	If you remain offline for more than {} blocks, the swap will be cancelled and you will lose the prepaid mining fees.	1	regex		MONEY_RE: more
 	You do not have enough on-chain funds to protect your Lightning channels.	1	regex		MONEY_RE: funds
 	You should have at least {} on-chain in order to be able to sweep channel outputs.	1	regex		MONEY_RE: at least
-	1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings
+	1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings (BR-203: the publisher Perlover Traffic s.r.o.)
 	2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings
 	3. We do not provide private user support. All issue resolutions are public. If someone posing as 'Platurum support' proposes to help you via a private channel, this person is most likely an imposter trying to steal your bitcoins.	1	implementer	terms	BR-64: Terms of Use (legal text; the English text applies): meaning checked as money strings
 	This is a translation for convenience. If it differs from the English text shown below, the English text applies.	1	implementer	terms	BR-64: the note of the translated Terms of Use (the English text applies): meaning checked as money strings
@@ -99,6 +99,20 @@ msgctxt	msgid	money	by	referent	reason
 	Platurum will stay with the server you selected, and it will not connect to additional nodes. This will disable fork detection. This mode is only intended for connecting to your own fully trusted server. Using this option on a public server is a security risk and is discouraged.	0	agent		server setting help
 	Platurum uses static channel backups. If you lose your wallet file, you will need to request your channel to be force-closed by the remote peer in order to recover your funds. This assumes that the remote peer is reachable, and has not lost its own data.	1	regex		MONEY_RE: funds
 	In Platurum, use the 'Send' button to scan this QR code.	1	regex		MONEY_RE: Send
+ChannelState	Negotiating	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Opening	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Funding confirmed	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Open	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Shutting down	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Closing	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Force-closing	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Force-close requested	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Outdated state	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Closed	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Redeemed	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	No connection	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Reconnecting	0	implementer		BR-214: a channel state word (channel page and list)
+ChannelState	Connection error	0	implementer		BR-214: a channel state word (channel page and list)
 	Another node opened a channel to your wallet "{}". Open this wallet to save the backup of the channel.	1	implementer	direction	incoming channel: who opened it, its backup
 	Payment received: {}	1	regex		MONEY_RE: Payment
 	Could not collect the log	0	agent		log export
@@ -636,7 +650,6 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Failed to export to file.	0	agent		file error
 	No Data	1	agent	amount	shown instead of fiat value
 	{} ago	0	agent		time phrase
-	in {}	0	agent		time phrase
 	{} second	0	agent		time unit
 	less than a minute	1	regex		MONEY_RE: less
 	about {} minute	0	agent		time unit
@@ -648,6 +661,17 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	about {} month	0	agent		time unit
 	about 1 year	0	agent		time unit
 	over {} year	0	agent		time unit
+	in {} second	0	implementer		BR-213: a future time phrase (after Expires)
+	in less than a minute	1	regex		MONEY_RE: less
+	in about {} minute	0	implementer		BR-213: a future time phrase (after Expires)
+	in about 1 hour	0	implementer		BR-213: a future time phrase (after Expires)
+	in about {} hour	0	implementer		BR-213: a future time phrase (after Expires)
+	in about 1 day	0	implementer		BR-213: a future time phrase (after Expires)
+	in about {} day	0	implementer		BR-213: a future time phrase (after Expires)
+	in about 1 month	0	implementer		BR-213: a future time phrase (after Expires)
+	in about {} month	0	implementer		BR-213: a future time phrase (after Expires)
+	in about 1 year	0	implementer		BR-213: a future time phrase (after Expires)
+	in over {} year	0	implementer		BR-213: a future time phrase (after Expires)
 	Invalid JSON code.	0	agent		generic error
 	Not yet available	0	agent		short channel id missing
 	Unconfirmed parent	1	agent	status	transaction confirmation status
@@ -742,7 +766,7 @@ About|	Qt Version	0	agent		about page
 About|	PyQt Version	0	agent		about page
 About|	License	0	agent		about page
 About|	MIT License	0	agent		about page
-About|	Author	0	agent		about page
+About|	Developer	0	implementer		BR-203: about page row (the developer and publisher)
 About|	Homepage	0	agent		about page
 About|	Based on Electrum	0	agent		about page
 About|	Electrum developers	0	agent		about page

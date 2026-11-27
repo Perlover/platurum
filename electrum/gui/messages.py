@@ -129,9 +129,11 @@ MSG_LN_UTXO_RESERVE = (
 # note saying so and the English text below it. The paragraphs are written once, in _terms_of_use_paragraphs:
 # with str (the identity) they give the English text, with the app's _ its translation (each paragraph and the note
 # are catalog keys).
+# Platurum (BR-203): the publisher named in paragraph 1 is Perlover Traffic s.r.o.; only the name changed, so the
+# version stays 1 (who accepted the terms is not asked again).
 def _terms_of_use_paragraphs(_) -> tuple:
     return (
-        _("1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on "
+        _("1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on "
           "Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes "
           "without warranty."),
         _("2. We are neither a bank nor a financial service provider. In addition, we do not store user account "

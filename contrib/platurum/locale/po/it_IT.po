@@ -236,8 +236,8 @@ msgstr ""
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum è distribuito con licenza MIT da Gracias Bitcoin S.A.S. de C.V. È basato su Electrum. Ciò significa soprattutto che il software Platurum è fornito così com'è e senza garanzia."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum è distribuito con licenza MIT da Perlover Traffic s.r.o. È basato su Electrum. Ciò significa soprattutto che il software Platurum è fornito così com'è e senza garanzia."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Non siamo né una banca né un fornitore di servizi finanziari. Inoltre, non conserviamo dati degli account degli utenti e non siamo intermediari nell'interazione tra il nostro software e la blockchain di Bitcoin. Pertanto, non abbiamo la possibilità di congelare fondi o di annullare una transazione fraudolenta."
@@ -313,6 +313,62 @@ msgstr "Platurum usa backup statici dei canali. Se perdi il file del tuo portafo
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "In Platurum, usa il pulsante 'Invia' per scansionare questo codice QR."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "In negoziazione"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "In apertura"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Finanziamento confermato"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Aperto"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Chiusura avviata"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "In chiusura"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Chiusura forzata in corso"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Chiusura forzata richiesta"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Stato obsoleto"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Chiuso"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Fondi recuperati"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Non connesso"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Riconnessione in corso"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Errore di connessione"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6257,10 +6313,6 @@ msgid "{} ago"
 msgstr ""
 
 #, python-brace-format
-msgid "in {}"
-msgstr ""
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} secondo"
@@ -6310,6 +6362,57 @@ msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "oltre {} anno"
 msgstr[1] "oltre {} anni"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "tra {} secondo"
+msgstr[1] "tra {} secondi"
+
+msgid "in less than a minute"
+msgstr "tra meno di un minuto"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "tra circa {} minuto"
+msgstr[1] "tra circa {} minuti"
+
+msgid "in about 1 hour"
+msgstr "tra circa 1 ora"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "tra circa {} ora"
+msgstr[1] "tra circa {} ore"
+
+msgid "in about 1 day"
+msgstr "tra circa 1 giorno"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "tra circa {} giorno"
+msgstr[1] "tra circa {} giorni"
+
+msgid "in about 1 month"
+msgstr "tra circa 1 mese"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "tra circa {} mese"
+msgstr[1] "tra circa {} mesi"
+
+msgid "in about 1 year"
+msgstr "tra circa 1 anno"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "tra più di {} anno"
+msgstr[1] "tra più di {} anni"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6645,8 +6748,8 @@ msgid "MIT License"
 msgstr ""
 
 msgctxt "About|"
-msgid "Author"
-msgstr ""
+msgid "Developer"
+msgstr "Sviluppatore"
 
 msgctxt "About|"
 msgid "Homepage"

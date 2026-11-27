@@ -652,7 +652,7 @@ class TestNgettextCallsLinter(unittest.TestCase):  # C13 (B8)
                               else any(self._same(n, a) for a in fmt.args))
                     calls.append((f'{rel}:{node.lineno}', ok))
         print(f'C13: ngettext calls in the shipped Python: {len(calls)}')
-        self.assertEqual(17, len(calls))   # 18 before track trampoline-ui (BR-192) removed one
+        self.assertEqual(23, len(calls))   # 18 before track trampoline-ui (BR-192) removed one; app-texts (BR-213) +6
         for where, ok in calls:
             with self.subTest(at=where):
                 self.assertTrue(ok, f'{where}: ngettext(...) must be followed by .format(<its count>)')

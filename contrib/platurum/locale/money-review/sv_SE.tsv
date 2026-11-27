@@ -826,3 +826,7 @@ SuccessAction	{} sent a reply that the app cannot show. So that you do not pay f
 SuccessAction|	Could not decrypt what the service sent.	both	55806b509eb819620c6eb14ae7d13cc5ed55260e873c3fc512093bff2103b0fa	fork	OK		It was not possible to decrypt what the service sent.
 SuccessAction|	Proof of payment	both	9069fdec1537bcc7cadacc738ab691794c2621b4a9f38c35d9fe7dde427b3f66	fork	OK		Proof of payment
 ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” above.	both	4db1e423171a35382167f812e0d24f2ac4f95417fb7e2c996dd898356606be80	fork	OK		“Frozen” on the page (%1): the channels above marked “frozen”.
+	Expires	both	39e92a4fadb3f415c7671761f27ccde1e1685e3948e073bbd4cbfa340029cc9c	fork	OK		Runs out: [= Expires:]
+	1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty.	both	c40d7e48ec99fda93ccae45bc743b6415e7f68688df46b46d1a0e003be5ced57	fork	OK	terms	1. Platurum is distributed under the MIT license by Perlover Traffic s.r.o. It is based on Electrum. This means above all that the software Platurum is provided in existing condition [i.e. "as is"] and without warranty.
+	in less than a minute	both	7cb65dd0081165ea2a42bbfb59293623ffaafb1efc35d401be3570adf25f9941	fork	OK		Runs out in less than a minute [= expires]
+InvoicePage|	Expires	both	39e92a4fadb3f415c7671761f27ccde1e1685e3948e073bbd4cbfa340029cc9c	fork	OK		Runs out: [= Expires:] (money round 1, the label as a field label; app-texts)

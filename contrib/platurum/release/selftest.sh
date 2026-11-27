@@ -245,10 +245,21 @@ mk() {
     RK_ENV=()
 }
 
+# binds SRC:DST:MODE... -> BINDS: --mount options (B1: a bind mount fails on a missing source, where -v would make it
+# a root-owned directory that the final rm -rf of $T cannot remove)
+binds() {
+    local m mode src
+    BINDS=()
+    for m in "$@"; do
+        mode=${m##*:}; m=${m%:*}; src=${m%%:*}
+        BINDS+=(--mount "type=bind,src=$src,dst=${m#*:}$([ "$mode" = ro ] && echo ,readonly)")
+    done
+}
 # own container for the selftest's independent readings (never through the shim, never labelled platurum.release)
 own_box() {
-    local mounts=()
-    while [ "$1" != -- ]; do mounts+=(-v "$1"); shift; done
+    local mounts=() BINDS
+    while [ "$1" != -- ]; do mounts+=("$1"); shift; done
+    binds "${mounts[@]}"; mounts=("${BINDS[@]}")
     shift
     local script=$1; shift
     "$REAL_DOCKER" run --rm -i --pull never --network none --user "$UG" --read-only --tmpfs /tmp --workdir /tmp -e HOME=/tmp \
@@ -267,6 +278,10 @@ apk_digest() { sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' <<<"$1"; }
 hits_in() { grep -rlaF -D skip -f "$PATS" -- "$@" 2>/dev/null | wc -l; }
 absent() { [ ! -e "$1" ] && echo absent || echo present; }
 leftovers() { find "$1" -maxdepth 1 -name "$2" | wc -l; }
+# C12d — HARNESS GUARD (B1), not product coverage: the selftest's own reading of a missing file makes no path (with -v,
+# docker made it a root-owned directory that the final rm -rf could not remove)
+apk_view "$T/nowhere/x.apk" > /dev/null
+ok_eq C12d "HARNESS GUARD: own_box on a missing source: no path created" "$(absent "$T/nowhere")" absent
 
 # ---------- throwaway tty passwords (known in advance: the sampler can match them during the tty runs) ----------
 mkpw() { { printf 'Tty pw-%s ' "$1"; head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; echo; } > "$T/secrets/$1.pw"; cat -- "$T/secrets/$1.pw" >> "$PATS"; }
@@ -1122,8 +1137,9 @@ ok_eq C24d "check of a tty-only key with DOCKER_HOST=tcp://…: exit code, the r
 # The one place where a fixture PIN sits in argv: softhsm2-util/pkcs11-tool here set and use the PINs of invented tokens
 # in throwaway stores (not traced, not sampled; the PINs come from mounted files).
 own_tbox() {
-    local mounts=()
-    while [ "$1" != -- ]; do mounts+=(-v "$1"); shift; done
+    local mounts=() BINDS
+    while [ "$1" != -- ]; do mounts+=("$1"); shift; done
+    binds "${mounts[@]}"; mounts=("${BINDS[@]}")
     shift
     local script=$1; shift
     "$REAL_DOCKER" run --rm -i --pull never --network none --user "$UG" --read-only --tmpfs /tmp --workdir /tmp -e HOME=/tmp \
@@ -2039,8 +2055,14 @@ kdl kk2 "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.pass
 # kk2: $MK's certificate digest respelled as release-key.sh accepts it (uppercase, colons, CRLF), with its own pin
 { printf '%s' "$DM" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//'; printf '\r\n'; } > "$RR/keys/kk2/developer.cert-sha256"
 printf '%s\n' "$PIN_ID" > "$RR/keys/kk2/developer.image-id"
+# ktw2: a wrong PIN file for R10g (ktw is re-linked by R10c); ktl: a plain file inside a key directory (R7j); kcolon:
+# the developer certificate file reached through a link to a directory named with ':' (R16m)
+kdl ktw2 "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$T/pins/wrong.file"
+kdl ktl "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP"; : > "$RR/keys/ktl/codes"
+mkdir -m 700 "$RR/c:d"; cp -- "$MK/developer.cert-sha256" "$RR/c:d/developer.cert-sha256"
+kdl kcolon "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$RR/c:d/developer.cert-sha256"
 DMU=$(ks_digest "$MK/upload.p12" "$MK/upload.password")
-cp -a -- "$H/one" "$H/rt"; cp -a -- "$H/one" "$H/rtw"
+cp -a -- "$H/one" "$H/rt"; cp -a -- "$H/one" "$H/rtw"; cp -a -- "$H/one" "$H/rtw2"
 ok_eq RT0 "fixtures: dev-t store without count low (own pkcs11-tool), \$MK upload digest read, kk2's digest respelled (colons, CRLF)" \
     "$(lows "$H/rt") $([[ "$DMU" =~ ^[0-9a-f]{64}$ ]] && echo digest) $(grep -c ':' "$RR/keys/kk2/developer.cert-sha256") $(grep -c $'\r' "$RR/keys/kk2/developer.cert-sha256")" "0 digest 1 1"
 printf '\n' > "$RR/enter"
@@ -2110,34 +2132,33 @@ r24() {   # r24 CELL ID LINE WHAT ARGS...: refused before the build: exit code, 
     br; rr "$id" "$@"
     ok_eq "$cell" "$what: exit code, the line, no build, no container" "$RC $(inerr "$id" "$line") $(dB) $(dS)" "1 1 0 0"
 }
-L24=$(logs l24)
 r24 R24a r24a 'release-tag: refused: a rehearsal needs --out-root (not the default release root)' "softhsm without --out-root" \
-    v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt"
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24a)" --key-dir "$RR/keys/kt"
 r24 R24b r24b "release-tag: refused: a rehearsal root may not be the default release root or inside it: $RR/defroot-link" \
-    "--out-root = the default root through a symlink" v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$RR/defroot-link"
+    "--out-root = the default root through a symlink" v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24b)" --key-dir "$RR/keys/kt" --out-root "$RR/defroot-link"
 r24 R24c r24c1 'release-tag: refused: a rehearsal needs --key-dir (not the default key directory)' "softhsm without --key-dir" \
-    v0.1.0 "${REH[@]}" --codes-log "$L24" --out-root "$RO/r24"
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24c1)" --out-root "$RO/r24"
 r24 R24c r24c2 "release-tag: refused: a rehearsal may not use the default key directory: $RR/defkeys-link" \
-    "--key-dir = the default key directory through a symlink" v0.1.0 "${REH[@]}" --codes-log "$L24" --out-root "$RO/r24" --key-dir "$RR/defkeys-link"
+    "--key-dir = the default key directory through a symlink" v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24c2)" --out-root "$RO/r24" --key-dir "$RR/defkeys-link"
 r24 R24f r24f "release-tag: refused: a rehearsal root may not be the default release root or inside it: $T/home/platurum-releases/sub" \
-    "rehearsal root inside the default root" v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$T/home/platurum-releases/sub"
+    "rehearsal root inside the default root" v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24f)" --key-dir "$RR/keys/kt" --out-root "$T/home/platurum-releases/sub"
 r24 R24g r24g "release-tag: refused: a rehearsal root may not contain the default release root: $T/home" \
-    "rehearsal root = HOME (contains the default root)" v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$T/home"
+    "rehearsal root = HOME (contains the default root)" v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24g)" --key-dir "$RR/keys/kt" --out-root "$T/home"
 mkdir -p "$RO/r24d/Platurum-0.0.5" "$RO/r24e/Platurum-0.0.5"
 printf 'versionCode: 53\nrehearsal: yes\n' > "$RO/r24d/Platurum-0.0.5/manifest.txt"
 printf 'versionCode: 53\nrehearsal: no\n' > "$RO/r24e/Platurum-0.0.5/manifest.txt"
 r24 R24d r24d "release-tag: refused: $RO/r24d/Platurum-0.0.5/manifest.txt has rehearsal: yes; this run (rehearsal: no) may not share its root" \
     "real run into a root holding a rehearsal" v0.1.0 --sign-with keystore --key-dir "$RR/keys/kk" --out-root "$RO/r24d"
 r24 R24e r24e "release-tag: refused: $RO/r24e/Platurum-0.0.5/manifest.txt has rehearsal: no; this run (rehearsal: yes) may not share its root" \
-    "rehearsal into a root holding a real release" v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$RO/r24e"
+    "rehearsal into a root holding a real release" v0.1.0 "${REH[@]}" --codes-log "$(logs l-r24e)" --key-dir "$RR/keys/kt" --out-root "$RO/r24e"
 r24 R16a r16a "release-tag: refused: $RREPO/sub is inside a git work tree ($RREPO)" "root inside a git work tree" \
-    v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$RREPO/sub"
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r16a)" --key-dir "$RR/keys/kt" --out-root "$RREPO/sub"
 r24 R16b r16b "release-tag: refused: $RR/st/r is inside a Syncthing folder ($RR/st)" "root inside a Syncthing folder" \
-    v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$RR/st/r"
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r16b)" --key-dir "$RR/keys/kt" --out-root "$RR/st/r"
 r24 R16f r16f "release-tag: refused: the release root /usr/share/doc is not owned by uid $(id -u)" "root owned by another uid (/usr/share/doc)" \
-    v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root /usr/share/doc
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r16f)" --key-dir "$RR/keys/kt" --out-root /usr/share/doc
 r24 R16g r16g "release-tag: refused: the release root $RO/gw is writable by group or others" "group-writable root" \
-    v0.1.0 "${REH[@]}" --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$RO/gw"
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r16g)" --key-dir "$RR/keys/kt" --out-root "$RO/gw"
 RK_ENV=(HOME=)
 r24 R16h r16h 'release-tag: refused: HOME is empty: give --out-root' "HOME empty, real run without --out-root" \
     v0.1.0 --sign-with keystore --key-dir "$RR/keys/kk"
@@ -2146,7 +2167,7 @@ r24 R16c r16c 'release-tag: refused: --module softhsm is a rehearsal: give it it
 r24 R16d r16d 'release-tag: refused: --module softhsm is a rehearsal: give it its own --codes-log, --out-root and --key-dir' \
     "softhsm with the repository's log through a symlink" v0.1.0 "${REH[@]}" --codes-log "$RR/repolog-link" --key-dir "$RR/keys/kt" --out-root "$RO/r16d"
 r24 R16e r16e "release-tag: refused: a run with the token (ykcs11) logs into the repository's codes log; --codes-log is for rehearsals" \
-    "ykcs11 with a rehearsal log" v0.1.0 --codes-log "$L24" --key-dir "$RR/keys/kt" --out-root "$RO/r16e"
+    "ykcs11 with a rehearsal log" v0.1.0 --codes-log "$(logs l-r16e)" --key-dir "$RR/keys/kt" --out-root "$RO/r16e"
 r24 R16j r16j 'release-tag: refused: --arch x86_64 is a rehearsal: give it its own --codes-log, --out-root and --key-dir' \
     "x86_64 with the repository's log" v0.1.0 --arch x86_64 --sign-with keystore --key-dir "$RR/keys/kk" --out-root "$RO/r16j"
 # the tag rules and the log's form (R3-R5, R7), the AAB doors (R12d/e)
@@ -2161,17 +2182,52 @@ printf '1003 apk arm64-v8a 0.1.0 v0.1.0 %s 2026-11-27T00:00:00Z\n' "$C1" > "$RR/
 printf '01003 apk arm64-v8a 0.1.0 v0.1.0 %s 2026-11-27T00:00:00Z %s\n' "$C1" "$DA" > "$RR/logs/l7c"
 printf '# header\n1O03 apk arm64-v8a 0.1.0 v0.1.0 %s 2026-11-27T00:00:00Z %s\n' "$C1" "$DA" > "$RR/logs/l7d"
 printf '1003 apk arm64-v8a 0.1.0 v0.1.0 %s 2026-11-27T00:00:00Z %s' "$C1" "$DA" > "$RR/logs/l7e"
-r24 R7b r7b "release-tag: refused: the codes log $RR/logs/l7b line 1 is malformed: $(cat "$RR/logs/l7b")" "7 fields" \
+# R7b-d (A1, plan v2 E3c): a malformed line is named by its number, its text never printed
+r24 R7b r7b "release-tag: refused: the codes log $RR/logs/l7b line 1 is malformed (the line is not printed)" "7 fields" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7b" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
-r24 R7c r7c "release-tag: refused: the codes log $RR/logs/l7c line 1 is malformed: $(cat "$RR/logs/l7c")" "a leading zero" \
+r24 R7c r7c "release-tag: refused: the codes log $RR/logs/l7c line 1 is malformed (the line is not printed)" "a leading zero" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7c" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
-r24 R7d r7d "release-tag: refused: the codes log $RR/logs/l7d line 2 is malformed: $(sed -n 2p "$RR/logs/l7d")" "a letter in the code" \
+r24 R7d r7d "release-tag: refused: the codes log $RR/logs/l7d line 2 is malformed (the line is not printed)" "a letter in the code" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7d" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
+ok_eq R7f "R7b-d: no output of the three runs holds their lines' text (the commit on each line, own grep)" \
+    "$(cat -- "$T"/io/r7b.out "$T"/io/r7b.err "$T"/io/r7c.out "$T"/io/r7c.err "$T"/io/r7d.out "$T"/io/r7d.err | grep -cF -- "$C1")" 0
 r24 R7e r7e "release-tag: refused: the codes log $RR/logs/l7e does not end with a newline" "no final newline" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/l7e" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
+# R7g-R7k (A1): a codes log that is a key file is refused before it is read (it would also be appended to): by its name,
+# by the name it resolves to, inside the key directory, or one of the key directory's files under another name
+r7key() {   # r7key CELL ID LINE WHAT FILE ARGS...: as r24, then: no password or PIN in the run's output, FILE unchanged
+    local cell=$1 id=$2 line=$3 what=$4 f=$5 s0; shift 5
+    s0=$(stat -L -c '%s %.9Y' -- "$f")
+    r24 "$cell" "$id" "$line" "$what" "$@"
+    ok_eq "$cell" "$what: no password or PIN in the run's stdout and stderr, the file unchanged (size, mtime)" \
+        "$(hits_in "$T/io/$id.out" "$T/io/$id.err") $([ "$(stat -L -c '%s %.9Y' -- "$f")" = "$s0" ] && echo same)" "0 same"
+}
+r7key R7g r7g "release-tag: refused: the codes log $TP is named like a key file (*.token-pin, *.password, *.p12; resolved: $TP); it is not read" \
+    "--codes-log = the fixture's token PIN file" "$TP" v0.1.0 "${REH[@]}" --codes-log "$TP" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
+r7key R7h r7h "release-tag: refused: the codes log $MK/developer.password is named like a key file (*.token-pin, *.password, *.p12; resolved: $MK/developer.password); it is not read" \
+    "--codes-log = the fixture's password file" "$MK/developer.password" v0.1.0 "${REH[@]}" --codes-log "$MK/developer.password" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
+ln -s -- "$TP" "$RR/logs/pin-codes"
+r7key R7i r7i "release-tag: refused: the codes log $RR/logs/pin-codes is named like a key file (*.token-pin, *.password, *.p12; resolved: $TP); it is not read" \
+    "--codes-log = a link named pin-codes to the token PIN file" "$TP" v0.1.0 "${REH[@]}" --codes-log "$RR/logs/pin-codes" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
+r7key R7j r7j "release-tag: refused: the codes log $RR/keys/ktl/codes is inside the key directory $RR/keys/ktl; it is not read" \
+    "--codes-log = a plain file inside the key directory" "$RR/keys/ktl/codes" v0.1.0 "${REH[@]}" --codes-log "$RR/keys/ktl/codes" --key-dir "$RR/keys/ktl" --out-root "$RO/r7"
+r7key R7k r7k "release-tag: refused: the codes log $T/pins/wrong.file is the key directory's developer.token-pin; it is not read" \
+    "--codes-log = the target of the key directory's PIN link (no key name)" "$T/pins/wrong.file" \
+    v0.1.0 --module softhsm --softhsm-dir "$H/rtw2" --codes-log "$T/pins/wrong.file" --key-dir "$RR/keys/ktw2" --out-root "$RO/r7"
+# R16k, R16l (A5): a rehearsal's log is never a tracked log; R16m (A7): a key file is checked as resolved too
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q "$RR/ogit"; : > "$RR/ogit/codes"
+r24 R16k r16k "release-tag: refused: the rehearsal's codes log $RR/ogit/codes is inside a git work tree ($RR/ogit)" "a rehearsal log inside another git work tree" \
+    v0.1.0 "${REH[@]}" --codes-log "$RR/ogit/codes" --key-dir "$RR/keys/kt" --out-root "$RO/r16k"
+ln -- "$RLOG" "$RR/logs/hardlink"
+r24 R16l r16l "release-tag: refused: the codes log $RR/logs/hardlink is the repository's codes log under another name (a hard link)" "a hard link to the repository's log" \
+    v0.1.0 "${REH[@]}" --codes-log "$RR/logs/hardlink" --key-dir "$RR/keys/kt" --out-root "$RO/r16l"
+rm -f -- "$RR/logs/hardlink"
+printf '%s\n' "$PIN_ID" > "$RR/c:d/developer.image-id"
+r24 R16m r16m "release-tag: refused: path contains ':' or ',': $RR/c:d/developer.cert-sha256" "the developer certificate file through a link to a path with ':' (its pin next to it)" \
+    v0.1.0 --sign-with keystore --key-dir "$RR/keys/kcolon" --out-root "$RO/r16m"
 AABL='release-tag: refused: no AAB build exists yet (BR-182); --aab is only for a rehearsal with --module softhsm and its own --codes-log'
 r24 R12d r12d "$AABL" "--aab on the real path (keystore, the repository's log)" v0.1.0 "${KK[@]}" --out-root "$RO/r12d" --aab "$T/work/t.aab"
-r24 R12e r12e "$AABL" "--aab in keystore mode with its own log" v0.1.0 "${KK[@]}" --codes-log "$L24" --out-root "$RO/r12e" --aab "$T/work/t.aab"
+r24 R12e r12e "$AABL" "--aab in keystore mode with its own log" v0.1.0 "${KK[@]}" --codes-log "$(logs l-r12e)" --out-root "$RO/r12e" --aab "$T/work/t.aab"
 r24 R12e r12f "$AABL" "--aab with the token (ykcs11)" v0.1.0 --key-dir "$RR/keys/kta" --out-root "$RO/r12f" --aab "$T/work/t.aab"
 
 # ---------- R1: a real release (keystore, the repository's log) ----------
@@ -2307,6 +2363,7 @@ ok_eq R10 "wrong PIN: exit code 3, release-tag's line, one token-signing contain
     "3 1 1 absent 0 0"
 ok_eq R10 "the marker = own LC_ALL=C stat of the resolved PIN file (device, inode, mtime with ns, size)" \
     "$(cat "$RO/r10/.pin-refused" 2>&1)" "$(LC_ALL=C stat -L -c '%d %i %.9Y %s' -- "$T/pins/wrong.file")"
+ok_eq R10f "the marker's mode (own stat; A6), no temp file left" "$(stat -c %a -- "$RO/r10/.pin-refused" 2>&1) $(leftovers "$RO/r10" '.pin-refused.tmp.*')" "600 0"
 PRL="release-tag: refused: the token refused the PIN in $T/pins/wrong.file in an earlier run; check the tries left (ykman piv info), remove that file and write it anew (make token-pin-file)"
 br
 rr r10b v0.1.0 --module softhsm --softhsm-dir "$H/rtw" --codes-log "$L10" --key-dir "$RR/keys/ktw" --out-root "$RO/r10"
@@ -2322,6 +2379,13 @@ rr r10c v0.1.0 --module softhsm --softhsm-dir "$H/rtw" --codes-log "$L10" --key-
 ok_eq R10c "a new PIN file: exit code, signed, the marker removed" \
     "$RC $(absent "$RO/r10/Platurum-0.1.0/Platurum-0.1.0-arm64-v8a.apk") $(absent "$RO/r10/.pin-refused")" "0 present absent"
 ok_eq R10d "exit 1 at the build (R8) and at signing (R17b) leave no marker" "$(absent "$RO/r8/.pin-refused") $(absent "$RO/r17b/.pin-refused")" "absent absent"
+# R10g (A6): the marker cannot be placed (a directory holds its name): the line says the next run is NOT refused
+mkdir -m 755 "$RO/r10g" "$RO/r10g/.pin-refused"; L10G=$(logs l10g)
+br
+rr r10g v0.1.0 --module softhsm --softhsm-dir "$H/rtw2" --codes-log "$L10G" --key-dir "$RR/keys/ktw2" --out-root "$RO/r10g"
+ok_eq R10g "wrong PIN, the marker's name taken by a directory: exit code, one token-signing container, the line naming the unwritten marker, no 'is refused' line, the directory still empty, no temp file left, log empty" \
+    "$RC $(dT) $(inerr r10g "release-tag: the token refused the PIN: one try was used; nothing is retried. The marker $RO/r10g/.pin-refused could not be written, so the next run with the same PIN file is NOT refused: check the tries left (ykman piv info), remove $T/pins/wrong.file and write it anew (make token-pin-file) before running again") $(grep -c 'The next run with the same PIN file is refused' "$T/io/r10g.err") $(find "$RO/r10g/.pin-refused" -mindepth 1 | wc -l) $(leftovers "$RO/r10g" '.pin-refused.tmp.*') $(wc -c < "$L10G")" \
+    "3 1 1 0 0 0 0"
 # R14, R14b: the release directory appears during the build
 mkdir -p "$RO/r14"; printf '%s\n' "$RO/r14/Platurum-0.1.0" s1 > "$RR/ctl/hook-mkdir"; L14=$(logs l14)
 br
@@ -2363,6 +2427,15 @@ S23=$(find "$RO/r23" -maxdepth 1 -name '.Platurum-0.1.0.partial.*')
 ok_eq R23 "the rename fails after the log: exit code, the kept staging named, its 4 files, the code logged, no final directory" \
     "$RC $(grep -cxF "release-tag: code 1003 is logged; the files are in $S23 (move it to $RO/r23/Platurum-0.1.0 by hand)" "$T/io/r23.err") $(find "$S23" -mindepth 1 | wc -l) $(cut -d' ' -f1 "$L23") $(absent "$RO/r23/Platurum-0.1.0")" \
     "1 1 4 1003 absent"
+# R23b (A3): the next run names R23's kept staging as a logged release to move by hand, never to delete; a staging whose
+# manifest is not a line of the log (another date: an unlogged run of the same code) is named for deletion
+mkdir -m 755 "$RO/r23/.Platurum-0.1.0.partial.OTHER1"
+sed 's/^date: .*/date: 2026-11-26T00:00:00Z/' "$S23/manifest.txt" > "$RO/r23/.Platurum-0.1.0.partial.OTHER1/manifest.txt"
+br
+rr r23b v0.1.0 "${REH[@]}" --codes-log "$L23" --key-dir "$RR/keys/kt" --out-root "$RO/r23"
+ok_eq R23b "a re-run next to R23's staging: exit code, the note to move it, the other staging's note to delete it, the refusal of the logged code, no build, the staging's files kept" \
+    "$RC $(inout r23b "release-tag: note: $S23 holds the release logged as versionCode 1003: move it to $RO/r23/Platurum-0.1.0 by hand (it is not reused)") $(inout r23b "release-tag: note: $RO/r23/.Platurum-0.1.0.partial.OTHER1 is left by an interrupted run; it is not reused (delete it by hand)") $(inerr r23b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1003)') $(dB) $(find "$S23" -mindepth 1 | wc -l)" \
+    "1 1 1 1 0 4"
 # R26: an mv that exits 0 without moving (older coreutils with --no-clobber)
 L26=$(logs l26)
 RK_ENV=("PATH=$RR/mvshim:$T/bin:/usr/local/bin:/usr/bin:/bin")
@@ -2372,7 +2445,18 @@ S26=$(find "$RO/r26" -maxdepth 1 -name '.Platurum-0.1.0.partial.*')
 ok_eq R26 "mv exits 0 without moving: exit code, the post-check's line, the kept staging named, the code logged, no final directory" \
     "$RC $(inerr r26 "release-tag: FAILED at step place: $S26 was not moved to $RO/r26/Platurum-0.1.0") $(grep -cxF "release-tag: code 1003 is logged; the files are in $S26 (move it to $RO/r26/Platurum-0.1.0 by hand)" "$T/io/r26.err") $(cut -d' ' -f1 "$L26") $(absent "$RO/r26/Platurum-0.1.0")" \
     "1 1 1 1003 absent"
-ok_eq R16i "the caller's real ~/platurum-releases untouched (stat before the section = after)" \
+# R27 (A2): SIGTERM injected at the append of the code (strace: only the log's write, -P; the bash execve kept for C4a):
+# the signal is ignored for that moment, the run places the release; without that, the trap removed the logged staging
+L27=$(logs l27)
+RK_STRACE=(-e trace=execve,write -e signal=TERM -e inject=write:signal=TERM -P "$(PATH=/usr/local/bin:/usr/bin:/bin command -v bash)" -P "$L27")
+br
+rr r27 v0.1.0 "${REH[@]}" --codes-log "$L27" --key-dir "$RR/keys/kt" --out-root "$RO/r27"
+ok_eq R27 "SIGTERM at the append: the log's one write and the signal in the own trace, exit code, the OK line, the release's files placed, the code logged once, no staging" \
+    "$(grep -c '^[0-9]* *write(1, "1003 apk arm64-v8a ' "$T/trace/r27.log") $(grep -c '^[0-9]* *--- SIGTERM {si_signo=SIGTERM, si_code=SI_KERNEL} ---$' "$T/trace/r27.log") $RC $(inout r27 "release-tag: OK: $RO/r27/Platurum-0.1.0") $(find "$RO/r27/Platurum-0.1.0" -mindepth 1 2>/dev/null | wc -l) $(cut -d' ' -f1 "$L27") $(partials "$RO/r27")" \
+    "1 1 0 1 4 1003 0"
+# R16i — HARNESS GUARD (B6), not product coverage: every run has HOME=$T/home, so release-tag.sh cannot reach the caller's
+# real ~/platurum-releases; the cell only catches a harness that hands a run the caller's HOME
+ok_eq R16i "HARNESS GUARD: the caller's real ~/platurum-releases untouched (stat before the section = after)" \
     "$(stat -c '%i %Y' -- "$REAL_ROOT" 2>/dev/null || echo absent)" "$REAL_ROOT0"
 ok_eq RT1 "the fake builder's argv/env dumps hold no password or PIN (also C4e)" "$(hits_in "$RR/ctl")" 0
 
@@ -2603,8 +2687,15 @@ ok_eq C12c "tags platurum-release-* / platurum-selftest-* after the run equal th
 ok_eq C12c "no image Z, no platurum.selftest container left" \
     "$("$REAL_DOCKER" image inspect "${Z_ID:-sha256:none}" >/dev/null 2>&1 && echo present || echo absent) $("$REAL_DOCKER" ps -aq --filter label=platurum.selftest | wc -l)" \
     "absent 0"
+# B1: a failed cell's evidence outlives the temp tree (not in a flip run, where every cell fails by design)
+KEEP=""
+if [ "$FAIL" -gt 0 ] && [ "$FLIP" != 1 ]; then
+    KEEP=$(mktemp -d "${TMPDIR:-/tmp}/platurum-release-selftest-failed.XXXXXX")
+    cp -a -- "$T/io" "$T/tty" "$KEEP/"
+fi
 rm -rf -- "$T"
 ok_eq C12 "temp dir with all throwaway keys removed" "$(absent "$T")" absent
 
-echo "selftest: $PASS passed, $FAIL failed"
+KEPT=""; [ -z "$KEEP" ] || KEPT="; the stdout, stderr and terminal transcripts of the runs are kept in $KEEP (remove it by hand)"
+echo "selftest: $PASS passed, $FAIL failed$KEPT"
 [ "$FAIL" = 0 ]

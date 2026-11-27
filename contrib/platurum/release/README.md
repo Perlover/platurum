@@ -329,8 +329,11 @@ the main checkout on the signing machine (bash), after step 7 (the token image e
    (`mkdir` first: a directory docker creates for `-v` belongs to root, and the store must be yours.)
 6. `bash contrib/platurum/release/release-key.sh token-check --expect "$R/keys/developer.cert-sha256" --module softhsm --softhsm-dir "$R/hsm"`
    — "token ok: slot … holds the certificate SHA-256 …" (no PIN used).
-7. An unsigned, aligned APK to sign — a release build of `contrib/platurum/build-release-apk.sh`, e.g. the newest one:
-   `APK=$(ls -1t .apk-build/release/out/*/Platurum-*-release-unsigned.apk | head -n 1)`, then
+7. An unsigned, aligned APK to sign — a release build of `contrib/platurum/build-release-apk.sh`, e.g. the newest one.
+   Its build area `.apk-build/` lies in the MAIN checkout (next to its `.git` directory), never in a linked worktree or
+   another clone; from the top of the main checkout:
+   `APK=$(ls -1t .apk-build/release/out/*/Platurum-*-release-unsigned.apk | head -n 1)` (from anywhere else, put the
+   main checkout's path before `.apk-build`), then
    `bash contrib/platurum/release/release-key.sh sign --token --expect "$R/keys/developer.cert-sha256" --pin-file "$R/keys/developer.token-pin" --module softhsm --softhsm-dir "$R/hsm" "$APK" "$R/signed.apk"`
    — "signed with the token and verified". (`make token-sign` cannot do this: it has no `--module` or `--softhsm-dir`.)
 8. `bash contrib/platurum/release/release-key.sh verify --expect "$R/keys/developer.cert-sha256" "$R/signed.apk"` —
@@ -395,23 +398,39 @@ a released code. Re-running a released tag is therefore always refused.
 **Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `ykman piv info` (tries
 left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
 Under make the exit code shows as make's "Error 3" and exit 2: look for the line, not the code. Until the PIN file is
-written anew, the next run with the same file is refused before the build (the root's `.pin-refused` holds that file's
-device, inode, time and size, never its content); another `RELEASE_ROOT`, or `make token-sign` directly, does not see
-that guard.
+written anew, the next run with the same file is refused before the build (the root's `.pin-refused`, mode 0600, holds
+that file's device, inode, time and size, never its content); another `RELEASE_ROOT`, or `make token-sign` directly,
+does not see that guard. When the marker cannot be written, the line says so instead ("the next run with the same PIN
+file is NOT refused").
 
 **Interrupted runs.** Ctrl-C during the build stops this command, not the build: `build-release-apk.sh` runs `build.sh`
 in a session of its own, whose container keeps running and holds the build lock — `docker ps`, then `docker stop` that
 container. A run killed hard leaves `Platurum-<version>`'s staging `.Platurum-<version>.partial.XXXXXX` in the root; the
-next run names it and never reuses it: delete it by hand. If the run stops after the code was logged (the last step,
-placing the directory, failed), the staging is kept and named: move it to `Platurum-<version>` by hand.
+next run names it and never reuses it. When the staging holds the release of a line already on the codes log (the run
+was killed after logging the code), the note says "holds the release logged as versionCode N": it is a whole release —
+move it to `Platurum-<version>` by hand. Any other staging (the note says "delete it by hand") is deleted by hand. If
+the run stops after the code was logged (the last step, placing the directory, failed), the staging is kept and named:
+move it to `Platurum-<version>` by hand. A signal that arrives while the code is being appended is ignored for that
+moment, so the staging of a logged code is never removed.
 
-**A rehearsal** (an invented key, the emulator, the AAB path) never touches the real log, root or key directory: it
-needs its own `--codes-log` (an existing file; `: > "$R/codes"` makes an empty one), `--out-root` (not
-`~/platurum-releases`, inside it or around it) and `--key-dir` (not the default). `--module softhsm`, `--arch x86_64`
-and `--aab UNSIGNED.aab` (signed with `KEY_DIR/upload.p12`, only together with `--module softhsm`) are rehearsals by
-themselves. With the SoftHSM store of the rehearsal above:
+**A rehearsal** (an invented key, the emulator, the AAB path) writes only its own files: it needs its own
+`--codes-log` (an existing file; `: > "$R/codes"` makes an empty one; not inside a git work tree or a Syncthing folder,
+not the repository's log under another name), `--out-root` (not `~/platurum-releases`, inside it or around it) and
+`--key-dir` (not the default `~/.local/share/platurum-release`). It reads the repository's codes log (a key whose
+certificate is on it may not rehearse) and never writes it. Only the DEFAULT root and key directory are known to the
+command: another real root (`RELEASE_ROOT=`) is refused to a rehearsal once it holds a real release (a root holds
+rehearsals or real releases, never both, and a rehearsal's manifest says `rehearsal: yes`), and another copy of the
+released key (the KeePass `.p12`) once its certificate is on the repository's log. Any run refuses a codes log that is a
+key file (inside the key directory, one of its files by another name, or named `*.token-pin`, `*.password`, `*.p12`)
+before reading it, and names a malformed log line by its number, never printing it. `--module softhsm`,
+`--arch x86_64` and `--aab UNSIGNED.aab` (signed with `KEY_DIR/upload.p12`, only together with `--module softhsm`) are
+rehearsals by themselves.
+
+A rehearsal builds the tag exactly as the real run does — hours without a build cache (give `--seed-cache`), and the
+build reaches the network (PyPI, GitHub) for what the image and the cache do not hold. It needs a tag: rehearse on the
+release tag after creating it and before the real run, or in a throwaway clone of the repository with a test tag (a
+`vX.Y.Z` tag made in the real repository only to test is still a release tag there). With the SoftHSM store of the rehearsal above:
 `mkdir -m 755 "$R/out"; : > "$R/codes"; bash contrib/platurum/release/release-tag.sh vX.Y.Z --key-dir "$R/keys" --module softhsm --softhsm-dir "$R/hsm" --codes-log "$R/codes" --out-root "$R/out"`.
-A rehearsal's manifest says `rehearsal: yes`; a root holds rehearsals or real releases, never both.
 
 ## Backups — two, off the machine
 
@@ -524,6 +543,18 @@ appears:
 - in the stdout or stderr of any run, its terminal transcript, the shim's argv log, or the docker CLI's stdout and
   stderr (copied by the shim; they carry the containers' output, the same bytes the daemon's log driver records);
 - in any file of the temporary tree except the run's known password files.
+
+The release command (`release-tag.sh`, "The release command") is tested in a throwaway git repository holding
+byte-identical copies of the product files and a FAKE `build-release-apk.sh` that speaks the real one's interface (its
+argument line, its output tail and its `.txt` with the verification section recorded from a real release build); hook
+files make it fail, report another versionCode, log a code, make the release directory or move the tag during the
+build. The cells cover every refusal before the build (tag, branch, version, codes log and its form, rehearsal rules,
+root, key files), real runs and rehearsals with the keystore and with SoftHSM (the AAB too), the token's prompts on a
+pseudo-terminal, a refused PIN and its marker, a failure at every step and what it leaves, faults injected into the
+rename and the append of the code, and the `release` target of the Makefile (`make -n` and its refusals; a whole
+`make release` is not run). The real builder goes through the same checks only in a real run or a rehearsal. When a
+cell fails, the runs' stdout, stderr and terminal transcripts are kept in a directory named at the end (the temporary
+tree itself is deleted).
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own and a fake `ykman`; the host's pcscd, polkit and any YubiKey are never touched. Not

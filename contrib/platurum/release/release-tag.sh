@@ -21,10 +21,16 @@
 # the build lock itself) → cross-check what it built → sign it with the developer key (release-key.sh) → verify it →
 # write SHA256SUMS, developer-cert-sha256.txt and manifest.txt → log the versionCode → place the directory. Nothing is
 # overwritten: an existing release directory or a released code refuses the run. Any step's failure stops the run;
-# exit 3: the token refused the PIN (one try used, nothing retried). This script never opens a PIN or password file:
-# it hands their paths to release-key.sh.
+# exit 3: the token refused the PIN (one try used, nothing retried). Of the key directory this script reads only the
+# public certificate digest files; the PIN, password and keystore files are checked by name and stat and their paths
+# handed to release-key.sh. A codes log inside the key directory, resolving to one of its files, or named *.token-pin,
+# *.password or *.p12 is refused before it is read, and a malformed log line is named by its number, never printed.
 # A rehearsal (--module softhsm, --arch x86_64, --aab, or a --codes-log that is not the repository's) needs its own
-# --codes-log, --out-root and --key-dir, none of them the real ones; it never reads or writes the real ones.
+# --codes-log (outside any git work tree and Syncthing folder, not the repository's log under another name),
+# --out-root (not the default root, inside it or containing it) and --key-dir (not the default one); it reads the
+# repository's codes log for the certificates on it and never writes it. Only the DEFAULT root and key directory are
+# known here: another real root is refused once it holds a real release (a root never mixes them), another copy of the
+# released key once its certificate is on the repository's log.
 
 set -Eeuo pipefail
 umask 022
@@ -78,18 +84,20 @@ safe_path() {
     case "$1" in *:*|*,*) die "refused: path contains ':' or ',': $1" ;; esac
     [[ "$1" != *$'\n'* ]] || die "refused: path contains a newline"
 }
+# the same rule as given and as resolved (a link to such a path is refused here, not after the build)
+safe_real() { safe_path "$1"; safe_path "$(realpath -m -- "$1")"; }
 
 # 0 if canonical path $1 is $2 or inside it
 is_within() { case "$1/" in "$2"/*) return 0 ;; esac; return 1; }
 
-# refuse a path inside a git work tree or a Syncthing folder (as release-key.sh guard_private)
+# guard_private PATH [WHAT]: refuse a path inside a git work tree or a Syncthing folder (as release-key.sh guard_private)
 guard_private() {
-    local d a
+    local d a w=${2:+$2 }
     d=$(realpath -m -- "$1")
     a=$d
     while :; do
-        [ ! -e "$a/.git" ] || die "refused: $1 is inside a git work tree ($a)"
-        [ ! -e "$a/.stfolder" ] || die "refused: $1 is inside a Syncthing folder ($a)"
+        [ ! -e "$a/.git" ] || die "refused: $w$1 is inside a git work tree ($a)"
+        [ ! -e "$a/.stfolder" ] || die "refused: $w$1 is inside a Syncthing folder ($a)"
         [ "$a" != / ] || break
         a=$(dirname -- "$a")
     done
@@ -97,7 +105,7 @@ guard_private() {
     while [ ! -d "$a" ]; do a=$(dirname -- "$a"); done
     if [ "$(git -C "$a" rev-parse --is-inside-work-tree 2>/dev/null || true)" = true ] \
         || [ "$(git -C "$a" rev-parse --is-inside-git-dir 2>/dev/null || true)" = true ]; then
-        die "refused: $1 is inside a git work tree"
+        die "refused: $w$1 is inside a git work tree"
     fi
 }
 
@@ -111,7 +119,7 @@ cert_of() {
 }
 
 # a key file: stat only, never opened
-need_file() { [ -f "$1" ] || die "refused: $2 not found: $1"; safe_path "$1"; }
+need_file() { [ -f "$1" ] || die "refused: $2 not found: $1"; safe_real "$1"; }
 
 # the image pin release-key.sh reads: next to the RESOLVED certificate file
 need_pin() {
@@ -126,10 +134,11 @@ has_tty() { { exec 4<>/dev/tty; } 2>/dev/null || return 1; exec 4>&-; return 0; 
 pin_identity() { LC_ALL=C stat -L -c '%d %i %.9Y %s' -- "$1"; }
 
 
-# read_log FILE NAME: validates one codes log; appends its codes to ACC_CODES and its certificates to ACC_CERTS (runs in
-# this shell, so that a refusal stops the run)
+# read_log FILE NAME: validates one codes log; appends its codes to ACC_CODES, its certificates to ACC_CERTS and its
+# data lines to ACC_LINES (runs in this shell, so that a refusal stops the run). A malformed line is named by its
+# number only: a file given as a log by mistake may hold a secret.
 LOG_LINE_RE='^([1-9][0-9]{0,9}) (apk|aab) (arm64-v8a|x86_64|armeabi-v7a|x86|null) ((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)) (v[0-9.]+) ([0-9a-f]{40}) ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z) ([0-9a-f]{64})$'
-ACC_CODES=(); ACC_CERTS=()
+ACC_CODES=(); ACC_CERTS=(); ACC_LINES=()
 read_log() {
     local f=$1 name=$2 line n=0
     if [ -s "$f" ] && [ "$(tail -c 1 -- "$f" | od -An -tx1 | tr -d ' \n')" != 0a ]; then
@@ -138,9 +147,34 @@ read_log() {
     while IFS= read -r line; do
         n=$((n + 1))
         case "$line" in ''|'#'*) continue ;; esac
-        [[ "$line" =~ $LOG_LINE_RE ]] || die "refused: the codes log $name line $n is malformed: $line"
-        ACC_CODES+=("${BASH_REMATCH[1]}"); ACC_CERTS+=("${BASH_REMATCH[11]}")
+        [[ "$line" =~ $LOG_LINE_RE ]] || die "refused: the codes log $name line $n is malformed (the line is not printed)"
+        ACC_CODES+=("${BASH_REMATCH[1]}"); ACC_CERTS+=("${BASH_REMATCH[11]}"); ACC_LINES+=("$line")
     done < "$f"
+}
+
+# note_partials LOGGED_LINE...: the stagings that interrupted runs left in the root are never reused (D3). One whose
+# manifest is the release of a line on this run's codes log (a run stopped after logging its code) is a whole
+# release: it is moved by hand. Any other is deleted by hand.
+mfield() {   # mfield MANIFEST KEY -> the value of its first "KEY: " line, or nothing
+    awk -v k="$2: " 'index($0, k) == 1 { print substr($0, length(k) + 1); exit }' "$1" 2>/dev/null || true
+}
+note_partials() {
+    local p m want vn l hit
+    for p in "$ROOT"/.Platurum-*.partial.*; do
+        [ -e "$p" ] || continue
+        want=""; vn=""; hit=0
+        m="$p/manifest.txt"
+        if [ -f "$m" ]; then
+            vn=$(mfield "$m" versionName)
+            want="$(mfield "$m" versionCode) apk $(mfield "$m" abi) $vn $(mfield "$m" tag) $(mfield "$m" commit) $(mfield "$m" date) $(mfield "$m" developer-cert-sha256)"
+            for l in "$@"; do [ "$l" != "$want" ] || hit=1; done
+        fi
+        if [ "$hit" = 1 ]; then
+            echo "release-tag: note: $p holds the release logged as versionCode ${want%% *}: move it to $ROOT/Platurum-$vn by hand (it is not reused)"
+        else
+            echo "release-tag: note: $p is left by an interrupted run; it is not reused (delete it by hand)"
+        fi
+    done
 }
 
 # read_root_manifests: the release directories of the root (D5''); appends their codes to ACC_CODES; refuses a broken
@@ -165,12 +199,12 @@ read_root_manifests() {
     done
 }
 
-# check_codes: the highest released code over this run's sources (D5, D9) and the certificate rule (D10, D10');
-# dies on any violation. Sets MAX_CODE.
+# check_codes [notes]: the highest released code over this run's sources (D5, D9) and the certificate rule (D10, D10');
+# dies on any violation. Sets MAX_CODE. With "notes" (preflight) it names the root's leftover stagings first.
 check_codes() {
-    local codes=() certs=() c cert
+    local codes=() certs=() lines=() c cert
     # the repository's logs: the working tree and the tip of platurum (D5: a stale checkout; D10: the key's certificate)
-    ACC_CODES=(); ACC_CERTS=()
+    ACC_CODES=(); ACC_CERTS=(); ACC_LINES=()
     read_log "$REPO_LOG" "$REPO_LOG"
     if git -C "$REPO" cat-file -e "refs/heads/platurum:$LOG_PATH_IN_REPO" 2>/dev/null; then
         git -C "$REPO" show "refs/heads/platurum:$LOG_PATH_IN_REPO" > "$TMPD/tip-log"
@@ -180,13 +214,14 @@ check_codes() {
     fi
     certs=("${ACC_CERTS[@]}")
     if [ "$REHEARSAL" = 0 ]; then
-        codes=("${ACC_CODES[@]}")
+        codes=("${ACC_CODES[@]}"); lines=("${ACC_LINES[@]}")
     else
         # a rehearsal counts only its own log (D9): an already released version can be rehearsed
-        ACC_CODES=(); ACC_CERTS=()
+        ACC_CODES=(); ACC_CERTS=(); ACC_LINES=()
         read_log "$LOG" "$LOG"
-        codes=("${ACC_CODES[@]}")
+        codes=("${ACC_CODES[@]}"); lines=("${ACC_LINES[@]}")
     fi
+    [ "${1:-}" != notes ] || note_partials "${lines[@]}"
     ACC_CODES=()
     read_root_manifests
     codes+=("${ACC_CODES[@]}")
@@ -256,12 +291,25 @@ CODE=$(python3 -I -B "$TMPD/v/contrib/android/get_apk_versioncode.py" --release 
     || die "refused: no release versionCode for $V on $ARCH"
 [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]] || die "refused: unexpected versionCode '$CODE'"
 
-# the AAB (D6'): only a rehearsal with an invented developer key in SoftHSM
-LOG=${CODES_LOG:-$REPO_LOG}
-LOG=$(realpath -e -- "$LOG") || die "refused: the codes log does not exist: ${CODES_LOG:-$REPO_LOG} (an empty file is an empty log)"
+# the codes log, and with it rehearsal or real (D9)
+LOG_GIVEN=${CODES_LOG:-$REPO_LOG}
+LOG=$(realpath -e -- "$LOG_GIVEN") || die "refused: the codes log does not exist: $LOG_GIVEN (an empty file is an empty log)"
 [ -f "$LOG" ] || die "refused: the codes log is not a regular file: $LOG"
+# a codes log is never a key file (it is read, and appended to): by its name as given and as resolved; the key
+# directory itself is checked below, once it is known
+for n in "${LOG_GIVEN##*/}" "${LOG##*/}"; do
+    case "${n,,}" in
+        *.token-pin|*.password|*.p12) die "refused: the codes log $LOG_GIVEN is named like a key file (*.token-pin, *.password, *.p12; resolved: $LOG); it is not read" ;;
+    esac
+done
 REPO_LOG_R=$(realpath -e -- "$REPO_LOG") || die "refused: the repository's codes log does not exist: $REPO_LOG"
 REHEARSAL=0; [ "$LOG" = "$REPO_LOG_R" ] || REHEARSAL=1
+if [ "$REHEARSAL" = 1 ]; then
+    # a rehearsal never writes the repository's log, nor any other tracked log (another checkout's, a hard link)
+    [ ! "$LOG" -ef "$REPO_LOG_R" ] || die "refused: the codes log $LOG is the repository's codes log under another name (a hard link)"
+    guard_private "$LOG" "the rehearsal's codes log"
+fi
+# the AAB (D6'): only a rehearsal with an invented developer key in SoftHSM
 if [ -n "$AAB" ]; then
     if [ "$SIGN_WITH" != token ] || [ "$MODULE" != softhsm ] || [ "$REHEARSAL" != 1 ]; then
         die "refused: no AAB build exists yet (BR-182); --aab is only for a rehearsal with --module softhsm and its own --codes-log"
@@ -297,6 +345,7 @@ fi
 # the release root (D4) and the directory
 safe_path "$ROOT"
 ROOT=$(realpath -m -- "$ROOT")
+safe_path "$ROOT"
 guard_private "$ROOT"
 if [ -e "$ROOT" ] || [ -L "$ROOT" ]; then
     [ -d "$ROOT" ] && [ ! -L "$ROOT" ] || die "refused: the release root is not a directory: $ROOT"
@@ -305,15 +354,19 @@ if [ -e "$ROOT" ] || [ -L "$ROOT" ]; then
 fi
 FINAL="$ROOT/Platurum-$V"
 [ ! -e "$FINAL" ] && [ ! -L "$FINAL" ] || die "refused: $FINAL already exists; a release is never overwritten"
-for p in "$ROOT"/.Platurum-*.partial.*; do
-    [ -e "$p" ] || continue
-    echo "release-tag: note: $p is left by an interrupted run; it is not reused (delete it by hand)"
-done
+# the root's leftover stagings are named with the codes (check_codes notes, below)
 
 # the key files: checked by name, never opened (the certificate files are public)
 safe_path "$KEY_DIR"
 KEY_DIR=$(realpath -m -- "$KEY_DIR")
+safe_path "$KEY_DIR"
 [ -d "$KEY_DIR" ] || die "refused: the key directory does not exist: $KEY_DIR"
+# the codes log is not in the key directory, nor any of its entries under another name (a link, a hard link)
+! is_within "$LOG" "$KEY_DIR" || die "refused: the codes log $LOG is inside the key directory $KEY_DIR; it is not read"
+for e in "$KEY_DIR"/*; do
+    [ -e "$e" ] || continue
+    [ ! "$LOG" -ef "$e" ] || die "refused: the codes log $LOG is the key directory's $(basename -- "$e"); it is not read"
+done
 DEV_CERT_FILE="$KEY_DIR/developer.cert-sha256"
 need_file "$DEV_CERT_FILE" "developer certificate file"
 need_pin "$DEV_CERT_FILE"
@@ -328,8 +381,8 @@ if [ "$SIGN_WITH" = token ]; then
         die "refused: the token refused the PIN in $PIN_FILE in an earlier run; check the tries left (ykman piv info), remove that file and write it anew (make token-pin-file)"
     fi
     if [ "$MODULE" = ykcs11 ]; then has_tty || die "refused: the token run asks you to insert the token: it needs a terminal"; fi
-    [ -z "$SOFTHSM_DIR" ] || safe_path "$SOFTHSM_DIR"
-    [ -z "$PCSCD_DIR" ] || safe_path "$PCSCD_DIR"
+    [ -z "$SOFTHSM_DIR" ] || safe_real "$SOFTHSM_DIR"
+    [ -z "$PCSCD_DIR" ] || safe_real "$PCSCD_DIR"
 else
     need_file "$KEY_DIR/developer.p12" "developer keystore"
     if [ -f "$KEY_DIR/developer.password" ]; then PW_ARGS=(--password-file "$KEY_DIR/developer.password")
@@ -339,6 +392,7 @@ UP_PW_ARGS=()
 if [ -n "$AAB" ]; then
     safe_path "$AAB"
     AAB=$(realpath -e -- "$AAB") || die "refused: --aab file not found"
+    safe_path "$AAB"
     need_file "$KEY_DIR/upload.p12" "upload keystore"
     need_file "$KEY_DIR/upload.cert-sha256" "upload certificate file"
     need_pin "$KEY_DIR/upload.cert-sha256"
@@ -348,8 +402,8 @@ if [ -n "$AAB" ]; then
 fi
 [ -z "$SEED" ] || safe_path "$SEED"
 
-# the codes (D5, D9, D10)
-check_codes
+# the codes (D5, D9, D10), after naming the root's leftover stagings
+check_codes notes
 echo "release-tag: $TAG = $COMMIT, version $V, versionCode $CODE (highest released: $MAX_CODE), $ARCH, rehearsal: $REHEARSAL_WORD"
 echo "release-tag: root $ROOT, codes log $LOG, signing: $SIGN_WITH${MODULE:+ ($MODULE)}"
 
@@ -427,9 +481,16 @@ if [ "$SIGN_WITH" = token ]; then
     rc=$?
     set -e
     if [ "$rc" = 3 ]; then
-        mkdir -p -- "$ROOT"
-        ( set -o noclobber; pin_identity "$PIN_FILE" > "$ROOT/.pin-refused.tmp.$$" ) && mv -f -- "$ROOT/.pin-refused.tmp.$$" "$ROOT/.pin-refused"
-        echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The next run with the same PIN file is refused; check the tries left (ykman piv info), remove $PIN_FILE and write it anew (make token-pin-file)" >&2
+        # the marker (D11'): mode 0600, placed whole or not at all; the line says which
+        MARKED=0
+        if ( set -o noclobber; umask 077; pin_identity "$PIN_FILE" > "$ROOT/.pin-refused.tmp.$$" ); then
+            if mv -fT -- "$ROOT/.pin-refused.tmp.$$" "$ROOT/.pin-refused"; then MARKED=1; else rm -f -- "$ROOT/.pin-refused.tmp.$$"; fi
+        fi
+        if [ "$MARKED" = 1 ]; then
+            echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The next run with the same PIN file is refused; check the tries left (ykman piv info), remove $PIN_FILE and write it anew (make token-pin-file)" >&2
+        else
+            echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The marker $ROOT/.pin-refused could not be written, so the next run with the same PIN file is NOT refused: check the tries left (ykman piv info), remove $PIN_FILE and write it anew (make token-pin-file) before running again" >&2
+        fi
         exit 3
     fi
     [ "$rc" = 0 ] || die "FAILED at step sign (exit $rc): release-key.sh sign --token"
@@ -521,8 +582,11 @@ NOW=$(git -C "$REPO" rev-parse --verify --quiet "refs/tags/$TAG^{commit}" || tru
 check_codes
 [ ! -e "$FINAL" ] && [ ! -L "$FINAL" ] || die "refused: $FINAL appeared during the run; a release is never overwritten"
 LINE="$CODE apk $ARCH $V $TAG $COMMIT $DATE $DEV_CERT"
+# no signal between the append and LOGGED=1: the trap would remove the staging of a logged code (D3 step 9)
+trap '' INT TERM HUP
 printf '%s\n' "$LINE" >> "$LOG"
 LOGGED=1
+trap 'exit 130' INT TERM HUP
 exec 8<&-
 echo "release-tag: logged in $LOG: $LINE"
 

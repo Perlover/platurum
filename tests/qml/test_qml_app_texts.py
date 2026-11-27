@@ -14,7 +14,9 @@ in contrib/platurum/locale/money-review/ and the track's report).
 Behaviour (the real code):
 - TestExpiryEnglish: the real Invoice.get_status_str (invoices.py: _('Expires') + ' ' + util.age) of an unpaid invoice
   expiring in 1 hour, 5 hours and 3 days, and util.age of a future time at every bucket, in English: byte for byte the
-  base's text; the past («… ago») unchanged.
+  base's text; the past («… ago») unchanged. Fix round 1 (review finding 2): util.age at the edges of every bucket and
+  at its rounding points (EN_EDGES, typed by hand from the base's rules), the future and the past, include_seconds
+  both ways.
 - TestExpiryInEveryLanguage: the shipped fork catalog (contrib/platurum/locale/po compiled by the shipped compiler)
   over a stand-in Electrum catalog of the one label; per language the phrase of the real get_status_str at 1 hour is
   the pinned one; at every bucket and every plural form the language reaches, the future text is the fork's own (not
@@ -23,7 +25,9 @@ Behaviour (the real code):
   in Russian (pinned), and in every language of the catalog: a translation, never a Latin code, never the English; an
   unknown value is shown as it comes. The real QEChannelListModel and QEChannelDetails over real channels (OPEN, a
   disconnected peer, an unconfirmed force-close, CLOSED): `state` stays the core's value, `state_text` / `stateText`
-  the word.
+  the word. Fix round 1 (review finding 3): the values the core can give — from its enums, and from a real channel
+  put in every ChannelState x PeerState with and without an unconfirmed closing transaction — are the keys of
+  STATE_EN, each with its word (a state a later Electrum adds turns them red).
 - TestDelegateShowsTheWord: the real M3ChannelDelegate in the scene runner of test_qml_amounts_never_cut: the row
   shows the role state_text, not the code; the colour follows the raw state (m3.success for OPEN only).
 - TestTermsNotAskedAgain: a config that accepted version 1 reads as accepted (QEConfig.termsOfUseAccepted): the new
@@ -40,6 +44,7 @@ import os
 import re
 import time
 import unittest
+from datetime import timedelta
 
 from electrum import i18n, util
 from electrum.invoices import Invoice, PR_UNPAID
@@ -71,6 +76,58 @@ EN_FUTURE = [
 ]
 EN_PAST = [(7 * 60, 'about 7 minutes ago'), (3600, 'about 1 hour ago'), (3 * 86400, 'about 3 days ago')]
 
+# fix round 1 (review finding 2): util.age at the edges of the buckets and at the rounding points, in English, the
+# future and the past; typed by hand from the base d5f241aca (delta_time_str: s = whole seconds of the distance,
+# m = round(s / 60); m == 0: "{s} seconds" with include_seconds, else "less than a minute"; m < 45 minutes; < 90
+# "about 1 hour"; < 1440 hours = round(m / 60); < 2880 "about 1 day"; < 43220 days = round(m / 1440); < 86400 "about
+# 1 month"; < 525600 months = round(m / 43200); < 1051200 "about 1 year"; else years = round(m / 525600); round is
+# Python's, a half to the even number; age: "in {}" for the future and a distance of 0, "{} ago" for the past).
+# (seconds, include_seconds, the future, the past; None: no past at a distance of 0)
+EN_EDGES = [
+    (0, True, 'in 0 seconds', None),
+    (0, False, 'in less than a minute', None),
+    (1, True, 'in 1 second', '1 second ago'),
+    (29, True, 'in 29 seconds', '29 seconds ago'),
+    (30, True, 'in 30 seconds', '30 seconds ago'),  # m = round(0.5) = 0
+    (30, False, 'in less than a minute', 'less than a minute ago'),
+    (31, True, 'in about 1 minute', 'about 1 minute ago'),
+    (31, False, 'in about 1 minute', 'about 1 minute ago'),
+    (89, True, 'in about 1 minute', 'about 1 minute ago'),
+    (90, True, 'in about 2 minutes', 'about 2 minutes ago'),  # round(1.5) = 2
+    (150, True, 'in about 2 minutes', 'about 2 minutes ago'),  # round(2.5) = 2
+    (151, True, 'in about 3 minutes', 'about 3 minutes ago'),
+    (44 * 60 + 30, True, 'in about 44 minutes', 'about 44 minutes ago'),  # round(44.5) = 44
+    (44 * 60 + 31, True, 'in about 1 hour', 'about 1 hour ago'),  # m = 45
+    (89 * 60 + 29, True, 'in about 1 hour', 'about 1 hour ago'),  # m = 89
+    (89 * 60 + 30, True, 'in about 2 hours', 'about 2 hours ago'),  # m = round(89.5) = 90, round(1.5) = 2
+    (89 * 60 + 30, False, 'in about 2 hours', 'about 2 hours ago'),
+    (89 * 60 + 59, True, 'in about 2 hours', 'about 2 hours ago'),  # m = 90
+    (150 * 60, True, 'in about 2 hours', 'about 2 hours ago'),  # round(2.5) = 2
+    (151 * 60, True, 'in about 3 hours', 'about 3 hours ago'),
+    (210 * 60, True, 'in about 4 hours', 'about 4 hours ago'),  # round(3.5) = 4
+    (1409 * 60, True, 'in about 23 hours', 'about 23 hours ago'),
+    (1410 * 60, True, 'in about 24 hours', 'about 24 hours ago'),  # round(23.5) = 24
+    (1439 * 60 + 29, True, 'in about 24 hours', 'about 24 hours ago'),  # m = 1439
+    (1439 * 60 + 30, True, 'in about 1 day', 'about 1 day ago'),  # m = round(1439.5) = 1440
+    (2879 * 60 + 29, True, 'in about 1 day', 'about 1 day ago'),
+    (2879 * 60 + 30, True, 'in about 2 days', 'about 2 days ago'),  # m = 2880
+    (3600 * 60, True, 'in about 2 days', 'about 2 days ago'),  # 2.5 days: round(2.5) = 2
+    (3744 * 60, True, 'in about 3 days', 'about 3 days ago'),  # 2.6 days
+    (5040 * 60, True, 'in about 4 days', 'about 4 days ago'),  # 3.5 days: round(3.5) = 4
+    (43219 * 60, True, 'in about 30 days', 'about 30 days ago'),
+    (43220 * 60, True, 'in about 1 month', 'about 1 month ago'),
+    (86399 * 60, True, 'in about 1 month', 'about 1 month ago'),
+    (86400 * 60, True, 'in about 2 months', 'about 2 months ago'),
+    (108000 * 60, True, 'in about 2 months', 'about 2 months ago'),  # 2.5 months: round(2.5) = 2
+    (151200 * 60, True, 'in about 4 months', 'about 4 months ago'),  # 3.5 months: round(3.5) = 4
+    (525599 * 60, True, 'in about 12 months', 'about 12 months ago'),
+    (525600 * 60, True, 'in about 1 year', 'about 1 year ago'),
+    (1051199 * 60, True, 'in about 1 year', 'about 1 year ago'),
+    (1051200 * 60, True, 'in over 2 years', 'over 2 years ago'),
+    (1314000 * 60, True, 'in over 2 years', 'over 2 years ago'),  # 2.5 years: round(2.5) = 2
+    (1839600 * 60, True, 'in over 4 years', 'over 4 years ago'),  # 3.5 years: round(3.5) = 4
+]
+
 # Electrum's label "Expires" at the submodule commit 553395f04 (electrum/locale/locale/<lang>/electrum.po), recorded;
 # None: Electrum's catalog has none (the fork's own entry, or English, shows)
 EXPIRES_ELECTRUM = {
@@ -98,6 +155,14 @@ def _future(seconds, include_seconds=True):
 
 def _past(seconds):
     return util.age(SINCE - seconds, since_date=util.datetime.fromtimestamp(SINCE))
+
+
+def _at(seconds, include_seconds):
+    """util.age of a time `seconds` away (negative: in the past), the distance exact in any time zone: since_date is
+    the local time of the moment minus the distance (no clock change between the two)"""
+    when = SINCE + seconds
+    since = util.datetime.fromtimestamp(when) - timedelta(seconds=seconds)
+    return util.age(when, since_date=since, include_seconds=include_seconds)
 
 
 def _fork_text(ctx, msgid):
@@ -128,6 +193,13 @@ class TestExpiryEnglish(ElectrumTestCase):
 
     def test_the_past_is_unchanged(self):
         self.assertEqual([en for _s, en in EN_PAST], [_past(s) for s, _en in EN_PAST])
+
+    def test_the_edges_and_the_rounding_are_the_base_s(self):
+        """fix round 1 (review finding 2): EN_EDGES, the future and the past"""
+        self.assertEqual([(s, inc, future) for s, inc, future, _p in EN_EDGES],
+                         [(s, inc, _at(s, inc)) for s, inc, _f, _p in EN_EDGES])
+        self.assertEqual([(s, inc, past) for s, inc, _f, past in EN_EDGES if past is not None],
+                         [(s, inc, _at(-s, inc)) for s, inc, _f, past in EN_EDGES if past is not None])
 
 
 class _Shipped(LoaderStateMixin):
@@ -245,6 +317,18 @@ class TestChannelStateWords(LoaderStateMixin):
         from electrum.gui.qml.platurum_messages import channel_state_text
         self.assertEqual('SOMETHING_NEW', channel_state_text('SOMETHING_NEW'))
 
+    def test_every_value_of_the_core_has_its_word(self):
+        """fix round 1 (review finding 3): the values get_state_for_GUI can give, from the core's enums (every
+        ChannelState name, every PeerState name but GOOD, the special 'FORCE-CLOSING' of
+        AbstractChannel.get_state_for_GUI), are the values of STATE_EN, and each shows its word, not itself: a state or
+        a peer state a later Electrum adds turns this red instead of showing a Latin code"""
+        from electrum.gui.qml.platurum_messages import channel_state_text
+        core = ({s.name for s in ChannelState} | {p.name for p in PeerState if p != PeerState.GOOD}
+                | {'FORCE-CLOSING'})
+        self.assertEqual(sorted(STATE_EN), sorted(core))
+        i18n.set_language('en_UK')
+        self.assertEqual({v: STATE_EN.get(v) for v in sorted(core)}, {v: channel_state_text(v) for v in sorted(core)})
+
     def test_every_language_shows_a_translated_word(self):
         from electrum.gui.qml.platurum_messages import channel_state_text
         for lang in CATALOG_LANGUAGES:
@@ -291,6 +375,21 @@ class TestChannelModelsCarryBoth(ElectrumTestCase):
     def test_the_states_were_produced(self):
         self.assertEqual({n: e[0] for n, e in self.EXPECTED.items()},
                          {n: c.get_state_for_GUI() for n, c in self.chans.items()})
+
+    def test_every_value_a_real_channel_gives_has_its_word(self):
+        """fix round 1 (review finding 3): a real channel in every ChannelState x every PeerState, with and without an
+        unconfirmed closing transaction — every value its get_state_for_GUI gives is a value of STATE_EN and shows its
+        word"""
+        from electrum.gui.qml.platurum_messages import channel_state_text
+        chan = self.chans['open']
+        given = set()
+        for cs in ChannelState:
+            for ps in PeerState:
+                for closing in (None, 'ab' * 32):
+                    chan._state, chan.peer_state, chan.unconfirmed_closing_txid = cs, ps, closing
+                    given.add(chan.get_state_for_GUI())
+        self.assertEqual(sorted(STATE_EN), sorted(given))
+        self.assertEqual({v: STATE_EN.get(v) for v in sorted(given)}, {v: channel_state_text(v) for v in sorted(given)})
 
     def test_the_list_model(self):
         from PyQt6.QtCore import Qt

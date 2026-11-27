@@ -222,8 +222,19 @@ the token is inserted only to sign. Everything below runs as yourself, except st
    reset`, which erases the slots — then the second token and the KeePass `.p12` are what is left.
 4. **The polkit rule (root, once on each signing machine).** pcscd lets only the processes of the active desktop
    session at the token; the signing container has no session and is refused (`token-check` says "pcscd refused this
-   process (polkit, 0x8010006a)"). Allow your own user, nothing else — `/etc/polkit-1/rules.d/60-platurum-pcsc.rules`,
-   with your user name from `id -un`:
+   process (polkit, 0x8010006a)"). Allow your own user, nothing else, with your user name from `id -un`. Which form of
+   the rule your polkit reads: `pkaction --version`. **`0.105` and older** (Debian and Ubuntu before 2023) read only
+   `.pkla` files — `/etc/polkit-1/localauthority/50-local.d/60-platurum-pcsc.pkla`:
+   ```
+   [Platurum: allow YOUR-USER to reach the token]
+   Identity=unix-user:YOUR-USER
+   Action=org.debian.pcsc-lite.access_pcsc;org.debian.pcsc-lite.access_card
+   ResultAny=yes
+   ResultInactive=yes
+   ResultActive=yes
+   ```
+   **Anything newer** (e.g. `124`) ignores `.pkla` and reads JavaScript rules —
+   `/etc/polkit-1/rules.d/60-platurum-pcsc.rules`:
    ```
    polkit.addRule(function(action, subject) {
        if ((action.id == "org.debian.pcsc-lite.access_pcsc" ||
@@ -277,16 +288,59 @@ the token is inserted only to sign. Everything below runs as yourself, except st
     final try or locked is never given the PIN. Then one login, touch the token when it flashes, APK Signature Scheme
     v2 + v3 with the zip layout preserved (the APK is byte for byte the one the `.p12` would sign), and the same
     verification as `sign`. A refused PIN stops at once (exit code 3, "one try used, not retried"): look at `ykman piv
-    info`, then remove `KEY_DIR/developer.token-pin` and write it anew (step 6); never loop. The release script calls `release-key.sh sign --token` directly (make turns every failure into 2) and stops at the
-    first non-zero exit before the next file. Remove the token after signing: with the PIN policy `once` the PIV
-    applet stays unlocked while the token is inserted.
+    info`, then remove `KEY_DIR/developer.token-pin` and write it anew (step 6); never loop. The release command ("The
+    release command" below) calls `release-key.sh sign --token` directly (make turns every failure into 2) and stops
+    at the first non-zero exit before the next file. Remove the token after signing: with the PIN policy `once` the
+    PIV applet stays unlocked while the token is inserted.
 
-A rehearsal without a token: SoftHSM, a software token in a directory, with a key made for it only — never the real
-`.p12` (a 6–8 character PIN is all that would protect it there): `make key KEY_DIR=<a new temporary directory>`, put
-that key into a SoftHSM store with `softhsm2-util` and `pkcs11-tool` in a container of the token image, then
-`release-key.sh token-check|sign --token --module softhsm --softhsm-dir STORE …`. STORE is mounted read-write next to
-the PIN: a new directory outside HOME (e.g. `mktemp -d -p /tmp`); HOME, a directory inside it or containing it, and a
-directory holding a socket are refused. Delete the directories afterwards.
+**A rehearsal without a token**: SoftHSM, a software token in a directory, with a key made for it only — never the real
+`.p12` (a 6–8 character PIN is all that would protect it there). The commands below run as written from the top of
+the main checkout on the signing machine (bash), after step 7 (the token image exists):
+
+1. `R=$(mktemp -d -p /tmp)` — every file of the rehearsal goes there, outside HOME (a SoftHSM store in HOME, inside it or
+   containing it, or holding a socket, is refused: it is mounted read-write next to the PIN).
+2. `make -C contrib/platurum/release key KEY_DIR="$R/keys"` — an invented developer key (`developer.p12`, its generated
+   password, `developer.cert.pem`, `developer.cert-sha256`).
+3. `docker image ls --no-trunc platurum-release-token` — the token image's ID (column IMAGE ID, `sha256:` and 64 hex);
+   then `TID=sha256:…` with that ID pasted, and pin it for the invented key:
+   `make -C contrib/platurum/release pin KEY_DIR="$R/keys" SIGN_IMAGE="$TID" REVIEWED_ID="$TID"`.
+4. `make -C contrib/platurum/release token-pin-file KEY_DIR="$R/keys"` — type an INVENTED PIN twice (6–8 printable
+   characters, not `123456`). Never the token's real PIN: the import below hands this PIN to `softhsm2-util` and
+   `pkcs11-tool` on their command line inside the container, where any process of that container can read it.
+5. The store, then the import (the SO PIN is random, made inside the container and forgotten):
+   ```
+   mkdir -m 700 "$R/hsm"
+   docker run --rm --network none --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp -e HOME=/tmp --cap-drop ALL \
+       --security-opt no-new-privileges -v "$R/hsm:/softhsm:rw" -v "$R/keys:/k:ro" --entrypoint /bin/bash "$TID" -c '
+       set -euo pipefail
+       M=/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so
+       printf "directories.tokendir = /softhsm\nobjectstore.backend = file\nlog.level = ERROR\n" > /tmp/softhsm2.conf
+       export SOFTHSM2_CONF=/tmp/softhsm2.conf
+       P=$(head -n 1 /k/developer.token-pin); SO=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d " \n")
+       softhsm2-util --init-token --free --label rehearsal --so-pin "$SO" --pin "$P" >/dev/null
+       openssl pkcs12 -in /k/developer.p12 -nodes -nocerts -passin file:/k/developer.password | openssl pkey -outform DER -out /tmp/k.der
+       openssl x509 -in /k/developer.cert.pem -outform DER -out /tmp/c.der
+       pkcs11-tool --module "$M" --token-label rehearsal --login --pin "$P" --write-object /tmp/k.der --type privkey \
+           --id 02 --label "Private key for Digital Signature" >/dev/null
+       pkcs11-tool --module "$M" --token-label rehearsal --login --pin "$P" --write-object /tmp/c.der --type cert \
+           --id 02 --label "X.509 Certificate for Digital Signature" >/dev/null
+       echo imported'
+   ```
+   (`mkdir` first: a directory docker creates for `-v` belongs to root, and the store must be yours.)
+6. `bash contrib/platurum/release/release-key.sh token-check --expect "$R/keys/developer.cert-sha256" --module softhsm --softhsm-dir "$R/hsm"`
+   — "token ok: slot … holds the certificate SHA-256 …" (no PIN used).
+7. An unsigned, aligned APK to sign — a release build of `contrib/platurum/build-release-apk.sh`, e.g. the newest one.
+   Its build area `.apk-build/` lies in the MAIN checkout (next to its `.git` directory), never in a linked worktree or
+   another clone; from the top of the main checkout:
+   `APK=$(ls -1t .apk-build/release/out/*/Platurum-*-release-unsigned.apk | head -n 1)` (from anywhere else, put the
+   main checkout's path before `.apk-build`), then
+   `bash contrib/platurum/release/release-key.sh sign --token --expect "$R/keys/developer.cert-sha256" --pin-file "$R/keys/developer.token-pin" --module softhsm --softhsm-dir "$R/hsm" "$APK" "$R/signed.apk"`
+   — "signed with the token and verified". (`make token-sign` cannot do this: it has no `--module` or `--softhsm-dir`.)
+8. `bash contrib/platurum/release/release-key.sh verify --expect "$R/keys/developer.cert-sha256" "$R/signed.apk"` —
+   "verified" and the invented certificate's SHA-256 (`make verify` is another thing: the check of a key directory).
+9. `rm -rf "$R"`.
+
+The same store rehearses the whole release command ("The release command", a rehearsal).
 
 The Play upload key stays a file (`sign --keystore …`): Play support resets a lost upload key; the token is for the
 developer key, which nothing can replace.
@@ -298,6 +352,85 @@ Locked PIN: `ykman piv access unblock-pin` with the PUK; it sets a new PIN — g
 the PIN files stay right (any other PIN must go on both tokens, into a PIN file written anew on every signing
 machine, and into KeePass). Both tokens lost: the KeePass `.p12` still signs with
 `sign --keystore`.
+
+## The release command
+
+One command turns a tag into the signed release files: `release-tag.sh` next to this file, or
+`make -C contrib/platurum/release release TAG=vX.Y.Z`. It runs on the signing machine, from its checkout of the code
+repository.
+
+**What it needs.** A tag `vMAJOR.MINOR.PATCH` of that repository, on the local branch `platurum`, whose commit carries
+`PLATURUM_VERSION = 'MAJOR.MINOR.PATCH'` (`electrum/version.py`; raise it before tagging, the next PATCH after any
+release); the builder image (`contrib/platurum/build-release-apk.sh`; a first release build without a cache takes
+hours, `SEED_CACHE=<a .buildozer_qml of the test builds>` copies one); `KEY_DIR` (default
+`~/.local/share/platurum-release`) with `developer.cert-sha256` and its image pin, and for the token (the default)
+`developer.token-pin` and the token image pinned (The token, steps 6–8) — the command asks you to insert the token
+when the build is done, so it needs a terminal; for the `.p12` from KeePass, `SIGN_WITH=keystore` and
+`KEY_DIR=<a 0700 directory with developer.p12, developer.cert.pem and developer.cert-sha256>` (the password is typed
+when there is no `developer.password`; pin the signing image for that directory first, The image pin).
+
+**What it does**, stopping at the first failure: checks everything that can be checked before a build (the tag, the
+branch, the version, the versionCode against every code already released, the release root and directory, the key
+files, the terminal) → builds the release-unsigned APK of the tag's commit for phones (`arm64-v8a`; the tag is resolved
+once, the build gets the commit) → checks what was built (commit, package, version, versionCode, sha256) → signs it
+(`release-key.sh sign --token`, or `sign --keystore … --name developer`) → verifies it → writes the files → logs the
+versionCode → places the directory. On the terminal: the build's output, the signing tools' lines, and at the end the
+directory and its `SHA256SUMS`.
+
+**What it writes**: `~/platurum-releases/Platurum-<version>/` (`RELEASE_ROOT=` for another root outside any git tree
+and Syncthing folder): `Platurum-<version>-arm64-v8a.apk` (signed), `SHA256SUMS` (that APK; `sha256sum -c SHA256SUMS`),
+`developer-cert-sha256.txt` (what the website prints, "The fingerprint on the website") and `manifest.txt` (one
+`key: value` per line: tag, commit, versionName, versionCode, abi, package, apk, apk-sha256, unsigned-apk-sha256,
+unsigned-build, signed-with, developer-cert-sha256, rehearsal, aab, date). The unsigned build stays in the build area
+(`.apk-build/release/out/`). No AAB yet: no AAB build exists (BR-182); the run says so on the terminal and in the
+manifest.
+
+**The codes log** `released-codes.txt` next to this file: the run appends one line (versionCode, kind, abi, version, tag,
+commit, date, certificate) — commit it right away. A new release's versionCode must be strictly above every code on
+that log, on the log at the tip of `platurum`, and in the manifests of the release root; one sequence for the website
+and Play (one package, one app-signing key). A code once logged is burnt, also when nothing was uploaded: a broken
+release is fixed by the next PATCH. One directory per version: a second ABI of a released version is not possible.
+The log's lines must all carry the certificate of the key that signs; a run with another key is refused.
+
+**Never overwritten**: an existing `Platurum-<version>` (or a symlink there) refuses the run before the build; so does
+a released code. Re-running a released tag is therefore always refused.
+
+**Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `ykman piv info` (tries
+left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
+Under make the exit code shows as make's "Error 3" and exit 2: look for the line, not the code. Until the PIN file is
+written anew, the next run with the same file is refused before the build (the root's `.pin-refused`, mode 0600, holds
+that file's device, inode, time and size, never its content); another `RELEASE_ROOT`, or `make token-sign` directly,
+does not see that guard. When the marker cannot be written, the line says so instead ("the next run with the same PIN
+file is NOT refused").
+
+**Interrupted runs.** Ctrl-C during the build stops this command, not the build: `build-release-apk.sh` runs `build.sh`
+in a session of its own, whose container keeps running and holds the build lock — `docker ps`, then `docker stop` that
+container. A run killed hard leaves `Platurum-<version>`'s staging `.Platurum-<version>.partial.XXXXXX` in the root; the
+next run names it and never reuses it. When the staging holds the release of a line already on the codes log (the run
+was killed after logging the code), the note says "holds the release logged as versionCode N": it is a whole release —
+move it to `Platurum-<version>` by hand. Any other staging (the note says "delete it by hand") is deleted by hand. If
+the run stops after the code was logged (the last step, placing the directory, failed), the staging is kept and named:
+move it to `Platurum-<version>` by hand. A signal that arrives while the code is being appended is ignored for that
+moment, so the staging of a logged code is never removed.
+
+**A rehearsal** (an invented key, the emulator, the AAB path) writes only its own files: it needs its own
+`--codes-log` (an existing file; `: > "$R/codes"` makes an empty one; not inside a git work tree or a Syncthing folder,
+not the repository's log under another name), `--out-root` (not `~/platurum-releases`, inside it or around it) and
+`--key-dir` (not the default `~/.local/share/platurum-release`). It reads the repository's codes log (a key whose
+certificate is on it may not rehearse) and never writes it. Only the DEFAULT root and key directory are known to the
+command: another real root (`RELEASE_ROOT=`) is refused to a rehearsal once it holds a real release (a root holds
+rehearsals or real releases, never both, and a rehearsal's manifest says `rehearsal: yes`), and another copy of the
+released key (the KeePass `.p12`) once its certificate is on the repository's log. Any run refuses a codes log that is a
+key file (inside the key directory, one of its files by another name, or named `*.token-pin`, `*.password`, `*.p12`)
+before reading it, and names a malformed log line by its number, never printing it. `--module softhsm`,
+`--arch x86_64` and `--aab UNSIGNED.aab` (signed with `KEY_DIR/upload.p12`, only together with `--module softhsm`) are
+rehearsals by themselves.
+
+A rehearsal builds the tag exactly as the real run does — hours without a build cache (give `--seed-cache`), and the
+build reaches the network (PyPI, GitHub) for what the image and the cache do not hold. It needs a tag: rehearse on the
+release tag after creating it and before the real run, or in a throwaway clone of the repository with a test tag (a
+`vX.Y.Z` tag made in the real repository only to test is still a release tag there). With the SoftHSM store of the rehearsal above:
+`mkdir -m 755 "$R/out"; : > "$R/codes"; bash contrib/platurum/release/release-tag.sh vX.Y.Z --key-dir "$R/keys" --module softhsm --softhsm-dir "$R/hsm" --codes-log "$R/codes" --out-root "$R/out"`.
 
 ## Backups — two, off the machine
 
@@ -410,6 +543,18 @@ appears:
 - in the stdout or stderr of any run, its terminal transcript, the shim's argv log, or the docker CLI's stdout and
   stderr (copied by the shim; they carry the containers' output, the same bytes the daemon's log driver records);
 - in any file of the temporary tree except the run's known password files.
+
+The release command (`release-tag.sh`, "The release command") is tested in a throwaway git repository holding
+byte-identical copies of the product files and a FAKE `build-release-apk.sh` that speaks the real one's interface (its
+argument line, its output tail and its `.txt` with the verification section recorded from a real release build); hook
+files make it fail, report another versionCode, log a code, make the release directory or move the tag during the
+build. The cells cover every refusal before the build (tag, branch, version, codes log and its form, rehearsal rules,
+root, key files), real runs and rehearsals with the keystore and with SoftHSM (the AAB too), the token's prompts on a
+pseudo-terminal, a refused PIN and its marker, a failure at every step and what it leaves, faults injected into the
+rename and the append of the code, and the `release` target of the Makefile (`make -n` and its refusals; a whole
+`make release` is not run). The real builder goes through the same checks only in a real run or a rehearsal. When a
+cell fails, the runs' stdout, stderr and terminal transcripts are kept in a directory named at the end (the temporary
+tree itself is deleted).
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own and a fake `ykman`; the host's pcscd, polkit and any YubiKey are never touched. Not

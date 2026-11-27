@@ -13,6 +13,10 @@
 #   make -C contrib/platurum/release token-check    find the inserted token with KEY_NAME's certificate (no PIN)
 #   make -C contrib/platurum/release token-sign IN=/abs/in.apk OUT=/abs/out.apk
 #                                                   sign IN with the key in the token (APK or AAB)
+#   make -C contrib/platurum/release release TAG=vX.Y.Z [SIGN_WITH=keystore] [RELEASE_ROOT=/abs] [SEED_CACHE=/abs]
+#                                                   build TAG's release APK, sign it with the developer key (the token;
+#                                                   SIGN_WITH=keystore: KEY_DIR/developer.p12) and file it
+#                                                   (release-tag.sh; README "The release command")
 #   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
 #
@@ -24,7 +28,7 @@
 .NOTPARALLEL:
 .SUFFIXES:
 .DEFAULT_GOAL := help
-.PHONY: help image key upload-key verify pin token-image token-import token-pin-file token-check token-sign selftest
+.PHONY: help image key upload-key verify pin token-image token-import token-pin-file token-check token-sign release selftest
 
 ifeq ($(wildcard release-key.sh),)
 $(error run this Makefile from its own directory: make -C contrib/platurum/release <target>)
@@ -64,8 +68,20 @@ endif
 ifneq ($(origin OUT),command line)
 override OUT :=
 endif
-export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT
-unexport PASSWORD_MODE
+ifneq ($(origin TAG),command line)
+override TAG :=
+endif
+ifneq ($(origin RELEASE_ROOT),command line)
+override RELEASE_ROOT :=
+endif
+ifneq ($(origin SEED_CACHE),command line)
+override SEED_CACHE :=
+endif
+ifneq ($(origin SIGN_WITH),command line)
+override SIGN_WITH := token
+endif
+export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE
+unexport PASSWORD_MODE SIGN_WITH
 
 # the password mode becomes literal flags; any other value stops here and is not echoed
 ifeq ($(PASSWORD_MODE),generate)
@@ -74,6 +90,15 @@ else ifeq ($(PASSWORD_MODE),tty)
 override PASSWORD_FLAGS := --password tty --store-password
 else
 override PASSWORD_FLAGS :=
+endif
+
+# the signing mode of release becomes literal flags; any other value stops here and is not echoed
+ifeq ($(SIGN_WITH),token)
+override SIGN_FLAGS := --sign-with token
+else ifeq ($(SIGN_WITH),keystore)
+override SIGN_FLAGS := --sign-with keystore
+else
+override SIGN_FLAGS :=
 endif
 
 override define need_dir
@@ -136,6 +161,12 @@ token-sign:
 	$(need_dir)
 	$(need_io)
 	bash release-key.sh sign --token --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256" --pin-file "$$KEY_DIR/$$KEY_NAME.token-pin" "$$IN" "$$OUT"
+
+release:
+	$(need_dir)
+	@$(if $(SIGN_FLAGS),:,echo "release: SIGN_WITH must be token or keystore" >&2; exit 1)
+	@case "$$TAG" in v*) ;; *) echo "release: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
+	bash release-tag.sh "$$TAG" --key-dir "$$KEY_DIR" $(SIGN_FLAGS) $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"} $${SEED_CACHE:+--seed-cache "$$SEED_CACHE"}
 
 selftest:
 	bash release-key.sh selftest

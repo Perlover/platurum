@@ -821,15 +821,18 @@ valid_token_pin() {
     [ "$1" != 123456 ] || die "refused: that is the factory PIN; change it on the token first (README \"The token\")"
 }
 
-# the token PIN file before it goes to a container: a secret file of this uid outside git and Syncthing, holding one line
-# of the PIN's form; read only by grep and wc, never into a variable (a malformed file would burn a PIV try)
+# the token PIN file before it goes to a container: a secret file of this uid outside git and Syncthing that is the PIN
+# and at most one final newline — exactly one line (a last line without a newline counts too) and that line of the PIN's
+# form; read only by grep, as text (-a: GNU grep would split a binary file at a NUL), never into a variable (the signer
+# presents the first line: any other form would burn a PIV try)
 check_token_pin_file() {
-    local f=$1 n
+    local f=$1 l n
     guard_private "$f"
     check_secret_file "token PIN file" "$f"
     [ -s "$f" ] || die "refused: token PIN file $f is empty"
-    n=$(LC_ALL=C grep -c -x -E '[!-~]{6,8}' < "$f" || true)
-    if [ "$n" != 1 ] || [ "$(wc -l < "$f")" -gt 1 ] || [ "$(wc -c < "$f")" -gt 9 ]; then
+    l=$(LC_ALL=C grep -a -c '' < "$f" || true)
+    n=$(LC_ALL=C grep -a -c -x -E '[!-~]{6,8}' < "$f" || true)
+    if [ "$l" != 1 ] || [ "$n" != 1 ]; then
         die "refused: token PIN file $f must hold one line of 6 to 8 printable ASCII characters (make token-pin-file)"
     fi
     if LC_ALL=C grep -qxF 123456 < "$f"; then
@@ -948,24 +951,35 @@ cmd_token_import() {
 
 # ---------- the token: check and sign ----------
 
+# a directory mounted into the token container (a real path): not HOME, not inside it, not an ancestor of it
+outside_home() {   # outside_home OPTION DIR
+    local h d=${2%/}
+    h=$(realpath -m -- "${HOME:-/nonexistent}")
+    case "$d/" in "${h%/}/"*) die "refused: $1 $2 is inside HOME" ;; esac
+    case "${h%/}/" in "$d/"*) die "refused: $1 $2 contains HOME" ;; esac
+}
+
 check_pcscd_dir() {
-    local d h
+    local d
     d=$(realpath -e -- "$1" 2>/dev/null) \
         || die "refused: no PC/SC daemon directory $1: install and start pcscd (README \"The token\")"
     [ -d "$d" ] || die "refused: --pcscd-dir $d is not a directory"
     safe_path "$d"
     [ "$(basename -- "$d")" = pcscd ] || die "refused: --pcscd-dir must be the PC/SC daemon's directory named pcscd (e.g. /run/pcscd): $d"
-    h=$(realpath -m -- "${HOME:-/nonexistent}")
-    case "$d/" in "$h/"*) die "refused: --pcscd-dir $d is inside HOME" ;; esac
-    case "$h/" in "$d/"*) die "refused: --pcscd-dir $d contains HOME" ;; esac
+    outside_home --pcscd-dir "$d"
     PCSCD_DIR=$d
 }
 
+# the SoftHSM store is mounted read-write next to the PIN: never HOME or a part of it (a write there reaches the host's
+# logins and shells), a key directory's rules, and files only (a socket there, e.g. the session bus of
+# /run/user/UID, would be reachable from the container)
 check_softhsm_dir() {
     local d
     d=$(realpath -e -- "$1" 2>/dev/null) || die "refused: SoftHSM directory $1 not found"
     [ -d "$d" ] || die "refused: --softhsm-dir $d is not a directory"
+    outside_home --softhsm-dir "$d"
     check_key_dir "$d"
+    [ -z "$(find "$d" -type s -print -quit 2>/dev/null || true)" ] || die "refused: --softhsm-dir $d holds a socket; a SoftHSM store holds files only"
     SOFTHSM_DIR=$d
 }
 
@@ -981,15 +995,18 @@ if rv == 0:
     lib.SCardReleaseContext(c)
 print("%08x" % rv)'
 
-# the token container: ARGS mode (check|apk|aab) module expect probe. Every step before the signer runs with stdin on
-# /dev/null and without fd 3; the PIN (the container's stdin, kept on fd 3) reaches the signer only, and only after
-# exactly one certificate object of the inserted tokens matched and its token is not at the final PIN try or locked.
+# the token container: ARGS mode (check|apk|aab) module expect probe. Every step before the signer runs in one block
+# with fd 3 closed (one `3<&-` on the block: every process it starts, awk and sed included) and stdin never the PIN:
+# /dev/null, or inside the object loop that loop's list file (its pkcs11-tool call gets /dev/null); the PIN (the
+# container's stdin, kept on fd 3) reaches the signer only, and only after exactly one certificate object of the
+# inserted tokens matched and its token is not at the final PIN try or locked.
 # Lines: C client rv | S slot flags | M slot id | W count-low | OK slot | K CKR_name | A flags-after | R exit-of-signer.
 # Exits: 40 tools, 41 no socket, 42 polkit, 43 protocol, 44 other PC/SC, 45 no match, 46 several, 47 final try/locked,
 # 48 module, 49 no answer in 30 s, 50 no label.
 TOKEN_SCRIPT='
 exec 3<&0 </dev/null
 mode=$1 module=$2 expect=$3 probe=$4
+{
 case "$module" in
     ykcs11) MOD=/usr/lib/x86_64-linux-gnu/libykcs11.so.2 ;;
     softhsm) MOD=/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so
@@ -998,14 +1015,14 @@ case "$module" in
     *) exit 40 ;;
 esac
 { [ -r "$MOD" ] && command -v pkcs11-tool && command -v python3 && [ -x "$BT/apksigner" ] && command -v jarsigner; } \
-    >/dev/null 2>&1 3<&- || exit 40
+    >/dev/null 2>&1 || exit 40
 if [ "$module" = ykcs11 ]; then
     client="native 4:5"
-    rv=$(timeout -k 5 30 python3 -I -c "$probe" 3<&- 2>/dev/null) || rv="rc$?"
+    rv=$(timeout -k 5 30 python3 -I -c "$probe" 2>/dev/null) || rv="rc$?"
     if [ "$rv" = 8010001e ] && [ -r /opt/pcsc-4.4/libpcsclite.so.1 ]; then
         export LIBPCSCLITE_DELEGATE=/opt/pcsc-4.4/libpcsclite.so.1
         client="delegate 4:4"
-        rv=$(timeout -k 5 30 python3 -I -c "$probe" 3<&- 2>/dev/null) || rv="rc$?"
+        rv=$(timeout -k 5 30 python3 -I -c "$probe" 2>/dev/null) || rv="rc$?"
     fi
     echo "C $client $rv"
     case "$rv" in
@@ -1020,13 +1037,13 @@ has_flag() {
     o=$(sed -n "s/.*other flags=0x\([0-9a-f]*\).*/\1/p" <<<"$1")
     [ -n "$o" ] && [ $(( 16#$o & bit )) != 0 ]
 }
-rc=0; L=$(timeout -k 5 30 pkcs11-tool --module "$MOD" -L 3<&- 2>/dev/null) || rc=$?
+rc=0; L=$(timeout -k 5 30 pkcs11-tool --module "$MOD" -L 2>/dev/null) || rc=$?
 case "$rc" in 0) ;; 124|137) exit 49 ;; *) exit 48 ;; esac
 printf "%s\n" "$L" > /tmp/L1
 n=0 mslot="" mlabel=""
 for slot in $(awk '"'"'/^Slot [0-9]+ \(0x[0-9a-f]+\)/ { c = $3; gsub(/[():]/, "", c) } /^  token flags *: / && c != "" { print c; c = "" }'"'"' /tmp/L1); do
     echo "S $slot $(flags_of "$slot" /tmp/L1)"
-    O=$(timeout -k 5 30 pkcs11-tool --module "$MOD" --slot "$slot" -O --type cert 3<&- 2>/dev/null) || { rc=$?; [ "$rc" != 124 ] && [ "$rc" != 137 ] || exit 49; O=""; }
+    O=$(timeout -k 5 30 pkcs11-tool --module "$MOD" --slot "$slot" -O --type cert 2>/dev/null) || { rc=$?; [ "$rc" != 124 ] && [ "$rc" != 137 ] || exit 49; O=""; }
     printf "%s\n" "$O" | awk '"'"'/^Certificate Object/ { if (have) print id "\t" label; have = 1; id = ""; label = "" }
         /^  label: / { sub(/^  label: */, ""); label = $0 } /^  ID: / { sub(/^  ID: */, ""); id = $0 }
         END { if (have) print id "\t" label }'"'"' > /tmp/objs
@@ -1034,7 +1051,7 @@ for slot in $(awk '"'"'/^Slot [0-9]+ \(0x[0-9a-f]+\)/ { c = $3; gsub(/[():]/, ""
         [[ "$id" =~ ^[0-9a-f]+$ ]] || continue
         rm -f /tmp/c.der
         rc=0; timeout -k 5 30 pkcs11-tool --module "$MOD" --slot "$slot" --read-object --type cert --id "$id" -o /tmp/c.der \
-            >/dev/null 2>&1 3<&- || rc=$?
+            >/dev/null 2>&1 </dev/null || rc=$?
         [ "$rc" != 124 ] && [ "$rc" != 137 ] || exit 49
         [ -s /tmp/c.der ] || continue
         if [ "$(sha256sum < /tmp/c.der | cut -c1-64)" = "$expect" ]; then
@@ -1052,6 +1069,7 @@ echo "OK $mslot"
 [ "$mode" != check ] || exit 0
 printf "name = platurum\nlibrary = %s\nslot = %d\n" "$MOD" "$((16#${mslot#0x}))" > /tmp/p11.cfg
 printf "security.provider.13=SunPKCS11 /tmp/p11.cfg\n" > /tmp/p11.security
+} 3<&-
 rc=0
 if [ "$mode" = apk ]; then
     timeout -k 5 300 "$BT/apksigner" -JXX:-CreateCoredumpOnCrash -JDjava.security.properties=/tmp/p11.security sign \
@@ -1220,7 +1238,7 @@ cmd_sign_token() {
         if grep -qxE 'K CKR_PIN_(INCORRECT|LEN_RANGE|LOCKED|EXPIRED)' <<<"$res" \
             || grep -qE 'final user PIN try|user PIN locked' <<<"$after" \
             || { ! grep -qx 'W count-low' <<<"$res" && grep -q 'user PIN count low' <<<"$after"; }; then
-            die_code 3 "the token refused the PIN in $pinfile: one try used, not retried; correct the file (make token-pin-file) and check the tries left (ykman piv info) before the next run"
+            die_code 3 "the token refused the PIN in $pinfile: one try used, not retried; check the tries left (ykman piv info), then remove that file and write it anew (make token-pin-file) before the next run"
         fi
         die "signing failed ($tool exit $rc)$(sed -n 's/^K / /p' <<<"$res" | tr -d '\n')"
     fi

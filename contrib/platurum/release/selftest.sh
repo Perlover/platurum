@@ -125,7 +125,7 @@ finish() {
     if [ -n "$SAMPLER_PID" ]; then : > "$T/sample/stop" 2>/dev/null; wait "$SAMPLER_PID" 2>/dev/null; fi
     local p
     for p in "${FAKE_PIDS[@]}"; do kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; done
-    [ -z "$I6_TMP" ] || rm -f -- "$I6_TMP"
+    [ -z "$I6_TMP" ] || rm -f -- "$I6_TMP" "${I6_TMP%.cert-sha256}.image-id"   # the pin too, should a regression write it
     cleanup_tags
     [ -z "${T:-}" ] || [ ! -d "$T" ] || rm -rf -- "$T"
 }
@@ -1251,16 +1251,20 @@ ok_eq TC6 "count low before the run: exit code, the warning, the ok line" \
 # locked); the spellings are the ones recorded from opensc 0.26.1 (name), or the PKCS#11 bit in "other flags=0x…" (bit)
 cat > "$T/work/pkcs11-tool" <<'EOF'
 #!/bin/bash
-# selftest only: pkcs11-tool -L with the flag of /softhsm/fake-flags added; with /softhsm/fd3-probe present, one line
-# per call into /softhsm/fd3.log: whether this process holds the token container's fd 3 (the PIN)
+# selftest only: pkcs11-tool -L with the flag of /softhsm/fake-flags added (name, bit) or removed (strip); with
+# /softhsm/fd3-probe present, one line per call into /softhsm/fd3.log: whether this process holds the token
+# container's fd 3 (the PIN), and one into /softhsm/stdin.log: whether its stdin is /dev/null
 if [ -e /softhsm/fd3-probe ]; then
     if [ -e /proc/self/fd/3 ]; then echo "fd3 open" >> /softhsm/fd3.log; else echo "fd3 closed" >> /softhsm/fd3.log; fi
+    if [ /proc/self/fd/0 -ef /dev/null ]; then echo "stdin null" >> /softhsm/stdin.log; else echo "stdin other" >> /softhsm/stdin.log; fi
 fi
 out=$(/usr/bin/pkcs11-tool "$@"); rc=$?
 if [ -r /softhsm/fake-flags ] && [[ " $* " == *" -L "* ]]; then
     read -r how what < /softhsm/fake-flags
     if [ "$how" = name ]; then
         out=$(sed "s/^\(  token flags *: .*\)$/\1, $what/" <<<"$out")
+    elif [ "$how" = strip ]; then
+        out=$(sed "/^  token flags *: /s/, $what//" <<<"$out")
     else
         o=$(sed -n 's/.*other flags=0x\([0-9a-f]*\).*/\1/p' <<<"$out" | head -n 1)
         out=$(sed "s/other flags=0x[0-9a-f]*/other flags=0x$(printf '%x' $(( 16#${o:-0} | 16#$what )))/" <<<"$out")
@@ -1283,10 +1287,23 @@ G40_ID=$(derive "$PIN_ID" "$TDF_SHA"); DERIVED+=("$G40_ID")
 GX_ID=$(derive "$TOKEN_ID" "$(printf '0%.0s' {1..64})"); DERIVED+=("$GX_ID")
 ok_eq T0 "derived images F, G40, GX: three new IDs" \
     "$(for i in "$F_ID" "$G40_ID" "$GX_ID"; do [[ "$i" =~ ^sha256:[0-9a-f]{64}$ ]] && [ "$i" != "$TOKEN_ID" ] && echo -n y; done)" yyy
+# P: the token image with a python3 that stands in for the PC/SC probe (TS14): its result names whether its process
+# holds the token container's fd 3 (the PIN) and whether its stdin is /dev/null; it reads neither
+cat > "$T/work/python3" <<'EOF'
+#!/bin/bash
+# selftest only: the PC/SC probe's stand-in
+if [ -e /proc/self/fd/3 ]; then a=fd3open; else a=fd3closed; fi
+if [ /proc/self/fd/0 -ef /dev/null ]; then b=stdinnull; else b=stdinother; fi
+echo "$a-$b"
+EOF
+chmod 755 "$T/work/python3"
+# (the image's PATH starts with /opt/venv/bin, whose python3 is a chain of links: docker cp writes through them, so
+# P has no real interpreter — P runs TS14 only)
+P_ID=$(derive "$TOKEN_ID" "$TDF_SHA" "$T/work/python3" /opt/venv/bin/python3); DERIVED+=("$P_ID")
 pindir() {   # pindir DIR IMAGE: a copy of dev-t's public files pinned to IMAGE
     mkdir -m 700 "$1"; cp -- "$KD/dev-t.cert-sha256" "$1/"; printf '%s\n' "$2" > "$1/dev-t.image-id"; chmod 644 "$1/dev-t.image-id"
 }
-pindir "$T/tf" "$F_ID"; pindir "$T/tg40" "$G40_ID"; pindir "$T/tgx" "$GX_ID"; pindir "$T/tb" "$PIN_ID"
+pindir "$T/tf" "$F_ID"; pindir "$T/tg40" "$G40_ID"; pindir "$T/tgx" "$GX_ID"; pindir "$T/tb" "$PIN_ID"; pindir "$T/tp" "$P_ID"
 for c in "name final user PIN try:f1" "name user PIN locked:f2" "bit 20000:f3"; do
     cp -a -- "$H/one" "$H/${c#*:}"; printf '%s\n' "${c%:*}" > "$H/${c#*:}/fake-flags"
     rk "tc7${c#*:}" token-check --expect "$T/tf/dev-t.cert-sha256" "${SH[@]}" "$H/${c#*:}"
@@ -1301,6 +1318,9 @@ mkdir -m 700 "$T/tout10"
 rk ts10 sign --token --expect "$T/tf/dev-t.cert-sha256" --pin-file "$KD/dev-t.token-pin" "${SH[@]}" "$H/p" "$APK" "$T/tout10/p.apk"
 ok_eq TS10 "pkcs11-tool calls of a token signing that held fd 3 (the PIN): exit code, calls seen (>= 3), open" \
     "$RC $([ "$(grep -c . "$H/p/fd3.log" 2>/dev/null)" -ge 3 ] && echo seen || echo none) $(grep -c 'fd3 open' "$H/p/fd3.log" 2>/dev/null)" "0 seen 0"
+# (B-F5, MB6) the same calls of the same signing: stdin of every one is /dev/null, never the container's stdin (the PIN)
+ok_eq TS10 "pkcs11-tool calls of that token signing whose stdin was not /dev/null: calls seen (>= 3), not /dev/null" \
+    "$([ "$(grep -c . "$H/p/stdin.log" 2>/dev/null)" -ge 3 ] && echo seen || echo none) $(grep -c 'stdin other' "$H/p/stdin.log" 2>/dev/null)" "seen 0"
 ok_eq TC7 "the fake pkcs11-tool without a fake flag: token ok (the fake changes nothing else)" "$RC $(grep -c '^token ok: ' "$T/io/tc7c.out")" "0 1"
 # TC8 — LINTER (reads the recorded spellings and the product as text): the product's matcher names every flag that
 # opensc 0.26.1's pkcs11-tool spells (recorded: evidence/token-sign/e6-pkcs11-tool-flag-spellings.txt)
@@ -1353,9 +1373,9 @@ ok_eq TS2 "AAB with the token: exit code, own jarsigner -strict exit, own keytoo
 cp -- "$T/pins/wrong.pin" "$T/pins/wrong.file"
 ts ts3 "$H/w1" "$T/pins/wrong.file" "$T/work/t.apk" "$T/tout/t3.apk"
 ok_eq TS3 "wrong PIN (APK): exit code 3, the line, no OUT, no staging" \
-    "$RC $(grep -cx "release-key: the token refused the PIN in $T/pins/wrong.file: one try used, not retried; correct the file (make token-pin-file) and check the tries left (ykman piv info) before the next run" "$T/io/ts3.err") $(absent "$T/tout/t3.apk") $(leftovers "$T/tout" '.sign.*')" \
+    "$RC $(grep -cx "release-key: the token refused the PIN in $T/pins/wrong.file: one try used, not retried; check the tries left (ykman piv info), then remove that file and write it anew (make token-pin-file) before the next run" "$T/io/ts3.err") $(absent "$T/tout/t3.apk") $(leftovers "$T/tout" '.sign.*')" \
     "3 1 absent 0"
-ok_eq TS3 "the PIN was presented once: the token now reports count low (own pkcs11-tool)" "$(lows "$H/w1")" 1
+ok_eq TS3 "the wrong PIN reached the token: it now reports count low (own pkcs11-tool; one JVM per run: T1J; logins inside that JVM: not measured, the flag does not count them)" "$(lows "$H/w1")" 1
 ts ts4 "$H/w2" "$T/pins/wrong.file" "$T/work/t.aab" "$T/tout/t4.aab"
 ok_eq TS4 "wrong PIN (AAB; jarsigner names no CKR code, the new flag tells): exit code 3, no OUT" \
     "$RC $(grep -c '^release-key: the token refused the PIN in ' "$T/io/ts4.err") $(absent "$T/tout/t4.aab")" "3 1 absent"
@@ -1365,6 +1385,45 @@ for c in zero:45 two:46 obj:46; do
     ok_eq TS5 "store ${c%%:*} with the wrong PIN file: exit code, refused, no OUT, no token reports count low (own reading)" \
         "$RC $(grep -c '^release-key: refused: ' "$T/io/ts5${c%%:*}.err") $(absent "$T/tout/t5${c%%:*}.apk") $(lows "$H/${c%%:*}")" "1 1 absent 0"
 done
+# TS11 (A-I1, B-F2): sign --token on a token reporting the final try or a locked PIN (fake pkcs11-tool of F; SoftHSM
+# itself never does), carrying the WRONG PIN file: stopped before the PIN — the line, no OUT, no count low (own reading)
+for c in "name final user PIN try:fs1" "name user PIN locked:fs2" "bit 40000:fs3"; do
+    cp -a -- "$H/one" "$H/${c#*:}"; printf '%s\n' "${c%:*}" > "$H/${c#*:}/fake-flags"
+    rk "ts11${c#*:}" sign --token --expect "$T/tf/dev-t.cert-sha256" --pin-file "$T/pins/wrong.file" "${SH[@]}" "$H/${c#*:}" \
+        "$T/work/t.apk" "$T/tout/t11${c#*:}.apk"
+    ok_eq TS11 "flag '${c%:*}' (fake pkcs11-tool), the wrong PIN file: exit code, the line, no OUT, no count low (own reading)" \
+        "$RC $(grep -cx 'release-key: refused: the token reports the final PIN try or a locked PIN; the PIN is not presented (README "The token", a locked token)' "$T/io/ts11${c#*:}.err") $(absent "$T/tout/t11${c#*:}.apk") $(lows "$H/${c#*:}")" \
+        "1 1 absent 0"
+done
+# TS12 (B-F3): a token whose module reports no PIN flags (fake pkcs11-tool of F strips "user PIN count low" from every
+# listing): a wrong PIN is still exit 3, told by apksigner's CKR_PIN_INCORRECT alone. Witness first: token-check
+# through the same fake on store L (count low by the own reading, T0) prints no warning
+cp -a -- "$H/L" "$H/Lstrip"; printf 'strip user PIN count low\n' > "$H/Lstrip/fake-flags"
+rk ts12w token-check --expect "$T/tf/dev-t.cert-sha256" "${SH[@]}" "$H/Lstrip"
+ok_eq TS12 "the strip fake hides count low: token-check of store L through it: exit code, warnings" \
+    "$RC $(grep -c WARNING "$T/io/ts12w.err")" "0 0"
+cp -a -- "$H/one" "$H/kstrip"; printf 'strip user PIN count low\n' > "$H/kstrip/fake-flags"
+rk ts12 sign --token --expect "$T/tf/dev-t.cert-sha256" --pin-file "$T/pins/wrong.file" "${SH[@]}" "$H/kstrip" "$T/work/t.apk" "$T/tout/t12.apk"
+ok_eq TS12 "wrong PIN, no PIN flag reported (APK): exit code 3, the line, no OUT, the token refused a login (own reading: count low)" \
+    "$RC $(grep -c "^release-key: the token refused the PIN in $T/pins/wrong.file: one try used, not retried" "$T/io/ts12.err") $(absent "$T/tout/t12.apk") $(lows "$H/kstrip")" \
+    "3 1 absent 1"
+# TS13 (B-F4, R3): sign --token refuses a pinned image of another Dockerfile.token, before any container
+R0=$(shim_runs)
+for c in tgx:ts13x tb:ts13b; do
+    rk "${c#*:}" sign --token --expect "$T/${c%%:*}/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$H/one" "$T/work/t.apk" "$T/tout/${c#*:}.apk"
+    ok_eq TS13 "(R3) sign --token, pinned image of another Dockerfile.token (${c%%:*}): exit code, the line, no OUT" \
+        "$RC $(grep -c "^release-key: refused: the pinned image .* is not a token image of this Dockerfile.token: build one (make token-image) and pin it" "$T/io/${c#*:}.err") $(absent "$T/tout/${c#*:}.apk")" \
+        "1 1 absent"
+done
+ok_eq TS13 "no container was started by the two refused signings" "$(( $(shim_runs) - R0 ))" 0
+# TS14 (B-F5, MB6, MB7): the PC/SC probe of a token signing (ykcs11) runs without fd 3 and with stdin on /dev/null:
+# image P's stand-in reports both as the probe's result, which the product prints and then refuses as a PC/SC error;
+# the pcscd directory is an empty one of the selftest's own (no socket is ever reached)
+mkdir -p "$T/pfd/pcscd"
+rk ts14 sign --token --expect "$T/tp/dev-t.cert-sha256" --pin-file "$TP" --pcscd-dir "$T/pfd/pcscd" "$T/work/t.apk" "$T/tout/t14.apk"
+ok_eq TS14 "the probe of a token signing: exit code, its fd 3 and stdin (stand-in's result), no OUT" \
+    "$RC $(sed -n 's/^PC\/SC client: native 4:5 (EstablishContext \(.*\))$/\1/p' "$T/io/ts14.out") $(absent "$T/tout/t14.apk")" \
+    "1 fd3closed-stdinnull absent"
 # E7: a malformed PIN file is refused on the host, before any container (no try burnt)
 { head -c -1 -- "$T/pins/right.pin"; printf '\r\n'; } > "$T/pins/cr.file"
 { head -c -1 -- "$T/pins/right.pin"; printf 'x\n'; } > "$T/pins/nine.file"
@@ -1380,6 +1439,26 @@ ts ts6f "$H/m" "$T/work/factory.file" "$T/work/t.apk" "$T/tout/t6f.apk"
 ok_eq TS6 "(E7) the factory PIN in the file: exit code, the line" \
     "$RC $(grep -cx "release-key: refused: token PIN file $T/work/factory.file holds the factory PIN; change the PIN on the token first (README \"The token\")" "$T/io/ts6f.err")" "1 1"
 ok_eq TS6 "(E7) no container for the four, the store untouched (no count low)" "$(( $(shim_runs) - R0 )) $(lows "$H/m")" "0 0"
+# (A-P1, B-F1) the file is the PIN and at most one final newline: two lines whose last has no newline, a NUL (GNU grep
+# splits a binary file there), a second empty line — each refused on the host, no container, its store untouched.
+# 'short' holds 7 characters of the PIN only, so it lies outside $T/pins (C4e: every file there holds a whole PIN)
+{ printf '\n'; head -c -1 -- "$T/pins/right.pin"; } > "$T/pins/lead.file"
+{ printf 'x\n'; head -c 7 -- "$T/pins/right.pin"; } > "$T/work/short.file"
+{ printf 'x\n'; head -c -1 -- "$T/pins/right.pin"; } > "$T/pins/x8.file"
+{ head -c -1 -- "$T/pins/right.pin"; printf '\0'; } > "$T/pins/nul.file"
+{ cat -- "$T/pins/right.pin"; printf '\n'; } > "$T/pins/blank.file"
+FORMS=("$T/pins/lead.file" "$T/work/short.file" "$T/pins/x8.file" "$T/pins/nul.file" "$T/pins/blank.file")
+ok_eq TS6 "(E7) the forms as written: bytes, newlines, mode (lead short x8 nul blank)" \
+    "$(for f in "${FORMS[@]}"; do printf '%s:%s:%s ' "$(wc -c < "$f")" "$(wc -l < "$f")" "$(stat -c %a -- "$f")"; done)" \
+    "9:1:600 9:1:600 10:1:600 9:0:600 10:2:600 "
+for f in "${FORMS[@]}"; do
+    c=$(basename -- "$f" .file)
+    cp -a -- "$H/one" "$H/pf$c"; R0=$(shim_runs)
+    ts "ts6$c" "$H/pf$c" "$f" "$T/work/t.apk" "$T/tout/t6$c.apk"
+    ok_eq TS6 "(E7) PIN file '$c': exit code, the line, no container, no count low (own reading)" \
+        "$RC $(grep -cx "release-key: refused: token PIN file $f must hold one line of 6 to 8 printable ASCII characters (make token-pin-file)" "$T/io/ts6$c.err") $(( $(shim_runs) - R0 )) $(lows "$H/pf$c")" \
+        "1 1 0 0"
+done
 head -c -1 -- "$T/pins/right.pin" > "$T/pins/nonl.file"
 ts ts6n "$H/n" "$T/pins/nonl.file" "$T/work/t.apk" "$T/tout/t6n.apk"
 ok_eq TS6 "(E7) a PIN file without a final newline signs: exit code, signer digest (own apksigner)" \
@@ -1444,6 +1523,22 @@ ok_eq TR "--softhsm-dir inside a Syncthing folder: exit code, the line" \
     "$RC $(grep -cx "release-key: refused: $T/sync/hsm is inside a Syncthing folder ($T/sync)" "$T/io/tr6.err")" "1 1"
 ok_eq TR "no container was started by the refusals of TS7 (but its symlink run), TS8 and TR" \
     "$(( $(tsign_runs) - RT0 ))" 1
+# (B-F8, A-P8) the SoftHSM store is mounted read-write next to the PIN: never the traced runs' HOME ($T/home), a
+# directory inside it (through a link), one that contains it ($T), or a store holding a socket — each refused by
+# sign --token before any container
+mkdir -m 700 "$T/home/hsm"; ln -s -- "$T/home/hsm" "$T/work/hsm-link"
+cp -a -- "$H/one" "$H/sock"; python3 -I -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$H/sock/s"
+for c in "$T/home:$T/home:is inside HOME:tr7" "$T/work/hsm-link:$T/home/hsm:is inside HOME:tr8" "$T:$T:contains HOME:tr9" \
+    "$H/sock:$H/sock:holds a socket; a SoftHSM store holds files only:tr10"; do
+    IFS=: read -r arg real why id <<<"$c"
+    R0=$(shim_runs)
+    rk "$id" sign --token --expect "$KD/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$arg" "$T/work/t.apk" "$T/tout/$id.apk"
+    ok_eq TR "--softhsm-dir that $why ($id): exit code, the line, no container, no OUT" \
+        "$RC $(grep -cxF "release-key: refused: --softhsm-dir $real $why" "$T/io/$id.err") $(( $(shim_runs) - R0 )) $(absent "$T/tout/$id.apk")" \
+        "1 1 0 absent"
+done
+ok_eq TR "the store with a socket is a store otherwise: own reading lists its token, the socket is a socket" \
+    "$(tflags "$H/sock" | grep -c .) $([ -S "$H/sock/s" ] && echo socket || echo none)" "1 socket"
 # E5: two tokens with different keys; the key of the token listed SECOND (own pkcs11-tool) signs, and only that token
 # sees the PIN (a wrong PIN marks it alone)
 S_ORDER=$(tflags "$H/S" | cut -d'|' -f1 | tr '\n' ' ')

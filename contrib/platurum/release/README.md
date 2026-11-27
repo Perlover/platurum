@@ -28,39 +28,50 @@ On the maintainer's own computer, alone, with nothing of the build machine:
    keeps it.
 5. `make -C contrib/platurum/release key` — the developer key; `make -C contrib/platurum/release upload-key` — the Play
    upload key. Both go to `KEY_DIR`, by default `~/.local/share/platurum-release/` (made 0700); another one with
-   `KEY_DIR=/absolute/path` on the make command line. A second run into the same directory refuses and changes
-   nothing. The password is generated (43 characters) and written only into `NAME.password`; `PASSWORD_MODE=tty`
-   asks for a typed one instead (stored too). Only values given on the make command line count: `KEY_DIR` or
-   `PASSWORD_MODE` exported in the shell are ignored. No make variable ever takes a password.
+   `KEY_DIR=/absolute/path` on the make command line (`DIR=` is refused, not ignored). A home-directory backup tool
+   usually copies `~/.local/share`: exclude `platurum-release` from it, or choose a `KEY_DIR` it does not cover. A
+   second run into the same directory refuses and changes nothing. The password is generated (43 characters) and
+   written only into `NAME.password`; `PASSWORD_MODE=tty` asks for a typed one instead (stored too). Only values
+   given on the make command line count: `KEY_DIR` or `PASSWORD_MODE` exported in the shell are ignored, except
+   inside an exported `MAKEFLAGS` or `GNUMAKEFLAGS`, whose definitions make reads as command-line values. No make
+   variable ever takes a password.
 6. `make -C contrib/platurum/release verify` — opens each key with its password file and proves it: one private-key
    entry, the DN `CN=Platurum, O=Perlover Traffic s.r.o.`, RSA 4096, the private key matching the certificate, and
    `NAME.cert.pem` and `NAME.cert-sha256` being that certificate. Any mismatch fails with its own line.
 7. KeePass (a group that is not exposed to Secret Service): one entry per key, `developer` and `upload`. The entry's
-   password is the content of `NAME.password`; attach `NAME.p12`; put `NAME.cert-sha256` (the public fingerprint) and
-   `NAME.cert.pem` into the notes or as attachments — they are public. Then the copy off this computer (Backups,
-   below).
-8. Restore test before deleting anything: in a new directory (`mkdir -m 700`), save the attachments from KeePass, write
-   the password into `NAME.password`, `chmod 600 NAME.p12 NAME.password` (KeePass saves attachments as 0644, and
-   `check`/`sign` refuse those), and `make -C contrib/platurum/release verify KEY_DIR=<that directory>`. Then delete
-   that directory.
-9. Removal, once the copies are checked (and, later, once the key is in both YubiKeys — BR-221): `rm` the `NAME.p12`
-   and `NAME.password` files of `KEY_DIR` on this computer. On an SSD or a journaling file system `rm` is not erasure
-   (no tool here promises that; `shred` does not either). The keystore is encrypted with its password; full-disk
-   encryption is what protects both at rest.
-10. On the machine that signs: copy the four files into a 0700 `KEY_DIR` there, review the signing image's Dockerfile
-    and inputs (The image pin, below), then `make -C contrib/platurum/release pin KEY_DIR=… REVIEWED_ID=sha256:…`
-    (`KEY_NAME=upload` for the upload key) and sign. Without a pin, `sign` refuses and names this step.
+   password is the content of `NAME.password` (copy it with a clipboard tool, e.g. `xclip -selection clipboard <
+   NAME.password` or `wl-copy < NAME.password`, and clear the clipboard after pasting; `cat` would leave it in the
+   terminal's scrollback); attach `NAME.p12`; put `NAME.cert-sha256` (the public fingerprint) and `NAME.cert.pem`
+   into the notes or as attachments — they are public. Then the copy off this computer (Backups, below).
+8. Restore test before deleting anything: in a new directory (`mkdir -m 700`), save from KeePass only `NAME.p12` and
+   the public `NAME.cert.pem` and `NAME.cert-sha256` — no password file — and `chmod 600 NAME.p12` (KeePass saves
+   attachments as 0644, and `check`/`sign` refuse that). Then `make -C contrib/platurum/release verify KEY_DIR=<that
+   directory>`: with no `NAME.password` there it asks for each key's password at the terminal; paste it from the
+   KeePass entry, which tests the copy of the password you keep. Then delete that directory.
+9. Removal comes last, in this order: the KeePass entries and the copy off this computer, both checked (steps 7–8);
+   the PEPK export of the developer key for Play App Signing (Google Play, below; it needs `developer.p12`); the
+   import into both YubiKeys (BR-221, not built yet); only then `rm` the `NAME.p12` and `NAME.password` files of
+   `KEY_DIR` on this computer. On an SSD or a journaling file system `rm` is not erasure (no tool here promises
+   that; `shred` does not either). The keystore is encrypted with its password; full-disk encryption is what
+   protects both at rest.
+10. On the machine that signs: bring `NAME.p12`, `NAME.cert.pem` and `NAME.cert-sha256` into a 0700 `KEY_DIR` there
+    from KeePass (with no password file there, `sign --password-tty` asks for the password), or with `scp` from this
+    computer before step 9 (with `NAME.password`, for unattended signing); never through Syncthing or another synced
+    folder. `chmod 600` the keystore and the password file. Then build the signing image yourself from the commit you
+    reviewed and pin the ID that build printed (The image pin, below): `make -C contrib/platurum/release pin KEY_DIR=…
+    SIGN_IMAGE=sha256:… REVIEWED_ID=sha256:…` (the same ID twice; `KEY_NAME=upload` for the upload key), and sign.
+    Without a pin, `sign` refuses and names this step.
 
 `make -C contrib/platurum/release help` lists the targets; `import` (the YubiKey, BR-221) is not built yet. The
-selftest needs the builder image and a test APK, so it runs on the build machine only.
+selftest needs the builder image and a test APK, so it runs on the build machine only (Selftest, below).
 
 ```
 release-key.sh image
 release-key.sh create --dir DIR --name developer --password generate
 release-key.sh create --dir DIR --name upload    --password generate
 release-key.sh check  --dir DIR --name developer
-release-key.sh pin    --expect DIR/developer.cert-sha256 --image electrum-android-builder-img-platurum:latest \
-                      --reviewed sha256:<the ID you reviewed>
+release-key.sh pin    --expect DIR/developer.cert-sha256 --image sha256:<the ID your build printed> \
+                      --reviewed sha256:<the same ID>
 release-key.sh sign   --keystore DIR/developer.p12 --name developer --expect DIR/developer.cert-sha256 \
                       --password-file DIR/developer.password  Platurum-unsigned.apk  Platurum.apk
 release-key.sh sign   --keystore DIR/upload.p12 --name upload --expect DIR/upload.cert-sha256 \
@@ -101,24 +112,32 @@ Password modes:
 `check --dir DIR --name NAME` (`make verify`) runs the key image offline with two read-only mounts, `NAME.p12` and
 `NAME.cert.pem`, and the password from `NAME.password` (or typed, when there is no password file) on standard input.
 It demands: the keystore opens; exactly one entry, alias NAME, a private-key entry; owner and issuer both the DN above;
-`4096-bit RSA key`; one certificate whose SHA-256 equals `NAME.cert-sha256`; `NAME.cert.pem` byte-for-byte that
-certificate (DER digests); and a certificate request that keytool signs with the private key verifies against the
-certificate's public key (openssl), so the private key matches the certificate without ever leaving the keystore.
-It writes nothing.
+`4096-bit RSA key`; one certificate whose SHA-256 equals `NAME.cert-sha256`; the first certificate in `NAME.cert.pem`
+being that certificate (equal DER digests; anything after that first certificate is not read); and a certificate
+request that keytool signs with the private key verifies against the certificate's public key (openssl), so the
+private key matches the certificate without ever leaving the keystore. It writes nothing. Before it reads anything it
+refuses a keystore or password file that is not a regular file of this uid with mode 0600 or 0400 (a symlink
+included), an empty password file, and a key directory inside a git work tree or a Syncthing folder; a password file
+without a final newline is read as its one line.
 
 ## The image pin
 
 Two images touch the keys, and nothing runs by a tag:
 - the key image (`KEY_IMAGE` in `release-key.sh`, a public JRE image by digest) for `create` and `check`; it is the
   same on every machine and changes only by a reviewed code change of that line;
-- the signing image (apksigner, zipalign, jarsigner: the builder image `electrum-android-builder-img-platurum`) for
-  `sign` and `verify`, pinned per key and per machine.
+- the signing image (apksigner, zipalign, jarsigner: an image built from `contrib/android/Dockerfile`, the builder
+  image of the APK builds) for `sign` and `verify`, pinned per key and per machine.
 
-`pin --expect DIR/NAME.cert-sha256 --image IMAGE --reviewed ID` (`make pin REVIEWED_ID=…`) is the step after a
-review: look at the Dockerfile and the inputs that built IMAGE, take its ID
-(`docker image inspect -f '{{.Id}}' electrum-android-builder-img-platurum:latest`), and pass that ID. `pin` refuses
-when IMAGE is not exactly the reviewed ID now (a tag moved after the review), and an image without the signing
-tools. Then it tags the ID `platurum-release-signer:<the 64 hex of the ID>` — one tag per ID, never moved, so that
+`pin --expect DIR/NAME.cert-sha256 --image IMAGE --reviewed ID` (`make pin SIGN_IMAGE=… REVIEWED_ID=…`) is the step
+after a review, and ID must be the ID of an image you built yourself from the commit you reviewed. In a fresh clone
+checked out at that commit, read `contrib/android/Dockerfile` and the files it copies, then build it there without a
+tag, as `contrib/android/build.sh` does: `docker build -q --build-arg UID="$(id -u)" --file contrib/android/Dockerfile .`
+(`-q` prints only the image's ID; add `--no-cache` so that no layer is reused from an earlier build on that machine).
+Pass that ID as IMAGE and as ID. Never take the ID from the shared tag (`docker image inspect …
+electrum-android-builder-img-platurum:latest`): it says only what was built last on that machine, because every APK
+build there (`contrib/android/build.sh`) rebuilds that tag from whatever tree it runs in and labels no commit. `pin`
+refuses when IMAGE is not exactly the reviewed ID now (when IMAGE is a tag: it moved after the review), and an image
+without the signing tools. Then it tags the ID `platurum-release-signer:<the 64 hex of the ID>` — one tag per ID, never moved, so that
 `docker image prune` keeps a pinned image after a rebuild moves the builder tag — and only then writes the ID into
 `NAME.image-id` (0644). Running it again with the same ID writes nothing and restores a lost tag; with another
 reviewed ID it re-pins. `sign` and `verify` read `NAME.image-id` next to the `--expect` file and run only that ID: the
@@ -168,13 +187,15 @@ Never put DIR inside the code repository: the build container mounts it.
 Lost key = no update ever again for anyone who installed the APK from the website or from F-Droid with the developer
 signature. Keep two copies of `NAME.p12`, `NAME.cert-sha256` and `NAME.cert.pem` off this computer on two different
 media (for example two USB sticks in two places), and the password separately (a password manager and paper). Not
-in a Syncthing folder (`create` refuses that for the live copy for the same reason).
+in a Syncthing folder or any other synced folder (`create` refuses Syncthing for the live copy for the same reason),
+and not in a home-directory backup that nobody decided on (`~/.local/share/platurum-release` included, step 5).
 
 After making a backup, check it: in a shell with `umask 077`, copy `NAME.p12`, `NAME.cert.pem` and `NAME.cert-sha256`
 from the backup medium into a fresh 0700 directory on this machine (a FAT or exFAT stick cannot hold the 0600 mode and
-this uid's ownership that `check` and `sign` demand), put the password into `NAME.password` there, run
-`make -C contrib/platurum/release verify KEY_DIR=<that directory>`, and delete the directory. On the signing machine
-the same copy can also `sign` a copy of any APK after a `pin`.
+this uid's ownership that `check` and `sign` demand), with no password file, run
+`make -C contrib/platurum/release verify KEY_DIR=<that directory>`, paste or type the password when it asks, and
+delete the directory. On the signing machine the same copy can also `sign --password-tty` a copy of any APK after a
+`pin`.
 
 ## The fingerprint on the website
 
@@ -253,7 +274,10 @@ Before the real key is created:
 
 `release-key.sh selftest [--apk TEST_APK]` (`make selftest`), run from a git work tree of this repository (one cell
 checks its `.gitignore`) on a machine with the key image, the builder image and a test APK, creates throwaway keys in
-a temporary directory and deletes them at the end (a few minutes). Every run gets a temporary HOME, so the real
+a temporary directory and deletes them at the end (a few minutes). Its default test APK lies in the `.apk-build`
+directory next to the clone's main git directory; from another clone give that directory in the environment,
+`PLATURUM_BUILD_DIR=/path/to/.apk-build make -C contrib/platurum/release selftest`, or the APK itself,
+`release-key.sh selftest --apk FILE` (its `.txt` from `build-test-apk.sh` next to it). Every run gets a temporary HOME, so the real
 default `KEY_DIR` is never touched. It signs a copy of a test APK (default: a test build in the build area of
 `contrib/platurum/build-test-apk.sh`) and generated AABs, and checks the shape of a key, the make targets (the
 default directory, refusals, a second `make key`, variables from the environment ignored), `check` against broken key

@@ -448,6 +448,7 @@ cmd_check() {
     read_expect "$sha"
     if [ -e "$pwf" ] || [ -L "$pwf" ]; then
         check_secret_file "password file" "$pwf"
+        [ -s "$pwf" ] || die "refused: password file $pwf is empty"
         src=$pwf
     else
         src="the terminal"
@@ -457,9 +458,9 @@ cmd_check() {
     STEP="check key in container"
     # every line comes back prefixed (R/X/Q exit codes, L keytool's listing, D/P certificate digests, V/M key match);
     # the private key never leaves the keystore: keytool signs a certificate request with it, openssl checks that
-    # signature against the certificate's public key
+    # signature against the certificate's public key; a password file without a final newline is read as its one line
     local script='
-        IFS= read -r pw
+        IFS= read -r pw || [ -n "$pw" ]
         J=-J-XX:-CreateCoredumpOnCrash
         rc=0
         printf "%s\n" "$pw" | keytool $J -list -v -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \

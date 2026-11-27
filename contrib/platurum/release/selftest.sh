@@ -833,6 +833,43 @@ mk k9 verify KEY_DIR="$T/k9"
 ok_eq K9 "a second entry: make's exit code, the line" \
     "$RC $(grep -c "^release-key: check failed: $T/k9/developer.p12 must hold exactly one PrivateKeyEntry with alias developer\$" "$T/io/k9.err")" "2 1"
 
+# K10: check's own guards of the secret files (README: KeePass saves attachments as 0644), and the password file's
+# last line (a file saved without a final newline is read; an empty one is refused); copies of the M developer key
+k10() {   # k10 DIR: the developer key's four files, copied with their modes
+    kdir "$1"; cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$1/"
+}
+R0=$(shim_runs)
+k10 "$T/k10a"; chmod 644 "$T/k10a/developer.p12"
+mk k10a verify KEY_DIR="$T/k10a"
+ok_eq K10 "a 0644 keystore: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: keystore $T/k10a/developer.p12 must be mode 0600 or 0400 and owned by uid $(id -u)" "$T/io/k10a.err")" "2 1"
+k10 "$T/k10b"; chmod 644 "$T/k10b/developer.password"
+mk k10b verify KEY_DIR="$T/k10b"
+ok_eq K10 "a 0644 password file: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: password file $T/k10b/developer.password must be mode 0600 or 0400 and owned by uid $(id -u)" "$T/io/k10b.err")" "2 1"
+k10 "$T/k10c"; rm -f -- "$T/k10c/developer.password"; ln -s -- "$MK/developer.password" "$T/k10c/developer.password"
+mk k10c verify KEY_DIR="$T/k10c"
+ok_eq K10 "a symlinked password file: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: password file $T/k10c/developer.password is not a regular file" "$T/io/k10c.err")" "2 1"
+k10 "$T/k10e"; : > "$T/k10e/developer.password"
+mk k10e verify KEY_DIR="$T/k10e"
+ok_eq K10 "an empty password file: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: password file $T/k10e/developer.password is empty" "$T/io/k10e.err")" "2 1"
+ok_eq K10 "no container was started by the four refused checks" "$(( $(shim_runs) - R0 ))" 0
+k10 "$T/k10d"; rm -f -- "$T/k10d/developer.password"; head -c -1 -- "$MK/developer.password" > "$T/k10d/developer.password"
+ok_eq K10 "the password file without a final newline: bytes (43 generated characters), newlines" \
+    "$(stat -c %s -- "$T/k10d/developer.password") $(wc -l < "$T/k10d/developer.password")" "43 0"
+mk k10d verify KEY_DIR="$T/k10d"
+ok_eq K10 "no final newline: make's exit code, key ok, the fingerprint of own keytool" \
+    "$RC $(grep -cx "key ok: $T/k10d/developer.p12" "$T/io/k10d.out") $(grep -cx "certificate SHA-256: $DM" "$T/io/k10d.out")" "0 1 1"
+
+# K11: check refuses a key directory inside a Syncthing folder ($T/sync carries .stfolder since C6b), before any container
+R0=$(shim_runs)
+k10 "$T/sync/k11"
+mk k11 verify KEY_DIR="$T/sync/k11"
+ok_eq K11 "a key directory inside a Syncthing folder: make's exit code, the line, no container" \
+    "$RC $(grep -cx "release-key: refused: $T/sync/k11 is inside a Syncthing folder ($T/sync)" "$T/io/k11.err") $(( $(shim_runs) - R0 ))" "2 1 0"
+
 # ---------- M5, M6, M7, M9: Makefile refusals, the recipe text, the Makefile linter, the image step ----------
 mk m5a key KEY_DIR=rel-m5
 ok_eq M5 "relative KEY_DIR: make's exit code, the message, nothing created" \
@@ -868,6 +905,32 @@ EOF
 )
 ok_eq M7 "LINTER: Makefile lines outside the allowed forms" "$(head -n1 <<<"$LINTM")" 0
 [ "$(head -n1 <<<"$LINTM")" = 0 ] || tail -n +2 <<<"$LINTM"
+# M13: DIR= (the order's spelling) is refused, never ignored: no key in the asked directory, none in the default one
+# (a HOME of its own, so that a key made there would show)
+RK_ENV=("HOME=$T/home13")
+mk m13 key DIR="$T/m13-asked"
+ok_eq M13 "make key DIR=…: make's exit code, the refusal naming KEY_DIR=, no asked dir, no default dir" \
+    "$RC $(grep -c '^Makefile:[0-9]*: \*\*\* release keys: DIR= is not read; the key directory is KEY_DIR=/absolute/path\.' "$T/io/m13.err") $(absent "$T/m13-asked") $(absent "$T/home13/.local/share/platurum-release")" \
+    "2 1 absent absent"
+# M14 (A-I1): the internal variables cannot be replaced from the command line or by `make -e`
+mk m14a -n key KEY_DIR="$T/m14" "PASSWORD_FLAGS=--password tty"
+RK_ENV=("PASSWORD_FLAGS=--password tty")
+mk m14b -e -n key KEY_DIR="$T/m14"
+ok_eq M14 "PASSWORD_FLAGS on the command line, then in the environment with make -e: the generate line, no tty flag" \
+    "$(grep -cxF 'bash release-key.sh create --dir "$KEY_DIR" --name developer --password generate' "$T/io/m14a.out") $(grep -c -- '--password tty' "$T/io/m14a.out") $(grep -cxF 'bash release-key.sh create --dir "$KEY_DIR" --name developer --password generate' "$T/io/m14b.out") $(grep -c -- '--password tty' "$T/io/m14b.out")" \
+    "1 0 1 0"
+mk m14c key KEY_DIR=rel-m14c need_dir=
+ok_eq M14 "need_dir= on the command line: make's exit code, the KEY_DIR refusal, nothing created" \
+    "$RC $(grep -cx 'release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)' "$T/io/m14c.err") $(absent "$SELF_DIR/rel-m14c")" "2 1 absent"
+mk m14d key KEY_DIR="$T/m14d" PASSWORD_MODE=bogus-mode-M14 need_mode=
+ok_eq M14 "need_mode= on the command line: make's exit code, the mode refusal, nothing created" \
+    "$RC $(grep -cx 'release keys: PASSWORD_MODE must be generate or tty' "$T/io/m14d.err") $(absent "$T/m14d")" "2 1 absent"
+mk m14e key KEY_DIR=rel-m14e SHELL=/bin/true
+ok_eq M14 "SHELL=/bin/true on the command line: make's exit code, the KEY_DIR refusal" \
+    "$RC $(grep -cx 'release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)' "$T/io/m14e.err")" "2 1"
+mk m14f key KEY_DIR=rel-m14f ".SHELLFLAGS=-c true"
+ok_eq M14 ".SHELLFLAGS=-c true on the command line: make's exit code, the KEY_DIR refusal" \
+    "$RC $(grep -cx 'release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)' "$T/io/m14f.err")" "2 1"
 RK_ENV=("PATH=$T/fake:/usr/bin:/bin")
 rk m9a image
 ok_eq M9 "image without the key image (fake docker): exit code, one pull by the digest, the tag" \
@@ -890,6 +953,29 @@ ok_eq M12 "no key image: exit code, message, nothing created, no container" \
     "$RC $(grep -c "^release-key: refused: the key image $KEY_REF is not present; get it with: release-key.sh image (make image)\$" "$T/io/m12.err") $(absent "$T/m12") $(grep -c '^run' "$T/fake/log")" \
     "1 1 absent 0"
 
+# P8 (D2): the tag comes before the pin: a docker whose tag fails leaves no NAME.image-id (a second fake docker: the
+# image is present under the reviewed ID, its probe container succeeds, tag fails)
+mkdir -p "$T/fake2"
+{
+    echo '#!/bin/bash'
+    printf 'LOG=%q ID=%q\n' "$T/fake2/log" "$FAKE_ID"
+    printf '%s\n' 'printf "%s\n" "$*" >> "$LOG"' \
+        'case "$1" in' \
+        '    context) echo unix:///var/run/docker.sock ;;' \
+        '    image) echo "$ID" ;;' \
+        '    run) exit 0 ;;' \
+        '    tag) exit 1 ;;' \
+        '    *) exit 3 ;;' \
+        'esac'
+} > "$T/fake2/docker"
+chmod 700 "$T/fake2/docker"
+kdir "$T/p8"; cp -- "$MK/developer.cert-sha256" "$T/p8/"
+RK_ENV=("PATH=$T/fake2:/usr/bin:/bin")
+rk p8 pin --expect "$T/p8/developer.cert-sha256" --image some-signing-image --reviewed "$FAKE_ID"
+ok_eq P8 "tag fails (fake docker): exit code, the line, one probe run, one tag call, no pin" \
+    "$RC $(grep -cx "release-key: could not tag $FAKE_ID as $SIGNER:${FAKE_ID#sha256:}" "$T/io/p8.err") $(grep -c '^run ' "$T/fake2/log") $(grep -cx "tag $FAKE_ID $SIGNER:${FAKE_ID#sha256:}" "$T/fake2/log") $(absent "$T/p8/developer.image-id")" \
+    "1 1 1 1 absent"
+
 # ---------- X1 (acceptance 4): keys from the key image, signed on a "machine" without a pin, after `make pin` ----------
 X="$T/mk2"; kdir "$X"
 cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$X/"
@@ -905,6 +991,11 @@ rk x1b sign --keystore "$X/developer.p12" --name developer --expect "$X/develope
     "$APK" "$T/out/x1b.apk"
 ok_eq X1 "after the pin: sign exit code, signer digest (own apksigner) == own keytool digest of the key" \
     "$RC $(apk_digest "$(apk_view "$T/out/x1b.apk")")" "0 $DM"
+# the README's form: the image named by the ID an own build printed, no tag involved (SIGN_IMAGE = REVIEWED_ID)
+kdir "$T/x1i"; cp -- "$MK/developer.cert-sha256" "$T/x1i/"
+mk x1i pin KEY_DIR="$T/x1i" SIGN_IMAGE="$PIN_ID" REVIEWED_ID="$PIN_ID"
+ok_eq X1 "make pin SIGN_IMAGE=<ID> REVIEWED_ID=<ID>: exit code, the line, the pin" \
+    "$RC $(grep -cx "pinned: $T/x1i/developer.image-id = $PIN_ID" "$T/io/x1i.out") $(cat -- "$T/x1i/developer.image-id" 2>&1)" "0 1 $PIN_ID"
 
 # ---------- C24d (E2), C24e (N1): check and an ssh endpoint ----------
 R0=$(shim_runs)
@@ -1174,7 +1265,7 @@ KNOWN="$T/known.list"
     printf '%s\n' "$KD/dev-a.password" "$KD/dev-b.password" "$KD/dev-x.password" "$KD/tty-b.password" \
         "$T/work/open.password" "$T/sync/dev-a.password" "$PATS" "$T"/secrets/tty{1,2,3a,3b}.pw \
         "$T/pinz/dev-a.password" "$MK/developer.password" "$MK/upload.password" "$DEF/developer.password" "$DEF/upload.password" \
-        "$T"/{k0,k2,k3,k4,k5a,k5b,k6,k9,mk2}/developer.password "$T/secrets/k5.pw"
+        "$T"/{k0,k2,k3,k4,k5a,k5b,k6,k9,k10a,k10b,k10d,mk2,sync/k11}/developer.password "$T/secrets/k5.pw"
     find "$D17" -path "$D17/.create.*/k17.password"
 } > "$KNOWN"
 HITS="$T/hits.list"
@@ -1190,24 +1281,27 @@ NCALLS=$(grep -c '^core=' "$SHIM_LOG")
 ok_eq C25 "the shim recorded docker calls of the product (count printed: $NCALLS)" "$([ "$NCALLS" -ge 1 ] && echo yes || echo no)" yes
 ok_eq C25 "docker calls with a core limit other than soft 0 hard 0" "$(( NCALLS - $(grep -c $'^core=0 0\x1f' "$SHIM_LOG") ))" 0
 # C4c — LINTER (reads product source as text): in the container scripts `$pw` appears only as
-# `printf "%s\n" "$pw" |`; on the host side only in builtins of the allowed forms
+# `printf "%s\n" "$pw" |` (and the test of check's read); on the host side only in builtins of the allowed forms; an
+# allowed line holds exactly as many password references as its form, so a second `"$pw"` on it is caught
 LINT=$(python3 -I - "$RK" "$SELF_DIR/selftest.sh" <<'EOF'
 import re, sys
 rk, st = open(sys.argv[1]).read().splitlines(), open(sys.argv[2]).read().splitlines()
-ALLOWED = [
-    r'^\s*printf "%s\\n" "\$pw" \| keytool ',                           # container
-    r'^\s*\( set -o noclobber; printf \'%s\\n\' "\$pw" > "\$STAGING/\$name\.password" \)$',
-    r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box create ',
-    r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box check ',
-    r'^\s*printf \'%s\\n\' "\$pw" \| box sign ',
-    r'^\s*\[ "\$\{#pw\}" = "\$GEN_LEN" \] \|\| die ',
-    r'^\s*valid_tty_password "\$pw"$',
-    r'^\s*\[ "\$pw" = "\$pw2" \] \|\| \{ pw=; pw2=; die ',
-    r'^\s*printf -v "\$2" \'%s\' "\$__v"$',
-    r'^\s*pw=\$\{raw:0:\$GEN_LEN\}$',
+REF = re.compile(r'\$\{?#?(pw2?|__v|raw)\b')
+ALLOWED = [   # (form, password references on the line)
+    (r'^\s*printf "%s\\n" "\$pw" \| keytool ', 1),                       # container
+    (r'^\s*IFS= read -r pw \|\| \[ -n "\$pw" \]$', 1),                   # container (check)
+    (r'^\s*\( set -o noclobber; printf \'%s\\n\' "\$pw" > "\$STAGING/\$name\.password" \)$', 1),
+    (r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box create ', 1),
+    (r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box check ', 1),
+    (r'^\s*printf \'%s\\n\' "\$pw" \| box sign ', 1),
+    (r'^\s*\[ "\$\{#pw\}" = "\$GEN_LEN" \] \|\| die ', 1),
+    (r'^\s*valid_tty_password "\$pw"$', 1),
+    (r'^\s*\[ "\$pw" = "\$pw2" \] \|\| \{ pw=; pw2=; die ', 2),
+    (r'^\s*printf -v "\$2" \'%s\' "\$__v"$', 1),
+    (r'^\s*pw=\$\{raw:0:\$GEN_LEN\}$', 1),
 ]
-bad = [l for l in rk if re.search(r'\$\{?(pw2?|__v|raw)\b', l) and not any(re.search(a, l) for a in ALLOWED)
-       and not re.search(r'^\s*raw=\$\(LC_ALL=C tr ', l)]
+bad = [l for l in rk if REF.search(l)
+       and not any(re.search(a, l) and len(REF.findall(l)) == n for a, n in ALLOWED)]
 # the selftest never loads a password into a variable and greps passwords only with -f
 bad += ['selftest: ' + l for l in st if re.search(r'\$\(<|read [^#]*< *"?\$[A-Za-z_]*/?[^ ]*\.(pw|password)', l)]
 bad += ['selftest grep: ' + l for l in st if 'PATS' in l and re.search(r'\bgrep\b', l) and '-f "$PATS"' not in l]

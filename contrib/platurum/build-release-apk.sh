@@ -27,8 +27,9 @@
 # the APK carries no signature (no META-INF/*.SF|RSA|DSA|EC, no APK signing block) and passes zipalign -c -P 16 4;
 # package app.platurum.wallet, label Platurum, versionName = PLATURUM_VERSION, versionCode = get_apk_versioncode.py
 # --release, not debuggable; BuildConfig and the resource table in app.platurum.wallet; the same packaged QML,
-# catalogs, resources and permission as test builds; the Qt jars from this ABI's wallet dist, none from Electrum's;
-# exactly one APK in dist/, named Platurum-<version>-<abi>-release-unsigned.apk; the test build cache untouched.
+# catalogs (one per language file of the tree, ru_RU among them), resources and permission as test builds; the Qt
+# jars from this ABI's wallet dist, none from Electrum's; exactly one APK in dist/, named
+# Platurum-<version>-<abi>-release-unsigned.apk; the test build cache untouched.
 # Fails loudly on any step: "build-release-apk: FAILED at step '<step>': <reason>", non-zero exit.
 
 set -Eeuo pipefail
@@ -51,6 +52,10 @@ platurum_version() {
         "$1/electrum/version.py"
 }
 
+# the number of the fork's language files of a tree: a release APK carries one compiled catalog per file, as a
+# test APK does (build-test-apk.sh)
+fork_po_count() { find "$1/contrib/platurum/locale/po" -maxdepth 1 -name '*.po' | wc -l; }
+
 # 0 if path $1 is path $2 or inside it (both canonical)
 is_within() { case "$1/" in "$2"/*) return 0 ;; esac; return 1; }
 
@@ -62,7 +67,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --verify-only) [ $# -ge 2 ] || die "--verify-only needs an APK"; VERIFY_ONLY="$2"; shift 2 ;;
-        -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -76,9 +81,10 @@ COMMON_DIR=$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-
 MAIN=$(dirname "$COMMON_DIR")
 
 # ---------- the checks of one APK (offline, read-only mounts, my uid) ----------
-# $1: the APK; $2: the PLATURUM_VERSION it must carry; $3: the versionCode it must carry. Sets VERIFY_OUT.
+# $1: the APK; $2: the PLATURUM_VERSION it must carry; $3: the versionCode it must carry; $4: the number of the
+# fork's catalogs it must carry (fork_po_count of the tree it is built from). Sets VERIFY_OUT.
 verify_apk() {
-    local apk="$1" want_version="$2" want_code="$3" apk_dir apk_name
+    local apk="$1" want_version="$2" want_code="$3" want_catalogs="$4" apk_dir apk_name
     apk_dir=$(dirname "$apk"); apk_name=$(basename "$apk")
     docker image inspect "$IMAGE" >/dev/null 2>&1 || die "image $IMAGE not found"
     VERIFY_OUT=$(docker run --rm --name "platurum-release-verify-$$" --network none \
@@ -147,6 +153,7 @@ verify_apk() {
     [ "$(count classic_plugin_qml)" = 0 ] || die "classic plugin QML packaged: $(count classic_plugin_qml) files"
     [ "$(count m3_qml)" -gt 0 ] || die "no Material 3 QML packaged"
     [ "$(count fork_catalog_ru)" = 1 ] || die "electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum.mo missing from the APK"
+    [ "$(count fork_catalogs)" = "$want_catalogs" ] || die "fork catalogs in the APK: $(count fork_catalogs), language files: $want_catalogs"
     VERIFY_PKG="$pkg"; VERIFY_CODE="$code"; VERIFY_VERSION="$vname"
 }
 
@@ -155,8 +162,10 @@ if [ -n "$VERIFY_ONLY" ]; then
     command -v docker >/dev/null || die "docker not found"
     VERIFY_ONLY=$(readlink -e "$VERIFY_ONLY") || die "--verify-only APK does not exist"
     V=$(platurum_version "$REPO") || die "could not read PLATURUM_VERSION of $REPO"
-    WANT_CODE=$(python3 "$REPO/contrib/android/get_apk_versioncode.py" --release "$ARCH") || die "no release versionCode"
-    verify_apk "$VERIFY_ONLY" "$V" "$WANT_CODE"
+    # -B: no electrum/__pycache__ in this tree
+    WANT_CODE=$(python3 -B "$REPO/contrib/android/get_apk_versioncode.py" --release "$ARCH") || die "no release versionCode"
+    WANT_CATALOGS=$(fork_po_count "$REPO")
+    verify_apk "$VERIFY_ONLY" "$V" "$WANT_CODE" "$WANT_CATALOGS"
     echo "build-release-apk: verify OK: $VERIFY_PKG $VERIFY_VERSION ($VERIFY_CODE)"
     exit 0
 fi
@@ -255,8 +264,9 @@ step "check the clone builds the Platurum release identity"
 grep -q '^    export APP_PACKAGE_NAME=wallet$' "$CLONE/contrib/android/make_apk.sh" \
     || die "make_apk.sh in the build tree has no release package name (wrong ref?)"
 V=$(platurum_version "$CLONE") || die "could not read PLATURUM_VERSION of the clone"
-WANT_CODE=$(python3 "$CLONE/contrib/android/get_apk_versioncode.py" --release "$ARCH") || die "no release versionCode for $V"
-echo "PLATURUM_VERSION $V, versionCode $WANT_CODE"
+WANT_CODE=$(python3 -B "$CLONE/contrib/android/get_apk_versioncode.py" --release "$ARCH") || die "no release versionCode for $V"
+WANT_CATALOGS=$(fork_po_count "$CLONE")
+echo "PLATURUM_VERSION $V, versionCode $WANT_CODE, language files $WANT_CATALOGS"
 
 if [ ! -d "$CLONE/.buildozer_qml" ]; then
     if [ -n "$SEED" ]; then
@@ -301,7 +311,7 @@ mapfile -t ALL_APKS < <(find "$CLONE/dist" -maxdepth 1 -type f -name '*.apk')
 [ "${#ALL_APKS[@]}" = 1 ] || die "expected only $APK_NAME in $CLONE/dist, found: ${ALL_APKS[*]}"
 
 step "verify APK in $IMAGE"
-verify_apk "$APK" "$V" "$WANT_CODE"
+verify_apk "$APK" "$V" "$WANT_CODE" "$WANT_CATALOGS"
 
 # ---------- store ----------
 step "store APK in $OUT_DIR"

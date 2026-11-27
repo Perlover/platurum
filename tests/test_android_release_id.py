@@ -14,13 +14,19 @@ Behaviour (the real code runs; stand-ins only for what a phone provides):
   util.android_backup_dir (no caller in the product at the base of the track: a measure of the function only).
 - TestReleaseBuildArea: the real contrib/platurum/build-release-apk.sh in a temporary repository: the build areas it
   must refuse before it creates anything (plan v2 D5', cell C1).
+- TestReleaseVerifyOnly: the real build-release-apk.sh --verify-only in a temporary repository, a stand-in for docker
+  printing a recorded verification output: the catalog count against the tree's language files, and nothing
+  written into the tree (no electrum/__pycache__).
 - TestTestBuildFloor: the real contrib/platurum/build-test-apk.sh --check-badging on recorded badging lines (plan v2
   D6', edit E14).
 
 Linters (they read product sources as text):
 - TestSpecAddJarsLinter: android.add_jars of buildozer_qml.spec, read with ConfigParser as buildozer reads it.
 - TestMakeApkLinter: the package id per build mode in make_apk.sh, and its functions seed_release_dist and
-  build_abi cut out of the text and run in bash with a stand-in for make (edits E11, E13).
+  build_abi cut out of the text and run in bash with a stand-in for make (edits E11, E13); and the script from its
+  test package id through the per-ABI dispatch (the mode block, build_abi, the build types) cut out and run per
+  mode, with a stand-in for make that plays buildozer.
+- TestTestBuildFloorCallLinter: the versionCode floor is applied once in the real build path of build-test-apk.sh.
 """
 import configparser
 import importlib.util
@@ -203,11 +209,11 @@ class TestPackageIdAtRunTime(unittest.TestCase):
                 self.assertEqual([package], os.listdir(ext))
 
 
-def _plain_path_bin(tmp):
+def _plain_path_bin(tmp, extra=()):
     """a PATH with only the tools build-release-apk.sh needs before its tool checks: no docker, no flock"""
     b = os.path.join(tmp, 'bin')
     os.makedirs(b)
-    for tool in ('bash', 'git', 'readlink', 'dirname', 'realpath', 'sed', 'cat', 'date'):
+    for tool in ('bash', 'git', 'readlink', 'dirname', 'realpath', 'sed', 'cat', 'date', *extra):
         path = shutil.which(tool)
         assert path, tool
         os.symlink(path, os.path.join(b, tool))
@@ -272,6 +278,85 @@ class TestReleaseBuildArea(unittest.TestCase):
                     self.assertEqual(before, _listing(tmp))
 
 
+# the verification output recorded for the release APK H1 (.apk-build/release/out/2026-11-27-002252-c07240e1a-wd/
+# Platurum-0.1.0-arm64-v8a-release-unsigned.txt), shortened; its version and versionCode are those of the tree
+# version_tree makes, its catalog count is {catalogs}
+RELEASE_VERIFY_OUT = """### signature
+v1_sig_entries 0
+sig_block_magic 0
+apksigner_rc 1
+zipalign_rc 0
+apksigner: DOES NOT VERIFY
+### aapt badging
+package: name='app.platurum.wallet' versionCode='102033' versionName='1.2.3' platformBuildVersionName='16' \
+platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+application-label:'Platurum'
+application: label='Platurum' icon='res/2r.xml'
+native-code: 'arm64-v8a'
+### aapt permissions
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
+### aapt resources
+resource_table: Package Group 0 id=0x7f packageCount=1 name=app.platurum.wallet
+drawable/icon
+drawable/platurum_icon_background
+drawable/platurum_icon_foreground
+drawable/platurum_icon_monochrome
+drawable/platurum_notification_icon
+mipmap/icon_round
+### dex
+buildconfig_dex 1
+### packaged QML (assets/private.tar)
+classic_qml 0
+classic_plugin_qml 0
+m3_qml 151
+fork_catalogs {catalogs}
+fork_catalog_ru 1
+"""
+
+
+class TestReleaseVerifyOnly(unittest.TestCase):
+
+    def test_catalog_count_follows_the_language_files_and_the_tree_stays_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            bindir = _plain_path_bin(tmp, extra=('python3', 'find', 'wc', 'grep', 'id', 'basename'))
+            with open(os.path.join(bindir, 'docker'), 'w', encoding='utf-8') as f:
+                f.write('#!/bin/bash\n'
+                        'case "$1" in\n'
+                        '    image) exit 0 ;;\n'
+                        f'    run) cat "{tmp}/verify.out" ;;\n'
+                        '    *) echo "stand-in docker: unexpected $1" >&2; exit 2 ;;\n'
+                        'esac\n')
+            os.chmod(os.path.join(bindir, 'docker'), 0o755)
+            tree = os.path.join(tmp, 'tree')
+            version_tree(tree)
+            po = os.path.join(tree, 'contrib', 'platurum', 'locale', 'po')
+            os.makedirs(po)
+            for lang in ('de_DE', 'fr_FR', 'ru_RU'):
+                open(os.path.join(po, lang + '.po'), 'w').close()
+            script = os.path.join(tree, 'contrib', 'platurum', 'build-release-apk.sh')
+            shutil.copy(RELEASE_SCRIPT, script)
+            subprocess.run(['git', 'init', '-q'], cwd=tree, check=True, capture_output=True, timeout=60)
+            apk = os.path.join(tmp, 'apk', 'Platurum.apk')
+            os.makedirs(os.path.dirname(apk))
+            open(apk, 'w').close()
+            before = _listing(tree)
+            for catalogs, rc, stream, text in (
+                    (3, 0, 'stdout', 'build-release-apk: verify OK: app.platurum.wallet 1.2.3 (102033)\n'),
+                    (2, 1, 'stderr', 'fork catalogs in the APK: 2, language files: 3\n'),
+                    (4, 1, 'stderr', 'fork catalogs in the APK: 4, language files: 3\n')):
+                with self.subTest(catalogs=catalogs):
+                    with open(os.path.join(tmp, 'verify.out'), 'w', encoding='utf-8') as f:
+                        f.write(RELEASE_VERIFY_OUT.format(catalogs=catalogs))
+                    # no PYTHONDONTWRITEBYTECODE here: only the script's own python3 -B keeps the tree clean
+                    r = subprocess.run(['bash', script, 'arm64-v8a', '--verify-only', apk], capture_output=True,
+                                       text=True, timeout=60, env={'PATH': bindir, 'HOME': tmp})
+                    self.assertEqual(rc, r.returncode, r.stderr)
+                    self.assertTrue(getattr(r, stream).endswith(text), (r.stdout, r.stderr))
+                    self.assertEqual(before, _listing(tree))
+
+
 class TestTestBuildFloor(unittest.TestCase):
 
     def _check(self, text):
@@ -295,6 +380,21 @@ class TestTestBuildFloor(unittest.TestCase):
         r = self._check(V37_BADGING.replace(" versionCode='45408043'", ''))
         self.assertEqual(1, r.returncode)
         self.assertIn('no versionCode in the badging', r.stderr)
+
+
+class TestTestBuildFloorCallLinter(unittest.TestCase):
+    """linter: reads build-test-apk.sh as text; the floor that TestTestBuildFloor runs is applied to the badging of
+    the APK the build made: one call, after the verification container, before the APK is stored"""
+
+    def test_floor_applied_once_between_verification_and_store(self):
+        with open(TEST_SCRIPT, encoding='utf-8') as f:
+            src = f.read()
+        call = '\ncheck_versioncode_floor "$VERIFY_OUT"\n'
+        verify = '\nVERIFY_OUT=$(docker run '
+        store = '\nstep "store APK '
+        self.assertEqual((1, 1, 1), (src.count(call), src.count(verify), src.count(store)))
+        self.assertLess(src.index(verify), src.index(call))
+        self.assertLess(src.index(call), src.index(store))
 
 
 class TestSpecAddJarsLinter(unittest.TestCase):
@@ -428,6 +528,74 @@ build_abi arm64-v8a
             self.assertEqual(['own'], os.listdir(os.path.join(build, 'javaclasses', 'wallet')))
             self.assertEqual(['x'], os.listdir(os.path.join(build, 'libs_collections', 'Electrum')))
             self.assertFalse(os.path.exists(os.path.join(build, 'aars')))
+
+    def _run_identity_to_dispatch(self, tmp, *args):
+        """make_apk.sh from its test package id through the per-ABI dispatch, run as `make_apk.sh qml *args` in a
+        tree of version_tree. The stand-in for make on PATH (a program: it sees only exported variables) plays
+        buildozer: the package id is package.domain + '.' + package.name in lower case (_get_package), an
+        environment variable APP_PACKAGE_DOMAIN or APP_PACKAGE_NAME overrides the spec's value, the release mode is
+        "release" only with all four P4A_RELEASE_* set (get_release_mode), and the file is
+        dist/<package.name>-<version>-<archs>-<mode>.apk (bin_dir of the spec)"""
+        config = configparser.ConfigParser(allow_no_value=True)
+        config.read(SPEC, encoding='utf-8')
+        spec_name, spec_domain = config.get('app', 'package.name'), config.get('app', 'package.domain')
+        project = os.path.join(tmp, 'project')
+        contrib_android = version_tree(project)
+        dist = os.path.join(project, 'dist')
+        os.makedirs(dist)
+        open(os.path.join(contrib_android, 'android_debug.keystore'), 'w').close()  # no keytool
+        bindir = os.path.join(tmp, 'bin')
+        os.makedirs(bindir)
+        with open(os.path.join(bindir, 'make'), 'w', encoding='utf-8') as f:
+            f.write(f'''#!/bin/bash
+name="${{APP_PACKAGE_NAME:-{spec_name}}}"
+domain="${{APP_PACKAGE_DOMAIN:-{spec_domain}}}"
+if [ "$1" = apk ]; then mode=debug
+elif [ -n "${{P4A_RELEASE_KEYALIAS+x}}" ] && [ -n "${{P4A_RELEASE_KEYSTORE_PASSWD+x}}" ] \\
+        && [ -n "${{P4A_RELEASE_KEYSTORE+x}}" ] && [ -n "${{P4A_RELEASE_KEYALIAS_PASSWD+x}}" ]; then mode=release
+else mode=release-unsigned
+fi
+echo "make $1 id=$(echo "$domain.$name" | tr A-Z a-z) code=$APP_ANDROID_NUMERIC_VERSION archs=$APP_ANDROID_ARCHS" >> "{tmp}/make.log"
+echo fresh > "{dist}/$name-1.2.3-$APP_ANDROID_ARCHS-$mode.apk"
+''')
+        os.chmod(os.path.join(bindir, 'make'), 0o755)
+        start = self.src.index('\nexport APP_PACKAGE_DOMAIN=app.platurum.test\n') + 1
+        segment = self.src[start:self.src.index('\npopd\n', start) + 1]
+        harness = f'''set -e
+fail() {{ echo "FAIL: $*" >&2; exit 1; }}
+info() {{ echo "INFO: $*"; }}
+PROJECT_ROOT="{project}"
+CONTRIB_ANDROID="{contrib_android}"
+cd "$CONTRIB_ANDROID"
+{segment}'''
+        r = subprocess.run(['bash', '-c', harness, 'make_apk.sh', 'qml', *args], capture_output=True, text=True,
+                           timeout=60, env={'PATH': bindir + os.pathsep + os.environ['PATH'], 'HOME': tmp})
+        make_log = ''
+        if os.path.exists(os.path.join(tmp, 'make.log')):
+            with open(os.path.join(tmp, 'make.log')) as f:
+                make_log = f.read()
+        return r, make_log, sorted(os.listdir(dist))
+
+    def test_mode_block_and_build_abi_per_mode(self):
+        for args, make_log, files in (
+                (('arm64-v8a', 'debug'),
+                 f'make apk id={TEST_ID} code=45408043 archs=arm64-v8a\n',
+                 ['Electrum-1.2.3-arm64-v8a-debug.apk']),
+                (('arm64-v8a', 'release-unsigned'),
+                 f'make release id={RELEASE_ID} code=102033 archs=arm64-v8a\n',
+                 ['Platurum-1.2.3-arm64-v8a-release-unsigned.apk']),
+                (('arm64-v8a', 'release', 'pw'),
+                 f'make release id={RELEASE_ID} code=102033 archs=arm64-v8a\n',
+                 ['Platurum-1.2.3-arm64-v8a-release.apk']),
+                (('all', 'release-unsigned'),
+                 f'make release id={RELEASE_ID} code=102032 archs=armeabi-v7a\n'
+                 f'make release id={RELEASE_ID} code=102033 archs=arm64-v8a\n'
+                 f'make release id={RELEASE_ID} code=102034 archs=x86_64\n',
+                 ['Platurum-1.2.3-arm64-v8a-release-unsigned.apk', 'Platurum-1.2.3-armeabi-v7a-release-unsigned.apk',
+                  'Platurum-1.2.3-x86_64-release-unsigned.apk'])):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                r, got_log, got_files = self._run_identity_to_dispatch(tmp, *args)
+                self.assertEqual((0, make_log, files), (r.returncode, got_log, got_files), r.stderr)
 
 
 if __name__ == '__main__':

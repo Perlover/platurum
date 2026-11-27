@@ -147,7 +147,8 @@ ROLES = dict(amount=AMOUNT, balance=AMOUNT, capacity=AMOUNT, value=AMOUNT, local
              outpoint='ab' * 32 + ':1', short_id='123x4x1', addridx=1, numtx=3, type='receive',
              address='bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080', is_backup=False, is_imported=False,
              is_trampoline=False, node_alias='Alice', node_id='02' + 'ab' * 32, receive_frozen=False,
-             send_frozen=False, short_cid='123x4x1', state='OPEN', state_code=3, is_lightning=False, key='k1',
+             send_frozen=False, short_cid='123x4x1', state='OPEN', state_code=3, state_text='Open', is_lightning=False,
+             key='k1',
              message='Coffee with a friend', onchain_fallback=False, status=0, status_str='Unpaid', lightning=False,
              date='2026-11-20 12:34', timestamp=0, confirmations=10, section='older', complete=True)
 

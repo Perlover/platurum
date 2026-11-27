@@ -130,7 +130,8 @@ M3Page {
 
                     M3DetailRow {
                         label: qsTranslate('ChannelDetails', 'State')
-                        text: channeldetails.state
+                        // Platurum (BR-214): the state in words (stateText); the colour compares the core's value
+                        text: channeldetails.stateText
                         valueColor: channeldetails.state == 'OPEN' ? m3.success : m3.surfaceOn
                     }
                 }

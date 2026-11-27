@@ -236,8 +236,8 @@ msgstr "Nincs elég blokkláncon lévő pénzed a Lightning csatornáid védelm�
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Legalább {} összegnek kell a blokkláncon lennie ahhoz, hogy be tudd gyűjteni a csatornák kimeneteit."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. A Platurum szoftvert a Gracias Bitcoin S.A.S. de C.V. terjeszti MIT-licenc alapján. Az Electrum alapján készült. Ez mindenekelőtt azt jelenti, hogy a Platurum szoftver „ahogy van” alapon érhető el, és nem jár hozzá garancia."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. A Platurum szoftvert a Perlover Traffic s.r.o. terjeszti MIT-licenc alapján. Az Electrum alapján készült. Ez mindenekelőtt azt jelenti, hogy a Platurum szoftver „ahogy van” alapon érhető el, és nem jár hozzá garancia."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Nem vagyunk sem bank, sem pénzügyi szolgáltató. Ezenkívül nem tárolunk felhasználói fiókadatokat, és nem vagyunk közvetítők a szoftverünk és a Bitcoin-blokklánc közötti kapcsolatban. Ezért nincs lehetőségünk pénzeszközöket befagyasztani vagy egy csalárd tranzakciót visszavonni."
@@ -313,6 +313,62 @@ msgstr "A Platurum statikus csatorna biztonsági mentéseket használ. Ha elvesz
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "A Platurumban a „Küldés” gombbal olvasd be ezt a QR-kódot."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Egyeztetés alatt"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Megnyitás alatt"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Finanszírozás megerősítve"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Nyitva"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Lezárás megkezdve"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Lezárás alatt"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Kényszerített lezárás alatt"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Kényszerített lezárás kérve"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Elavult állapot"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Lezárva"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Visszaváltva"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Nincs kapcsolat"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Újracsatlakozik"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Kapcsolódási hiba"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6266,10 +6322,6 @@ msgid "{} ago"
 msgstr "{} ezelőtt"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "{} múlva"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} másodperc"
@@ -6319,6 +6371,57 @@ msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "több mint {} év"
 msgstr[1] "több mint {} év"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "{} másodperc múlva"
+msgstr[1] "{} másodperc múlva"
+
+msgid "in less than a minute"
+msgstr "kevesebb mint egy perc múlva"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "körülbelül {} perc múlva"
+msgstr[1] "körülbelül {} perc múlva"
+
+msgid "in about 1 hour"
+msgstr "körülbelül 1 óra múlva"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "körülbelül {} óra múlva"
+msgstr[1] "körülbelül {} óra múlva"
+
+msgid "in about 1 day"
+msgstr "körülbelül 1 nap múlva"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "körülbelül {} nap múlva"
+msgstr[1] "körülbelül {} nap múlva"
+
+msgid "in about 1 month"
+msgstr "körülbelül 1 hónap múlva"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "körülbelül {} hónap múlva"
+msgstr[1] "körülbelül {} hónap múlva"
+
+msgid "in about 1 year"
+msgstr "körülbelül 1 év múlva"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "több mint {} év múlva"
+msgstr[1] "több mint {} év múlva"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6661,8 +6764,8 @@ msgid "MIT License"
 msgstr ""
 
 msgctxt "About|"
-msgid "Author"
-msgstr ""
+msgid "Developer"
+msgstr "Fejlesztő"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10947,6 +11050,9 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "in {}"
+#~ msgstr "{} múlva"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

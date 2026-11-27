@@ -234,8 +234,8 @@ msgstr "ライトニングチャネルを保護するのに十分なオンチェ
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "チャネルのアウトプットをスイープできるようにするには、オンチェーンに少なくとも{}が必要です。"
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum は Gracias Bitcoin S.A.S. de C.V. により MIT ライセンスの下で配布されています。Platurum は Electrum をベースにしています。これは特に、Platurum ソフトウェアが現状のまま提供され、保証がないことを意味します。"
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum は Perlover Traffic s.r.o. により MIT ライセンスの下で配布されています。Platurum は Electrum をベースにしています。これは特に、Platurum ソフトウェアが現状のまま提供され、保証がないことを意味します。"
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. 私たちは銀行でも金融サービス提供者でもありません。また、ユーザーのアカウントデータを保存しておらず、私たちのソフトウェアと Bitcoin ブロックチェーンとの間のやり取りにおける仲介者でもありません。そのため、私たちには資金を凍結したり、不正な取引を取り消したりする手段がありません。"
@@ -311,6 +311,62 @@ msgstr "Platurumは静的チャネルバックアップを使用します。ウ�
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Platurumでは、「送信」ボタンを使ってこのQRコードをスキャンしてください。"
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "交渉中"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "オープン処理中"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "入金承認済み"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "オープン"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "クローズ準備中"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "クローズ中"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "強制クローズ中"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "強制クローズ要求済み"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "古い状態"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "クローズ済み"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "回収済み"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "未接続"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "再接続中"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "接続エラー"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6260,10 +6316,6 @@ msgid "{} ago"
 msgstr "{}前"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "{}後"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{}秒"
@@ -6307,6 +6359,51 @@ msgstr "約1年"
 msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "{}年以上"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "あと{}秒"
+
+msgid "in less than a minute"
+msgstr "あと1分未満"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "あと約{}分"
+
+msgid "in about 1 hour"
+msgstr "あと約1時間"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "あと約{}時間"
+
+msgid "in about 1 day"
+msgstr "あと約1日"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "あと約{}日"
+
+msgid "in about 1 month"
+msgstr "あと約1か月"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "あと約{}か月"
+
+msgid "in about 1 year"
+msgstr "あと約1年"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "あと{}年以上"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6640,8 +6737,8 @@ msgid "MIT License"
 msgstr ""
 
 msgctxt "About|"
-msgid "Author"
-msgstr ""
+msgid "Developer"
+msgstr "デベロッパー"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10908,6 +11005,9 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "in {}"
+#~ msgstr "{}後"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

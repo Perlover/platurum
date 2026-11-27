@@ -108,7 +108,8 @@ ItemDelegate {
                 M3Text {
                     Layout.alignment: Qt.AlignTop
                     role: 'labelLarge'
-                    text: model.state
+                    // Platurum (BR-214): the state in words (role state_text); the colour compares the core's value
+                    text: model.state_text
                     color: root._closed
                         ? m3.surfaceVariantOn
                         : model.state == 'OPEN'

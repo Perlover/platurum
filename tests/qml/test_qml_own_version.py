@@ -7,7 +7,8 @@ computed by hand from that number with the formula of contrib/android/get_apk_ve
 Behaviour (the real code):
 - TestAboutPage: the real AboutPage.qml of components_m3 in an offscreen scene (subprocess, Material style) with a BUILD
   map made of the real electrum.version constants, in the keys qeapp.py hands to the QML: the row "Version" shows
-  0.1.0, the Electrum item of "Based on Electrum" is headed "Electrum 4.8.4", and 4.8.4 is shown nowhere else.
+  0.1.0, the Electrum item of "Based on Electrum" is headed "Electrum 4.8.4", and 4.8.4 is shown nowhere else; the row
+  "Developer" shows "Perlover Traffic s.r.o.", the only text with that name, and no row is labelled "Author" (app-texts).
 - TestElectrumNumberUnchanged: what reads ELECTRUM_VERSION keeps Electrum's number - the client name for servers
   (Interface.client_name), the CLI command version, a new wallet file's first_electrum_version_used, the plugins'
   compatibility check, and the APK versionCode of get_apk_versioncode.py.
@@ -170,6 +171,13 @@ class TestAboutPage(unittest.TestCase):
 
     def test_electrums_number_is_shown_only_in_the_electrum_item(self):
         self.assertEqual([t for t in self.texts if '4.8.4' in t], ['Electrum 4.8.4'])
+
+    def test_one_row_names_the_developer_company(self):
+        # track app-texts (BR-203, brief acceptance 2): «Developer: Perlover Traffic s.r.o.» where «Author: Perlover» was;
+        # no other author or publisher row (the names written here by hand, as the key DN of the release key spells it)
+        self.assertEqual(self._after('Developer'), 'Perlover Traffic s.r.o.')
+        self.assertEqual([t for t in self.texts if 'Perlover' in t], ['Perlover Traffic s.r.o.'])
+        self.assertEqual([t for t in self.texts if t in ('Author', 'Publisher', 'Authors', 'Developers')], [])
 
 
 class TestElectrumNumberUnchanged(ElectrumTestCase):

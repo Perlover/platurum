@@ -4,6 +4,7 @@
 # use, MSG_TERMS_OF_USE, are Platurum's text in messages.py itself, for both GUIs: BR-16.) Only messages
 # where "Electrum" is the app are reworded; the meaning of each is kept. A protocol or server name stays.
 # The reworded strings are new source texts: they have no translations yet.
+# Platurum (BR-214): also the words for a channel's state (channel_state_text), shown by the channel page and list.
 
 from electrum.i18n import _
 from electrum.gui import messages
@@ -56,3 +57,41 @@ def message(key: str) -> str:
     if text is not None:
         return text
     return getattr(messages, key)
+
+
+def channel_state_text(gui_state: str) -> str:
+    """Platurum (BR-214): the words the channel page and the channel list show for a channel's state, translated in
+    the language of the moment. gui_state is the core's AbstractChannel.get_state_for_GUI(): a ChannelState name,
+    'FORCE-CLOSING' (a closing transaction not mined yet) or, for an open channel whose peer is not GOOD, a PeerState
+    name. The QML compares the raw value (state == 'OPEN'), never these words. An unknown value (a state a later
+    Electrum adds) is shown as it comes. The English words are keys Electrum's catalog does not have (its "Funded" and
+    "Disconnected" would show through the lookup without context: ru «Пополненые»)."""
+    if gui_state == 'PREOPENING':
+        return _('Negotiating', context='ChannelState')
+    if gui_state == 'OPENING':
+        return _('Opening', context='ChannelState')
+    if gui_state == 'FUNDED':
+        return _('Funding confirmed', context='ChannelState')
+    if gui_state == 'OPEN':
+        return _('Open', context='ChannelState')
+    if gui_state == 'SHUTDOWN':
+        return _('Shutting down', context='ChannelState')
+    if gui_state == 'CLOSING':
+        return _('Closing', context='ChannelState')
+    if gui_state in ('FORCE_CLOSING', 'FORCE-CLOSING'):
+        return _('Force-closing', context='ChannelState')
+    if gui_state == 'REQUESTED_FCLOSE':
+        return _('Force-close requested', context='ChannelState')
+    if gui_state == 'WE_ARE_TOXIC':
+        return _('Outdated state', context='ChannelState')
+    if gui_state == 'CLOSED':
+        return _('Closed', context='ChannelState')
+    if gui_state == 'REDEEMED':
+        return _('Redeemed', context='ChannelState')
+    if gui_state == 'DISCONNECTED':
+        return _('No connection', context='ChannelState')
+    if gui_state == 'REESTABLISHING':
+        return _('Reconnecting', context='ChannelState')
+    if gui_state == 'BAD':
+        return _('Connection error', context='ChannelState')
+    return gui_state

@@ -24,7 +24,7 @@ from . import ElectrumTestCase
 
 
 TERMS_TEXT = (
-    "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. "
+    "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. "
     "Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
     "\n\n"
     # point 2 exactly as upstream's text at 5a7dee95e

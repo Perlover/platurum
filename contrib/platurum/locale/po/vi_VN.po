@@ -242,8 +242,8 @@ msgstr "Bạn không có đủ tiền on-chain để bảo vệ các kênh Light
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Bạn nên có ít nhất {} on-chain để có thể quét các đầu ra của kênh."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum được Gracias Bitcoin S.A.S. de C.V. phân phối theo giấy phép MIT. Platurum dựa trên Electrum. Điều này chủ yếu có nghĩa là phần mềm Platurum được cung cấp nguyên trạng và không kèm bảo hành."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum được Perlover Traffic s.r.o. phân phối theo giấy phép MIT. Platurum dựa trên Electrum. Điều này chủ yếu có nghĩa là phần mềm Platurum được cung cấp nguyên trạng và không kèm bảo hành."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Chúng tôi không phải là ngân hàng hay nhà cung cấp dịch vụ tài chính. Ngoài ra, chúng tôi không lưu trữ dữ liệu tài khoản người dùng và không phải là bên trung gian trong tương tác giữa phần mềm của chúng tôi và chuỗi khối Bitcoin. Vì vậy, chúng tôi không có khả năng đóng băng tiền hoặc hoàn tác một giao dịch gian lận."
@@ -319,6 +319,62 @@ msgstr "Platurum dùng bản sao lưu kênh tĩnh. Nếu bạn mất tệp ví, 
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Trong Platurum, dùng nút 'Gửi' để quét mã QR này."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Đang thương lượng"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Đang mở"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Đã xác nhận cấp vốn"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Đã mở"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Đã bắt đầu đóng"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Đang đóng"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Đang buộc đóng"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Đã yêu cầu buộc đóng"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Trạng thái lỗi thời"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Đã đóng"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Đã thu hồi"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Không kết nối"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Đang kết nối lại"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Lỗi kết nối"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6292,10 +6348,6 @@ msgid "{} ago"
 msgstr "{} trước"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "sau {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} giây"
@@ -6339,6 +6391,51 @@ msgstr "khoảng 1 năm"
 msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "hơn {} năm"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "sau {} giây"
+
+msgid "in less than a minute"
+msgstr "trong chưa đầy một phút"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "sau khoảng {} phút"
+
+msgid "in about 1 hour"
+msgstr "sau khoảng 1 giờ"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "sau khoảng {} giờ"
+
+msgid "in about 1 day"
+msgstr "sau khoảng 1 ngày"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "sau khoảng {} ngày"
+
+msgid "in about 1 month"
+msgstr "sau khoảng 1 tháng"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "sau khoảng {} tháng"
+
+msgid "in about 1 year"
+msgstr "sau khoảng 1 năm"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "sau hơn {} năm"
 
 msgid "Invalid JSON code."
 msgstr "Mã JSON không hợp lệ."
@@ -6679,8 +6776,8 @@ msgid "MIT License"
 msgstr "Giấy phép MIT"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "Tác giả"
+msgid "Developer"
+msgstr "Nhà phát triển"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10950,6 +11047,13 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "in {}"
+#~ msgstr "sau {}"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "Tác giả"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

@@ -8,7 +8,7 @@ The debug key of the test builds (`android_debug.keystore`, password `unsafepass
 `release-key.sh` creates a key, checks it, pins the signing image, signs an APK or an AAB, and verifies a signed file.
 Everything that touches the key runs in an offline container (`--network none`, never pulled) with this uid, a
 read-only root, no capabilities, a core size limit of 0, and only the mounts it needs: the keystore (read-only), the
-input or the certificate (read-only), one staging directory, and for the token the PC/SC daemon's socket directory (read-only) or a SoftHSM store. The docker daemon must be local (a unix socket):
+input or the certificate (read-only), one staging directory, and for the token the PC/SC daemon's socket directory (read-only) or a SoftHSM store (ykman, The token: the PC/SC socket directory and the key's certificate and keystore files, read-only). The docker daemon must be local (a unix socket):
 `DOCKER_HOST` or a docker context pointing anywhere else is refused, because the password travels to the daemon
 through the docker CLI's standard input. `Makefile` next to the script runs the same commands for the maintainer.
 
@@ -51,8 +51,8 @@ On the maintainer's own computer, alone, with nothing of the build machine:
    KeePass entry, which tests the copy of the password you keep. Then delete that directory.
 9. Removal comes last, in this order: the KeePass entries and the copy off this computer, both checked (steps 7–8);
    the PEPK export of the developer key for Play App Signing (Google Play, below; it needs `developer.p12`); the
-   import into both YubiKeys and a `make token-check` of each on a signing machine (The token, below, steps 4–8:
-   it needs the polkit rule and the token image there); only then `rm` the `NAME.p12` and `NAME.password` files of
+   import into both YubiKeys and a `make token-check` of each on a signing machine (The token, below, steps 2–8:
+   the import and the check need the token image and the polkit rule); only then `rm` the `NAME.p12` and `NAME.password` files of
    `KEY_DIR` on this computer. On an SSD or a journaling file system `rm` is not erasure (no tool here promises
    that; `shred` does not either). The keystore is encrypted with its password; full-disk encryption is what
    protects both at rest.
@@ -81,7 +81,9 @@ release-key.sh sign   --keystore DIR/upload.p12 --name upload --expect DIR/uploa
                       --password-file DIR/upload.password  Platurum-unsigned.aab  Platurum.aab
 release-key.sh verify --expect DIR/developer.cert-sha256 Platurum.apk
 release-key.sh token-image    --expect DIR/developer.cert-sha256
+release-key.sh token-polkit
 release-key.sh token-import   --dir DIR --name developer
+release-key.sh token-ykman    --expect DIR/developer.cert-sha256 piv-info    (and the other ykman operations, The token)
 release-key.sh token-pin-file --dir DIR --name developer
 release-key.sh token-check    --expect DIR/developer.cert-sha256
 release-key.sh sign --token   --expect DIR/developer.cert-sha256 --pin-file DIR/developer.token-pin \
@@ -195,7 +197,7 @@ of a trusted image can run it.
 | A. DIR outside any git tree and Syncthing folder, e.g. `~/.local/share/platurum-release/` (0700), password file in it (`generate`, or `tty --store-password`) | every process of this uid (unattended jobs included) and root | any process of this uid, unattended |
 | B. As A, but `--password tty` without storing it | the keystore: this uid and root. The password: at rest only the person who knows it; while it is typed and the sign runs, it passes through this uid's terminal, the script and the docker CLI, where any process of this uid or root can catch it | only a person at a terminal |
 | C. A separate system user owns DIR; this uid may run only `sign` through a sudo rule | that user and root — and this uid as long as it is in the `docker` group: that group is root-equivalent (a container can mount any path), so this uid can copy the key unless it leaves the group, which the APK builds need | that user, or this uid through the sudo rule |
-| D. The developer key in a YubiKey (The token, below); `NAME.token-pin` (0600) in `KEY_DIR` | nobody: the private key never leaves the token. The PIN: every process of this uid and root (the file) | any process of this uid, but only while the token is inserted and touched (touch policy `cached`); with the polkit rule also processes of this uid outside the desktop session (cron, containers). Three wrong PINs block the token's PIV (PUK unblocks) |
+| D. The developer key in a YubiKey (The token, below); `NAME.token-pin` (0600) in `KEY_DIR` | nobody: the private key never leaves the token. The PIN: every process of this uid and root (the file) | any process of this uid, but only while the token is inserted and touched (touch policy `always`: one touch per signature); with the polkit rule also processes of this uid outside the desktop session (cron, containers). Three wrong PINs block the token's PIV (PUK unblocks) |
 
 Never put DIR inside the code repository: the build container mounts it.
 
@@ -203,28 +205,41 @@ Never put DIR inside the code repository: the build container mounts it.
 
 The developer key can live in a YubiKey 5 (PIV slot 9c), imported from the `.p12` that KeePass keeps; a second YubiKey
 holds the same key as a spare. The token signs; the key never leaves it; the PIN is in a file on each signing machine;
-the token is inserted only to sign. Everything below runs as yourself, except step 4 (root, once per signing machine).
+the token is inserted only to sign. **Every `ykman` operation runs in the token image, offline** (`--network none`; mounted:
+the host's pcscd socket directory and, for the import, the key's certificate and keystore files, read-only — nothing else),
+so the computer needs no `ykman` of its own: Docker, the distribution's pcscd and the polkit rule (step 3) are all. Every
+command below runs as yourself, from the top of the code clone; `make … token-polkit` asks before it uses `sudo` once.
+Each `make … token-*` that talks to a token wants exactly ONE YubiKey inserted.
 
 1. **Buy two YubiKey 5 with firmware 5.7.4 or newer** (RSA 4096 in PIV needs 5.7; the firmware never updates). "YubiKey
-   5" is a series, not a firmware: buy from Yubico or with a written "firmware 5.7.4+"; not FIPS. On arrival
-   `ykman info` (line `Firmware version`); below 5.7.4, return it.
-2. **Host tools:** `pcscd` (the distribution's package, started by its socket) and `ykman` 5.5 or newer — the
-   distribution's `yubikey-manager` is often older and cannot write RSA 4096: `pipx install yubikey-manager`. Docker
-   Engine as root (rootless Docker or Docker Desktop give pcscd another uid or no socket; `token-check` then names the
-   cause). A running `gpg-agent`/`scdaemon` may hold the reader (a GPG key on another YubiKey): `gpgconf --kill
-   scdaemon` before signing. Never run pcscd with `--debug` or `--apdu` while signing: its log would hold the PIN.
-3. **Before the import, on each new token, change the factory secrets** (all three are public): `ykman piv access
-   change-pin` (6–8 characters; the factory PIN is `123456`), `ykman piv access change-puk` (factory `12345678`),
-   `ykman piv access change-management-key --generate --protect` (a random management key kept on the token behind the
-   PIN). **Give both tokens the same PIN**: the PIN file is one per key (step 6), and the spare token must open with
-   it (the PUKs may differ). Put the PIN and the PUK into the KeePass entry of the developer key. Three wrong PINs
-   block the PIV PIN (the PUK unblocks it: `ykman piv access unblock-pin`); three wrong PUKs leave only `ykman piv
-   reset`, which erases the slots — then the second token and the KeePass `.p12` are what is left.
-4. **The polkit rule (root, once on each signing machine).** pcscd lets only the processes of the active desktop
-   session at the token; the signing container has no session and is refused (`token-check` says "pcscd refused this
-   process (polkit, 0x8010006a)"). Allow your own user, nothing else, with your user name from `id -un`. Which form of
-   the rule your polkit reads: `pkaction --version`. **`0.105` and older** (Debian and Ubuntu before 2023) read only
-   `.pkla` files — `/etc/polkit-1/localauthority/50-local.d/60-platurum-pcsc.pkla`:
+   5" is a series, not a firmware: buy from Yubico or with a written "firmware 5.7.4+"; not FIPS. On arrival (after
+   steps 2–3) `make -C contrib/platurum/release token-info` (line `Firmware version`); below 5.7.4, return it.
+2. **Host tools and the token image.** `pcscd` (the distribution's package, started by its socket) and Docker Engine as
+   root (rootless Docker or Docker Desktop give pcscd another uid or no socket; `token-check` then names the cause). No
+   `ykman`, no `pipx`: a `ykman` installed earlier is not used (it may stay or go). A running `gpg-agent`/`scdaemon` may
+   hold the reader (a GPG key on another YubiKey): `gpgconf --kill scdaemon` first. **Never run pcscd with `--debug` or
+   `--apdu`** while importing (its log would hold the private key itself: the import passes the key to the token through
+   pcscd, as any import does) or signing (the PIN). The token image is the pinned signing image plus ykcs11 (Yubico's
+   PKCS#11 module), pkcs11-tool, pkcs11-spy, SoftHSM and ykman 5.6.1: read `Dockerfile.token` first (the build runs it),
+   then `make -C contrib/platurum/release token-image` (the network: apt from `snapshot.debian.org` only; its build log on
+   the terminal shows every `Get:` line), and pin the ID it printed: `make … pin SIGN_IMAGE=sha256:… REVIEWED_ID=sha256:…`.
+   ykman comes from Debian's trixie snapshot: `python3-ykman` 5.6.1 checked by its sha256, its dependencies (among them
+   `python3-cryptography`, which decrypts the `.p12`, and `python3-pyscard`, which talks to pcscd) at the snapshot's
+   versions through its signed index; the command-line part is copied from that snapshot's `yubikey-manager` `.deb`
+   (checked by its sha256; the package itself is not installed, it would bring a pcscd, systemd and polkitd into the
+   image). The build prints `ykman --version` and one sha256 of the copied files. The image also carries a second PC/SC
+   client of protocol 4:4 for pcscd older than 2.3.0 (this distribution's 2.0.3): the token containers use it only when
+   pcscd refused the image's own client (4:5). A token image of another `Dockerfile.token` than the checkout's is refused
+   by every token command: rebuild and re-pin.
+3. **The polkit rule (once on each machine that touches a token):** `make -C contrib/platurum/release token-polkit`.
+   pcscd lets only the processes of the active desktop session at the token; the token containers have no session and are
+   refused ("pcscd refused this process (polkit, 0x8010006a)"). The target reads your user name (`id -un`) and which form
+   your polkit reads (`pkaction --version`: `0.105` and older read only `.pkla` files, anything newer — e.g. `124` —
+   JavaScript rules), prints the whole file and its path, and asks `[y/N]`; only `y` runs one `sudo` that installs it
+   (0644) — and never over another file: the same file already there → "already installed", nothing asked; a different
+   one → refused with the difference. When your user cannot read the directory (polkit's own often are root's), root
+   checks it after `y`. It ends with the command that removes the rule. By hand, the same two forms:
+   `/etc/polkit-1/localauthority/50-local.d/60-platurum-pcsc.pkla`:
    ```
    [Platurum: allow YOUR-USER to reach the token]
    Identity=unix-user:YOUR-USER
@@ -233,8 +248,7 @@ the token is inserted only to sign. Everything below runs as yourself, except st
    ResultInactive=yes
    ResultActive=yes
    ```
-   **Anything newer** (e.g. `124`) ignores `.pkla` and reads JavaScript rules —
-   `/etc/polkit-1/rules.d/60-platurum-pcsc.rules`:
+   or `/etc/polkit-1/rules.d/60-platurum-pcsc.rules`:
    ```
    polkit.addRule(function(action, subject) {
        if ((action.id == "org.debian.pcsc-lite.access_pcsc" ||
@@ -244,18 +258,36 @@ the token is inserted only to sign. Everything below runs as yourself, except st
        }
    });
    ```
-   From then on any process of this uid (cron jobs and containers included) can reach an inserted token; only the
-   touch still stops it — the PIN is in a file this uid reads (step 6) — so remove the token after signing.
-   `--disable-polkit` (every user of the machine) and a host-side relay are not used.
-5. **Import** — on the computer that has `developer.p12` (before step 9 of the fresh clone): insert ONE token and run
-   `make -C contrib/platurum/release token-import`. It checks ykman (5.5+), exactly one YubiKey, its firmware (5.7+)
-   and an empty slot 9c, then runs `ykman piv keys import --pin-policy once --touch-policy cached 9c developer.p12` and
-   `ykman piv certificates import --verify 9c developer.cert.pem`; ykman itself asks for the keystore password (paste
-   it from the KeePass entry, never `cat` it), the PIN and a touch — the script never passes a secret. It ends by
-   printing the slot's certificate SHA-256, which must equal `developer.cert-sha256`. Run `make … token-import` again
-   on the same token: it must refuse "slot 9c is occupied" before asking anything. Repeat with the second token, which
-   has the same PIN (step 3). The PIN policy `once` (the PIN once per session) is needed: Java's PKCS#11 provider
-   cannot enter the PIN before each signature; the policies are fixed at import.
+   From then on any process of this uid (cron jobs and containers included) can reach an inserted token; only the touch
+   still stops it — the PIN is in a file this uid reads (step 6) — so remove the token after signing. `--disable-polkit`
+   (every user of the machine) and a host-side relay are not used.
+4. **Before the import, on each new token, change the factory secrets** (all three are public):
+   `make -C contrib/platurum/release token-change-pin` (6–8 characters; the factory PIN is `123456`),
+   `make … token-change-puk` (factory `12345678`), `make … token-change-management-key` (`--generate --protect`: a random
+   management key kept on the token behind the PIN); ykman asks for every value on the terminal. **Give both tokens the
+   same PIN**: the PIN file is one per key (step 6), and the spare token must open with it (the PUKs may differ). Put the
+   PIN and the PUK into the KeePass entry of the developer key. Check with `make … token-piv-info` (PIN and PUK tries
+   3/3, the management key stored on the token, protected by PIN). Three wrong PINs block the PIV PIN (the PUK unblocks
+   it: `make … token-unblock-pin`); three wrong PUKs leave only `make … token-piv-reset`, which erases every PIV slot —
+   then the second token and the KeePass `.p12` are what is left.
+5. **Import** — on the computer that has `developer.p12` (before step 9 of the fresh clone; steps 2–4 done there):
+   insert ONE token and run `make -C contrib/platurum/release token-import`. A first container (no secret yet) checks
+   ykman (5.5+), exactly one YubiKey, its firmware (5.7+) and slot 9c; then a second one, on your terminal, runs `ykman
+   piv keys import --pin-policy once --touch-policy always 9c developer.p12` and `ykman piv certificates import --verify 9c
+   developer.cert.pem`; ykman itself asks for the keystore password (paste it from the KeePass entry, never `cat` it), the
+   management key or the PIN, the PIN again, and a touch (the line "TOUCH the token after the PIN (1 of 1)", then
+   ykman's own "Touch your YubiKey"). It reads the slot back and ends with "token: slot 9c certificate SHA-256 … (=
+   …/developer.cert-sha256); PIN policy once, touch policy always". The policies are fixed at import: PIN `once` (Java's
+   PKCS#11 provider cannot enter the PIN before each signature), touch `always` — every signature needs a touch: two per
+   APK (schemes v2 and v3), one per AAB, and there is no window in which a program of this uid signs untouched. Run `make
+   … token-import` again on the same token: it must refuse "slot 9c is occupied" before asking anything. Repeat with the
+   second token, which has the same PIN (step 4). **A stopped import:** stopped before the key was written, the slot is
+   empty — run it again; stopped after the key (a mistyped PIN, a missed touch), the next run says "holds the key of
+   developer.cert.pem without its certificate … adding the certificate only" (it proves first that the key in the slot is
+   this certificate's) and asks only for the PIN and the touch. A key in slot 9c that is not this certificate's, or one
+   with other policies, is refused; `make … token-slot-clear` deletes slot 9c's certificate and key after proving they are
+   the developer key's and after a `y` (the other slots, the PIN, the PUK and the management key stay). The decrypted key
+   exists only inside the offline ykman container and in the APDU that pcscd hands to the token (step 2).
 6. **The PIN file** — on each signing machine: `make -C contrib/platurum/release token-pin-file` asks for the token PIN
    twice (no echo, not in the shell history) and writes `KEY_DIR/developer.token-pin` (0600) — one file per key, the
    PIN of both tokens. The same rules as for a password file: refused when group- or other-readable, in a git tree or
@@ -264,38 +296,45 @@ the token is inserted only to sign. Everything below runs as yourself, except st
    and at most one final newline; anything else (a second line, an empty first line, a NUL) is refused before the
    token sees it (the signer would present the first line and burn a try). To change it, remove it and run
    `token-pin-file` again: it never overwrites a file.
-7. **The token image** — the pinned signing image plus ykcs11 (Yubico's PKCS#11 module), pkcs11-tool and SoftHSM.
-   Read `Dockerfile.token` first (the build runs it), then `make -C contrib/platurum/release token-image` (the
-   network: apt from `snapshot.debian.org` only; its build log on the terminal shows every `Get:` line), and pin the
-   ID it printed: `make … pin SIGN_IMAGE=sha256:… REVIEWED_ID=sha256:…`. The image also carries a second PC/SC client of protocol 4:4 for pcscd
-   older than 2.3.0 (this distribution's 2.0.3): the token container uses it only when pcscd refused the image's own
-   client (4:5). A token image of another `Dockerfile.token` than the checkout's is refused: rebuild and re-pin.
+7. **The ykman operations** — each one `make -C contrib/platurum/release <target>` with one token inserted, ykman in the
+   token image asking on your terminal: `token-info` (ykman's version, the inserted tokens, `ykman info`),
+   `token-piv-info`, `token-change-pin`, `token-change-puk`, `token-change-management-key`, `token-unblock-pin`,
+   `token-piv-reset` (first prints `piv info` and whether slot 9c holds the developer key, then ykman's own `[y/N]`),
+   `token-slot-clear` (step 5), `token-cert-export OUT=/abs/developer.cert.pem` (writes slot 9c's certificate, only if it
+   is `developer.cert-sha256`'s, never over a file). They need the token image pinned for the key (step 2) and the polkit
+   rule (step 3). Not offered: `ykman --version`/`type -a ykman` (the image pins it), `list --serials` with `--device`
+   (insert one token), and any option that would take a secret on the command line.
 8. **Check before the first signing, without a PIN:** insert the token, `make -C contrib/platurum/release token-check`.
    It prints the PC/SC client it used and "token ok: slot … holds the certificate SHA-256 …", or the cause: no pcscd
-   socket, the polkit refusal (step 4), a protocol refusal, no token with that certificate ("insert the token"), more
+   socket, the polkit refusal (step 3), a protocol refusal, no token with that certificate ("insert the token"), more
    than one ("leave one token inserted"), the final PIN try or a locked PIN, or no answer within 30 s.
-9. **Prove the PIN guard on each token, once:** enter one wrong PIN on purpose — `ykman piv access change-pin`, type a
-   wrong value as the current PIN, and a throwaway new one, and let it fail (it must say the PIN is wrong; `ykman piv
-   info` then shows 2 tries left — had it succeeded, the PIN changed: set the old one back) — then `make …
+9. **Prove the PIN guard on each token, once:** enter one wrong PIN on purpose — `make … token-change-pin`, type a
+   wrong value as the current PIN, and a throwaway new one, and let it fail (it must say the PIN is wrong; `make …
+   token-piv-info` then shows 2 tries left — had it succeeded, the PIN changed: set the old one back) — then `make …
    token-check` must print the warning "the token reports a wrong PIN entered before (PIN count low)". The next right
-   PIN (the first `make … token-sign`, or `change-pin` with the right current PIN) restores 3 tries. **If `token-check`
-   did not warn, the guard is dead on that token** (the module does not report the PIN counter): read `ykman piv info`
-   before every signing.
+   PIN (the first `make … token-sign`, or `token-change-pin` with the right current PIN) restores 3 tries. **If
+   `token-check` did not warn, the guard is dead on that token** (the module does not report the PIN counter): read
+   `make … token-piv-info` before every signing.
 10. **Sign:** `make -C contrib/platurum/release token-sign IN=/abs/Platurum-unsigned.apk OUT=/abs/Platurum.apk` (an
     `.aab` the same way, but only one meant for the token's key: the Play bundle is signed with the upload key, a
     file — `release-key.sh sign --keystore DIR/upload.p12 …`, above). Before the PIN is presented the tool finds
     exactly one certificate on the inserted tokens equal to `developer.cert-sha256` and stops otherwise; a token at its
-    final try or locked is never given the PIN. Then one login, touch the token when it flashes, APK Signature Scheme
-    v2 + v3 with the zip layout preserved (the APK is byte for byte the one the `.p12` would sign), and the same
-    verification as `sign`. A refused PIN stops at once (exit code 3, "one try used, not retried"): look at `ykman piv
-    info`, then remove `KEY_DIR/developer.token-pin` and write it anew (step 6); never loop. The release command ("The
-    release command" below) calls `release-key.sh sign --token` directly (make turns every failure into 2) and stops
-    at the first non-zero exit before the next file. Remove the token after signing: with the PIN policy `once` the
-    PIV applet stays unlocked while the token is inserted.
+    final try or locked is never given the PIN. Then one login and **a touch at each line `TOUCH the token now (1 of 2) /
+    Коснитесь токена (1 из 2)`, then `(2 of 2)`** (an AAB: `(1 of 1)`): a line appears when its signing operation starts,
+    and the token waits for the touch inside the call that follows within milliseconds; the token's own wait is about 15 s
+    (firmware) — a missed touch fails the signing ("signing failed …", exit 1; not a PIN refusal), run it again. APK
+    Signature Scheme v2 + v3 with the zip layout preserved (the APK is byte for byte the one the `.p12` would sign), and
+    the same verification as `sign`. A refused PIN stops at once (exit code 3, "one try used, not retried"): look at
+    `make … token-piv-info`, then remove `KEY_DIR/developer.token-pin` and write it anew (step 6); never loop. The
+    release command ("The release command" below) calls `release-key.sh sign --token` directly (make turns every failure
+    into 2), shows the same TOUCH lines, and stops at the first non-zero exit before the next file. Remove the token
+    after signing: with the PIN policy `once` the PIV applet stays unlocked while the token is inserted. The touch lines
+    come from pkcs11-spy inside the signing container, whose record (C_Login's PIN included) never leaves that container:
+    only the fixed line passes to the terminal.
 
 **A rehearsal without a token**: SoftHSM, a software token in a directory, with a key made for it only — never the real
 `.p12` (a 6–8 character PIN is all that would protect it there). The commands below run as written from the top of
-the main checkout on the signing machine (bash), after step 7 (the token image exists):
+the main checkout on the signing machine (bash), after step 2 (the token image exists):
 
 1. `R=$(mktemp -d -p /tmp)` — every file of the rehearsal goes there, outside HOME (a SoftHSM store in HOME, inside it or
    containing it, or holding a socket, is refused: it is mounted read-write next to the PIN).
@@ -335,23 +374,28 @@ the main checkout on the signing machine (bash), after step 7 (the token image e
    `APK=$(ls -1t .apk-build/release/out/*/Platurum-*-release-unsigned.apk | head -n 1)` (from anywhere else, put the
    main checkout's path before `.apk-build`), then
    `bash contrib/platurum/release/release-key.sh sign --token --expect "$R/keys/developer.cert-sha256" --pin-file "$R/keys/developer.token-pin" --module softhsm --softhsm-dir "$R/hsm" "$APK" "$R/signed.apk"`
-   — "signed with the token and verified". (`make token-sign` cannot do this: it has no `--module` or `--softhsm-dir`.)
+   — the two TOUCH lines (SoftHSM needs no touch: they show only when each operation starts), then "signed with the
+   token and verified". (`make token-sign` cannot do this: it has no `--module` or `--softhsm-dir`.)
 8. `bash contrib/platurum/release/release-key.sh verify --expect "$R/keys/developer.cert-sha256" "$R/signed.apk"` —
    "verified" and the invented certificate's SHA-256 (`make verify` is another thing: the check of a key directory).
 9. `rm -rf "$R"`.
 
-The same store rehearses the whole release command ("The release command", a rehearsal).
+The same store rehearses the whole release command ("The release command", a rehearsal). The import itself (step 5) has
+no rehearsal: ykman speaks only to a real token through pcscd.
 
 The Play upload key stays a file (`sign --keystore …`): Play support resets a lost upload key; the token is for the
 developer key, which nothing can replace.
 
-Lost or broken token: sign with the second token; buy a new one, give it the same PIN (step 3) and import from the
-KeePass `.p12` (step 5, from a new 0700 directory holding `developer.p12` (`chmod 600`), `developer.cert.pem` and
-`developer.cert-sha256` saved from KeePass: `make … token-import KEY_DIR=<that directory>`; delete it afterwards).
-Locked PIN: `ykman piv access unblock-pin` with the PUK; it sets a new PIN — give it the PIN the other token has, so
-the PIN files stay right (any other PIN must go on both tokens, into a PIN file written anew on every signing
-machine, and into KeePass). Both tokens lost: the KeePass `.p12` still signs with
-`sign --keystore`.
+Lost or broken token: sign with the second token; buy a new one, give it the same PIN (step 4) and import from the
+KeePass `.p12` (step 5) from a new 0700 directory holding `developer.p12` (`chmod 600`), `developer.cert.pem`,
+`developer.cert-sha256` **and `developer.image-id`** (the token image's pin, copied from `KEY_DIR`; without it every token
+command refuses "image pin … is not a regular file" — or pin the token image for that directory: `make … pin
+KEY_DIR=<that directory> SIGN_IMAGE=… REVIEWED_ID=…`): `make … token-import KEY_DIR=<that directory>`; delete it
+afterwards. No `developer.cert.pem` on this computer: with the surviving token alone inserted, `make …
+token-cert-export OUT=<that directory>/developer.cert.pem` (it writes the certificate only if it is
+`developer.cert-sha256`'s). Locked PIN: `make … token-unblock-pin` with the PUK; it sets a new PIN — give it the PIN the
+other token has, so the PIN files stay right (any other PIN must go on both tokens, into a PIN file written anew on every
+signing machine, and into KeePass). Both tokens lost: the KeePass `.p12` still signs with `sign --keystore`.
 
 ## The release command
 
@@ -364,7 +408,7 @@ repository.
 release); the builder image (`contrib/platurum/build-release-apk.sh`; a first release build without a cache takes
 hours, `SEED_CACHE=<a .buildozer_qml of the test builds>` copies one); `KEY_DIR` (default
 `~/.local/share/platurum-release`) with `developer.cert-sha256` and its image pin, and for the token (the default)
-`developer.token-pin` and the token image pinned (The token, steps 6–8) — the command asks you to insert the token
+`developer.token-pin` and the token image pinned (The token, steps 2, 6–8) — the command asks you to insert the token
 when the build is done, so it needs a terminal; for the `.p12` from KeePass, `SIGN_WITH=keystore` and
 `KEY_DIR=<a 0700 directory with developer.p12, developer.cert.pem and developer.cert-sha256>` (the password is typed
 when there is no `developer.password`; pin the signing image for that directory first, The image pin).
@@ -395,8 +439,8 @@ The log's lines must all carry the certificate of the key that signs; a run with
 **Never overwritten**: an existing `Platurum-<version>` (or a symlink there) refuses the run before the build; so does
 a released code. Re-running a released tag is therefore always refused.
 
-**Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `ykman piv info` (tries
-left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
+**Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `make -C contrib/platurum/release token-piv-info`
+(tries left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
 Under make the exit code shows as make's "Error 3" and exit 2: look for the line, not the code. Until the PIN file is
 written anew, the next run with the same file is refused before the build (the root's `.pin-refused`, mode 0600, holds
 that file's device, inode, time and size, never its content); another `RELEASE_ROOT`, or `make token-sign` directly,
@@ -497,7 +541,10 @@ writes under `/var/crash/`). A crash, or a signal such as SIGABRT sent by any pr
 the memory of the script or of a container process, password included. On such a host set `Storage=none` in
 `/etc/systemd/coredump.conf` (a root step), or accept the risk under option A, where this uid can read the password
 file anyway. When the password is typed (`create --password tty`, `sign --password-tty`, `check` of a key without a
-password file, `token-pin-file`) on a host whose `kernel.core_pattern` starts with `|`, the script prints one
+password file, `token-pin-file`), and before the ykman container of `token-import` (ykman asks for the keystore
+password and the PIN, only the PIN when it adds the certificate), `token-change-pin`, `token-change-puk`,
+`token-change-management-key`, `token-unblock-pin`, `token-slot-clear` and `token-piv-reset`, on a host whose
+`kernel.core_pattern` starts with `|`, the script prints one
 `release-key: WARNING: kernel.core_pattern pipes core dumps to a handler …` line before the prompt. `selftest` prints
 which case the host is.
 
@@ -541,7 +588,8 @@ appears:
 - in the argv or environment of any host process (every run under `strace`);
 - in the argv or environment of any container process (sampled from the container's cgroup);
 - in the stdout or stderr of any run, its terminal transcript, the shim's argv log, or the docker CLI's stdout and
-  stderr (copied by the shim; they carry the containers' output, the same bytes the daemon's log driver records);
+  stderr (copied by the shim; they carry the containers' output, which the daemon does not log: every container runs
+  with `--log-driver none`, a flag the shim checks);
 - in any file of the temporary tree except the run's known password files.
 
 The release command (`release-tag.sh`, "The release command") is tested in a throwaway git repository holding
@@ -557,14 +605,18 @@ cell fails, the runs' stdout, stderr and terminal transcripts are kept in a dire
 tree itself is deleted).
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
-sockets of the selftest's own and a fake `ykman`; the host's pcscd, polkit and any YubiKey are never touched. Not
-measured there, each with the step that measures it on the owner's machine (The token): ykcs11 itself (labels, PIN
-flags, the PIV PIN policy — steps 8, 9, 10), the polkit rule and the 4:4 client against a real pcscd (step 8), one
-touch for one signing (step 10), `ykman` against a real token (step 5's second run).
+sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,
+its stops, the slot's five states, every ykman operation), the real ykman of the token image against a fake pcscd (its
+4:4 client), a pass-through PKCS#11 module that holds each signature until its TOUCH line is on the terminal, and
+`token-polkit` against a substituted root with stand-ins for `id`, `pkaction` and `sudo`; the host's pcscd, polkit, `/etc`
+and any YubiKey are never touched. Not measured there, each with the step that measures it on the owner's machine (The
+token): ykcs11 itself (labels, PIN flags, the PIV PIN policy — steps 8, 9, 10), the polkit rule and the 4:4 client
+against a real pcscd (steps 1, 3, 8), ykman 5.6.1 against a real token (steps 1, 4, 5 and its second run), the touch
+itself and the token's own wait for it (steps 5, 10).
 
-Not measured, because this uid cannot read them: root's and the docker daemon's memory, the daemon's own copy of
-container output (a json-file log is deleted with the container; a journald log driver would keep it), kernel pipe
-buffers, and stored core dumps. Swap and the core dump handler are only reported. Not measured here at all: the
+Not measured, because this uid cannot read them: root's and the docker daemon's memory (the containers run with
+`--log-driver none`, so the daemon keeps no log of their output; the flag is measured, the daemon's side is not), kernel
+pipe buffers, and stored core dumps. Swap and the core dump handler are only reported. Not measured here at all: the
 download branch of `image` against the real registry (a fake docker stands in for it), `docker image prune` itself
 (the cells read the dangling list it acts on), and Docker's containerd image store (the first `make image && make key
 && make verify` on such a machine is the test).

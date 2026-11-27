@@ -378,7 +378,7 @@ if [ "$SIGN_WITH" = token ]; then
     PIN_FILE=$(realpath -e -- "$PIN_FILE")
     PIN_NOW=$(pin_identity "$PIN_FILE")
     if [ -f "$ROOT/.pin-refused" ] && [ "$(cat -- "$ROOT/.pin-refused")" = "$PIN_NOW" ]; then
-        die "refused: the token refused the PIN in $PIN_FILE in an earlier run; check the tries left (ykman piv info), remove that file and write it anew (make token-pin-file)"
+        die "refused: the token refused the PIN in $PIN_FILE in an earlier run; check the tries left (make -C contrib/platurum/release token-piv-info), remove that file and write it anew (make token-pin-file)"
     fi
     if [ "$MODULE" = ykcs11 ]; then has_tty || die "refused: the token run asks you to insert the token: it needs a terminal"; fi
     [ -z "$SOFTHSM_DIR" ] || safe_real "$SOFTHSM_DIR"
@@ -487,9 +487,9 @@ if [ "$SIGN_WITH" = token ]; then
             if mv -fT -- "$ROOT/.pin-refused.tmp.$$" "$ROOT/.pin-refused"; then MARKED=1; else rm -f -- "$ROOT/.pin-refused.tmp.$$"; fi
         fi
         if [ "$MARKED" = 1 ]; then
-            echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The next run with the same PIN file is refused; check the tries left (ykman piv info), remove $PIN_FILE and write it anew (make token-pin-file)" >&2
+            echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The next run with the same PIN file is refused; check the tries left (make -C contrib/platurum/release token-piv-info), remove $PIN_FILE and write it anew (make token-pin-file)" >&2
         else
-            echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The marker $ROOT/.pin-refused could not be written, so the next run with the same PIN file is NOT refused: check the tries left (ykman piv info), remove $PIN_FILE and write it anew (make token-pin-file) before running again" >&2
+            echo "release-tag: the token refused the PIN: one try was used; nothing is retried. The marker $ROOT/.pin-refused could not be written, so the next run with the same PIN file is NOT refused: check the tries left (make -C contrib/platurum/release token-piv-info), remove $PIN_FILE and write it anew (make token-pin-file) before running again" >&2
         fi
         exit 3
     fi

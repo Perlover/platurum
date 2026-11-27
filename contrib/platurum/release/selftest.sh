@@ -9,7 +9,9 @@
 # (release-key.sh image), the builder image (the signing image it pins and signs with) and a token image built from
 # that builder image by this checkout's Dockerfile.token (release-key.sh token-image; the selftest never builds one);
 # where APK builds rebuild the builder image on the same machine, run it under their lock. The token is SoftHSM with
-# invented keys and PINs, and fake pcscd sockets of the selftest's own; the host's pcscd and any YubiKey are never used.
+# invented keys and PINs, and fake pcscd sockets of the selftest's own; ykman is a fake in an image derived from the
+# token image (plus one run of the real one against a fake pcscd); token-polkit writes into a substituted root through
+# stand-ins for id, pkaction and sudo. The host's pcscd, polkit, /etc and any YubiKey are never used.
 #
 # Every release-key.sh run is traced with strace (execve with argv and envp of every host process, short ones
 # included) under `env -i`, and every docker call goes through a shim that logs its argv and its core limits and
@@ -197,14 +199,21 @@ rk() {
     local bx=()
     if [ "$1" = --xtrace ]; then bx=(-x); shift; fi
     RUNS=$((RUNS + 1))
-    ( ulimit -S -c "$CORE_HARD"; exec "${TRACE_ENV[@]}" "${RK_ENV[@]}" "${STRACE[@]}" "${RK_STRACE[@]}" -o "$T/trace/$id.log" \
-        bash "${bx[@]}" "${RK_SCRIPT:-$RK}" "$@" ) > "$T/io/$id.out" 2> "$T/io/$id.err" < /dev/null
-    RC=$?
+    if [ "${RK_MERGE:-0}" = 1 ]; then   # one stream: stderr into the .out file (order of the lines), the .err file empty
+        ( ulimit -S -c "$CORE_HARD"; exec "${TRACE_ENV[@]}" "${RK_ENV[@]}" "${STRACE[@]}" "${RK_STRACE[@]}" -o "$T/trace/$id.log" \
+            bash "${bx[@]}" "${RK_SCRIPT:-$RK}" "$@" ) > "$T/io/$id.out" 2>&1 < /dev/null
+        RC=$?; : > "$T/io/$id.err"
+    else
+        ( ulimit -S -c "$CORE_HARD"; exec "${TRACE_ENV[@]}" "${RK_ENV[@]}" "${STRACE[@]}" "${RK_STRACE[@]}" -o "$T/trace/$id.log" \
+            bash "${bx[@]}" "${RK_SCRIPT:-$RK}" "$@" ) > "$T/io/$id.out" 2> "$T/io/$id.err" < /dev/null
+        RC=$?
+    fi
     RK_ENV=(); RK_STRACE=(); RK_SCRIPT=""
 }
 
 # rk_tty ID [--xtrace] PROMPT=FILE... -- ARGS...: runs release-key.sh on a pty (script(1)); each FILE is sent only after
-# its PROMPT has appeared in the transcript (input that arrives before `read -s` would be echoed)
+# its PROMPT has appeared in the transcript (input that arrives before `read -s` would be echoed); once the run has
+# ended, the FILEs left are not sent (a run refused before a prompt does not wait for it)
 rk_tty() {
     local id=$1; shift
     local feeds=() bx=()
@@ -225,6 +234,7 @@ rk_tty() {
         for ((i = 0; i < 600; i++)); do
             n=$(grep -cF -- "$prompt" "$ts" 2>/dev/null || true)
             [ "${n:-0}" -ge 1 ] && break
+            kill -0 "$spid" 2>/dev/null || break 2
             sleep 0.05
         done
         cat -- "$file" >&7
@@ -1369,10 +1379,31 @@ EOF
 TP="$KD/dev-t.token-pin"
 ts() { local id=$1 store=$2 pin=$3; shift 3; rk "$id" sign --token --expect "$KD/dev-t.cert-sha256" --pin-file "$pin" "${SH[@]}" "$store" "$@"; }
 mkdir -m 700 "$T/tout"
+# the touch prompts (BR-237, D5), spelled here independently of the product
+touch_lines() { grep -E '^TOUCH the token now \([0-9]+ of [0-9]+\) / Коснитесь токена \([0-9]+ из [0-9]+\)$' "$@" | sed 's/^\(TOUCH the token now ([0-9]* of [0-9]*)\).*$/\1/' | tr '\n' '|'; }
+# the docker CLI's stderr (the containers' raw stderr, copied by the shim) from a mark on
+dio_mark() { DIO0=$(stat -c %s -- "$T/dockerio/stderr"); }
+dio_err() { tail -c +$((DIO0 + 1)) -- "$T/dockerio/stderr"; }
+dio_mark
 ts ts1 "$H/one" "$TP" "$T/work/t.apk" "$T/tout/t1.apk"
+DIO_TS1=$(dio_err)
 VIEW_T=$(apk_view "$T/tout/t1.apk")
 ok_eq TS1 "APK with the token: exit code, the lines" \
     "$RC $(grep -cx "signed with the token and verified: $T/tout/t1.apk" "$T/io/ts1.out") $(grep -cx "certificate SHA-256: $DT" "$T/io/ts1.out")" "0 1 1"
+ok_eq TS1 "(BR-237 D5) the touch prompts of an APK on stderr: two, in order; no FAILED line" \
+    "$(touch_lines "$T/io/ts1.err") $(grep -c '^release-key: FAILED at step' "$T/io/ts1.err")" "TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)| 0"
+# (the image's bash prints its locale warning at start-up, before any line of a script, in every container of the run)
+BASH_LOCALE='/bin/bash: warning: setlocale: LC_ALL: cannot change locale (en_US.UTF-8): No such file or directory'
+ok_eq TS1 "(D5, I2) the containers' raw stderr of that run (shim copy) besides bash's start-up warning: exactly the two prompt lines; the warning once per container (precheck, tsign, verify)" \
+    "$(grep -vxF -- "$BASH_LOCALE" <<<"$DIO_TS1" | grep -c .) $(grep -vxF -- "$BASH_LOCALE" <<<"$DIO_TS1" | touch_lines) $(grep -cxF -- "$BASH_LOCALE" <<<"$DIO_TS1")" \
+    "2 TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)| 3"
+ok_eq TS1 "(I2) the PIN in that run's outputs and the container's raw stderr" \
+    "$(hits_in "$T/io/ts1.out" "$T/io/ts1.err") $(grep -caF -f "$PATS" <<<"$DIO_TS1")" "0 0"
+# the same signing with stdout and stderr merged: the prompts come before the result (the host waits for its filter)
+RK_MERGE=1 ts ts1m "$H/one" "$TP" "$T/work/t.apk" "$T/tout/t1m.apk"
+ok_eq TS1 "(D5, E1) one stream: the two prompts, then the result line" \
+    "$RC $(grep -E '^(TOUCH the token now|signed with the token and verified)' "$T/io/ts1m.out" | sed 's/^\(TOUCH the token now ([0-9]* of [0-9]*)\).*$/\1/; s/^\(signed with the token and verified\).*/\1/' | tr '\n' '|')" \
+    "0 TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)|signed with the token and verified|"
 ok_eq TS1 "own apksigner: schemes and signers" \
     "$(grep -E '^(Verified using v[1234] scheme|Number of signers)' <<<"$VIEW_T" | sed 's/ (.*)//' | tr '\n' '|')" \
     "Verified using v1 scheme: false|Verified using v2 scheme: true|Verified using v3 scheme: true|Verified using v4 scheme: false|Number of signers: 1|"
@@ -1388,11 +1419,14 @@ AABT=$(own_box "$T/tout/t2.aab:/a/x.aab:ro" -- 'rc=0; jarsigner -verify -strict 
 ok_eq TS2 "AAB with the token: exit code, own jarsigner -strict exit, own keytool: one signer of dev-t" \
     "$RC $(sed -n 's/^rc //p' <<<"$AABT") $(grep -c '^Signer #' <<<"$AABT") $(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$AABT" | tr -d ': ' | tr 'A-F' 'a-f')" \
     "0 4 1 $DT"
+ok_eq TS2 "(D5) the touch prompt of an AAB: one, (1 of 1)" "$(touch_lines "$T/io/ts2.err")" "TOUCH the token now (1 of 1)|"
 cp -- "$T/pins/wrong.pin" "$T/pins/wrong.file"
 ts ts3 "$H/w1" "$T/pins/wrong.file" "$T/work/t.apk" "$T/tout/t3.apk"
 ok_eq TS3 "wrong PIN (APK): exit code 3, the line, no OUT, no staging" \
-    "$RC $(grep -cx "release-key: the token refused the PIN in $T/pins/wrong.file: one try used, not retried; check the tries left (ykman piv info), then remove that file and write it anew (make token-pin-file) before the next run" "$T/io/ts3.err") $(absent "$T/tout/t3.apk") $(leftovers "$T/tout" '.sign.*')" \
+    "$RC $(grep -cx "release-key: the token refused the PIN in $T/pins/wrong.file: one try used, not retried; check the tries left (make -C contrib/platurum/release token-piv-info), then remove that file and write it anew (make token-pin-file) before the next run" "$T/io/ts3.err") $(absent "$T/tout/t3.apk") $(leftovers "$T/tout" '.sign.*')" \
     "3 1 absent 0"
+ok_eq TS3 "(D5, E1) a wrong PIN: no touch prompt (no C_SignInit), no FAILED line" \
+    "$(touch_lines "$T/io/ts3.err")$(grep -c '^release-key: FAILED at step' "$T/io/ts3.err")" "0"
 ok_eq TS3 "the wrong PIN reached the token: it now reports count low (own pkcs11-tool; one JVM per run: T1J; logins inside that JVM: not measured, the flag does not count them)" "$(lows "$H/w1")" 1
 ts ts4 "$H/w2" "$T/pins/wrong.file" "$T/work/t.aab" "$T/tout/t4.aab"
 ok_eq TS4 "wrong PIN (AAB; jarsigner names no CKR code, the new flag tells): exit code 3, no OUT" \
@@ -1403,6 +1437,114 @@ for c in zero:45 two:46 obj:46; do
     ok_eq TS5 "store ${c%%:*} with the wrong PIN file: exit code, refused, no OUT, no token reports count low (own reading)" \
         "$RC $(grep -c '^release-key: refused: ' "$T/io/ts5${c%%:*}.err") $(absent "$T/tout/t5${c%%:*}.apk") $(lows "$H/${c%%:*}")" "1 1 absent 0"
 done
+ok_eq TS5 "(E1) a refusal after the signing container (store zero): no FAILED line, no touch prompt" \
+    "$(grep -c '^release-key: FAILED at step' "$T/io/ts5zero.err") $(touch_lines "$T/io/ts5zero.err")" "0 "
+# HOLD (F2): the prompt reaches the terminal BEFORE the token's operation returns. Image HO = the token image whose
+# SoftHSM module is a pass-through (compiled here, no network) that holds C_Sign/C_SignFinal number k until the file
+# go-k appears in the store (at most 20 s), and logs "go k" or "timeout k"; the selftest creates go-k only after the
+# product's stderr shows "(k of 2)". A prompt held back by any buffer between the spy and the terminal ends in "timeout".
+mkdir -m 700 "$T/hold"
+cat > "$T/hold/hold.c" <<'EOF'
+/* selftest only: a PKCS#11 pass-through to SoftHSM (the 2.40 function list: C_Sign 43, C_SignFinal 45) */
+#include <dlfcn.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+typedef unsigned long R;
+typedef R (*fn)(void);
+typedef struct { unsigned char major, minor; } V;
+typedef struct { V version; fn f[68]; } L;
+static L mine;
+static R (*real_sign)(R, unsigned char *, R, unsigned char *, R *);
+static R (*real_final)(R, unsigned char *, R *);
+static int k = 0;
+static void hold(void) {
+    char go[64];
+    int i, ok = 0;
+    FILE *l;
+    if (access("/softhsm/hold", F_OK) != 0) return;
+    k++;
+    snprintf(go, sizeof go, "/softhsm/go-%d", k);
+    for (i = 0; i < 1000; i++) {
+        struct timespec t = {0, 20000000};
+        if (access(go, F_OK) == 0) { ok = 1; break; }
+        nanosleep(&t, 0);
+    }
+    l = fopen("/softhsm/hold.log", "a");
+    if (l) { fprintf(l, "%s %d\n", ok ? "go" : "timeout", k); fclose(l); }
+}
+static R my_sign(R s, unsigned char *d, R n, unsigned char *sig, R *sl) { if (sig) hold(); return real_sign(s, d, n, sig, sl); }
+static R my_final(R s, unsigned char *sig, R *sl) { if (sig) hold(); return real_final(s, sig, sl); }
+R C_GetFunctionList(L **pp) {
+    void *h = dlopen("/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2-real.so", RTLD_NOW | RTLD_LOCAL);
+    R (*g)(L **);
+    L *r;
+    R rv;
+    if (!h) return 5;
+    g = (R (*)(L **)) dlsym(h, "C_GetFunctionList");
+    if (!g) return 5;
+    rv = g(&r);
+    if (rv) return rv;
+    memcpy(&mine, r, sizeof mine);
+    real_sign = (R (*)(R, unsigned char *, R, unsigned char *, R *)) r->f[43];
+    real_final = (R (*)(R, unsigned char *, R *)) r->f[45];
+    mine.f[43] = (fn) my_sign;
+    mine.f[45] = (fn) my_final;
+    *pp = &mine;
+    return 0;
+}
+EOF
+own_tbox "$T/hold:/h:rw" -- 'gcc -shared -fPIC -O2 -o /h/hold.so /h/hold.c -ldl; cp -L /usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so /h/real.so' \
+    < /dev/null > /dev/null 2>&1
+H1_ID=$(derive "$TOKEN_ID" "$TDF_SHA" "$T/hold/real.so" /usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2-real.so); DERIVED+=("$H1_ID")
+HO_ID=$(derive "$H1_ID" "$TDF_SHA" "$T/hold/hold.so" /usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so); DERIVED+=("$HO_ID")
+pindir "$T/th" "$HO_ID"
+cp -a -- "$H/one" "$H/hold"; : > "$H/hold/hold"
+mkdir -m 700 "$T/touth"
+( rk tsh sign --token --expect "$T/th/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$H/hold" "$T/work/t.apk" "$T/touth/h.apk"
+  echo "$RC" > "$T/hold/rc" ) &
+HP=$!
+HOLD2=""
+for k in 1 2; do
+    for ((i = 0; i < 1200; i++)); do grep -qF "($k of 2)" "$T/io/tsh.err" 2>/dev/null && break; sleep 0.05; done
+    # HOLD2 (A F-A6): signature 1 is held now (go-1 is not there yet), so the second operation has not started: a
+    # second later, stderr holds "(1 of 2)" and not yet "(2 of 2)" (a prompt printed EARLY, e.g. both at the first
+    # C_SignInit, would be there)
+    if [ "$k" = 1 ]; then
+        sleep 1
+        HOLD2="$(grep -cF '(1 of 2)' "$T/io/tsh.err" 2>/dev/null) $(grep -cF '(2 of 2)' "$T/io/tsh.err" 2>/dev/null)"
+    fi
+    : > "$H/hold/go-$k"
+done
+wait "$HP"; RUNS=$((RUNS + 1))   # the run happened in a subshell
+ok_eq HOLD "(F2) a held signing: exit code, the module's log (go k = released only after '(k of 2)' was on stderr), the prompts" \
+    "$(cat -- "$T/hold/rc" 2>&1) $(tr '\n' '|' < "$H/hold/hold.log" 2>&1) $(touch_lines "$T/io/tsh.err")" \
+    "0 go 1|go 2| TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)|"
+ok_eq HOLD2 "(A F-A6) while signature 1 is held: the lines '(1 of 2)' and '(2 of 2)' on stderr (the second not yet)" "$HOLD2" "1 0"
+# F3: a signer that exits at once (image A: apksigner = exit 1) never opens the spy's FIFO: the reader is released,
+# the container ends, the host prints the signer's own failure (E2), no prompt
+printf '#!/bin/sh\nexit 1\n' > "$T/work/apksigner1"; chmod 755 "$T/work/apksigner1"
+A_ID=$(derive "$TOKEN_ID" "$TDF_SHA" "$T/work/apksigner1" "$BT/apksigner"); DERIVED+=("$A_ID")
+pindir "$T/ta" "$A_ID"
+rk tsa sign --token --expect "$T/ta/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$H/one" "$T/work/t.apk" "$T/tout/ta.apk"
+ok_eq F3 "(F3, E2) the signer exits at once: exit code, its own failure line, no 'token container failed', no prompt, no OUT" \
+    "$RC $(grep -cx 'release-key: signing failed (apksigner exit 1)' "$T/io/tsa.err") $(grep -c 'token container failed' "$T/io/tsa.err") $(touch_lines "$T/io/tsa.err")$(absent "$T/tout/ta.apk")" \
+    "1 1 0 absent"
+# TSK (A F-A7): the PKCS#11 names on the failure line never come from a pkcs11-spy hex-dump line, where the spy's
+# fallback to stderr (it could not open the FIFO) would put the dump of C_Login and the PIN. Image AK: an apksigner
+# that writes such a dump (the form recorded from the spy: "    00000000  <hex>  <ascii>") with a canary of the form
+# CKR_… in place of the PIN, then an error name of its own, and exits 1
+printf '%s\n' '#!/bin/sh' \
+    "printf '78: C_Login\n[in] pPin[ulPinLen] 00007d7e7463c820 / 10\n    00000000  43 4B 52 5F 43 41 4E 41 52 59                    CKR_CANARY      \njava.security.ProviderException: CKR_DEVICE_ERROR\n' >&2" \
+    'exit 1' > "$T/work/apksignerk"
+chmod 755 "$T/work/apksignerk"
+AK_ID=$(derive "$TOKEN_ID" "$TDF_SHA" "$T/work/apksignerk" "$BT/apksigner"); DERIVED+=("$AK_ID")
+pindir "$T/tak" "$AK_ID"
+rk tsk sign --token --expect "$T/tak/dev-t.cert-sha256" --pin-file "$TP" "${SH[@]}" "$H/one" "$T/work/t.apk" "$T/tout/tk.apk"
+ok_eq TSK "(A F-A7) a spy dump line in the signer's output: exit code, the failure line with the signer's own name only, the canary nowhere in the run's output" \
+    "$RC $(grep -cx 'release-key: signing failed (apksigner exit 1) CKR_DEVICE_ERROR' "$T/io/tsk.err") $(cat -- "$T/io/tsk.out" "$T/io/tsk.err" | grep -c CANARY)" \
+    "1 1 0"
 # TS11 (A-I1, B-F2): sign --token on a token reporting the final try or a locked PIN (fake pkcs11-tool of F; SoftHSM
 # itself never does), carrying the WRONG PIN file: stopped before the PIN — the line, no OUT, no count low (own reading)
 for c in "name final user PIN try:fs1" "name user PIN locked:fs2" "bit 40000:fs3"; do
@@ -1616,7 +1758,7 @@ while True:
     major, minor, _ = struct.unpack('<iiI', body[:12]); lg.write('conn %d:%d\n' % (major, minor))
     if mode == 'silent': held.append(c); continue
     v45 = (major, minor) == (4, 5)
-    rv = {'denied': DENIED, 'stopped': STOPPED, 'fb': STOPPED if v45 else DENIED}.get(mode, OK if v45 else STOPPED)
+    rv = {'denied': DENIED, 'stopped': STOPPED, 'fb': STOPPED if v45 else DENIED, 'fb44': STOPPED if v45 else OK}.get(mode, OK if v45 else STOPPED)
     c.sendall(struct.pack('<iiI', major, minor, rv))
     if rv != OK: c.close(); continue
     while True:
@@ -1637,7 +1779,8 @@ fakepc() {   # fakepc NAME MODE: $T/pq/NAME/pcscd with a fake pcscd of MODE runn
     for ((i = 0; i < 100; i++)); do [ -e "$T/pq/$1/pcscd/pcscd.comm.ready" ] && break; sleep 0.05; done
 }
 mkdir -p "$T/pq/none/pcscd"
-for m in denied stopped fb v45 silent v45s; do fakepc "$m" "$m"; done
+for m in denied stopped fb v45 silent v45s fb44; do fakepc "$m" "$m"; done
+fakepc yk v45   # the pcscd of the fake ykman runs (TY, TK): the PC/SC probe passes, the fake ykman never uses it
 tq() { rk "$1" token-check --expect "$KD/dev-t.cert-sha256" --pcscd-dir "$T/pq/$2/pcscd"; }
 tq tq1 none
 ok_eq TQ1 "no socket: exit code, the line, the client line" \
@@ -1700,6 +1843,8 @@ TB=$(tr $'\x1f' '\n' < "$T/tib/log")
 ok_eq TI1 "token-image (build replaced by the recorded result): exit code, the lines" \
     "$RC $(grep -cx "token image: $TOKEN_ID (tag $TOKEN_REPO:${TOKEN_ID#sha256:})" "$T/io/ti1.out") $(grep -cx "built from: $PIN_ID; Dockerfile.token sha256 $TDF_SHA" "$T/io/ti1.out") $(grep -c '^package: ykcs11'$'\t''2.7.1-1$' "$T/io/ti1.out")" \
     "0 1 1 1"
+ok_eq TI1 "(A F-A8) the pin hint: make -C contrib/platurum/release (runnable from the top of the clone, as README), the key's name, the ID twice" \
+    "$(grep -cxF "review Dockerfile.token, then pin it for the key: make -C contrib/platurum/release pin KEY_NAME=dev-t SIGN_IMAGE=$TOKEN_ID REVIEWED_ID=$TOKEN_ID" "$T/io/ti1.out")" 1
 ok_eq TI1 "(R1, E14) the build's argv: plain progress, an iidfile, the three build arguments, this Dockerfile.token, no -q, no --pull" \
     "$(grep -cx -e build -e --progress=plain -e --iidfile -e "BASE=$TOKEN_BASE_PREFIX${PIN_ID#sha256:}" -e "BASE_ID=$PIN_ID" -e "DOCKERFILE_SHA=$TDF_SHA" -e --file -e "$SELF_DIR/Dockerfile.token" <<<"$TB") $(grep -cx -e -q -e --quiet -e --pull <<<"$TB") $(grep -c . <<<"$TB")" \
     "8 0 13"
@@ -1733,70 +1878,447 @@ ti ti8 ok "$T/ti8/dev-t.cert-sha256"
 ok_eq TI8 "no pin: exit code, the pin line, no build" \
     "$RC $(grep -c "^release-key: refused: image pin $T/ti8/dev-t.image-id is not a regular file" "$T/io/ti8.err") $(grep -c . "$T/tib/log")" "1 1 0"
 
-# ---------- TY: token-import with a fake ykman (D1) ----------
-mkdir -p "$T/yk" "$T/ykbin"
-{
-    echo '#!/bin/bash'
-    printf 'S=%q\n' "$T/yk"
-    printf '%s\n' 'printf "%s\x1f" "$@" >> "$S/log"; printf "\n" >> "$S/log"' \
-        'case "$*" in' \
-        '    --version) echo "YubiKey Manager (ykman) version: $(cat "$S/version")" ;;' \
-        '    "list --serials") cat "$S/serials" ;;' \
-        '    "-d "*" info") printf "Device type: YubiKey 5 NFC\nSerial number: 12345678\nFirmware version: %s\n" "$(cat "$S/fw")" ;;' \
-        '    "-d "*" piv keys info 9c") if [ -e "$S/occupied" ]; then echo "Key slot: 9C"; else echo "ERROR: No key stored in slot 9C." >&2; exit 1; fi ;;' \
-        '    "-d "*" piv certificates export -F der 9c -") if [ -e "$S/occupied" ] || [ -e "$S/imported" ]; then cat "$S/cert.der"; else echo "ERROR: No certificate found." >&2; exit 1; fi ;;' \
-        '    "-d "*" piv keys import "*) : > "$S/imported" ;;' \
-        '    "-d "*" piv certificates import "*) ;;' \
-        '    *) echo "fake ykman: unexpected: $*" >&2; exit 9 ;;' \
-        'esac'
-} > "$T/ykbin/ykman"
-chmod 700 "$T/ykbin/ykman"
+# ---------- TY: token-import, ykman in the token image (BR-237 D2, BR-236 D4); a fake ykman in a derived image ----------
+# Image Y = the token image with /usr/local/bin/ykman replaced by a fake (bash). Its scenario lies in the fake pcscd's
+# directory ($T/pq/yk/pcscd/fake-yk, mounted read-only with it; a file NAME.tty is read instead of NAME by the
+# container that has a terminal, i.e. the import's second container); its state lives in the container's /tmp. It
+# writes its argv and the sha256 of what it read to the container's stderr (PID 1's fd 2): the probe's to the shim's
+# stderr copy, the terminal container's to the transcript. It reads secrets with echo off and never prints them.
+cat > "$T/work/ykman-fake" <<'EOF'
+#!/bin/bash
+D=/run/pcscd/fake-yk; S=/tmp/fyk
+mkdir -p "$S"
+log() { { printf 'FAKEYK'; printf ' %s' "$@"; printf '\n'; } > /proc/1/fd/2; }
+interactive() { case "$(readlink /proc/1/fd/0)" in /dev/pts/*) return 0 ;; esac; return 1; }
+sc() { if interactive && [ -e "$D/$1.tty" ]; then cat "$D/$1.tty"; elif [ -e "$D/$1" ]; then cat "$D/$1"; else printf '%s' "${2:-}"; fi; }
+ask() {
+    local v=""
+    stty -echo < /dev/tty; printf '%s' "$1" > /dev/tty; IFS= read -r v < /dev/tty || true; stty echo < /dev/tty; printf '\n' > /dev/tty
+    log read "$2" "$(printf '%s' "$v" | sha256sum | cut -c1-64)"; v=""
+}
+unread() { [ -e "$S/failed" ] && [ "$(sc afterfail)" = unreadable ]; }
+keyst() { if unread; then echo unreadable; elif [ -e "$S/keydel" ]; then echo absent; elif [ -e "$S/key" ]; then echo present; else sc key absent; fi; }
+certst() { if unread; then echo unreadable; elif [ -e "$S/certdel" ]; then echo absent; elif [ -e "$S/cert.der" ]; then echo present; else sc cert absent; fi; }
+certder() { if [ -e "$S/cert.der" ]; then cat "$S/cert.der"; else cat "$D/cert.der"; fi; }
+nf() { if [ "$1" = absent ]; then echo "$2" >&2; else echo "ERROR: Failed to connect to YubiKey." >&2; fi; exit 1; }
+log "$@"
+case "$*" in
+    --version) echo "YubiKey Manager (ykman) version: $(sc version 5.6.1)" ;;
+    "list --serials") log net $(sed -n 's/^ *\([^:|]*\):.*/\1/p' /proc/net/dev); if [ "$(sc list)" = error ]; then echo "ERROR: Unable to list devices for connection" >&2; exit 0; fi; sc serials ;;
+    list) sc serials | sed 's/^/YubiKey 5 NFC (5.7.4) [OTP+FIDO+CCID] Serial: /' ;;
+    "-d "*" info") printf 'Device type: YubiKey 5 NFC\nFirmware version: %s\n' "$(sc fw 5.7.4)" ;;
+    "-d "*" piv keys info 9c")
+        st=$(keyst); [ "$st" = present ] || nf "$st" "ERROR: No key stored in slot 9C (SIGNATURE)."
+        p=$(cat "$S/key" 2>/dev/null || sc keypol "ONCE ALWAYS")
+        printf 'Key slot:               9C (SIGNATURE)\nAlgorithm:              RSA4096\nOrigin:                 IMPORTED\nPIN required for use:   %s\nTouch required for use: %s\n' "${p% *}" "${p#* }" ;;
+    "-d "*" piv keys export -F der 9c -") st=$(keyst); [ "$st" = present ] || nf "$st" "ERROR: No key stored in slot 9C (SIGNATURE)."; cat "$D/pub.der" ;;
+    "-d "*" piv certificates export -F der 9c -") st=$(certst); [ "$st" = present ] || nf "$st" "ERROR: No certificate found."; certder ;;
+    "-d "*" piv certificates export 9c -") st=$(certst); [ "$st" = present ] || nf "$st" "ERROR: No certificate found."; certder | openssl x509 -inform DER ;;
+    "-d "*" piv keys import --pin-policy "*" --touch-policy "*" 9c "*)
+        log keystore "$(sha256sum < "${!#}" | cut -c1-64)"
+        ask "Enter password to decrypt key: " p12; ask "Enter PIN (fake keys import): " pin
+        if [ "$(sc fail)" = keys-import ]; then : > "$S/failed"; exit 1; fi
+        sc importpol "${7^^} ${9^^}" > "$S/key"
+        echo "Private key imported into slot SIGNATURE." ;;
+    "-d "*" piv certificates import --verify 9c "*)
+        ask "Enter PIN (fake certificate import): " pin
+        if [ "$(sc fail)" = cert-import ]; then : > "$S/failed"; exit 1; fi
+        if [ -e "$D/certback.der" ]; then cp "$D/certback.der" "$S/cert.der"; else openssl x509 -in "${!#}" -outform DER -out "$S/cert.der"; fi
+        echo "Certificate imported into slot SIGNATURE" ;;
+    "-d "*" piv info") printf 'PIV version:              5.7.4\nPIN tries remaining:      3/3\n' ;;
+    "-d "*" piv access change-pin") ask "Enter the current PIN: " pin; ask "Enter the new PIN: " newpin; echo "New PIN set." ;;
+    "-d "*" piv access change-puk") ask "Enter the current PUK: " puk; ask "Enter the new PUK: " newpin; echo "New PUK set." ;;
+    "-d "*" piv access change-management-key --generate --protect")
+        ask "Enter the current management key [blank to use default key]: " mgmt; ask "Enter PIN (fake management key): " pin
+        echo "New management key set." ;;
+    "-d "*" piv access unblock-pin") ask "Enter the PUK: " puk; ask "Enter a new PIN: " newpin; echo "New PIN set." ;;
+    "-d "*" piv reset")
+        printf 'Proceed? [y/N]: ' > /dev/tty; a=""; IFS= read -r a < /dev/tty || true; log answer "$a"
+        [ "$a" = y ] || exit 1
+        : > "$S/keydel"; : > "$S/certdel"; echo "Reset complete." ;;
+    "-d "*" piv certificates delete 9c") ask "Enter PIN (fake certificate delete): " pin; : > "$S/certdel"; rm -f "$S/cert.der"; echo "Certificate deleted." ;;
+    "-d "*" piv keys delete 9c") ask "Enter PIN (fake key delete): " pin; : > "$S/keydel"; echo "Key deleted." ;;
+    *) log unexpected; exit 9 ;;
+esac
+EOF
+chmod 755 "$T/work/ykman-fake"
+Y_ID=$(derive "$TOKEN_ID" "$TDF_SHA" "$T/work/ykman-fake" /usr/local/bin/ykman); DERIVED+=("$Y_ID")
+# the key directory of the TY/TK runs: dev-t's files, pinned to Y
+mkdir -m 700 "$T/tyk"
+cp -p -- "$KD/dev-t.p12" "$KD/dev-t.cert.pem" "$KD/dev-t.cert-sha256" "$T/tyk/"
+printf '%s\n' "$Y_ID" > "$T/tyk/dev-t.image-id"; chmod 644 "$T/tyk/dev-t.image-id"
+YD="$T/pq/yk/pcscd/fake-yk"
 # keytool -rfc ends the base64 lines with CR LF
 der_of() { awk '/^-----BEGIN CERTIFICATE-----/ { on = 1; next } /^-----END CERTIFICATE-----/ { exit } on' "$1" | tr -d '\r' | base64 -d; }
-ty() {   # ty ID VERSION SERIALS FW OCCUPIED CERT_KEY [tty|notty]
-    rm -f -- "$T/yk/imported" "$T/yk/occupied"; : > "$T/yk/log"
-    echo "$2" > "$T/yk/version"; printf '%b' "$3" > "$T/yk/serials"; echo "$4" > "$T/yk/fw"
-    [ "$5" = 0 ] || : > "$T/yk/occupied"
-    der_of "$KD/$6.cert.pem" > "$T/yk/cert.der"
-    RK_ENV=("PATH=$T/ykbin:$T/bin:/usr/local/bin:/usr/bin:/bin")
-    # no terminal: make in a session of its own (mk), so that a selftest run from a terminal cannot open /dev/tty
-    if [ "${7:-tty}" = tty ]; then rk_tty "$1" -- token-import --dir "$KD" --name dev-t; else mk "$1" token-import KEY_DIR="$KD" KEY_NAME=dev-t; fi
-    YL=$(tr $'\x1f' ' ' < "$T/yk/log"); cat -- "$T/yk/log" >> "$T/yk/all.log"
+# the public keys of dev-t and dev-u (SubjectPublicKeyInfo, DER), by the selftest's own openssl
+for n in dev-t dev-u; do
+    own_tbox "$KD:/k:ro" -- 'openssl x509 -in "/k/$1.cert.pem" -pubkey -noout | openssl pkey -pubin -outform DER' "$n" < /dev/null > "$T/work/$n.pub.der" 2>/dev/null
+done
+ok_eq TY0 "fixture public keys of dev-t and dev-u (own openssl): two, different" \
+    "$([ -s "$T/work/dev-t.pub.der" ] && [ -s "$T/work/dev-u.pub.der" ] && ! cmp -s "$T/work/dev-t.pub.der" "$T/work/dev-u.pub.der" && echo two)" two
+# ysc NAME=VALUE...: a fresh scenario (one token 12345678, dev-t's certificate and public key) with the given files
+ysc() {
+    rm -rf -- "$YD"; mkdir -p "$YD"
+    printf '12345678\n' > "$YD/serials"; der_of "$KD/dev-t.cert.pem" > "$YD/cert.der"; cp -- "$T/work/dev-t.pub.der" "$YD/pub.der"
+    local a
+    for a in "$@"; do printf '%b' "${a#*=}" > "$YD/${a%%=*}"; done
 }
-ty ty1 5.9.2 '12345678\n' 5.7.4 0 dev-t
-YEXP=$(printf '%s\n' "--version " "list --serials " "-d 12345678 info " "-d 12345678 piv keys info 9c " \
-    "-d 12345678 piv certificates export -F der 9c - " \
-    "-d 12345678 piv keys import --pin-policy once --touch-policy cached 9c $KD/dev-t.p12 " \
-    "-d 12345678 piv certificates import --verify 9c $KD/dev-t.cert.pem " "-d 12345678 piv certificates export -F der 9c - ")
-ok_eq TY1 "import into a fresh 5.7.4 token: exit code, the final line with own digest of dev-t" \
-    "$RC $(grep -c "^YubiKey 12345678: slot 9c certificate SHA-256 $DT (= $KD/dev-t.cert-sha256)" "$T/tty/ty1.typescript")" "0 1"
-ok_eq TY1 "the ykman calls, in order (the fake's argv log)" "$YL" "$YEXP"
-ty ty2 5.4.3 '12345678\n' 5.7.4 0 dev-t
+mkpin puk; mkpin newpin; mkpin mgmt
+printf 'y\n' > "$T/work/y.ans"; printf 'N\n' > "$T/work/n.ans"; printf '\n' > "$T/work/empty.ans"
+dgst() { head -n 1 -- "$1" | tr -d '\n' | sha256sum | cut -c1-64; }
+# a host ykman first in PATH: never called (BR-237: the host's ykman is not used)
+mkdir -p "$T/ykbin"
+printf '#!/bin/sh\necho "$@" >> %q\nexit 9\n' "$T/ykbin/host-ykman.log" > "$T/ykbin/ykman"; chmod 700 "$T/ykbin/ykman"
+YPATH="PATH=$T/ykbin:$T/bin:/usr/local/bin:/usr/bin:/bin"
+# the shim log from a mark on: the docker run argv of the runs that follow
+shim_mark() { SH0=$(wc -l < "$SHIM_LOG"); }
+shim_since() { tail -n +$((SH0 + 1)) -- "$SHIM_LOG"; }
+# mounts_of LABEL: the -v values of the runs of LABEL since the mark, one run per line, joined by |
+mounts_of() { shim_since | grep -aF $'\x1fplaturum.release='"$1"$'\x1f' | tr $'\x1f' '\n' | awk '/^run$/ { if (n) print s; s = ""; n = 1 } p == "-v" { s = s $0 "|" } { p = $0 } END { if (n) print s }'; }
+runs_of() { shim_since | grep -caF $'\x1fplaturum.release='"$1"$'\x1f'; }
+# yrun ID FEEDS... -- ARGS...: one run of release-key.sh on a terminal with the host's PATH stub; YL = the fake's argv
+# lines (probe first, then the terminal container), YR = what it read (digests) and its network lines
+yrun() {
+    local id=$1; shift
+    dio_mark; shim_mark
+    RK_ENV=("$YPATH")
+    rk_tty "$id" "$@"
+    local all
+    all=$( { dio_err; tr -d '\r' < "$T/tty/$id.typescript"; } | grep -a '^FAKEYK ' | sed 's/^FAKEYK //')
+    YL=$(grep -vE '^(read|net|keystore|answer) ' <<<"$all" || true)
+    YR=$(grep -E '^(read|net|keystore|answer) ' <<<"$all" || true)
+    printf '%s\n' "$YL" >> "$T/yk-all.log"
+    YTS="$T/tty/$id.typescript"
+}
+tyi() { local id=$1; shift; yrun "$id" "$@" -- token-import --dir "$T/tyk" --name dev-t --pcscd-dir "$T/pq/yk/pcscd"; }
+inty() { tr -d '\r' < "$YTS" | grep -cxF -- "$1"; }
+P12F="Enter password to decrypt key: =$KD/dev-t.password"
+PINK="Enter PIN (fake keys import): =$T/pins/right.pin"
+PINC="Enter PIN (fake certificate import): =$T/pins/right.pin"
+TYF="token: slot 9c certificate SHA-256 $DT (= $T/tyk/dev-t.cert-sha256); PIN policy once, touch policy always"
+PROBE5=$(printf '%s\n' "--version" "list --serials" "-d 12345678 info" "-d 12345678 piv keys info 9c" "-d 12345678 piv certificates export -F der 9c -")
+RECHECK=$(printf '%s\n' "list --serials" "-d 12345678 piv keys info 9c" "-d 12345678 piv certificates export -F der 9c -")
+READBACK=$(printf '%s\n' "-d 12345678 piv certificates export -F der 9c -" "-d 12345678 piv keys info 9c")
+
+ysc
+tyi ty1 "$P12F" "$PINK" "$PINC"
+ok_eq TY1 "import into a fresh 5.7.4 token: exit code, the final line (own digest of dev-t)" "$RC $(inty "$TYF")" "0 1"
+ok_eq TY1 "the fake's calls, in order: the check (no secret yet), then the import container's re-check, key, certificate, read-back" \
+    "$YL" "$(printf '%s\n' "$PROBE5" "$RECHECK" "-d 12345678 piv keys import --pin-policy once --touch-policy always 9c /key/dev-t.p12" \
+        "-d 12345678 piv certificates import --verify 9c /key/dev-t.cert.pem" "$READBACK")"
+ok_eq TY1 "(F10) what the fake read: the keystore = dev-t.p12, the password and the PIN typed (own digests), its network: lo only, twice" \
+    "$YR" "$(printf '%s\n' "net lo" "net lo" "keystore $(sha256sum < "$KD/dev-t.p12" | cut -c1-64)" "read p12 $(dgst "$KD/dev-t.password")" \
+        "read pin $(dgst "$T/pins/right.pin")" "read pin $(dgst "$T/pins/right.pin")")"
+ok_eq TY1 "(D2) the mounts: the check = certificate + pcscd, the import = certificate + keystore + pcscd, each read-only" \
+    "$(mounts_of typrobe) $(mounts_of tyimport)" \
+    "$T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/pq/yk/pcscd:/run/pcscd:ro| $T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/tyk/dev-t.p12:/key/dev-t.p12:ro|$T/pq/yk/pcscd:/run/pcscd:ro|"
+ok_eq TY1 "(D5) the import says touch policy always and prints its touch line before the certificate step" \
+    "$(tr -d '\r' < "$YTS" | grep -c 'PIN policy once, touch policy always: a touch for every signature, two per APK') $(inty 'TOUCH the token after the PIN (1 of 1) / Коснитесь токена после PIN (1 из 1)')" "1 1"
+# TYO (A F-A2): the line comes BEFORE the certificate step, i.e. above the PIN prompt of the fake's certificate import
+L_TO=$(tr -d '\r' < "$YTS" | grep -nxF 'TOUCH the token after the PIN (1 of 1) / Коснитесь токена после PIN (1 из 1)' | head -n 1 | cut -d: -f1)
+L_PC=$(tr -d '\r' < "$YTS" | grep -nF 'Enter PIN (fake certificate import): ' | head -n 1 | cut -d: -f1)
+ok_eq TYO "(D5, A F-A2) the import's touch line comes before the certificate step's PIN prompt (transcript lines)" \
+    "$([ -n "$L_TO" ] && [ -n "$L_PC" ] && [ "$L_TO" -lt "$L_PC" ] && echo before || echo "no:$L_TO:$L_PC")" before
+ok_eq TY1 "(README Core dumps) the import: core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(tr -d '\r' < "$YTS" | grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler')" "$WARN_EXP"
+
+ysc key=present cert=absent
+tyi ty1b "$PINC"
+ok_eq TY1b "(BR-236) the key of dev-t without its certificate: exit code, the line, the final line" \
+    "$RC $(inty "slot 9c of YubiKey 12345678 holds the key of $T/tyk/dev-t.cert.pem without its certificate (an earlier import stopped after the key): adding the certificate only") $(inty "$TYF")" "0 1 1"
+ok_eq TY1b "(BR-236, N7) calls: the check with the public key, no keys import; mounts of the import: no keystore" \
+    "$(tr '\n' '|' <<<"$YL") $(mounts_of tyimport)" \
+    "$(printf '%s\n' "$PROBE5" "-d 12345678 piv keys export -F der 9c -" "$RECHECK" "-d 12345678 piv certificates import --verify 9c /key/dev-t.cert.pem" "$READBACK" | tr '\n' '|') $T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/pq/yk/pcscd:/run/pcscd:ro|"
+ok_eq TY1b "(README Core dumps) the resume types the PIN too: core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(tr -d '\r' < "$YTS" | grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler')" "$WARN_EXP"
+
+ysc version=5.4.3
+tyi ty2
 ok_eq TY2 "ykman 5.4.3: exit code, the line, only --version called" \
-    "$RC $(grep -c '^release-key: refused: ykman 5.4.3 is older than 5.5.0' "$T/tty/ty2.typescript") $YL" "1 1 --version "
-ty ty3 5.9.2 '12345678\n87654321\n' 5.7.4 0 dev-t
-ok_eq TY3 "two YubiKeys: exit code, the line" "$RC $(grep -c '^release-key: refused: insert exactly one YubiKey (found 2)' "$T/tty/ty3.typescript")" "1 1"
-ty ty4 5.9.2 '12345678\n' 5.4.3 0 dev-t
-ok_eq TY4 "firmware 5.4.3: exit code, the line, no import call" \
-    "$RC $(grep -c '^release-key: refused: YubiKey 12345678 has firmware 5.4.3; RSA 4096 in PIV needs 5.7.0 or newer' "$T/tty/ty4.typescript") $(grep -c 'import' <<<"$YL")" "1 1 0"
-ty ty5 5.9.2 '12345678\n' 5.7.4 1 dev-t
-ok_eq TY5 "slot 9c occupied: exit code, the line, no import call" \
-    "$RC $(grep -c '^release-key: refused: slot 9c of YubiKey 12345678 is occupied' "$T/tty/ty5.typescript") $(grep -c 'import' <<<"$YL")" "1 1 0"
-ty ty6 5.9.2 '12345678\n' 5.7.4 0 dev-u
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: ykman 5.4.3 is older than 5.5.0') $YL" "1 1 --version"
+ysc 'serials=12345678\n87654321\n'
+tyi ty3
+ok_eq TY3 "two YubiKeys: exit code, the line" "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: insert exactly one YubiKey (found 2)')" "1 1"
+ysc fw=5.4.3
+tyi ty4
+ok_eq TY4 "firmware 5.4.3: exit code, the line, no import call, no import container" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: YubiKey 12345678 has firmware 5.4.3; RSA 4096 in PIV needs 5.7.0 or newer') $(grep -c 'import' <<<"$YL") $(runs_of tyimport)" "1 1 0 0"
+for c in "key=present cert=present:ty5" "key=absent cert=present:ty5b"; do
+    ysc ${c%:*}
+    tyi "${c#*:}"
+    ok_eq TY5 "slot 9c with a certificate (${c%:*}): exit code, occupied, no import call, no import container" \
+        "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: slot 9c of YubiKey 12345678 is occupied') $(grep -c 'import' <<<"$YL") $(runs_of tyimport)" "1 1 0 0"
+done
+ysc; der_of "$KD/dev-u.cert.pem" > "$YD/certback.der"
+tyi ty6 "$P12F" "$PINK" "$PINC"
 ok_eq TY6 "the slot returns another certificate: exit code, the mismatch line" \
-    "$RC $(grep -c "^release-key: certificate mismatch in slot 9c of YubiKey 12345678: expected $DT got $DU" "$T/tty/ty6.typescript")" "1 1"
-ty ty7 5.9.2 '12345678\n' 5.7.4 0 dev-t notty
-ok_eq TY7 "make token-import without a terminal: make's exit code, the line, no ykman call" \
-    "$RC $(grep -cx 'release-key: refused: token-import needs a terminal (ykman asks for the secrets)' "$T/io/ty7.err") $(grep -c . "$T/yk/log")" "2 1 0"
-mkdir -m 700 "$T/ty8"; cp -p -- "$KD/dev-t.p12" "$KD/dev-t.cert-sha256" "$T/ty8/"; cp -- "$KD/dev-u.cert.pem" "$T/ty8/dev-t.cert.pem"
-: > "$T/yk/log"; RK_ENV=("PATH=$T/ykbin:$T/bin:/usr/local/bin:/usr/bin:/bin")
-rk_tty ty8 -- token-import --dir "$T/ty8" --name dev-t
-ok_eq TY8 "cert.pem of another key: exit code, the line, no ykman call" \
-    "$RC $(grep -c "^release-key: refused: $T/ty8/dev-t.cert.pem is not the certificate of $T/ty8/dev-t.cert-sha256" "$T/tty/ty8.typescript") $(grep -c . "$T/yk/log")" "1 1 0"
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: certificate mismatch in slot 9c: expected $DT got $DU")" "1 1"
+ysc
+shim_mark
+RK_ENV=("$YPATH")
+mk ty7 token-import KEY_DIR="$T/tyk" KEY_NAME=dev-t
+ok_eq TY7 "make token-import without a terminal: make's exit code, the line, no container" \
+    "$RC $(grep -cx 'release-key: refused: token-import needs a terminal (ykman asks for the secrets)' "$T/io/ty7.err") $(shim_since | grep -c $'\x1frun\x1f')" "2 1 0"
+mkdir -m 700 "$T/ty8"; cp -p -- "$KD/dev-t.p12" "$KD/dev-t.cert-sha256" "$T/tyk/dev-t.image-id" "$T/ty8/"; cp -- "$KD/dev-u.cert.pem" "$T/ty8/dev-t.cert.pem"
+shim_mark
+yrun ty8 -- token-import --dir "$T/ty8" --name dev-t --pcscd-dir "$T/pq/yk/pcscd"
+ok_eq TY8 "cert.pem of another key: exit code, the line, no container" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: $T/ty8/dev-t.cert.pem is not the certificate of $T/ty8/dev-t.cert-sha256") $(shim_since | grep -c $'\x1frun\x1f')" "1 1 0"
+ysc key=present cert=absent; cp -- "$T/work/dev-u.pub.der" "$YD/pub.der"
+tyi ty11
+ok_eq TY11 "(I3) a key without a certificate that is not dev-t's: exit code, the line, no write call, no import container" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: slot 9c of YubiKey 12345678 holds a key without a certificate that is not the key of $T/tyk/dev-t.cert.pem") $(grep -cE 'import|delete' <<<"$YL") $(runs_of tyimport)" "1 1 0 0"
+ysc key=present cert=absent "keypol=ONCE CACHED"
+tyi ty12
+ok_eq TY12 "(D4) dev-t's key without a certificate, touch policy CACHED: exit code, the line naming the policies and token-slot-clear, no import container" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "with PIN policy ONCE and touch policy CACHED (not once and always): clear the slot (make -C contrib/platurum/release token-slot-clear), then import again") $(runs_of tyimport)" "1 1 0"
+ysc key=unreadable
+tyi ty13
+ok_eq TY13 "(F6) the check cannot read the key: exit code, the line, no import call, no import container" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: slot 9c of the token could not be read: nothing was written') $(grep -c 'import' <<<"$YL") $(runs_of tyimport)" "1 1 0 0"
+ysc key.tty=unreadable
+tyi ty14
+ok_eq TY14 "(F6) the import's re-check cannot read the key: exit code, the line, no write call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: slot 9c of the token could not be read: nothing was written') $(grep -cE 'import|delete' <<<"$YL") $(runs_of tyimport)" "1 1 0 1"
+ysc 'serials.tty=87654321\n'
+tyi ty15
+ok_eq TY15 "(C3) another token at the import: exit code, the line, no write call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: the token changed since the check') $(grep -cE 'import|delete' <<<"$YL")" "1 1 0"
+# TYX (A F-A3, B1): slot 9c changes between the check and the import — the check sees it empty, the import container
+# (the one with a terminal) a key, then a certificate: its re-check refuses before any write (ykman's keys import
+# would overwrite an occupied slot). The answers are there for a regression that goes on to the prompts.
+for c in key:tyxk cert:tyxc; do
+    ysc "${c%%:*}.tty=present"
+    tyi "${c#*:}" "$P12F" "$PINK" "$PINC"
+    ok_eq TYX "(A F-A3) slot 9c gains a ${c%%:*} between the check and the import: exit code, the line, no write call, one import container" \
+        "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: the token changed since the check') $(grep -cE 'import|delete' <<<"$YL") $(runs_of tyimport)" "1 1 0 1"
+done
+ysc fail=keys-import
+tyi ty16 "$P12F" "$PINK"
+ok_eq TY16 "keys import fails: exit code, the line (slot still empty), no certificate import call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: the key was not imported: slot 9c is still empty') $(grep -c 'certificates import' <<<"$YL")" "1 1 0"
+ysc fail=cert-import
+tyi ty17 "$P12F" "$PINK" "$PINC"
+ok_eq TY17 "(BR-236) the certificate import fails: exit code, the line with the command" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: the key is in slot 9c, its certificate is not (ykman stopped at the certificate): run make -C contrib/platurum/release token-import again; it adds the certificate after checking the key')" "1 1"
+ysc fail=cert-import afterfail=unreadable
+tyi ty18 "$P12F" "$PINK" "$PINC"
+ok_eq TY18 "(F6) after the failure the slot cannot be read: exit code, the unknown-state line, never 'still empty' nor 'certificate is not'" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: the state of slot 9c after the failure is unknown') $(tr -d '\r' < "$YTS" | grep -cE 'still empty|its certificate is not')" "1 1 0"
+ysc "importpol=ONCE CACHED"
+tyi ty19 "$P12F" "$PINK" "$PINC"
+ok_eq TY19 "(C8) the policies read back are not ONCE/ALWAYS: exit code, the container's line, the host's line" \
+    "$RC $(inty 'release-key: slot 9c: PIN policy ONCE, touch policy CACHED (expected ONCE and ALWAYS)') $(tr -d '\r' < "$YTS" | grep -c '^release-key: slot 9c does not have PIN policy once and touch policy always')" "1 1 1"
+# F8: a restore directory without the image pin
+mkdir -m 700 "$T/ty22"; cp -p -- "$KD/dev-t.p12" "$KD/dev-t.cert.pem" "$KD/dev-t.cert-sha256" "$T/ty22/"
+shim_mark
+yrun ty22 -- token-import --dir "$T/ty22" --name dev-t --pcscd-dir "$T/pq/yk/pcscd"
+ok_eq TY22 "(F8) a key directory without NAME.image-id: exit code, the pin line, no container" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: image pin $T/ty22/dev-t.image-id is not a regular file") $(shim_since | grep -c $'\x1frun\x1f')" "1 1 0"
+# F7: a tcp docker endpoint is refused before anything else
+shim_mark
+RK_ENV=("$YPATH" DOCKER_HOST=tcp://127.0.0.1:1)
+rk ty21 token-import --dir "$T/tyk" --name dev-t --pcscd-dir "$T/pq/yk/pcscd"
+ok_eq TY21 "(F7) token-import with DOCKER_HOST=tcp://…: exit code, the line, no container" \
+    "$RC $(grep -cx 'release-key: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1' "$T/io/ty21.err") $(shim_since | grep -c $'\x1frun\x1f')" "1 1 0"
+
+# ---------- TK: the owner's ykman operations (D3), the same fake ----------
+tk() { local id=$1 op=$2; shift 2; yrun "$id" "$@" -- token-ykman --expect "$T/tyk/dev-t.cert-sha256" --pcscd-dir "$T/pq/yk/pcscd" "$op"; }
+ysc
+tk tk1 info
+ok_eq TK1 "info: exit code, the calls, the firmware line" \
+    "$RC $(tr '\n' '|' <<<"$YL") $(inty 'Firmware version: 5.7.4')" "0 --version|list|list --serials|-d 12345678 info| 1"
+tk tk2 piv-info
+ok_eq TK2 "piv-info: exit code, the calls" "$RC $(tr '\n' '|' <<<"$YL")" "0 list --serials|-d 12345678 piv info|"
+tk tk3 change-pin "Enter the current PIN: =$T/pins/right.pin" "Enter the new PIN: =$T/pins/newpin.pin"
+ok_eq TK3 "change-pin: exit code, the call, its line, what it read (own digests)" \
+    "$RC $(tail -n 1 <<<"$YL") $(inty 'New PIN set.') $(grep '^read' <<<"$YR" | tr '\n' '|')" \
+    "0 -d 12345678 piv access change-pin 1 read pin $(dgst "$T/pins/right.pin")|read newpin $(dgst "$T/pins/newpin.pin")|"
+ok_eq TK3 "(README Core dumps) change-pin: core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(tr -d '\r' < "$YTS" | grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler')" "$WARN_EXP"
+tk tk4 change-puk "Enter the current PUK: =$T/pins/puk.pin" "Enter the new PUK: =$T/pins/newpin.pin"
+ok_eq TK4 "change-puk: exit code, the call, its line, what it read" \
+    "$RC $(tail -n 1 <<<"$YL") $(inty 'New PUK set.') $(grep '^read' <<<"$YR" | tr '\n' '|')" \
+    "0 -d 12345678 piv access change-puk 1 read puk $(dgst "$T/pins/puk.pin")|read newpin $(dgst "$T/pins/newpin.pin")|"
+tk tk5 change-management-key "Enter the current management key [blank to use default key]: =$T/pins/mgmt.pin" "Enter PIN (fake management key): =$T/pins/right.pin"
+ok_eq TK5 "change-management-key: exit code, the call (--generate --protect), its line, what it read" \
+    "$RC $(tail -n 1 <<<"$YL") $(inty 'New management key set.') $(grep '^read' <<<"$YR" | tr '\n' '|')" \
+    "0 -d 12345678 piv access change-management-key --generate --protect 1 read mgmt $(dgst "$T/pins/mgmt.pin")|read pin $(dgst "$T/pins/right.pin")|"
+tk tk6 unblock-pin "Enter the PUK: =$T/pins/puk.pin" "Enter a new PIN: =$T/pins/newpin.pin"
+ok_eq TK6 "unblock-pin: exit code, the call, its line" "$RC $(tail -n 1 <<<"$YL") $(inty 'New PIN set.')" "0 -d 12345678 piv access unblock-pin 1"
+ysc key=present cert=present
+tk tk7 piv-reset "Proceed? [y/N]: =$T/work/y.ans"
+L7A=$(tr -d '\r' < "$YTS" | grep -n "^slot 9c holds the developer key (dev-t, certificate SHA-256 $DT): the reset erases it, the PIN, the PUK and the management key on THIS token$" | cut -d: -f1)
+L7B=$(tr -d '\r' < "$YTS" | grep -n 'Proceed? \[y/N\]: ' | head -n 1 | cut -d: -f1)
+ok_eq TK7 "(F11) piv-reset: exit code, piv info first, the developer-key line before ykman's own question, the reset" \
+    "$RC $(tr '\n' '|' <<<"$YL") $([ -n "$L7A" ] && [ -n "$L7B" ] && [ "$L7A" -lt "$L7B" ] && echo before || echo "no:$L7A:$L7B")" \
+    "0 list --serials|-d 12345678 piv info|-d 12345678 piv certificates export -F der 9c -|-d 12345678 piv reset| before"
+SC_Q="Delete the key and the certificate of slot 9c on this token? [y/N] "
+tks() { local id=$1; shift; shim_mark; tk "$id" slot-clear "$@"; }
+ysc key=present cert=present
+tks tk8 "$SC_Q=$T/work/y.ans" "Enter PIN (fake certificate delete): =$T/pins/right.pin" "Enter PIN (fake key delete): =$T/pins/right.pin"
+ok_eq TK8 "(F11) slot-clear of dev-t's slot: exit code, certificate then key deleted, the slot read empty, its line; mounts certificate + pcscd" \
+    "$RC $(grep -E 'delete' <<<"$YL" | tr '\n' '|') $(inty 'slot 9c is empty') $(mounts_of tyslot)" \
+    "0 -d 12345678 piv certificates delete 9c|-d 12345678 piv keys delete 9c| 1 $T/tyk/dev-t.cert.pem:/key/dev-t.cert.pem:ro|$T/pq/yk/pcscd:/run/pcscd:ro|"
+ysc key=present cert=present
+tks tk9 "$SC_Q=$T/work/n.ans"
+ok_eq TK9 "slot-clear answered N: exit code, the line, no delete call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: nothing was deleted (not confirmed)') $(grep -c delete <<<"$YL")" "1 1 0"
+ysc key=present cert=present; der_of "$KD/dev-u.cert.pem" > "$YD/cert.der"
+tks tk10
+ok_eq TK10 "slot-clear of a slot holding another certificate: exit code, the line, no question, no delete call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: slot 9c does not hold the developer key of this certificate: nothing was deleted') $(tr -d '\r' < "$YTS" | grep -cF "$SC_Q") $(grep -c delete <<<"$YL")" "1 1 0 0"
+ysc key=present cert=absent
+tks tk10b "$SC_Q=$T/work/y.ans" "Enter PIN (fake key delete): =$T/pins/right.pin"
+ok_eq TK10 "slot-clear of dev-t's key without a certificate: exit code, the key deleted only" \
+    "$RC $(grep -E 'delete' <<<"$YL" | tr '\n' '|')" "0 -d 12345678 piv keys delete 9c|"
+# TK16 (A F-A4): dev-t's certificate beside a key that is not dev-t's (dev-u's public key): not ours, nothing deleted.
+# The answers are there for a regression that goes on to the question.
+ysc key=present cert=present; cp -- "$T/work/dev-u.pub.der" "$YD/pub.der"
+tks tk16 "$SC_Q=$T/work/y.ans" "Enter PIN (fake certificate delete): =$T/pins/right.pin" "Enter PIN (fake key delete): =$T/pins/right.pin"
+ok_eq TK16 "(A F-A4) slot-clear of dev-t's certificate beside another key: exit code, the line, no question, no delete call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: slot 9c does not hold the developer key of this certificate: nothing was deleted') $(tr -d '\r' < "$YTS" | grep -cF "$SC_Q") $(grep -c delete <<<"$YL")" "1 1 0 0"
+ysc key=present cert=present
+mkdir -m 700 "$T/tko"
+RK_ENV=("$YPATH")
+rk tk11 token-ykman --expect "$T/tyk/dev-t.cert-sha256" --pcscd-dir "$T/pq/yk/pcscd" --out "$T/tko/c.pem" cert-export
+ok_eq TK11 "cert-export: exit code, the line, OUT's digest (own), its mode" \
+    "$RC $(grep -cx "certificate of slot 9c (SHA-256 $DT) written: $T/tko/c.pem" "$T/io/tk11.out") $(der_of "$T/tko/c.pem" | sha256sum | cut -c1-64) $(stat -c %a -- "$T/tko/c.pem")" "0 1 $DT 644"
+RK_ENV=("$YPATH")
+rk tk11b token-ykman --expect "$T/tyk/dev-t.cert-sha256" --pcscd-dir "$T/pq/yk/pcscd" --out "$T/tko/c.pem" cert-export
+ok_eq TK11 "cert-export over an existing OUT: exit code, the line" "$RC $(grep -cx "release-key: refused: $T/tko/c.pem already exists" "$T/io/tk11b.err")" "1 1"
+ysc 'serials=12345678\n87654321\n'
+tk tk12 piv-info
+ok_eq TK12 "piv-info with two YubiKeys: exit code, the line, no piv call" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: insert exactly one YubiKey') $(grep -c 'piv' <<<"$YL")" "1 1 0"
+shim_mark
+RK_ENV=("$YPATH" DOCKER_HOST=tcp://127.0.0.1:1)
+rk tk14 token-ykman --expect "$T/tyk/dev-t.cert-sha256" --pcscd-dir "$T/pq/yk/pcscd" piv-info
+ok_eq TK14 "(F7) token-ykman with DOCKER_HOST=tcp://…: exit code, the line, no container" \
+    "$RC $(grep -cx 'release-key: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1' "$T/io/tk14.err") $(shim_since | grep -c $'\x1frun\x1f')" "1 1 0"
+for t in info piv-info change-pin change-puk change-management-key unblock-pin piv-reset slot-clear; do
+    mk "tk13$t" -n "token-$t" KEY_DIR="$T/k0"
+done
+ok_eq TK13 "make -n of the eight ykman targets: the line of each (of 8)" \
+    "$(for t in info piv-info change-pin change-puk change-management-key unblock-pin piv-reset slot-clear; do grep -cxF "bash release-key.sh token-ykman --expect \"\$KEY_DIR/\$KEY_NAME.cert-sha256\" $t" "$T/io/tk13$t.out"; done | grep -c '^1$')" 8
+mk tk13x -n token-cert-export KEY_DIR="$T/k0" OUT=/abs/c.pem
+ok_eq TK13 "make -n token-cert-export: the line" \
+    "$(grep -cxF 'bash release-key.sh token-ykman --expect "$KEY_DIR/$KEY_NAME.cert-sha256" --out "$OUT" cert-export' "$T/io/tk13x.out")" 1
+# F13: the REAL ykman of the token image against the fake pcscd fb44 (4:5 stopped, 4:4 answers EstablishContext
+# only): the probe chooses the 4:4 client, and ykman's own PC/SC connections use it too (pyscard through the delegate)
+: > "$T/pq/fb44.log"
+RK_ENV=("$YPATH")
+rk_tty tk15 -- token-ykman --expect "$KD/dev-t.cert-sha256" --pcscd-dir "$T/pq/fb44/pcscd" info
+ok_eq TK15 "(F13, NF3) the real ykman via the 4:4 client: exit code, the could-not-list line" \
+    "$RC $(tr -d '\r' < "$T/tty/tk15.typescript" | grep -c '^release-key: refused: ykman could not list the tokens (PC/SC): check pcscd and the reader, then run again')" "1 1"
+ok_eq TK15 "(F13) the fake pcscd's log: the probe's 4:5 once first, then only 4:4 connections (>= 2: the probe's and ykman's)" \
+    "$(head -n 1 "$T/pq/fb44.log") $(tail -n +2 "$T/pq/fb44.log" | grep -vc 'conn 4:4') $([ "$(grep -c 'conn 4:4' "$T/pq/fb44.log")" -ge 2 ] && echo several-4:4)" \
+    "conn 4:5 0 several-4:4"
+# the host's ykman (first in PATH of every TY/TK run) was never started: its log, and no execve of a ykman in the traces
+ok_eq TY20 "(BR-237) the host's ykman stub: never called (its log), no host execve of any */ykman in the TY/TK traces" \
+    "$(absent "$T/ykbin/host-ykman.log") $(cat "$T"/trace/ty*.log "$T"/trace/tk*.log | grep -c 'execve("[^"]*/ykman"')" "absent 0"
 ok_eq TY9 "no secret option in any recorded ykman call (-P --pin -m --management-key -p --password -l --log-level --log-file)" \
-    "$(tr $'\x1f' '\n' < "$T/yk/all.log" | grep -cxE -- '-P|--pin|-m|--management-key|-p|--password|-l|--log-level|--log-file')" 0
+    "$(tr ' ' '\n' < "$T/yk-all.log" | grep -cxE -- '-P|--pin|-m|--management-key|-p|--password|-l|--log-level|--log-file')" 0
+ok_eq TY9 "the recorded calls are real (count of keys import calls across TY, printed: $(grep -c 'piv keys import' "$T/yk-all.log"))" \
+    "$([ "$(grep -c 'piv keys import' "$T/yk-all.log")" -ge 5 ] && echo yes || echo no)" yes
 mk ty10 -n token-import KEY_DIR="$T/k0"
 ok_eq TY10 "make -n token-import: the line" "$(grep -cxF 'bash release-key.sh token-import --dir "$KEY_DIR" --name "$KEY_NAME"' "$T/io/ty10.out")" 1
+
+# ---------- PK: token-polkit (D6) with a substituted root and stubs of id, pkaction and sudo ----------
+PK="$T/pk"; mkdir -p "$PK" "$T/pkbin"
+printf '#!/bin/bash\ncase "$*" in -u) cat %q ;; -un) cat %q ;; *) exec /usr/bin/id "$@" ;; esac\n' "$PK/uid" "$PK/user" > "$T/pkbin/id"
+printf '#!/bin/bash\n[ "$1" = --version ] && echo "pkaction version $(cat %q)"\n' "$PK/version" > "$T/pkbin/pkaction"
+# the sudo stub runs what it is given (as this user: "root" here is the substituted root); with PK/unlock it first opens
+# the named directory the way root could read it, and closes it again after
+{
+    echo '#!/bin/bash'
+    printf 'PK=%q\n' "$PK"
+    printf '%s\n' '{ printf "%s\x1f" "$@"; printf "\n"; } >> "$PK/sudo.log"' \
+        'if [ -e "$PK/unlock" ]; then chmod 700 "$(cat "$PK/unlock")"; fi' \
+        '"$@"; rc=$?' \
+        'if [ -e "$PK/unlock" ]; then chmod 000 "$(cat "$PK/unlock")"; fi' \
+        'exit $rc'
+} > "$T/pkbin/sudo"
+chmod 700 "$T/pkbin/id" "$T/pkbin/pkaction" "$T/pkbin/sudo"
+cat > "$PK/expect.js" <<'EOF'
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.debian.pcsc-lite.access_pcsc" ||
+         action.id == "org.debian.pcsc-lite.access_card") &&
+        subject.user == "tuser") {
+        return polkit.Result.YES;
+    }
+});
+EOF
+cat > "$PK/expect.pkla" <<'EOF'
+[Platurum: allow tuser to reach the token]
+Identity=unix-user:tuser
+Action=org.debian.pcsc-lite.access_pcsc;org.debian.pcsc-lite.access_card
+ResultAny=yes
+ResultInactive=yes
+ResultActive=yes
+EOF
+PQ="Install it with sudo? [y/N] "
+# pk ID ROOT UID USER VERSION FEEDS...
+pk() {
+    local id=$1 root=$2; printf '%s\n' "$3" > "$PK/uid"; printf '%s\n' "$4" > "$PK/user"; printf '%s\n' "$5" > "$PK/version"; shift 5
+    : > "$PK/sudo.log"
+    RK_ENV=("PATH=$T/pkbin:$T/bin:/usr/local/bin:/usr/bin:/bin")
+    rk_tty "$id" "$@" -- token-polkit --root "$root"
+    YTS="$T/tty/$id.typescript"
+}
+pkroot() { mkdir -p "$1/etc/polkit-1/rules.d" "$1/etc/polkit-1/localauthority/50-local.d"; }
+JSF=/etc/polkit-1/rules.d/60-platurum-pcsc.rules
+PKLAF=/etc/polkit-1/localauthority/50-local.d/60-platurum-pcsc.pkla
+pkroot "$T/pr1"
+pk pk1 "$T/pr1" 1000 tuser 124 "$PQ=$T/work/y.ans"
+ok_eq PK1 "(D6, F4) polkit 124: exit code, the installed file = the JS rule (own literal), its mode, one sudo call, the lines" \
+    "$RC $(cmp -s "$PK/expect.js" "$T/pr1$JSF" && echo same || echo differs) $(stat -c %a -- "$T/pr1$JSF" 2>&1) $(grep -c . "$PK/sudo.log") $(inty "installed: $T/pr1$JSF") $(inty "to remove it: sudo rm $T/pr1$JSF") $(inty "    polkit.addRule(function(action, subject) {")" \
+    "0 same 644 1 1 1 1"
+pkroot "$T/pr2"
+pk pk2 "$T/pr2" 1000 tuser 0.105 "$PQ=$T/work/y.ans"
+ok_eq PK2 "polkit 0.105: exit code, the installed file = the .pkla form (own literal), nothing in rules.d" \
+    "$RC $(cmp -s "$PK/expect.pkla" "$T/pr2$PKLAF" && echo same || echo differs) $(find "$T/pr2/etc/polkit-1/rules.d" -type f | wc -l)" "0 same 0"
+pk pk3 "$T/pr1" 1000 tuser 124
+ok_eq PK3 "the same rule already there: exit code, the line, no question, no sudo" \
+    "$RC $(inty "already installed: $T/pr1$JSF holds this rule; nothing to do") $(tr -d '\r' < "$YTS" | grep -cF "$PQ") $(grep -c . "$PK/sudo.log")" "0 1 0 0"
+pkroot "$T/pr4"; printf 'x\n' > "$T/pr4$JSF"
+pk pk4 "$T/pr4" 1000 tuser 124
+ok_eq PK4 "another file there: exit code, the refusal, the difference shown, the file unchanged, no question, no sudo" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: $T/pr4$JSF exists and differs; it is not overwritten") $(inty '-x') $(cat "$T/pr4$JSF") $(tr -d '\r' < "$YTS" | grep -cF "$PQ") $(grep -c . "$PK/sudo.log")" \
+    "1 1 1 x 0 0"
+for c in n.ans:pk5 empty.ans:pk6; do
+    pkroot "$T/${c#*:}"
+    pk "${c#*:}" "$T/${c#*:}" 1000 tuser 124 "$PQ=$T/work/${c%:*}"
+    ok_eq PK5 "answer ${c%:*}: exit code, the line, no sudo, no file" \
+        "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: nothing was installed (the answer was not y)') $(grep -c . "$PK/sudo.log") $(absent "$T/${c#*:}$JSF")" "1 1 0 absent"
+done
+pk pk7 "$T/pr5" 0 root 124
+ok_eq PK7 "uid 0: exit code, the line, no question" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c '^release-key: refused: run token-polkit as yourself, not as root') $(tr -d '\r' < "$YTS" | grep -cF "$PQ")" "1 1 0"
+pk pk8 "$T/pr5" 1000 'Bad User' 124
+ok_eq PK8 "a user name outside the form: exit code, the line" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: the user name 'Bad User' is not of the form")" "1 1"
+pk pk9 "$T/pr5" 1000 tuser 'garbage 1'
+ok_eq PK9 "an unparsable polkit version: exit code, the line" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: could not read the polkit version")" "1 1"
+mkdir -p "$T/pr10/etc/polkit-1"
+pk pk10 "$T/pr10" 1000 tuser 124
+ok_eq PK10 "rules.d missing under a readable parent: exit code, the line, no question, no sudo" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: $T/pr10/etc/polkit-1/rules.d does not exist") $(tr -d '\r' < "$YTS" | grep -cF "$PQ") $(grep -c . "$PK/sudo.log")" "1 1 0 0"
+# F5: the parent cannot be read by the user (polkit's own directories often are root's): root checks after y
+pkroot "$T/pr11"; chmod 000 "$T/pr11/etc/polkit-1"; printf '%s\n' "$T/pr11/etc/polkit-1" > "$PK/unlock"
+pk pk11 "$T/pr11" 1000 tuser 124 "$PQ=$T/work/y.ans"
+chmod 755 "$T/pr11/etc/polkit-1"; rm -f -- "$PK/unlock"
+ok_eq PK11 "(F5, NF4) an unreadable parent: exit code, root checks, sudo reached, the file installed = the JS rule, the wording" \
+    "$RC $(inty "cannot read $T/pr11/etc/polkit-1 as you: root checks $T/pr11/etc/polkit-1/rules.d after y (a different file is never overwritten)") $(grep -c . "$PK/sudo.log") $(cmp -s "$PK/expect.js" "$T/pr11$JSF" && echo same || echo differs) $(inty "installed (or already present, identical): $T/pr11$JSF")" \
+    "0 1 1 same 1"
+pkroot "$T/pr13"; printf 'x\n' > "$T/pr13$JSF"; chmod 000 "$T/pr13/etc/polkit-1"; printf '%s\n' "$T/pr13/etc/polkit-1" > "$PK/unlock"
+pk pk13 "$T/pr13" 1000 tuser 124 "$PQ=$T/work/y.ans"
+chmod 755 "$T/pr13/etc/polkit-1"; rm -f -- "$PK/unlock"
+ok_eq PK13 "an unreadable parent with another file there: exit code, root's refusal (exit 3), the file unchanged" \
+    "$RC $(tr -d '\r' < "$YTS" | grep -c "^release-key: refused: $T/pr13$JSF exists and differs (the difference above); it is not overwritten") $(cat "$T/pr13$JSF")" "1 1 x"
+mk pk12 -n token-polkit
+ok_eq PK12 "make -n token-polkit: the line" "$(grep -cxF 'bash release-key.sh token-polkit' "$T/io/pk12.out")" 1
 
 # ========== BR-227: the key tools' missing cells ==========
 # I3: make with an empty HOME refuses before any call
@@ -2316,6 +2838,8 @@ ok_eq R6h "token rehearsal next to a loose APK, a lock file and a leftover stagi
 ok_eq R6h "signer dev-t (own apksigner), manifest: rehearsal yes, signed with the token (softhsm); own log: one line 1003 with dev-t's certificate; no tsign retry" \
     "$(apk_digest "$(apk_view "$F6/Platurum-0.1.0-arm64-v8a.apk")") $(grep -cxF 'rehearsal: yes' "$F6/manifest.txt") $(grep -cxF 'signed-with: token (softhsm)' "$F6/manifest.txt") $(cut -d' ' -f1,8 "$RR/logs/l6h") $(dT)" \
     "$DT 1 1 1003 $DT 1"
+ok_eq R6h "(BR-237 D5) release-tag passes sign --token's touch prompts through to its stderr: two, in order" \
+    "$(touch_lines "$T/io/r6h.err")" "TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)|"
 ok_eq R21 "with --seed-cache: the builder's argv" "$(lastargv)" "arm64-v8a --ref $C1 --seed-cache $RR/seed"
 br
 rr r18 --xtrace v0.1.0 "${REH[@]}" --arch x86_64 --codes-log "$(logs l18)" --key-dir "$RR/keys/kt" --out-root "$RO/r18"
@@ -2364,7 +2888,7 @@ ok_eq R10 "wrong PIN: exit code 3, release-tag's line, one token-signing contain
 ok_eq R10 "the marker = own LC_ALL=C stat of the resolved PIN file (device, inode, mtime with ns, size)" \
     "$(cat "$RO/r10/.pin-refused" 2>&1)" "$(LC_ALL=C stat -L -c '%d %i %.9Y %s' -- "$T/pins/wrong.file")"
 ok_eq R10f "the marker's mode (own stat; A6), no temp file left" "$(stat -c %a -- "$RO/r10/.pin-refused" 2>&1) $(leftovers "$RO/r10" '.pin-refused.tmp.*')" "600 0"
-PRL="release-tag: refused: the token refused the PIN in $T/pins/wrong.file in an earlier run; check the tries left (ykman piv info), remove that file and write it anew (make token-pin-file)"
+PRL="release-tag: refused: the token refused the PIN in $T/pins/wrong.file in an earlier run; check the tries left (make -C contrib/platurum/release token-piv-info), remove that file and write it anew (make token-pin-file)"
 br
 rr r10b v0.1.0 --module softhsm --softhsm-dir "$H/rtw" --codes-log "$L10" --key-dir "$RR/keys/ktw" --out-root "$RO/r10"
 ok_eq R10b "the same PIN file again: exit code, the refusal, no build, no container" "$RC $(inerr r10b "$PRL") $(dB) $(dS)" "1 1 0 0"
@@ -2384,7 +2908,7 @@ mkdir -m 755 "$RO/r10g" "$RO/r10g/.pin-refused"; L10G=$(logs l10g)
 br
 rr r10g v0.1.0 --module softhsm --softhsm-dir "$H/rtw2" --codes-log "$L10G" --key-dir "$RR/keys/ktw2" --out-root "$RO/r10g"
 ok_eq R10g "wrong PIN, the marker's name taken by a directory: exit code, one token-signing container, the line naming the unwritten marker, no 'is refused' line, the directory still empty, no temp file left, log empty" \
-    "$RC $(dT) $(inerr r10g "release-tag: the token refused the PIN: one try was used; nothing is retried. The marker $RO/r10g/.pin-refused could not be written, so the next run with the same PIN file is NOT refused: check the tries left (ykman piv info), remove $T/pins/wrong.file and write it anew (make token-pin-file) before running again") $(grep -c 'The next run with the same PIN file is refused' "$T/io/r10g.err") $(find "$RO/r10g/.pin-refused" -mindepth 1 | wc -l) $(leftovers "$RO/r10g" '.pin-refused.tmp.*') $(wc -c < "$L10G")" \
+    "$RC $(dT) $(inerr r10g "release-tag: the token refused the PIN: one try was used; nothing is retried. The marker $RO/r10g/.pin-refused could not be written, so the next run with the same PIN file is NOT refused: check the tries left (make -C contrib/platurum/release token-piv-info), remove $T/pins/wrong.file and write it anew (make token-pin-file) before running again") $(grep -c 'The next run with the same PIN file is refused' "$T/io/r10g.err") $(find "$RO/r10g/.pin-refused" -mindepth 1 | wc -l) $(leftovers "$RO/r10g" '.pin-refused.tmp.*') $(wc -c < "$L10G")" \
     "3 1 1 0 0 0 0"
 # R14, R14b: the release directory appears during the build
 mkdir -p "$RO/r14"; printf '%s\n' "$RO/r14/Platurum-0.1.0" s1 > "$RR/ctl/hook-mkdir"; L14=$(logs l14)
@@ -2531,13 +3055,18 @@ log, T, home, image, ug, tag, key_id, z_id, key_tag, token_id, derived = sys.arg
 TOKEN_IDS = {token_id} | set(derived.split())
 SIGN_IDS = {image} | ({z_id} if z_id else set()) | TOKEN_IDS
 IMAGES = {'create': {key_id}, 'check': {key_id}, 'precheck': SIGN_IDS, 'sign': SIGN_IDS, 'verify': SIGN_IDS,
-          'pin': SIGN_IDS | {key_id}, 'tprobe': TOKEN_IDS, 'tcheck': TOKEN_IDS, 'tsign': TOKEN_IDS}
+          'pin': SIGN_IDS | {key_id}, 'tprobe': TOKEN_IDS, 'tcheck': TOKEN_IDS, 'tsign': TOKEN_IDS,
+          'typrobe': TOKEN_IDS, 'tyimport': TOKEN_IDS, 'tykman': TOKEN_IDS, 'tyslot': TOKEN_IDS}
+# ykman's own prompts need a terminal: -t only for these (BR-237 D2/D3)
+TTY_LABELS = {'tyimport', 'tykman', 'tyslot'}
 K_TAGS = ('eclipse-temurin:21-jre', key_tag)
 VAL = {'--network', '--user', '--tmpfs', '--workdir', '-e', '--cap-drop', '--security-opt', '--pids-limit', '--ulimit',
-       '--label', '-v', '--entrypoint', '--pull'}
+       '--log-driver', '--label', '-v', '--entrypoint', '--pull'}
+# --log-driver none (A F-A1): the daemon keeps no copy of what a container prints, e.g. a typed secret echoed by its
+# terminal before ykman turned echo off
 REQ = {('--rm', None), ('-i', None), ('--pull', 'never'), ('--network', 'none'), ('--user', ug), ('--read-only', None), ('--tmpfs', '/tmp'),
        ('--workdir', '/tmp'), ('-e', 'HOME=/tmp'), ('--cap-drop', 'ALL'), ('--security-opt', 'no-new-privileges'),
-       ('--pids-limit', '256'), ('--ulimit', 'core=0'), ('--entrypoint', '/bin/bash')}
+       ('--pids-limit', '256'), ('--ulimit', 'core=0'), ('--log-driver', 'none'), ('--entrypoint', '/bin/bash')}
 st = r'[A-Za-z0-9]{6}'
 MOUNTS = {
     'create': [r'^(?P<s>/.+/\.create\.' + st + '/ks):/out:rw$'],
@@ -2552,6 +3081,12 @@ MOUNTS = {
     'tsign': [r'^(?P<s>/.+):/in/input\.(apk|aab):ro$', r'^(?P<s>/.+/\.sign\.' + st + '):/out:rw$',
               r'^(?P<s>/.+/pcscd):/run/pcscd:ro$|^(?P<s2>/.+):/softhsm:rw$'],
 }
+# ykman (BR-237): the key's certificate, its keystore only when the key is written, the PC/SC daemon's directory
+CERT_M = r'^(?P<s>/.+/(?P<n>[a-z][a-z0-9-]*)\.cert\.pem):/key/(?P=n)\.cert\.pem:ro$'
+P12_M = r'^(?P<s>/.+/(?P<n>[a-z][a-z0-9-]*)\.p12):/key/(?P=n)\.p12:ro$'
+PCSCD_M = r'^(?P<s>/.+/pcscd):/run/pcscd:ro$'
+MOUNTS_ALT = {'typrobe': [[CERT_M, PCSCD_M]], 'tyimport': [[CERT_M, P12_M, PCSCD_M], [CERT_M, PCSCD_M]],
+              'tykman': [[PCSCD_M]], 'tyslot': [[CERT_M, PCSCD_M]]}
 ktag = 0
 bad, counts = [], {}
 for line in open(log, encoding='utf-8', errors='replace'):
@@ -2564,7 +3099,7 @@ for line in open(log, encoding='utf-8', errors='replace'):
     if not a or a[0] != 'run':
         continue
     if tag in a or any(k in a for k in K_TAGS): bad.append('run by an image tag')
-    seen, mounts, label, i = set(), [], None, 1
+    seen, mounts, label, i, has_t = set(), [], None, 1, False
     while i < len(a) and not re.match(r'^sha256:[0-9a-f]{64}$', a[i]):
         t = a[i]
         if t in VAL:
@@ -2578,6 +3113,7 @@ for line in open(log, encoding='utf-8', errors='replace'):
             if (t, v) not in REQ: bad.append('flag %s %s' % (t, v))
             seen.add((t, v))
         else:
+            if t == '-t': has_t = True; i += 1; continue
             if (t, None) not in REQ: bad.append('token ' + t)
             seen.add((t, None)); i += 1
     if i >= len(a): bad.append('no image'); continue
@@ -2585,7 +3121,10 @@ for line in open(log, encoding='utf-8', errors='replace'):
     miss = REQ - seen
     if miss: bad.append('missing %s' % sorted(miss, key=str))
     counts[label] = counts.get(label, 0) + 1
+    if has_t and label not in TTY_LABELS: bad.append('-t for %s' % label)
     pats = MOUNTS.get(label)
+    if label in MOUNTS_ALT:
+        pats = next((alt for alt in MOUNTS_ALT[label] if len(alt) == len(mounts)), None)
     if pats is None or len(mounts) != len(pats):
         bad.append('mounts of %s: %d' % (label, len(mounts))); continue
     for m, p in zip(mounts, pats):
@@ -2596,7 +3135,7 @@ for line in open(log, encoding='utf-8', errors='replace'):
         for h in (home, T + '/home'):
             if s == h or h.startswith(s.rstrip('/') + '/'): bad.append('mount of HOME or a parent')
         if re.search(r'(^|/)(\.ssh|\.docker)(/|$)|docker\.sock', s): bad.append('forbidden mount')
-print('runs ' + ' '.join('%s=%d' % (k, counts.get(k, 0)) for k in ('create', 'precheck', 'sign', 'verify', 'check', 'pin', 'tprobe', 'tcheck', 'tsign')))
+print('runs ' + ' '.join('%s=%d' % (k, counts.get(k, 0)) for k in ('create', 'precheck', 'sign', 'verify', 'check', 'pin', 'tprobe', 'tcheck', 'tsign', 'typrobe', 'tyimport', 'tykman', 'tyslot')))
 print('violations %d' % len(bad))
 print('ktag %d' % ktag)
 for b in bad[:5]: print('  ' + b)
@@ -2604,7 +3143,7 @@ EOF
 )
 while IFS= read -r l; do echo "selftest: shim: $l"; done <<<"$SHIM"
 ok_eq C5 "shim saw runs of every container kind (each >= 1)" \
-    "$(sed -n 's/^runs //p' <<<"$SHIM" | grep -cE '^create=[1-9][0-9]* precheck=[1-9][0-9]* sign=[1-9][0-9]* verify=[1-9][0-9]* check=[1-9][0-9]* pin=[1-9][0-9]* tprobe=[1-9][0-9]* tcheck=[1-9][0-9]* tsign=[1-9][0-9]*$')" 1
+    "$(sed -n 's/^runs //p' <<<"$SHIM" | grep -cE '^create=[1-9][0-9]* precheck=[1-9][0-9]* sign=[1-9][0-9]* verify=[1-9][0-9]* check=[1-9][0-9]* pin=[1-9][0-9]* tprobe=[1-9][0-9]* tcheck=[1-9][0-9]* tsign=[1-9][0-9]* typrobe=[1-9][0-9]* tyimport=[1-9][0-9]* tykman=[1-9][0-9]* tyslot=[1-9][0-9]*$')" 1
 ok_eq C5 "docker run calls violating the flag set, the image per kind or the mount whitelist" "$(sed -n 's/^violations //p' <<<"$SHIM")" 0
 ok_eq M11 "docker calls of the product naming the key image by a tag (eclipse-temurin:21-jre, $KEY_TAG), except image's own tag call" \
     "$(sed -n 's/^ktag //p' <<<"$SHIM")" 0
@@ -2637,8 +3176,8 @@ HITS="$T/hits.list"
 grep -rlaF -D skip -f "$PATS" -- "$T" > "$HITS" 2>/dev/null
 ok_eq C4e "files holding a password that are not known password files" "$(grep -vxcF -f "$KNOWN" "$HITS")" 0
 ok_eq C4e "known password files that hold a password (each of the list)" "$(grep -xcF -f "$KNOWN" "$HITS")" "$(wc -l < "$KNOWN")"
-ok_eq C4e "pattern file: passwords and PINs known (tty 4 + generated 10 + own 1 + token PINs 4: right, wrong, differing, SO), no empty line" \
-    "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "19 0"
+ok_eq C4e "pattern file: passwords and PINs known (tty 4 + generated 10 + own 1 + token PINs 4: right, wrong, differing, SO + PUK, new PIN, management key 3), no empty line" \
+    "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "22 0"
 # C25: the processes release-key.sh starts (the docker CLI, seen by the shim) inherit its core limit 0
 ok_eq C25 "the product's runs start with a soft core limit above 0 (raised to the hard limit: $CORE_HARD)" \
     "$([ "$CORE_HARD" != 0 ] && echo yes || echo no)" yes

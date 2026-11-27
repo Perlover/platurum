@@ -10,7 +10,7 @@ import "controls"
 // pyqt_version, the license and the developers, the homepage opened by Qt.openUrlExternally. Only the look differs.
 // Platurum (BR-136): the row "Version" is the app's own version (BUILD.app_version, PLATURUM_VERSION of
 // electrum/version.py); Electrum's number (BUILD.electrum_version) is named in the "Based on Electrum" group.
-// Platurum: the Platurum lockup (light or dark with the theme), the author and the homepage of Platurum; the group
+// Platurum: the Platurum lockup (light or dark with the theme), the developer and the homepage of Platurum; the group
 // "Based on Electrum" credits the upstream project (its homepage and developers), and the MIT notice of LICENCE is
 // shown in full at the end, as the license requires for copies of the software.
 // Layout: the details are M3DetailRow rows; links are list rows with the open_in_new glyph (Material 3 labels are
@@ -89,9 +89,10 @@ M3Page {
                     label: qsTranslate('About', 'License')
                     text: qsTranslate('About', 'MIT License')
                 }
+                // Platurum (BR-203): one row names the developer and publisher, the company (no separate author row)
                 M3DetailRow {
-                    label: qsTranslate('About', 'Author')
-                    text: 'Perlover'
+                    label: qsTranslate('About', 'Developer')
+                    text: 'Perlover Traffic s.r.o.'
                 }
             }
 

@@ -244,8 +244,8 @@ msgstr "Lightning каналдарыңызды коргоо үчүн ончей�
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Каналдын чыгыштарын жыйноо үчүн ончейнде жок дегенде {} болушу керек."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum программасын Gracias Bitcoin S.A.S. de C.V. MIT лицензиясы боюнча таратат. Ал Electrum негизинде түзүлгөн. Баарынан мурда бул Platurum программасы «кандай болсо, ошондой» жана кепилдиксиз берилет дегенди билдирет."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum программасын Perlover Traffic s.r.o. MIT лицензиясы боюнча таратат. Ал Electrum негизинде түзүлгөн. Баарынан мурда бул Platurum программасы «кандай болсо, ошондой» жана кепилдиксиз берилет дегенди билдирет."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Биз банк да, финансылык кызмат көрсөтүүчү да эмеспиз. Мындан тышкары, биз колдонуучулардын эсептик жазуу маалыматтарын сактабайбыз жана биздин программа менен Bitcoin блокчейнинин ортосундагы өз ара аракеттенүүдө ортомчу эмеспиз. Ошондуктан бизде каражаттарды тоңдуруу же алдамчылык транзакциясын жокко чыгаруу мүмкүнчүлүгү жок."
@@ -321,6 +321,62 @@ msgstr "Platurum статикалык каналдын камдык көчүрм
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Platurum-да бул QR-кодду сканерлөө үчүн 'Жөнөтүү' баскычын колдонуңуз."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Макулдашууда"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Ачылууда"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Каржылоо тастыкталган"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Ачык"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Жабуу башталды"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Жабылууда"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Мажбурлап жабылууда"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Мажбурлап жабуу суралды"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Эскирген абал"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Жабык"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Каражат кайтарылды"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Байланыш жок"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Кайра туташууда"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Туташуу катасы"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -2070,7 +2126,7 @@ msgid "Outputs"
 msgstr ""
 
 msgid "Expires"
-msgstr "Мөөнөтү бүтөт"
+msgstr "Мөөнөтүнүн бүтүшү"
 
 msgid "Creation time"
 msgstr ""
@@ -6298,10 +6354,6 @@ msgid "{} ago"
 msgstr "{} мурун"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "{} кийин"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} секунд"
@@ -6351,6 +6403,57 @@ msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "{} жылдан ашык"
 msgstr[1] "{} жылдан ашык"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "{} секунддан кийин"
+msgstr[1] "{} секунддан кийин"
+
+msgid "in less than a minute"
+msgstr "бир мүнөт өтпөй"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "болжол менен {} мүнөттөн кийин"
+msgstr[1] "болжол менен {} мүнөттөн кийин"
+
+msgid "in about 1 hour"
+msgstr "болжол менен 1 сааттан кийин"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "болжол менен {} сааттан кийин"
+msgstr[1] "болжол менен {} сааттан кийин"
+
+msgid "in about 1 day"
+msgstr "болжол менен 1 күндөн кийин"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "болжол менен {} күндөн кийин"
+msgstr[1] "болжол менен {} күндөн кийин"
+
+msgid "in about 1 month"
+msgstr "болжол менен 1 айдан кийин"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "болжол менен {} айдан кийин"
+msgstr[1] "болжол менен {} айдан кийин"
+
+msgid "in about 1 year"
+msgstr "болжол менен 1 жылдан кийин"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "{} жылдан ашык убакыттан кийин"
+msgstr[1] "{} жылдан ашык убакыттан кийин"
 
 msgid "Invalid JSON code."
 msgstr "JSON коду туура эмес."
@@ -6695,8 +6798,8 @@ msgid "MIT License"
 msgstr "MIT лицензиясы"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "Автор"
+msgid "Developer"
+msgstr "Иштеп чыгуучу"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10984,6 +11087,13 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgid "in {}"
+#~ msgstr "{} кийин"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "Автор"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

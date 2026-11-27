@@ -242,8 +242,8 @@ msgstr "您沒有足夠的鏈上資金來保護您的 Lightning 通道。"
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "您應在鏈上保留至少 {}，才能清掃通道輸出。"
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum 由 Gracias Bitcoin S.A.S. de C.V. 依據 MIT 授權條款發布。它以 Electrum 為基礎。最重要的是，這表示 Platurum 軟體係依「現狀」提供，且不附帶保證。"
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum 由 Perlover Traffic s.r.o. 依據 MIT 授權條款發布。它以 Electrum 為基礎。最重要的是，這表示 Platurum 軟體係依「現狀」提供，且不附帶保證。"
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. 我們既不是銀行，也不是金融服務提供者。此外，我們不儲存使用者帳戶資料，也不是我們的軟體與比特幣區塊鏈之間互動的中介。因此，我們無法凍結資金，也無法撤銷詐欺交易。"
@@ -319,6 +319,62 @@ msgstr "Platurum 使用靜態通道備份。若您遺失錢包檔案，您需要
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "在 Platurum 中，使用「發送」按鈕掃描此 QR 碼。"
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "協商中"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "開啟中"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "注資已確認"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "已開啟"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "已發起關閉"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "關閉中"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "強制關閉中"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "已請求強制關閉"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "狀態已過時"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "已關閉"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "已贖回"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "未連線"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "重新連線中"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "連線錯誤"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6292,10 +6348,6 @@ msgid "{} ago"
 msgstr "{}前"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "{}後"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} 秒"
@@ -6339,6 +6391,51 @@ msgstr "大約 1 年"
 msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "超過 {} 年"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "{} 秒後"
+
+msgid "in less than a minute"
+msgstr "一分鐘內"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "大約 {} 分鐘後"
+
+msgid "in about 1 hour"
+msgstr "大約 1 小時後"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "大約 {} 小時後"
+
+msgid "in about 1 day"
+msgstr "大約 1 天後"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "大約 {} 天後"
+
+msgid "in about 1 month"
+msgstr "大約 1 個月後"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "大約 {} 個月後"
+
+msgid "in about 1 year"
+msgstr "大約 1 年後"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "超過 {} 年後"
 
 msgid "Invalid JSON code."
 msgstr "無效的 JSON 程式碼。"
@@ -6679,8 +6776,8 @@ msgid "MIT License"
 msgstr "MIT 授權條款"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "作者"
+msgid "Developer"
+msgstr "開發人員"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10950,6 +11047,13 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgid "in {}"
+#~ msgstr "{}後"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "作者"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

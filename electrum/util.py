@@ -1003,36 +1003,96 @@ def age(
         since_date = datetime.now(target_tz)
     distance_in_time = from_date - since_date
     is_in_past = from_date < since_date
-    s = delta_time_str(distance_in_time, include_seconds=include_seconds)
-    return _("{} ago").format(s) if is_in_past else _("in {}").format(s)
+    if is_in_past:
+        s = delta_time_str(distance_in_time, include_seconds=include_seconds)
+        return _("{} ago").format(s)
+    # Platurum (BR-213): the future is one whole key per bucket ("in about 1 hour"), not "in {}" around the bucket's
+    # words: a language whose words after its "in" need another case or order than after its "ago" gets its own text
+    # (ru «примерно через 1 час», not «через около 1 часа»); the English text is the same as before
+    return _future_delta_time_str(distance_in_time, include_seconds=include_seconds)
 
 
-def delta_time_str(distance_in_time: timedelta, *, include_seconds: bool = False) -> str:
+def _delta_bucket(distance_in_time: timedelta, *, include_seconds: bool) -> Tuple[str, int]:
+    """Platurum (BR-213): the bucket of a distance in time and its count, one set of thresholds for delta_time_str
+    (the past) and _future_delta_time_str (the future)"""
     distance_in_seconds = int(round(abs(distance_in_time.days * 86400 + distance_in_time.seconds)))
     distance_in_minutes = int(round(distance_in_seconds / 60))
     if distance_in_minutes == 0:
         if include_seconds:
-            return ngettext("{} second", "{} seconds", distance_in_seconds).format(distance_in_seconds)
+            return 'seconds', distance_in_seconds
         else:
-            return _("less than a minute")
+            return 'less_than_a_minute', 0
     elif distance_in_minutes < 45:
-        return ngettext("about {} minute", "about {} minutes", distance_in_minutes).format(distance_in_minutes)
+        return 'minutes', distance_in_minutes
     elif distance_in_minutes < 90:
-        return _("about 1 hour")
+        return 'one_hour', 1
     elif distance_in_minutes < 1440:
-        return ngettext("about {} hour", "about {} hours", hours := round(distance_in_minutes / 60.0)).format(hours)
+        return 'hours', round(distance_in_minutes / 60.0)
     elif distance_in_minutes < 2880:
-        return _("about 1 day")
+        return 'one_day', 1
     elif distance_in_minutes < 43220:
-        return ngettext("about {} day", "about {} days", days := round(distance_in_minutes / 1440)).format(days)
+        return 'days', round(distance_in_minutes / 1440)
     elif distance_in_minutes < 86400:
-        return _("about 1 month")
+        return 'one_month', 1
     elif distance_in_minutes < 525600:
-        return ngettext("about {} month", "about {} months", months := round(distance_in_minutes / 43200)).format(months)
+        return 'months', round(distance_in_minutes / 43200)
     elif distance_in_minutes < 1051200:
+        return 'one_year', 1
+    else:
+        return 'years', round(distance_in_minutes / 525600)
+
+
+def delta_time_str(distance_in_time: timedelta, *, include_seconds: bool = False) -> str:
+    kind, n = _delta_bucket(distance_in_time, include_seconds=include_seconds)
+    if kind == 'seconds':
+        return ngettext("{} second", "{} seconds", n).format(n)
+    elif kind == 'less_than_a_minute':
+        return _("less than a minute")
+    elif kind == 'minutes':
+        return ngettext("about {} minute", "about {} minutes", n).format(n)
+    elif kind == 'one_hour':
+        return _("about 1 hour")
+    elif kind == 'hours':
+        return ngettext("about {} hour", "about {} hours", n).format(n)
+    elif kind == 'one_day':
+        return _("about 1 day")
+    elif kind == 'days':
+        return ngettext("about {} day", "about {} days", n).format(n)
+    elif kind == 'one_month':
+        return _("about 1 month")
+    elif kind == 'months':
+        return ngettext("about {} month", "about {} months", n).format(n)
+    elif kind == 'one_year':
         return _("about 1 year")
     else:
-        return ngettext("over {} year", "over {} years", years := round(distance_in_minutes / 525600)).format(years)
+        return ngettext("over {} year", "over {} years", n).format(n)
+
+
+def _future_delta_time_str(distance_in_time: timedelta, *, include_seconds: bool = False) -> str:
+    """Platurum (BR-213): "in <the bucket of delta_time_str>", one whole key per bucket"""
+    kind, n = _delta_bucket(distance_in_time, include_seconds=include_seconds)
+    if kind == 'seconds':
+        return ngettext("in {} second", "in {} seconds", n).format(n)
+    elif kind == 'less_than_a_minute':
+        return _("in less than a minute")
+    elif kind == 'minutes':
+        return ngettext("in about {} minute", "in about {} minutes", n).format(n)
+    elif kind == 'one_hour':
+        return _("in about 1 hour")
+    elif kind == 'hours':
+        return ngettext("in about {} hour", "in about {} hours", n).format(n)
+    elif kind == 'one_day':
+        return _("in about 1 day")
+    elif kind == 'days':
+        return ngettext("in about {} day", "in about {} days", n).format(n)
+    elif kind == 'one_month':
+        return _("in about 1 month")
+    elif kind == 'months':
+        return ngettext("in about {} month", "in about {} months", n).format(n)
+    elif kind == 'one_year':
+        return _("in about 1 year")
+    else:
+        return ngettext("in over {} year", "in over {} years", n).format(n)
 
 
 mainnet_block_explorers = {

@@ -244,8 +244,8 @@ msgstr "Δεν έχετε αρκετά κεφάλαια εντός αλυσίδ�
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Θα πρέπει να έχετε τουλάχιστον {} εντός αλυσίδας για να μπορείτε να σαρώσετε τις εκροές των καναλιών."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Το Platurum διανέμεται με την άδεια MIT από την Gracias Bitcoin S.A.S. de C.V. Βασίζεται στο Electrum. Αυτό σημαίνει κυρίως ότι το λογισμικό Platurum παρέχεται ως έχει και χωρίς εγγύηση."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Το Platurum διανέμεται με την άδεια MIT από την Perlover Traffic s.r.o. Βασίζεται στο Electrum. Αυτό σημαίνει κυρίως ότι το λογισμικό Platurum παρέχεται ως έχει και χωρίς εγγύηση."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Δεν είμαστε ούτε τράπεζα ούτε πάροχος χρηματοοικονομικών υπηρεσιών. Επιπλέον, δεν αποθηκεύουμε δεδομένα λογαριασμών χρηστών και δεν είμαστε ενδιάμεσος στην αλληλεπίδραση μεταξύ του λογισμικού μας και του blockchain του Bitcoin. Επομένως, δεν έχουμε τη δυνατότητα να παγώσουμε κεφάλαια ή να αναιρέσουμε μια δόλια συναλλαγή."
@@ -321,6 +321,62 @@ msgstr "Το Platurum χρησιμοποιεί στατικά αντίγραφα
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "Στο Platurum, χρησιμοποιήστε το κουμπί «Αποστολή» για να σαρώσετε αυτόν τον κωδικό QR."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Σε διαπραγμάτευση"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Ανοίγει"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Επιβεβαιωμένη χρηματοδότηση"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Ανοιχτό"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Τερματίζεται"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Κλείνει"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Κλείνει αναγκαστικά"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Ζητήθηκε αναγκαστικό κλείσιμο"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Παρωχημένη κατάσταση"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Κλειστό"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Εξαργυρωμένο"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Χωρίς σύνδεση"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Επανασυνδέεται"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Σφάλμα σύνδεσης"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6298,10 +6354,6 @@ msgid "{} ago"
 msgstr "πριν από {}"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "σε {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} δευτερόλεπτο"
@@ -6351,6 +6403,57 @@ msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "πάνω από {} χρόνο"
 msgstr[1] "πάνω από {} χρόνια"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "σε {} δευτερόλεπτο"
+msgstr[1] "σε {} δευτερόλεπτα"
+
+msgid "in less than a minute"
+msgstr "σε λιγότερο από ένα λεπτό"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "σε περίπου {} λεπτό"
+msgstr[1] "σε περίπου {} λεπτά"
+
+msgid "in about 1 hour"
+msgstr "σε περίπου 1 ώρα"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "σε περίπου {} ώρα"
+msgstr[1] "σε περίπου {} ώρες"
+
+msgid "in about 1 day"
+msgstr "σε περίπου 1 ημέρα"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "σε περίπου {} ημέρα"
+msgstr[1] "σε περίπου {} ημέρες"
+
+msgid "in about 1 month"
+msgstr "σε περίπου 1 μήνα"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "σε περίπου {} μήνα"
+msgstr[1] "σε περίπου {} μήνες"
+
+msgid "in about 1 year"
+msgstr "σε περίπου 1 χρόνο"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "σε πάνω από {} χρόνο"
+msgstr[1] "σε πάνω από {} χρόνια"
 
 msgid "Invalid JSON code."
 msgstr "Μη έγκυρος κώδικας JSON."
@@ -6695,8 +6798,8 @@ msgid "MIT License"
 msgstr ""
 
 msgctxt "About|"
-msgid "Author"
-msgstr "Δημιουργός"
+msgid "Developer"
+msgstr "Προγραμματιστής"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10984,6 +11087,13 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "in {}"
+#~ msgstr "σε {}"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "Δημιουργός"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

@@ -12,6 +12,7 @@ ar_SA	ExplainMoney|	Capacity	flip	explain-money-b (plan v2 E10): the window titl
 ar_SA	InvoiceDialog|	Payment sent.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 ar_SA	TxDetails|	Broadcast	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		Cannot bump fee	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+bg_BG		Expires	flip	app-texts (BR-213): Electrum's «Валидност» before the future text reads «valid after»; the label «Изтича»
 bg_BG		If you received this transaction from an untrusted device, do not accept to sign it more than once,\notherwise you could end up paying a different fee.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG		The new fee rate needs to be higher than the old fee rate.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 bg_BG	main|	Invoices	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -438,7 +439,6 @@ ru_RU		[o] - enter payment order	ru-review	.track/evidence/ru-r1-decisions.tsv (
 ru_RU		[p] - print stored payment order	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		[r] - show own receipt addresses	ru-review	.track/evidence/ru-r2-decisions.tsv (R2 accepted)
 ru_RU		[s] - send stored payment order	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
-ru_RU		in {}	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU		{} from tip	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	AddressDetails|	Derivation path	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
 ru_RU	AddressDetails|	Frozen	ru-review	.track/evidence/ru-r1-decisions.tsv (R1 fix)
@@ -564,6 +564,7 @@ sk_SK		Electrum cannot pair with your {}.\n\nBefore you request bitcoins to be s
 sk_SK		Fixed rate	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 sk_SK	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 sl_SI		Number of zeros displayed after the decimal point. For example, if this is set to 2, "1." will be displayed as "1.00"	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+sv_SE		Expires	flip	app-texts (BR-213) reader: «Förfaller om …» reads «falls due in …»; the label «Löper ut»
 sv_SE	ChannelDetails	Local	ru-review	light-batch fix round 1, review F4: the initiator reads as a noun (local node / remote node), the plain Local is a tx status
 th_TH		  (No FX rate available)	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 th_TH		A previous attempt to pay this invoice did not clear	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
@@ -629,6 +630,7 @@ tr_TR		Balance	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		Close Lightning channel?	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		ETA	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		Enter a passphrase to generate this wallet.  Each time you use this wallet your {} will prompt you for the passphrase.  If you forget the passphrase you cannot access the bitcoins in the wallet.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
+tr_TR		Expires	flip	app-texts (BR-213) reader: «Sona eriyor» puts the verb before the time; the noun label «Sona erme»
 tr_TR		Not Verified	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		Not enough funds on address.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)
 tr_TR		OpenAlias record, used to receive coins and to sign payment requests.	flip	.track/evidence/money-flips.tsv (judge FLIP/DOUBT)

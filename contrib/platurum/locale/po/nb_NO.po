@@ -244,8 +244,8 @@ msgstr "Du har ikke nok midler på kjeden til å beskytte Lightning-kanalene din
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Du bør ha minst {} på kjeden for å kunne feie inn kanalutdata."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum distribueres under MIT-lisensen av Gracias Bitcoin S.A.S. de C.V. Det er basert på Electrum. Dette betyr først og fremst at programvaren Platurum leveres som den er, og uten garanti."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum distribueres under MIT-lisensen av Perlover Traffic s.r.o. Det er basert på Electrum. Dette betyr først og fremst at programvaren Platurum leveres som den er, og uten garanti."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Vi er verken en bank eller en leverandør av finansielle tjenester. I tillegg lagrer vi ikke data om brukerkontoer, og vi er ikke mellomledd i samspillet mellom programvaren vår og Bitcoin-blokkjeden. Derfor har vi ikke mulighet til å fryse midler eller angre en uredelig transaksjon."
@@ -321,6 +321,62 @@ msgstr "Platurum bruker statiske kanalsikkerhetskopier. Hvis du mister lommebokf
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "I Platurum bruker du 'Send'-knappen for å skanne denne QR-koden."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Forhandles"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Åpnes"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Finansiering bekreftet"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Åpen"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Lukking startet"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Lukkes"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Tvangslukkes"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Tvangslukking forespurt"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Utdatert tilstand"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Lukket"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Innløst"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Ingen tilkobling"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Kobler til på nytt"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Tilkoblingsfeil"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6298,10 +6354,6 @@ msgid "{} ago"
 msgstr "for {} siden"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "om {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} sekund"
@@ -6351,6 +6403,57 @@ msgid "over {} year"
 msgid_plural "over {} years"
 msgstr[0] "over {} år"
 msgstr[1] "over {} år"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "om {} sekund"
+msgstr[1] "om {} sekunder"
+
+msgid "in less than a minute"
+msgstr "om mindre enn ett minutt"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "om omtrent {} minutt"
+msgstr[1] "om omtrent {} minutter"
+
+msgid "in about 1 hour"
+msgstr "om omtrent 1 time"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "om omtrent {} time"
+msgstr[1] "om omtrent {} timer"
+
+msgid "in about 1 day"
+msgstr "om omtrent 1 dag"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "om omtrent {} dag"
+msgstr[1] "om omtrent {} dager"
+
+msgid "in about 1 month"
+msgstr "om omtrent 1 måned"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "om omtrent {} måned"
+msgstr[1] "om omtrent {} måneder"
+
+msgid "in about 1 year"
+msgstr "om omtrent 1 år"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "om over {} år"
+msgstr[1] "om over {} år"
 
 msgid "Invalid JSON code."
 msgstr "Ugyldig JSON-kode."
@@ -6695,8 +6798,8 @@ msgid "MIT License"
 msgstr "MIT-lisens"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "Forfatter"
+msgid "Developer"
+msgstr "Utvikler"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -10984,6 +11087,13 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "in {}"
+#~ msgstr "om {}"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "Forfatter"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

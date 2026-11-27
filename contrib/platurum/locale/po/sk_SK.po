@@ -246,8 +246,8 @@ msgstr "Nemáte dostatok on-chain prostriedkov na ochranu svojich kanálov Light
 msgid "You should have at least {} on-chain in order to be able to sweep channel outputs."
 msgstr "Aby ste mohli zmiesť výstupy kanálov, mali by ste mať on-chain aspoň {}."
 
-msgid "1. Platurum is distributed under the MIT licence by Gracias Bitcoin S.A.S. de C.V. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
-msgstr "1. Platurum šíri spoločnosť Gracias Bitcoin S.A.S. de C.V. pod licenciou MIT. Je založený na programe Electrum. Predovšetkým to znamená, že softvér Platurum sa poskytuje „tak, ako je“, a že je bez záruky."
+msgid "1. Platurum is distributed under the MIT licence by Perlover Traffic s.r.o. It is based on Electrum. Most notably, this means that the Platurum software is provided as is, and that it comes without warranty."
+msgstr "1. Platurum šíri spoločnosť Perlover Traffic s.r.o. pod licenciou MIT. Je založený na programe Electrum. Predovšetkým to znamená, že softvér Platurum sa poskytuje „tak, ako je“, a že je bez záruky."
 
 msgid "2. We are neither a bank nor a financial service provider. In addition, we do not store user account data, and we are not an intermediary in the interaction between our software and the Bitcoin blockchain. Therefore, we do not have the possibility to freeze funds or to undo a fraudulent transaction."
 msgstr "2. Nie sme banka ani poskytovateľ finančných služieb. Okrem toho neuchovávame údaje používateľských účtov a nie sme sprostredkovateľom pri interakcii medzi naším softvérom a blockchainom Bitcoin. Preto nemáme možnosť zmraziť prostriedky ani zvrátiť podvodnú transakciu."
@@ -323,6 +323,62 @@ msgstr "Platurum používa statické zálohy kanálov. Ak stratíte súbor peňa
 
 msgid "In Platurum, use the 'Send' button to scan this QR code."
 msgstr "V aplikácii Platurum naskenujte tento QR kód tlačidlom „Odoslať“."
+
+msgctxt "ChannelState"
+msgid "Negotiating"
+msgstr "Vyjednávanie"
+
+msgctxt "ChannelState"
+msgid "Opening"
+msgstr "Otvára sa"
+
+msgctxt "ChannelState"
+msgid "Funding confirmed"
+msgstr "Financovanie potvrdené"
+
+msgctxt "ChannelState"
+msgid "Open"
+msgstr "Otvorený"
+
+msgctxt "ChannelState"
+msgid "Shutting down"
+msgstr "Ukončuje sa"
+
+msgctxt "ChannelState"
+msgid "Closing"
+msgstr "Zatvára sa"
+
+msgctxt "ChannelState"
+msgid "Force-closing"
+msgstr "Vynútené zatváranie"
+
+msgctxt "ChannelState"
+msgid "Force-close requested"
+msgstr "Vyžiadané vynútené zatvorenie"
+
+msgctxt "ChannelState"
+msgid "Outdated state"
+msgstr "Zastaraný stav"
+
+msgctxt "ChannelState"
+msgid "Closed"
+msgstr "Zatvorený"
+
+msgctxt "ChannelState"
+msgid "Redeemed"
+msgstr "Vyrovnaný"
+
+msgctxt "ChannelState"
+msgid "No connection"
+msgstr "Bez pripojenia"
+
+msgctxt "ChannelState"
+msgid "Reconnecting"
+msgstr "Znova sa pripája"
+
+msgctxt "ChannelState"
+msgid "Connection error"
+msgstr "Chyba pripojenia"
 
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
@@ -6298,10 +6354,6 @@ msgid "{} ago"
 msgstr "{} dozadu"
 
 #, python-brace-format
-msgid "in {}"
-msgstr "o {}"
-
-#, python-brace-format
 msgid "{} second"
 msgid_plural "{} seconds"
 msgstr[0] "{} sekundu"
@@ -6357,6 +6409,63 @@ msgid_plural "over {} years"
 msgstr[0] "viac ako {} rok"
 msgstr[1] "viac ako {} roky"
 msgstr[2] "viac ako {} rokov"
+
+#, python-brace-format
+msgid "in {} second"
+msgid_plural "in {} seconds"
+msgstr[0] "o {} sekundu"
+msgstr[1] "o {} sekundy"
+msgstr[2] "o {} sekúnd"
+
+msgid "in less than a minute"
+msgstr "o menej ako minútu"
+
+#, python-brace-format
+msgid "in about {} minute"
+msgid_plural "in about {} minutes"
+msgstr[0] "približne o {} minútu"
+msgstr[1] "približne o {} minúty"
+msgstr[2] "približne o {} minút"
+
+msgid "in about 1 hour"
+msgstr "približne o 1 hodinu"
+
+#, python-brace-format
+msgid "in about {} hour"
+msgid_plural "in about {} hours"
+msgstr[0] "približne o {} hodinu"
+msgstr[1] "približne o {} hodiny"
+msgstr[2] "približne o {} hodín"
+
+msgid "in about 1 day"
+msgstr "približne o 1 deň"
+
+#, python-brace-format
+msgid "in about {} day"
+msgid_plural "in about {} days"
+msgstr[0] "približne o {} deň"
+msgstr[1] "približne o {} dni"
+msgstr[2] "približne o {} dní"
+
+msgid "in about 1 month"
+msgstr "približne o 1 mesiac"
+
+#, python-brace-format
+msgid "in about {} month"
+msgid_plural "in about {} months"
+msgstr[0] "približne o {} mesiac"
+msgstr[1] "približne o {} mesiace"
+msgstr[2] "približne o {} mesiacov"
+
+msgid "in about 1 year"
+msgstr "približne o 1 rok"
+
+#, python-brace-format
+msgid "in over {} year"
+msgid_plural "in over {} years"
+msgstr[0] "o viac ako {} rok"
+msgstr[1] "o viac ako {} roky"
+msgstr[2] "o viac ako {} rokov"
 
 msgid "Invalid JSON code."
 msgstr ""
@@ -6702,8 +6811,8 @@ msgid "MIT License"
 msgstr "Licencia MIT"
 
 msgctxt "About|"
-msgid "Author"
-msgstr "Autor"
+msgid "Developer"
+msgstr "Vývojár"
 
 msgctxt "About|"
 msgid "Homepage"
@@ -11009,6 +11118,13 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgid "in {}"
+#~ msgstr "o {}"
+
+#~ msgctxt "About|"
+#~ msgid "Author"
+#~ msgstr "Autor"
 
 #~ msgid "{} channel of this wallet is with a node that is not a trampoline node. It cannot send payments while trampoline routing is on."
 #~ msgid_plural "{} channels of this wallet are with nodes that are not trampoline nodes. They cannot send payments while trampoline routing is on."

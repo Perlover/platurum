@@ -2,6 +2,7 @@
 # Build a Platurum TEST APK (debug, signed with a debug key you keep) in a private clone, and verify it.
 #
 # usage: contrib/platurum/build-test-apk.sh ARCH [--ref REF] [--with-diff TREE] [--seed-cache DIR]
+#        contrib/platurum/build-test-apk.sh --check-badging FILE
 #   ARCH          arm64-v8a (phones) | x86_64 (emulator)
 #   --ref REF     git ref of this repository to build (default: platurum); the clone is made from the tree
 #                 this script is in
@@ -9,6 +10,8 @@
 #                 outside .claude/ and .track/) on top of REF
 #   --seed-cache  if the clone has no .buildozer_qml yet, copy DIR there once (a plain copy, never hard links;
 #                 a first build without a cache takes hours)
+#   --check-badging  only apply the versionCode floor (below) to FILE, a recorded `aapt dump badging` output, and
+#                 exit: nothing is built, locked or created
 #
 # env:
 #   PLATURUM_BUILD_DIR  build area (default: <main checkout of this repository>/.apk-build); holds the clone
@@ -26,9 +29,13 @@
 #     touches its data;
 #   - never remove or replace the official Electrum app for a test build;
 #   - never move a wallet with open Lightning channels into a test build.
+# And (BR-20): a test build never has a lower versionCode than the test build v37 on the owner's phone (Android
+# refuses to update to a lower one): MIN_VERSIONCODE below.
 
 set -Eeuo pipefail
 
+# v37 (arm64-v8a, 26.11.2026, aapt badging of .apk-build/out/Platurum-test-2026-11-26-182844-arm64-v8a-43b47cffe.txt)
+MIN_VERSIONCODE=45408043
 EXPECT_PACKAGE=app.platurum.test.electrum
 EXPECT_LABEL=Platurum
 IMAGE=electrum-android-builder-img-platurum
@@ -40,18 +47,34 @@ die() { echo "build-test-apk: FAILED at step '$STEP': $*" >&2; exit 1; }
 trap 'rc=$?; echo "build-test-apk: FAILED at step '"'"'$STEP'"'"' (exit $rc, line $LINENO: $BASH_COMMAND)" >&2; exit $rc' ERR
 step() { STEP="$1"; echo "== [$(date '+%F %T')] $1"; }
 
+# $1: `aapt dump badging` output; dies unless its versionCode is readable and at least MIN_VERSIONCODE
+check_versioncode_floor() {
+    local vc
+    vc=$(sed -n "s/^package: name='[^']*' versionCode='\([0-9][0-9]*\)'.*/\1/p" <<<"$1")
+    [ -n "$vc" ] || die "no versionCode in the badging"
+    [ "$vc" -ge "$MIN_VERSIONCODE" ] || die "versionCode $vc below the floor $MIN_VERSIONCODE (v37)"
+    echo "versionCode $vc (floor $MIN_VERSIONCODE)"
+}
+
 # ---------- arguments ----------
-ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""
+ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; CHECK_BADGING=""
 while [ $# -gt 0 ]; do
     case "$1" in
+        --check-badging) [ $# -ge 2 ] || die "--check-badging needs a file"; CHECK_BADGING="$2"; shift 2 ;;
         --ref) [ $# -ge 2 ] || die "--ref needs a value"; REF="$2"; shift 2 ;;
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
-        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
 done
+if [ -n "$CHECK_BADGING" ]; then
+    STEP="check badging $CHECK_BADGING"
+    [ -f "$CHECK_BADGING" ] && [ -r "$CHECK_BADGING" ] || die "not a readable file: $CHECK_BADGING"
+    check_versioncode_floor "$(cat "$CHECK_BADGING")"
+    exit 0
+fi
 case "$ARCH" in arm64-v8a|x86_64) ;; *) die "ARCH must be arm64-v8a or x86_64, got '$ARCH'" ;; esac
 
 step "check inputs"
@@ -214,6 +237,7 @@ count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
 case "$PKG" in org.electrum.*) die "package '$PKG' is in the org.electrum domain (would clash with Electrum or switch its network)" ;; esac
 [ "$PKG" = "$EXPECT_PACKAGE" ] || die "package is '$PKG', expected '$EXPECT_PACKAGE'"
 [ "$LABEL" = "$EXPECT_LABEL" ] || die "application-label is '$LABEL', expected '$EXPECT_LABEL'"
+check_versioncode_floor "$VERIFY_OUT"
 [ "$SIGNERS" = 1 ] || die "expected exactly 1 signer, found $SIGNERS"
 [ -n "$KEY_CERT" ] && [ ${#KEY_CERT} = 64 ] || die "could not read SHA-256 of the debug keystore"
 [ "$APK_CERT" = "$KEY_CERT" ] || die "APK cert SHA-256 $APK_CERT != keystore SHA-256 $KEY_CERT"

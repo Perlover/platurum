@@ -1,0 +1,106 @@
+# Platurum release keys on this computer: the developer key, the Play upload key, their check, the signing-image pin.
+# Every target is one call of release-key.sh next to this file; README.md, "From a fresh clone (make)".
+#
+#   make -C contrib/platurum/release image          get the key image (the only step that may use the network)
+#   make -C contrib/platurum/release key            create the developer key   in KEY_DIR
+#   make -C contrib/platurum/release upload-key     create the Play upload key in KEY_DIR
+#   make -C contrib/platurum/release verify         check the keys in KEY_DIR
+#   make -C contrib/platurum/release pin SIGN_IMAGE=sha256:... REVIEWED_ID=sha256:...
+#                                                   pin the signing image you built and reviewed, for KEY_NAME
+#   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
+#                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
+#
+# No variable of this Makefile ever holds a password, and no target reads a key file. Only a value given on the make
+# command line counts: a variable of the same name exported in the shell is ignored, so it cannot move the key or
+# change the password mode unseen. One exception: make reads a definition inside an exported MAKEFLAGS or GNUMAKEFLAGS
+# as a command-line value. The key directory is KEY_DIR=; DIR= is refused, not ignored.
+
+.NOTPARALLEL:
+.SUFFIXES:
+.DEFAULT_GOAL := help
+.PHONY: help image key upload-key verify pin selftest
+
+ifeq ($(wildcard release-key.sh),)
+$(error run this Makefile from its own directory: make -C contrib/platurum/release <target>)
+endif
+
+# DIR= (another spelling) would otherwise be ignored and the key made in the default directory
+ifeq ($(origin DIR),command line)
+$(error release keys: DIR= is not read; the key directory is KEY_DIR=/absolute/path)
+endif
+
+# command-line definitions are not handed on in MAKEFLAGS; KEY_DIR and the pin variables are exported explicitly below
+MAKEOVERRIDES :=
+
+# the internal variables below are `override`: a command-line or `make -e` value cannot replace the mode whitelist,
+# the KEY_DIR check or the shell that runs them
+override SHELL := /bin/sh
+override .SHELLFLAGS := -c
+
+ifneq ($(origin KEY_DIR),command line)
+override KEY_DIR := $(if $(HOME),$(HOME)/.local/share/platurum-release)
+endif
+ifneq ($(origin PASSWORD_MODE),command line)
+override PASSWORD_MODE := generate
+endif
+ifneq ($(origin KEY_NAME),command line)
+override KEY_NAME := developer
+endif
+ifneq ($(origin SIGN_IMAGE),command line)
+override SIGN_IMAGE := electrum-android-builder-img-platurum:latest
+endif
+ifneq ($(origin REVIEWED_ID),command line)
+override REVIEWED_ID :=
+endif
+export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID
+unexport PASSWORD_MODE
+
+# the password mode becomes literal flags; any other value stops here and is not echoed
+ifeq ($(PASSWORD_MODE),generate)
+override PASSWORD_FLAGS := --password generate
+else ifeq ($(PASSWORD_MODE),tty)
+override PASSWORD_FLAGS := --password tty --store-password
+else
+override PASSWORD_FLAGS :=
+endif
+
+override define need_dir
+@case "$$KEY_DIR" in /*) ;; *) echo "release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)" >&2; exit 1 ;; esac
+endef
+
+override define need_mode
+@$(if $(PASSWORD_FLAGS),:,echo "release keys: PASSWORD_MODE must be generate or tty" >&2; exit 1)
+endef
+
+help:
+	@sed -n '/^$$/q;p' Makefile
+
+image:
+	bash release-key.sh image
+
+key:
+	$(need_dir)
+	$(need_mode)
+	bash release-key.sh create --dir "$$KEY_DIR" --name developer $(PASSWORD_FLAGS)
+
+upload-key:
+	$(need_dir)
+	$(need_mode)
+	bash release-key.sh create --dir "$$KEY_DIR" --name upload $(PASSWORD_FLAGS)
+
+verify:
+	$(need_dir)
+	bash release-key.sh check --dir "$$KEY_DIR" --name developer
+	@if [ -e "$$KEY_DIR/upload.p12" ] || [ -L "$$KEY_DIR/upload.p12" ]; then \
+	    echo 'bash release-key.sh check --dir "$$KEY_DIR" --name upload'; \
+	    bash release-key.sh check --dir "$$KEY_DIR" --name upload; \
+	else echo "upload: no upload.p12 in KEY_DIR, skipped"; fi
+
+pin:
+	$(need_dir)
+	bash release-key.sh pin --expect "$$KEY_DIR/$$KEY_NAME.cert-sha256" --image "$$SIGN_IMAGE" --reviewed "$$REVIEWED_ID"
+
+selftest:
+	bash release-key.sh selftest
+
+# import (BR-221, later): write the developer key into the YubiKeys' PIV slot; not built yet

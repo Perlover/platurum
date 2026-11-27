@@ -1,23 +1,33 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016  # file-wide: the container scripts are single-quoted, they expand inside the container
 { set +x; } 2>/dev/null   # a caller's `bash -x` or SHELLOPTS=xtrace must not trace the password handling below
-# Platurum release signing key: create a keystore, sign an APK or an AAB with it, verify a signed file.
+# Platurum release signing key: create a keystore, check it, pin the signing image, sign an APK or an AAB, verify a
+# signed file.
 #
 # usage:
+#   release-key.sh image
 #   release-key.sh create --dir DIR --name NAME --password generate
 #   release-key.sh create --dir DIR --name NAME --password tty [--store-password]
+#   release-key.sh check  --dir DIR --name NAME
+#   release-key.sh pin    --expect CERT_SHA256_FILE --image IMAGE --reviewed IMAGE_ID
 #   release-key.sh sign   --keystore KS --name NAME --expect CERT_SHA256_FILE
 #                         (--password-file FILE | --password-tty) IN OUT
 #   release-key.sh verify --expect CERT_SHA256_FILE FILE
 #   release-key.sh selftest [--apk TEST_APK]
 #
+# Two images. The key image (KEY_IMAGE below: a public JRE image fixed by its digest, reviewed with this file) is the
+# only one create and check run; image obtains it (the only step that may use the network). The signing image (one
+# with apksigner) is pinned per key and per machine by pin, after its Dockerfile and inputs were reviewed: pin writes
+# its ID into NAME.image-id next to NAME.cert-sha256 and tags it so that docker image prune keeps it; sign and verify
+# run only that ID. Nothing runs by a tag.
 # create writes DIR/NAME.p12 (PKCS12, RSA 4096, alias NAME, DN "CN=Platurum, O=Perlover Traffic s.r.o."), DIR/NAME.password
-# (--password generate, or tty with --store-password), and the public DIR/NAME.cert.pem, DIR/NAME.cert-sha256 and
-# DIR/NAME.image-id (the ID of the image that made the key; sign and verify run only that image). It never
-# overwrites a file, and refuses any DIR inside a git work tree or a Syncthing folder. The keystore is placed last:
-# if NAME.p12 exists, its companions exist too.
+# (--password generate, or tty with --store-password), and the public DIR/NAME.cert.pem and DIR/NAME.cert-sha256. It
+# never overwrites a file, and refuses any DIR inside a git work tree or a Syncthing folder. The keystore is placed
+# last: if NAME.p12 exists, its companions exist too.
+# check opens DIR/NAME.p12 with DIR/NAME.password (or a typed password when there is no password file) and proves the
+# entry, the DN, RSA 4096, that the private key matches the certificate, and that NAME.cert.pem and NAME.cert-sha256
+# are that certificate. It writes nothing.
 # sign writes OUT only after OUT has verified against CERT_SHA256_FILE; on any failure nothing is left at OUT.
-# sign and verify read the image pin NAME.image-id next to CERT_SHA256_FILE (NAME.cert-sha256).
 # APK: v2 + v3 signatures (no v1, no v4), zip layout of the input preserved (F-Droid can copy the signature);
 # AAB: one JAR signature (jarsigner, SHA-256), for the Play upload key.
 #
@@ -33,8 +43,12 @@ set -Eeuo pipefail
 [ "${1:-}" = selftest ] || ulimit -c 0
 umask 077
 
-IMAGE_TAG=electrum-android-builder-img-platurum:latest   # create pins the ID this tag has; nothing runs by the tag
-IMAGE_REF=""                                            # the pinned image ID every container of this run uses
+# the key image: eclipse-temurin 21 JRE (keytool, openssl), by the digest of its official Docker Hub image; changing
+# this line is a code change to review, never a tag move
+KEY_IMAGE=eclipse-temurin@sha256:7a65df4b22d2de92d4e04056e884f3b9122d70b21e2847fd66084278bd0ce037
+KEY_IMAGE_TAG=platurum-release-jre:7a65df4b22d2   # a tag of its own, so that docker image prune keeps it
+SIGNER_REPO=platurum-release-signer                # pin tags a pinned signing image SIGNER_REPO:<the 64 hex of its ID>
+IMAGE_REF=""                                       # the image ID every container of this run uses
 BT=/opt/android/android-sdk/build-tools/36.0.0
 DNAME="CN=Platurum, O=Perlover Traffic s.r.o."   # permanent and public: every signed release carries it
 VALIDITY_DAYS=12000
@@ -105,12 +119,12 @@ check_docker_endpoint() {
 # An image ID as docker prints it: sha256: and 64 hex digits (a short or a tag form never counts).
 valid_image_id() { [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]]; }
 
-# sets IMAGE_REF from the image pin NAME.image-id next to NAME.cert-sha256 (written by create). The image under that
-# ID is the one that made the key; a later image build moves the tag, never the ID, so it cannot reach the key.
+# sets IMAGE_REF from the image pin NAME.image-id next to NAME.cert-sha256 (written by pin). The image under that ID is
+# the reviewed signing image; a later image build moves the tag, never the ID, so it cannot reach the key.
 read_pin() {
     local pin=${1%.cert-sha256}.image-id id got
     [ -f "$pin" ] && [ ! -L "$pin" ] \
-        || die "refused: image pin $pin is not a regular file (create writes NAME.image-id next to NAME.cert-sha256)"
+        || die "refused: image pin $pin is not a regular file; pin the reviewed signing image first: release-key.sh pin (README \"The image pin\")"
     if [ "$(stat -c %u -- "$pin")" != "$(id -u)" ] || [ $((8#$(stat -c %a -- "$pin") & 8#022)) != 0 ]; then
         die "refused: image pin $pin must be owned by uid $(id -u) and not writable by group or others"
     fi
@@ -119,6 +133,22 @@ read_pin() {
     got=$(docker image inspect -f '{{.Id}}' "$id" 2>/dev/null) || got=""
     [ "$got" = "$id" ] || die "refused: the pinned image $id is not present; re-pin only after a deliberate image update (README)"
     IMAGE_REF=$id
+}
+
+# sets IMAGE_REF to the local ID of the key image, found only by its digest reference (content-addressed)
+key_image() {
+    local id
+    id=$(docker image inspect -f '{{.Id}}' "$KEY_IMAGE" 2>/dev/null) || id=""
+    valid_image_id "$id" || die "refused: the key image $KEY_IMAGE is not present; get it with: release-key.sh image (make image)"
+    IMAGE_REF=$id
+}
+
+# A typed password is held in memory while a core-dump handler may store it: say so once per run (README "Core dumps")
+warn_core_pipe() {
+    local cp
+    cp=$( { cat /proc/sys/kernel/core_pattern; } 2>/dev/null ) || return 0
+    [ "${cp:0:1}" = '|' ] || return 0
+    echo "release-key: WARNING: kernel.core_pattern pipes core dumps to a handler, which the core limit does not stop; a crash while the typed password is held may store it (README \"Core dumps\")" >&2
 }
 
 # One offline container of the pinned image, never pulled. usage: box LABEL MOUNT... -- SCRIPT ARG...
@@ -278,13 +308,15 @@ cmd_create() {
     esac
     command -v docker >/dev/null || die "docker not found"
     check_docker_endpoint
+    STEP="key image"
+    key_image   # before anything is created: without the key image nothing is made
 
     STEP="check targets"
     dir=$(realpath -m -- "$dir")
     safe_path "$dir"
     guard_private "$dir"
     local ks="$dir/$name.p12" pwf="$dir/$name.password" pem="$dir/$name.cert.pem" sha="$dir/$name.cert-sha256"
-    local pin="$dir/$name.image-id"
+    local pin="$dir/$name.image-id"   # not written by create; a leftover pin of an earlier key is refused too
     for t in "$ks" "$pwf" "$pem" "$sha" "$pin"; do
         [ ! -e "$t" ] && [ ! -L "$t" ] || die "refused: $t already exists"
     done
@@ -294,10 +326,6 @@ cmd_create() {
     else
         mkdir -p -- "$dir"   # umask 077: every new level is 0700
     fi
-
-    STEP="pin image"
-    IMAGE_REF=$(docker image inspect -f '{{.Id}}' "$IMAGE_TAG" 2>/dev/null) || die "image $IMAGE_TAG not found"
-    valid_image_id "$IMAGE_REF" || die "could not read the ID of image $IMAGE_TAG"
 
     STEP="staging"
     STAGING=$(mktemp -d "$dir/.create.XXXXXX")
@@ -311,6 +339,7 @@ cmd_create() {
         raw=
         [ "${#pw}" = "$GEN_LEN" ] || die "password generator returned too few characters"
     else
+        warn_core_pipe
         read_tty_password "New password for key '$name': " pw
         valid_tty_password "$pw"
         read_tty_password "Repeat the password for key '$name': " pw2
@@ -349,17 +378,15 @@ cmd_create() {
     fp=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$out" | tr -d ': ' | tr 'A-F' 'a-f')
     [[ "$fp" =~ ^[0-9a-f]{64}$ ]] || die "could not read the certificate fingerprint"
     printf '%s\n' "$fp" > "$STAGING/cert-sha256"
-    printf '%s\n' "$IMAGE_REF" > "$STAGING/image-id"
     chmod 600 "$STAGING/ks/ks.p12"
     [ "$(stat -c %a "$STAGING/ks/ks.p12")" = 600 ] || die "keystore mode is not 0600"
-    chmod 644 "$STAGING/ks/cert.pem" "$STAGING/cert-sha256" "$STAGING/image-id"
+    chmod 644 "$STAGING/ks/cert.pem" "$STAGING/cert-sha256"
 
     STEP="place files"
     # no-clobber links; the keystore goes last, so a keystore never exists without its companions
     if [ "$store" = 1 ]; then ln -T -- "$STAGING/$name.password" "$pwf"; PLACED+=("$pwf"); fi
     ln -T -- "$STAGING/ks/cert.pem" "$pem"; PLACED+=("$pem")
     ln -T -- "$STAGING/cert-sha256" "$sha"; PLACED+=("$sha")
-    ln -T -- "$STAGING/image-id" "$pin"; PLACED+=("$pin")
     ln -T -- "$STAGING/ks/ks.p12" "$ks"; PLACED+=("$ks")
     SUCCESS=1
     rm -rf -- "$STAGING"; STAGING=""
@@ -367,7 +394,209 @@ cmd_create() {
     [ "$store" = 1 ] && echo "password file: $pwf" || echo "password file: none (typed password not stored)"
     echo "certificate: $pem"
     echo "certificate SHA-256: $fp (also in $sha)"
-    echo "image: $IMAGE_REF (pinned in $pin)"
+    echo "key image: $IMAGE_REF ($KEY_IMAGE)"
+    echo "signing needs a pinned signing image on the machine that signs: release-key.sh pin (README \"The image pin\")"
+}
+
+# ---------- image ----------
+
+# the only step that may use the network: pull the key image by its digest when it is not present, then give it its tag
+cmd_image() {
+    local id=""
+    [ $# = 0 ] || die "usage: release-key.sh image"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+    STEP="key image"
+    id=$(docker image inspect -f '{{.Id}}' "$KEY_IMAGE" 2>/dev/null) || id=""
+    if valid_image_id "$id"; then
+        echo "present: $KEY_IMAGE (nothing downloaded)"
+    else
+        echo "downloading $KEY_IMAGE (eclipse-temurin 21 JRE, Docker Hub)"
+        docker pull "$KEY_IMAGE" || die "could not download $KEY_IMAGE"
+        id=$(docker image inspect -f '{{.Id}}' "$KEY_IMAGE" 2>/dev/null) || id=""
+        valid_image_id "$id" || die "the key image $KEY_IMAGE is not present after the download"
+    fi
+    docker tag "$id" "$KEY_IMAGE_TAG" >/dev/null || die "could not tag $id as $KEY_IMAGE_TAG"
+    SUCCESS=1
+    echo "key image: $id (tag $KEY_IMAGE_TAG)"
+}
+
+# ---------- check ----------
+
+cmd_check() {
+    local dir="" name="" ks pwf pem sha src pw="" out fp list v
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) [ $# -ge 2 ] || die "--dir needs a value"; dir=$2; shift 2 ;;
+            --name) [ $# -ge 2 ] || die "--name needs a value"; name=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$dir" ] && [ -n "$name" ] || die "usage: release-key.sh check --dir DIR --name NAME"
+    valid_name "$name"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+
+    STEP="check inputs"
+    dir=$(realpath -e -- "$dir") || die "key directory not found"
+    safe_path "$dir"
+    guard_private "$dir"
+    ks="$dir/$name.p12" pwf="$dir/$name.password" pem="$dir/$name.cert.pem" sha="$dir/$name.cert-sha256"
+    safe_path "$ks"; safe_path "$pem"
+    check_secret_file keystore "$ks"
+    [ -f "$pem" ] && [ ! -L "$pem" ] || die "refused: certificate $pem is not a regular file"
+    read_expect "$sha"
+    if [ -e "$pwf" ] || [ -L "$pwf" ]; then
+        check_secret_file "password file" "$pwf"
+        [ -s "$pwf" ] || die "refused: password file $pwf is empty"
+        src=$pwf
+    else
+        src="the terminal"
+    fi
+    key_image
+
+    STEP="check key in container"
+    # every line comes back prefixed (R/X/Q exit codes, L keytool's listing, D/P certificate digests, V/M key match);
+    # the private key never leaves the keystore: keytool signs a certificate request with it, openssl checks that
+    # signature against the certificate's public key; a password file without a final newline is read as its one line
+    local script='
+        IFS= read -r pw || [ -n "$pw" ]
+        J=-J-XX:-CreateCoredumpOnCrash
+        rc=0
+        printf "%s\n" "$pw" | keytool $J -list -v -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
+            > /tmp/list 2>&1 || rc=$?
+        echo "R $rc"
+        if [ "$rc" = 0 ]; then
+            sed "s/^/L /" /tmp/list
+            rc=0
+            printf "%s\n" "$pw" | keytool $J -exportcert -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
+                -alias "$1" -file /tmp/cert.der >/dev/null 2>&1 || rc=$?
+            echo "X $rc"
+            rc=0
+            printf "%s\n" "$pw" | keytool $J -certreq -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
+                -alias "$1" -file /tmp/req.csr >/dev/null 2>&1 || rc=$?
+            echo "Q $rc"
+        fi
+        pw=
+        if [ -s /tmp/cert.der ]; then
+            echo "D $(sha256sum < /tmp/cert.der | cut -d " " -f1)"
+            echo "P $( { openssl x509 -in /key/cert.pem -outform DER | sha256sum | cut -d " " -f1; } 2>/dev/null)"
+        fi
+        if [ -s /tmp/req.csr ]; then
+            if openssl req -in /tmp/req.csr -noout -verify >/dev/null 2>&1; then echo "V ok"; else echo "V bad"; fi
+            a=$( { openssl req -in /tmp/req.csr -noout -pubkey | sha256sum; } 2>/dev/null)
+            b=$( { openssl x509 -in /tmp/cert.der -inform DER -noout -pubkey | sha256sum; } 2>/dev/null)
+            if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "M ok"; else echo "M bad"; fi
+        fi'
+    local mounts=("$ks:/key/ks.p12:ro" "$pem:/key/cert.pem:ro")
+    if [ "$src" = "the terminal" ]; then
+        warn_core_pipe
+        read_tty_password "Password for key '$name': " pw
+        out=$(printf '%s\n' "$pw" | box check "${mounts[@]}" -- "$script" "$name" 2>/dev/null) \
+            || { pw=; die "check container failed"; }
+        pw=
+    else
+        out=$(box check "${mounts[@]}" -- "$script" "$name" < "$pwf" 2>/dev/null) || die "check container failed"
+    fi
+
+    STEP="check results"
+    [ "$(sed -n 's/^R //p' <<<"$out")" = 0 ] || die "check failed: $ks does not open with the password from $src"
+    list=$(sed -n 's/^L //p' <<<"$out")
+    if [ "$(field "$list" 'Your keystore contains ')" != "1 entry" ] || [ "$(field "$list" 'Alias name: ')" != "$name" ] \
+        || [ "$(field "$list" 'Entry type: ')" != PrivateKeyEntry ]; then
+        die "check failed: $ks must hold exactly one PrivateKeyEntry with alias $name"
+    fi
+    v=$(field "$list" 'Owner: ')
+    [ "$v" = "$DNAME" ] || die "check failed: the certificate's DN is '$v', expected '$DNAME'"
+    v=$(field "$list" 'Issuer: ')
+    [ "$v" = "$DNAME" ] || die "check failed: the certificate's issuer is '$v', expected '$DNAME'"
+    v=$(field "$list" 'Subject Public Key Algorithm: ')
+    [ "$v" = "4096-bit RSA key" ] || die "check failed: the key is '$v', expected '4096-bit RSA key'"
+    [ "$(grep -cE '^[[:space:]]*SHA256:' <<<"$list" || true)" = 1 ] || die "check failed: expected one certificate in $ks"
+    fp=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$list" | tr -d ': ' | tr 'A-F' 'a-f')
+    [[ "$fp" =~ ^[0-9a-f]{64}$ ]] || die "check failed: could not read the certificate fingerprint of $ks"
+    [ "$fp" = "$EXPECT" ] || die "check failed: certificate mismatch: expected $EXPECT got $fp"
+    if [ "$(sed -n 's/^X //p' <<<"$out")" != 0 ] || [ "$(sed -n 's/^D //p' <<<"$out")" != "$fp" ]; then
+        die "check failed: could not export the certificate of $ks"
+    fi
+    [ "$(sed -n 's/^P //p' <<<"$out")" = "$fp" ] || die "check failed: $pem is not the keystore's certificate"
+    if [ "$(sed -n 's/^Q //p' <<<"$out")" != 0 ] || [ "$(sed -n 's/^V //p' <<<"$out")" != ok ] \
+        || [ "$(sed -n 's/^M //p' <<<"$out")" != ok ]; then
+        die "check failed: the private key does not match the certificate"
+    fi
+    SUCCESS=1
+    echo "key ok: $ks"
+    echo "certificate SHA-256: $fp"
+    echo "DN: $DNAME"
+    echo "key: 4096-bit RSA key"
+}
+
+# ---------- pin ----------
+
+# pin the reviewed signing image for one key on this machine: tag it, then write NAME.image-id
+cmd_pin() {
+    local expect_file="" ref="" reviewed="" pin dir id tag old="" tmp
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --expect) [ $# -ge 2 ] || die "--expect needs a file"; expect_file=$2; shift 2 ;;
+            --image) [ $# -ge 2 ] || die "--image needs a value"; ref=$2; shift 2 ;;
+            --reviewed) [ $# -ge 2 ] || die "--reviewed needs an image ID"; reviewed=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$expect_file" ] && [ -n "$ref" ] \
+        || die "usage: release-key.sh pin --expect DIR/NAME.cert-sha256 --image IMAGE --reviewed IMAGE_ID"
+    [ -n "$reviewed" ] \
+        || die "refused: --reviewed IMAGE_ID is required: the ID of the image whose Dockerfile and inputs you reviewed (README \"The image pin\")"
+    valid_image_id "$reviewed" || die "refused: --reviewed must be an image ID (sha256: and 64 hex digits)"
+    [[ "$expect_file" == *.cert-sha256 ]] || die "refused: --expect must name NAME.cert-sha256"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+
+    STEP="check pin target"
+    read_expect "$expect_file"
+    expect_file=$(realpath -e -- "$expect_file")
+    valid_name "$(basename -- "${expect_file%.cert-sha256}")"
+    dir=$(dirname -- "$expect_file")
+    safe_path "$dir"
+    guard_private "$dir"
+    [ "$(stat -c %u -- "$dir")" = "$(id -u)" ] || die "refused: $dir is not owned by uid $(id -u)"
+    [ $((8#$(stat -c %a -- "$dir") & 8#022)) = 0 ] || die "refused: $dir is writable by group or others"
+    pin=${expect_file%.cert-sha256}.image-id
+    if [ -L "$pin" ] || { [ -e "$pin" ] && [ ! -f "$pin" ]; }; then die "refused: $pin is not a regular file"; fi
+
+    STEP="resolve image"
+    id=$(docker image inspect -f '{{.Id}}' "$ref" 2>/dev/null) || id=""
+    valid_image_id "$id" || die "refused: image $ref not found"
+    [ "$id" = "$reviewed" ] || die "refused: the image $ref is $id, not the reviewed $reviewed"
+
+    STEP="probe image"
+    IMAGE_REF=$id
+    box pin -- '[ -x "$BT/apksigner" ] && [ -x "$BT/zipalign" ] && command -v jarsigner && command -v keytool && command -v unzip' \
+        < /dev/null > /dev/null 2>&1 \
+        || die "refused: the image $id lacks the signing tools (apksigner, zipalign, jarsigner, keytool, unzip)"
+
+    STEP="tag image"
+    # the tag comes first: a pin never names an image that docker image prune may remove
+    tag="$SIGNER_REPO:${id#sha256:}"
+    docker tag "$id" "$tag" >/dev/null || die "could not tag $id as $tag"
+
+    STEP="write pin"
+    if [ -f "$pin" ]; then old=$(tr -d ' \n\r\t' < "$pin"); fi
+    if [ "$old" = "$id" ] && [ "$(stat -c %u -- "$pin")" = "$(id -u)" ] && [ $((8#$(stat -c %a -- "$pin") & 8#022)) = 0 ]; then
+        SUCCESS=1
+        echo "already pinned: $pin = $id"
+    else
+        tmp=$(mktemp "$dir/.pin.XXXXXX")
+        STAGING=$tmp
+        printf '%s\n' "$id" > "$tmp"
+        chmod 644 "$tmp"
+        mv -T -- "$tmp" "$pin"
+        STAGING=""
+        SUCCESS=1
+        if [ -n "$old" ]; then echo "re-pinned: $pin: $old -> $id"; else echo "pinned: $pin = $id"; fi
+    fi
+    echo "tag: $tag (docker image prune keeps a tagged image)"
 }
 
 # ---------- sign ----------
@@ -428,6 +657,7 @@ cmd_sign() {
     fi
 
     if [ "$pwtty" = 1 ]; then
+        warn_core_pipe
         read_tty_password "Password for key '$name': " pw
     fi
 
@@ -468,13 +698,16 @@ cmd_sign() {
 
 # ---------- main ----------
 
-[ $# -ge 1 ] || { sed -n '6,12p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '7,16p' "$0" >&2; exit 2; }
 sub=$1; shift
 case "$sub" in
+    image) cmd_image "$@" ;;
     create) cmd_create "$@" ;;
+    check) cmd_check "$@" ;;
+    pin) cmd_pin "$@" ;;
     sign) cmd_sign "$@" ;;
     verify) cmd_verify "$@" ;;
     selftest) SUCCESS=1; exec bash "$SELF_DIR/selftest.sh" "$@" ;;
-    -h|--help) sed -n '4,28p' "$0"; SUCCESS=1 ;;
-    *) die "unknown command: $sub (create | sign | verify | selftest)" ;;
+    -h|--help) sed -n '4,38p' "$0"; SUCCESS=1 ;;
+    *) die "unknown command: $sub (image | create | check | pin | sign | verify | selftest)" ;;
 esac

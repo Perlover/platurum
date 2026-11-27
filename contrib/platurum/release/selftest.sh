@@ -5,7 +5,9 @@
 #   TEST_APK  an aligned, debug-signed APK to copy (default: the test build named below, in the build area of
 #             build-test-apk.sh); the expected certificate of its debug signature is read from TEST_APK's sibling
 #             .txt (written by build-test-apk.sh)
-# Run it from a git work tree of this repository (one cell checks the repository's .gitignore).
+# Run it from a git work tree of this repository (one cell checks the repository's .gitignore). It needs the key image
+# (release-key.sh image) and the builder image (the signing image it pins and signs with); where APK builds rebuild
+# that image on the same machine, run it under their lock.
 #
 # Every release-key.sh run is traced with strace (execve with argv and envp of every host process, short ones
 # included) under `env -i`, and every docker call goes through a shim that logs its argv and its core limits and
@@ -31,6 +33,10 @@ REPO=$(git -C "$SELF_DIR" rev-parse --show-toplevel 2>/dev/null) \
 COMMON_DIR=$(git -C "$SELF_DIR" rev-parse --path-format=absolute --git-common-dir)
 BUILD_DIR="${PLATURUM_BUILD_DIR:-$(dirname "$COMMON_DIR")/.apk-build}"   # as build-test-apk.sh
 IMAGE=electrum-android-builder-img-platurum:latest
+# the key image, spelled here independently of the product (its RepoDigest read on 26.11.2026)
+KEY_REF=eclipse-temurin@sha256:7a65df4b22d2de92d4e04056e884f3b9122d70b21e2847fd66084278bd0ce037
+KEY_TAG=platurum-release-jre:7a65df4b22d2
+SIGNER=platurum-release-signer
 BT=/opt/android/android-sdk/build-tools/36.0.0
 APK_SRC="$BUILD_DIR/out/Platurum-test-2026-11-26-182844-arm64-v8a-43b47cffe.apk"
 FLIP=${PLATURUM_SELFTEST_FLIP:-0}
@@ -48,6 +54,14 @@ REAL_DOCKER=$(command -v docker)
 # the image ID the product must pin and run by, read here independently of the product
 PIN_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null) || fatal "image $IMAGE not found"
 [[ "$PIN_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || fatal "unexpected image ID form: $PIN_ID"
+KEY_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$KEY_REF" 2>/dev/null) || fatal "key image $KEY_REF not found (release-key.sh image)"
+[[ "$KEY_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || fatal "unexpected image ID form: $KEY_ID"
+[ "$KEY_ID" != "$PIN_ID" ] || fatal "the key image and the builder image are one image"
+# the tags of this tool before the run (C12c) and the caller's real default key directory (M4: never touched)
+own_tags() { "$REAL_DOCKER" image ls --format '{{.Repository}}:{{.Tag}}' | grep -E '^platurum-(release|selftest)-' | sort; }
+TAGS0=$(own_tags)
+REAL_DEFAULT="${HOME:-/nonexistent}/.local/share/platurum-release"
+REAL_DEFAULT0=$(stat -c '%i %Y' -- "$REAL_DEFAULT" 2>/dev/null || echo absent)
 [ -f "$APK_SRC" ] || fatal "test APK not found: $APK_SRC (give one with --apk)"
 DEBUG_TXT="${APK_SRC%.apk}.txt"
 [ -f "$DEBUG_TXT" ] || fatal "no $DEBUG_TXT next to the test APK"
@@ -70,8 +84,27 @@ ok_eq() {   # ok_eq CELL WHAT ACTUAL EXPECTED
 
 T=$(mktemp -d "${TMPDIR:-/tmp}/platurum-release-selftest.XXXXXX")
 SAMPLER_PID=""
+Z_ID=""; Z_TAG=""
+# removes the tags this run made (never one that existed before it); untags only where the image keeps another tag,
+# except the selftest's own image Z, which goes with its last tag
+cleanup_tags() {
+    local t id n
+    while IFS= read -r t; do
+        [ -n "$t" ] || continue
+        grep -qxF -- "$t" <<<"$TAGS0" && continue
+        id=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$t" 2>/dev/null) || continue
+        n=$("$REAL_DOCKER" image inspect -f '{{len .RepoTags}}' "$id" 2>/dev/null || echo 0)
+        if [ -n "$Z_ID" ] && [ "$id" = "$Z_ID" ] || [ "$n" -gt 1 ]; then
+            "$REAL_DOCKER" rmi "$t" >/dev/null 2>&1
+        else
+            echo "selftest: kept tag $t (its image has no other tag)"
+        fi
+    done < <(own_tags)
+    if [ -n "$Z_ID" ] && "$REAL_DOCKER" image inspect "$Z_ID" >/dev/null 2>&1; then "$REAL_DOCKER" rmi "$Z_ID" >/dev/null 2>&1; fi
+}
 finish() {
     if [ -n "$SAMPLER_PID" ]; then : > "$T/sample/stop" 2>/dev/null; wait "$SAMPLER_PID" 2>/dev/null; fi
+    cleanup_tags
     [ -z "${T:-}" ] || [ ! -d "$T" ] || rm -rf -- "$T"
 }
 trap finish EXIT
@@ -94,8 +127,8 @@ if [ -z "$(swapon --show --noheadings 2>/dev/null)" ]; then echo "selftest: swap
 else echo "selftest: swap: present (a JVM heap holding a password may be paged out)"; fi
 CORE_PATTERN=$(cat /proc/sys/kernel/core_pattern 2>/dev/null || echo "?")
 case "$CORE_PATTERN" in
-    '|'*) echo "selftest: core dumps: piped to a handler; the kernel does not apply the core limit to it ($CORE_PATTERN)" ;;
-    *) echo "selftest: core dumps: written as files, the core limit 0 stops them ($CORE_PATTERN)" ;;
+    '|'*) echo "selftest: core dumps: piped to a handler; the kernel does not apply the core limit to it ($CORE_PATTERN)"; WARN_EXP=1 ;;
+    *) echo "selftest: core dumps: written as files, the core limit 0 stops them ($CORE_PATTERN)"; WARN_EXP=0 ;;
 esac
 
 # ---------- the docker shim (C4d, C5, C25) ----------
@@ -109,6 +142,25 @@ esac
     printf 'exec %q "$@"\n' "$REAL_DOCKER"
 } > "$T/bin/docker"
 chmod 700 "$T/bin/docker"
+# a fake ssh first in PATH (N1): the docker CLI would start it for an ssh:// endpoint; it only leaves a canary
+printf '#!/bin/sh\n: > %q\nexit 255\n' "$T/ssh-canary" > "$T/bin/ssh"
+chmod 700 "$T/bin/ssh"
+# a fake docker for the network branch of `image` (M9): logs argv, answers like a daemon without the key image
+mkdir -p "$T/fake"
+FAKE_ID="sha256:$(printf 'f%.0s' {1..64})"
+{
+    echo '#!/bin/bash'
+    printf 'LOG=%q STATE=%q ID=%q\n' "$T/fake/log" "$T/fake/present" "$FAKE_ID"
+    printf '%s\n' 'printf "%s\n" "$*" >> "$LOG"' \
+        'case "$1" in' \
+        '    context) echo unix:///var/run/docker.sock ;;' \
+        '    image) [ -e "$STATE" ] || exit 1; echo "$ID" ;;' \
+        '    pull) : > "$STATE"; echo "fake pull" ;;' \
+        '    tag) ;;' \
+        '    *) exit 3 ;;' \
+        'esac'
+} > "$T/fake/docker"
+chmod 700 "$T/fake/docker"
 
 TRACE_ENV=(env -i "PATH=$T/bin:/usr/local/bin:/usr/bin:/bin" LANG=C "HOME=$T/home" "TMPDIR=$T/tmp")
 STRACE=(strace -f -qq -e trace=execve -e signal=none -v -s 65535)
@@ -136,7 +188,8 @@ rk_tty() {
     shift
     RUNS=$((RUNS + 1))
     local cmd fifo="$T/tty/$id.fifo" ts="$T/tty/$id.typescript" f prompt file n i spid
-    printf -v cmd '%q ' "${TRACE_ENV[@]}" "${STRACE[@]}" -o "$T/trace/$id.log" bash "$RK" "$@"
+    printf -v cmd '%q ' "${TRACE_ENV[@]}" "${RK_ENV[@]}" "${STRACE[@]}" -o "$T/trace/$id.log" bash "$RK" "$@"
+    RK_ENV=()
     mkfifo "$fifo"
     ( ulimit -S -c "$CORE_HARD"; exec script -q -f -e -c "$cmd" "$ts" ) < "$fifo" > "$T/io/$id.out" 2> "$T/io/$id.err" &
     spid=$!
@@ -154,6 +207,17 @@ rk_tty() {
     exec 7>&-
     wait "$spid"; RC=$?
     rm -f -- "$fifo"
+}
+
+# mk ID ARGS... -> RC, $T/io/ID.out, $T/io/ID.err: `make -C <this directory> ARGS...`, traced like rk, in a session of
+# its own (no controlling terminal: a password prompt fails instead of waiting)
+mk() {
+    local id=$1; shift
+    RUNS=$((RUNS + 1))
+    ( ulimit -S -c "$CORE_HARD"; exec setsid -w "${TRACE_ENV[@]}" "${RK_ENV[@]}" "${STRACE[@]}" -o "$T/trace/$id.log" \
+        make -C "$SELF_DIR" "$@" ) > "$T/io/$id.out" 2> "$T/io/$id.err" < /dev/null
+    RC=$?
+    RK_ENV=()
 }
 
 # own container for the selftest's independent readings (never through the shim, never labelled platurum.release)
@@ -235,13 +299,13 @@ ok_eq C1 "create dev-b exit code" "$RC" 0
 cat -- "$KD/dev-a.password" >> "$PATS" 2>/dev/null
 cat -- "$KD/dev-b.password" >> "$PATS" 2>/dev/null
 ok_eq C1 "files of dev-a and their modes" \
-    "$(cd "$KD" && stat -c '%n %a' dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256 dev-a.image-id 2>&1 | tr '\n' ' ')" \
-    "dev-a.p12 600 dev-a.password 600 dev-a.cert.pem 644 dev-a.cert-sha256 644 dev-a.image-id 644 "
-ok_eq C1 "image pin of dev-a: the ID the selftest read from the image tag" "$(cat "$KD/dev-a.image-id")" "$PIN_ID"
+    "$(cd "$KD" && stat -c '%n %a' dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256 2>&1 | tr '\n' ' ')" \
+    "dev-a.p12 600 dev-a.password 600 dev-a.cert.pem 644 dev-a.cert-sha256 644 "
+ok_eq C1 "no image pin after create (pin writes it)" "$(absent "$KD/dev-a.image-id")" absent
 # C26: the keystore is placed last — the order of create's links, read from its execve trace
 LN=$(grep -oE '^[0-9]+ +execve\("[^"]*/ln", \["ln", "-T", "--", "[^"]*", "[^"]*"' "$T/trace/c1a.log" | sed -E 's/.*", "([^"]*)"$/\1/')
 ok_eq C26 "create of dev-a: number of placed files, the last one placed" \
-    "$(grep -c . <<<"$LN") $(basename -- "$(tail -n1 <<<"$LN")")" "5 dev-a.p12"
+    "$(grep -c . <<<"$LN") $(basename -- "$(tail -n1 <<<"$LN")")" "4 dev-a.p12"
 ok_eq C1 "key dir mode" "$(stat -c %a "$KD")" 700
 ok_eq C1 "password: one line of 43 [A-Za-z0-9]" "$(grep -c '^[A-Za-z0-9]\{43\}$' "$KD/dev-a.password") $(wc -l < "$KD/dev-a.password")" "1 1"
 LIST_A=$(own_box "$KD/dev-a.p12:/k/ks.p12:ro" -- 'keytool -list -v -keystore /k/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin' \
@@ -262,6 +326,40 @@ ok_eq C1b "password has upper and lower letters" \
     "$(grep -c '[A-Z]' "$KD/dev-a.password") $(grep -c '[a-z]' "$KD/dev-a.password")" "1 1"
 ok_eq C1b "two creates give different passwords" \
     "$(cmp -s "$KD/dev-a.password" "$KD/dev-b.password" && echo same || echo different)" different
+
+# ---------- P: pin the reviewed signing image (N3: the reviewed ID; N2: a tag per ID) ----------
+PP="$T/pinp"; mkdir -m 700 "$PP"; cp -- "$KD/dev-a.cert-sha256" "$PP/dev-a.cert-sha256"
+shim_runs() { grep -c $'^core=[^\x1f]*\x1frun\x1f' "$SHIM_LOG"; }
+R0=$(shim_runs)
+rk p1 pin --expect "$PP/dev-a.cert-sha256" --image "$IMAGE"
+ok_eq P1 "no --reviewed: exit code, message, no pin" \
+    "$RC $(grep -c '^release-key: refused: --reviewed IMAGE_ID is required: the ID of the image whose Dockerfile and inputs you reviewed (README "The image pin")$' "$T/io/p1.err") $(absent "$PP/dev-a.image-id")" \
+    "1 1 absent"
+rk p2 pin --expect "$PP/dev-a.cert-sha256" --image "$IMAGE" --reviewed "$KEY_ID"
+ok_eq P2 "the reviewed ID is not the image's: exit code, message, no pin" \
+    "$RC $(grep -c "^release-key: refused: the image $IMAGE is $PIN_ID, not the reviewed $KEY_ID\$" "$T/io/p2.err") $(absent "$PP/dev-a.image-id")" \
+    "1 1 absent"
+ok_eq P2 "no container was started by P1 and P2" "$(( $(shim_runs) - R0 ))" 0
+rk p4 pin --expect "$PP/dev-a.cert-sha256" --image "$KEY_REF" --reviewed "$KEY_ID"
+ok_eq P4 "the key image as signing image: exit code, message, no pin, no signer tag" \
+    "$RC $(grep -c "^release-key: refused: the image $KEY_ID lacks the signing tools (apksigner, zipalign, jarsigner, keytool, unzip)\$" "$T/io/p4.err") $(absent "$PP/dev-a.image-id") $("$REAL_DOCKER" image inspect "$SIGNER:${KEY_ID#sha256:}" >/dev/null 2>&1 && echo tagged || echo untagged)" \
+    "1 1 absent untagged"
+mkdir -m 700 "$T/pin6"; cp -- "$KD/dev-a.cert-sha256" "$T/pin6/dev-a.cert-sha256"
+printf 'not a pin\n' > "$T/work/pin6-target"; ln -s -- "$T/work/pin6-target" "$T/pin6/dev-a.image-id"
+rk p6 pin --expect "$T/pin6/dev-a.cert-sha256" --image "$IMAGE" --reviewed "$PIN_ID"
+ok_eq P6 "the pin is a symlink: exit code, message, its target unchanged" \
+    "$RC $(grep -c "^release-key: refused: $T/pin6/dev-a.image-id is not a regular file\$" "$T/io/p6.err") $(cat -- "$T/work/pin6-target")" \
+    "1 1 not a pin"
+H_A=$(cd "$KD" && sha256sum dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256)
+rk p3a pin --expect "$KD/dev-a.cert-sha256" --image "$IMAGE" --reviewed "$PIN_ID"
+ok_eq P3 "pin dev-a: exit code, the line, the pin, its mode" \
+    "$RC $(grep -cx "pinned: $KD/dev-a.image-id = $PIN_ID" "$T/io/p3a.out") $(cat -- "$KD/dev-a.image-id" 2>&1) $(stat -c %a -- "$KD/dev-a.image-id" 2>&1)" \
+    "0 1 $PIN_ID 644"
+ok_eq P3 "the tag, spelled by the selftest, resolves to the pinned ID" \
+    "$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$SIGNER:${PIN_ID#sha256:}" 2>&1)" "$PIN_ID"
+ok_eq P3 "the key's other four files unchanged" "$(cd "$KD" && sha256sum dev-a.p12 dev-a.password dev-a.cert.pem dev-a.cert-sha256)" "$H_A"
+rk p3b pin --expect "$KD/dev-b.cert-sha256" --image "$IMAGE" --reviewed "$PIN_ID"
+ok_eq P3 "pin dev-b: exit code, the pin" "$RC $(cat -- "$KD/dev-b.image-id" 2>&1)" "0 $PIN_ID"
 
 # ---------- C2: sign A / expect A ----------
 rk c2 sign --keystore "$KD/dev-a.p12" --name dev-a --expect "$KD/dev-a.cert-sha256" --password-file "$KD/dev-a.password" \
@@ -378,7 +476,7 @@ c21() {   # c21 ID PIN_NAME -> signs with dev-a and that pin
 }
 c21 c21a nopin
 ok_eq C21 "no pin: exit code, message, no OUT" \
-    "$RC $(grep -c "^release-key: refused: image pin $P/nopin.image-id is not a regular file (create writes NAME.image-id next to NAME.cert-sha256)\$" "$T/io/c21a.err") $(absent "$T/out/c21a.apk")" "1 1 absent"
+    "$RC $(grep -c "^release-key: refused: image pin $P/nopin.image-id is not a regular file; pin the reviewed signing image first: release-key.sh pin (README \"The image pin\")\$" "$T/io/c21a.err") $(absent "$T/out/c21a.apk")" "1 1 absent"
 c21 c21b gw
 ok_eq C21 "group-writable pin: exit code, message, no OUT" \
     "$RC $(grep -c "^release-key: refused: image pin $P/gw.image-id must be owned by uid $(id -u) and not writable by group or others\$" "$T/io/c21b.err") $(absent "$T/out/c21b.apk")" "1 1 absent"
@@ -392,6 +490,44 @@ rk c21e verify --expect "$P/gone.cert-sha256" "$T/out/a.apk"
 ok_eq C21 "verify with a pinned ID of no image: exit code and message" \
     "$RC $(grep -c "^release-key: refused: the pinned image $BAD_ID is not present; re-pin only after a deliberate image update (README)\$" "$T/io/c21e.err")" "1 1"
 ok_eq C21 "no container was started by the five refused runs" "$(( $(shim_runs) - R0 ))" 0
+
+# ---------- P5/P7 (N2): one tag per pinned ID keeps it from docker image prune; a re-run restores a lost tag ----------
+# Z: a throwaway image committed from the builder image (a container created, never started, removed at once)
+ZR=$(head -c 6 /dev/urandom | od -An -tx1 | tr -d ' \n')
+Z_TAG="platurum-selftest-z:$ZR"
+ZC=$("$REAL_DOCKER" create --user "$UG" --network none --label platurum.selftest=1 "$PIN_ID" true 2>/dev/null)
+"$REAL_DOCKER" commit --change "LABEL platurum.selftest.z=$ZR" "$ZC" "$Z_TAG" >/dev/null 2>&1
+"$REAL_DOCKER" rm "$ZC" >/dev/null 2>&1
+Z_ID=$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$Z_TAG" 2>/dev/null)
+printf '%s\n' "$Z_ID" > "$T/z-id"
+ok_eq P5 "throwaway image Z: a new ID, tagged only by the selftest" \
+    "$([[ "$Z_ID" =~ ^sha256:[0-9a-f]{64}$ ]] && [ "$Z_ID" != "$PIN_ID" ] && echo new || echo none) $("$REAL_DOCKER" image inspect -f '{{json .RepoTags}}' "$Z_ID" 2>&1)" \
+    "new [\"$Z_TAG\"]"
+PZ="$T/pinz"; mkdir -m 700 "$PZ"; cp -p -- "$KD/dev-a.p12" "$KD/dev-a.password" "$KD/dev-a.cert-sha256" "$PZ/"
+rk p5 pin --expect "$PZ/dev-a.cert-sha256" --image "$Z_TAG" --reviewed "$Z_ID"
+P5RC=$RC
+"$REAL_DOCKER" rmi "$Z_TAG" >/dev/null 2>&1
+# docker image prune (not run here: the host is shared) removes exactly the dangling images
+ok_eq P5 "pin Z, then Z's own tag removed: exit code, Z's tags, Z dangling" \
+    "$P5RC $("$REAL_DOCKER" image inspect -f '{{json .RepoTags}}' "$Z_ID" 2>&1) $("$REAL_DOCKER" image ls -q --no-trunc --filter dangling=true | grep -cx -- "$Z_ID")" \
+    "0 [\"$SIGNER:${Z_ID#sha256:}\"] 0"
+ok_eq P5 "the earlier pin's tag still resolves to PIN_ID" \
+    "$("$REAL_DOCKER" image inspect -f '{{.Id}}' "$SIGNER:${PIN_ID#sha256:}" 2>&1)" "$PIN_ID"
+rk p5s sign --keystore "$PZ/dev-a.p12" --name dev-a --expect "$PZ/dev-a.cert-sha256" --password-file "$PZ/dev-a.password" \
+    "$APK" "$T/out/z.apk"
+ok_eq P5 "sign with the pin of Z: exit code, signer digest (own apksigner)" "$RC $(apk_digest "$(apk_view "$T/out/z.apk")")" "0 $DA"
+# P7: Z's pin tag lost (a keeper tag first, so that Z itself stays); the same pin again restores it, the file untouched
+"$REAL_DOCKER" tag "$Z_ID" "$Z_TAG" >/dev/null 2>&1
+"$REAL_DOCKER" rmi "$SIGNER:${Z_ID#sha256:}" >/dev/null 2>&1
+M0=$(stat -c '%y %i' -- "$PZ/dev-a.image-id")
+rk p7 pin --expect "$PZ/dev-a.cert-sha256" --image "$Z_TAG" --reviewed "$Z_ID"
+ok_eq P7 "re-run after a lost tag: exit code, already pinned, the tag back, the pin file untouched" \
+    "$RC $(grep -cx "already pinned: $PZ/dev-a.image-id = $Z_ID" "$T/io/p7.out") $("$REAL_DOCKER" image inspect -f '{{.Id}}' "$SIGNER:${Z_ID#sha256:}" 2>&1) $([ "$(stat -c '%y %i' -- "$PZ/dev-a.image-id")" = "$M0" ] && echo same || echo changed)" \
+    "0 1 $Z_ID same"
+rk p7b pin --expect "$PZ/dev-a.cert-sha256" --image "$IMAGE" --reviewed "$PIN_ID"
+ok_eq P7 "re-pin to another reviewed image: exit code, the line, the pin" \
+    "$RC $(grep -cx "re-pinned: $PZ/dev-a.image-id: $Z_ID -> $PIN_ID" "$T/io/p7b.out") $(cat -- "$PZ/dev-a.image-id" 2>&1)" \
+    "0 1 $PIN_ID"
 
 # ---------- C8: password file readable by others ----------
 cp -- "$KD/dev-a.password" "$T/work/open.password"; chmod 644 "$T/work/open.password"
@@ -541,6 +677,343 @@ rk c24c verify --expect "$KD/dev-a.cert-sha256" "$T/out/a.apk"
 ok_eq C24 "a docker context that does not exist: verify exit code and message" \
     "$RC $(grep -c '^release-key: refused: cannot read the docker endpoint (docker context inspect)$' "$T/io/c24c.err")" "1 1"
 
+# ---------- M: the Makefile (acceptance 1, 2; E1) ----------
+MK="$T/mk"
+DEF="$T/home/.local/share/platurum-release"   # the default KEY_DIR under the runs' fake HOME
+shim_lines() { wc -l < "$SHIM_LOG"; }
+M_FROM=$(shim_lines)
+mk m1 key KEY_DIR="$MK"
+cat -- "$MK/developer.password" >> "$PATS" 2>/dev/null
+ok_eq M1 "make key: exit code" "$RC" 0
+ok_eq M1 "make key: files and modes" \
+    "$(cd "$MK" 2>/dev/null && stat -c '%n %a' developer.p12 developer.password developer.cert.pem developer.cert-sha256 2>&1 | tr '\n' ' ')" \
+    "developer.p12 600 developer.password 600 developer.cert.pem 644 developer.cert-sha256 644 "
+ok_eq M1 "make key: KEY_DIR mode, no pin, nothing else in it" \
+    "$(stat -c %a -- "$MK" 2>&1) $(absent "$MK/developer.image-id") $(find "$MK" -mindepth 1 | wc -l)" "700 absent 4"
+H_M=$(cd "$MK" && sha256sum developer.*)
+mk m2 key KEY_DIR="$MK"
+ok_eq M2 "second make key: make's exit code, the refusal" \
+    "$RC $(grep -c "^release-key: refused: $MK/developer.p12 already exists\$" "$T/io/m2.err")" "2 1"
+ok_eq M2 "second make key: files unchanged" "$(cd "$MK" && sha256sum developer.*)" "$H_M"
+mk m3 upload-key KEY_DIR="$MK"
+cat -- "$MK/upload.password" >> "$PATS" 2>/dev/null
+ok_eq M3 "make upload-key: exit code, files" "$RC $(find "$MK" -maxdepth 1 -name 'upload.*' -printf '%f\n' | LC_ALL=C sort | tr '\n' ' ')" \
+    "0 upload.cert-sha256 upload.cert.pem upload.p12 upload.password "
+LIST_U=$(own_box "$MK/upload.p12:/k/ks.p12:ro" -- 'keytool -list -v -keystore /k/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin' \
+    < "$MK/upload.password" 2>/dev/null)
+ok_eq M3 "upload key: alias, DN, key (own keytool)" \
+    "$(sed -n -e 's/^Alias name: //p' -e 's/^Owner: //p' -e 's/^Subject Public Key Algorithm: //p' <<<"$LIST_U" | tr '\n' '|')" \
+    "upload|CN=Platurum, O=Perlover Traffic s.r.o.|4096-bit RSA key|"
+# M10 (E1): KEY_DIR and PASSWORD_MODE exported in the environment, not on the command line, are ignored
+RK_ENV=("KEY_DIR=$T/elsewhere" PASSWORD_MODE=tty)
+mk m10 key
+cat -- "$DEF/developer.password" >> "$PATS" 2>/dev/null
+ok_eq M10 "environment KEY_DIR/PASSWORD_MODE ignored: exit code, default dir mode, generated password, no KEY_DIR from the environment" \
+    "$RC $(stat -c %a -- "$DEF" 2>&1) $(grep -c '^[A-Za-z0-9]\{43\}$' "$DEF/developer.password" 2>/dev/null) $(absent "$T/elsewhere")" \
+    "0 700 1 absent"
+mk m4 upload-key
+cat -- "$DEF/upload.password" >> "$PATS" 2>/dev/null
+ok_eq M4 "make upload-key without KEY_DIR: exit code, the key in HOME/.local/share/platurum-release" \
+    "$RC $(absent "$DEF/upload.p12")" "0 present"
+ok_eq M4 "the caller's real default directory untouched" \
+    "$(stat -c '%i %Y' -- "$REAL_DEFAULT" 2>/dev/null || echo absent)" "$REAL_DEFAULT0"
+# K1, K8: make verify on the keys made above
+DM=$(ks_digest "$MK/developer.p12" "$MK/developer.password")
+DU=$(ks_digest "$MK/upload.p12" "$MK/upload.password")
+H_MU=$(cd "$MK" && sha256sum developer.* upload.*)
+mk k1 verify KEY_DIR="$MK"
+ok_eq K1 "make verify: exit code" "$RC" 0
+ok_eq K1 "make verify: both keys ok, fingerprints of own keytool" \
+    "$(grep -cx -e "key ok: $MK/developer.p12" -e "key ok: $MK/upload.p12" -e "certificate SHA-256: $DM" -e "certificate SHA-256: $DU" "$T/io/k1.out")" 4
+ok_eq K1 "make verify: the DN and key lines" \
+    "$(grep -cx -e 'DN: CN=Platurum, O=Perlover Traffic s.r.o.' -e 'key: 4096-bit RSA key' "$T/io/k1.out")" 4
+ok_eq K8 "make verify changed no file" "$(cd "$MK" && sha256sum developer.* upload.*)" "$H_MU"
+M_TO=$(shim_lines)
+ok_eq M8 "make key/upload-key/verify: docker run calls (create 4, check 2)" \
+    "$(sed -n "$((M_FROM + 1)),${M_TO}p" "$SHIM_LOG" | grep -c $'^core=[^\x1f]*\x1frun\x1f')" 6
+ok_eq M8 "make key/upload-key/verify: docker calls naming the builder image (its ID or tag)" \
+    "$(sed -n "$((M_FROM + 1)),${M_TO}p" "$SHIM_LOG" | grep -cF -e "${PIN_ID#sha256:}" -e "$IMAGE")" 0
+mk k1u verify KEY_DIR="$DEF"
+ok_eq K1 "make verify where both keys exist in the default dir: exit code, two keys ok" \
+    "$RC $(grep -c '^key ok: ' "$T/io/k1u.out")" "0 2"
+mkdir -m 700 "$T/k0"; cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$T/k0/"
+mk k0 verify KEY_DIR="$T/k0"
+ok_eq K1 "make verify without an upload key: exit code, developer ok, the skip line" \
+    "$RC $(grep -c '^key ok: ' "$T/io/k0.out") $(grep -cx 'upload: no upload.p12 in KEY_DIR, skipped' "$T/io/k0.out")" "0 1 1"
+
+# K2–K6: broken key directories (built from the M keys and own keys, never from dev-a: C4d counts dev-a's lines)
+kdir() { mkdir -m 700 "$1"; }
+kdir "$T/k2"; cp -p -- "$MK/developer.p12" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$T/k2/"
+cp -p -- "$MK/upload.password" "$T/k2/developer.password"
+mk k2 verify KEY_DIR="$T/k2"
+ok_eq K2 "wrong password: make's exit code, the line" \
+    "$RC $(grep -c "^release-key: check failed: $T/k2/developer.p12 does not open with the password from $T/k2/developer.password\$" "$T/io/k2.err")" "2 1"
+kdir "$T/k3"; cp -p -- "$MK/developer.p12" "$MK/developer.cert.pem" "$MK/developer.password" "$T/k3/"
+cp -p -- "$MK/upload.cert-sha256" "$T/k3/developer.cert-sha256"
+H_K3=$(cd "$T/k3" && sha256sum developer.*)
+mk k3 verify KEY_DIR="$T/k3"
+ok_eq K3 "fingerprint file of another key: make's exit code, the line" \
+    "$RC $(grep -c "^release-key: check failed: certificate mismatch: expected $DU got $DM\$" "$T/io/k3.err")" "2 1"
+ok_eq K8 "a failed check changed no file" "$(cd "$T/k3" && sha256sum developer.*)" "$H_K3"
+kdir "$T/k4"; cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert-sha256" "$T/k4/"
+cp -p -- "$MK/upload.cert.pem" "$T/k4/developer.cert.pem"
+mk k4 verify KEY_DIR="$T/k4"
+ok_eq K4 "certificate file of another key: make's exit code, the line" \
+    "$RC $(grep -c "^release-key: check failed: $T/k4/developer.cert.pem is not the keystore's certificate\$" "$T/io/k4.err")" "2 1"
+# own keys with the selftest's keytool: K5a RSA 2048 with the right DN, K5b RSA 4096 with another DN
+{ printf 'Own k5 '; head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; echo; } > "$T/secrets/k5.pw"
+cat -- "$T/secrets/k5.pw" >> "$PATS"
+own_key() {   # own_key DIR KEYSIZE DNAME: alias developer, password k5.pw, the four files of a key directory
+    kdir "$1"
+    own_box "$1:/w:rw" -- 'keytool -J-XX:-CreateCoredumpOnCrash -genkeypair -keystore /w/developer.p12 -storetype PKCS12 \
+        -storepass:file /dev/stdin -alias developer -keyalg RSA -keysize "$1" -sigalg SHA256withRSA -validity 400 -dname "$2" \
+        >/dev/null 2>&1' "$2" "$3" < "$T/secrets/k5.pw"
+    own_box "$1:/w:rw" -- 'keytool -J-XX:-CreateCoredumpOnCrash -exportcert -rfc -keystore /w/developer.p12 -storetype PKCS12 \
+        -storepass:file /dev/stdin -alias developer -file /w/developer.cert.pem >/dev/null 2>&1' < "$T/secrets/k5.pw"
+    chmod 600 "$1/developer.p12"; chmod 644 "$1/developer.cert.pem"
+    cp -- "$T/secrets/k5.pw" "$1/developer.password"
+    ks_digest "$1/developer.p12" "$1/developer.password" > "$1/developer.cert-sha256"
+}
+own_key "$T/k5a" 2048 "CN=Platurum, O=Perlover Traffic s.r.o."
+own_key "$T/k5b" 4096 "CN=Other, O=Elsewhere"
+own_view() { own_box "$1/developer.p12:/k/ks.p12:ro" -- 'keytool -list -v -keystore /k/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin' \
+    < "$1/developer.password" 2>/dev/null | sed -n -e 's/^Owner: //p' -e 's/^Subject Public Key Algorithm: //p' | tr '\n' '|'; }
+ok_eq K5 "own keys made as intended (own keytool): DN and key of k5a, k5b" "$(own_view "$T/k5a") $(own_view "$T/k5b")" \
+    "CN=Platurum, O=Perlover Traffic s.r.o.|2048-bit RSA key| CN=Other, O=Elsewhere|4096-bit RSA key|"
+mk k5a verify KEY_DIR="$T/k5a"
+ok_eq K5 "RSA 2048: make's exit code, the line" \
+    "$RC $(grep -c "^release-key: check failed: the key is '2048-bit RSA key', expected '4096-bit RSA key'\$" "$T/io/k5a.err")" "2 1"
+mk k5b verify KEY_DIR="$T/k5b"
+ok_eq K5 "another DN: make's exit code, the line" \
+    "$RC $(grep -c "^release-key: check failed: the certificate's DN is 'CN=Other, O=Elsewhere', expected 'CN=Platurum, O=Perlover Traffic s.r.o.'\$" "$T/io/k5b.err")" "2 1"
+# K6: the developer key's private key with the upload key's certificate in one entry (openssl refuses to build such a
+# keystore; Java's KeyStore API does not check the pair)
+cat > "$T/work/Mismatch.java" <<'EOF'
+import java.io.*;
+import java.security.*;
+import java.security.cert.Certificate;
+public class Mismatch {
+    public static void main(String[] a) throws Exception {
+        BufferedReader r = new BufferedReader(new InputStreamReader(System.in));
+        char[] pa = r.readLine().toCharArray(), pb = r.readLine().toCharArray();
+        KeyStore ka = KeyStore.getInstance("PKCS12"), kb = KeyStore.getInstance("PKCS12");
+        try (InputStream in = new FileInputStream(a[0])) { ka.load(in, pa); }
+        try (InputStream in = new FileInputStream(a[1])) { kb.load(in, pb); }
+        KeyStore out = KeyStore.getInstance("PKCS12");
+        out.load(null, null);
+        out.setKeyEntry(a[3], ka.getKey(a[3], pa), pa, new Certificate[] { kb.getCertificate(a[4]) });
+        try (OutputStream o = new FileOutputStream(a[2])) { out.store(o, pa); }
+    }
+}
+EOF
+kdir "$T/k6"
+cat -- "$MK/developer.password" "$MK/upload.password" | own_box "$MK:/m:ro" "$T/k6:/w:rw" "$T/work/Mismatch.java:/src/Mismatch.java:ro" -- \
+    'java -XX:-CreateCoredumpOnCrash /src/Mismatch.java /m/developer.p12 /m/upload.p12 /w/developer.p12 developer upload >/dev/null 2>&1' \
+    2>/dev/null
+chmod 600 "$T/k6/developer.p12" 2>/dev/null
+cp -p -- "$MK/developer.password" "$T/k6/developer.password"
+cp -p -- "$MK/upload.cert.pem" "$T/k6/developer.cert.pem"
+cp -p -- "$MK/upload.cert-sha256" "$T/k6/developer.cert-sha256"
+ok_eq K6 "the mismatched keystore exists and carries the upload certificate (own keytool)" \
+    "$(ks_digest "$T/k6/developer.p12" "$T/k6/developer.password")" "$DU"
+mk k6 verify KEY_DIR="$T/k6"
+ok_eq K6 "private key of another certificate: make's exit code, the line" \
+    "$RC $(grep -c '^release-key: check failed: the private key does not match the certificate$' "$T/io/k6.err")" "2 1"
+
+# K9 (closes the hole of the implementer's own mutation): a keystore with a second entry next to the key
+kdir "$T/k9"; cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$T/k9/"
+own_box "$T/k9:/w:rw" -- 'keytool -J-XX:-CreateCoredumpOnCrash -genkeypair -keystore /w/developer.p12 -storetype PKCS12 \
+    -storepass:file /dev/stdin -alias extra -keyalg RSA -keysize 2048 -validity 400 -dname "CN=Extra" >/dev/null 2>&1' \
+    < "$T/k9/developer.password"
+chmod 600 "$T/k9/developer.p12"
+ok_eq K9 "the keystore now holds two entries (own keytool)" \
+    "$(own_box "$T/k9/developer.p12:/k/ks.p12:ro" -- 'keytool -list -keystore /k/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin' \
+        < "$T/k9/developer.password" 2>/dev/null | grep -c '^Your keystore contains 2 entries')" 1
+mk k9 verify KEY_DIR="$T/k9"
+ok_eq K9 "a second entry: make's exit code, the line" \
+    "$RC $(grep -c "^release-key: check failed: $T/k9/developer.p12 must hold exactly one PrivateKeyEntry with alias developer\$" "$T/io/k9.err")" "2 1"
+
+# K10: check's own guards of the secret files (README: KeePass saves attachments as 0644), and the password file's
+# last line (a file saved without a final newline is read; an empty one is refused); copies of the M developer key
+k10() {   # k10 DIR: the developer key's four files, copied with their modes
+    kdir "$1"; cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$1/"
+}
+R0=$(shim_runs)
+k10 "$T/k10a"; chmod 644 "$T/k10a/developer.p12"
+mk k10a verify KEY_DIR="$T/k10a"
+ok_eq K10 "a 0644 keystore: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: keystore $T/k10a/developer.p12 must be mode 0600 or 0400 and owned by uid $(id -u)" "$T/io/k10a.err")" "2 1"
+k10 "$T/k10b"; chmod 644 "$T/k10b/developer.password"
+mk k10b verify KEY_DIR="$T/k10b"
+ok_eq K10 "a 0644 password file: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: password file $T/k10b/developer.password must be mode 0600 or 0400 and owned by uid $(id -u)" "$T/io/k10b.err")" "2 1"
+k10 "$T/k10c"; rm -f -- "$T/k10c/developer.password"; ln -s -- "$MK/developer.password" "$T/k10c/developer.password"
+mk k10c verify KEY_DIR="$T/k10c"
+ok_eq K10 "a symlinked password file: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: password file $T/k10c/developer.password is not a regular file" "$T/io/k10c.err")" "2 1"
+k10 "$T/k10e"; : > "$T/k10e/developer.password"
+mk k10e verify KEY_DIR="$T/k10e"
+ok_eq K10 "an empty password file: make's exit code, the line" \
+    "$RC $(grep -cx "release-key: refused: password file $T/k10e/developer.password is empty" "$T/io/k10e.err")" "2 1"
+ok_eq K10 "no container was started by the four refused checks" "$(( $(shim_runs) - R0 ))" 0
+k10 "$T/k10d"; rm -f -- "$T/k10d/developer.password"; head -c -1 -- "$MK/developer.password" > "$T/k10d/developer.password"
+ok_eq K10 "the password file without a final newline: bytes (43 generated characters), newlines" \
+    "$(stat -c %s -- "$T/k10d/developer.password") $(wc -l < "$T/k10d/developer.password")" "43 0"
+mk k10d verify KEY_DIR="$T/k10d"
+ok_eq K10 "no final newline: make's exit code, key ok, the fingerprint of own keytool" \
+    "$RC $(grep -cx "key ok: $T/k10d/developer.p12" "$T/io/k10d.out") $(grep -cx "certificate SHA-256: $DM" "$T/io/k10d.out")" "0 1 1"
+
+# K11: check refuses a key directory inside a Syncthing folder ($T/sync carries .stfolder since C6b), before any container
+R0=$(shim_runs)
+k10 "$T/sync/k11"
+mk k11 verify KEY_DIR="$T/sync/k11"
+ok_eq K11 "a key directory inside a Syncthing folder: make's exit code, the line, no container" \
+    "$RC $(grep -cx "release-key: refused: $T/sync/k11 is inside a Syncthing folder ($T/sync)" "$T/io/k11.err") $(( $(shim_runs) - R0 ))" "2 1 0"
+
+# ---------- M5, M6, M7, M9: Makefile refusals, the recipe text, the Makefile linter, the image step ----------
+mk m5a key KEY_DIR=rel-m5
+ok_eq M5 "relative KEY_DIR: make's exit code, the message, nothing created" \
+    "$RC $(grep -c '^release keys: KEY_DIR must be an absolute path' "$T/io/m5a.err") $(absent "$SELF_DIR/rel-m5")" "2 1 absent"
+mk m5b key KEY_DIR=
+ok_eq M5 "empty KEY_DIR: make's exit code, the message" \
+    "$RC $(grep -c '^release keys: KEY_DIR must be an absolute path' "$T/io/m5b.err")" "2 1"
+mk m5c key KEY_DIR="$T/m5c" PASSWORD_MODE=bogus-mode-M5
+ok_eq M5 "unknown PASSWORD_MODE: make's exit code, the message, the value not echoed, nothing created" \
+    "$RC $(grep -cx 'release keys: PASSWORD_MODE must be generate or tty' "$T/io/m5c.err") $(cat -- "$T/io/m5c.out" "$T/io/m5c.err" | grep -c bogus-mode-M5) $(absent "$T/m5c")" \
+    "2 1 0 absent"
+mk m6a -n key KEY_DIR="$T/m6"
+mk m6b -n key KEY_DIR="$T/m6" PASSWORD_MODE=tty
+ok_eq M6 "make -n key: the create line, generate and tty" \
+    "$(grep -cxF 'bash release-key.sh create --dir "$KEY_DIR" --name developer --password generate' "$T/io/m6a.out") $(grep -cxF 'bash release-key.sh create --dir "$KEY_DIR" --name developer --password tty --store-password' "$T/io/m6b.out")" \
+    "1 1"
+ok_eq M6 "make -n created nothing" "$(absent "$T/m6")" absent
+# M7 — LINTER (reads the Makefile as text): no password path in Make; only command-line values count
+LINTM=$(python3 -I - "$SELF_DIR/Makefile" <<'EOF'
+import re, sys
+lines = [l for l in open(sys.argv[1]).read().splitlines() if not l.lstrip().startswith('#')]
+text = '\n'.join(lines)
+bad = [l for l in lines if re.search(r'\$\((shell|file)\b|\brm\b|\bcat\b|\.password|\?=|\bPASSWORD\b(?!_)', l)]
+bad += [l for l in lines if re.match(r'^\s*export\b', l) and l.strip() != 'export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID']
+bad += [l for l in lines if '$(PASSWORD_MODE)' in l and not re.match(r'^(else )?ifeq \(\$\(PASSWORD_MODE\),(generate|tty)\)$', l.strip())]
+for v in ('KEY_DIR', 'PASSWORD_MODE', 'KEY_NAME', 'SIGN_IMAGE', 'REVIEWED_ID'):
+    if 'ifneq ($(origin %s),command line)' % v not in text: bad.append('no command-line rule for ' + v)
+for req in ('unexport PASSWORD_MODE', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
+    if req not in lines: bad.append('missing ' + req)
+print(len(bad))
+for b in bad[:5]: print('  ' + b.strip())
+EOF
+)
+ok_eq M7 "LINTER: Makefile lines outside the allowed forms" "$(head -n1 <<<"$LINTM")" 0
+[ "$(head -n1 <<<"$LINTM")" = 0 ] || tail -n +2 <<<"$LINTM"
+# M13: DIR= (the order's spelling) is refused, never ignored: no key in the asked directory, none in the default one
+# (a HOME of its own, so that a key made there would show)
+RK_ENV=("HOME=$T/home13")
+mk m13 key DIR="$T/m13-asked"
+ok_eq M13 "make key DIR=…: make's exit code, the refusal naming KEY_DIR=, no asked dir, no default dir" \
+    "$RC $(grep -c '^Makefile:[0-9]*: \*\*\* release keys: DIR= is not read; the key directory is KEY_DIR=/absolute/path\.' "$T/io/m13.err") $(absent "$T/m13-asked") $(absent "$T/home13/.local/share/platurum-release")" \
+    "2 1 absent absent"
+# M14 (A-I1): the internal variables cannot be replaced from the command line or by `make -e`
+mk m14a -n key KEY_DIR="$T/m14" "PASSWORD_FLAGS=--password tty"
+RK_ENV=("PASSWORD_FLAGS=--password tty")
+mk m14b -e -n key KEY_DIR="$T/m14"
+ok_eq M14 "PASSWORD_FLAGS on the command line, then in the environment with make -e: the generate line, no tty flag" \
+    "$(grep -cxF 'bash release-key.sh create --dir "$KEY_DIR" --name developer --password generate' "$T/io/m14a.out") $(grep -c -- '--password tty' "$T/io/m14a.out") $(grep -cxF 'bash release-key.sh create --dir "$KEY_DIR" --name developer --password generate' "$T/io/m14b.out") $(grep -c -- '--password tty' "$T/io/m14b.out")" \
+    "1 0 1 0"
+mk m14c key KEY_DIR=rel-m14c need_dir=
+ok_eq M14 "need_dir= on the command line: make's exit code, the KEY_DIR refusal, nothing created" \
+    "$RC $(grep -cx 'release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)' "$T/io/m14c.err") $(absent "$SELF_DIR/rel-m14c")" "2 1 absent"
+mk m14d key KEY_DIR="$T/m14d" PASSWORD_MODE=bogus-mode-M14 need_mode=
+ok_eq M14 "need_mode= on the command line: make's exit code, the mode refusal, nothing created" \
+    "$RC $(grep -cx 'release keys: PASSWORD_MODE must be generate or tty' "$T/io/m14d.err") $(absent "$T/m14d")" "2 1 absent"
+mk m14e key KEY_DIR=rel-m14e SHELL=/bin/true
+ok_eq M14 "SHELL=/bin/true on the command line: make's exit code, the KEY_DIR refusal" \
+    "$RC $(grep -cx 'release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)' "$T/io/m14e.err")" "2 1"
+mk m14f key KEY_DIR=rel-m14f ".SHELLFLAGS=-c true"
+ok_eq M14 ".SHELLFLAGS=-c true on the command line: make's exit code, the KEY_DIR refusal" \
+    "$RC $(grep -cx 'release keys: KEY_DIR must be an absolute path (empty or relative; with HOME empty give KEY_DIR=/...)' "$T/io/m14f.err")" "2 1"
+RK_ENV=("PATH=$T/fake:/usr/bin:/bin")
+rk m9a image
+ok_eq M9 "image without the key image (fake docker): exit code, one pull by the digest, the tag" \
+    "$RC $(grep -cx "pull $KEY_REF" "$T/fake/log") $(grep -c '^pull' "$T/fake/log") $(grep -cx "tag $FAKE_ID $KEY_TAG" "$T/fake/log")" "0 1 1 1"
+: > "$T/fake/log"
+RK_ENV=("PATH=$T/fake:/usr/bin:/bin")
+rk m9b image
+ok_eq M9 "image with the key image present (fake docker): exit code, no pull, the tag" \
+    "$RC $(grep -c '^pull' "$T/fake/log") $(grep -cx "tag $FAKE_ID $KEY_TAG" "$T/fake/log")" "0 0 1"
+rk m9r image
+ok_eq M9 "image on this host (present): exit code, the line, the tag resolves to the key image" \
+    "$RC $(grep -cx "present: $KEY_REF (nothing downloaded)" "$T/io/m9r.out") $("$REAL_DOCKER" image inspect -f '{{.Id}}' "$KEY_TAG" 2>&1)" \
+    "0 1 $KEY_ID"
+
+# M12: without the key image create refuses before it creates anything (fake docker: the key image absent)
+rm -f -- "$T/fake/present"; : > "$T/fake/log"
+RK_ENV=("PATH=$T/fake:/usr/bin:/bin")
+rk m12 create --dir "$T/m12/keys" --name dev-k --password generate
+ok_eq M12 "no key image: exit code, message, nothing created, no container" \
+    "$RC $(grep -c "^release-key: refused: the key image $KEY_REF is not present; get it with: release-key.sh image (make image)\$" "$T/io/m12.err") $(absent "$T/m12") $(grep -c '^run' "$T/fake/log")" \
+    "1 1 absent 0"
+
+# P8 (D2): the tag comes before the pin: a docker whose tag fails leaves no NAME.image-id (a second fake docker: the
+# image is present under the reviewed ID, its probe container succeeds, tag fails)
+mkdir -p "$T/fake2"
+{
+    echo '#!/bin/bash'
+    printf 'LOG=%q ID=%q\n' "$T/fake2/log" "$FAKE_ID"
+    printf '%s\n' 'printf "%s\n" "$*" >> "$LOG"' \
+        'case "$1" in' \
+        '    context) echo unix:///var/run/docker.sock ;;' \
+        '    image) echo "$ID" ;;' \
+        '    run) exit 0 ;;' \
+        '    tag) exit 1 ;;' \
+        '    *) exit 3 ;;' \
+        'esac'
+} > "$T/fake2/docker"
+chmod 700 "$T/fake2/docker"
+kdir "$T/p8"; cp -- "$MK/developer.cert-sha256" "$T/p8/"
+RK_ENV=("PATH=$T/fake2:/usr/bin:/bin")
+rk p8 pin --expect "$T/p8/developer.cert-sha256" --image some-signing-image --reviewed "$FAKE_ID"
+ok_eq P8 "tag fails (fake docker): exit code, the line, one probe run, one tag call, no pin" \
+    "$RC $(grep -cx "release-key: could not tag $FAKE_ID as $SIGNER:${FAKE_ID#sha256:}" "$T/io/p8.err") $(grep -c '^run ' "$T/fake2/log") $(grep -cx "tag $FAKE_ID $SIGNER:${FAKE_ID#sha256:}" "$T/fake2/log") $(absent "$T/p8/developer.image-id")" \
+    "1 1 1 1 absent"
+
+# ---------- X1 (acceptance 4): keys from the key image, signed on a "machine" without a pin, after `make pin` ----------
+X="$T/mk2"; kdir "$X"
+cp -p -- "$MK/developer.p12" "$MK/developer.password" "$MK/developer.cert.pem" "$MK/developer.cert-sha256" "$X/"
+R0=$(shim_runs)
+rk x1a sign --keystore "$X/developer.p12" --name developer --expect "$X/developer.cert-sha256" --password-file "$X/developer.password" \
+    "$APK" "$T/out/x1a.apk"
+ok_eq X1 "no pin: exit code, the message naming pin, no OUT, no container" \
+    "$RC $(grep -c "^release-key: refused: image pin $X/developer.image-id is not a regular file; pin the reviewed signing image first: release-key.sh pin (README \"The image pin\")\$" "$T/io/x1a.err") $(absent "$T/out/x1a.apk") $(( $(shim_runs) - R0 ))" \
+    "1 1 absent 0"
+mk x1p pin KEY_DIR="$X" REVIEWED_ID="$PIN_ID"
+ok_eq X1 "make pin: exit code, the pin" "$RC $(cat -- "$X/developer.image-id" 2>&1)" "0 $PIN_ID"
+rk x1b sign --keystore "$X/developer.p12" --name developer --expect "$X/developer.cert-sha256" --password-file "$X/developer.password" \
+    "$APK" "$T/out/x1b.apk"
+ok_eq X1 "after the pin: sign exit code, signer digest (own apksigner) == own keytool digest of the key" \
+    "$RC $(apk_digest "$(apk_view "$T/out/x1b.apk")")" "0 $DM"
+# the README's form: the image named by the ID an own build printed, no tag involved (SIGN_IMAGE = REVIEWED_ID)
+kdir "$T/x1i"; cp -- "$MK/developer.cert-sha256" "$T/x1i/"
+mk x1i pin KEY_DIR="$T/x1i" SIGN_IMAGE="$PIN_ID" REVIEWED_ID="$PIN_ID"
+ok_eq X1 "make pin SIGN_IMAGE=<ID> REVIEWED_ID=<ID>: exit code, the line, the pin" \
+    "$RC $(grep -cx "pinned: $T/x1i/developer.image-id = $PIN_ID" "$T/io/x1i.out") $(cat -- "$T/x1i/developer.image-id" 2>&1)" "0 1 $PIN_ID"
+
+# ---------- C24d (E2), C24e (N1): check and an ssh endpoint ----------
+R0=$(shim_runs)
+RK_ENV=(DOCKER_HOST=tcp://127.0.0.1:1)
+mk c24d verify KEY_DIR="$MK"
+ok_eq C24d "make verify with DOCKER_HOST=tcp://…: make's exit code, the refusal, no container" \
+    "$RC $(grep -cx 'release-key: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1' "$T/io/c24d.err") $(( $(shim_runs) - R0 ))" \
+    "2 1 0"
+SSH_EP=ssh://rk-selftest@rk-selftest.invalid
+PATH="$T/bin:$PATH" DOCKER_CONFIG="$T/dockercfg" "$REAL_DOCKER" context create rk-ssh --docker "host=$SSH_EP" >/dev/null 2>&1
+ok_eq C24e "the ssh context exists with its endpoint" \
+    "$(PATH="$T/bin:$PATH" DOCKER_CONFIG="$T/dockercfg" "$REAL_DOCKER" context inspect -f '{{.Endpoints.docker.Host}}' rk-ssh 2>&1)" "$SSH_EP"
+RK_ENV=("DOCKER_CONFIG=$T/dockercfg" DOCKER_CONTEXT=rk-ssh)
+rk c24e create --dir "$T/keys24e" --name dev-s --password generate
+ok_eq C24e "(N1) a docker context with an ssh endpoint: exit code, message, nothing created, ssh never started" \
+    "$RC $(grep -c "^release-key: refused: the docker endpoint is not a local socket: $SSH_EP\$" "$T/io/c24e.err") $(absent "$T/keys24e") $(absent "$T/ssh-canary")" \
+    "1 1 absent absent"
+
 # ---------- C28: the selftest outside a git work tree stops with its own message ----------
 mkdir -p "$T/nogit"; cp -- "$SELF_DIR/selftest.sh" "$T/nogit/"
 bash "$T/nogit/selftest.sh" --apk "$T/nogit/none.apk" > "$T/io/c28.out" 2> "$T/io/c28.err" < /dev/null
@@ -569,15 +1042,23 @@ ok_eq C11a "create tty (not stored): exit code" "$RC" 0
 ok_eq C11a "keystore yes, password file no" "$(absent "$KD/tty-a.p12") $(absent "$KD/tty-a.password")" "present absent"
 ok_eq C11a "both prompts shown" "$(grep -cF -e "${P_NEW}tty-a'" -e "${P_REP}tty-a'" "$T/tty/c11a.typescript")" 2
 ok_eq C11a "password not echoed (transcript)" "$(hits_in "$T/tty/c11a.typescript")" 0
+ok_eq C11a "(N4) core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler' "$T/tty/c11a.typescript")" "$WARN_EXP"
+rk c11ap pin --expect "$KD/tty-a.cert-sha256" --image "$IMAGE" --reviewed "$PIN_ID"
+ok_eq C11a "pin of tty-a: exit code" "$RC" 0
 DTA=$(ks_digest "$KD/tty-a.p12" "$T/secrets/tty1.pw")
 rk_tty c11b "${P_SIGN}tty-a': =$T/secrets/tty1.pw" -- \
     sign --keystore "$KD/tty-a.p12" --name tty-a --expect "$KD/tty-a.cert-sha256" --password-tty "$APK" "$T/out/t.apk"
 ok_eq C11b "sign --password-tty: exit code" "$RC" 0
 ok_eq C11b "digest of OUT == own keytool digest of tty-a" "$(apk_digest "$(apk_view "$T/out/t.apk")")" "$DTA"
 ok_eq C11b "password not echoed (transcript)" "$(hits_in "$T/tty/c11b.typescript")" 0
+ok_eq C11b "(N4) core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler' "$T/tty/c11b.typescript")" "$WARN_EXP"
 rk_tty c11c "${P_NEW}tty-b': =$T/secrets/tty2.pw" "${P_REP}tty-b': =$T/secrets/tty2.pw" -- \
     create --dir "$KD" --name tty-b --password tty --store-password
 ok_eq C11c "create tty --store-password: exit code" "$RC" 0
+rk c11cp pin --expect "$KD/tty-b.cert-sha256" --image "$IMAGE" --reviewed "$PIN_ID"
+ok_eq C11c "pin of tty-b: exit code" "$RC" 0
 ok_eq C11c "password file 0600 and equal to the typed password" \
     "$(stat -c %a "$KD/tty-b.password" 2>&1) $(cmp -s "$KD/tty-b.password" "$T/secrets/tty2.pw" && echo equal || echo differs)" "600 equal"
 rk c11cs sign --keystore "$KD/tty-b.p12" --name tty-b --expect "$KD/tty-b.cert-sha256" --password-file "$KD/tty-b.password" \
@@ -588,6 +1069,21 @@ rk_tty c11d "${P_NEW}tty-c': =$T/secrets/tty3a.pw" "${P_REP}tty-c': =$T/secrets/
 ok_eq C11d "entries differ: exit code and message" \
     "$RC $(grep -c '^release-key: refused: the two entries differ' "$T/tty/c11d.typescript")" "1 1"
 ok_eq C11d "nothing of tty-c, no staging" "$(leftovers "$KD" 'tty-c.*') $(leftovers "$KD" '.create.*')" "0 0"
+
+# ---------- K7: check of a key whose password is typed (tty-a has no password file) ----------
+rk_tty k7 "${P_SIGN}tty-a': =$T/secrets/tty1.pw" -- check --dir "$KD" --name tty-a
+ok_eq K7 "check of a tty-only key: exit code, key ok, fingerprint of own keytool" \
+    "$RC $(grep -c "^key ok: $KD/tty-a.p12" "$T/tty/k7.typescript") $(grep -c "^certificate SHA-256: $DTA" "$T/tty/k7.typescript")" "0 1 1"
+ok_eq K7 "(N4) core-dump warning lines (host-derived: $WARN_EXP)" \
+    "$(grep -c '^release-key: WARNING: kernel.core_pattern pipes core dumps to a handler' "$T/tty/k7.typescript")" "$WARN_EXP"
+ok_eq K7 "password not echoed (transcript)" "$(hits_in "$T/tty/k7.typescript")" 0
+
+# C24d (E2) for the typed-password path of check: the endpoint is refused before any prompt
+RK_ENV=(DOCKER_HOST=tcp://127.0.0.1:1)
+rk_tty c24t -- check --dir "$KD" --name tty-a
+ok_eq C24d "check of a tty-only key with DOCKER_HOST=tcp://…: exit code, the refusal, no prompt" \
+    "$RC $(grep -c '^release-key: refused: the docker endpoint is not a local socket: tcp://127.0.0.1:1' "$T/tty/c24t.typescript") $(grep -c "Password for key 'tty-a'" "$T/tty/c24t.typescript")" \
+    "1 1 0"
 
 # ---------- C17: SIGKILL in the middle of create ----------
 D17="$T/keys17"
@@ -672,9 +1168,13 @@ BOUNDARY="none|$UG|true|[\"ALL\"]|[{\"Name\":\"core\",\"Hard\":0,\"Soft\":0}]|[\
 ok_eq C5 "inspected containers not matching the boundary" \
     "$(cut -d' ' -f2- "$T/sample/inspect.txt" 2>/dev/null | grep -cvxF -- "$BOUNDARY")" 0
 grep -vF -- " $BOUNDARY" "$T/sample/inspect.txt" 2>/dev/null | sed 's/^/selftest: inspect mismatch: /'
-SHIM=$(python3 -I - "$SHIM_LOG" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" <<'EOF'
+SHIM=$(python3 -I - "$SHIM_LOG" "$T" "$HOME" "$PIN_ID" "$UG" "$IMAGE" "$KEY_ID" "$(cat -- "$T/z-id" 2>/dev/null)" "$KEY_TAG" <<'EOF'
 import re, sys
-log, T, home, image, ug, tag = sys.argv[1:7]
+log, T, home, image, ug, tag, key_id, z_id, key_tag = sys.argv[1:10]
+SIGN_IDS = {image} | ({z_id} if z_id else set())
+IMAGES = {'create': {key_id}, 'check': {key_id}, 'precheck': SIGN_IDS, 'sign': SIGN_IDS, 'verify': SIGN_IDS,
+          'pin': SIGN_IDS | {key_id}}
+K_TAGS = ('eclipse-temurin:21-jre', key_tag)
 VAL = {'--network', '--user', '--tmpfs', '--workdir', '-e', '--cap-drop', '--security-opt', '--pids-limit', '--ulimit',
        '--label', '-v', '--entrypoint', '--pull'}
 REQ = {('--rm', None), ('-i', None), ('--pull', 'never'), ('--network', 'none'), ('--user', ug), ('--read-only', None), ('--tmpfs', '/tmp'),
@@ -686,18 +1186,23 @@ MOUNTS = {
     'precheck': [r'^(?P<s>/.+):/in/input\.(apk|aab):ro$'],
     'sign': [r'^(?P<s>/.+):/key/ks\.p12:ro$', r'^(?P<s>/.+):/in/input\.(apk|aab):ro$', r'^(?P<s>/.+/\.sign\.' + st + '):/out:rw$'],
     'verify': [r'^(?P<s>/.+):/in/input\.(apk|aab):ro$'],
+    'check': [r'^(?P<s>/.+/[a-z][a-z0-9-]*\.p12):/key/ks\.p12:ro$', r'^(?P<s>/.+/[a-z][a-z0-9-]*\.cert\.pem):/key/cert\.pem:ro$'],
+    'pin': [],
 }
+ktag = 0
 bad, counts = [], {}
 for line in open(log, encoding='utf-8', errors='replace'):
     a = line.rstrip('\n').split('\x1f')[:-1]
     if not a or not a[0].startswith('core='):
         continue   # a line of a multi-line container script
     a = a[1:]
+    if a and a[0] != 'tag' and any(k in x for x in a for k in K_TAGS):
+        ktag += 1
     if not a or a[0] != 'run':
         continue
-    if tag in a: bad.append('run by the image tag')
+    if tag in a or any(k in a for k in K_TAGS): bad.append('run by an image tag')
     seen, mounts, label, i = set(), [], None, 1
-    while i < len(a) and a[i] != image:
+    while i < len(a) and not re.match(r'^sha256:[0-9a-f]{64}$', a[i]):
         t = a[i]
         if t in VAL:
             v = a[i + 1]; i += 2
@@ -713,6 +1218,7 @@ for line in open(log, encoding='utf-8', errors='replace'):
             if (t, None) not in REQ: bad.append('token ' + t)
             seen.add((t, None)); i += 1
     if i >= len(a): bad.append('no image'); continue
+    if a[i] not in IMAGES.get(label, set()): bad.append('image %s for %s' % (a[i], label))
     miss = REQ - seen
     if miss: bad.append('missing %s' % sorted(miss, key=str))
     counts[label] = counts.get(label, 0) + 1
@@ -727,15 +1233,18 @@ for line in open(log, encoding='utf-8', errors='replace'):
         for h in (home, T + '/home'):
             if s == h or h.startswith(s.rstrip('/') + '/'): bad.append('mount of HOME or a parent')
         if re.search(r'(^|/)(\.ssh|\.docker)(/|$)|docker\.sock', s): bad.append('forbidden mount')
-print('runs ' + ' '.join('%s=%d' % (k, counts.get(k, 0)) for k in ('create', 'precheck', 'sign', 'verify')))
+print('runs ' + ' '.join('%s=%d' % (k, counts.get(k, 0)) for k in ('create', 'precheck', 'sign', 'verify', 'check', 'pin')))
 print('violations %d' % len(bad))
+print('ktag %d' % ktag)
 for b in bad[:5]: print('  ' + b)
 EOF
 )
 while IFS= read -r l; do echo "selftest: shim: $l"; done <<<"$SHIM"
 ok_eq C5 "shim saw runs of every container kind (each >= 1)" \
-    "$(sed -n 's/^runs //p' <<<"$SHIM" | grep -cE '^create=[1-9][0-9]* precheck=[1-9][0-9]* sign=[1-9][0-9]* verify=[1-9][0-9]*$')" 1
-ok_eq C5 "docker run calls violating the flag set or the mount whitelist" "$(sed -n 's/^violations //p' <<<"$SHIM")" 0
+    "$(sed -n 's/^runs //p' <<<"$SHIM" | grep -cE '^create=[1-9][0-9]* precheck=[1-9][0-9]* sign=[1-9][0-9]* verify=[1-9][0-9]* check=[1-9][0-9]* pin=[1-9][0-9]*$')" 1
+ok_eq C5 "docker run calls violating the flag set, the image per kind or the mount whitelist" "$(sed -n 's/^violations //p' <<<"$SHIM")" 0
+ok_eq M11 "docker calls of the product naming the key image by a tag (eclipse-temurin:21-jre, $KEY_TAG), except image's own tag call" \
+    "$(sed -n 's/^ktag //p' <<<"$SHIM")" 0
 
 # ---------- C4: the password never appears ----------
 ok_eq C4a "one strace log per release-key.sh run" "$(find "$T/trace" -name '*.log' | wc -l)" "$RUNS"
@@ -754,15 +1263,17 @@ ok_eq C4d "CLI stderr copy: docker's 'No such image' for the pinned ID of no ima
 KNOWN="$T/known.list"
 {
     printf '%s\n' "$KD/dev-a.password" "$KD/dev-b.password" "$KD/dev-x.password" "$KD/tty-b.password" \
-        "$T/work/open.password" "$T/sync/dev-a.password" "$PATS" "$T"/secrets/tty{1,2,3a,3b}.pw
+        "$T/work/open.password" "$T/sync/dev-a.password" "$PATS" "$T"/secrets/tty{1,2,3a,3b}.pw \
+        "$T/pinz/dev-a.password" "$MK/developer.password" "$MK/upload.password" "$DEF/developer.password" "$DEF/upload.password" \
+        "$T"/{k0,k2,k3,k4,k5a,k5b,k6,k9,k10a,k10b,k10d,mk2,sync/k11}/developer.password "$T/secrets/k5.pw"
     find "$D17" -path "$D17/.create.*/k17.password"
 } > "$KNOWN"
 HITS="$T/hits.list"
 grep -rlaF -D skip -f "$PATS" -- "$T" > "$HITS" 2>/dev/null
 ok_eq C4e "files holding a password that are not known password files" "$(grep -vxcF -f "$KNOWN" "$HITS")" 0
 ok_eq C4e "known password files that hold a password (each of the list)" "$(grep -xcF -f "$KNOWN" "$HITS")" "$(wc -l < "$KNOWN")"
-ok_eq C4e "pattern file: passwords known (tty 4 + generated 4), no empty line" \
-    "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "8 0"
+ok_eq C4e "pattern file: passwords known (tty 4 + generated 8 + own 1), no empty line" \
+    "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "13 0"
 # C25: the processes release-key.sh starts (the docker CLI, seen by the shim) inherit its core limit 0
 ok_eq C25 "the product's runs start with a soft core limit above 0 (raised to the hard limit: $CORE_HARD)" \
     "$([ "$CORE_HARD" != 0 ] && echo yes || echo no)" yes
@@ -770,23 +1281,27 @@ NCALLS=$(grep -c '^core=' "$SHIM_LOG")
 ok_eq C25 "the shim recorded docker calls of the product (count printed: $NCALLS)" "$([ "$NCALLS" -ge 1 ] && echo yes || echo no)" yes
 ok_eq C25 "docker calls with a core limit other than soft 0 hard 0" "$(( NCALLS - $(grep -c $'^core=0 0\x1f' "$SHIM_LOG") ))" 0
 # C4c — LINTER (reads product source as text): in the container scripts `$pw` appears only as
-# `printf "%s\n" "$pw" |`; on the host side only in builtins of the allowed forms
+# `printf "%s\n" "$pw" |` (and the test of check's read); on the host side only in builtins of the allowed forms; an
+# allowed line holds exactly as many password references as its form, so a second `"$pw"` on it is caught
 LINT=$(python3 -I - "$RK" "$SELF_DIR/selftest.sh" <<'EOF'
 import re, sys
 rk, st = open(sys.argv[1]).read().splitlines(), open(sys.argv[2]).read().splitlines()
-ALLOWED = [
-    r'^\s*printf "%s\\n" "\$pw" \| keytool ',                           # container
-    r'^\s*\( set -o noclobber; printf \'%s\\n\' "\$pw" > "\$STAGING/\$name\.password" \)$',
-    r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box create ',
-    r'^\s*printf \'%s\\n\' "\$pw" \| box sign ',
-    r'^\s*\[ "\$\{#pw\}" = "\$GEN_LEN" \] \|\| die ',
-    r'^\s*valid_tty_password "\$pw"$',
-    r'^\s*\[ "\$pw" = "\$pw2" \] \|\| \{ pw=; pw2=; die ',
-    r'^\s*printf -v "\$2" \'%s\' "\$__v"$',
-    r'^\s*pw=\$\{raw:0:\$GEN_LEN\}$',
+REF = re.compile(r'\$\{?#?(pw2?|__v|raw)\b')
+ALLOWED = [   # (form, password references on the line)
+    (r'^\s*printf "%s\\n" "\$pw" \| keytool ', 1),                       # container
+    (r'^\s*IFS= read -r pw \|\| \[ -n "\$pw" \]$', 1),                   # container (check)
+    (r'^\s*\( set -o noclobber; printf \'%s\\n\' "\$pw" > "\$STAGING/\$name\.password" \)$', 1),
+    (r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box create ', 1),
+    (r'^\s*out=\$\(printf \'%s\\n\' "\$pw" \| box check ', 1),
+    (r'^\s*printf \'%s\\n\' "\$pw" \| box sign ', 1),
+    (r'^\s*\[ "\$\{#pw\}" = "\$GEN_LEN" \] \|\| die ', 1),
+    (r'^\s*valid_tty_password "\$pw"$', 1),
+    (r'^\s*\[ "\$pw" = "\$pw2" \] \|\| \{ pw=; pw2=; die ', 2),
+    (r'^\s*printf -v "\$2" \'%s\' "\$__v"$', 1),
+    (r'^\s*pw=\$\{raw:0:\$GEN_LEN\}$', 1),
 ]
-bad = [l for l in rk if re.search(r'\$\{?(pw2?|__v|raw)\b', l) and not any(re.search(a, l) for a in ALLOWED)
-       and not re.search(r'^\s*raw=\$\(LC_ALL=C tr ', l)]
+bad = [l for l in rk if REF.search(l)
+       and not any(re.search(a, l) and len(REF.findall(l)) == n for a, n in ALLOWED)]
 # the selftest never loads a password into a variable and greps passwords only with -f
 bad += ['selftest: ' + l for l in st if re.search(r'\$\(<|read [^#]*< *"?\$[A-Za-z_]*/?[^ ]*\.(pw|password)', l)]
 bad += ['selftest grep: ' + l for l in st if 'PATS' in l and re.search(r'\bgrep\b', l) and '-f "$PATS"' not in l]
@@ -799,6 +1314,11 @@ ok_eq C4c "LINTER: lines handling the password outside the allowed forms" "$(hea
 
 # ---------- C12: everything is removed ----------
 ok_eq C12 "no platurum.release container left" "$("$REAL_DOCKER" ps -aq --filter label=platurum.release | wc -l)" 0
+cleanup_tags
+ok_eq C12c "tags platurum-release-* / platurum-selftest-* after the run equal those before it" "$(own_tags)" "$TAGS0"
+ok_eq C12c "no image Z, no platurum.selftest container left" \
+    "$("$REAL_DOCKER" image inspect "${Z_ID:-sha256:none}" >/dev/null 2>&1 && echo present || echo absent) $("$REAL_DOCKER" ps -aq --filter label=platurum.selftest | wc -l)" \
+    "absent 0"
 rm -rf -- "$T"
 ok_eq C12 "temp dir with all throwaway keys removed" "$(absent "$T")" absent
 

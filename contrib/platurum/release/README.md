@@ -411,30 +411,44 @@ hours, `SEED_CACHE=<a .buildozer_qml of the test builds>` copies one); `KEY_DIR`
 `developer.token-pin` and the token image pinned (The token, steps 2, 6–8) — the command asks you to insert the token
 when the build is done, so it needs a terminal; for the `.p12` from KeePass, `SIGN_WITH=keystore` and
 `KEY_DIR=<a 0700 directory with developer.p12, developer.cert.pem and developer.cert-sha256>` (the password is typed
-when there is no `developer.password`; pin the signing image for that directory first, The image pin).
+when there is no `developer.password`; pin the signing image for that directory first, The image pin). Always, in the
+same `KEY_DIR`: the Play upload key — `upload.p12`, `upload.cert-sha256` and its image pin `upload.image-id`
+(`make pin KEY_NAME=upload …`, The image pin), and `upload.password` or a terminal to type it. A release without the
+upload key does not run: every release builds and signs its AAB. The first AAB build on a machine builds the bundletool
+image once (`contrib/platurum/Dockerfile.bundletool`: the pinned builder image plus bundletool 1.18.1, its jar fetched
+from the GitHub release of google/bundletool and checked by its sha256) — the one network step besides the build's own.
 
 **What it does**, stopping at the first failure: checks everything that can be checked before a build (the tag, the
-branch, the version, the versionCode against every code already released, the release root and directory, the key
-files, the terminal) → builds the release-unsigned APK of the tag's commit for phones (`arm64-v8a`; the tag is resolved
-once, the build gets the commit) → checks what was built (commit, package, version, versionCode, sha256) → signs it
-(`release-key.sh sign --token`, or `sign --keystore … --name developer`) → verifies it → writes the files → logs the
-versionCode → places the directory. On the terminal: the build's output, the signing tools' lines, and at the end the
-directory and its `SHA256SUMS`.
+branch, the version, both versionCodes — the APK's and the AAB's — against every code already released, the release
+root and directory, the key files, the terminal) → builds the release-unsigned APK of the tag's commit for phones
+(`arm64-v8a`; the tag is resolved once, the build gets the commit), then the release-unsigned AAB for Google Play
+(`build-release-apk.sh arm64-v8a --aab`: the same app without the permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`,
+BR-27; arm64-v8a only) → checks what was built (commit, package, version, versionCode, sha256 of each; the AAB's
+permissions are the APK's without that one) → signs the APK (`release-key.sh sign --token`, or `sign --keystore …
+--name developer`) → verifies it → signs the AAB with the upload key FILE (`sign --keystore KEY_DIR/upload.p12 --name
+upload`; the token is never used for it) → verifies it against `upload.cert-sha256`, and that it is the verified unsigned
+AAB plus its signature → writes the files → logs both versionCodes → places the directory. On the terminal: the builds'
+output (printable characters only), the signing tools' lines, and at the end the directory and its `SHA256SUMS`.
 
 **What it writes**: `~/platurum-releases/Platurum-<version>/` (`RELEASE_ROOT=` for another root outside any git tree
-and Syncthing folder): `Platurum-<version>-arm64-v8a.apk` (signed), `SHA256SUMS` (that APK; `sha256sum -c SHA256SUMS`),
-`developer-cert-sha256.txt` (what the website prints, "The fingerprint on the website") and `manifest.txt` (one
-`key: value` per line: tag, commit, versionName, versionCode, abi, package, apk, apk-sha256, unsigned-apk-sha256,
-unsigned-build, signed-with, developer-cert-sha256, rehearsal, aab, date). The unsigned build stays in the build area
-(`.apk-build/release/out/`). No AAB yet: no AAB build exists (BR-182); the run says so on the terminal and in the
-manifest.
+and Syncthing folder): `Platurum-<version>-arm64-v8a.apk` (signed, for the website), `Platurum-<version>.aab` (signed
+with the upload key, for Google Play), `SHA256SUMS` (both; `sha256sum -c SHA256SUMS`), `developer-cert-sha256.txt` (what
+the website prints, "The fingerprint on the website") and `manifest.txt` (one `key: value` per line: tag, commit,
+versionName, versionCode (the APK's), abi, package, apk, apk-sha256, unsigned-apk-sha256, unsigned-build, signed-with,
+developer-cert-sha256, rehearsal, aab, aab-sha256, aab-versionCode (read from the AAB by bundletool), unsigned-aab-sha256,
+unsigned-aab-build, upload-cert-sha256, date). The unsigned builds stay in the build area (`.apk-build/release/out/`).
 
-**The codes log** `released-codes.txt` next to this file: the run appends one line (versionCode, kind, abi, version, tag,
-commit, date, certificate) — commit it right away. A new release's versionCode must be strictly above every code on
-that log, on the log at the tip of `platurum`, and in the manifests of the release root; one sequence for the website
-and Play (one package, one app-signing key). A code once logged is burnt, also when nothing was uploaded: a broken
-release is fixed by the next PATCH. One directory per version: a second ABI of a released version is not possible.
-The log's lines must all carry the certificate of the key that signs; a run with another key is refused.
+**The codes log** `released-codes.txt` next to this file: the run appends two lines (versionCode, kind `apk` and `aab`,
+abi, version, tag, commit, date, certificate) — commit them right away. Both lines carry the developer certificate:
+Google Play signs what it delivers with the developer key (PEPK, "Google Play"). The codes: the website's APK
+`((MAJOR·100+MINOR)·100+PATCH)·10+3`, the AAB the same with 0 (`contrib/android/get_apk_versioncode.py`): 0.1.0 gives
+1003 and 1000, 0.1.1 gives 1013 and 1010. Within a version the AAB is below the APK, so Play never moves a website user
+sideways to the same version; every next version's AAB is above every code of the version before. Every new code must
+be strictly above every code on that log, on the log at the tip of `platurum`, and in the manifests of the release root
+(`versionCode` and `aab-versionCode`); one sequence for the website and Play (one package, one app-signing key). A code
+once logged is burnt, also when nothing was uploaded: a broken release is fixed by the next PATCH. One directory per
+version: a second ABI of a released version is not possible. The log's lines must all carry the certificate of the key
+that signs; a run with another key is refused.
 
 **Never overwritten**: an existing `Platurum-<version>` (or a symlink there) refuses the run before the build; so does
 a released code. Re-running a released tag is therefore always refused.
@@ -448,8 +462,11 @@ does not see that guard. When the marker cannot be written, the line says so ins
 file is NOT refused").
 
 **Interrupted runs.** Ctrl-C during the build stops this command, not the build: `build-release-apk.sh` runs `build.sh`
-in a session of its own, whose container keeps running and holds the build lock — `docker ps`, then `docker stop` that
-container. A run killed hard leaves `Platurum-<version>`'s staging `.Platurum-<version>.partial.XXXXXX` in the root; the
+in a session of its own, whose container keeps running — `docker ps`, then `docker stop` that container. Until it is
+gone (`docker rm electrum-android-builder-cont-platurum` if it stays as exited), every next build refuses to start: a
+build container must never write the clone while the next build prepares it. Each build gives its clone a fresh `.git`
+(cloned from the repository, the old one removed), cleans the work tree and checks the commit out whole, so nothing the
+networked build container wrote is run here; the submodules are fetched again by the next build. A run killed hard leaves `Platurum-<version>`'s staging `.Platurum-<version>.partial.XXXXXX` in the root; the
 next run names it and never reuses it. When the staging holds the release of a line already on the codes log (the run
 was killed after logging the code), the note says "holds the release logged as versionCode N": it is a whole release —
 move it to `Platurum-<version>` by hand. Any other staging (the note says "delete it by hand") is deleted by hand. If
@@ -457,7 +474,7 @@ the run stops after the code was logged (the last step, placing the directory, f
 move it to `Platurum-<version>` by hand. A signal that arrives while the code is being appended is ignored for that
 moment, so the staging of a logged code is never removed.
 
-**A rehearsal** (an invented key, the emulator, the AAB path) writes only its own files: it needs its own
+**A rehearsal** (an invented key, the emulator) writes only its own files: it needs its own
 `--codes-log` (an existing file; `: > "$R/codes"` makes an empty one; not inside a git work tree or a Syncthing folder,
 not the repository's log under another name), `--out-root` (not `~/platurum-releases`, inside it or around it) and
 `--key-dir` (not the default `~/.local/share/platurum-release`). It reads the repository's codes log (a key whose
@@ -466,14 +483,18 @@ command: another real root (`RELEASE_ROOT=`) is refused to a rehearsal once it h
 rehearsals or real releases, never both, and a rehearsal's manifest says `rehearsal: yes`), and another copy of the
 released key (the KeePass `.p12`) once its certificate is on the repository's log. Any run refuses a codes log that is a
 key file (inside the key directory, one of its files by another name, or named `*.token-pin`, `*.password`, `*.p12`)
-before reading it, and names a malformed log line by its number, never printing it. `--module softhsm`,
-`--arch x86_64` and `--aab UNSIGNED.aab` (signed with `KEY_DIR/upload.p12`, only together with `--module softhsm`) are
-rehearsals by themselves.
+before reading it, and names a malformed log line by its number, never printing it. `--module softhsm` and
+`--arch x86_64` (both the APK and the AAB for the emulator) are rehearsals by themselves. `--seed-cache` (`SEED_CACHE=`)
+is refused when it is the key directory, the default one or a key file of the run (resolved), inside one or around one:
+it is copied into the build. Key files inside a git work tree or a Syncthing folder are refused before the build.
 
 A rehearsal builds the tag exactly as the real run does — hours without a build cache (give `--seed-cache`), and the
 build reaches the network (PyPI, GitHub) for what the image and the cache do not hold. It needs a tag: rehearse on the
 release tag after creating it and before the real run, or in a throwaway clone of the repository with a test tag (a
-`vX.Y.Z` tag made in the real repository only to test is still a release tag there). With the SoftHSM store of the rehearsal above:
+`vX.Y.Z` tag made in the real repository only to test is still a release tag there). With the SoftHSM store of the
+rehearsal above (its steps 1–6), first an invented upload key in the same directory and its pin (the same image as the
+invented developer key): `make -C contrib/platurum/release upload-key KEY_DIR="$R/keys"` and
+`make -C contrib/platurum/release pin KEY_DIR="$R/keys" KEY_NAME=upload SIGN_IMAGE="$TID" REVIEWED_ID="$TID"`, then:
 `mkdir -m 755 "$R/out"; : > "$R/codes"; bash contrib/platurum/release/release-tag.sh vX.Y.Z --key-dir "$R/keys" --module softhsm --softhsm-dir "$R/hsm" --codes-log "$R/codes" --out-root "$R/out"`.
 
 ## Backups — two, off the machine

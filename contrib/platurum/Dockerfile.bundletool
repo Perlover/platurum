@@ -1,0 +1,31 @@
+# The bundletool image of contrib/platurum/build-release-apk.sh --aab (BR-182): the pinned builder image plus
+# bundletool 1.18.1 — the version this build's Android Gradle Plugin (8.11.0) resolves — to verify a built AAB offline
+# (validate, dump manifest, build-apks --mode=universal with the SDK's aapt2). Built only by build-release-apk.sh, from
+# an EMPTY context directory, which passes:
+#   BASE     a local tag localhost/platurum-bundletool-base:<12 hex of the builder image ID> (never a registry name: a
+#            miss can only reach 127.0.0.1)
+#   BASE_ID  that image's ID, kept as a label: build-release-apk.sh uses the image only on top of that builder image
+# The one network step: the GitHub release asset of google/bundletool 1.18.1, checked by its sha256 below; the same
+# literal is BUNDLETOOL_SHA256 of build-release-apk.sh, which re-checks the jar in every container before it runs it.
+# Cross-check made once, by track aab-build (27.11.2026): every class of Google Maven's bundletool-1.18.1.jar (the jar
+# gradle downloads for this build; sha256 a73341a7945abcb0e6b8971c7b1b2801bd765006447ca0d2437a4260d572ceac) has an
+# identical normalized disassembly in this jar, every non-class entry is byte-identical but NOTICE's leading empty line,
+# Main-Class is com.android.tools.build.bundletool.BundleToolMain.
+# UNFALSIFIABLE HERE, TOFU (trusted on first use): the constant-pool order and the instruction widths, offsets and
+# branch/switch targets that the normalization removed; and the 12208 entries this jar has beyond the Maven jar
+# (unrelocated kotlin, guava, protobuf and other dependencies, and aapt2 binaries that are never run: the verification
+# always passes --aapt2 of build-tools 36.0.0).
+ARG BASE
+FROM ${BASE}
+ARG BASE_ID
+RUN set -eu; \
+    mkdir -p /opt/bundletool; \
+    curl --fail --location --silent --show-error --proto '=https' --max-filesize 100000000 \
+        -o /opt/bundletool/bundletool-all-1.18.1.jar \
+        https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar; \
+    echo '675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  /opt/bundletool/bundletool-all-1.18.1.jar' \
+        | sha256sum -c -; \
+    chmod 444 /opt/bundletool/bundletool-all-1.18.1.jar
+LABEL platurum.bundletool.version="1.18.1" \
+      platurum.bundletool.sha256="675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c" \
+      platurum.bundletool.base="${BASE_ID}"

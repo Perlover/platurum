@@ -2452,9 +2452,13 @@ rgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$RREPO" -c us
 mkdir -p "$RREPO"/{electrum,contrib/android,contrib/platurum/release}
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q -b platurum "$RREPO"
 cp -- "$REPO/contrib/android/get_apk_versioncode.py" "$RREPO/contrib/android/"
-for f in release-tag.sh release-key.sh Dockerfile.token Makefile released-codes.txt; do cp -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/"; done
+for f in release-tag.sh release-key.sh Dockerfile.token Makefile released-codes.txt aab-entries.py; do cp -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/"; done
 cp -- "$RLOG" "$RR/log.header"
 cp -- "$APK" "$RR/ctl/in.apk"
+# the fake builder's unsigned bundle: C9's kind of zip (no META-INF), made by TS's fixture above; and TS2's
+# token-signed copy of it, for the builder that hands back a signed bundle (R12c)
+cp -- "$T/work/t.aab" "$RR/ctl/in.aab"
+cp -- "$T/tout/t2.aab" "$RR/ctl/signed.aab"
 # the verification section of a real build-release-apk.sh .txt (Platurum-0.1.0-arm64-v8a-release-unsigned.txt, 27.11.2026)
 cat > "$RR/ctl/verify.txt" <<'EOF'
 ### signature
@@ -2506,53 +2510,146 @@ m3_qml 151
 fork_catalogs 34
 fork_catalog_ru 1
 EOF
+# the verification section of a real build-release-apk.sh --aab .txt: the bundle and its universal APK (run 3 of
+# track aab-build, 27.11.2026: Platurum-0.1.0-arm64-v8a-release-unsigned-aab.txt, sha256 of the AAB 5e136727…8da5d)
+cat > "$RR/ctl/verify-aab.txt" <<'EOF'
+bundletool-jar-sha256 675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c
+### bundle
+bundle_sig_entries 0
+bundle_abis arm64-v8a 
+validate_rc 0
+### bundle manifest
+manifest: <manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="36" android:compileSdkVersionCodename="16" android:installLocation="0" android:versionCode="1000" android:versionName="0.1.0" package="app.platurum.wallet" platformBuildVersionCode="36" platformBuildVersionName="16">
+manifest: <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
+manifest: <uses-permission android:name="android.permission.INTERNET"/>
+manifest: <uses-permission android:name="android.permission.CAMERA"/>
+manifest: <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+manifest: <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+manifest: <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+manifest: <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+manifest: <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+manifest: <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+manifest: <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+manifest: <uses-permission android:name="android.permission.WAKE_LOCK"/>
+manifest: <application android:allowBackup="false" android:enableOnBackInvokedCallback="false" android:extractNativeLibs="true" android:hardwareAccelerated="true" android:icon="@mipmap/icon" android:label="@string/app_name" android:name="org.qtproject.qt.android.bindings.QtApplication" android:roundIcon="@mipmap/icon_round" android:theme="@android:style/Theme.NoTitleBar">
+### aapt badging
+package: name='app.platurum.wallet' versionCode='1000' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+application-label:'Platurum'
+application-icon-160:'res/mipmap-anydpi-v26/icon.xml'
+application-icon-240:'res/mipmap-anydpi-v26/icon.xml'
+application-icon-320:'res/mipmap-anydpi-v26/icon.xml'
+application-icon-480:'res/mipmap-anydpi-v26/icon.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/icon.xml'
+application: label='Platurum' icon='res/mipmap-anydpi-v26/icon.xml'
+native-code: 'arm64-v8a'
+### aapt permissions
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.USE_BIOMETRIC'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'
+uses-permission: name='android.permission.WAKE_LOCK'
+### aapt resources
+resource_table: Package Group 0 id=0x7f packageCount=1 name=app.platurum.wallet
+drawable/icon
+drawable/platurum_icon_background
+drawable/platurum_icon_foreground
+drawable/platurum_icon_monochrome
+drawable/platurum_launch_mark_anim
+drawable/platurum_notification_icon
+mipmap/icon
+mipmap/icon_round
+### dex
+buildconfig_dex 1
+### packaged QML (assets/private.tar)
+classic_qml 0
+classic_plugin_qml 0
+m3_qml 151
+fork_catalogs 34
+fork_catalog_ru 1
+EOF
 cat > "$RREPO/contrib/platurum/build-release-apk.sh" <<'EOF'
 #!/usr/bin/env bash
-# the selftest's FAKE build-release-apk.sh: the real one's argv, stdout tail and .txt (verification section recorded
-# from a real build); hook files in CTL steer it (fail, another code, append to a log, make a directory, move a tag)
+# the selftest's FAKE build-release-apk.sh: the real one's argv, stdout tail and .txt (verification sections recorded
+# from real builds, the APK's and the AAB's); hook files in CTL steer it — hook-NAME for the APK call, hook-NAME-aab for
+# the AAB call (--aab): exit (fail), code (another code), append (to a log), mkdir (a directory), move-tag, sed (a sed
+# script applied to the record), dest (another output directory), name (another file name), signed (hand back a
+# signed bundle), esc (print an escape sequence on stdout), hold-log (hold a codes log's lock in the background until
+# the run's staging has its manifest, then append a line to that log)
 set -euo pipefail
 AREA=${PLATURUM_RELEASE_BUILD_DIR:?}
 CTL=$(dirname "$AREA")/ctl
 printf '%s\n' "$*" >> "$CTL/argv.log"
 { env; echo --; } >> "$CTL/env.log"
 ARCH=$1; shift
-REF=""
+REF=""; KIND=apk
 while [ $# -gt 0 ]; do
-    case "$1" in --ref) REF=$2; shift 2 ;; --seed-cache) shift 2 ;; *) echo "fake builder: unexpected $1" >&2; exit 9 ;; esac
+    case "$1" in --ref) REF=$2; shift 2 ;; --seed-cache) shift 2 ;; --aab) KIND=aab; shift ;; *) echo "fake builder: unexpected $1" >&2; exit 9 ;; esac
 done
+S=""; [ "$KIND" = apk ] || S=-aab   # the hooks' suffix of this call
 REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 COMMIT=$(git -C "$REPO" rev-parse --verify "$REF^{commit}")
 V=$(git -C "$REPO" show "$COMMIT:electrum/version.py" | sed -n "s/^PLATURUM_VERSION = '\(.*\)'$/\1/p")
 X=$(mktemp -d)
 git -C "$REPO" archive "$COMMIT" electrum/version.py contrib/android/get_apk_versioncode.py | tar -x -C "$X"
-CODE=$(python3 -I -B "$X/contrib/android/get_apk_versioncode.py" --release "$ARCH")
+if [ "$KIND" = apk ]; then CODE=$(python3 -I -B "$X/contrib/android/get_apk_versioncode.py" --release "$ARCH")
+else CODE=$(python3 -I -B "$X/contrib/android/get_apk_versioncode.py" --release null); fi
 rm -rf -- "$X"
-if [ -e "$CTL/hook-exit" ]; then echo "build-release-apk: FAILED at step 'build': fake (hook-exit)" >&2; exit 1; fi
-[ ! -e "$CTL/hook-code" ] || CODE=$(cat "$CTL/hook-code")
-if [ -e "$CTL/hook-append" ]; then IFS= read -r f < "$CTL/hook-append"; tail -n +2 "$CTL/hook-append" >> "$f"; fi
-if [ -e "$CTL/hook-mkdir" ]; then
-    IFS= read -r d < "$CTL/hook-mkdir"; mkdir -p "$d"
-    tail -n +2 "$CTL/hook-mkdir" | while IFS= read -r s; do printf 'sentinel\n' > "$d/$s"; done
+if [ -e "$CTL/hook-exit$S" ]; then echo "build-release-apk: FAILED at step 'build': fake (hook-exit$S)" >&2; exit 1; fi
+[ ! -e "$CTL/hook-code$S" ] || CODE=$(cat "$CTL/hook-code$S")
+if [ -e "$CTL/hook-append$S" ]; then IFS= read -r f < "$CTL/hook-append$S"; tail -n +2 "$CTL/hook-append$S" >> "$f"; fi
+if [ -e "$CTL/hook-mkdir$S" ]; then
+    IFS= read -r d < "$CTL/hook-mkdir$S"; mkdir -p "$d"
+    tail -n +2 "$CTL/hook-mkdir$S" | while IFS= read -r s; do printf 'sentinel\n' > "$d/$s"; done
 fi
-if [ -e "$CTL/hook-move-tag" ]; then read -r t c < "$CTL/hook-move-tag"; git -C "$REPO" tag -f "$t" "$c" >/dev/null 2>&1; fi
+if [ -e "$CTL/hook-move-tag$S" ]; then read -r t c < "$CTL/hook-move-tag$S"; git -C "$REPO" tag -f "$t" "$c" >/dev/null 2>&1; fi
+if [ -e "$CTL/hook-hold-log$S" ]; then
+    # line 1: the codes log; line 2: the release root; the rest: lines to append once the staging has its manifest
+    { IFS= read -r hl; IFS= read -r hr; } < "$CTL/hook-hold-log$S"
+    setsid bash -c '
+        exec 8<"$1"; flock 8; : > "$4/hold-log.taken"
+        for i in $(seq 1 600); do ls "$2"/.Platurum-*.partial.*/manifest.txt >/dev/null 2>&1 && break; sleep 0.1; done
+        sleep 1; tail -n +3 "$3" >> "$1"; : > "$4/hold-log.done"' hold "$hl" "$hr" "$CTL/hook-hold-log$S" "$CTL" \
+        < /dev/null > /dev/null 2>&1 &
+    for i in $(seq 1 100); do [ ! -e "$CTL/hold-log.taken" ] || break; sleep 0.05; done
+fi
 STAMP=$(date '+%Y-%m-%d-%H%M%S')-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
 D="$AREA/out/$STAMP-${COMMIT:0:9}"
+[ ! -e "$CTL/hook-dest$S" ] || D=$(cat "$CTL/hook-dest$S")/$STAMP
 mkdir -p "$D"
-DEST="$D/Platurum-$V-$ARCH-release-unsigned.apk"
-cp "$CTL/in.apk" "$DEST"
+NAME="Platurum-$V-$ARCH-release-unsigned.$KIND"
+[ ! -e "$CTL/hook-name$S" ] || NAME=$(cat "$CTL/hook-name$S")
+DEST="$D/$NAME"
+if [ "$KIND" = apk ]; then cp "$CTL/in.apk" "$DEST"; MODE=release-unsigned; REC="${DEST%.apk}.txt"
+else
+    if [ -e "$CTL/hook-signed-aab" ]; then cp "$CTL/signed.aab" "$DEST"; else cp "$CTL/in.aab" "$DEST"; fi
+    MODE=release-unsigned-aab; REC="${DEST%.aab}-aab.txt"
+fi
 SIZE=$(stat -c %s "$DEST"); SHA=$(sha256sum "$DEST" | cut -d' ' -f1)
 {
-    echo "apk: $DEST"
-    echo "ref: $REF  commit: $COMMIT  with-diff: none  arch: $ARCH  mode: release-unsigned"
-    echo "build seconds: 1  build exit: 0  log: $AREA/out/build-$STAMP-$ARCH.log"
+    echo "$KIND: $DEST"
+    echo "ref: $REF  commit: $COMMIT  with-diff: none  arch: $ARCH  mode: $MODE"
+    echo "build seconds: 1  build exit: 0  log: $AREA/out/build-$STAMP-$ARCH$S.log"
     echo "size bytes: $SIZE  sha256: $SHA"
     echo "package: app.platurum.wallet  versionName: $V  versionCode: $CODE"
     echo "--- verification output"
-    sed -e "s/versionCode='1003' versionName='0.1.0'/versionCode='$CODE' versionName='$V'/" "$CTL/verify.txt"
-} > "${DEST%.apk}.txt"
-echo "== [$(date '+%F %T')] store APK in $AREA/out"
+    if [ "$KIND" = apk ]; then
+        sed -e "s/versionCode='1003' versionName='0.1.0'/versionCode='$CODE' versionName='$V'/" "$CTL/verify.txt"
+    else
+        sed -e "s/versionCode='1000' versionName='0.1.0'/versionCode='$CODE' versionName='$V'/" \
+            -e "s/android:versionCode=\"1000\" android:versionName=\"0.1.0\"/android:versionCode=\"$CODE\" android:versionName=\"$V\"/" \
+            "$CTL/verify-aab.txt"
+    fi
+} > "$REC"
+[ ! -e "$CTL/hook-sed$S" ] || sed -i -f "$CTL/hook-sed$S" "$REC"
+echo "== [$(date '+%F %T')] store $KIND in $AREA/out"
+[ ! -e "$CTL/hook-esc$S" ] || printf 'fake builder: \033]52;c;ZmFrZQ==\007 \033[31mred\033[0m\n'
 echo "build-release-apk: OK"
-echo "apk: $DEST"
+echo "$KIND: $DEST"
 echo "size: $SIZE bytes, build: 1s, package: app.platurum.wallet, version: $V ($CODE), unsigned"
 EOF
 ver() { printf "ELECTRUM_VERSION = '4.8.4'\nPLATURUM_VERSION = '%s'\n" "$1" > "$RREPO/electrum/version.py"; }
@@ -2561,28 +2658,28 @@ rgit checkout -q -b other; ver 0.1.1; rgit commit -qam c2; rgit tag v0.1.1; rgit
 ver 0.1.2; rgit commit -qam c3; rgit tag v0.1.3; C3=$(rgit rev-parse HEAD)
 ver 0.9.10; rgit commit -qam c4; rgit tag v0.9.10
 ver 0.2.0; rgit commit -qam c5; rgit tag v0.2.0; C5=$(rgit rev-parse HEAD)
-ok_eq RT0 "LINTER (reads the product files as bytes; a fixture check, not behaviour): throwaway repository: copies of release-tag.sh, release-key.sh, Dockerfile.token, Makefile, released-codes.txt identical to the product (of 5); 5 tags" \
-    "$(for f in release-tag.sh release-key.sh Dockerfile.token Makefile released-codes.txt; do cmp -s -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/$f" && echo same; done | grep -c same) $(rgit tag | wc -l)" "5 5"
+ok_eq RT0 "LINTER (reads the product files as bytes; a fixture check, not behaviour): throwaway repository: copies of release-tag.sh, release-key.sh, Dockerfile.token, Makefile, released-codes.txt, aab-entries.py identical to the product (of 6); 5 tags" \
+    "$(for f in release-tag.sh release-key.sh Dockerfile.token Makefile released-codes.txt aab-entries.py; do cmp -s -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/$f" && echo same; done | grep -c same) $(rgit tag | wc -l)" "6 5"
 # pins of $MK's keys to the builder image (as pin writes them), key directories of links
 printf '%s\n' "$PIN_ID" > "$MK/developer.image-id"; printf '%s\n' "$PIN_ID" > "$MK/upload.image-id"
 kdl() { local d="$RR/keys/$1" m; shift; mkdir -m 700 "$d"; for m in "$@"; do ln -s -- "${m#*=}" "$d/${m%%=*}"; done; }
 UPL=("upload.p12=$MK/upload.p12" "upload.password=$MK/upload.password" "upload.cert-sha256=$MK/upload.cert-sha256")
-kdl kt "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP"
-kdl ktw "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$T/pins/wrong.file"
+kdl kt "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP" "${UPL[@]}"
+kdl ktw "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$T/pins/wrong.file" "${UPL[@]}"
 kdl kta "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP" "${UPL[@]}"
 kdl kk "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$MK/developer.cert-sha256" "${UPL[@]}"
-kdl ktty "developer.p12=$MK/developer.p12" "developer.cert-sha256=$MK/developer.cert-sha256"
-kdl kb "developer.p12=$KD/dev-a.p12" "developer.password=$KD/dev-a.password" "developer.cert-sha256=$KD/dev-a.cert-sha256"
-kdl kk2 "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password"
+kdl ktty "developer.p12=$MK/developer.p12" "developer.cert-sha256=$MK/developer.cert-sha256" "${UPL[@]}"
+kdl kb "developer.p12=$KD/dev-a.p12" "developer.password=$KD/dev-a.password" "developer.cert-sha256=$KD/dev-a.cert-sha256" "${UPL[@]}"
+kdl kk2 "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "${UPL[@]}"
 # kk2: $MK's certificate digest respelled as release-key.sh accepts it (uppercase, colons, CRLF), with its own pin
 { printf '%s' "$DM" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//'; printf '\r\n'; } > "$RR/keys/kk2/developer.cert-sha256"
 printf '%s\n' "$PIN_ID" > "$RR/keys/kk2/developer.image-id"
 # ktw2: a wrong PIN file for R10g (ktw is re-linked by R10c); ktl: a plain file inside a key directory (R7j); kcolon:
 # the developer certificate file reached through a link to a directory named with ':' (R16m)
-kdl ktw2 "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$T/pins/wrong.file"
-kdl ktl "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP"; : > "$RR/keys/ktl/codes"
+kdl ktw2 "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$T/pins/wrong.file" "${UPL[@]}"
+kdl ktl "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP" "${UPL[@]}"; : > "$RR/keys/ktl/codes"
 mkdir -m 700 "$RR/c:d"; cp -- "$MK/developer.cert-sha256" "$RR/c:d/developer.cert-sha256"
-kdl kcolon "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$RR/c:d/developer.cert-sha256"
+kdl kcolon "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$RR/c:d/developer.cert-sha256" "${UPL[@]}"
 DMU=$(ks_digest "$MK/upload.p12" "$MK/upload.password")
 cp -a -- "$H/one" "$H/rt"; cp -a -- "$H/one" "$H/rtw"; cp -a -- "$H/one" "$H/rtw2"
 ok_eq RT0 "fixtures: dev-t store without count low (own pkcs11-tool), \$MK upload digest read, kk2's digest respelled (colons, CRLF)" \
@@ -2625,9 +2722,9 @@ PCSC_LINE="release-key: refused: no PC/SC daemon answers in $RR/pq/pcscd (no soc
 br
 rr_tty r17b "insert the token, then press Enter=$RR/enter" -- v0.1.0 --key-dir "$RR/keys/kt" --out-root "$RO/r17b" --pcscd-dir "$RR/pq/pcscd"
 TS17=$(tr -d '\r' < "$T/tty/r17b.typescript")
-ok_eq R17b "ykcs11, Enter at the prompt, no pcscd: exit code, the prompt once, release-key's own refusal, one build, nothing placed, log unchanged, no marker" \
+ok_eq R17b "ykcs11, Enter at the prompt, no pcscd: exit code, the prompt once, release-key's own refusal, both builds, nothing placed, log unchanged, no marker" \
     "$RC $(grep -cF -- "$PROMPT" <<<"$TS17") $(grep -cxF -- "$PCSC_LINE" <<<"$TS17") $(grep -cxF 'release-tag: FAILED at step sign (exit 1): release-key.sh sign --token' <<<"$TS17") $(dB) $(absent "$RO/r17b/Platurum-0.1.0") $(partials "$RO/r17b") $(cmp -s "$RLOG" "$RR/log.header" && echo same) $(absent "$RO/r17b/.pin-refused")" \
-    "1 1 1 1 1 absent 0 same absent"
+    "1 1 1 1 2 absent 0 same absent"
 br
 rr_tty r17c "insert the token, then press Enter=$T/pins/right.pin" "release-tag: nothing is typed here=$RR/enter" -- \
     v0.1.0 --key-dir "$RR/keys/kt" --out-root "$RO/r17c" --pcscd-dir "$RR/pq/pcscd"
@@ -2636,13 +2733,24 @@ ok_eq R17c "a PIN typed at the insert prompt: exit code, two prompts, the 'nothi
     "$RC $(grep -cF -- "$PROMPT" <<<"$TS17") $(grep -cxF 'release-tag: nothing is typed here; the PIN comes from the PIN file' <<<"$TS17") $(grep -cxF -- "$PCSC_LINE" <<<"$TS17") $(grep -cF -f "$T/pins/right.pin" "$T/tty/r17c.typescript")" \
     "1 2 1 1 0"
 
+# R17d (BR-240, review B's mutation -lt 3 → -lt 300): text typed three times at the insert prompt (here, while the
+# repository's logs hold no line: a ykcs11 run is a real one)
+printf 'x\n' > "$RR/text"
+br
+rr_tty r17d "insert the token, then press Enter=$RR/text" "release-tag: nothing is typed here=$RR/text" "release-tag: nothing is typed here=$RR/text" -- \
+    v0.1.0 --key-dir "$RR/keys/kt" --out-root "$RO/r17d" --pcscd-dir "$RR/pq/pcscd"
+TS17=$(tr -d '\r' < "$T/tty/r17d.typescript")
+ok_eq R17d "three texts at the insert prompt: exit code, three prompts, the refusal, both builds, no token container, nothing placed, no staging" \
+    "$RC $(grep -cF -- "$PROMPT" <<<"$TS17") $(grep -cxF 'release-tag: refused: text was typed at the insert prompt 3 times; nothing was signed' <<<"$TS17") $(dB) $(dT) $(absent "$RO/r17d/Platurum-0.1.0") $(partials "$RO/r17d")" \
+    "1 3 1 2 0 absent 0"
+
 # ---------- R11b: keystore rehearsal with the password typed (before $MK's certificate is on the repository log) ----------
 br
 rr_tty r11b "Password for key 'developer': =$MK/developer.password" -- v0.1.0 --sign-with keystore --key-dir "$RR/keys/ktty" \
     --codes-log "$(logs l11)" --out-root "$RO/r11"
-ok_eq R11b "keystore rehearsal, typed password: exit code, the OK line, signer \$MK developer (own apksigner), own log one line" \
+ok_eq R11b "keystore rehearsal, typed password: exit code, the OK line, signer \$MK developer (own apksigner), own log both lines" \
     "$RC $(tr -d '\r' < "$T/tty/r11b.typescript" | grep -cxF "release-tag: OK: $RO/r11/Platurum-0.1.0") $(apk_digest "$(apk_view "$RO/r11/Platurum-0.1.0/Platurum-0.1.0-arm64-v8a.apk")") $(wc -l < "$RR/logs/l11")" \
-    "0 1 $DM 1"
+    "0 1 $DM 2"
 
 # ---------- R24, R16: rehearsal and root rules, all refused before any build or container ----------
 ln -s -- "$T/home/platurum-releases" "$RR/defroot-link"
@@ -2747,42 +2855,45 @@ rm -f -- "$RR/logs/hardlink"
 printf '%s\n' "$PIN_ID" > "$RR/c:d/developer.image-id"
 r24 R16m r16m "release-tag: refused: path contains ':' or ',': $RR/c:d/developer.cert-sha256" "the developer certificate file through a link to a path with ':' (its pin next to it)" \
     v0.1.0 --sign-with keystore --key-dir "$RR/keys/kcolon" --out-root "$RO/r16m"
-AABL='release-tag: refused: no AAB build exists yet (BR-182); --aab is only for a rehearsal with --module softhsm and its own --codes-log'
-r24 R12d r12d "$AABL" "--aab on the real path (keystore, the repository's log)" v0.1.0 "${KK[@]}" --out-root "$RO/r12d" --aab "$T/work/t.aab"
-r24 R12e r12e "$AABL" "--aab in keystore mode with its own log" v0.1.0 "${KK[@]}" --codes-log "$(logs l-r12e)" --out-root "$RO/r12e" --aab "$T/work/t.aab"
-r24 R12e r12f "$AABL" "--aab with the token (ykcs11)" v0.1.0 --key-dir "$RR/keys/kta" --out-root "$RO/r12f" --aab "$T/work/t.aab"
 
-# ---------- R1: a real release (keystore, the repository's log) ----------
+# ---------- R1: a real release (keystore, the repository's log): the APK and the AAB (BR-182) ----------
 br
 rr r1 v0.1.0 "${KK[@]}" --out-root "$RO/real"
 F1="$RO/real/Platurum-0.1.0"
 VIEW_R1=$(apk_view "$F1/Platurum-0.1.0-arm64-v8a.apk")
 ok_eq R1 "real run: exit code, the OK line, the AAB line (R13), the commit hint" \
-    "$RC $(inout r1 "release-tag: OK: $F1") $(inout r1 'release-tag: AAB: no AAB build exists yet (BR-182); nothing signed with the upload key') $(inout r1 "release-tag: commit the new line of $RLOGREL (git add $RLOGREL && git commit)")" "0 1 1 1"
+    "$RC $(inout r1 "release-tag: OK: $F1") $(inout r1 'release-tag: AAB: Platurum-0.1.0.aab signed with the upload key') $(inout r1 "release-tag: commit the new line of $RLOGREL (git add $RLOGREL && git commit)")" "0 1 1 1"
 ok_eq R1 "the release directory: its files and modes, nothing else, no staging left" \
     "$(stat -c %a -- "$F1") $(cd "$F1" && stat -c '%n %a' -- * | LC_ALL=C sort | tr '\n' ' ')$(partials "$RO/real")" \
-    "755 Platurum-0.1.0-arm64-v8a.apk 644 SHA256SUMS 644 developer-cert-sha256.txt 644 manifest.txt 644 0"
+    "755 Platurum-0.1.0-arm64-v8a.apk 644 Platurum-0.1.0.aab 644 SHA256SUMS 644 developer-cert-sha256.txt 644 manifest.txt 644 0"
 ok_eq R1 "own apksigner: v2+v3, no v1, one signer = \$MK developer (own keytool)" \
     "$(grep -E '^(Verified using v[123] scheme|Number of signers)' <<<"$VIEW_R1" | sed 's/ (.*)//' | tr '\n' '|') $(apk_digest "$VIEW_R1")" \
     "Verified using v1 scheme: false|Verified using v2 scheme: true|Verified using v3 scheme: true|Number of signers: 1| $DM"
-ok_eq R1 "own sha256sum -c of SHA256SUMS (one line); developer-cert-sha256.txt = \$MK's digest" \
+AAB_R1=$(own_box "$F1/Platurum-0.1.0.aab:/a/x.aab:ro" -- 'rc=0; jarsigner -verify -strict /a/x.aab >/dev/null 2>&1 || rc=$?; echo "rc $rc"
+    keytool -printcert -jarfile /a/x.aab' < /dev/null 2>/dev/null)
+ok_eq R1 "(acceptance 3) the AAB on the real path: own jarsigner -strict exit 4, one signer = \$MK upload key (own keytool), not the developer key" \
+    "$(sed -n 's/^rc //p' <<<"$AAB_R1") $(grep -c '^Signer #' <<<"$AAB_R1") $(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$AAB_R1" | tr -d ': ' | tr 'A-F' 'a-f')" "4 1 $DMU"
+ok_eq R1 "own sha256sum -c of SHA256SUMS (two lines); developer-cert-sha256.txt = \$MK's digest" \
     "$(cd "$F1" && LC_ALL=C sha256sum -c SHA256SUMS 2>&1 | tr '\n' '|') $(wc -l < "$F1/SHA256SUMS") $(cat "$F1/developer-cert-sha256.txt")" \
-    "Platurum-0.1.0-arm64-v8a.apk: OK| 1 $DM"
+    "Platurum-0.1.0-arm64-v8a.apk: OK|Platurum-0.1.0.aab: OK| 2 $DM"
 U1=$(sed -n 's/^apk: //p' "$T/io/r1.out")
+A1=$(sed -n 's/^aab: //p' "$T/io/r1.out")
 M1DATE=$(sed -n 's/^date: //p' "$F1/manifest.txt")
 ok_eq R1 "manifest: every line (date apart), the date's form" \
     "$(grep -v '^date: ' "$F1/manifest.txt" | tr '\n' '|') $(grep -cxE 'date: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z' "$F1/manifest.txt")" \
-    "tag: v0.1.0|commit: $C1|versionName: 0.1.0|versionCode: 1003|abi: arm64-v8a|package: app.platurum.wallet|apk: Platurum-0.1.0-arm64-v8a.apk|apk-sha256: $(sha256sum < "$F1/Platurum-0.1.0-arm64-v8a.apk" | cut -c1-64)|unsigned-apk-sha256: $(sha256sum < "$RR/ctl/in.apk" | cut -c1-64)|unsigned-build: ${U1#"$RR/area/"}|signed-with: keystore|developer-cert-sha256: $DM|rehearsal: no|aab: none (no AAB build exists yet: BR-182)| 1"
-ok_eq R1 "the repository's log: the header byte-identical, one new line (code, kind, abi, version, tag, commit, the manifest's date, \$MK's certificate)" \
-    "$(head -c "$(stat -c %s "$RR/log.header")" "$RLOG" | cmp -s - "$RR/log.header" && echo same) $(tail -n +"$(( $(wc -l < "$RR/log.header") + 1 ))" "$RLOG")" \
-    "same 1003 apk arm64-v8a 0.1.0 v0.1.0 $C1 $M1DATE $DM"
-ok_eq R21 "the builder's argv: exactly the ABI and --ref the tag's 40-hex commit" "$(dB) $(lastargv)" "1 arm64-v8a --ref $C1"
-RLINE1=$(tail -n 1 "$RLOG")
+    "tag: v0.1.0|commit: $C1|versionName: 0.1.0|versionCode: 1003|abi: arm64-v8a|package: app.platurum.wallet|apk: Platurum-0.1.0-arm64-v8a.apk|apk-sha256: $(sha256sum < "$F1/Platurum-0.1.0-arm64-v8a.apk" | cut -c1-64)|unsigned-apk-sha256: $(sha256sum < "$RR/ctl/in.apk" | cut -c1-64)|unsigned-build: ${U1#"$RR/area/"}|signed-with: keystore|developer-cert-sha256: $DM|rehearsal: no|aab: Platurum-0.1.0.aab|aab-sha256: $(sha256sum < "$F1/Platurum-0.1.0.aab" | cut -c1-64)|aab-versionCode: 1000|unsigned-aab-sha256: $(sha256sum < "$RR/ctl/in.aab" | cut -c1-64)|unsigned-aab-build: ${A1#"$RR/area/"}|upload-cert-sha256: $DMU| 1"
+ok_eq R1 "the repository's log: the header byte-identical, two new lines (code, kind, abi, version, tag, commit, the manifest's date, \$MK's developer certificate on both)" \
+    "$(head -c "$(stat -c %s "$RR/log.header")" "$RLOG" | cmp -s - "$RR/log.header" && echo same) $(tail -n +"$(( $(wc -l < "$RR/log.header") + 1 ))" "$RLOG" | tr '\n' '|')" \
+    "same 1003 apk arm64-v8a 0.1.0 v0.1.0 $C1 $M1DATE $DM|1000 aab arm64-v8a 0.1.0 v0.1.0 $C1 $M1DATE $DM|"
+lastargvs() { tail -n 2 "$RR/ctl/argv.log" | tr '\n' '|'; }
+ok_eq R21 "the builder's argv: twice, exactly the ABI and --ref the tag's 40-hex commit, the second with --aab" "$(dB) $(lastargvs)" \
+    "2 arm64-v8a --ref $C1|arm64-v8a --ref $C1 --aab|"
+RLINES1=$(tail -n 2 "$RLOG")
 H_F1=$(cd "$F1" && sha256sum -- *)
 br
 rr r2 v0.1.0 "${KK[@]}" --out-root "$RO/real"
 ok_eq R2 "the same tag again: exit code, the refusal, no build, the release byte-unchanged, log unchanged" \
-    "$RC $(inerr r2 "release-tag: refused: $F1 already exists; a release is never overwritten") $(dB) $(cd "$F1" && sha256sum -- * | cmp -s - <(printf '%s\n' "$H_F1") && echo same) $(tail -n 1 "$RLOG" | cmp -s - <(printf '%s\n' "$RLINE1") && echo same)" \
+    "$RC $(inerr r2 "release-tag: refused: $F1 already exists; a release is never overwritten") $(dB) $(cd "$F1" && sha256sum -- * | cmp -s - <(printf '%s\n' "$H_F1") && echo same) $(tail -n 2 "$RLOG" | cmp -s - <(printf '%s\n' "$RLINES1") && echo same)" \
     "1 1 0 same same"
 mkdir -p "$RO/r2b"; ln -s -- "$RR/nowhere" "$RO/r2b/Platurum-0.1.0"
 r24 R2b r2b "release-tag: refused: $RO/r2b/Platurum-0.1.0 already exists; a release is never overwritten" "a symlink at the directory's name" \
@@ -2794,16 +2905,16 @@ r24 R6a r6a 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every
 lline 1013 0.1.1 v0.1.1 "$C1" "$DM" >> "$RLOG"
 r24 R6b r6b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1013)' "a higher code" \
     v0.1.0 "${KK[@]}" --out-root "$RO/r6b"
-rlog_reset; printf '%s\n' "$RLINE1" >> "$RLOG"; lline 10003 0.10.0 v0.10.0 "$C1" "$DM" >> "$RLOG"
+rlog_reset; printf '%s\n' "$RLINES1" >> "$RLOG"; lline 10003 0.10.0 v0.10.0 "$C1" "$DM" >> "$RLOG"
 r24 R6c r6c 'release-tag: refused: versionCode 2003 of v0.2.0 is not above every code already released (highest: 10003)' "10003 on the log, v0.2.0 (2003: above as text)" \
     v0.2.0 "${KK[@]}" --out-root "$RO/r6c"
 lline 9093 0.9.9 v0.9.9 "$C1" "$DM" >> "$RLOG"
 r24 R6d r6d 'release-tag: refused: versionCode 9103 of v0.9.10 is not above every code already released (highest: 10003)' "9093 and 10003 on the log, v0.9.10 (9103)" \
     v0.9.10 "${KK[@]}" --out-root "$RO/r6d"
 # R6e: a stale working tree; the tip of platurum holds a higher code
-rlog_reset; printf '%s\n' "$RLINE1" >> "$RLOG"; lline 5003 0.5.0 v0.5.0 "$C1" "$DM" >> "$RLOG"
+rlog_reset; printf '%s\n' "$RLINES1" >> "$RLOG"; lline 5003 0.5.0 v0.5.0 "$C1" "$DM" >> "$RLOG"
 rgit add "$RLOGREL"; rgit commit -qm "log with 5003"
-rlog_reset; printf '%s\n' "$RLINE1" >> "$RLOG"
+rlog_reset; printf '%s\n' "$RLINES1" >> "$RLOG"
 r24 R6e r6e 'release-tag: refused: versionCode 2003 of v0.2.0 is not above every code already released (highest: 5003)' "the tip's log above the working tree's" \
     v0.2.0 "${KK[@]}" --out-root "$RO/r6e"
 rgit add "$RLOGREL"; rgit commit -qm "log back to 1003"
@@ -2824,7 +2935,7 @@ r24 R25d r25d "release-tag: refused: the released key may not rehearse: $DM is o
 br
 rr r25c v0.2.0 --sign-with keystore --key-dir "$RR/keys/kk2" --out-root "$RO/r25c"
 ok_eq R25c "real run with the released key, its digest respelled: exit code, the log's new line ends with the normalized digest, developer-cert-sha256.txt normalized" \
-    "$RC $(tail -n 1 "$RLOG" | sed -n "s/^2003 apk arm64-v8a 0\.2\.0 v0\.2\.0 $C5 [^ ]* //p") $(cat "$RO/r25c/Platurum-0.2.0/developer-cert-sha256.txt" 2>&1)" "0 $DM $DM"
+    "$RC $(tail -n 2 "$RLOG" | head -n 1 | sed -n "s/^2003 apk arm64-v8a 0\.2\.0 v0\.2\.0 $C5 [^ ]* //p") $(cat "$RO/r25c/Platurum-0.2.0/developer-cert-sha256.txt" 2>&1)" "0 $DM $DM"
 
 # ---------- token rehearsals (SoftHSM): the happy path, leftovers, the AAB, failures at every step ----------
 mkdir -m 755 "$RO/r6h"; mkdir -m 700 "$RO/r6h/.Platurum-0.1.0.partial.ABCDEF"
@@ -2835,32 +2946,39 @@ F6="$RO/r6h/Platurum-0.1.0"
 ok_eq R6h "token rehearsal next to a loose APK, a lock file and a leftover staging: exit code, the note (R20), the leftover untouched, the loose file untouched" \
     "$RC $(inout r6h "release-tag: note: $RO/r6h/.Platurum-0.1.0.partial.ABCDEF is left by an interrupted run; it is not reused (delete it by hand)") $(cat "$RO/r6h/.Platurum-0.1.0.partial.ABCDEF/x") $(cat "$RO/r6h/Platurum-0.1.0-arm64-v8a.apk")" \
     "0 1 left loose"
-ok_eq R6h "signer dev-t (own apksigner), manifest: rehearsal yes, signed with the token (softhsm); own log: one line 1003 with dev-t's certificate; no tsign retry" \
-    "$(apk_digest "$(apk_view "$F6/Platurum-0.1.0-arm64-v8a.apk")") $(grep -cxF 'rehearsal: yes' "$F6/manifest.txt") $(grep -cxF 'signed-with: token (softhsm)' "$F6/manifest.txt") $(cut -d' ' -f1,8 "$RR/logs/l6h") $(dT)" \
-    "$DT 1 1 1003 $DT 1"
+ok_eq R6h "signer dev-t (own apksigner), manifest: rehearsal yes, signed with the token (softhsm); own log: 1003 and 1000 with dev-t's certificate; no tsign retry" \
+    "$(apk_digest "$(apk_view "$F6/Platurum-0.1.0-arm64-v8a.apk")") $(grep -cxF 'rehearsal: yes' "$F6/manifest.txt") $(grep -cxF 'signed-with: token (softhsm)' "$F6/manifest.txt") $(cut -d' ' -f1,8 "$RR/logs/l6h" | paste -sd'|') $(dT)" \
+    "$DT 1 1 1003 $DT|1000 $DT 1"
 ok_eq R6h "(BR-237 D5) release-tag passes sign --token's touch prompts through to its stderr: two, in order" \
     "$(touch_lines "$T/io/r6h.err")" "TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)|"
-ok_eq R21 "with --seed-cache: the builder's argv" "$(lastargv)" "arm64-v8a --ref $C1 --seed-cache $RR/seed"
+ok_eq R21 "with --seed-cache: the builder's argv" "$(lastargvs)" "arm64-v8a --ref $C1 --seed-cache $RR/seed|arm64-v8a --ref $C1 --seed-cache $RR/seed --aab|"
 br
 rr r18 --xtrace v0.1.0 "${REH[@]}" --arch x86_64 --codes-log "$(logs l18)" --key-dir "$RR/keys/kt" --out-root "$RO/r18"
-ok_eq R18 "bash -x, x86_64 rehearsal: exit code, no trace line, the x86_64 APK, its code 1004 in the manifest and the log" \
-    "$RC $(grep -c '^+' "$T/io/r18.err") $(absent "$RO/r18/Platurum-0.1.0/Platurum-0.1.0-x86_64.apk") $(grep -cxF 'versionCode: 1004' "$RO/r18/Platurum-0.1.0/manifest.txt") $(cut -d' ' -f1-3 "$RR/logs/l18")" \
-    "0 0 present 1 1004 apk x86_64"
+ok_eq R18 "bash -x, x86_64 rehearsal: exit code, no trace line, the x86_64 APK, its code 1004 in the manifest, 1004 and 1000 in the log" \
+    "$RC $(grep -c '^+' "$T/io/r18.err") $(absent "$RO/r18/Platurum-0.1.0/Platurum-0.1.0-x86_64.apk") $(grep -cxF 'versionCode: 1004' "$RO/r18/Platurum-0.1.0/manifest.txt") $(cut -d' ' -f1-3 "$RR/logs/l18" | paste -sd'|')" \
+    "0 0 present 1 1004 apk x86_64|1000 aab x86_64"
 br
-rr r12 v0.1.0 "${REH[@]}" --codes-log "$(logs l12)" --key-dir "$RR/keys/kta" --out-root "$RO/r12" --aab "$T/work/t.aab"
+RLOG12=$(sha256sum < "$RLOG")
+rr r12 v0.1.0 "${REH[@]}" --codes-log "$(logs l12)" --key-dir "$RR/keys/kta" --out-root "$RO/r12"
 F12="$RO/r12/Platurum-0.1.0"
 AAB12=$(own_box "$F12/Platurum-0.1.0.aab:/a/x.aab:ro" -- 'rc=0; jarsigner -verify -strict /a/x.aab >/dev/null 2>&1 || rc=$?; echo "rc $rc"
-    keytool -printcert -jarfile /a/x.aab' < /dev/null 2>/dev/null)
-ok_eq R12 "AAB rehearsal: exit code, own jarsigner -strict exit 4, one signer = \$MK upload key (own keytool)" \
-    "$RC $(sed -n 's/^rc //p' <<<"$AAB12") $(grep -c '^Signer #' <<<"$AAB12") $(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$AAB12" | tr -d ': ' | tr 'A-F' 'a-f')" "0 4 1 $DMU"
-ok_eq R12 "AAB rehearsal: own sha256sum -c of both, the manifest's AAB lines" \
-    "$(cd "$F12" && LC_ALL=C sha256sum -c SHA256SUMS 2>&1 | tr '\n' '|') $(grep -E '^(aab|aab-sha256|upload-cert-sha256): ' "$F12/manifest.txt" | tr '\n' '|')" \
-    "Platurum-0.1.0-arm64-v8a.apk: OK|Platurum-0.1.0.aab: OK| aab: Platurum-0.1.0.aab (given on the command line, not built by this run; its versionCode not read: BR-182)|aab-sha256: $(sha256sum < "$F12/Platurum-0.1.0.aab" | cut -c1-64)|upload-cert-sha256: $DMU|"
+    keytool -printcert -jarfile /a/x.aab; unzip -Z1 /a/x.aab | grep "^META-INF/"' < /dev/null 2>/dev/null)
+ok_eq R12 "token rehearsal (the AAB built by the run, BR-182): exit code, own jarsigner -strict exit 4, one signer = \$MK upload key (own keytool), the token signed only the APK" \
+    "$RC $(sed -n 's/^rc //p' <<<"$AAB12") $(grep -c '^Signer #' <<<"$AAB12") $(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$AAB12" | tr -d ': ' | tr 'A-F' 'a-f') $(dT)" "0 4 1 $DMU 1"
+ok_eq R12 "(M4) the META-INF entries jarsigner wrote for the alias upload (own unzip)" \
+    "$(grep '^META-INF/' <<<"$AAB12" | LC_ALL=C sort | tr '\n' '|')" "META-INF/MANIFEST.MF|META-INF/UPLOAD.RSA|META-INF/UPLOAD.SF|"
+ok_eq R12 "own sha256sum -c of both, the manifest's AAB lines, the entry check's line" \
+    "$(cd "$F12" && LC_ALL=C sha256sum -c SHA256SUMS 2>&1 | tr '\n' '|') $(grep -E '^(aab|aab-sha256|aab-versionCode|upload-cert-sha256): ' "$F12/manifest.txt" | tr '\n' '|') $(inout r12 "aab-entries: OK $(unzip -Z1 "$RR/ctl/in.aab" | wc -l) entries")" \
+    "Platurum-0.1.0-arm64-v8a.apk: OK|Platurum-0.1.0.aab: OK| aab: Platurum-0.1.0.aab|aab-sha256: $(sha256sum < "$F12/Platurum-0.1.0.aab" | cut -c1-64)|aab-versionCode: 1000|upload-cert-sha256: $DMU| 1"
+ok_eq R12 "(I3) a rehearsal never writes the repository's log: own log both lines with dev-t's certificate, the repository's log byte-unchanged" \
+    "$(cut -d' ' -f1,2,8 "$RR/logs/l12" | paste -sd'|') $([ "$(sha256sum < "$RLOG")" = "$RLOG12" ] && echo same)" "1003 apk $DT|1000 aab $DT same"
 L12C=$(logs l12c)
+: > "$RR/ctl/hook-signed-aab"
 br
-rr r12c v0.1.0 "${REH[@]}" --codes-log "$L12C" --key-dir "$RR/keys/kta" --out-root "$RO/r12c" --aab "$T/tout/t2.aab"
-ok_eq R12c "an already-signed bundle: exit code, release-key's refusal, the step, nothing placed, no staging, log empty" \
-    "$RC $(inerr r12c "release-key: refused: bundle is already signed: $T/tout/t2.aab") $(inerr r12c 'release-tag: FAILED at step sign the AAB (exit 1): release-key.sh sign --keystore upload') $(absent "$RO/r12c/Platurum-0.1.0") $(partials "$RO/r12c") $(wc -c < "$L12C")" \
+rr r12c v0.1.0 "${REH[@]}" --codes-log "$L12C" --key-dir "$RR/keys/kta" --out-root "$RO/r12c"
+rm -f -- "$RR/ctl/hook-signed-aab"
+ok_eq R12c "the builder hands back a signed bundle: exit code, release-key's refusal, the step, nothing placed, no staging, log empty" \
+    "$RC $(grep -c '^release-key: refused: bundle is already signed: ' "$T/io/r12c.err") $(inerr r12c 'release-tag: FAILED at step sign the AAB (exit 1): release-key.sh sign --keystore upload') $(absent "$RO/r12c/Platurum-0.1.0") $(partials "$RO/r12c") $(wc -c < "$L12C")" \
     "1 1 1 absent 0 0"
 # R8: the builder fails
 : > "$RR/ctl/hook-exit"; L8=$(logs l8)
@@ -2939,8 +3057,8 @@ br
 rr r22 v0.1.0 "${REH[@]}" --codes-log "$L22" --key-dir "$RR/keys/kt" --out-root "$RO/r22"
 rm -f -- "$RR/ctl/hook-move-tag"
 ok_eq R22 "the tag moved during the build: the builder got the original commit, exit code, the refusal, log empty, nothing placed, no staging" \
-    "$(lastargv) $RC $(inerr r22 "release-tag: refused: tag v0.1.0 moved during the run ($C1 → $C3); nothing is logged") $(wc -c < "$L22") $(absent "$RO/r22/Platurum-0.1.0") $(partials "$RO/r22")" \
-    "arm64-v8a --ref $C1 1 1 0 absent 0"
+    "$(lastargvs) $RC $(inerr r22 "release-tag: refused: tag v0.1.0 moved during the run ($C1 → $C3); nothing is logged") $(wc -c < "$L22") $(absent "$RO/r22/Platurum-0.1.0") $(partials "$RO/r22")" \
+    "arm64-v8a --ref $C1|arm64-v8a --ref $C1 --aab| 1 1 0 absent 0"
 rgit tag -f v0.1.0 "$C1" >/dev/null 2>&1
 # R23: the rename fails after the code is logged (EIO injected into rename*, as I7)
 L23=$(logs l23)
@@ -2948,9 +3066,9 @@ RK_STRACE=(-e trace=execve,rename,renameat,renameat2 -e inject=rename,renameat,r
 br
 rr r23 v0.1.0 "${REH[@]}" --codes-log "$L23" --key-dir "$RR/keys/kt" --out-root "$RO/r23"
 S23=$(find "$RO/r23" -maxdepth 1 -name '.Platurum-0.1.0.partial.*')
-ok_eq R23 "the rename fails after the log: exit code, the kept staging named, its 4 files, the code logged, no final directory" \
-    "$RC $(grep -cxF "release-tag: code 1003 is logged; the files are in $S23 (move it to $RO/r23/Platurum-0.1.0 by hand)" "$T/io/r23.err") $(find "$S23" -mindepth 1 | wc -l) $(cut -d' ' -f1 "$L23") $(absent "$RO/r23/Platurum-0.1.0")" \
-    "1 1 4 1003 absent"
+ok_eq R23 "the rename fails after the log: exit code, the kept staging named, its files, both codes logged, no final directory" \
+    "$RC $(grep -cxF "release-tag: code 1003 is logged; the files are in $S23 (move it to $RO/r23/Platurum-0.1.0 by hand)" "$T/io/r23.err") $(find "$S23" -mindepth 1 | wc -l) $(cut -d' ' -f1 "$L23" | paste -sd' ') $(absent "$RO/r23/Platurum-0.1.0")" \
+    "1 1 5 1003 1000 absent"
 # R23b (A3): the next run names R23's kept staging as a logged release to move by hand, never to delete; a staging whose
 # manifest is not a line of the log (another date: an unlogged run of the same code) is named for deletion
 mkdir -m 755 "$RO/r23/.Platurum-0.1.0.partial.OTHER1"
@@ -2959,25 +3077,205 @@ br
 rr r23b v0.1.0 "${REH[@]}" --codes-log "$L23" --key-dir "$RR/keys/kt" --out-root "$RO/r23"
 ok_eq R23b "a re-run next to R23's staging: exit code, the note to move it, the other staging's note to delete it, the refusal of the logged code, no build, the staging's files kept" \
     "$RC $(inout r23b "release-tag: note: $S23 holds the release logged as versionCode 1003: move it to $RO/r23/Platurum-0.1.0 by hand (it is not reused)") $(inout r23b "release-tag: note: $RO/r23/.Platurum-0.1.0.partial.OTHER1 is left by an interrupted run; it is not reused (delete it by hand)") $(inerr r23b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1003)') $(dB) $(find "$S23" -mindepth 1 | wc -l)" \
-    "1 1 1 1 0 4"
+    "1 1 1 1 0 5"
 # R26: an mv that exits 0 without moving (older coreutils with --no-clobber)
 L26=$(logs l26)
 RK_ENV=("PATH=$RR/mvshim:$T/bin:/usr/local/bin:/usr/bin:/bin")
 br
 rr r26 v0.1.0 "${REH[@]}" --codes-log "$L26" --key-dir "$RR/keys/kt" --out-root "$RO/r26"
 S26=$(find "$RO/r26" -maxdepth 1 -name '.Platurum-0.1.0.partial.*')
-ok_eq R26 "mv exits 0 without moving: exit code, the post-check's line, the kept staging named, the code logged, no final directory" \
-    "$RC $(inerr r26 "release-tag: FAILED at step place: $S26 was not moved to $RO/r26/Platurum-0.1.0") $(grep -cxF "release-tag: code 1003 is logged; the files are in $S26 (move it to $RO/r26/Platurum-0.1.0 by hand)" "$T/io/r26.err") $(cut -d' ' -f1 "$L26") $(absent "$RO/r26/Platurum-0.1.0")" \
-    "1 1 1 1003 absent"
+ok_eq R26 "mv exits 0 without moving: exit code, the post-check's line, the kept staging named, both codes logged, no final directory" \
+    "$RC $(inerr r26 "release-tag: FAILED at step place: $S26 was not moved to $RO/r26/Platurum-0.1.0") $(grep -cxF "release-tag: code 1003 is logged; the files are in $S26 (move it to $RO/r26/Platurum-0.1.0 by hand)" "$T/io/r26.err") $(cut -d' ' -f1 "$L26" | paste -sd' ') $(absent "$RO/r26/Platurum-0.1.0")" \
+    "1 1 1 1003 1000 absent"
 # R27 (A2): SIGTERM injected at the append of the code (strace: only the log's write, -P; the bash execve kept for C4a):
 # the signal is ignored for that moment, the run places the release; without that, the trap removed the logged staging
 L27=$(logs l27)
 RK_STRACE=(-e trace=execve,write -e signal=TERM -e inject=write:signal=TERM -P "$(PATH=/usr/local/bin:/usr/bin:/bin command -v bash)" -P "$L27")
 br
 rr r27 v0.1.0 "${REH[@]}" --codes-log "$L27" --key-dir "$RR/keys/kt" --out-root "$RO/r27"
-ok_eq R27 "SIGTERM at the append: the log's one write and the signal in the own trace, exit code, the OK line, the release's files placed, the code logged once, no staging" \
-    "$(grep -c '^[0-9]* *write(1, "1003 apk arm64-v8a ' "$T/trace/r27.log") $(grep -c '^[0-9]* *--- SIGTERM {si_signo=SIGTERM, si_code=SI_KERNEL} ---$' "$T/trace/r27.log") $RC $(inout r27 "release-tag: OK: $RO/r27/Platurum-0.1.0") $(find "$RO/r27/Platurum-0.1.0" -mindepth 1 2>/dev/null | wc -l) $(cut -d' ' -f1 "$L27") $(partials "$RO/r27")" \
-    "1 1 0 1 4 1003 0"
+ok_eq R27 "SIGTERM at the append: the log's one write and the signal in the own trace, exit code, the OK line, the release's files placed, both codes logged once, no staging" \
+    "$(grep -c '^[0-9]* *write(1, "1003 apk arm64-v8a ' "$T/trace/r27.log") $(grep -c '^[0-9]* *--- SIGTERM {si_signo=SIGTERM, si_code=SI_KERNEL} ---$' "$T/trace/r27.log") $RC $(inout r27 "release-tag: OK: $RO/r27/Platurum-0.1.0") $(find "$RO/r27/Platurum-0.1.0" -mindepth 1 2>/dev/null | wc -l) $(cut -d' ' -f1 "$L27" | paste -sd' ') $(partials "$RO/r27")" \
+    "1 1 0 1 5 1003 1000 0"
+
+# ========== BR-182 / BR-243 / BR-244 / BR-240 (track aab-build): the AAB's codes, records and permissions, the seed and
+# key-file guards, the stagings' notes, the locks, the record checks, the tip's log, the manifest forms, the tries ==========
+# R6i: the AAB's own growth branch — a log holding only 1000 aab: the APK's 1003 is above, the AAB's 1000 is not
+L6I=$(logs l6i); lline 1000 0.1.0 v0.1.0 "$C1" "$DT" | sed 's/ apk / aab /' > "$L6I"
+r24 R6i r6i 'release-tag: refused: versionCode 1000 (the AAB) of v0.1.0 is not above every code already released (highest: 1000)' \
+    "an AAB code equal to this release's" v0.1.0 "${REH[@]}" --codes-log "$L6I" --key-dir "$RR/keys/kt" --out-root "$RO/r6i"
+# R6j, R6k: the root's manifests carry the AAB's code (aab-versionCode): a source, at most one line, well-formed
+mkdir -p "$RO/r6j/Platurum-0.0.9" "$RO/r6k/Platurum-0.0.9" "$RO/r6l/Platurum-0.0.9"
+printf 'versionCode: 993\naab-versionCode: 2000\nrehearsal: yes\n' > "$RO/r6j/Platurum-0.0.9/manifest.txt"
+printf 'versionCode: 993\naab-versionCode: 990\naab-versionCode: 990\nrehearsal: no\n' > "$RO/r6k/Platurum-0.0.9/manifest.txt"
+printf 'versionCode: 993\naab-versionCode: 0990\nrehearsal: no\n' > "$RO/r6l/Platurum-0.0.9/manifest.txt"
+r24 R6j r6j 'release-tag: refused: versionCode 2000 (the AAB) of v0.2.0 is not above every code already released (highest: 2000)' \
+    "a root manifest's aab-versionCode equal to this release's AAB" v0.2.0 "${REH[@]}" --codes-log "$(logs l6j)" --key-dir "$RR/keys/kt" --out-root "$RO/r6j"
+r24 R6k r6k "release-tag: refused: $RO/r6k/Platurum-0.0.9/manifest.txt must hold at most one aab-versionCode line" \
+    "two aab-versionCode lines" v0.2.0 "${KK[@]}" --out-root "$RO/r6k"
+r24 R6k r6l "release-tag: refused: $RO/r6l/Platurum-0.0.9/manifest.txt holds a malformed aab-versionCode line" \
+    "a malformed aab-versionCode line" v0.2.0 "${KK[@]}" --out-root "$RO/r6l"
+# R9b: the AAB's record carries another versionCode (M1: the AAB's failures name the kind)
+echo 1013 > "$RR/ctl/hook-code-aab"
+br
+rr r9b v0.1.0 "${REH[@]}" --codes-log "$(logs l9b)" --key-dir "$RR/keys/kt" --out-root "$RO/r9b"
+rm -f -- "$RR/ctl/hook-code-aab"
+ok_eq R9b "the AAB's record carries another versionCode: exit code, the check's line naming (aab), both builds, no container, no staging" \
+    "$RC $(grep -cF 'release-tag: FAILED at step check the build (aab): 0 lines of Platurum-0.1.0-arm64-v8a-release-unsigned-aab.txt match ^package: app\.platurum\.wallet  versionName: 0\.1\.0  versionCode: 1000$, expected 1' "$T/io/r9b.err") $(dB) $(dS) $(partials "$RO/r9b")" \
+    "1 1 2 0 0"
+# R30 (acceptance 2): the permission cross-check, artefact against artefact
+r30() {   # r30 CELL ID HOOK SEDSCRIPT LINE WHAT
+    local cell=$1 id=$2 hook=$3 script=$4 line=$5 what=$6
+    printf '%s\n' "$script" > "$RR/ctl/$hook"
+    br
+    rr "$id" v0.1.0 "${REH[@]}" --codes-log "$(logs "l-$id")" --key-dir "$RR/keys/kt" --out-root "$RO/$id"
+    rm -f -- "$RR/ctl/$hook"
+    ok_eq "$cell" "$what: exit code, the line, both builds, no container, no staging" \
+        "$RC $(inerr "$id" "$line") $(dB) $(dS) $(partials "$RO/$id")" "1 1 2 0 0"
+}
+r30 R30a r30a hook-sed-aab "/^uses-permission: name='android.permission.WAKE_LOCK'\$/a uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'" \
+    'release-tag: FAILED at step check the build (aab): its permissions are not the APK'"'"'s without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' \
+    "the AAB's record carries the battery permission"
+r30 R30b r30b hook-sed-aab "/^uses-permission: name='android.permission.CAMERA'\$/d" \
+    'release-tag: FAILED at step check the build (aab): its permissions are not the APK'"'"'s without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' \
+    "the AAB's record lacks another permission (CAMERA)"
+r30 R30c r30c hook-sed "/^uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'\$/d" \
+    'release-tag: FAILED at step check the build: the APK does not carry REQUEST_IGNORE_BATTERY_OPTIMIZATIONS exactly once' \
+    "the APK's record lacks the battery permission"
+# R32 (BR-240): the build records' checks, both kinds; a sed script on the record, another directory or name
+r32() {   # r32 CELL ID HOOKFILE CONTENT LINE WHAT
+    local cell=$1 id=$2 hook=$3 content=$4 line=$5 what=$6
+    printf '%s\n' "$content" > "$RR/ctl/$hook"
+    br
+    rr "$id" v0.1.0 "${REH[@]}" --codes-log "$(logs "l-$id")" --key-dir "$RR/keys/kt" --out-root "$RO/$id"
+    rm -f -- "$RR/ctl/$hook"
+    ok_eq "$cell" "$what: exit code, the line, no container, no staging, own log empty" \
+        "$RC $(grep -cF -- "$line" "$T/io/$id.err") $(dS) $(partials "$RO/$id") $(wc -c < "$RR/logs/l-$id")" "1 1 0 0 0"
+}
+REFA='release-tag: FAILED at step check the build: 0 lines of Platurum-0.1.0-arm64-v8a-release-unsigned.txt match ^ref: '
+REFB='release-tag: FAILED at step check the build (aab): 0 lines of Platurum-0.1.0-arm64-v8a-release-unsigned-aab.txt match ^ref: '
+Z64=0000000000000000000000000000000000000000000000000000000000000000
+r32 R32a r32a hook-sed 's/  commit: [0-9a-f]\{40\}  /  commit: 0000000000000000000000000000000000000000  /' "$REFA" "the APK's record names another commit"
+r32 R32b r32b hook-sed 's/  with-diff: none  /  with-diff: \/tmp\/x  /' "$REFA" "the APK's record was built with a diff"
+r32 R32c r32c hook-sed 's/  arch: arm64-v8a  /  arch: x86_64  /' "$REFA" "the APK's record names another arch"
+r32 R32d r32d hook-sed 's/  mode: release-unsigned$/  mode: release/' "$REFA" "the APK's record names another mode"
+r32 R32e r32e hook-sed "s/  sha256: [0-9a-f]\{64\}\$/  sha256: $Z64/" \
+    "release-tag: FAILED at step check the build: the APK's sha256 is not the one the build recorded" "the APK's record has another sha256"
+r32 R32f r32f hook-name 'Platurum-0.1.0-arm64-v8a-release.apk' \
+    'release-tag: FAILED at step check the build: built Platurum-0.1.0-arm64-v8a-release.apk, expected Platurum-0.1.0-arm64-v8a-release-unsigned.apk' "the APK has another name"
+mkdir -p "$RR/elsewhere"
+r32 R32g r32g hook-dest "$RR/elsewhere" "is not in the build area's out/ ($RR/area/out)" "the APK lies outside the build area's out/"
+r32 R32h r32h hook-sed-aab 's/  commit: [0-9a-f]\{40\}  /  commit: 0000000000000000000000000000000000000000  /' "$REFB" "the AAB's record names another commit"
+r32 R32i r32i hook-sed-aab 's/  mode: release-unsigned-aab$/  mode: release-unsigned/' "$REFB" "the AAB's record names the APK's mode"
+r32 R32j r32j hook-sed-aab "s/  sha256: [0-9a-f]\{64\}\$/  sha256: $Z64/" \
+    "release-tag: FAILED at step check the build (aab): the AAB's sha256 is not the one the build recorded" "the AAB's record has another sha256"
+r32 R32k r32k hook-name-aab 'Platurum-0.1.0.aab' \
+    'release-tag: FAILED at step check the build (aab): built Platurum-0.1.0.aab, expected Platurum-0.1.0-arm64-v8a-release-unsigned.aab' "the AAB has another name"
+r32 R32l r32l hook-dest-aab "$RR/elsewhere" "is not in the build area's out/ ($RR/area/out)" "the AAB lies outside the build area's out/"
+# R15b (BR-240, review A's mutation): another run holds the codes log's lock and logs 1013 while this one waits for it
+L15B=$(logs l15b); printf '%s\n%s\n' "$L15B" "$RO/r15b" > "$RR/ctl/hook-hold-log"; lline 1013 0.1.1 v0.1.1 "$C1" "$DT" >> "$RR/ctl/hook-hold-log"
+rm -f -- "$RR/ctl/hold-log.taken" "$RR/ctl/hold-log.done"
+br
+rr r15b v0.1.0 "${REH[@]}" --codes-log "$L15B" --key-dir "$RR/keys/kt" --out-root "$RO/r15b"
+rm -f -- "$RR/ctl/hook-hold-log"
+for i in $(seq 1 200); do [ ! -e "$RR/ctl/hold-log.done" ] || break; sleep 0.1; done
+ok_eq R15b "the log's lock held by another run that logs 1013: the hold was taken and released, exit code, the refusal at the log step, the log holds only that line, nothing placed, no staging" \
+    "$(absent "$RR/ctl/hold-log.taken") $(absent "$RR/ctl/hold-log.done") $RC $(inerr r15b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1013)') $(cut -d' ' -f1 "$L15B" | paste -sd' ') $(absent "$RO/r15b/Platurum-0.1.0") $(partials "$RO/r15b")" \
+    "present present 1 1 1013 absent 0"
+# R15c: an AAB code logged during the build: the AAB's branch of the re-check refuses (the APK's 1003 is above 1000)
+L15C=$(logs l15c); { printf '%s\n' "$L15C"; lline 1000 0.1.0 v0.1.0 "$C1" "$DT" | sed 's/ apk / aab /'; } > "$RR/ctl/hook-append"
+br
+rr r15c v0.1.0 "${REH[@]}" --codes-log "$L15C" --key-dir "$RR/keys/kt" --out-root "$RO/r15c"
+rm -f -- "$RR/ctl/hook-append"
+ok_eq R15c "1000 aab logged during the build: exit code, the AAB's refusal at the log step, the log holds only that line, nothing placed, no staging" \
+    "$RC $(inerr r15c 'release-tag: refused: versionCode 1000 (the AAB) of v0.1.0 is not above every code already released (highest: 1000)') $(wc -l < "$L15C") $(cut -d' ' -f1,2 "$L15C") $(absent "$RO/r15c/Platurum-0.1.0") $(partials "$RO/r15c")" \
+    "1 1 1 1000 aab absent 0"
+# R23c (BR-244): a rehearsal next to a staging of a line on the REPOSITORY's log (a real run killed after logging) → "move it"
+mkdir -m 755 "$RO/r23c"; mkdir -m 755 "$RO/r23c/.Platurum-0.1.0.partial.REAL01"
+printf 'tag: v0.1.0\ncommit: %s\nversionName: 0.1.0\nversionCode: 1003\nabi: arm64-v8a\ndeveloper-cert-sha256: %s\ndate: %s\n' \
+    "$C1" "$DM" "$M1DATE" > "$RO/r23c/.Platurum-0.1.0.partial.REAL01/manifest.txt"
+rr r23c v0.1.0 "${REH[@]}" --codes-log "$(logs l23c)" --key-dir "$RR/keys/kt" --out-root "$RO/r23c"
+ok_eq R23c "a rehearsal next to a real staging logged on the repository's log: the line is on that log, exit code, the note to move it (not to delete it)" \
+    "$(grep -cxF "1003 apk arm64-v8a 0.1.0 v0.1.0 $C1 $M1DATE $DM" "$RLOG") $RC $(inout r23c "release-tag: note: $RO/r23c/.Platurum-0.1.0.partial.REAL01 holds the release logged as versionCode 1003: move it to $RO/r23c/Platurum-0.1.0 by hand (it is not reused)")" \
+    "1 0 1"
+# R23d (BR-244, review A's mutation $vn → $V): v0.2.0 next to R23's staging of 0.1.0 → "move it to …/Platurum-0.1.0"
+br
+rr r23d v0.2.0 "${REH[@]}" --codes-log "$L23" --key-dir "$RR/keys/kt" --out-root "$RO/r23"
+ok_eq R23d "v0.2.0 next to R23's 0.1.0 staging: exit code, the note names the staging's version, not this run's" \
+    "$RC $(inout r23d "release-tag: note: $S23 holds the release logged as versionCode 1003: move it to $RO/r23/Platurum-0.1.0 by hand (it is not reused)")" "0 1"
+# R12t: the upload key's password typed (no upload.password), on the real path (\$MK's certificate is on the repository's
+# log by now, so it may not rehearse; v0.9.10's codes 9103 and 9100 are above every code there): the AAB is signed, the
+# password never shown (C4)
+kdl kup5 "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$MK/developer.cert-sha256" \
+    "upload.p12=$MK/upload.p12" "upload.cert-sha256=$MK/upload.cert-sha256"
+br
+rr_tty r12t "Password for key 'upload': =$MK/upload.password" -- v0.9.10 --sign-with keystore --key-dir "$RR/keys/kup5" \
+    --out-root "$RO/r12t"
+ok_eq R12t "real run, the upload password typed: exit code, the OK line, the AAB's signer = \$MK upload key (own keytool), the repository's log's last two codes" \
+    "$RC $(tr -d '\r' < "$T/tty/r12t.typescript" | grep -cxF "release-tag: OK: $RO/r12t/Platurum-0.9.10") $(own_box "$RO/r12t/Platurum-0.9.10/Platurum-0.9.10.aab:/a/x.aab:ro" -- 'keytool -printcert -jarfile /a/x.aab' < /dev/null 2>/dev/null | sed -n 's/^[[:space:]]*SHA256: *//p' | tr -d ': ' | tr 'A-F' 'a-f') $(tail -n 2 "$RLOG" | cut -d' ' -f1,2 | paste -sd'|')" \
+    "0 1 $DMU 9103 apk|9100 aab"
+# R35 (D5): the upload key's files are checked before any build
+mkdir -m 700 "$RR/upc"; cp -- "$MK/upload.cert-sha256" "$RR/upc/upload.cert-sha256"
+DEVK=("developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$MK/developer.cert-sha256")
+kdl kup1 "${DEVK[@]}" "upload.password=$MK/upload.password" "upload.cert-sha256=$MK/upload.cert-sha256"
+kdl kup2 "${DEVK[@]}" "upload.p12=$MK/upload.p12" "upload.password=$MK/upload.password"
+kdl kup3 "${DEVK[@]}" "upload.p12=$MK/upload.p12" "upload.password=$MK/upload.password" "upload.cert-sha256=$RR/upc/upload.cert-sha256"
+r24 R35a r35a "release-tag: refused: upload keystore not found: $RR/keys/kup1/upload.p12" "no upload.p12" \
+    v0.1.0 --sign-with keystore --key-dir "$RR/keys/kup1" --codes-log "$(logs l35a)" --out-root "$RO/r35"
+r24 R35b r35b "release-tag: refused: upload certificate file not found: $RR/keys/kup2/upload.cert-sha256" "no upload.cert-sha256" \
+    v0.1.0 --sign-with keystore --key-dir "$RR/keys/kup2" --codes-log "$(logs l35b)" --out-root "$RO/r35"
+r24 R35c r35c "release-tag: refused: no image pin $RR/upc/upload.image-id next to $RR/upc/upload.cert-sha256 (release-key.sh pin)" \
+    "no image pin for the upload certificate" v0.1.0 --sign-with keystore --key-dir "$RR/keys/kup3" --codes-log "$(logs l35c)" --out-root "$RO/r35"
+br
+rr_nott r35d v0.1.0 --sign-with keystore --key-dir "$RR/keys/kup5" --codes-log "$(logs l35d)" --out-root "$RO/r35"
+ok_eq R35d "no upload.password and no terminal: exit code, the refusal, no build, no container" \
+    "$RC $(inerr r35d "release-tag: refused: no upload.password in $RR/keys/kup5 and no terminal to type it") $(dB) $(dS)" "1 1 0 0"
+# R28 (D8): a key file of the run inside a git work tree or a Syncthing folder, refused before the build
+cp -- "$MK/upload.p12" "$RR/ogit/upload.p12"; cp -- "$MK/upload.p12" "$RR/st/upload.p12"
+kdl kgit "${DEVK[@]}" "upload.p12=$RR/ogit/upload.p12" "upload.password=$MK/upload.password" "upload.cert-sha256=$MK/upload.cert-sha256"
+kdl kst "${DEVK[@]}" "upload.p12=$RR/st/upload.p12" "upload.password=$MK/upload.password" "upload.cert-sha256=$MK/upload.cert-sha256"
+r24 R28a r28a "release-tag: refused: the key file $RR/ogit/upload.p12 is inside a git work tree ($RR/ogit)" "upload.p12 inside a git work tree" \
+    v0.1.0 --sign-with keystore --key-dir "$RR/keys/kgit" --codes-log "$(logs l28a)" --out-root "$RO/r28"
+r24 R28b r28b "release-tag: refused: the key file $RR/st/upload.p12 is inside a Syncthing folder ($RR/st)" "upload.p12 inside a Syncthing folder" \
+    v0.1.0 --sign-with keystore --key-dir "$RR/keys/kst" --codes-log "$(logs l28b)" --out-root "$RO/r28"
+# R29 (BR-243, D8'): --seed-cache is never a key directory, a key file of the run, inside one or around one
+mkdir -m 700 "$RR/keys/kk/sub"
+S29="release-tag: refused: --seed-cache"
+r29() { local cell=$1 id=$2 seed=$3 named=$4 what=$5; r24 "$cell" "$id" "$S29 $seed is, is inside or contains $named (a key directory or key file); it would be copied into the build" \
+    "$what" v0.1.0 "${KK[@]}" --codes-log "$(logs "l-$id")" --out-root "$RO/r29" --seed-cache "$seed"; }
+r29 R29a r29a "$RR/keys/kk" "$RR/keys/kk" "seed = KEY_DIR"
+r29 R29b r29b "$RR/keys" "$RR/keys/kk" "seed = KEY_DIR's parent"
+r29 R29c r29c "$RR/defkeys-link" "$DEF" "seed = the default key directory through a link"
+r29 R29d r29d "$RR/keys/kk/sub" "$RR/keys/kk" "seed inside KEY_DIR"
+r29 R29e r29e "$T/home" "$DEF" "seed = HOME (contains the default key directory)"
+r29 R29f r29f "$MK" "$MK/developer.p12" "seed = the directory the key directory's links point to (the resolved key files)"
+rmdir -- "$RR/keys/kk/sub"
+# R31 (BR-240): the release root's lock held by another run
+mkdir -m 755 "$RO/r31"; exec 6>>"$RO/r31/.release.lock"; flock -n 6
+r24 R31 r31 "release-tag: refused: another release run holds $RO/r31/.release.lock" "the root's lock held" \
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l31)" --key-dir "$RR/keys/kt" --out-root "$RO/r31"
+exec 6>&-
+# R34 (BR-240): the forms of a root manifest
+mkdir -p "$RO"/r34{a,b,c,d}/Platurum-0.0.5
+printf 'rehearsal: no\n' > "$RO/r34a/Platurum-0.0.5/manifest.txt"
+printf 'versionCode: 53\nversionCode: 54\nrehearsal: no\n' > "$RO/r34b/Platurum-0.0.5/manifest.txt"
+printf 'versionCode: 53\n' > "$RO/r34c/Platurum-0.0.5/manifest.txt"
+printf 'versionCode: 53\nrehearsal: no\nrehearsal: no\n' > "$RO/r34d/Platurum-0.0.5/manifest.txt"
+r24 R34a r34a "release-tag: refused: $RO/r34a/Platurum-0.0.5/manifest.txt must hold exactly one versionCode line" "no versionCode line" v0.2.0 "${KK[@]}" --out-root "$RO/r34a"
+r24 R34b r34b "release-tag: refused: $RO/r34b/Platurum-0.0.5/manifest.txt must hold exactly one versionCode line" "two versionCode lines" v0.2.0 "${KK[@]}" --out-root "$RO/r34b"
+r24 R34c r34c "release-tag: refused: $RO/r34c/Platurum-0.0.5/manifest.txt must hold one rehearsal: line" "no rehearsal: line" v0.2.0 "${KK[@]}" --out-root "$RO/r34c"
+r24 R34d r34d "release-tag: refused: $RO/r34d/Platurum-0.0.5/manifest.txt must hold one rehearsal: line" "two rehearsal: lines" v0.2.0 "${KK[@]}" --out-root "$RO/r34d"
+# P9b (plan v4 E10, finding 7): the builders' output reaches the terminal as printable ASCII; the run still parses it
+: > "$RR/ctl/hook-esc"; : > "$RR/ctl/hook-esc-aab"
+br
+rr p9b v0.1.0 "${REH[@]}" --codes-log "$(logs lp9b)" --key-dir "$RR/keys/kt" --out-root "$RO/p9b"
+rm -f -- "$RR/ctl/hook-esc" "$RR/ctl/hook-esc-aab"
+ok_eq P9b "a builder printing ESC sequences: exit code, both lines shown without ESC or BEL, none in the run's stdout" \
+    "$RC $(grep -cxF 'fake builder: ]52;c;ZmFrZQ== [31mred[0m' "$T/io/p9b.out") $(tr -cd '\033\007' < "$T/io/p9b.out" | wc -c)" "0 2 0"
+# R33 (BR-240): the real run refuses when the tip of platurum has no codes log (the working tree's file kept)
+rgit rm -q --cached -- "$RLOGREL"; rgit commit -qm "no log at the tip"
+r24 R33 r33 "release-tag: refused: the branch platurum has no $RLOGREL" "no codes log at the tip of platurum" \
+    v0.2.0 "${KK[@]}" --out-root "$RO/r33"
+rgit add -- "$RLOGREL"; rgit commit -qm "the log at the tip again"
 # R16i — HARNESS GUARD (B6), not product coverage: every run has HOME=$T/home, so release-tag.sh cannot reach the caller's
 # real ~/platurum-releases; the cell only catches a harness that hands a run the caller's HOME
 ok_eq R16i "HARNESS GUARD: the caller's real ~/platurum-releases untouched (stat before the section = after)" \

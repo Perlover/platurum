@@ -1,31 +1,37 @@
 #!/usr/bin/env bash
 { set +x; } 2>/dev/null   # nothing secret is ever held here; still, a caller's `bash -x` traces nothing below
-# Platurum release: one command turns a tag into the signed release files for the website (and, from BR-182, Play).
+# Platurum release: one command turns a tag into the signed release files for the website and Google Play.
 #
 # usage: release-tag.sh TAG [--key-dir DIR] [--sign-with token|keystore] [--out-root DIR] [--seed-cache DIR]
 #        rehearsal only: [--arch x86_64] [--module softhsm --softhsm-dir DIR] [--pcscd-dir DIR] [--codes-log FILE]
-#                        [--aab UNSIGNED.aab]
 #   TAG           vMAJOR.MINOR.PATCH: a tag of this repository on the local branch platurum whose commit carries
 #                 PLATURUM_VERSION = MAJOR.MINOR.PATCH
 #   --key-dir     the key directory (default ~/.local/share/platurum-release): developer.cert-sha256 and its image
-#                 pin, developer.token-pin (token) or developer.p12 (+ developer.password, else typed) (keystore)
+#                 pin, developer.token-pin (token) or developer.p12 (+ developer.password, else typed) (keystore);
+#                 always the Play upload key: upload.p12, upload.cert-sha256 and its image pin, upload.password (else
+#                 typed)
 #   --sign-with   token (default: release-key.sh sign --token, the YubiKey) or keystore (the .p12, e.g. from KeePass)
 #   --out-root    where the release directory Platurum-<version>/ is made (default ~/platurum-releases)
-#   --seed-cache  passed to build-release-apk.sh (a first build without a cache takes hours)
+#   --seed-cache  passed to build-release-apk.sh (a first build without a cache takes hours); never the key
+#                 directory, the default one, a key file of the run, inside one of them or around one
 #   --codes-log   the log of released versionCodes (default: released-codes.txt next to this script, in the
 #                 repository); any other file makes the run a REHEARSAL
 #
 # Steps (README "The release command"): check everything that can be checked before a build (the tag, the branch, the
-# version, the versionCode against every code already released, the release root and directory, the key files, a
-# terminal) → build the release-unsigned APK of the tag's commit (contrib/platurum/build-release-apk.sh, which takes
-# the build lock itself) → cross-check what it built → sign it with the developer key (release-key.sh) → verify it →
-# write SHA256SUMS, developer-cert-sha256.txt and manifest.txt → log the versionCode → place the directory. Nothing is
+# version, both versionCodes — the APK's and the AAB's — against every code already released, the release root and
+# directory, the key files, a terminal) → build the release-unsigned APK and then the AAB of the tag's commit
+# (contrib/platurum/build-release-apk.sh, which takes the build lock itself) → cross-check what was built (both records,
+# and the AAB's permissions = the APK's without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) → sign the APK with the developer
+# key (release-key.sh) → verify it → sign the AAB with the upload key FILE (release-key.sh sign --keystore … --name
+# upload; never the token) → verify it, and that it is the unsigned AAB plus its signature (aab-entries.py) → write
+# SHA256SUMS, developer-cert-sha256.txt and manifest.txt → log both versionCodes → place the directory. Nothing is
 # overwritten: an existing release directory or a released code refuses the run. Any step's failure stops the run;
 # exit 3: the token refused the PIN (one try used, nothing retried). Of the key directory this script reads only the
 # public certificate digest files; the PIN, password and keystore files are checked by name and stat and their paths
 # handed to release-key.sh. A codes log inside the key directory, resolving to one of its files, or named *.token-pin,
 # *.password or *.p12 is refused before it is read, and a malformed log line is named by its number, never printed.
-# A rehearsal (--module softhsm, --arch x86_64, --aab, or a --codes-log that is not the repository's) needs its own
+# The builders' output reaches the terminal as printable ASCII only.
+# A rehearsal (--module softhsm, --arch x86_64, or a --codes-log that is not the repository's) needs its own
 # --codes-log (outside any git work tree and Syncthing folder, not the repository's log under another name),
 # --out-root (not the default root, inside it or containing it) and --key-dir (not the default one); it reads the
 # repository's codes log for the certificates on it and never writes it. Only the DEFAULT root and key directory are
@@ -53,10 +59,14 @@ if [ -n "${HOME:-}" ]; then
     DEFAULT_ROOT="$HOME/platurum-releases"
 fi
 PACKAGE=app.platurum.wallet
+BATTERY=REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+ENTRIES="$SELF_DIR/aab-entries.py"
+# what reaches the terminal of the builders' output: printable ASCII, tab and newline (no escape sequence of a build)
+term() { LC_ALL=C tr -cd '\011\012\040-\176'; }
 
 # ---------- arguments ----------
 TAG=""; KEY_DIR=""; SIGN_WITH=token; ROOT=""; SEED=""; ARCH=arm64-v8a; MODULE=""; SOFTHSM_DIR=""; PCSCD_DIR=""
-CODES_LOG=""; AAB=""
+CODES_LOG=""
 need() { [ "$1" -ge 2 ] || die "$2 needs a value"; }
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -69,7 +79,6 @@ while [ $# -gt 0 ]; do
         --softhsm-dir) need $# "$1"; SOFTHSM_DIR=$2; shift 2 ;;
         --pcscd-dir) need $# "$1"; PCSCD_DIR=$2; shift 2 ;;
         --codes-log) need $# "$1"; CODES_LOG=$2; shift 2 ;;
-        --aab) need $# "$1"; AAB=$2; shift 2 ;;
         -h|--help) sed -n '3,/^$/p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$TAG" ] || die "extra argument: $1"; TAG=$1; shift ;;
@@ -153,8 +162,9 @@ read_log() {
 }
 
 # note_partials LOGGED_LINE...: the stagings that interrupted runs left in the root are never reused (D3). One whose
-# manifest is the release of a line on this run's codes log (a run stopped after logging its code) is a whole
-# release: it is moved by hand. Any other is deleted by hand.
+# manifest is the release of a line on a codes log (this run's own, and the repository's: a real run killed after
+# logging its code may have left it in a root a rehearsal now uses) is a whole release: it is moved by hand to
+# Platurum-<the staging's version>. Any other is deleted by hand.
 mfield() {   # mfield MANIFEST KEY -> the value of its first "KEY: " line, or nothing
     awk -v k="$2: " 'index($0, k) == 1 { print substr($0, length(k) + 1); exit }' "$1" 2>/dev/null || true
 }
@@ -196,13 +206,20 @@ read_root_manifests() {
         [ "${r#rehearsal: }" = "$REHEARSAL_WORD" ] \
             || die "refused: $m has rehearsal: ${r#rehearsal: }; this run (rehearsal: $REHEARSAL_WORD) may not share its root"
         ACC_CODES+=("$(sed -n 's/^versionCode: //p' "$m")")
+        # the AAB's code (BR-182): none in a manifest written before the AAB existed, else exactly one well-formed line
+        case "$(grep -c '^aab-versionCode:' "$m" || true)" in
+            0) ;;
+            1) grep -qE '^aab-versionCode: [1-9][0-9]{0,9}$' "$m" || die "refused: $m holds a malformed aab-versionCode line"
+               ACC_CODES+=("$(sed -n 's/^aab-versionCode: //p' "$m")") ;;
+            *) die "refused: $m must hold at most one aab-versionCode line" ;;
+        esac
     done
 }
 
 # check_codes [notes]: the highest released code over this run's sources (D5, D9) and the certificate rule (D10, D10');
 # dies on any violation. Sets MAX_CODE. With "notes" (preflight) it names the root's leftover stagings first.
 check_codes() {
-    local codes=() certs=() lines=() c cert
+    local codes=() certs=() lines=() replines=() c cert
     # the repository's logs: the working tree and the tip of platurum (D5: a stale checkout; D10: the key's certificate)
     ACC_CODES=(); ACC_CERTS=(); ACC_LINES=()
     read_log "$REPO_LOG" "$REPO_LOG"
@@ -212,14 +229,14 @@ check_codes() {
     elif [ "$REHEARSAL" = 0 ]; then
         die "refused: the branch platurum has no $LOG_PATH_IN_REPO"
     fi
-    certs=("${ACC_CERTS[@]}")
+    certs=("${ACC_CERTS[@]}"); replines=("${ACC_LINES[@]}")
     if [ "$REHEARSAL" = 0 ]; then
         codes=("${ACC_CODES[@]}"); lines=("${ACC_LINES[@]}")
     else
         # a rehearsal counts only its own log (D9): an already released version can be rehearsed
         ACC_CODES=(); ACC_CERTS=(); ACC_LINES=()
         read_log "$LOG" "$LOG"
-        codes=("${ACC_CODES[@]}"); lines=("${ACC_LINES[@]}")
+        codes=("${ACC_CODES[@]}"); lines=("${ACC_LINES[@]}" "${replines[@]}")
     fi
     [ "${1:-}" != notes ] || note_partials "${lines[@]}"
     ACC_CODES=()
@@ -240,6 +257,8 @@ check_codes() {
     done
     (( 10#$CODE > 10#$MAX_CODE )) \
         || die "refused: versionCode $CODE of $TAG is not above every code already released (highest: $MAX_CODE)"
+    (( 10#$AAB_CODE > 10#$MAX_CODE )) \
+        || die "refused: versionCode $AAB_CODE (the AAB) of $TAG is not above every code already released (highest: $MAX_CODE)"
 }
 
 
@@ -290,6 +309,11 @@ git -C "$REPO" archive "$COMMIT" electrum/version.py contrib/android/get_apk_ver
 CODE=$(python3 -I -B "$TMPD/v/contrib/android/get_apk_versioncode.py" --release "$ARCH") \
     || die "refused: no release versionCode for $V on $ARCH"
 [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]] || die "refused: unexpected versionCode '$CODE'"
+# the Google Play bundle's code (BR-182): the release scheme's digit of null, 0, whatever ABI the bundle carries
+AAB_CODE=$(python3 -I -B "$TMPD/v/contrib/android/get_apk_versioncode.py" --release null) \
+    || die "refused: no release versionCode for the AAB of $V"
+[[ "$AAB_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || die "refused: unexpected versionCode '$AAB_CODE' of the AAB"
+[ "$AAB_CODE" != "$CODE" ] || die "refused: the APK and the AAB of $V would share versionCode $CODE"
 
 # the codes log, and with it rehearsal or real (D9)
 LOG_GIVEN=${CODES_LOG:-$REPO_LOG}
@@ -308,12 +332,6 @@ if [ "$REHEARSAL" = 1 ]; then
     # a rehearsal never writes the repository's log, nor any other tracked log (another checkout's, a hard link)
     [ ! "$LOG" -ef "$REPO_LOG_R" ] || die "refused: the codes log $LOG is the repository's codes log under another name (a hard link)"
     guard_private "$LOG" "the rehearsal's codes log"
-fi
-# the AAB (D6'): only a rehearsal with an invented developer key in SoftHSM
-if [ -n "$AAB" ]; then
-    if [ "$SIGN_WITH" != token ] || [ "$MODULE" != softhsm ] || [ "$REHEARSAL" != 1 ]; then
-        die "refused: no AAB build exists yet (BR-182); --aab is only for a rehearsal with --module softhsm and its own --codes-log"
-    fi
 fi
 # rehearsal or real (D9)
 if [ "$SIGN_WITH" = token ] && [ "$MODULE" = ykcs11 ] && [ "$REHEARSAL" = 1 ]; then
@@ -388,23 +406,43 @@ else
     if [ -f "$KEY_DIR/developer.password" ]; then PW_ARGS=(--password-file "$KEY_DIR/developer.password")
     else has_tty || die "refused: no developer.password in $KEY_DIR and no terminal to type it"; PW_ARGS=(--password-tty); fi
 fi
+# the Play upload key (BR-182): every run builds and signs its AAB, with this key FILE only (never the token)
 UP_PW_ARGS=()
-if [ -n "$AAB" ]; then
-    safe_path "$AAB"
-    AAB=$(realpath -e -- "$AAB") || die "refused: --aab file not found"
-    safe_path "$AAB"
-    need_file "$KEY_DIR/upload.p12" "upload keystore"
-    need_file "$KEY_DIR/upload.cert-sha256" "upload certificate file"
-    need_pin "$KEY_DIR/upload.cert-sha256"
-    UP_CERT=$(cert_of "$KEY_DIR/upload.cert-sha256")
-    if [ -f "$KEY_DIR/upload.password" ]; then UP_PW_ARGS=(--password-file "$KEY_DIR/upload.password")
-    else has_tty || die "refused: no upload.password in $KEY_DIR and no terminal to type it"; UP_PW_ARGS=(--password-tty); fi
+need_file "$KEY_DIR/upload.p12" "upload keystore"
+need_file "$KEY_DIR/upload.cert-sha256" "upload certificate file"
+need_pin "$KEY_DIR/upload.cert-sha256"
+UP_CERT=$(cert_of "$KEY_DIR/upload.cert-sha256")
+if [ -f "$KEY_DIR/upload.password" ]; then UP_PW_ARGS=(--password-file "$KEY_DIR/upload.password")
+else has_tty || die "refused: no upload.password in $KEY_DIR and no terminal to type it"; UP_PW_ARGS=(--password-tty); fi
+# the secret files of this run, resolved: never inside a git work tree or a Syncthing folder — the release clone is a git
+# work tree that a networked build container mounts read-write (release-key.sh refuses them too, but only when it signs)
+SECRETS=()
+for f in developer.p12 developer.password developer.token-pin upload.p12 upload.password; do
+    [ -e "$KEY_DIR/$f" ] || continue
+    case "$f" in
+        developer.p12|developer.password) [ "$SIGN_WITH" = keystore ] || continue ;;
+        developer.token-pin) [ "$SIGN_WITH" = token ] || continue ;;
+    esac
+    r=$(realpath -e -- "$KEY_DIR/$f") || die "refused: $KEY_DIR/$f does not resolve"
+    guard_private "$r" "the key file"
+    SECRETS+=("$r")
+done
+# the build cache seed (BR-243): it is copied into the clone, which the networked build container mounts read-write —
+# never the key directory, the default one, a key file of this run, inside any of them or around any of them
+if [ -n "$SEED" ]; then
+    safe_path "$SEED"
+    S=$(realpath -e -- "$SEED") || die "refused: --seed-cache directory does not exist: $SEED"
+    for k in "$KEY_DIR" ${DEF_KEYS_R:+"$DEF_KEYS_R"} "${SECRETS[@]}"; do
+        if is_within "$S" "$k" || is_within "$k" "$S"; then
+            die "refused: --seed-cache $SEED is, is inside or contains $k (a key directory or key file); it would be copied into the build"
+        fi
+    done
 fi
-[ -z "$SEED" ] || safe_path "$SEED"
 
 # the codes (D5, D9, D10), after naming the root's leftover stagings
 check_codes notes
 echo "release-tag: $TAG = $COMMIT, version $V, versionCode $CODE (highest released: $MAX_CODE), $ARCH, rehearsal: $REHEARSAL_WORD"
+echo "release-tag: the AAB's versionCode $AAB_CODE"
 echo "release-tag: root $ROOT, codes log $LOG, signing: $SIGN_WITH${MODULE:+ ($MODULE)}"
 
 # ---------- 1. the root and its lock ----------
@@ -413,42 +451,75 @@ mkdir -p -- "$ROOT"
 exec 7>>"$ROOT/.release.lock"
 flock -n 7 || die "refused: another release run holds $ROOT/.release.lock"
 
-# ---------- 2. build ----------
+# ---------- 2. build: the APK, then the AAB (every build before any signing: the token is asked for once) ----------
 STEP=build
-echo "release-tag: building $ARCH of $COMMIT (build-release-apk.sh; it takes the build lock itself)"
 BARGS=("$ARCH" --ref "$COMMIT")
 [ -z "$SEED" ] || BARGS+=(--seed-cache "$SEED")
-set +e
-bash "$BUILDER" "${BARGS[@]}" < /dev/null | tee "$TMPD/builder.out"
-rc=${PIPESTATUS[0]}
-set -e
-[ "$rc" = 0 ] || die "FAILED at step build (exit $rc): build-release-apk.sh"
+build_kind() {   # build_kind apk|aab: the builder's stdout kept raw in builder-KIND.out, a printable copy on the terminal
+    local kind=$1 rc label="" args=("${BARGS[@]}")
+    [ "$kind" = apk ] || { label=" ($kind)"; args+=(--aab); }
+    echo "release-tag: building the $kind for $ARCH of $COMMIT (build-release-apk.sh; it takes the build lock itself)"
+    set +e
+    bash "$BUILDER" "${args[@]}" < /dev/null | tee "$TMPD/builder-$kind.out" | term
+    rc=${PIPESTATUS[0]}
+    set -e
+    [ "$rc" = 0 ] || die "FAILED at step build$label (exit $rc): build-release-apk.sh"
+}
+build_kind apk
+build_kind aab
 
 # ---------- 3. what was built ----------
 STEP="check the build"
-one() {   # one FILE ERE -> the one matching line, or die
-    local n
-    n=$(grep -cE -- "$2" "$1" || true)
-    [ "$n" = 1 ] || die "FAILED at step check the build: $n lines of $(basename -- "$1") match $2, expected 1"
-    grep -E -- "$2" "$1"
-}
-DEST=$(one "$TMPD/builder.out" '^apk: /.+$'); DEST=${DEST#apk: }
-DEST=$(realpath -e -- "$DEST") || die "FAILED at step check the build: the built APK does not exist"
 AREA_OUT=$(realpath -m -- "${PLATURUM_RELEASE_BUILD_DIR:-$MAIN/.apk-build/release}/out")
-[ "$(dirname -- "$(dirname -- "$DEST")")" = "$AREA_OUT" ] \
-    || die "FAILED at step check the build: $DEST is not in the build area's out/ ($AREA_OUT)"
-UNSIGNED_NAME="Platurum-$V-$ARCH-release-unsigned.apk"
-[ "$(basename -- "$DEST")" = "$UNSIGNED_NAME" ] || die "FAILED at step check the build: built $(basename -- "$DEST"), expected $UNSIGNED_NAME"
-TXT="${DEST%.apk}.txt"
-[ -f "$TXT" ] || die "FAILED at step check the build: no $TXT"
 VE=${V//./\\.}
-one "$TXT" "^apk: ${DEST//./\\.}\$" >/dev/null
-one "$TXT" "^ref: [^ ]+  commit: $COMMIT  with-diff: none  arch: $ARCH  mode: release-unsigned\$" >/dev/null
-SZ=$(one "$TXT" '^size bytes: [0-9]+  sha256: [0-9a-f]{64}$')
-UNSIGNED_SHA=$(sha256sum -- "$DEST" | cut -d' ' -f1)
-[ "${SZ##* }" = "$UNSIGNED_SHA" ] || die "FAILED at step check the build: the APK's sha256 is not the one the build recorded"
-one "$TXT" "^package: ${PACKAGE//./\\.}  versionName: $VE  versionCode: $CODE\$" >/dev/null
+# check_record apk|aab CODE: the builder's record of one kind (its stdout line, the file in the area's out/, its name,
+# its .txt: path, commit, with-diff none, arch, mode, sha256, package, versionName, code). An APK failure reads
+# "FAILED at step check the build: …", an AAB failure "FAILED at step check the build (aab): …". Sets REC_DEST, REC_SHA,
+# REC_TXT.
+check_record() {
+    local kind=$1 code=$2 label="" out name txt mode sz dest
+    [ "$kind" = apk ] || label=" ($kind)"
+    out="$TMPD/builder-$kind.out"
+    one() {   # one FILE ERE -> the one matching line, or die
+        local n
+        n=$(grep -cE -- "$2" "$1" || true)
+        [ "$n" = 1 ] || die "FAILED at step check the build$label: $n lines of $(basename -- "$1") match $2, expected 1"
+        grep -E -- "$2" "$1"
+    }
+    dest=$(one "$out" "^$kind: /.+\$"); dest=${dest#"$kind: "}
+    dest=$(realpath -e -- "$dest") || die "FAILED at step check the build$label: the built ${kind^^} does not exist"
+    [ "$(dirname -- "$(dirname -- "$dest")")" = "$AREA_OUT" ] \
+        || die "FAILED at step check the build$label: $dest is not in the build area's out/ ($AREA_OUT)"
+    name="Platurum-$V-$ARCH-release-unsigned.$kind"
+    [ "$(basename -- "$dest")" = "$name" ] || die "FAILED at step check the build$label: built $(basename -- "$dest"), expected $name"
+    if [ "$kind" = apk ]; then txt="${dest%.apk}.txt"; mode=release-unsigned
+    else txt="${dest%.aab}-aab.txt"; mode=release-unsigned-aab; fi
+    [ -f "$txt" ] || die "FAILED at step check the build$label: no $txt"
+    one "$txt" "^$kind: ${dest//./\\.}\$" >/dev/null
+    one "$txt" "^ref: [^ ]+  commit: $COMMIT  with-diff: none  arch: $ARCH  mode: $mode\$" >/dev/null
+    sz=$(one "$txt" '^size bytes: [0-9]+  sha256: [0-9a-f]{64}$')
+    REC_SHA=$(sha256sum -- "$dest" | cut -d' ' -f1)
+    [ "${sz##* }" = "$REC_SHA" ] || die "FAILED at step check the build$label: the ${kind^^}'s sha256 is not the one the build recorded"
+    one "$txt" "^package: ${PACKAGE//./\\.}  versionName: $VE  versionCode: $code\$" >/dev/null
+    REC_DEST=$dest; REC_TXT=$txt
+}
+# the names of the uses-permission and uses-permission-sdk-23 lines of a record's aapt section, sorted
+perms_of() {
+    sed -n '/^### aapt permissions$/,/^### /p' "$1" | sed -nE "s/^uses-permission(-sdk-23)?: name='([^']+)'.*/\\2/p" | sort
+}
+check_record apk "$CODE"
+DEST=$REC_DEST; UNSIGNED_SHA=$REC_SHA; TXT=$REC_TXT
+UNSIGNED_NAME="Platurum-$V-$ARCH-release-unsigned.apk"
+check_record aab "$AAB_CODE"
+AAB_DEST=$REC_DEST; AAB_UNSIGNED_SHA=$REC_SHA; AAB_TXT=$REC_TXT
+# acceptance 2 (BR-27): the AAB lacks exactly REQUEST_IGNORE_BATTERY_OPTIMIZATIONS of the APK, every other permission equal
+APK_PERMS=$(perms_of "$TXT"); AAB_PERMS=$(perms_of "$AAB_TXT")
+[ "$(grep -cxF "android.permission.$BATTERY" <<<"$APK_PERMS" || true)" = 1 ] \
+    || die "FAILED at step check the build: the APK does not carry $BATTERY exactly once"
+[ "$AAB_PERMS" = "$(grep -vxF "android.permission.$BATTERY" <<<"$APK_PERMS")" ] \
+    || die "FAILED at step check the build (aab): its permissions are not the APK's without $BATTERY"
 echo "release-tag: built $UNSIGNED_NAME, versionCode $CODE, sha256 $UNSIGNED_SHA"
+echo "release-tag: built $(basename -- "$AAB_DEST"), versionCode $AAB_CODE, sha256 $AAB_UNSIGNED_SHA"
 
 # ---------- 4. sign ----------
 STEP=sign
@@ -523,20 +594,22 @@ APK_SHA=$(sha256sum -- "$OUT" | cut -d' ' -f1)
 
 # ---------- 6. the AAB ----------
 STEP="sign the AAB"
-AAB_NAME=""
-if [ -n "$AAB" ]; then
-    AAB_NAME="Platurum-$V.aab"
-    set +e
-    bash "$RK" sign --keystore "$KEY_DIR/upload.p12" --name upload --expect "$KEY_DIR/upload.cert-sha256" "${UP_PW_ARGS[@]}" \
-        "$AAB" "$STAGING/$AAB_NAME" < /dev/null
-    rc=$?
-    set -e
-    [ "$rc" = 0 ] || die "FAILED at step sign the AAB (exit $rc): release-key.sh sign --keystore upload"
-    verify_signed "$STAGING/$AAB_NAME" "$KEY_DIR/upload.cert-sha256" "$UP_CERT"
-    AAB_SHA=$(sha256sum -- "$STAGING/$AAB_NAME" | cut -d' ' -f1)
-else
-    echo "release-tag: AAB: no AAB build exists yet (BR-182); nothing signed with the upload key"
-fi
+AAB_NAME="Platurum-$V.aab"
+set +e
+bash "$RK" sign --keystore "$KEY_DIR/upload.p12" --name upload --expect "$KEY_DIR/upload.cert-sha256" "${UP_PW_ARGS[@]}" \
+    "$AAB_DEST" "$STAGING/$AAB_NAME" < /dev/null
+rc=$?
+set -e
+[ "$rc" = 0 ] || die "FAILED at step sign the AAB (exit $rc): release-key.sh sign --keystore upload"
+verify_signed "$STAGING/$AAB_NAME" "$KEY_DIR/upload.cert-sha256" "$UP_CERT"
+# the signed bundle is the unsigned one that was verified, plus its signature and nothing else
+python3 -I "$ENTRIES" "$AAB_DEST" "$STAGING/$AAB_NAME" < /dev/null \
+    || die "FAILED at step sign the AAB: $AAB_NAME is not $(basename -- "$AAB_DEST") plus its signature"
+AAB_SHA=$(sha256sum -- "$STAGING/$AAB_NAME" | cut -d' ' -f1)
+# the bundle's versionCode as READ from it (bundletool, in its build record) and checked = AAB_CODE above
+AAB_READ_CODE=$(sed -n "s/^package: .*  versionCode: \([0-9]*\)$/\1/p" "$AAB_TXT")
+[ "$AAB_READ_CODE" = "$AAB_CODE" ] || die "FAILED at step sign the AAB: its recorded versionCode is not $AAB_CODE"
+echo "release-tag: AAB: $AAB_NAME signed with the upload key"
 
 # ---------- 7. the files ----------
 STEP="write the files"
@@ -544,7 +617,7 @@ DATE=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 (
     set -o noclobber
     cd -- "$STAGING"
-    if [ -n "$AAB_NAME" ]; then sha256sum -- "$APK_NAME" "$AAB_NAME" > SHA256SUMS; else sha256sum -- "$APK_NAME" > SHA256SUMS; fi
+    sha256sum -- "$APK_NAME" "$AAB_NAME" > SHA256SUMS
     printf '%s\n' "$DEV_CERT" > developer-cert-sha256.txt
     {
         echo "tag: $TAG"
@@ -560,13 +633,12 @@ DATE=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
         echo "signed-with: $SIGNED_WITH"
         echo "developer-cert-sha256: $DEV_CERT"
         echo "rehearsal: $REHEARSAL_WORD"
-        if [ -n "$AAB_NAME" ]; then
-            echo "aab: $AAB_NAME (given on the command line, not built by this run; its versionCode not read: BR-182)"
-            echo "aab-sha256: $AAB_SHA"
-            echo "upload-cert-sha256: $UP_CERT"
-        else
-            echo "aab: none (no AAB build exists yet: BR-182)"
-        fi
+        echo "aab: $AAB_NAME"
+        echo "aab-sha256: $AAB_SHA"
+        echo "aab-versionCode: $AAB_READ_CODE"
+        echo "unsigned-aab-sha256: $AAB_UNSIGNED_SHA"
+        echo "unsigned-aab-build: ${AAB_DEST#"$(dirname -- "$AREA_OUT")"/}"
+        echo "upload-cert-sha256: $UP_CERT"
         echo "date: $DATE"
     } > manifest.txt
     chmod 644 -- SHA256SUMS developer-cert-sha256.txt manifest.txt
@@ -582,13 +654,19 @@ NOW=$(git -C "$REPO" rev-parse --verify --quiet "refs/tags/$TAG^{commit}" || tru
 check_codes
 [ ! -e "$FINAL" ] && [ ! -L "$FINAL" ] || die "refused: $FINAL appeared during the run; a release is never overwritten"
 LINE="$CODE apk $ARCH $V $TAG $COMMIT $DATE $DEV_CERT"
-# no signal between the append and LOGGED=1: the trap would remove the staging of a logged code (D3 step 9)
+# the AAB's line carries the developer certificate too: Google Play signs what it delivers with that key (PEPK)
+LINE2="$AAB_CODE aab $ARCH $V $TAG $COMMIT $DATE $DEV_CERT"
+# no signal between the append and LOGGED=1: the trap would remove the staging of a logged code (D3 step 9); both
+# lines in ONE write: bash's own printf writes line by line (measured: two write calls), cat copies the small file in
+# one; cat inherits the ignored signals
+printf '%s\n%s\n' "$LINE" "$LINE2" > "$TMPD/log-lines"
 trap '' INT TERM HUP
-printf '%s\n' "$LINE" >> "$LOG"
+cat -- "$TMPD/log-lines" >> "$LOG"
 LOGGED=1
 trap 'exit 130' INT TERM HUP
 exec 8<&-
 echo "release-tag: logged in $LOG: $LINE"
+echo "release-tag: logged in $LOG: $LINE2"
 
 # ---------- 9. place ----------
 STEP=place

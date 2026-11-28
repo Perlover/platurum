@@ -24,7 +24,8 @@
 #                               resolved path, written when this script makes the clone (or takes an empty directory
 #                               there); an existing src without that marker is refused before anything is removed. A
 #                               clone made before the marker existed is marked by hand, once (the refusal names the
-#                               printf command)
+#                               printf command when src looks like a release clone: .buildozer_qml/ and
+#                               contrib/android/build.sh)
 #   PLATURUM_BUILD_DIR          the TEST build area (default: <main checkout>/.apk-build), only to refuse it: the
 #                               release clone is never the test clone, inside it or around it, never the main
 #                               checkout or a worktree of this repository
@@ -115,7 +116,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --verify-only) [ $# -ge 2 ] || die "--verify-only needs a file"; VERIFY_ONLY="$2"; shift 2 ;;
-        -h|--help) sed -n '2,52p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,53p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -355,8 +356,9 @@ done < <(git -C "$REPO" worktree list --porcelain)
 # The clone is only ever one this script made: the marker next to it (in the area, outside every container's mount:
 # build.sh mounts the clone and its .gradle, a verification only the directory of the file it checks) holds the
 # clone's resolved path. An existing $CLONE without that marker naming it — another repository, a data directory, a
-# wrong PLATURUM_RELEASE_BUILD_DIR — is refused here, before anything is created or removed; an empty directory is
-# taken (and marked under the lock below). Bash only: the tools are checked after this step.
+# wrong PLATURUM_RELEASE_BUILD_DIR — is refused here, before anything is created or removed; an empty directory (one
+# this uid can list and search) is taken (and marked under the lock below). The refusal offers the marking command
+# only for a directory that looks like a release clone. Bash only: the tools are checked after this step.
 MARKER="$CLONE.release-clone"
 dir_is_empty() {
     local e
@@ -376,11 +378,16 @@ release_clone_state() {
     elif [ -f "$MARKER" ] && [ "$(< "$MARKER")" = "$CLONE" ]; then
         CLONE_STATE=marked
         return 0
-    elif [ -d "$CLONE" ] && [ ! -L "$CLONE" ] && dir_is_empty "$CLONE"; then
+    elif [ -d "$CLONE" ] && [ ! -L "$CLONE" ] && [ -r "$CLONE" ] && [ -x "$CLONE" ] && dir_is_empty "$CLONE"; then
+        # readable and searchable first: the globs of an unlistable directory match nothing, its entries do not stat
         CLONE_STATE=empty
-    else
+    elif [ -d "$CLONE/.buildozer_qml" ] && [ -f "$CLONE/contrib/android/build.sh" ]; then
+        # it looks like a release clone (a build cache and the build script; stat only, nothing read): the command that
+        # marks one made before the marker existed
         printf -v qc '%q' "$CLONE"; printf -v qm '%q' "$MARKER"
-        die "$CLONE exists and is not a release clone made by this script (no marker $MARKER naming it): nothing is removed. Check PLATURUM_RELEASE_BUILD_DIR; a release clone made before the marker existed is marked once with: printf '%s\n' $qc > $qm"
+        die "$CLONE exists and is not a release clone made by this script (no marker $MARKER naming it): nothing is removed. Check PLATURUM_RELEASE_BUILD_DIR; it looks like a release clone (.buildozer_qml/ and contrib/android/build.sh): if it is one made before the marker existed, mark it once with: printf '%s\n' $qc > $qm"
+    else
+        die "$CLONE exists and is not a release clone made by this script (no marker $MARKER naming it): nothing is removed. It does not look like a release clone either (no .buildozer_qml/ and contrib/android/build.sh): check PLATURUM_RELEASE_BUILD_DIR"
     fi
     # this script removes $CLONE.git-new: never one next to a clone it has not made
     [ ! -e "$CLONE.git-new" ] && [ ! -L "$CLONE.git-new" ] \

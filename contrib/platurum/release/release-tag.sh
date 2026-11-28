@@ -13,8 +13,8 @@
 #   --sign-with   token (default: release-key.sh sign --token, the YubiKey) or keystore (the .p12, e.g. from KeePass)
 #   --out-root    where the release directory Platurum-<version>/ is made (default ~/platurum-releases)
 #   --seed-cache  passed to build-release-apk.sh, resolved (a first build without a cache takes hours); never the key
-#                 directory, the default one, any key file of the key directory (whatever --sign-with), inside one
-#                 of them or around one
+#                 directory, the default one, any key file of either (whatever --sign-with), inside one of them or
+#                 around one
 #   --codes-log   the log of released versionCodes (default: released-codes.txt next to this script, in the
 #                 repository); any other file makes the run a REHEARSAL
 #
@@ -436,11 +436,15 @@ S=""
 if [ -n "$SEED" ]; then
     safe_path "$SEED"
     S=$(realpath -e -- "$SEED") || die "refused: --seed-cache directory does not exist: $SEED"
+    # the key files of KEY_DIR and of the default key directory (a rehearsal's KEY_DIR is another one, and the real keys'
+    # names there may be links into other folders), resolved: stat and link reading only, no content read
     KEYFILES=()
-    for f in developer.p12 developer.password developer.token-pin upload.p12 upload.password; do
-        [ -e "$KEY_DIR/$f" ] || continue
-        r=$(realpath -e -- "$KEY_DIR/$f") || die "refused: $KEY_DIR/$f does not resolve"
-        KEYFILES+=("$r")
+    for d in "$KEY_DIR" ${DEF_KEYS_R:+"$DEF_KEYS_R"}; do
+        for f in developer.p12 developer.password developer.token-pin upload.p12 upload.password; do
+            [ -e "$d/$f" ] || continue
+            r=$(realpath -e -- "$d/$f") || die "refused: $d/$f does not resolve"
+            KEYFILES+=("$r")
+        done
     done
     for k in "$KEY_DIR" ${DEF_KEYS_R:+"$DEF_KEYS_R"} "${KEYFILES[@]}"; do
         if is_within "$S" "$k" || is_within "$k" "$S"; then

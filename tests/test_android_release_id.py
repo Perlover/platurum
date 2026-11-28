@@ -839,11 +839,18 @@ class TestReleaseClonePreparation(unittest.TestCase):
         """fix round 1 (reviews A and B, finding 1): a wrong PLATURUM_RELEASE_BUILD_DIR whose src/ is another repository
         with history, a plain data directory, or one whose marker names another path — and a src.git-new next to a src
         not made yet — is refused before anything is created or removed: src byte-unchanged, no src.git-new made or
-        removed, no out/, the stand-in build.sh not run"""
-        refusal = ("build-release-apk: FAILED at step 'check build area': {c} exists and is not a release clone made by "
-                   "this script (no marker {c}.release-clone naming it): nothing is removed. Check "
-                   "PLATURUM_RELEASE_BUILD_DIR; a release clone made before the marker existed is marked once with: "
-                   "printf '%s\\n' {c} > {c}.release-clone\n")
+        removed, no out/, the stand-in build.sh not run. Fix round 2 (review A2): an unlistable or unsearchable
+        repository (N1) is no empty directory; the marking command is offered only for a src that looks like a release
+        clone, .buildozer_qml/ and contrib/android/build.sh (N2) — a foreign directory gets none"""
+        foreign = ("build-release-apk: FAILED at step 'check build area': {c} exists and is not a release clone made by "
+                   "this script (no marker {c}.release-clone naming it): nothing is removed. It does not look like a "
+                   "release clone either (no .buildozer_qml/ and contrib/android/build.sh): check "
+                   "PLATURUM_RELEASE_BUILD_DIR\n")
+        clone_like = ("build-release-apk: FAILED at step 'check build area': {c} exists and is not a release clone made "
+                      "by this script (no marker {c}.release-clone naming it): nothing is removed. Check "
+                      "PLATURUM_RELEASE_BUILD_DIR; it looks like a release clone (.buildozer_qml/ and "
+                      "contrib/android/build.sh): if it is one made before the marker existed, mark it once with: "
+                      "printf '%s\\n' {c} > {c}.release-clone\n")
         git_new = ("build-release-apk: FAILED at step 'check build area': {c}.git-new exists next to a clone this script "
                    "has not made: nothing is removed\n")
 
@@ -874,21 +881,67 @@ class TestReleaseClonePreparation(unittest.TestCase):
             with open(os.path.join(c.area, 'src.git-new', 'keep'), 'w') as f:
                 f.write('keep\n')
 
-        for what, plant, message in (('another repository with history', another_repository, refusal),
-                                     ('a plain data directory', data_directory, refusal),
-                                     ('a marker naming another path', marker_of_another_path, refusal),
-                                     ('a src.git-new next to no src', foreign_git_new, git_new)):
+        def old_release_clone(c):
+            """a release clone of a build before the marker: its cache and the build script (and a stale file)"""
+            os.makedirs(os.path.join(c.clone, '.buildozer_qml', 'kept'))
+            os.makedirs(os.path.join(c.clone, 'contrib', 'android'))
+            with open(os.path.join(c.clone, 'contrib', 'android', 'build.sh'), 'w') as f:
+                f.write('#!/bin/bash\n')
+            with open(os.path.join(c.clone, 'stale.txt'), 'w') as f:
+                f.write('stale\n')
+
+        def moved_release_clone(c):
+            old_release_clone(c)
+            with open(c.marker, 'w') as f:
+                f.write(os.path.join(c.t, 'elsewhere', 'src') + '\n')
+
+        for what, plant, message, mode in (
+                ('another repository with history', another_repository, foreign, None),
+                ('a plain data directory', data_directory, foreign, None),
+                ('a marker naming another path', marker_of_another_path, foreign, None),
+                ('a src.git-new next to no src', foreign_git_new, git_new, None),
+                ('another repository, unlistable (mode 0300)', another_repository, foreign, 0o300),
+                ('another repository, unsearchable (mode 0600)', another_repository, foreign, 0o600),
+                ('a release clone made before the marker', old_release_clone, clone_like, None),
+                ('a release clone moved here (its marker naming another path)', moved_release_clone, clone_like, None)):
             with self.subTest(what=what), tempfile.TemporaryDirectory() as tmp:
                 c = self._prep(tmp)
                 c.write_build_sh(f'echo ran >> "{c.canary}"')
                 c.git('commit', '-q', '-am', 'c2', cwd=c.repo)
                 plant(c)
                 before = self._tree(c.area)
-                r = c.run()
+                if mode is not None:
+                    os.chmod(c.clone, mode)
+                try:
+                    r = c.run()
+                finally:
+                    if mode is not None:
+                        os.chmod(c.clone, 0o755)   # listable again: compared below, removed with the temporary tree
                 self.assertEqual(1, r.returncode, r.stderr)
                 self.assertTrue(r.stderr.endswith(message.format(c=c.clone)), r.stderr)
                 self.assertEqual(before, self._tree(c.area))
                 self.assertEqual([], c.canary_lines())
+
+    def test_p4g_the_offered_command_marks_a_release_clone(self):
+        """fix round 2 (review A2 N2): the command the refusal offers for a release clone made before the marker, run
+        as printed, marks it — and the next run prepares that clone (its cache kept, the commit checked out)"""
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._prep(tmp)
+            os.makedirs(os.path.join(c.clone, '.buildozer_qml', 'kept'))
+            os.makedirs(os.path.join(c.clone, 'contrib', 'android'))
+            with open(os.path.join(c.clone, 'contrib', 'android', 'build.sh'), 'w') as f:
+                f.write('#!/bin/bash\n')
+            r = c.run()
+            self.assertEqual(1, r.returncode, r.stderr)
+            lead = 'mark it once with: '
+            self.assertEqual(1, r.stderr.count(lead), r.stderr)
+            command = r.stderr[r.stderr.index(lead) + len(lead):].rstrip('\n')
+            subprocess.run(['bash', '-c', command], check=True, timeout=60)
+            self.assertEqual(c.clone + '\n', self._read(c.marker))
+            r = c.run()
+            self.assertEqual(0, r.returncode, r.stderr)
+            self.assertTrue(os.path.isdir(os.path.join(c.clone, '.buildozer_qml', 'kept')))
+            self.assertEqual(c.commit, c.git('rev-parse', 'HEAD', cwd=c.clone).strip())
 
     def test_p4g_the_marker_is_written_with_the_clone(self):
         """fix round 1: the run that makes src/ (absent, or an empty directory) writes the marker next to it — the
@@ -929,9 +982,9 @@ class TestReleaseClonePreparation(unittest.TestCase):
             self.assertEqual(1, p.returncode, err)
             self.assertTrue(err.endswith(f"build-release-apk: FAILED at step 'prepare clone {c.clone}': {c.clone} exists "
                                          'and is not a release clone made by this script (no marker '
-                                         f'{c.clone}.release-clone naming it): nothing is removed. Check '
-                                         'PLATURUM_RELEASE_BUILD_DIR; a release clone made before the marker existed is '
-                                         f"marked once with: printf '%s\\n' {c.clone} > {c.clone}.release-clone\n"), err)
+                                         f'{c.clone}.release-clone naming it): nothing is removed. It does not look like '
+                                         'a release clone either (no .buildozer_qml/ and contrib/android/build.sh): '
+                                         'check PLATURUM_RELEASE_BUILD_DIR\n'), err)
             self.assertEqual(before, self._tree(c.clone))
             self.assertEqual((False, []), (os.path.lexists(c.marker), c.canary_lines()))
 

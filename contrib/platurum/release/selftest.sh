@@ -3259,7 +3259,9 @@ mkdir -m 700 "$RR/k29"
 for f in developer.p12 developer.password developer.token-pin; do : > "$RR/k29/$f"; chmod 600 -- "$RR/k29/$f"; done
 kdl k29g "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP" "${UPL[@]}" \
     "developer.p12=$RR/k29/developer.p12" "developer.password=$RR/k29/developer.password"
-kdl k29h "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$MK/developer.cert-sha256" \
+# k29h signs with dev-a, a key not on the repository's log (fix round 2, review A2 N4: $MK's is there since R1 and may
+# not rehearse, a refusal that would mask the seed reaching the build)
+kdl k29h "developer.p12=$KD/dev-a.p12" "developer.password=$KD/dev-a.password" "developer.cert-sha256=$KD/dev-a.cert-sha256" \
     "${UPL[@]}" "developer.token-pin=$RR/k29/developer.token-pin"
 r24 R29g r29g "$S29 $RR/k29 is, is inside or contains $RR/k29/developer.p12 (a key directory or key file); it would be copied into the build" \
     "token run, seed = the directory its developer.p12 and developer.password links point to" \
@@ -3267,6 +3269,14 @@ r24 R29g r29g "$S29 $RR/k29 is, is inside or contains $RR/k29/developer.p12 (a k
 r24 R29h r29h "$S29 $RR/k29 is, is inside or contains $RR/k29/developer.token-pin (a key directory or key file); it would be copied into the build" \
     "keystore run, seed = the directory its developer.token-pin link points to" \
     v0.1.0 --sign-with keystore --key-dir "$RR/keys/k29h" --codes-log "$(logs l-r29h)" --out-root "$RO/r29h" --seed-cache "$RR/k29"
+# R29i (fix round 2, review A2 N3): a rehearsal (its own --key-dir) still guards the DEFAULT key directory's key files,
+# resolved — here its developer.token-pin, a link into another folder, and that folder as the seed (the link removed after)
+mkdir -m 700 "$RR/k29i"; : > "$RR/k29i/developer.token-pin"
+ln -s -- "$RR/k29i/developer.token-pin" "$DEF/developer.token-pin"
+r24 R29i r29i "$S29 $RR/k29i is, is inside or contains $RR/k29i/developer.token-pin (a key directory or key file); it would be copied into the build" \
+    "rehearsal with its own key directory, seed = the folder the default key directory's developer.token-pin link points to" \
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r29i)" --key-dir "$RR/keys/kt" --out-root "$RO/r29i" --seed-cache "$RR/k29i"
+rm -f -- "$DEF/developer.token-pin"
 rmdir -- "$RR/keys/kk/sub"
 # R31 (BR-240): the release root's lock held by another run
 mkdir -m 755 "$RO/r31"; exec 6>>"$RO/r31/.release.lock"; flock -n 6

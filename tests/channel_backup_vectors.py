@@ -2,11 +2,15 @@
 of tests/test_channel_backup_format.py, recorded OUTSIDE the code under test:
 
 - LEGACY_*: the three strings of upstream Electrum in tests/test_lnutil.py (v0, v1, v3) and one string made by
-  Platurum 1.0.0 (base revision 4026af52b, mock wallet "9dk" + passphrase "bob", create_test_channels with
-  random_seed 0x07 * 32); *_IMPORTED is what the BASE code wrote into imported_channel_backups when importing
-  each (run on a git archive of 4026af52b, twice: the second import left the same record and raised nothing).
-- KEYED_STRING: a string of the new format made by this track's tree from the same channel; its record equals
-  the base one (RECORD), byte for byte.
+  Platurum 1.0.0 (base revision 4026af52b, mock wallet "9dk" + passphrase "bob", its peer the mock wallet "9dk" +
+  passphrase "alice", create_test_channels with random_seed 0x07 * 32); *_IMPORTED is what the BASE code wrote
+  into imported_channel_backups when importing each (run on a git archive of 4026af52b, twice: the second import
+  left the same record and raised nothing).
+- KEYED_STRING: a string of the new format made by this track's tree with the same recorder, from the same
+  channel. RECORD is the record both strings carry: every key of that channel follows from "9dk", the two
+  passphrases and the seed, so the recorder makes RECORD again at each run, on the base and on this tree alike.
+  The cells' open_channel() (tests/channel_backup_helpers.py) has another peer, "9dk" + passphrase "peer": its
+  channel has the same CHANNEL_ID, but another node_id and remote_payment_pubkey, so its record is not RECORD.
 Recorder and raw outputs: .apk-build/evidence/backup-format/recorded/ (outside the tree).
 """
 

@@ -5607,9 +5607,13 @@ class LNWallet(Logger):
     def import_channel_backup(self, data, *, password=None) -> None:
         """One backup string, as the GUIs and the CLI paste it. A failed record raises: one record as before this
         version; several after every readable record is written, with the heaviest failure and how many were
-        written. A channel this wallet has, or the same record again, is a quiet no-op."""
+        written. A channel this wallet has, or the same record again, is a quiet no-op, except that a one-record
+        string whose record cannot be used to request a force close warns again, as at every import before."""
         results, errors = self._import_channel_backups(data, password=password)
         failed = [outcome for outcome in self.CB_FAILED_BY_WEIGHT if any(r[2] == outcome for r in results)]
+        if (len(results) == 1 and results[0][2] == self.CB_ALREADY_PRESENT
+                and not self._channel_backups[results[0][1]].can_sweep_their_ctx_to_remote()):
+            failed = [self.CB_IMPORTED_CANNOT_SWEEP]  # nothing touched; the record kept is still unusable
         if not failed:
             return
         worst = failed[0]

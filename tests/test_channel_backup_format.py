@@ -21,12 +21,16 @@ implementation of plan D1, hashlib only), strings and records recorded on the ba
   older record is refused, a legacy record of the same version replaces as before, the wrapper on a package of two.
 - TestPackage (K6, K6b, K17, acceptance 6): several channels in one string, mixed record versions, an unreadable
   record, the package's own branches.
+- TestCannotSweep (acceptance 4; reviews A N1, N3 / B F1): a record that cannot be used to request a force close
+  warns as the base code did: one record, a package of two (with the count), the same record again.
 - TestPassword (K7, acceptance 7): a locked wallet raises InvalidPassword on export and import, never the legacy
-  format and never the refusal of other words; a password change keeps the key.
+  format and never the refusal of other words; a password change keeps the key; a legacy string into a locked
+  wallet asks no password (plan D6, review A N2).
 - TestOldConsumer (K8, K8b): the legacy decoder refuses the new body by its version byte; a legacy forgery made
   with the xpub imports (the accepted cost of acceptance 4).
 - TestNonce (K9), TestKeyless (K10, K10b): the export branch new / legacy, flipped by the keystore.
-- TestCommands (K12): the CLI commands, with and without a password.
+- TestCommands (K12): the CLI commands, with and without a password; the import command of a legacy string asks
+  no password, as the base code (reviews A N5 / B F2).
 Linters (read product source as text): TestDesktopLinter (K13), TestNoSecretInLog (K14).
 QML (K11, K16, the announcement of K7): tests/qml/test_qml_channel_backup_format.py.
 """
@@ -62,6 +66,9 @@ MSG_OTHER_WALLET = ("This channel backup cannot be opened by this wallet: it was
                     "words, another passphrase or another derivation path, or it was changed after it was made.")
 MSG_WATCHING_ONLY = "This is a watching-only wallet."
 MSG_NEWER_PRESENT = "You already have a newer version of this backup in your wallet."
+# acceptance 4 ("as today"): typed from the base revision 4026af52b, LNWallet.import_channel_backup
+MSG_CANNOT_SWEEP = ("The channel backup you imported cannot be used to request a force close. Please generate a new "
+                    "backup. If you lost your wallet data, please open an issue on GitHub.")
 
 # edit E2: the key, computed by k_by_hand() below (and once outside the tree, evidence/backup-format/recorded/)
 K_ELECTRUM_9DK_ALICE = '27fa132d94ce72ff46fa539611a7edb4b5ed6353b13bbafd63920469a1d9077e'
@@ -114,6 +121,31 @@ def package_of(*records: bytes, version: int = 1, tail: bytes = b'') -> bytes:
         vds.write_compact_size(len(r))
         vds.write(r)
     return bytes(vds.input) + tail
+
+
+def outcome(call):
+    """what a call did, as a value an assertion compares: ('returned', its value) or ('raised', class, text)"""
+    try:
+        return ('returned', call())
+    except Exception as e:
+        return ('raised', type(e).__name__, str(e))
+
+
+async def async_outcome(awaitable):
+    try:
+        return ('returned', await awaitable)
+    except Exception as e:
+        return ('raised', type(e).__name__, str(e))
+
+
+class DaemonStub:
+    """what Commands reads of a daemon (commands.command's wrapper): its config and the wallet it has loaded"""
+
+    def __init__(self, lw):
+        self.config, self._wallet = lw.config, lw.wallet
+
+    def get_wallet(self, path):
+        return self._wallet
 
 
 def legacy(record: bytes, xpub: str) -> str:
@@ -214,9 +246,8 @@ class TestPublicMaterial(_Case):
                           w.get_receiving_addresses()[0], w.get_change_addresses()[0], lw.node_keypair.pubkey.hex(),
                           chan.node_id.hex(), chan.get_funding_address()]
                 self.assertEqual([], [i for i, p in enumerate(public) if not p])  # every item is there to try
+                # (not tried: the legacy decoder, which refuses this body by its version byte with any password, K8)
                 for p in public:
-                    with self.assertRaises(Exception):
-                        pw_decode_with_version_and_mac(s[len(MAGIC):], p)
                     for key in (hashlib.sha256(p.encode()).digest(), hmac.new(p.encode(), tag, hashlib.sha256).digest()):
                         with self.assertRaises(ChannelBackupNotForThisWallet):
                             lnutil.decrypt_channel_backup_package(body, key)
@@ -443,6 +474,69 @@ class TestPackage(_Case):
             encrypt_channel_backup_package([], key)
 
 
+class TestCannotSweep(_Case):
+    """a v2 record of an anchor channel (Electrum 4.6-4.8.1) imported into a wallet of another lightning key (bob's
+    channel, alice imports), as after a restore from BIP39 words, whose lightning key is random"""
+
+    def cannot_sweep_v2(self):
+        src = self.bob()
+        chan = open_channel(self, src)
+        # a multisig key not derived from the channel seed: from_bytes takes the v2 record for an anchor channel
+        cb = dataclasses.replace(src.create_channel_backup(chan.channel_id), multisig_funding_privkey=b'\x11' * 32)
+        return chan.channel_id, serialize_v2(cb)
+
+    def strings_of_one(self, record):
+        """a string of each format carrying the one record, for alice"""
+        return [('legacy', legacy(record, self.alice().wallet.get_fingerprint())),
+                ('keyed', by_hand(bfh(K_ELECTRUM_9DK_ALICE), package_of(record)))]
+
+    def assertCannotSweep(self, lw, cid):
+        cb = lw.channel_backups[cid]
+        self.assertEqual((2, True, False), (cb.cb.backup_version, cb.has_anchors(), cb.can_sweep_their_ctx_to_remote()))
+
+    async def test_one_record_warns_as_before(self):  # acceptance 4; A N1 / B F1
+        cid, v2 = self.cannot_sweep_v2()
+        for name, s in self.strings_of_one(v2):
+            with self.subTest(name):
+                dst = self.alice()
+                with self.assertRaises(UserFacingException) as cm:
+                    dst.import_channel_backup(s)
+                self.assertEqual(MSG_CANNOT_SWEEP, str(cm.exception))
+                self.assertEqual({cid.hex(): v2.hex()}, self.imported(dst))  # written, as the base code wrote it
+                self.assertCannotSweep(dst, cid)
+
+    async def test_a_package_of_two_warns_with_the_count(self):  # A N1 / B F1, edit E3: all written, then raised
+        cid, v2 = self.cannot_sweep_v2()
+        src = self.alice()
+        other = open_channel(self, src, seed=b'\x08' * 32)
+        v3 = src.create_channel_backup(other.channel_id).to_bytes()
+        dst = self.alice()
+        s = by_hand(bfh(K_ELECTRUM_9DK_ALICE), package_of(v2, v3))
+        with self.assertRaises(UserFacingException) as cm:
+            dst.import_channel_backup(s)
+        self.assertEqual(MSG_CANNOT_SWEEP + "\n\n2 of 2 channel backups were imported.", str(cm.exception))
+        self.assertEqual({cid.hex(): v2.hex(), other.channel_id.hex(): v3.hex()}, self.imported(dst))
+        self.assertCannotSweep(dst, cid)
+        # a package again: quiet, as plan D4 (a repeat of a package, with its count wording, goes to BR-259)
+        self.assertEqual(('returned', None), outcome(lambda: dst.import_channel_backup(s)))
+
+    async def test_the_same_record_again_warns_again(self):  # A N3: the base code warned at every import
+        cid, v2 = self.cannot_sweep_v2()
+        for name, s in self.strings_of_one(v2):
+            with self.subTest(name):
+                dst = self.alice()
+                with self.assertRaises(UserFacingException):
+                    dst.import_channel_backup(s)
+                before = (self.imported(dst), dst._channel_backups[cid], set(dst.lnwatcher.callbacks))
+                with self.assertRaises(UserFacingException) as cm:
+                    dst.import_channel_backup(s)
+                self.assertEqual(MSG_CANNOT_SWEEP, str(cm.exception))
+                self.assertEqual(before[0], self.imported(dst))  # nothing touched (acceptance 5)
+                self.assertIs(before[1], dst._channel_backups[cid])
+                self.assertEqual(before[2], set(dst.lnwatcher.callbacks))
+                self.assertEqual([(0, cid, 'already_present')], dst.import_channel_backups(s))
+
+
 class TestPassword(_Case):
 
     async def test_a_locked_wallet(self):  # K7
@@ -476,6 +570,12 @@ class TestPassword(_Case):
         self.assertEqual({}, self.imported(dst))
         dst.import_channel_backup(s, password='pw')
         self.assertEqual([V.CHANNEL_ID], list(self.imported(dst)))
+
+    async def test_a_legacy_string_into_a_locked_wallet(self):  # plan D6, A N2: no password, as before
+        lw = self.bob(password='pw')
+        lw.wallet.lock_wallet()  # as a desktop wallet with a password is
+        self.assertEqual(('returned', None), outcome(lambda: lw.import_channel_backup(V.LEGACY_PLATURUM_1_0_0)))
+        self.assertEqual({V.CHANNEL_ID: V.RECORD}, self.imported(lw))
 
     async def test_a_password_change_keeps_the_key(self):  # K7
         lw = self.alice(password='pw')
@@ -570,15 +670,33 @@ class TestCommands(_Case):
         self.assertEqual(0x81, body_of(s)[0])
         locked = self.alice(password='pw')
         locked.wallet.lock_wallet()
-        with self.assertRaises(UserFacingException) as cm:  # without a daemon: the password is an argument
+        with self.assertRaises(InvalidPassword) as cm:  # without a daemon: the password is an argument (plan D2)
             await cmds.import_channel_backup(s, wallet=locked.wallet)
-        self.assertEqual('Password required', str(cm.exception))
+        self.assertIs(InvalidPassword, type(cm.exception))
         self.assertEqual({}, self.imported(locked))
         self.assertIsNone(await cmds.import_channel_backup(s, password='pw', wallet=locked.wallet))
         self.assertEqual([V.CHANNEL_ID], list(self.imported(locked)))
         open_wallet = self.alice()  # no password at all
         self.assertIsNone(await cmds.import_channel_backup(s, wallet=open_wallet.wallet))
         self.assertEqual([V.CHANNEL_ID], list(self.imported(open_wallet)))
+
+    async def test_the_import_command_as_before(self):  # A N5 / B F2: as the base code, a legacy string asks nothing
+        cmds = Commands(config=self.alice().config)
+        locked = self.bob(password='pw')
+        locked.wallet.lock_wallet()  # no daemon (an offline command), no --password
+        self.assertEqual(('returned', None),
+                         await async_outcome(cmds.import_channel_backup(V.LEGACY_PLATURUM_1_0_0, wallet=locked.wallet)))
+        self.assertEqual({V.CHANNEL_ID: V.RECORD}, self.imported(locked))
+        # a keyed string, through a daemon whose wallet the `unlock` command unlocked, no --password
+        src = self.alice()
+        chan = open_channel(self, src)
+        s = src.export_channel_backup(chan.channel_id)
+        dst = self.alice(password='pw')
+        dst.wallet.lock_wallet()
+        daemon_cmds = Commands(config=dst.config, daemon=DaemonStub(dst))
+        await daemon_cmds.unlock(password='pw')
+        self.assertEqual(('returned', None), await async_outcome(daemon_cmds.import_channel_backup(s)))
+        self.assertEqual([V.CHANNEL_ID], list(self.imported(dst)))
 
 
 class TestDesktopLinter(ElectrumTestCase):

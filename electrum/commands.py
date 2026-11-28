@@ -2045,7 +2045,9 @@ class Commands(Logger):
             raise UserFacingException(f'Unknown channel {channel_point}')
         return wallet.lnworker.export_channel_backup(chan_id, password=password)
 
-    @command('wpl')
+    # Platurum (BR-258): 'wl', not 'wpl': a legacy string needs no password, as before; a keyed one takes --password
+    # or the password of an unlocked wallet (lnworker._channel_backup_key)
+    @command('wl')
     async def import_channel_backup(self, encrypted, password=None, wallet: Abstract_Wallet = None):
         """
         arg:str:encrypted:Encrypted channel backup

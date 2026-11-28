@@ -567,7 +567,10 @@ Item {
                     onClicked: root._open(app.routes.networkOverview)
                 }
                 M3ListItem {
+                    objectName: 'settingsAboutRow'
                     headline: qsTranslate('main', 'About')
+                    // BR-256: the node settings/about of the news (qenews.py)
+                    badge: typeof News !== 'undefined' && News !== null && News.lit.indexOf('settings/about') >= 0
                     leadingIconName: 'info'
                     trailing: chevron
                     onClicked: root._open(app.routes.about)

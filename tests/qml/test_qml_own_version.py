@@ -1,23 +1,26 @@
 """Platurum, track own-version (BR-136): the app shows its own version, and Electrum's only as the one it is based on.
 
-Expected values are literals of the track's brief and of BR-136: the app's version is 1.0.0, the first release (BR-255);
-Electrum's number stays the upstream one, 4.8.4 (electrum/version.py at the track's base); the APK versionCode is
-computed by hand from that number with the formula of contrib/android/get_apk_versioncode.py (see each cell).
+Expected values are literals of the track's brief and of BR-136: the app's version is 1.0.1, the first version with
+"What's new" (BR-256); Electrum's number stays the upstream one, 4.8.4 (electrum/version.py at the track's base); the
+APK versionCode is computed by hand from that number with the formula of contrib/android/get_apk_versioncode.py (see
+each cell).
 
 Behaviour (the real code):
 - TestAboutPage: the real AboutPage.qml of components_m3 in an offscreen scene (subprocess, Material style) with a BUILD
-  map made of the real electrum.version constants, in the keys qeapp.py hands to the QML: the row "Version" shows
-  1.0.0, the Electrum item of "Based on Electrum" is headed "Electrum 4.8.4", and 4.8.4 is shown nowhere else; the row
+  map made of the real electrum.version constants, in the keys qeapp.py hands to the QML, and no News (the scene has
+  no release notes): the page's details row "Version" (the M3DetailRow it shows without notes; with notes the app
+  shows the row of "What's new" instead, whose «Version 1.0.1» tests/qml/test_qml_whats_new_scenes.py measures) shows
+  1.0.1, the Electrum item of "Based on Electrum" is headed "Electrum 4.8.4", and 4.8.4 is shown nowhere else; the row
   "Developer" shows "Perlover Traffic s.r.o.", the only text with that name, and no row is labelled "Author" (app-texts).
 - TestElectrumNumberUnchanged: what reads ELECTRUM_VERSION keeps Electrum's number - the client name for servers
   (Interface.client_name), the CLI command version, a new wallet file's first_electrum_version_used, the plugins'
   compatibility check, and the APK versionCode of get_apk_versioncode.py.
 
 Linters (they read product sources as text):
-- TestBuildMapLinter: the BUILD map of qeapp.py, cut out of the source and evaluated, gives the app's version 1.0.0
+- TestBuildMapLinter: the BUILD map of qeapp.py, cut out of the source and evaluated, gives the app's version 1.0.1
   and Electrum's 4.8.4.
 - TestVersionNameLinter: the versionName buildozer reads - the spec's version.regex searched in its version.filename,
-  as buildozer does - is 1.0.0.
+  as buildozer does - is 1.0.1.
 """
 import ast
 import importlib.util
@@ -163,7 +166,7 @@ class TestAboutPage(unittest.TestCase):
         return self.texts[self.texts.index(label) + 1]
 
     def test_the_version_row_is_the_apps_own(self):
-        self.assertEqual(self._after('Version'), '1.0.0')
+        self.assertEqual(self._after('Version'), '1.0.1')
 
     def test_the_electrum_item_names_electrums_version(self):
         self.assertEqual(self._after('Based on Electrum'), 'Electrum 4.8.4')
@@ -181,10 +184,10 @@ class TestAboutPage(unittest.TestCase):
 
 
 class TestElectrumNumberUnchanged(ElectrumTestCase):
-    """behaviour: the readers of ELECTRUM_VERSION keep Electrum's number 4.8.4, never the app's 1.0.0"""
+    """behaviour: the readers of ELECTRUM_VERSION keep Electrum's number 4.8.4, never the app's 1.0.1"""
 
     def test_the_constants(self):
-        self.assertEqual(version.PLATURUM_VERSION, '1.0.0')
+        self.assertEqual(version.PLATURUM_VERSION, '1.0.1')
         self.assertEqual(version.ELECTRUM_VERSION, '4.8.4')
 
     def test_the_client_name_for_servers(self):
@@ -205,7 +208,7 @@ class TestElectrumNumberUnchanged(ElectrumTestCase):
                                   max_electrum_version=hi).is_electrum_version_compatible()
         self.assertTrue(compatible('4.8.4', '4.8.4'))
         self.assertFalse(compatible('4.8.5', None))
-        # the two below would be the other way round if the check read the app's version (1.0.0); the second takes the
+        # the two below would be the other way round if the check read the app's version (1.0.1); the second takes the
         # app's version itself, so it keeps telling the two apart after the next bump, as long as the two numbers differ
         self.assertFalse(compatible(None, '4.8.3'))
         self.assertNotEqual(version.PLATURUM_VERSION, version.ELECTRUM_VERSION)
@@ -234,7 +237,7 @@ class TestBuildMapLinter(unittest.TestCase):
         self.assertEqual(len(maps), 1)
         build = eval(compile(ast.Expression(maps[0]), 'qeapp.py', 'eval'),
                      {'version': version, 'QT_VERSION_STR': 'qt-x', 'PYQT_VERSION_STR': 'pyqt-x'})
-        self.assertEqual(build['app_version'], '1.0.0')
+        self.assertEqual(build['app_version'], '1.0.1')
         self.assertEqual(build['electrum_version'], '4.8.4')
 
 
@@ -247,4 +250,4 @@ class TestVersionNameLinter(unittest.TestCase):
         self.assertEqual(spec['version.filename'], '%(source.dir)s/electrum/version.py')
         with open(os.path.join(ROOT, 'electrum', 'version.py'), encoding='utf-8') as f:
             m = re.search(spec['version.regex'], f.read())
-        self.assertEqual(m.group(1), '1.0.0')
+        self.assertEqual(m.group(1), '1.0.1')

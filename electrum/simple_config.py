@@ -1026,6 +1026,13 @@ Warning: setting this to too low will result in lots of payment failures."""),
     # 'terms_of_use_accepted' (the desktop shares its data dir with Electrum); an install that accepted Electrum's
     # text has no such key yet and sees Platurum's text once
     TERMS_OF_USE_ACCEPTED = ConfigVar('platurum_terms_of_use_accepted', default=0, type_=int)
+    # Platurum (BR-256): the red dots of "What's new" (electrum/gui/qml/qenews.py); keys of the app's config, never of a
+    # wallet. installed_from: the version the mechanism first knew this install by, written once, before main.qml;
+    # news_seen: what was opened, id -> version (for 'whatsnew' the top of the span shown last); whatsnew_from: the
+    # bottom of that span (not included). The names stay as they are once 1.0.1 is out: renaming them is a migration.
+    NEWS_INSTALLED_FROM = ConfigVar('platurum_news_installed_from', default=None, type_=str)
+    NEWS_SEEN = ConfigVar('platurum_news_seen', default=None, type_=dict)
+    WHATSNEW_FROM = ConfigVar('platurum_whatsnew_from', default=None, type_=str)
 
     # connect to remote submarine swap server
     SWAPSERVER_URL = ConfigVar('swapserver_url', default='', type_=str)

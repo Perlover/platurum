@@ -316,6 +316,25 @@ AAB_CODE=$(python3 -I -B "$TMPD/v/contrib/android/get_apk_versioncode.py" --rele
 [[ "$AAB_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || die "refused: unexpected versionCode '$AAB_CODE' of the AAB"
 [ "$AAB_CODE" != "$CODE" ] || die "refused: the APK and the AAB of $V would share versionCode $CODE"
 
+# the release notes (BR-256, design whats-new v2 8.6): a version above WHATSNEW_FLOOR (the last one without "What's
+# new"; electrum/gui/qml/qenews.py and contrib/platurum/release-notes/check.py carry the same number) is released only
+# with complete notes for itself and for every version up to it: en.txt and one file per language of locale/po, in the
+# format — checked by the commit's own check.py on the commit's own files, before anything is built
+STEP=release-notes
+WHATSNEW_FLOOR=1.0.0
+if [ "$V" != "$WHATSNEW_FLOOR" ] && [ "$(printf '%s\n' "$WHATSNEW_FLOOR" "$V" | sort -V | tail -n 1)" = "$V" ]; then
+    git -C "$REPO" cat-file -e "$COMMIT:contrib/platurum/release-notes/check.py" 2>/dev/null \
+        || die "refused: release notes of $V: no contrib/platurum/release-notes in $TAG ($COMMIT)"
+    mkdir "$TMPD/n"
+    git -C "$REPO" archive "$COMMIT" contrib/platurum/release-notes contrib/platurum/locale/po | tar -x -C "$TMPD/n"
+    if ! NOTES_OUT=$(python3 -I -B "$TMPD/n/contrib/platurum/release-notes/check.py" --root "$TMPD/n" --release "$V" 2>&1); then
+        # its refusal lines, printable ASCII only (as every builder's output here), each as a line of this script
+        NOTES_REFUSED=$(printf '%s\n' "$NOTES_OUT" | grep '^refused: ' | LC_ALL=C tr -cd '\n -~' || true)
+        [ -n "$NOTES_REFUSED" ] || NOTES_REFUSED="refused: release notes of $V: the check of the notes failed"
+        die "$(printf '%s\n' "$NOTES_REFUSED" | sed '2,$s/^/release-tag: /')"
+    fi
+fi
+
 # the codes log, and with it rehearsal or real (D9)
 LOG_GIVEN=${CODES_LOG:-$REPO_LOG}
 LOG=$(realpath -e -- "$LOG_GIVEN") || die "refused: the codes log does not exist: $LOG_GIVEN (an empty file is an empty log)"

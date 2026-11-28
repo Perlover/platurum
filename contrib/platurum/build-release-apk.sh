@@ -90,6 +90,24 @@ platurum_version() {
 # test APK does (build-test-apk.sh)
 fork_po_count() { find "$1/contrib/platurum/locale/po" -maxdepth 1 -name '*.po' | wc -l; }
 
+# BR-256 (design whats-new v2 8.3): the number of release notes of version $2 a release built from tree $1 must carry,
+# en.txt and one per language file, for a version above WHATSNEW_FLOOR (the last one without "What's new";
+# electrum/gui/qml/qenews.py, contrib/platurum/release-notes/check.py and release-tag.sh carry the same number) of a
+# tree that has contrib/platurum/release-notes; empty (nothing to count) otherwise: an older tree has no notes at all.
+# The completeness of every version up to it is release-tag.sh's (check.py --release, on the tag's commit).
+WHATSNEW_FLOOR=1.0.0
+release_notes_count() {
+    local v f i above=0
+    IFS=. read -r -a v <<<"$2"
+    IFS=. read -r -a f <<<"$WHATSNEW_FLOOR"
+    for i in 0 1 2; do   # (PLATURUM_VERSION is MAJOR.MINOR.PATCH: get_apk_versioncode.py --release refuses any other)
+        if (( 10#${v[i]:-0} != 10#${f[i]} )); then (( 10#${v[i]:-0} > 10#${f[i]} )) && above=1; break; fi
+    done
+    if [ "$above" = 1 ] && [ -d "$1/contrib/platurum/release-notes" ]; then
+        echo $(( $(fork_po_count "$1") + 1 ))
+    fi
+}
+
 # 0 if path $1 is path $2 or inside it (both canonical)
 is_within() { case "$1/" in "$2"/*) return 0 ;; esac; return 1; }
 
@@ -156,6 +174,8 @@ INSPECT='
             echo "m3_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components_m3/.*\.qml$" || true)"
             echo "fork_catalogs $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/[a-z]{2}_[A-Z]{2}/LC_MESSAGES/platurum\.mo$" || true)"
             echo "fork_catalog_ru $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum\.mo$" || true)"
+            echo "### packaged release notes"
+            tar -tf private.tar | sed -nE "s#^(\./)?electrum/platurum_release_notes/([0-9]+\.[0-9]+\.[0-9]+/[A-Za-z_]+\.txt)\$#release_note \2#p"
 '
 
 count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
@@ -189,6 +209,13 @@ check_content() {
     [ "$(count m3_qml)" -gt 0 ] || die "no Material 3 QML packaged"
     [ "$(count fork_catalog_ru)" = 1 ] || die "electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum.mo missing from the $KNAME"
     [ "$(count fork_catalogs)" = "$want_catalogs" ] || die "fork catalogs in the $KNAME: $(count fork_catalogs), language files: $want_catalogs"
+    # BR-256: the release notes of this version (WANT_NOTES, release_notes_count; empty: nothing to count)
+    if [ -n "$WANT_NOTES" ]; then
+        local notes
+        notes=$(grep -c "^release_note ${want_version//./\\.}/" <<<"$VERIFY_OUT" || true)
+        [ "$notes" = "$WANT_NOTES" ] \
+            || die "release notes of $want_version in the $KNAME: $notes files, expected $WANT_NOTES (en.txt and one per language file)"
+    fi
     VERIFY_PKG="$pkg"; VERIFY_CODE="$code"; VERIFY_VERSION="$vname"
 }
 
@@ -328,6 +355,7 @@ if [ -n "$VERIFY_ONLY" ]; then
     # -B: no electrum/__pycache__ in this tree; -I: no script directory or PYTHON* environment
     WANT_CODE=$(python3 -I -B "$REPO/contrib/android/get_apk_versioncode.py" --release "$CODE_ARG") || die "no release versionCode"
     WANT_CATALOGS=$(fork_po_count "$REPO")
+    WANT_NOTES=$(release_notes_count "$REPO" "$V")
     if [ "$AAB" = 1 ]; then
         WANT_PERMS=$(expected_store_permissions "$REPO/contrib/android/buildozer_qml.spec") || die "no permission list of the spec"
         ensure_bundletool_image refuse
@@ -503,6 +531,7 @@ grep -q '^    export APP_PACKAGE_NAME=wallet$' "$CLONE/contrib/android/make_apk.
 V=$(platurum_version "$CLONE") || die "could not read PLATURUM_VERSION of the clone"
 WANT_CODE=$(python3 -I -B "$CLONE/contrib/android/get_apk_versioncode.py" --release "$CODE_ARG") || die "no release versionCode for $V"
 WANT_CATALOGS=$(fork_po_count "$CLONE")
+WANT_NOTES=$(release_notes_count "$CLONE" "$V")
 WANT_PERMS=""
 if [ "$AAB" = 1 ]; then
     # read before the build container runs (it writes the clone)

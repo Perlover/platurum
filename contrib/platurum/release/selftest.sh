@@ -2809,6 +2809,26 @@ r24 R3 r3 "release-tag: refused: no tag v9.9.9 in $RREPO" "missing tag" v9.9.9 "
 r24 R4 r4 "release-tag: refused: v0.1.1 ($(rgit rev-parse v0.1.1)) is not on the branch platurum" "tag off the branch" v0.1.1 "${KK[@]}" --out-root "$RO/r4"
 r24 R5 r5 "release-tag: refused: v0.1.3 names version 0.1.3, its commit carries PLATURUM_VERSION '0.1.2'" "version mismatch" v0.1.3 "${KK[@]}" --out-root "$RO/r5"
 r24 R5b r5b "release-tag: refused: TAG must be vMAJOR.MINOR.PATCH, got 'v01.0.0'" "malformed tag" v01.0.0 "${KK[@]}" --out-root "$RO/r5"
+# R40a/b (BR-256, design whats-new v2 8.6): a version above 1.0.0 is tagged only with release notes complete for it
+# (en.txt and a file per locale/po language, the commit's own check.py on the commit's own files), refused before
+# any build. R40a: a commit of 1.0.2 without contrib/platurum/release-notes; R40b: a commit of 1.0.1 with the draft
+# (en.txt and ru_RU.txt) and the 34 language names of the product's locale/po (empty files: only their names count)
+ver 1.0.2; rgit commit -qam c6; rgit tag v1.0.2
+r24 R40a r40a "release-tag: refused: release notes of 1.0.2: no contrib/platurum/release-notes in v1.0.2 ($(rgit rev-parse v1.0.2))" \
+    "1.0.2 without release notes" v1.0.2 "${KK[@]}" --out-root "$RO/r40"
+# R40c: the floor 1.0.0 itself (its commit without release notes, as the real v1.0.0) passes the notes step: the run
+# goes on to the codes log, refused there as R7a (a rehearsal log that does not exist)
+ver 1.0.0; rgit commit -qam c6b; rgit tag v1.0.0
+r24 R40c r40c "release-tag: refused: the codes log does not exist: $RR/logs/none (an empty file is an empty log)" \
+    "1.0.0 passes the notes step" v1.0.0 "${REH[@]}" --codes-log "$RR/logs/none" --key-dir "$RR/keys/kt" --out-root "$RO/r40"
+mkdir -p "$RREPO/contrib/platurum/release-notes/1.0.1" "$RREPO/contrib/platurum/locale/po"
+cp -- "$REPO/contrib/platurum/release-notes/check.py" "$RREPO/contrib/platurum/release-notes/"
+printf '\342\200\242 One.\n\342\200\242 Two.\n\342\200\242 Three.\n' > "$RREPO/contrib/platurum/release-notes/1.0.1/en.txt"
+cp -- "$RREPO/contrib/platurum/release-notes/1.0.1/en.txt" "$RREPO/contrib/platurum/release-notes/1.0.1/ru_RU.txt"
+for p in "$REPO"/contrib/platurum/locale/po/*.po; do : > "$RREPO/contrib/platurum/locale/po/${p##*/}"; done
+ver 1.0.1; rgit add -A; rgit commit -qm c7; rgit tag v1.0.1
+r24 R40b r40b "release-tag: refused: release notes of 1.0.1: missing ar_SA, bg_BG, cs_CZ, da_DK, de_DE, el_GR, eo_UY, es_ES, fa_IR, fr_FR, hu_HU, hy_AM, id_ID, it_IT, ja_JP, ky_KG, lv_LV, nb_NO, nl_NL, pl_PL, pt_BR, pt_PT, ro_RO, sk_SK, sl_SI, sv_SE, ta_IN, th_TH, tr_TR, uk_UA, vi_VN, zh_CN, zh_TW" \
+    "1.0.1 with the draft of two files" v1.0.1 "${KK[@]}" --out-root "$RO/r40"
 r24 R7a r7a "release-tag: refused: the codes log does not exist: $RR/logs/none (an empty file is an empty log)" "rehearsal log absent" \
     v0.1.0 "${REH[@]}" --codes-log "$RR/logs/none" --key-dir "$RR/keys/kt" --out-root "$RO/r7"
 printf '1003 apk arm64-v8a 0.1.0 v0.1.0 %s 2026-11-27T00:00:00Z\n' "$C1" > "$RR/logs/l7b"

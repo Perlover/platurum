@@ -29,6 +29,31 @@ Item {
     property alias invoiceParser: invoiceParser
     property alias requestDetails: requestDetails
 
+    // Platurum (BR-256, design whats-new v2 4.3): "a payment link from outside is in progress" — the navigation bar
+    // draws no red dot meanwhile (WalletMainView). Set when this flow takes app.pendingIntent (a link, a QR or an
+    // intent from outside the app); cleared when the link's invoice page stands (pushed, and the stack's transition
+    // over: the view under it is no longer drawn), when its resolution or validation fails (the error is shown), or
+    // when the LNURL dialog it opened is closed without asking for an invoice (an LNURL pay that asks for one waits for
+    // its page or its error). The link also ends where it stops with neither a page nor an error: a page that is not
+    // shown (it cannot be loaded or made, or the stack does not take it — also when the stack is asked again after the
+    // event), and an LNURL-pay invoice request that ends with no answer (the parser logs an answer it cannot take). A
+    // paste or a scan inside the app never sets it.
+    property bool externalLinkInProgress: false
+    property var _linkPageAsked: null      // the invoice page asked of the stack, until the stack gives it or did not
+    property bool _linkPageMoving: false   // the link's invoice page is on the stack, its transition not over
+    function _takeExternalLink() {
+        _linkPageAsked = null
+        _linkPageMoving = false
+        externalLinkInProgress = true
+        piResolver.recipient = app.pendingIntent
+        app.pendingIntent = ""
+    }
+    function _endExternalLink() {
+        externalLinkInProgress = false
+        _linkPageAsked = null
+        _linkPageMoving = false
+    }
+
     // M3: the Receive button of the classic WalletMainView (line 265-268) as a function
     // M3: the Material 3 ReceiveRequestDialog (component receiveDetailsDialog below, loaded by URL); the
     // handlers of the classic factory (onAccepted: the request parameters, then createRequest) are connected here
@@ -173,12 +198,38 @@ Item {
 
     // M3: opens the invoice screen for a validated invoice (onValidationSuccess)
     // (when InvoicePage cannot be loaded or created, SendPage stays with the input, and the user is told: _showPage)
+    // BR-256: the link is over when its page stands — once the stack's transition is over (app.stack.busy false), so
+    // the dot never comes back on the view the page slides over; a page the stack does not give (null, and no `done`
+    // after the event either — the stack's repeat, app.stackPage, is asked before the check below and runs before it)
+    // ends the link as well
     function _openParsedInvoice() {
+        var asked = {}
+        _linkPageAsked = asked
         _showPage(Qt.resolvedUrl('InvoicePage.qml'), {
             flow: mainView,
             invoice: invoiceParser,
             payImmediately: invoiceParser.isLnurlPay
+        }, function(page) {
+            if (_linkPageAsked !== asked)
+                return
+            _linkPageAsked = null
+            if (app.stack.busy)
+                _linkPageMoving = true
+            else
+                _endExternalLink()
         })
+        Qt.callLater(function() {
+            if (_linkPageAsked === asked)
+                _endExternalLink()
+        })
+    }
+
+    Connections {
+        target: app.stack
+        function onBusyChanged() {
+            if (_linkPageMoving && !app.stack.busy)
+                _endExternalLink()  // BR-256: the link's invoice page stands
+        }
     }
 
     // M3: repeats components/SendDialog.qml:76-85 (dispatch) with its handlers onTxFound (:40-43) and
@@ -362,6 +413,7 @@ Item {
         wallet: Daemon.currentWallet
 
         onResolveError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -391,14 +443,18 @@ Item {
                 requestDetails: requestDetails
             }) : null
             if (!dialog) {
+                _endExternalLink()  // BR-256
                 console.log('M3: LnurlWithdrawDialog unavailable')
                 app.showScreenError()
                 return
             }
+            // BR-256: the withdrawal dialog is the link's page; closed (asked or cancelled), the link is done
+            dialog.closed.connect(_endExternalLink)
             closeSendDialog()
             dialog.open()
         }
         onLnurlError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -416,7 +472,19 @@ Item {
     InvoiceParser {
         id: invoiceParser
         wallet: Daemon.currentWallet
+        // BR-256: an LNURL-pay invoice request is over (busy is the parser's only for it: lnurlGetInvoice). Its answer
+        // comes in the same event (qeinvoice.py _on_lnurl_finished: busy false, then the page's validation or the
+        // error); when the event is over with neither a page asked nor an error, the link is over
+        onBusyChanged: {
+            if (!busy && externalLinkInProgress)
+                Qt.callLater(function() {
+                    if (externalLinkInProgress && _linkPageAsked === null && !_linkPageMoving && !piResolver.busy
+                            && !invoiceParser.busy)
+                        _endExternalLink()
+                })
+        }
         onValidationError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -429,6 +497,8 @@ Item {
         }
         onValidationWarning: (code, message) => {
             if (code == 'no_channels') {
+                // BR-256: no end of the link here: the parser goes on with validationSuccess (qeinvoice.py), whose
+                // page ends it when it stands
                 var dialog = app.messageDialog.createObject(app, {
                     text: message
                 })
@@ -445,6 +515,7 @@ Item {
             _openParsedInvoice()
         }
         onInvoiceCreateError: (code, message) => {
+            _endExternalLink()  // BR-256
             var msg = qsTranslate('WalletMainView', 'Cannot save invoice') + ': ' + message
             var dialog = app.messageDialog.createObject(app, {
                 text: msg
@@ -453,6 +524,7 @@ Item {
         }
         onLnurlRetrieved: {
             if (invoiceParser.invoiceType !== Invoice.Type.LNURLPayRequest) {
+                _endExternalLink()  // BR-256
                 closeSendDialog()
                 console.log("Unsupported LNURL type:", invoiceParser.invoiceType)
                 return
@@ -462,14 +534,22 @@ Item {
                 invoiceParser: invoiceParser
             }) : null
             if (!dialog) {
+                _endExternalLink()  // BR-256
                 console.log('M3: LnurlPayDialog unavailable')
                 app.showScreenError()
                 return
             }
+            // BR-256: cancelled, the link is done; "Pay" asks for the invoice first (busy): its page or its error ends it
+            dialog.closed.connect(function() {
+                // BR-256 re-review B: an answer within the dialog's exit (its page already asked or sliding in) is not a cancel
+                if (!invoiceParser.busy && _linkPageAsked === null && !_linkPageMoving)
+                    _endExternalLink()
+            })
             closeSendDialog()
             dialog.open()
         }
         onLnurlError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -498,8 +578,7 @@ Item {
         target: app
         function onPendingIntentChanged() {
             if (app.pendingIntent) {
-                piResolver.recipient = app.pendingIntent
-                app.pendingIntent = ""
+                _takeExternalLink()
             }
         }
     }
@@ -669,8 +748,7 @@ Item {
     // and StackView refuses a push while it is still completing the push of the root that holds this flow
     function _takeStartupIntent() {
         if (app.pendingIntent) {
-            piResolver.recipient = app.pendingIntent
-            app.pendingIntent = ""
+            _takeExternalLink()
         }
     }
 

@@ -46,6 +46,8 @@ contrib/.venv_make_packages/
 
 # Platurum: the fork's compiled catalog (contrib/platurum/locale/i18n_tool.py compile)
 electrum/platurum_locale/
+# Platurum (BR-256): the release notes copied for the APK (contrib/android/make_apk.sh)
+electrum/platurum_release_notes/
 
 # shared objects
 electrum/*.so

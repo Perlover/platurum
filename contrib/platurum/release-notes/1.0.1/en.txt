@@ -1,0 +1,3 @@
+• After an update, a red dot shows where something is new: on Settings, on About and on the version row.
+• The version row in About opens a short list of what has changed.
+• Nothing opens by itself: a payment link still goes straight to the payment.

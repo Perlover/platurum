@@ -476,47 +476,47 @@ msgctxt "ChannelState"
 msgid "Connection error"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:491
+#: electrum/gui/qml/qeapp.py:492
 #, python-brace-format
 msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:647
+#: electrum/gui/qml/qeapp.py:648
 #, python-brace-format
 msgid "Payment received: {}"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1323 electrum/gui/qml/qeapp.py:1339
-#: electrum/gui/qml/qeapp.py:1390 electrum/gui/qml/qeapp.py:1440
+#: electrum/gui/qml/qeapp.py:1324 electrum/gui/qml/qeapp.py:1340
+#: electrum/gui/qml/qeapp.py:1391 electrum/gui/qml/qeapp.py:1441
 msgid "Could not collect the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1333 electrum/gui/qml/qeapp.py:1431
+#: electrum/gui/qml/qeapp.py:1334 electrum/gui/qml/qeapp.py:1432
 msgid "Collecting the log..."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1342 electrum/gui/qml/qeapp.py:1443
+#: electrum/gui/qml/qeapp.py:1343 electrum/gui/qml/qeapp.py:1444
 msgid "The log is empty"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1347 electrum/gui/qml/qeapp.py:1352
+#: electrum/gui/qml/qeapp.py:1348 electrum/gui/qml/qeapp.py:1353
 msgid "Platurum log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1351 electrum/gui/qml/qeapp.py:1452
+#: electrum/gui/qml/qeapp.py:1352 electrum/gui/qml/qeapp.py:1453
 msgid "Saved to Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1355 electrum/gui/qml/qeapp.py:1456
+#: electrum/gui/qml/qeapp.py:1356 electrum/gui/qml/qeapp.py:1457
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1446
+#: electrum/gui/qml/qeapp.py:1447
 msgctxt "Preferences"
 msgid "Share full log file"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1554
+#: electrum/gui/qml/qeapp.py:1555
 msgid "Sending crash reports is turned off in Platurum."
 msgstr ""
 
@@ -8437,23 +8437,23 @@ msgstr ""
 msgid "Select which language is used in the GUI (after restart)."
 msgstr ""
 
-#: electrum/simple_config.py:1043
+#: electrum/simple_config.py:1050
 msgid "Nostr relays"
 msgstr ""
 
-#: electrum/simple_config.py:1045
+#: electrum/simple_config.py:1052
 msgid "Nostr relays are used to send and receive submarine swap offers."
 msgstr ""
 
-#: electrum/simple_config.py:1046
+#: electrum/simple_config.py:1053
 msgid "These relays are also used for some plugins, e.g. Nostr Wallet Connect or Nostr Cosigner"
 msgstr ""
 
-#: electrum/simple_config.py:1064
+#: electrum/simple_config.py:1071
 msgid "Amount that must be kept on-chain in order to sweep anchor output channels"
 msgstr ""
 
-#: electrum/simple_config.py:1065
+#: electrum/simple_config.py:1072
 msgid "Do not set this below dust limit"
 msgstr ""
 
@@ -9131,52 +9131,65 @@ msgctxt "About|"
 msgid "About Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:73
+#: electrum/gui/qml/components_m3/AboutPage.qml:115
+#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:52
+#, qt-format
+msgctxt "WhatsNew|"
+msgid "Version %1"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/AboutPage.qml:117
+#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:19
+msgctxt "WhatsNew|"
+msgid "What's new"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/AboutPage.qml:133
 msgctxt "About|"
 msgid "Version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:77
+#: electrum/gui/qml/components_m3/AboutPage.qml:137
 msgctxt "About|"
 msgid "Protocol version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:81
+#: electrum/gui/qml/components_m3/AboutPage.qml:141
 msgctxt "About|"
 msgid "Qt Version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:85
+#: electrum/gui/qml/components_m3/AboutPage.qml:145
 msgctxt "About|"
 msgid "PyQt Version"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:89
+#: electrum/gui/qml/components_m3/AboutPage.qml:149
 msgctxt "About|"
 msgid "License"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:90
+#: electrum/gui/qml/components_m3/AboutPage.qml:150
 msgctxt "About|"
 msgid "MIT License"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:94
+#: electrum/gui/qml/components_m3/AboutPage.qml:154
 msgctxt "About|"
 msgid "Developer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:103
+#: electrum/gui/qml/components_m3/AboutPage.qml:163
 msgctxt "About|"
 msgid "Homepage"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:119
+#: electrum/gui/qml/components_m3/AboutPage.qml:179
 msgctxt "About|"
 msgid "Based on Electrum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/AboutPage.qml:138
+#: electrum/gui/qml/components_m3/AboutPage.qml:198
 msgctxt "About|"
 msgid "Electrum developers"
 msgstr ""
@@ -11061,7 +11074,7 @@ msgid "The file will contain the log without the replacements that \"Share log f
 msgstr ""
 
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:51
-#: electrum/gui/qml/components_m3/SettingsTab.qml:656
+#: electrum/gui/qml/components_m3/SettingsTab.qml:659
 msgctxt "main|"
 msgid "Cancel"
 msgstr ""
@@ -11500,22 +11513,22 @@ msgctxt "LoadingWalletDialog|"
 msgid "Loading Wallet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:165
+#: electrum/gui/qml/components_m3/M3Theme.qml:168
 msgctxt "M3Theme|"
 msgid "Amber strand"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:166
+#: electrum/gui/qml/components_m3/M3Theme.qml:169
 msgctxt "M3Theme|"
 msgid "Woven line"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:167
+#: electrum/gui/qml/components_m3/M3Theme.qml:170
 msgctxt "M3Theme|"
 msgid "Ribbon"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/M3Theme.qml:168
+#: electrum/gui/qml/components_m3/M3Theme.qml:171
 msgctxt "M3Theme|"
 msgid "Solid silhouette"
 msgstr ""
@@ -11531,19 +11544,19 @@ msgid "Message"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:119
-#: electrum/gui/qml/components_m3/SettingsTab.qml:701
+#: electrum/gui/qml/components_m3/SettingsTab.qml:704
 msgctxt "MessageDialog|"
 msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:125
-#: electrum/gui/qml/components_m3/SettingsTab.qml:681
+#: electrum/gui/qml/components_m3/SettingsTab.qml:684
 msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:131
-#: electrum/gui/qml/components_m3/SettingsTab.qml:686
+#: electrum/gui/qml/components_m3/SettingsTab.qml:689
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr ""
@@ -11670,7 +11683,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/NetworkPage.qml:301
 #: electrum/gui/qml/components_m3/SettingsPage.qml:15
 #: electrum/gui/qml/components_m3/WalletMainView.qml:29
-#: electrum/gui/qml/components_m3/WalletMainView.qml:96
+#: electrum/gui/qml/components_m3/WalletMainView.qml:104
 #: electrum/gui/qml/components_m3/main.qml:304
 msgctxt "WalletMainView|"
 msgid "Settings"
@@ -12042,73 +12055,73 @@ msgctxt "PasswordDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:193
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:210
 msgctxt "SendDialog|"
 msgid "Cannot import Channel Backup, Lightning not enabled."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:199
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:216
 msgctxt "SendDialog|"
 msgid "Import Channel Backup?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:218
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:235
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:219
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:236
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:264
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:281
 msgctxt "WalletMainView|"
 msgid "Insufficient balance to pay over Lightning. Pay on-chain instead?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:285
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:302
 msgctxt "WalletMainView|"
 msgid "Warning: Some data (prev txs / \"full utxos\") was left out of the QR code as it would not fit."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:286
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:303
 msgctxt "WalletMainView|"
 msgid "This might cause issues if signing offline."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:287
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:304
 msgctxt "WalletMainView|"
 msgid "As a workaround, copy to clipboard or use the Share option instead."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:331
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:348
 msgctxt "WalletMainView|"
 msgid "Sweep transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:333
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:350
 msgctxt "WalletMainView|"
 msgid "Total sweep amount"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:335
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:352
 msgctxt "WalletMainView|"
 msgid "Sweep..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:336
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:353
 msgctxt "WalletMainView|"
 msgid "Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:341
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:632
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:358
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:664
 msgctxt "WalletMainView|"
 msgid "Confirm Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:342
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:359
 msgctxt "WalletMainView|"
 msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
@@ -12116,71 +12129,71 @@ msgid ""
 "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:366
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:403
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:421
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:474
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:515
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:528
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:536
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:544
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:610
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:384
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:425
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:444
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:507
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:547
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:560
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:568
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:576
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:642
 msgctxt "WalletMainView|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:448
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:473
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:538
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:570
 msgctxt "WalletMainView|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:554
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:586
 msgctxt "WalletMainView|"
 msgid "You do not have enough on-chain funds to protect your Lightning channels."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:555
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:587
 #, qt-format
 msgctxt "WalletMainView|"
 msgid "You should have at least %1 on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:559
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:591
 msgctxt "WalletMainView|"
 msgid "Do you want to perform a swap?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:583
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:615
 msgctxt "WalletMainView|"
 msgid "Confirm Payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:593
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:625
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to one of the co-cigners or signing devices"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:595
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:627
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to the signing device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:599
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:631
 msgctxt "WalletMainView|"
 msgid "Transaction created and partially signed by this wallet. Present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:601
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:633
 msgctxt "WalletMainView|"
 msgid "Transaction created but not signed by this wallet yet. Sign the transaction and present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:611
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:643
 msgctxt "WalletMainView|"
 msgid "Could not sign tx"
 msgstr ""
@@ -12477,7 +12490,7 @@ msgid "%1 %"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:194
-#: electrum/gui/qml/components_m3/SettingsTab.qml:623
+#: electrum/gui/qml/components_m3/SettingsTab.qml:626
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""
@@ -12685,33 +12698,33 @@ msgid "Network"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:564
-#: electrum/gui/qml/components_m3/SettingsTab.qml:592
+#: electrum/gui/qml/components_m3/SettingsTab.qml:595
 msgctxt "SettingsTab|"
 msgid "Disconnected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:570
+#: electrum/gui/qml/components_m3/SettingsTab.qml:571
 #: electrum/gui/qml/components_m3/main.qml:313
 msgctxt "main|"
 msgid "About"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:592
+#: electrum/gui/qml/components_m3/SettingsTab.qml:595
 msgctxt "SettingsTab|"
 msgid "Connected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:624
+#: electrum/gui/qml/components_m3/SettingsTab.qml:627
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:646
+#: electrum/gui/qml/components_m3/SettingsTab.qml:649
 msgctxt "main|"
 msgid "Close Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:651
+#: electrum/gui/qml/components_m3/SettingsTab.qml:654
 msgctxt "main|"
 msgid "On next start"
 msgstr ""
@@ -13434,13 +13447,13 @@ msgid "Failed to update biometric authentication to new password: "
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:27
-#: electrum/gui/qml/components_m3/WalletMainView.qml:94
+#: electrum/gui/qml/components_m3/WalletMainView.qml:102
 msgctxt "WalletMainView|"
 msgid "Channels"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:28
-#: electrum/gui/qml/components_m3/WalletMainView.qml:95
+#: electrum/gui/qml/components_m3/WalletMainView.qml:103
 msgctxt "WalletMainView|"
 msgid "History"
 msgstr ""
@@ -13460,7 +13473,7 @@ msgctxt "WalletMainView|"
 msgid "watch-only"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/WalletMainView.qml:93
+#: electrum/gui/qml/components_m3/WalletMainView.qml:101
 msgctxt "WalletMainView|"
 msgid "Wallet"
 msgstr ""

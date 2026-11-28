@@ -762,6 +762,8 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Wrong key type {}	0	agent		key error
 	Multisig wallet needs to have homogeneous xpub types.	0	agent		multisig key error
 About|	About Platurum	0	agent		about page
+WhatsNew|	Version %1	0	agent		the app's version number (What's new, BR-256)
+WhatsNew|	What's new	0	agent		title of the release notes (What's new, BR-256)
 About|	Version	0	agent		about page
 About|	Protocol version	0	agent		about page
 About|	Qt Version	0	agent		about page

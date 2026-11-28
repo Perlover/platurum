@@ -38,6 +38,19 @@ python3 "$CONTRIB/platurum/locale/i18n_tool.py" --root "$PROJECT_ROOT" compile -
     || fail "the fork's catalog did not compile"
 [ -f "$PROJECT_ROOT/electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum.mo" ] || fail "the fork's ru_RU catalog is missing"
 
+# Platurum (BR-256): the release notes of every version ("What's new", electrum/gui/qml/qenews.py): contrib does not reach
+# the APK, so the notes are checked (the format, contrib/platurum/release-notes/check.py) and copied to
+# electrum/platurum_release_notes/<version>/<lang>.txt (not kept in git, as electrum/platurum_locale)
+info "preparing the release notes."
+python3 "$CONTRIB/platurum/release-notes/check.py" --root "$PROJECT_ROOT" || fail "the release notes are not in their format"
+rm -rf "$PROJECT_ROOT/electrum/platurum_release_notes"
+mkdir -p "$PROJECT_ROOT/electrum/platurum_release_notes"
+for d in "$CONTRIB"/platurum/release-notes/*/; do
+    v=$(basename "$d")
+    mkdir -p "$PROJECT_ROOT/electrum/platurum_release_notes/$v"
+    cp "$d"*.txt "$PROJECT_ROOT/electrum/platurum_release_notes/$v/"
+done
+
 pushd "$CONTRIB_ANDROID"
 
 info "apk building phase starts."

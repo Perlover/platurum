@@ -34,6 +34,7 @@ from electrum.util import profiler, register_callback, get_asyncio_loop
 from electrum.lnurl import SUPPORTED_LNURL_SCHEMES
 
 from .qeconfig import QEConfig
+from .qenews import QENews
 from .qedaemon import QEDaemon
 from .qenetwork import QENetwork
 from .qewallet import QEWallet
@@ -1824,6 +1825,9 @@ class ElectrumQmlApplication(QGuiApplication):
         self.context = self.engine.rootContext()
         self.plugins = plugins
         self.config = QEConfig(config)
+        # Platurum (BR-256): right after QEConfig and before main.qml is loaded (qml/__init__.py), so that the terms key
+        # still tells a fresh install from an update when QENews records the version it first knows the install by
+        self.news = QENews(config, parent=self)
         self.network = QENetwork(daemon.network)
         self.daemon = QEDaemon(daemon, self.plugins)
         self.appController = QEAppController(self, self.plugins)
@@ -1831,6 +1835,7 @@ class ElectrumQmlApplication(QGuiApplication):
         self.biometrics = QEBiometrics(config=config, parent=self)
         self.context.setContextProperty('AppController', self.appController)
         self.context.setContextProperty('Config', self.config)
+        self.context.setContextProperty('News', self.news)
         self.context.setContextProperty('Network', self.network)
         self.context.setContextProperty('Daemon', self.daemon)
         self.context.setContextProperty('FixedFont', self.fixedFont)

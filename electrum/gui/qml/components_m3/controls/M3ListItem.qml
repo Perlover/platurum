@@ -23,6 +23,12 @@ ItemDelegate {
     property Component leading
     property Component trailing
     property string leadingIconName  // shortcut for a 24 dp icon, by name (M3Icon), on the neutral ground of the row
+    // Platurum (BR-256): a red dot right after the headline (M3Badge, 6 dp at the text size 100 %, 8 dp above it): 4 dp
+    // after the last letter of the last line, its top at the top of the capitals; after the "…" of a shortened
+    // headline (the headline's column is narrower by the dot + 4 while it is shown); mirrored for a headline written
+    // right to left (it ends on the left)
+    property bool badge: false
+    readonly property Item badgeItem: badgeDot
 
     readonly property Item trailingItem: trailingLoader.item
 
@@ -107,6 +113,36 @@ ItemDelegate {
                 maximumLineCount: root.headlineMaxLines
                 onWidthChanged: root._fitLater()
                 onFontChanged: root._fitLater()
+
+                // (BR-256) the room of the dot, on the side where the headline ends
+                readonly property bool _rtl: effectiveHorizontalAlignment === Text.AlignRight
+                readonly property int _badgeRoom: root.badge ? badgeDot.size + 4 : 0
+                Layout.rightMargin: _rtl ? 0 : _badgeRoom
+                Layout.leftMargin: _rtl ? _badgeRoom : 0
+                // the width of the last line as drawn: one line, the drawn text (with its "…" when Qt cut it);
+                // more lines, the last line of headlineProbe laid out with the shown headline (_fit leaves it so;
+                // this text itself never connects lineLaidOut: Qt does not elide a text whose lineLaidOut is
+                // connected)
+                readonly property real _lastLineWidth: Math.min(lineCount > 1 ? headlineProbe.lastLineWidth
+                                                                              : contentWidth, width)
+
+                M3Badge {
+                    id: badgeDot
+                    inRow: true
+                    visible: root.badge
+                    x: headlineText._rtl ? headlineText.width - headlineText._lastLineWidth - 4 - width
+                                         : headlineText._lastLineWidth + 4
+                    // the top of the capitals: the baseline of the last line minus the height of a capital; M3Text's
+                    // lines have a fixed height, and Qt draws the letters in the middle of it (the leading split above
+                    // and below), which baselineOffset does not count
+                    y: headlineText.baselineOffset + (headlineText.lineHeight - headlineMetrics.height) / 2
+                       + Math.max(0, headlineText.lineCount - 1) * headlineText.lineHeight
+                       + headlineMetrics.tightBoundingRect('H').y
+                }
+                FontMetrics {
+                    id: headlineMetrics
+                    font: headlineText.font
+                }
             }
             M3Text {
                 id: supportingText
@@ -142,9 +178,11 @@ ItemDelegate {
     // as it is. With supportingEllipsis (BR-70) the supporting text of more than one line is shortened the same way,
     // measured by supportingProbe.
     property string _headlineShown: headline
+    property int _probedLines: 0  // (BR-256: read to lay the probe out with the shown headline at once)
     property string _supportingShown: supporting
     onHeadlineChanged: _fitLater()
     onHeadlineMaxLinesChanged: _fitLater()
+    onBadgeChanged: _fitLater()
     onSupportingChanged: _fitSupportingLater()
     onSupportingMaxLinesChanged: _fitSupportingLater()
     onSupportingEllipsisChanged: _fitSupportingLater()
@@ -184,6 +222,11 @@ ItemDelegate {
             return shortened(lo)
         }
         root._headlineShown = fitted(root.headline, root.headlineMaxLines, headlineText.width, headlineProbe)
+        if (root.badge && root.headlineMaxLines > 1) {
+            // BR-256: the probe laid out with the shown headline (its last line: where the dot goes)
+            headlineProbe.text = root._headlineShown
+            root._probedLines = headlineProbe.lineCount
+        }
         if (root.supportingEllipsis && !root._supportingStyled)
             root._supportingShown = fitted(root.supporting, root.supportingMaxLines, supportingText.width,
                                            supportingProbe)
@@ -196,6 +239,12 @@ ItemDelegate {
         font: headlineText.font
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
+        // (BR-256) the natural width of its last line: with the shown headline, that of the dot's line
+        property real lastLineWidth: 0
+        onLineLaidOut: (line) => {
+            if (line.isLast)
+                lastLineWidth = line.implicitWidth
+        }
     }
 
     Text {

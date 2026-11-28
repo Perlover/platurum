@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
-// Material 3 navigation bar. model: [{ iconName: a name of the icon set, text: string }]; bind currentIndex, handle activated(index)
+// Material 3 navigation bar. model: [{ iconName: a name of the icon set, text: string, badge: bool (optional, BR-256: a
+// red dot on the icon) }]; bind currentIndex, handle activated(index)
 // The Android navigation bar strip below is drawn by main.qml (navigationBarBackgroundColor of the page).
 Rectangle {
     id: root
@@ -87,6 +88,7 @@ Rectangle {
                                     : 'transparent')
 
                             M3Icon {
+                                id: icon
                                 anchors.centerIn: parent
                                 // all four items in two colours, selected or not (where the icon has a two-colour
                                 // drawing): the selected one is told by the pill and the bold label. `color` is
@@ -94,6 +96,16 @@ Rectangle {
                                 // grey colour, is this one line: mono: !item.selected
                                 iconName: item.modelData.iconName
                                 color: item.selected ? m3.secondaryContainerOn : m3.surfaceVariantOn
+                            }
+
+                            // Platurum (BR-256): the item's badge (model field `badge`, true: a dot), 6 dp at the
+                            // top right of the 24 dp icon: its right edge 2 dp right of the icon, its top 2 dp above
+                            M3Badge {
+                                visible: item.modelData.badge === true
+                                anchors.right: icon.right
+                                anchors.rightMargin: -2
+                                anchors.top: icon.top
+                                anchors.topMargin: -2
                             }
                         }
 

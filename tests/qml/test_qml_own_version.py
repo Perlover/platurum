@@ -205,9 +205,11 @@ class TestElectrumNumberUnchanged(ElectrumTestCase):
                                   max_electrum_version=hi).is_electrum_version_compatible()
         self.assertTrue(compatible('4.8.4', '4.8.4'))
         self.assertFalse(compatible('4.8.5', None))
-        # the two below would be the other way round if the check read the app's 1.0.0
+        # the two below would be the other way round if the check read the app's version (1.0.0); the second takes the
+        # app's version itself, so it keeps telling the two apart after the next bump, as long as the two numbers differ
         self.assertFalse(compatible(None, '4.8.3'))
-        self.assertFalse(compatible('1.0.0', '1.0.0'))
+        self.assertNotEqual(version.PLATURUM_VERSION, version.ELECTRUM_VERSION)
+        self.assertFalse(compatible(version.PLATURUM_VERSION, version.PLATURUM_VERSION))
 
     def test_the_apk_version_code(self):
         # by hand: 4.8.4 -> ((4 * 100 + 8) * 100 + 4) = 40804; * 10 + arch digit; + 45000000 (legacy offset)

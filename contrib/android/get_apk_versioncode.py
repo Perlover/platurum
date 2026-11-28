@@ -16,9 +16,12 @@ Two schemes (Platurum, BR-20):
   with the ABI digits of ARCH_DICT (x86_64 4, arm64-v8a 3, armeabi-v7a 2, x86 1, null 0). Refused: any other form of
   the version (no alpha/beta: Google Play and F-Droid never accept a versionCode twice), MINOR or PATCH above 99
   (0.100.0 would collide with 1.0.0), a code above Google Play's maximum 2100000000. Examples: 0.1.0 on arm64-v8a
-  is 1003, 1.0.0 on arm64-v8a is 100003. A versionCode once uploaded to Google Play is burnt for good: a broken
-  upload is fixed by the next PATCH version, never by reusing its code. This docstring is the one place where the
-  release scheme is written down.
+  is 1003, 1.0.0 on arm64-v8a is 100003. The Google Play bundle (AAB, BR-182) takes the digit of null, 0, whatever
+  ABIs it carries (`--release null`): 0.1.0's AAB is 1000, below the website's APK of the same version (1003, so Play
+  never moves a website user sideways to the same version), and every next version's AAB (0.1.1: 1010) is above every
+  code of the version before it. A versionCode once uploaded to Google Play is burnt for good: a broken upload is fixed
+  by the next PATCH version, never by reusing its code. This docstring is the one place where the release scheme is
+  written down.
 """
 
 import importlib.util

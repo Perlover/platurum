@@ -76,13 +76,43 @@ export APP_PACKAGE_DOMAIN=app.platurum.test
 # Platurum (BR-20): a release build is the app itself, package id app.platurum.wallet (the owner's choice of
 # 26.11.2026; permanent on Google Play), versionCode from PLATURUM_VERSION (get_apk_versioncode.py --release), APK
 # file Platurum-<version>-<abi>-<mode>.apk. Test builds (debug) keep everything above.
+# Platurum (BR-182): release-unsigned-aab is the same release build as a Google Play bundle: buildozer's own override
+# of the spec (APP_ANDROID_RELEASE_ARTIFACT=aab), the spec's permissions without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+# (store_permissions), the bundle's versionCode (get_apk_versioncode.py --release null), file
+# Platurum-<version>-<abi>-release-unsigned.aab.
 RELEASE_MODE=""
-if [[ "$3" == "release" || "$3" == "release-unsigned" ]] ; then
+if [[ "$3" == "release" || "$3" == "release-unsigned" || "$3" == "release-unsigned-aab" ]] ; then
     RELEASE_MODE="$3"
     export APP_PACKAGE_DOMAIN=app.platurum
     export APP_PACKAGE_NAME=wallet
     APK_VERSION=$(python3 -c 'import re, sys; print(re.search(r"PLATURUM_VERSION = '"'"'(.*)'"'"'", open(sys.argv[1], encoding="utf-8").read()).group(1))' \
         "$PROJECT_ROOT/electrum/version.py") || fail "could not read PLATURUM_VERSION"
+fi
+
+# Platurum (BR-182, BR-27): the Google Play bundle's permissions: android.permissions of spec $1 without
+# REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Google Play restricts it; the app then opens the list of the OS settings), every
+# other one kept, in its order. Fails unless that entry occurs exactly once, or when the spec gives the list as a
+# section [app:android.permissions] (buildozer would then ignore the override). Prints the list as buildozer reads
+# APP_ANDROID_PERMISSIONS (comma-separated).
+store_permissions() {
+    python3 -I -c '
+import configparser, sys
+c = configparser.ConfigParser(allow_no_value=True, interpolation=None)
+c.read(sys.argv[1], encoding="utf-8")
+if c.has_section("app:android.permissions"):
+    sys.exit("store_permissions: the spec lists the permissions as a section; buildozer would ignore the override")
+perms = [p.strip() for p in c.get("app", "android.permissions").split(",")]
+drop = "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+if any(not p for p in perms) or perms.count(drop) != 1:
+    sys.exit("store_permissions: the spec must list %s exactly once (found %d)" % (drop, perms.count(drop)))
+print(", ".join(p for p in perms if p != drop))
+' "$1"
+}
+if [[ "$3" == "release-unsigned-aab" ]] ; then
+    export APP_ANDROID_RELEASE_ARTIFACT=aab
+    APP_ANDROID_PERMISSIONS=$(store_permissions "$CONTRIB_ANDROID/buildozer_$ELEC_APK_GUI.spec") || fail "no permission list for the bundle"
+    export APP_ANDROID_PERMISSIONS
+    info "Google Play bundle, permissions: $APP_ANDROID_PERMISSIONS"
 fi
 
 # Platurum (BR-20): give a release dist its p4a build directories from the cache's Electrum dist, once per ABI
@@ -105,7 +135,14 @@ seed_release_dist() {
 build_abi() {
     local arch="$1" vc built="" named=""
     export APP_ANDROID_ARCHS="$arch"
-    if [ -n "$RELEASE_MODE" ]; then
+    if [ "$RELEASE_MODE" = release-unsigned-aab ]; then
+        # buildozer names a bundle ...-release.aab, signed or not (its aab mode is always "release")
+        vc=$("$CONTRIB_ANDROID"/get_apk_versioncode.py --release null) || fail "no release versionCode for the bundle"
+        built="$PROJECT_ROOT/dist/$APP_PACKAGE_NAME-$APK_VERSION-$arch-release.aab"
+        named="$PROJECT_ROOT/dist/Platurum-$APK_VERSION-$arch-release-unsigned.aab"
+        rm -f "$built" "$named"
+        seed_release_dist "$arch"
+    elif [ -n "$RELEASE_MODE" ]; then
         vc=$("$CONTRIB_ANDROID"/get_apk_versioncode.py --release "$arch") || fail "no release versionCode for $arch"
         built="$PROJECT_ROOT/dist/$APP_PACKAGE_NAME-$APK_VERSION-$arch-$RELEASE_MODE.apk"
         named="$PROJECT_ROOT/dist/Platurum-$APK_VERSION-$arch-$RELEASE_MODE.apk"
@@ -139,8 +176,8 @@ if [[ "$3" == "release" ]] ; then
         echo "p4a password not defined"
         exit 1
     fi
-elif [[ "$3" == "release-unsigned" ]] ; then
-    # do release build, but do not sign the APKs.
+elif [[ "$3" == "release-unsigned" || "$3" == "release-unsigned-aab" ]] ; then
+    # do release build, but do not sign the APKs (or the bundle).
     TARGET="release"
 elif [[ "$3" == "debug" ]] ; then
     # do debug build.

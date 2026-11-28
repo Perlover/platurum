@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "Bağlantı hatası"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanalın yedeğini kaydetmek için bu cüzdanı açın."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanal yedeği güncellendi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanalın yedeği henüz kaydedilmedi: cüzdanı açın."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr ""
 
 msgid "Unsupported wallet type"
 msgstr "Desteklenmeyen cüzdan türü"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Bu cüzdan kanallarını kendiliğinden yedeklemez"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Özel anahtarları yok. Her yeni kanaldan sonra yedeği paylaşın."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontrol edin."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "{} tarafından açılan kanal henüz korunmuyor"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Bu telefonun dışına kaydedilene kadar bu kanaldaki fonlar telefonla birlikte kaybolabilir; yalnızca tohumdan kurtarma garanti edilmez."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: erişim yok · cüzdan yeniden deneyecek"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Elle kaydet"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: bu cüzdan dosyayı açamıyor, bu yüzden onun üzerine kendiliğinden yazmaz."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Yedek şuraya yazıldı: {}. {}: erişim yok."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: dosya yok veya artık izin verilmiyor. Yeni değişiklikler yalnızca bu telefonda."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Konumlardan birine ulaşılamıyor"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Görüntüle"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Cüzdanın kilidi henüz açılmadı: kilit açılınca yedek yazılacak."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Yedek konumunda bu cüzdanda olmayan kanallar var. Onları silmemek için yazma durduruldu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Bu cüzdanın bulunduğu başka bir cihaz şuraya yazıyor: {}. Hiçbir şeyin üzerine yazılmadı. O cihazın kanalları “Lightning fonlarınızı geri alın” ile eklenebilir."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Yeni bir kanal henüz yedekte değil. Cüzdan kendiliğinden yeniden deneyecek."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Yedek değişti ve henüz yazılmadı. Cüzdan kendiliğinden yeniden deneyecek."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · son yazma {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Yazılmayı bekliyor"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Şimdi kaydet"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Değişiklikler kaydedilmeyi bekliyor"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Telefon kaybolursa kanallarınızdaki fonlar kaybolabilir."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Elle gönderildi: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Yeni kanal henüz gönderilmedi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "“{}” dosyası yalnızca bu telefonda."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Koru"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Yedek yalnızca bu telefonda"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Dosya kontrol ediliyor…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} ve {} yer daha"
+msgstr[1] "{} ve {} yer daha"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Kanal yedeği yazıldı"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} konumuna aynı tohuma sahip başka bir cihazın Lightning düğümü yazıyor. Cüzdan onun üzerine yazmaz: başka bir dosya seçin."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Yedek dosyası bozuk veya bu cüzdana ait değil"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Yeniden yaz"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Yedek konumuna erişim yok"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Konum seç"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Erişim yok: dosya yok veya artık izin verilmiyor"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Bu dosyaya yazılamadı: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Bu dosya başka bir cüzdanın yedeğini içeriyor. Başka bir dosya seçin."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Bu dosya aynı tohuma sahip başka bir cihaza ait. Başka bir dosya seçin."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "ilk kanal açıldığında yazılacak"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "yazıldı: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Yazıldı: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "Yedekte: {} kanal"
+msgstr[1] "Yedekte: {} kanal"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Telefon belleği · Syncthing veya başka bir uygulama kopyalıyor"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Yalnızca telefon belleği: telefonun kaybolmasına karşı korumaz."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Yedeği paylaş"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Kanal yedeğinde · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Yalnızca bu telefonda"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Henüz yedekte değil"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7133,6 +7368,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "Tamam"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Kanal yedeği"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Nerede saklanacak"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Seçtiğiniz bir dosya"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Bu cüzdanın özel anahtarları yok: yedeği kendiliğinden yazmaz. Yalnızca “Elle paylaş” mümkün."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Örneğin bir Nextcloud klasöründe ya da Syncthing'in başka bir cihaza kopyaladığı bir klasörde. “İndirilenler” ve yalnızca bu telefonda bulunan diğer klasörler telefonun kaybolmasına karşı korumaz."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "“%1”"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Bu klasörü Syncthing veya başka bir uygulama kopyalıyor"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontrol edin."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Başka bir dosya ekle"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Elle paylaş"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Her yeni kanaldan sonra yedeği kendiniz gönderirsiniz: e-postayla, Telegram'a, Nextcloud'a veya herhangi bir uygulamaya. Kanal açma bunu beklemez."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Dosya seçilen konuma yazıldı. Yedek henüz bu telefonun dışına çıkmadıysa kanallarınızdaki fonlar telefonla birlikte kaybolabilir; yalnızca tohumdan kurtarma garanti edilmez."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Yedeği paylaş"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Dosya, metin veya QR kodu olarak, herhangi bir uygulamaya. Kaydedilmiş sayılmaz."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Henüz kanal yok: yedeklenecek bir şey yok."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Tek bir QR kodu için çok fazla kanal var: yedeği dosya veya metin olarak paylaşın."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Kanal yedeği nerede saklanacak"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Cüzdan tüm kanallarınızın tek bir yedeğini işaretlediğiniz konumlara yazar ve bir kanal eklendiğinde kendiliğinden günceller. Bu yedek ve tohumunuzla yeni bir telefonda Lightning fonlarınızı geri alabilirsiniz."
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Bu dosya telefonun belleğinde. Syncthing veya başka bir uygulama bu klasörü başka bir cihaza kopyalıyor mu?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Evet, kopyalanıyor"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Birden fazla konum işaretleyebilirsiniz."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Bunu daha sonra Ayarlar'dan değiştirebilirsiniz."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Bitti"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "kullanılamaz (çevrimdışı)"
@@ -7245,6 +7585,10 @@ msgstr "içe aktarılmış"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "zincir üstü"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Yedek"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7362,8 +7706,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Diğer düğümler size ancak onlara bağlandıktan sonra kanal açabilir (Kanal aç → Bağlan)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Başka bir düğümün size açtığı kanal tohumunuzdan kurtarılamaz: kanal açıldıktan sonra cüzdanınızın yedeğini kaydedin."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Başka bir düğümün size açtığı kanal tohumunuzdan kurtarılamaz: cüzdan onu kanal yedeğinde tutar."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9213,16 +9557,8 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
-msgstr ""
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
 msgstr ""
 
 msgctxt "ReceiveDialog|"
@@ -10563,22 +10899,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurum kapatılsın mı?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Size kanal açıldı"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Başka bir düğüm size bir kanal açtı. Bu kanal tohumunuzdan kurtarılamaz."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Kanalın yedeğini başka bir cihaza kaydedin: yedek olmadan bu kanaldaki fonlar bu cihazla birlikte kaybolabilir."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Daha sonra"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Ödeme başarılı"
@@ -11103,6 +11423,29 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanalın yedeğini kaydetmek için bu cüzdanı açın."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Başka bir düğümün size açtığı kanal tohumunuzdan kurtarılamaz: kanal açıldıktan sonra cüzdanınızın yedeğini kaydedin."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Size kanal açıldı"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Başka bir düğüm size bir kanal açtı. Bu kanal tohumunuzdan kurtarılamaz."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Kanalın yedeğini başka bir cihaza kaydedin: yedek olmadan bu kanaldaki fonlar bu cihazla birlikte kaybolabilir."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Daha sonra"
 
 #~ msgid "in {}"
 #~ msgstr "{} sonra"

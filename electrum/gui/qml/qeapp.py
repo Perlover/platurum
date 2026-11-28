@@ -38,6 +38,7 @@ from .qenews import QENews
 from .qedaemon import QEDaemon
 from .qenetwork import QENetwork
 from .qewallet import QEWallet
+from .qechannelbackup import QEChannelBackup
 from .qeqr import QEQRParser, QEQRImageProvider, QEQRImageProviderHelper, QEQRExactImageProvider
 from .qebitcoin import QEBitcoin
 from .qefx import QEFX
@@ -446,16 +447,19 @@ def follow_application_state(slot) -> bool:
 
 
 class IncomingChannelNotifier(Logger):
-    """Platurum (BR-78, plan v2 R7'): a system notification for a channel another node opened to a loaded wallet, while
-    the app is not in front. Runs on the asyncio thread (a plain callback of the event 'channel', util.py
-    trigger_callback): in the background Qt's GUI thread is stopped (QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED), so nothing
-    that goes through it (the window, userNotify, timers) runs before the user comes back — measured on the emulator,
-    plan v2 experiment O2/O4. The window itself stays in QML and waits for the return.
+    """Platurum (BR-78, plan v2 R7'; BR-259 plan v2 Р-О): a system notification for a channel another node opened to a
+    loaded wallet, while the app is not in front. Its input is the event 'channel_backup_incoming' (wallet, channel id,
+    saved) that the wallet's channel backup (qechannelbackup.py) sends once the first round holding a NEW incoming
+    channel ended (a channel absent from the package of the round before; the first round after a load is the baseline);
+    `saved`: every ticked file holds it. The text says whether the backup was written. Runs on the asyncio thread (a
+    plain callback, util.py trigger_callback): in the background Qt's GUI thread is stopped
+    (QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED), so nothing that goes through it runs before the user comes back.
 
     in_front is written on the GUI thread (the state source, follow_application_state — BR-160; Inactive and Suspended
     arrive before Qt stops, O2) and read here. One notification per channel per process: a channel enters _notified
     only once its notification was posted (edit E11), so an event that came while the app was in front, or without the
-    permission, does not keep a later event of the same channel from notifying.
+    permission, does not keep a later event of the same channel from notifying. The pause of the peers (BR-141) makes
+    no new channel, so it sends no event here.
     """
 
     NOTIFICATION_ID = 1  # not 0: a notification of a transaction (QEAppController.doNotify) does not replace it
@@ -470,40 +474,34 @@ class IncomingChannelNotifier(Logger):
     def on_application_state(self, state) -> None:
         self.in_front = state == Qt.ApplicationState.ApplicationActive
 
-    def on_channel(self, wallet, channel) -> None:
+    @staticmethod
+    def text_for(wallet, saved: bool) -> str:
+        if saved:
+            return _('Another node opened a channel to your wallet “{}”. The channel backup is updated.',
+                     context='ChannelBackup').format(wallet.basename())
+        return _('Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet.',
+                 context='ChannelBackup').format(wallet.basename())
+
+    def on_incoming_backup(self, wallet, channel_id: bytes, saved: bool) -> None:
         try:
             if self.in_front:
                 return
-            if not getattr(wallet, 'lnworker', None):
-                return
-            # BR-141 (away-peers plan v4 D8''): the pause of the peers closes them, which sends this event for every
-            # channel; no other node opened anything then (a new channel comes over a live connection, not DISCONNECTED)
-            from electrum.lnchannel import PeerState
-            if getattr(getattr(wallet.lnworker, 'lnpeermgr', None), 'paused', False) is True \
-                    and channel.peer_state == PeerState.DISCONNECTED:
-                return
-            from .qechannellistmodel import is_unacknowledged_incoming
-            if not is_unacknowledged_incoming(wallet, channel):
-                return
-            cid = channel.channel_id
             with self._lock:
-                if cid in self._notified:
+                if channel_id in self._notified:
                     return
-            text = _('Another node opened a channel to your wallet "{}". Open this wallet to save the backup of the '
-                     'channel.').format(wallet.basename())
-            if self._post(text):
+            if self._post(self.text_for(wallet, bool(saved))):
                 with self._lock:
-                    self._notified.add(cid)
+                    self._notified.add(channel_id)
         except Exception:
             self.logger.exception('could not notify about an incoming channel')
 
 
 def start_incoming_channel_notifier(post: Callable[[str], bool]) -> IncomingChannelNotifier:
-    """the notifier, registered for the event 'channel' and following the application state. util.register_callback
-    keeps a WEAK reference: the caller keeps the notifier (QEAppController: an attribute), else it is gone after the
-    next garbage collection (plan check v2, N15)."""
+    """the notifier, registered for the event 'channel_backup_incoming' and following the application state.
+    util.register_callback keeps a WEAK reference: the caller keeps the notifier (QEAppController: an attribute), else it
+    is gone after the next garbage collection (plan check v2, N15)."""
     notifier = IncomingChannelNotifier(post)
-    register_callback(notifier.on_channel, ['channel'])
+    register_callback(notifier.on_incoming_backup, ['channel_backup_incoming'])
     app = QGuiApplication.instance()
     if isinstance(app, QGuiApplication):  # (a bare QCoreApplication has no application state)
         notifier.on_application_state(QGuiApplication.applicationState())
@@ -869,6 +867,8 @@ class QEAppController(BaseCrashReporter, QObject):
     pluginLoaded = pyqtSignal(str)
     startupFinished = pyqtSignal()
 
+    instance = None  # type: Optional[QEAppController]
+
     def __init__(self, qeapp: 'ElectrumQmlApplication', plugins: 'Plugins'):
         BaseCrashReporter.__init__(self, None, None, None)
         QObject.__init__(self)
@@ -913,6 +913,10 @@ class QEAppController(BaseCrashReporter, QObject):
             self.bindIntent()
 
         self._want_close = False
+
+        # Platurum (BR-259): the controller of the running app, for the channel backup's "Share" below Android 10 and for
+        # its dot (the cancel of the incoming channel notification)
+        QEAppController.instance = self
 
         # Platurum (BR-78): kept as an attribute — the registry of events holds it weakly
         self._notification_permission_asked = False
@@ -1830,6 +1834,10 @@ class ElectrumQmlApplication(QGuiApplication):
         self.news = QENews(config, parent=self)
         self.network = QENetwork(daemon.network)
         self.daemon = QEDaemon(daemon, self.plugins)
+        # Platurum (BR-259): the channel backup of every wallet the app loads runs its threads; they stop at the quit,
+        # all of them within one deadline (edit E4 of the plan re-check)
+        QEChannelBackup.autostart = True
+        self.aboutToQuit.connect(QEChannelBackup.stop_all)
         self.appController = QEAppController(self, self.plugins)
         self.maxAmount = QEAmount(is_max=True)
         self.biometrics = QEBiometrics(config=config, parent=self)

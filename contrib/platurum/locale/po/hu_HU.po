@@ -371,8 +371,14 @@ msgid "Connection error"
 msgstr "Kapcsolódási hiba"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Egy másik csomópont csatornát nyitott a(z) „{}” tárcád felé. Nyisd meg ezt a tárcát, hogy elmentsd a csatorna biztonsági mentését."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Egy másik csomópont csatornát nyitott a tárcádhoz („{}”). A csatorna biztonsági mentés frissült."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Egy másik csomópont csatornát nyitott a tárcádhoz („{}”). A biztonsági mentése még nincs elmentve: nyisd meg a tárcát."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -414,6 +420,235 @@ msgstr ""
 
 msgid "Unsupported wallet type"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Ez a tárca nem készít magától biztonsági mentést a csatornáiról"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Nincsenek titkos kulcsai. Oszd meg a biztonsági mentést minden új csatorna után."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "{} csatornája még nincs védve"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Amíg nincs a telefonon kívül elmentve, a csatornában lévő pénz a telefonnal együtt elveszhet; a csak magszavakból való visszaállítás nem garantált."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: nincs hozzáférés · a tárca újrapróbálja"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Mentés kézzel"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: ez a tárca nem tudja megnyitni a fájlt, ezért magától nem írja felül."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "A biztonsági mentés ide íródott: {}. {}: nincs hozzáférés."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: a fájl eltűnt, vagy már nincs rá engedély. Az új változások csak ezen a telefonon vannak."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Az egyik hely nem érhető el"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "A tárca még nincs feloldva: a biztonsági mentés a feloldás után íródik ki."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "A biztonsági mentés helyén olyan csatornák vannak, amelyek ebben a tárcában nincsenek. Az írás leállt, hogy ne törlődjenek."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Ezzel a tárcával egy másik eszköz ír ide: {}. Semmi sincs felülírva. A csatornái hozzáadhatók a „Lightning pénzed visszaszerzése” képernyőn."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Egy új csatorna még nincs a biztonsági mentésben. A tárca magától újrapróbálja."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "A biztonsági mentés megváltozott, és még nincs kiírva. A tárca magától újrapróbálja."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · utoljára kiírva: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Kiírásra vár"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Mentés most"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Mentésre váró változások"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Ha a telefon elvész, a csatornáidban lévő pénz elveszhet."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Kézzel elküldve: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Az új csatorna még nincs elküldve."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "A fájl („{}”) csak ezen a telefonon van."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Védelem"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Biztonsági mentés csak ezen a telefonon"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Fájl ellenőrzése…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} és még {} hely"
+msgstr[1] "{} és még {} hely"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Csatorna biztonsági mentés kiírva"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} tartalmát egy másik, azonos magú eszköz Lightning csomópontja írja. A tárca nem írja felül: válassz másik fájlt."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "A biztonsági mentés fájlja sérült, vagy nem ehhez a tárcához tartozik"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Újraírás"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Nincs hozzáférés a biztonsági mentés helyéhez"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Hely kiválasztása"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Nincs hozzáférés: a fájl eltűnt, vagy már nincs rá engedély"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Nem sikerült írni ebbe a fájlba: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Ebben a fájlban egy másik tárca biztonsági mentése van. Válassz másik fájlt."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Ez a fájl egy másik, azonos magú eszközhöz tartozik. Válassz másik fájlt."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "az első csatorna megnyitásakor íródik ki"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "kiírva: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Kiírva: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "A biztonsági mentésben: {} csatorna"
+msgstr[1] "A biztonsági mentésben: {} csatorna"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Telefon memóriája · Syncthing vagy más alkalmazás másolja"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Csak a telefon memóriája: nem véd a telefon elvesztése ellen."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Biztonsági mentés megosztása"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Csatorna biztonsági mentésben · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Csak ezen a telefonon"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Még nincs a biztonsági mentésben"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7099,6 +7334,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Csatorna biztonsági mentés"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Hol tárold"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Egy általad választott fájl"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ennek a tárcának nincsenek titkos kulcsai: magától nem írja ki a biztonsági mentést. Csak a „Megosztás kézzel” lehetséges."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Például egy Nextcloud-mappában, vagy egy olyan mappában, amelyet a Syncthing egy másik eszközre másol. A Letöltések és a többi, csak ezen a telefonon lévő mappa nem véd a telefon elvesztése ellen."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "„%1”"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Ezt a mappát a Syncthing vagy más alkalmazás másolja"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Másik fájl hozzáadása"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Megosztás kézzel"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Minden új csatorna után te küldöd el a biztonsági mentést: e-mailben, Telegramra, Nextcloudba vagy bármely alkalmazásba. A csatorna megnyitása nem vár rá."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "A fájl a választott helyre íródik. Ha a biztonsági mentés még nem hagyta el ezt a telefont, a csatornáidban lévő pénz a telefonnal együtt elveszhet; a csak magszavakból való visszaállítás nem garantált."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Biztonsági mentés megosztása"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Fájl, szöveg vagy QR-kód, bármely alkalmazásba. Nem számít mentésnek."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Még nincsenek csatornák: nincs mit menteni."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Túl sok csatorna egy QR-kódhoz: oszd meg fájlként vagy szövegként."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Hol tárold a csatorna biztonsági mentést"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "A tárca egyetlen biztonsági mentést ír az összes csatornádról a bejelölt helyekre, és magától frissíti, ha új csatorna jön létre. Ezzel és a magoddal egy új telefonon visszaszerezheted a Lightning pénzedet."
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Ez a fájl a telefon memóriájában van. A Syncthing vagy más alkalmazás átmásolja a mappáját egy másik eszközre?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Igen, másolja"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Több helyet is bejelölhetsz."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Ezt később a Beállításokban módosíthatod."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Kész"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "n/a (offline)"
@@ -7211,6 +7551,10 @@ msgstr ""
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Biztonsági mentés"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7328,8 +7672,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Más csomópontok csak akkor nyithatnak feléd csatornát, ha csatlakoztál hozzájuk (Csatorna létrehozása → Csatlakozás)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Egy másik csomópont által feléd nyitott csatorna nem állítható helyre a magodból: miután megnyílt, készíts biztonsági mentést a tárcádról."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Az a csatorna, amelyet egy másik csomópont nyit hozzád, nem állítható vissza a magodból: a tárca a csatorna biztonsági mentésben tárolja."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9176,16 +9520,8 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
-msgstr ""
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
 msgstr ""
 
 msgctxt "ReceiveDialog|"
@@ -10526,22 +10862,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Bezárod a Platurumot?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Csatornát nyitottak feléd"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Egy másik csomópont csatornát nyitott feléd. Ez a csatorna nem állítható helyre a magodból."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Mentsd el a biztonsági mentését egy másik eszközre: nélküle a csatornában lévő pénz ezzel az eszközzel együtt elveszhet."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Később"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Sikeres fizetés"
@@ -11066,6 +11386,29 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Egy másik csomópont csatornát nyitott a(z) „{}” tárcád felé. Nyisd meg ezt a tárcát, hogy elmentsd a csatorna biztonsági mentését."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Egy másik csomópont által feléd nyitott csatorna nem állítható helyre a magodból: miután megnyílt, készíts biztonsági mentést a tárcádról."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Csatornát nyitottak feléd"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Egy másik csomópont csatornát nyitott feléd. Ez a csatorna nem állítható helyre a magodból."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Mentsd el a biztonsági mentését egy másik eszközre: nélküle a csatornában lévő pénz ezzel az eszközzel együtt elveszhet."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Később"
 
 #~ msgid "in {}"
 #~ msgstr "{} múlva"

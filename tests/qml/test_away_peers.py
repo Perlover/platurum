@@ -8,10 +8,10 @@ Kinds of cells:
   `busy` the cell sets; tick() is called by the cell. The grace and the reasons are written here by hand from plan v1 D3
   and v2/v3 D1, never read from the module. One class (D15) runs the real tick scheduler of start_for_android_app on a
   real asyncio loop; one (D16) runs the real wiring of QEAppController under a stand-in QGuiApplication.
-- K8, behaviour: the real notifier, registered through the core's real register_callback, over a real channel and a
-  real Peer of a real mock Lightning wallet, fired by the core's real pause (LNWallet.pause_peers), with its controls:
-  the 'channel' events are counted, the same close with the wallet not paused posts (edit E1), a channel of the kept
-  Connect peer (not disconnected) posts.
+- K8, behaviour: the real notifier, registered through the core's real register_callback, fed by the wallet's real
+  channel backup (BR-259), over a real channel and a real Peer of a real mock Lightning wallet, the core's real pause
+  (LNWallet.pause_peers), with its controls: the 'channel' events are counted, the same close with the wallet not paused
+  posts nothing either (no new channel), a NEW channel posts, also one of the kept Connect peer while paused.
 - Review round 1: the real decider over a real mock Lightning wallet while its real pay_invoice waits for the chain tip
   (A1); the decider with a REAL PaymentHold in each of its phases, produced by the hold's own transitions (B-F1); the
   wiring's own list of the loaded wallets, read through a stand-in daemon (B-F2); the real scheduler with the real tick
@@ -550,8 +550,10 @@ class TestTheWiring(unittest.TestCase):
 
 
 class TestTheNotifierIsSilentForThePause(_ChannelCase):
-    """K8 (plan v4 D8'', edit E1): bob's wallet has a channel alice opened to it (not acknowledged), and a real Peer
-    for alice; the app is away"""
+    """K8 (plan v4 D8'', edit E1); BR-259 plan v2 Р-О: bob's wallet has a channel alice opened to it and a real Peer for
+    alice; the app is away. The notifier now hears the wallet's real channel backup (QEChannelBackup over bob's wallet,
+    places none), which tells it only about a NEW incoming channel (absent from the round before; the first round after
+    the load is the baseline, edit E5 of the re-check): the pause's 'channel' events bring no new id, hence no post."""
 
     async def asyncSetUp(self):
         await super().asyncSetUp()
@@ -568,40 +570,62 @@ class TestTheNotifierIsSilentForThePause(_ChannelCase):
         self.notifier.on_application_state(Qt.ApplicationState.ApplicationSuspended)
         self.events = []
         register_callback(self.count, ['channel'])
+        from electrum.gui.qml.qechannelbackup import QEChannelBackup
+        from electrum.gui.qml.qesaf import PlainDocuments
+        self.backup = QEChannelBackup(self.wallet, documents=PlainDocuments(None), daemon_lookup=lambda: None,
+                                      start=False)
+        self.backup.debounce = 0.02
+        self.backup.start()
+        await self.rounds(1)  # the baseline: the existing incoming channel is not "new"
 
     def count(self, wallet, chan):
         self.events.append(chan.peer_state)
 
     async def asyncTearDown(self):
+        self.backup.stop(join=3)
         unregister_callback(self.count)
         await super().asyncTearDown()
 
-    async def settle(self):
-        for _ in range(5):
-            await asyncio.sleep(0)
+    async def rounds(self, n, timeout=10.0):
+        """a hang guard: until the backup ran n rounds (and its last one ended)"""
+        end = asyncio.get_event_loop().time() + timeout
+        while self.backup.rounds_run < n and asyncio.get_event_loop().time() < end:
+            await asyncio.sleep(0.02)
+        await asyncio.sleep(0.2)
 
     async def test_k8_the_pause_posts_nothing(self):
+        before = self.backup.rounds_run
         self.bob_lw.pause_peers()
-        await self.settle()
+        await self.rounds(before + 1)
         self.assertGreaterEqual(len(self.events), 1)  # the close did send the event
         self.assertEqual({PeerState.DISCONNECTED}, set(self.events))
+        self.assertGreater(self.backup.rounds_run, before)  # the backup did look
         self.assertEqual([], self.posts)
 
-    async def test_k8_contrast_the_same_close_not_paused_posts(self):
+    async def test_k8_contrast_the_same_close_not_paused_posts_nothing_a_new_channel_does(self):
         self.assertFalse(self.bob_lw.lnpeermgr.paused)
+        before = self.backup.rounds_run
         self.peer.close_and_cleanup()  # the same DISCONNECTED close, the wallet not paused (edit E1)
-        await self.settle()
+        await self.rounds(before + 1)
         self.assertEqual({PeerState.DISCONNECTED}, set(self.events))
+        self.assertEqual(0, len(self.posts))  # no new channel: nothing to tell
+        new = self.incoming()
+        before = self.backup.rounds_run
+        util.trigger_callback('channel', self.wallet, new)
+        await self.rounds(before + 1)
         self.assertEqual(1, len(self.posts))
 
-    async def test_k8_a_channel_of_the_kept_peer_posts_while_paused(self):
+    async def test_k8_a_new_channel_of_the_kept_peer_posts_while_paused(self):
         self.bob_lw.incoming_channel_allowances.set(self.alice_id, True)  # Connect: alice is kept
         self.bob_lw.pause_peers()
-        await self.settle()
+        await asyncio.sleep(0.2)
         self.assertIn(self.alice_id, self.bob_lw.lnpeermgr.peers)
         self.assertTrue(self.bob_lw.lnpeermgr.paused)
-        util.trigger_callback('channel', self.wallet, self.inc)  # its channel, over the live connection
-        await self.settle()
+        new = self.incoming()
+        new.peer_state = PeerState.GOOD
+        before = self.backup.rounds_run
+        util.trigger_callback('channel', self.wallet, new)  # its channel, over the live connection
+        await self.rounds(before + 1)
         self.assertEqual([PeerState.GOOD], self.events)
         self.assertEqual(1, len(self.posts))
 

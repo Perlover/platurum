@@ -1,0 +1,190 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+
+import "controls"
+
+// Platurum (BR-259, design v2 2.2, plan v2 Р-И): the sheet "Where to keep the channel backup", opened only by a tap
+// (the state row's Protect / Choose a place, the page's "Where to keep it"). Ticks, several places: files chosen in the
+// system window "Create document" (each file is read and classified at once: empty / this wallet's / another wallet's
+// / another device's / with foreign channels) and "Share manually". A file in the phone's memory asks the Syncthing
+// question in its row. «Done» (pinned under the scroll) is enabled when a place is ticked, every question is answered,
+// no file is being read and no file is in error. Closing the sheet without «Done» changes nothing (the empty documents
+// the system window made stay with their provider). `backup` is the wallet's QEChannelBackup (its draft).
+M3BottomSheet {
+    id: root
+    objectName: 'channelBackupSheet'
+
+    property var backup: null
+    property bool _done: false
+
+    title: qsTranslate('ChannelBackup', 'Where to keep the channel backup')
+
+    Component.onCompleted: {
+        if (backup)
+            backup.beginEdit()
+    }
+    onClosed: {
+        if (backup && !_done)
+            backup.cancelEdit()
+        destroy()
+    }
+
+    readonly property var _rows: backup ? backup.draftPlaces : []
+    readonly property bool _noKeys: backup ? backup.noKeys : false
+
+    contentItem: Flickable {
+        id: flick
+        objectName: 'channelBackupSheetFlick'
+        implicitHeight: body.implicitHeight + m3.space16
+        contentHeight: body.implicitHeight + m3.space16
+        clip: true
+        interactive: height < contentHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollIndicator.vertical: ScrollIndicator {}
+
+        ColumnLayout {
+            id: body
+            width: flick.width
+            spacing: 0
+
+            M3Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: m3.space16
+                Layout.rightMargin: m3.space16
+                Layout.bottomMargin: m3.space8
+                role: 'bodyMedium'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: qsTranslate('ChannelBackup', 'The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone.')
+            }
+
+            // no file yet: the row opens the system window at once
+            M3CheckRow {
+                objectName: 'channelBackupFileRow'
+                visible: root._rows.length === 0
+                enabled: !root._noKeys
+                leadingIconName: 'save'
+                headline: qsTranslate('ChannelBackup', 'A file you choose')
+                supporting: root._noKeys
+                    ? qsTranslate('ChannelBackup', 'This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.')
+                    : qsTranslate('ChannelBackup', 'For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.')
+                checked: false
+                onToggled: {
+                    checked = false
+                    root.backup.addFile()
+                }
+            }
+
+            Repeater {
+                model: root._rows
+
+                delegate: ColumnLayout {
+                    id: fileRow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    M3CheckRow {
+                        objectName: 'channelBackupPlaceRow'
+                        Layout.fillWidth: true
+                        leadingIconName: 'save'
+                        headline: qsTranslate('ChannelBackup', '“%1”').arg(fileRow.modelData.name)
+                        supporting: (fileRow.modelData.second ? fileRow.modelData.second + ' · ' : '') + fileRow.modelData.status
+                        checked: true
+                        onToggled: root.backup.removeDraftPlace(fileRow.modelData.id)
+                    }
+
+                    // the Syncthing question (design v2 2.3), right in the row
+                    ColumnLayout {
+                        objectName: 'channelBackupLocalQuestion'
+                        visible: fileRow.modelData.local && !fileRow.modelData.answered && !fileRow.modelData.checking
+                        Layout.fillWidth: true
+                        Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
+                        Layout.rightMargin: m3.space16
+                        Layout.bottomMargin: m3.space8
+                        spacing: m3.space8
+
+                        M3Text {
+                            Layout.fillWidth: true
+                            role: 'bodyMedium'
+                            wrapMode: Text.Wrap
+                            text: qsTranslate('ChannelBackup', 'This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?')
+                        }
+                        // the buttons side by side when both fit, else one above the other
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: m3.space8
+                            M3Button {
+                                objectName: 'channelBackupLocalYes'
+                                variant: 'tonal'
+                                text: qsTranslate('ChannelBackup', 'Yes, it is copied')
+                                onClicked: root.backup.answerLocal(fileRow.modelData.id, true)
+                            }
+                            M3Button {
+                                objectName: 'channelBackupLocalNo'
+                                variant: 'outlined'
+                                text: qsTranslate('ChannelBackup', 'No')
+                                onClicked: root.backup.answerLocal(fileRow.modelData.id, false)
+                            }
+                        }
+                    }
+                }
+            }
+
+            M3ListItem {
+                objectName: 'channelBackupAddFile'
+                visible: root._rows.length > 0 && !root._noKeys
+                leadingIconName: 'add'
+                headline: qsTranslate('ChannelBackup', 'Add another file')
+                onClicked: root.backup.addFile()
+            }
+
+            M3CheckRow {
+                objectName: 'channelBackupManualRow'
+                leadingIconName: 'share'
+                headline: qsTranslate('ChannelBackup', 'Share manually')
+                supporting: qsTranslate('ChannelBackup', 'After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.')
+                checked: root.backup ? root.backup.draftManual : false
+                onToggled: root.backup.setDraftManual(checked)
+            }
+
+            M3Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: m3.space16
+                Layout.rightMargin: m3.space16
+                Layout.topMargin: m3.space8
+                role: 'bodySmall'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: qsTranslate('ChannelBackup', 'You can tick several places.') + ' '
+                    + qsTranslate('ChannelBackup', 'You can change this later in Settings.')
+            }
+        }
+    }
+
+    // pinned under the scroll: at 150 % the sheet is longer than the screen (design v1 9). A Dialog's footer stands at
+    // the sheet's bottom edge, under its bottom padding: the Android navigation bar's height is the footer's own
+    // bottom margin here (and the sheet's padding is 0), so that «Done» is never under the navigation bar
+    bottomPadding: 0
+    footer: Item {
+        implicitHeight: doneButton.implicitHeight + 2 * m3.space16 + app.navigationBarHeight
+        M3Button {
+            id: doneButton
+            objectName: 'channelBackupDone'
+            anchors.right: parent.right
+            anchors.rightMargin: m3.space16
+            anchors.top: parent.top
+            anchors.topMargin: m3.space16
+            width: Math.min(implicitWidth, parent.width - 2 * m3.space16)
+            text: qsTranslate('ChannelBackup', 'Done')
+            enabled: root.backup ? root.backup.draftValid : false
+            onClicked: {
+                if (root.backup.commitEdit()) {
+                    root._done = true
+                    root.close()
+                }
+            }
+        }
+    }
+}

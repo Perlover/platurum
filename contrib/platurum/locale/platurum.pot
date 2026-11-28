@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3145\n"
+"X-Platurum-SourceStringCount: 3221\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -476,47 +476,54 @@ msgctxt "ChannelState"
 msgid "Connection error"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:492
+#: electrum/gui/qml/qeapp.py:480
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:648
+#: electrum/gui/qml/qeapp.py:482
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr ""
+
+#: electrum/gui/qml/qeapp.py:646
 #, python-brace-format
 msgid "Payment received: {}"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1324 electrum/gui/qml/qeapp.py:1340
-#: electrum/gui/qml/qeapp.py:1391 electrum/gui/qml/qeapp.py:1441
+#: electrum/gui/qml/qeapp.py:1328 electrum/gui/qml/qeapp.py:1344
+#: electrum/gui/qml/qeapp.py:1395 electrum/gui/qml/qeapp.py:1445
 msgid "Could not collect the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1334 electrum/gui/qml/qeapp.py:1432
+#: electrum/gui/qml/qeapp.py:1338 electrum/gui/qml/qeapp.py:1436
 msgid "Collecting the log..."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1343 electrum/gui/qml/qeapp.py:1444
+#: electrum/gui/qml/qeapp.py:1347 electrum/gui/qml/qeapp.py:1448
 msgid "The log is empty"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1348 electrum/gui/qml/qeapp.py:1353
+#: electrum/gui/qml/qeapp.py:1352 electrum/gui/qml/qeapp.py:1357
 msgid "Platurum log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1352 electrum/gui/qml/qeapp.py:1453
+#: electrum/gui/qml/qeapp.py:1356 electrum/gui/qml/qeapp.py:1457
 msgid "Saved to Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1356 electrum/gui/qml/qeapp.py:1457
+#: electrum/gui/qml/qeapp.py:1360 electrum/gui/qml/qeapp.py:1461
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1447
+#: electrum/gui/qml/qeapp.py:1451
 msgctxt "Preferences"
 msgid "Share full log file"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1555
+#: electrum/gui/qml/qeapp.py:1559
 msgid "Sending crash reports is turned off in Platurum."
 msgstr ""
 
@@ -536,6 +543,295 @@ msgstr ""
 
 #: electrum/gui/qml/qebitcoin.py:91 electrum/wizard.py:709
 msgid "Unsupported wallet type"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:260
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:261
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:262
+#: electrum/gui/qml/qechannelbackup.py:339
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:267
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:275
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:276
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:278
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:279
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:280
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:290
+#: electrum/gui/qml/qechannelbackup.py:362
+#: electrum/gui/qml/qechannelbackup.py:384
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:297
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:300
+#: electrum/gui/qml/qechannelbackup.py:369
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:302
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:303
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:310
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:312
+#: electrum/gui/qml/qechannelbackup.py:389
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:315
+#: electrum/gui/qml/qechannelbackup.py:392
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:318
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:320
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:323
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:325
+#: electrum/gui/qml/qechannelbackup.py:349
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:325
+#: electrum/gui/qml/qechannelbackup.py:402
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:326
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:327
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:330
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:332
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:335
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:338
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:340
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:341
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:344
+#: electrum/gui/qml/qechannelbackup.py:377
+#: electrum/gui/qml/qechannelbackup.py:398
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:348
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+
+#: electrum/gui/qml/qechannelbackup.py:350
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:354
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:361
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:364
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:366
+#: electrum/gui/qml/qechannelbackup.py:368
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:367
+#: electrum/gui/qml/qechannelbackup.py:371
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:380
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:381
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:383
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:387
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:395
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:400
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:401
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:1284
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+
+#: electrum/gui/qml/qechannelbackup.py:1303
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:1305
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:1424
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:1668
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:1670
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr ""
+
+#: electrum/gui/qml/qechannelbackup.py:1671
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
 msgstr ""
 
 #: electrum/gui/qml/qechanneldetails.py:181
@@ -675,7 +971,7 @@ msgstr ""
 msgid "Error renaming wallet:\n"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3467
+#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3490
 msgid "This invoice has expired"
 msgstr ""
 
@@ -1016,57 +1312,57 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:605 electrum/gui/qt/main_window.py:1063
+#: electrum/gui/qml/qewallet.py:626 electrum/gui/qt/main_window.py:1063
 #: electrum/gui/stdio.py:132 electrum/gui/text.py:213
 msgid "Synchronizing..."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:798
+#: electrum/gui/qml/qewallet.py:819
 msgid "A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:799
+#: electrum/gui/qml/qewallet.py:820
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1019
+#: electrum/gui/qml/qewallet.py:1041
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1025
+#: electrum/gui/qml/qewallet.py:1047
 msgid "Sign on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1129 electrum/gui/qt/main_window.py:2988
+#: electrum/gui/qml/qewallet.py:1151 electrum/gui/qt/main_window.py:2988
 msgid "Transaction could not be saved."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1129 electrum/gui/qt/main_window.py:2989
+#: electrum/gui/qml/qewallet.py:1151 electrum/gui/qt/main_window.py:2989
 msgid "It conflicts with current history."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1142 electrum/gui/qt/send_tab.py:749
+#: electrum/gui/qml/qewallet.py:1164 electrum/gui/qt/send_tab.py:749
 #: electrum/gui/text.py:673
 msgid "Pay lightning invoice?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1214
+#: electrum/gui/qml/qewallet.py:1236
 msgid "No address available."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1215
+#: electrum/gui/qml/qewallet.py:1237
 msgid "All your addresses are used in pending requests."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1216
+#: electrum/gui/qml/qewallet.py:1238
 msgid "To see the list, press and hold the Receive button."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1225 electrum/gui/qt/receive_tab.py:320
+#: electrum/gui/qml/qewallet.py:1247 electrum/gui/qt/receive_tab.py:320
 msgid "Error creating payment request"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1385
+#: electrum/gui/qml/qewallet.py:1407
 msgid "Sign message?"
 msgstr ""
 
@@ -2336,7 +2632,7 @@ msgstr ""
 
 #: electrum/gui/qt/invoice_list.py:123
 #: electrum/gui/qt/transaction_dialog.py:869 electrum/invoices.py:51
-#: electrum/lnutil.py:756 electrum/plugins/trezor/qt.py:538
+#: electrum/lnutil.py:841 electrum/plugins/trezor/qt.py:538
 #: electrum/util.py:984 electrum/util.py:1000
 msgid "Unknown"
 msgstr ""
@@ -2997,7 +3293,7 @@ msgstr ""
 
 #: electrum/gui/qt/main_window.py:1970 electrum/gui/qt/main_window.py:2747
 #: electrum/gui/qt/main_window.py:3001 electrum/gui/qt/main_window.py:3022
-#: electrum/lnutil.py:755
+#: electrum/lnutil.py:840
 msgid "Success"
 msgstr ""
 
@@ -4847,7 +5143,7 @@ msgstr ""
 
 #: electrum/gui/qt/transaction_dialog.py:945
 #: electrum/gui/qt/wallet_info_dialog.py:139
-#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2929
+#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2952
 #: electrum/wallet.py:1954 electrum/wallet.py:1980
 msgid "unknown"
 msgstr ""
@@ -6077,132 +6373,132 @@ msgstr ""
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr ""
 
-#: electrum/lnutil.py:750
+#: electrum/lnutil.py:835
 msgid "Destination node"
 msgstr ""
 
-#: electrum/lnutil.py:776
+#: electrum/lnutil.py:861
 msgid "No path found"
 msgstr ""
 
-#: electrum/lnutil.py:781
+#: electrum/lnutil.py:866
 msgid "Fee budget exceeded"
 msgstr ""
 
-#: electrum/lnworker.py:611
+#: electrum/lnworker.py:613
 msgid "Address unknown for node:"
 msgstr ""
 
-#: electrum/lnworker.py:616
+#: electrum/lnworker.py:618
 msgid "Don't know any addresses for node:"
 msgstr ""
 
-#: electrum/lnworker.py:625
+#: electrum/lnworker.py:627
 msgid ".onion address, but no proxy configured"
 msgstr ""
 
-#: electrum/lnworker.py:629
+#: electrum/lnworker.py:631
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
-#: electrum/lnworker.py:2019 electrum/lnworker.py:2031
+#: electrum/lnworker.py:2042 electrum/lnworker.py:2054
 msgid "Outdated channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2022
+#: electrum/lnworker.py:2045
 msgid "This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2024 electrum/lnworker.py:2047
+#: electrum/lnworker.py:2047 electrum/lnworker.py:2070
 msgid "Please import new backups, exported by the wallet these channels belong to."
 msgstr ""
 
-#: electrum/lnworker.py:2034
+#: electrum/lnworker.py:2057
 msgid "The Lightning channels of this wallet cannot be recovered from seed."
 msgstr ""
 
-#: electrum/lnworker.py:2035
+#: electrum/lnworker.py:2058
 msgid "Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels."
 msgstr ""
 
-#: electrum/lnworker.py:2037
+#: electrum/lnworker.py:2060
 msgid "Please export new channel backups and store them in a safe place."
 msgstr ""
 
-#: electrum/lnworker.py:2042
+#: electrum/lnworker.py:2065
 msgid "Unusable channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2045
+#: electrum/lnworker.py:2068
 msgid "This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2048
+#: electrum/lnworker.py:2071
 msgid "If you have lost access to that wallet, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:2270
+#: electrum/lnworker.py:2293
 msgid "Forwarding"
 msgstr ""
 
-#: electrum/lnworker.py:2291
+#: electrum/lnworker.py:2314
 msgid "Open channel"
 msgstr ""
 
-#: electrum/lnworker.py:2310
+#: electrum/lnworker.py:2333
 msgid "Close channel"
 msgstr ""
 
-#: electrum/lnworker.py:2612
+#: electrum/lnworker.py:2635
 msgid "Requested channel capacity is over maximum."
 msgstr ""
 
-#: electrum/lnworker.py:2839
+#: electrum/lnworker.py:2862
 msgid "add peer timed out"
 msgstr ""
 
-#: electrum/lnworker.py:2851
+#: electrum/lnworker.py:2874
 msgid "open_channel timed out"
 msgstr ""
 
-#: electrum/lnworker.py:2904
+#: electrum/lnworker.py:2927
 msgid "This invoice has been paid already"
 msgstr ""
 
-#: electrum/lnworker.py:2906
+#: electrum/lnworker.py:2929
 msgid "A payment was already initiated for this invoice"
 msgstr ""
 
-#: electrum/lnworker.py:2908
+#: electrum/lnworker.py:2931
 msgid "A previous attempt to pay this invoice did not clear"
 msgstr ""
 
-#: electrum/lnworker.py:3475
+#: electrum/lnworker.py:3498
 msgid "Missing amount"
 msgstr ""
 
-#: electrum/lnworker.py:3479
+#: electrum/lnworker.py:3502
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:5552 electrum/wallet.py:3500 electrum/wallet.py:3545
+#: electrum/lnworker.py:5575 electrum/wallet.py:3500 electrum/wallet.py:3545
 msgid "This is a watching-only wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5619
+#: electrum/lnworker.py:5734
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5625
+#: electrum/lnworker.py:5740
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:5629
+#: electrum/lnworker.py:5744
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
 
-#: electrum/lnworker.py:5759
+#: electrum/lnworker.py:5874
 msgid "Please enable gossip"
 msgstr ""
 
@@ -9132,7 +9428,7 @@ msgid "About Platurum"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/AboutPage.qml:115
-#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:52
+#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:63
 #, qt-format
 msgctxt "WhatsNew|"
 msgid "Version %1"
@@ -9588,6 +9884,151 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr ""
 
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:21
+#: electrum/gui/qml/components_m3/SettingsTab.qml:370
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:145
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:156
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:68
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:158
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:70
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:159
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:71
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:180
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:92
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:193
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:211
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:220
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:139
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:227
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:146
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:228
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:147
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:244
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:253
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:269
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:255
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:256
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:275
+#: electrum/gui/qml/components_m3/ReceivePage.qml:297
+#: electrum/gui/qml/components_m3/ShareDialog.qml:145
+#: electrum/gui/qml/components_m3/controls/M3SuccessActionBlock.qml:61
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:280
+#: electrum/gui/qml/components_m3/ReceivePage.qml:314
+#: electrum/gui/qml/components_m3/ShareDialog.qml:157
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupPage.qml:300
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:21
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:59
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:112
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:121
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:127
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:160
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:161
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelBackupSheet.qml:180
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr ""
+
 #: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:40
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
@@ -9734,61 +10175,65 @@ msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:281
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:286
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:291
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:285
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:295
 msgctxt "ChannelDetails|"
 msgid "Channel node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:290
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:294
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:300
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:304
 msgctxt "ChannelDetails|"
 msgid "Funding Outpoint"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:297
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:315
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:307
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:325
 #: electrum/gui/qml/components_m3/TxDetailsPage.qml:38
 msgctxt "TxDetails|"
 msgid "On-chain Transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:308
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:318
 msgctxt "ChannelDetails|"
 msgid "Closing transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:312
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:322
 msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:353
-#: electrum/gui/qml/components_m3/main.qml:1019
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:363
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:366
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:377
 msgctxt "ChannelDetails|"
 msgid "Close channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:381
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:392
 msgctxt "ChannelDetails|"
 msgid "Delete channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:461
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:472
 msgctxt "ChannelDetails|"
 msgid "Unfreeze"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:462
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:473
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr ""
@@ -9814,7 +10259,6 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:123
-#: electrum/gui/qml/components_m3/main.qml:989
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Save Channel Backup"
 msgstr ""
@@ -9825,7 +10269,6 @@ msgid "The channel you created is not recoverable from seed."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml:126
-#: electrum/gui/qml/components_m3/main.qml:991
 msgctxt "ChannelOpenProgressDialog|"
 msgid "To prevent fund losses, please save this backup on another device."
 msgstr ""
@@ -9862,55 +10305,55 @@ msgctxt "Channels|"
 msgid "You have %1 open channel"
 msgid_plural "You have %1 open channels"
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:138
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:224
 msgctxt "Channels|"
 msgid "You can send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:143
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:229
 msgctxt "Channels|"
 msgid "You can receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:153
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:163
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:239
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:249
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:200
 #: electrum/gui/qml/components_m3/WalletDetailsPage.qml:204
 msgctxt "WalletDetails|"
 msgid "Lightning Node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:160
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:246
 msgctxt "Channels|"
 msgid "Other nodes can open a channel to you only after you connect to them (Open channel → Connect)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:161
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:247
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:185
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:271
 msgctxt "Channels|"
 msgid "Swap"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:200
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:286
 msgctxt "Channels|"
 msgid "Open Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:219
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:305
 msgctxt "Channels|"
 msgid "Lightning Channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:241
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:327
 msgctxt "Channels|"
 msgid "No Lightning channels yet in this wallet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelsTab.qml:259
+#: electrum/gui/qml/components_m3/ChannelsTab.qml:345
 msgctxt "Channels|"
 msgid "Channel backups"
 msgstr ""
@@ -11063,7 +11506,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:42
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:59
-#: electrum/gui/qml/components_m3/SettingsTab.qml:542
+#: electrum/gui/qml/components_m3/SettingsTab.qml:556
 msgctxt "Preferences|"
 msgid "Share full log file"
 msgstr ""
@@ -11074,7 +11517,7 @@ msgid "The file will contain the log without the replacements that \"Share log f
 msgstr ""
 
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:51
-#: electrum/gui/qml/components_m3/SettingsTab.qml:659
+#: electrum/gui/qml/components_m3/SettingsTab.qml:673
 msgctxt "main|"
 msgid "Cancel"
 msgstr ""
@@ -11544,19 +11987,19 @@ msgid "Message"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:119
-#: electrum/gui/qml/components_m3/SettingsTab.qml:704
+#: electrum/gui/qml/components_m3/SettingsTab.qml:718
 msgctxt "MessageDialog|"
 msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:125
-#: electrum/gui/qml/components_m3/SettingsTab.qml:684
+#: electrum/gui/qml/components_m3/SettingsTab.qml:698
 msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:131
-#: electrum/gui/qml/components_m3/SettingsTab.qml:689
+#: electrum/gui/qml/components_m3/SettingsTab.qml:703
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr ""
@@ -11683,7 +12126,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/NetworkPage.qml:301
 #: electrum/gui/qml/components_m3/SettingsPage.qml:15
 #: electrum/gui/qml/components_m3/WalletMainView.qml:29
-#: electrum/gui/qml/components_m3/WalletMainView.qml:104
+#: electrum/gui/qml/components_m3/WalletMainView.qml:116
 #: electrum/gui/qml/components_m3/main.qml:304
 msgctxt "WalletMainView|"
 msgid "Settings"
@@ -12055,73 +12498,73 @@ msgctxt "PasswordDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:210
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:244
 msgctxt "SendDialog|"
 msgid "Cannot import Channel Backup, Lightning not enabled."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:216
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:250
 msgctxt "SendDialog|"
 msgid "Import Channel Backup?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:235
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:269
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:236
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:270
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:281
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:315
 msgctxt "WalletMainView|"
 msgid "Insufficient balance to pay over Lightning. Pay on-chain instead?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:302
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:336
 msgctxt "WalletMainView|"
 msgid "Warning: Some data (prev txs / \"full utxos\") was left out of the QR code as it would not fit."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:303
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:337
 msgctxt "WalletMainView|"
 msgid "This might cause issues if signing offline."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:304
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:338
 msgctxt "WalletMainView|"
 msgid "As a workaround, copy to clipboard or use the Share option instead."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:348
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:382
 msgctxt "WalletMainView|"
 msgid "Sweep transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:350
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:384
 msgctxt "WalletMainView|"
 msgid "Total sweep amount"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:352
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:386
 msgctxt "WalletMainView|"
 msgid "Sweep..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:353
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:387
 msgctxt "WalletMainView|"
 msgid "Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:358
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:664
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:392
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:711
 msgctxt "WalletMainView|"
 msgid "Confirm Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:359
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:393
 msgctxt "WalletMainView|"
 msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
@@ -12129,71 +12572,71 @@ msgid ""
 "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:384
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:425
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:444
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:507
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:547
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:560
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:568
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:576
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:642
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:418
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:459
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:489
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:554
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:594
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:607
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:615
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:623
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:689
 msgctxt "WalletMainView|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:473
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:519
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:570
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:617
 msgctxt "WalletMainView|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:586
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:633
 msgctxt "WalletMainView|"
 msgid "You do not have enough on-chain funds to protect your Lightning channels."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:587
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:634
 #, qt-format
 msgctxt "WalletMainView|"
 msgid "You should have at least %1 on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:591
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:638
 msgctxt "WalletMainView|"
 msgid "Do you want to perform a swap?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:615
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:662
 msgctxt "WalletMainView|"
 msgid "Confirm Payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:625
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:672
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to one of the co-cigners or signing devices"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:627
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:674
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to the signing device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:631
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:678
 msgctxt "WalletMainView|"
 msgid "Transaction created and partially signed by this wallet. Present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:633
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:680
 msgctxt "WalletMainView|"
 msgid "Transaction created but not signed by this wallet yet. Sign the transaction and present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:643
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:690
 msgctxt "WalletMainView|"
 msgid "Could not sign tx"
 msgstr ""
@@ -12235,22 +12678,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ReceivePage.qml:297
-#: electrum/gui/qml/components_m3/ShareDialog.qml:145
-#: electrum/gui/qml/components_m3/controls/M3SuccessActionBlock.qml:61
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 #: electrum/gui/qml/components_m3/ReceivePage.qml:305
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/ReceivePage.qml:314
-#: electrum/gui/qml/components_m3/ShareDialog.qml:157
-msgctxt "GenericShareDialog|"
-msgid "Share"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ReceivePage.qml:324
@@ -12490,7 +12920,7 @@ msgid "%1 %"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:194
-#: electrum/gui/qml/components_m3/SettingsTab.qml:626
+#: electrum/gui/qml/components_m3/SettingsTab.qml:640
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""
@@ -12580,151 +13010,151 @@ msgctxt "Preferences|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:367
+#: electrum/gui/qml/components_m3/SettingsTab.qml:381
 #, qt-format
 msgctxt "Preferences|"
 msgid "<b>%1%</b> of payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:386
+#: electrum/gui/qml/components_m3/SettingsTab.qml:400
 msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:396
+#: electrum/gui/qml/components_m3/SettingsTab.qml:410
 msgctxt "Preferences|"
 msgid "Update every"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:398
+#: electrum/gui/qml/components_m3/SettingsTab.qml:412
 msgctxt "Preferences|"
 msgid "1 hour"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:399
+#: electrum/gui/qml/components_m3/SettingsTab.qml:413
 msgctxt "Preferences|"
 msgid "2 hours"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:400
+#: electrum/gui/qml/components_m3/SettingsTab.qml:414
 msgctxt "Preferences|"
 msgid "4 hours"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:401
+#: electrum/gui/qml/components_m3/SettingsTab.qml:415
 msgctxt "Preferences|"
 msgid "8 hours"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:413
+#: electrum/gui/qml/components_m3/SettingsTab.qml:427
 msgctxt "Preferences|"
 msgid "Only on unmetered networks (Wi-Fi)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:422
+#: electrum/gui/qml/components_m3/SettingsTab.qml:436
 msgctxt "Preferences|"
 msgid "Only while charging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:449
+#: electrum/gui/qml/components_m3/SettingsTab.qml:463
 msgctxt "Preferences|"
 msgid "Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:454
+#: electrum/gui/qml/components_m3/SettingsTab.qml:468
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:461
+#: electrum/gui/qml/components_m3/SettingsTab.qml:475
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:468
+#: electrum/gui/qml/components_m3/SettingsTab.qml:482
 msgctxt "Preferences|"
 msgid "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:469
+#: electrum/gui/qml/components_m3/SettingsTab.qml:483
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:480
+#: electrum/gui/qml/components_m3/SettingsTab.qml:494
 msgctxt "Preferences|"
 msgid "Advanced"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:487
+#: electrum/gui/qml/components_m3/SettingsTab.qml:501
 msgctxt "Preferences|"
 msgid "Synchronize labels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:494
+#: electrum/gui/qml/components_m3/SettingsTab.qml:508
 msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:501
+#: electrum/gui/qml/components_m3/SettingsTab.qml:515
 msgctxt "Preferences|"
 msgid "Enable debug logs (for developers)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:510
+#: electrum/gui/qml/components_m3/SettingsTab.qml:524
 msgctxt "Preferences|"
 msgid "Write a log file, to send it to the developers if something goes wrong"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:520
-#: electrum/gui/qml/components_m3/SettingsTab.qml:524
+#: electrum/gui/qml/components_m3/SettingsTab.qml:534
+#: electrum/gui/qml/components_m3/SettingsTab.qml:538
 msgctxt "Preferences|"
 msgid "Share log file"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:525
+#: electrum/gui/qml/components_m3/SettingsTab.qml:539
 msgctxt "Preferences|"
 msgid "The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:556
+#: electrum/gui/qml/components_m3/SettingsTab.qml:570
 msgctxt "SettingsTab|"
 msgid "More"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:563
+#: electrum/gui/qml/components_m3/SettingsTab.qml:577
 msgctxt "SettingsTab|"
 msgid "Network"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:564
-#: electrum/gui/qml/components_m3/SettingsTab.qml:595
+#: electrum/gui/qml/components_m3/SettingsTab.qml:578
+#: electrum/gui/qml/components_m3/SettingsTab.qml:609
 msgctxt "SettingsTab|"
 msgid "Disconnected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:571
+#: electrum/gui/qml/components_m3/SettingsTab.qml:585
 #: electrum/gui/qml/components_m3/main.qml:313
 msgctxt "main|"
 msgid "About"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:595
+#: electrum/gui/qml/components_m3/SettingsTab.qml:609
 msgctxt "SettingsTab|"
 msgid "Connected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:627
+#: electrum/gui/qml/components_m3/SettingsTab.qml:641
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:649
+#: electrum/gui/qml/components_m3/SettingsTab.qml:663
 msgctxt "main|"
 msgid "Close Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:654
+#: electrum/gui/qml/components_m3/SettingsTab.qml:668
 msgctxt "main|"
 msgid "On next start"
 msgstr ""
@@ -13447,13 +13877,13 @@ msgid "Failed to update biometric authentication to new password: "
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:27
-#: electrum/gui/qml/components_m3/WalletMainView.qml:102
+#: electrum/gui/qml/components_m3/WalletMainView.qml:114
 msgctxt "WalletMainView|"
 msgid "Channels"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/WalletMainView.qml:28
-#: electrum/gui/qml/components_m3/WalletMainView.qml:103
+#: electrum/gui/qml/components_m3/WalletMainView.qml:115
 msgctxt "WalletMainView|"
 msgid "History"
 msgstr ""
@@ -13473,7 +13903,7 @@ msgctxt "WalletMainView|"
 msgid "watch-only"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/WalletMainView.qml:101
+#: electrum/gui/qml/components_m3/WalletMainView.qml:113
 msgctxt "WalletMainView|"
 msgid "Wallet"
 msgstr ""
@@ -13941,7 +14371,7 @@ msgid "Network"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/main.qml:684
-#: electrum/gui/qml/components_m3/main.qml:1068
+#: electrum/gui/qml/components_m3/main.qml:938
 msgctxt "main|"
 msgid "Error"
 msgstr ""
@@ -13951,37 +14381,17 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1013
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:1014
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:1015
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:1028
-msgctxt "Channels|"
-msgid "Later"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/main.qml:1171
+#: electrum/gui/qml/components_m3/main.qml:1034
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1174
+#: electrum/gui/qml/components_m3/main.qml:1037
 msgctxt "main|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/main.qml:1231
+#: electrum/gui/qml/components_m3/main.qml:1094
 msgctxt "main|"
 msgid "Invalid Password"
 msgstr ""

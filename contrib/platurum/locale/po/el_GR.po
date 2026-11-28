@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "Σφάλμα σύνδεσης"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Ανοίξτε αυτό το πορτοφόλι για να αποθηκεύσετε το αντίγραφο ασφαλείας του καναλιού."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Το αντίγραφο ασφαλείας καναλιών ενημερώθηκε."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Το αντίγραφό του δεν έχει αποθηκευτεί ακόμη: ανοίξτε το πορτοφόλι."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr "Λάθος τύπος κλειδιού"
 
 msgid "Unsupported wallet type"
 msgstr "Μη υποστηριζόμενος τύπος πορτοφολιού"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Αυτό το πορτοφόλι δεν κάνει μόνο του αντίγραφο ασφαλείας των καναλιών του"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Δεν έχει ιδιωτικά κλειδιά. Κοινοποιείτε το αντίγραφο ασφαλείας μετά από κάθε νέο κανάλι."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Κοινοποίηση"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Το κανάλι από {} δεν προστατεύεται ακόμη"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Μέχρι να αποθηκευτεί εκτός αυτού του τηλεφώνου, τα κεφάλαια αυτού του καναλιού μπορεί να χαθούν μαζί με το τηλέφωνο· η ανάκτηση μόνο από τις λέξεις κλειδιά δεν είναι εγγυημένη."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: χωρίς πρόσβαση · το πορτοφόλι θα δοκιμάσει ξανά"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Χειροκίνητη αποθήκευση"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: αυτό το πορτοφόλι δεν μπορεί να ανοίξει το αρχείο, γι' αυτό δεν το αντικαθιστά μόνο του."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Το αντίγραφο ασφαλείας γράφτηκε στο {}. {}: χωρίς πρόσβαση."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: το αρχείο δεν υπάρχει πια ή δεν επιτρέπεται πλέον η πρόσβαση. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Μία από τις τοποθεσίες δεν είναι προσβάσιμη"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Το πορτοφόλι δεν έχει ξεκλειδωθεί ακόμη: το αντίγραφο ασφαλείας θα γραφτεί μόλις ξεκλειδωθεί."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Η τοποθεσία του αντιγράφου περιέχει κανάλια που δεν έχει αυτό το πορτοφόλι. Η εγγραφή σταμάτησε για να μη διαγραφούν."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Μια άλλη συσκευή με αυτό το πορτοφόλι γράφει στο {}. Τίποτα δεν αντικαθίσταται. Τα κανάλια της μπορούν να προστεθούν μέσω «Ανάκτηση κεφαλαίων Lightning»."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Ένα νέο κανάλι δεν είναι ακόμη στο αντίγραφο ασφαλείας. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Το αντίγραφο ασφαλείας άλλαξε και δεν έχει γραφτεί ακόμη. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · τελευταία εγγραφή {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Αναμονή εγγραφής"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Αποθήκευση τώρα"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Αλλαγές σε αναμονή αποθήκευσης"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Αν χαθεί το τηλέφωνο, τα κεφάλαια στα κανάλια σας μπορεί να χαθούν."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Στάλθηκε χειροκίνητα: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Το νέο κανάλι δεν έχει σταλεί ακόμη."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Το αρχείο «{}» υπάρχει μόνο σε αυτό το τηλέφωνο."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Προστασία"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Αντίγραφο μόνο σε αυτό το τηλέφωνο"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Έλεγχος αρχείου…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} και {} ακόμη τοποθεσία"
+msgstr[1] "{} και {} ακόμη τοποθεσίες"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Το αντίγραφο ασφαλείας καναλιών γράφτηκε"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "Στο {} γράφει ο κόμβος Lightning άλλης συσκευής με τις ίδιες λέξεις κλειδιά. Το πορτοφόλι δεν το αντικαθιστά: επιλέξτε άλλο αρχείο."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Το αρχείο του αντιγράφου είναι κατεστραμμένο ή δεν ανήκει σε αυτό το πορτοφόλι"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Επανεγγραφή"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Χωρίς πρόσβαση στην τοποθεσία του αντιγράφου"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Επιλογή τοποθεσίας"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Χωρίς πρόσβαση: το αρχείο δεν υπάρχει πια ή δεν επιτρέπεται πλέον η πρόσβαση"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Δεν ήταν δυνατή η εγγραφή σε αυτό το αρχείο: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Αυτό το αρχείο περιέχει το αντίγραφο ασφαλείας άλλου πορτοφολιού. Επιλέξτε άλλο αρχείο."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Αυτό το αρχείο ανήκει σε άλλη συσκευή με τις ίδιες λέξεις κλειδιά. Επιλέξτε άλλο αρχείο."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "θα γραφτεί όταν ανοίξει το πρώτο κανάλι"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "γράφτηκε {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Γράφτηκε {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "Στο αντίγραφο ασφαλείας: {} κανάλι"
+msgstr[1] "Στο αντίγραφο ασφαλείας: {} κανάλια"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Μνήμη τηλεφώνου · αντιγράφεται από το Syncthing ή άλλη εφαρμογή"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Μόνο μνήμη τηλεφώνου: δεν προστατεύει από την απώλεια του τηλεφώνου."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Κοινοποίηση αντιγράφου ασφαλείας"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Στο αντίγραφο ασφαλείας καναλιών · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Μόνο σε αυτό το τηλέφωνο"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Δεν είναι ακόμη στο αντίγραφο"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7133,6 +7368,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Αντίγραφο ασφαλείας καναλιών"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Πού θα φυλάσσεται"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Ένα αρχείο της επιλογής σας"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Για παράδειγμα σε έναν φάκελο Nextcloud ή σε έναν φάκελο που το Syncthing αντιγράφει σε άλλη συσκευή. Οι «Λήψεις» και άλλοι φάκελοι που υπάρχουν μόνο σε αυτό το τηλέφωνο δεν προστατεύουν από την απώλειά του."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "«%1»"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Το Syncthing ή άλλη εφαρμογή αντιγράφει αυτόν τον φάκελο"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Προσθήκη άλλου αρχείου"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Χειροκίνητη κοινοποίηση"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Μετά από κάθε νέο κανάλι στέλνετε μόνοι σας το αντίγραφο ασφαλείας: με email, στο Telegram, στο Nextcloud ή σε οποιαδήποτε εφαρμογή. Το άνοιγμα καναλιού δεν το περιμένει."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Το αρχείο γράφεται στην επιλεγμένη τοποθεσία. Αν το αντίγραφο ασφαλείας δεν έχει φύγει ακόμη από αυτό το τηλέφωνο, τα κεφάλαια στα κανάλια σας μπορεί να χαθούν μαζί του· η ανάκτηση μόνο από τις λέξεις κλειδιά δεν είναι εγγυημένη."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Κοινοποίηση αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Αρχείο, κείμενο ή κωδικός QR, σε οποιαδήποτε εφαρμογή. Δεν μετράει ως αποθήκευση."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Δεν υπάρχουν ακόμη κανάλια: δεν υπάρχει τίποτα για αντίγραφο ασφαλείας."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Κοινοποίηση"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Πάρα πολλά κανάλια για έναν κωδικό QR: κοινοποιήστε το ως αρχείο ή κείμενο."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Πού θα φυλάσσεται το αντίγραφο ασφαλείας καναλιών"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Το πορτοφόλι γράφει ένα αντίγραφο ασφαλείας όλων των καναλιών σας στις τοποθεσίες που επιλέγετε και το ενημερώνει μόνο του όταν προστίθεται κανάλι. Με αυτό και τις λέξεις κλειδιά σας μπορείτε να ανακτήσετε τα κεφάλαια Lightning σε νέο τηλέφωνο."
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Αυτό το αρχείο βρίσκεται στη μνήμη του τηλεφώνου. Αντιγράφει το Syncthing ή άλλη εφαρμογή τον φάκελό του σε άλλη συσκευή;"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Ναι, αντιγράφεται"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Μπορείτε να επιλέξετε πολλές τοποθεσίες."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Μπορείτε να το αλλάξετε αργότερα στις Ρυθμίσεις."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Τέλος"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "μ/δ (ασύνδετο)"
@@ -7245,6 +7585,10 @@ msgstr "εισαγόμενο"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "εντός αλυσίδας"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Αντίγραφο ασφαλείας"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7362,8 +7706,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Άλλοι κόμβοι μπορούν να ανοίξουν κανάλι προς εσάς μόνο αφού συνδεθείτε μαζί τους (Άνοιγμα καναλιού → Σύνδεση)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Ένα κανάλι που ανοίγει άλλος κόμβος προς εσάς δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά σας: αποθηκεύστε αντίγραφο ασφαλείας του πορτοφολιού σας αφού ανοίξει."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Ένα κανάλι που ανοίγει προς εσάς άλλος κόμβος δεν ανακτάται από τις λέξεις κλειδιά σας: το πορτοφόλι το κρατά στο αντίγραφο ασφαλείας καναλιών."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9213,17 +9557,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr ""
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Κοινοποίηση"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10563,22 +10899,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Κλείσιμο του Platurum;"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Άνοιξε κανάλι προς εσάς"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς εσάς. Αυτό το κανάλι δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά σας."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Αποθηκεύστε το αντίγραφο ασφαλείας του σε άλλη συσκευή: χωρίς αυτό, τα κεφάλαια σε αυτό το κανάλι μπορεί να χαθούν μαζί με αυτή τη συσκευή."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Αργότερα"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Η πληρωμή ολοκληρώθηκε με επιτυχία"
@@ -11103,6 +11423,29 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Ανοίξτε αυτό το πορτοφόλι για να αποθηκεύσετε το αντίγραφο ασφαλείας του καναλιού."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Ένα κανάλι που ανοίγει άλλος κόμβος προς εσάς δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά σας: αποθηκεύστε αντίγραφο ασφαλείας του πορτοφολιού σας αφού ανοίξει."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Άνοιξε κανάλι προς εσάς"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς εσάς. Αυτό το κανάλι δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά σας."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Αποθηκεύστε το αντίγραφο ασφαλείας του σε άλλη συσκευή: χωρίς αυτό, τα κεφάλαια σε αυτό το κανάλι μπορεί να χαθούν μαζί με αυτή τη συσκευή."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Αργότερα"
 
 #~ msgid "in {}"
 #~ msgstr "σε {}"

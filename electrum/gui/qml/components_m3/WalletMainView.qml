@@ -48,6 +48,18 @@ M3Page {
         && News.lit.indexOf('settings') >= 0
         && !(app.pendingIntent !== '' || _paymentFlow.externalLinkInProgress)
 
+    // Platurum (BR-259, design v2 2.8): the dot of the Channels tab — set by the channel backup when, without the
+    // user's action, an incoming channel left it unprotected or a place failed; it goes when the tab is opened
+    readonly property var _channelBackup: Daemon.currentWallet && Daemon.currentWallet.isLightning
+        ? Daemon.currentWallet.channelBackup : null
+    readonly property bool _channelsBadge: !!_channelBackup && _channelBackup.dot === true
+    onCurrentTabChanged: {
+        if (currentTab == 1 && !!_channelBackup) {
+            _channelBackup.dotSeen()
+            _channelBackup.verifyIfStale()
+        }
+    }
+
     // the strip under the Android navigation bar continues the navigation bar of this page
     navigationBarBackgroundColor: m3.surfaceContainer
 
@@ -99,7 +111,7 @@ M3Page {
             onActivated: (index) => { root.currentTab = index }
             model: [
                 { iconName: 'account_balance_wallet', text: qsTr('Wallet') },
-                { iconName: 'hub', text: qsTr('Channels') },
+                { iconName: 'hub', text: qsTr('Channels'), badge: root._channelsBadge },
                 { iconName: 'history', text: qsTr('History') },
                 { iconName: 'settings', text: qsTr('Settings'), badge: root._settingsBadge }
             ]

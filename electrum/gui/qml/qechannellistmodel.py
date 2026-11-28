@@ -18,19 +18,6 @@ if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
 
 
-def is_unacknowledged_incoming(wallet: 'Abstract_Wallet', channel) -> bool:
-    """Platurum (BR-52, BR-78): opened by another node (never recoverable from the seed: no OP_RETURN of ours), not
-    closed, its window not acknowledged yet. Read by the channel model (GUI thread) and by the background notifier
-    (QEAppController's IncomingChannelNotifier, asyncio thread): it only reads (the db under its own lock)."""
-    if channel.is_backup() or channel.is_initiator() or channel.has_onchain_backup():
-        return False
-    if wallet.lnworker.get_channel_by_id(channel.channel_id) is not channel:
-        return False  # the acceptance's temporary channel object (saved before the stored one exists)
-    if channel.get_state() not in QEChannelListModel._INCOMING_STATES:
-        return False
-    return QEChannelListModel._incoming_key(channel) not in wallet.db.get('acknowledged_warnings', [])
-
-
 class QEChannelListModel(QAbstractListModel, QtEventListener):
     _logger = get_logger(__name__)
 
@@ -45,17 +32,10 @@ class QEChannelListModel(QAbstractListModel, QtEventListener):
 
     _network_signal = pyqtSignal(str, object)
 
-    # Platurum (BR-52, plan v2 R5): a channel another node opened to this wallet, whose backup window was not shown yet
-    # (the key is not in the wallet's acknowledged_warnings): its id, its backup and the key to acknowledge
-    incomingChannelOpened = pyqtSignal([str, str, str], arguments=['cid', 'backup', 'key'])
-    INCOMING_CHANNEL_KEY_PREFIX = 'incoming_channel_backup:'
-    _INCOMING_STATES = (ChannelState.OPENING, ChannelState.FUNDED, ChannelState.OPEN)
-
     def __init__(self, wallet: 'Abstract_Wallet', parent=None):
         super().__init__(parent)
         self.wallet = wallet
         self._channels = []
-        self._announced = set()  # cids announced by an event: a burst of events about one channel announces it once
 
         self._fm_backups = None
         self._fm_nobackups = None
@@ -73,37 +53,6 @@ class QEChannelListModel(QAbstractListModel, QtEventListener):
     def on_event_channel(self, wallet, channel):
         if wallet == self.wallet and self.wallet.lnworker:
             self.on_channel_updated(channel)
-            if channel.channel_id.hex() not in self._announced:
-                self._maybe_announce_incoming(channel)
-
-    @staticmethod
-    def _incoming_key(channel) -> str:
-        return QEChannelListModel.INCOMING_CHANNEL_KEY_PREFIX + channel.channel_id.hex()
-
-    def _is_unacknowledged_incoming(self, channel) -> bool:
-        return is_unacknowledged_incoming(self.wallet, channel)
-
-    def _maybe_announce_incoming(self, channel) -> bool:
-        if not self._is_unacknowledged_incoming(channel):
-            return False
-        cid = channel.channel_id.hex()
-        try:
-            backup = self.wallet.lnworker.export_channel_backup(channel.channel_id)
-        except Exception:
-            self._logger.exception(f'could not export the backup of the incoming channel {cid}')
-            return False  # not announced: the next event tries again
-        self._announced.add(cid)
-        self.incomingChannelOpened.emit(cid, backup, self._incoming_key(channel))
-        return True
-
-    @pyqtSlot()
-    def announceIncomingChannels(self):
-        """every incoming channel whose window was not acknowledged, whether an event announced it already or not
-        (its signal may have gone out with nobody listening: another wallet was the current one, or the app died)"""
-        if not self.wallet.lnworker:
-            return
-        for channel in list(self.wallet.lnworker.channels.values()):
-            self._maybe_announce_incoming(channel)
 
     @qt_event_listener
     def on_event_channels_updated(self, wallet):

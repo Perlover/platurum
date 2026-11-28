@@ -369,8 +369,14 @@ msgid "Connection error"
 msgstr "Kesalahan koneksi"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Node lain membuka saluran ke dompet Anda “{}”. Buka dompet ini untuk menyimpan cadangan saluran tersebut."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Node lain membuka saluran ke dompet Anda “{}”. Cadangan saluran sudah diperbarui."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Node lain membuka saluran ke dompet Anda “{}”. Cadangannya belum disimpan: buka dompet."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -412,6 +418,233 @@ msgstr "Jenis kunci salah"
 
 msgid "Unsupported wallet type"
 msgstr "Jenis dompet tidak didukung"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Dompet ini tidak mencadangkan salurannya sendiri"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Dompet ini tidak memiliki kunci privat. Bagikan cadangan setelah setiap saluran baru."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Bagikan"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Saluran dari {} belum terlindungi"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Sampai disimpan di luar ponsel ini, dana di saluran ini bisa hilang bersama ponsel; pemulihan hanya dari benih tidak dijamin."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: tidak ada akses · dompet akan mencoba lagi"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Simpan manual"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: dompet ini tidak dapat membuka file tersebut, jadi tidak menimpanya sendiri."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Cadangan ditulis ke {}. {}: tidak ada akses."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: file hilang atau tidak diizinkan lagi. Perubahan baru hanya ada di ponsel ini."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Salah satu tempat tidak dapat dijangkau"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Lihat"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Dompet belum dibuka kuncinya: cadangan akan ditulis setelah kuncinya dibuka."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Tempat cadangan berisi saluran yang tidak dimiliki dompet ini. Penulisan dihentikan agar saluran itu tidak terhapus."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Perangkat lain dengan dompet ini menulis ke {}. Tidak ada yang ditimpa. Salurannya dapat ditambahkan lewat “Dapatkan kembali dana Lightning Anda”."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Saluran baru belum ada di cadangan. Dompet akan mencoba lagi sendiri."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Cadangan sudah berubah dan belum ditulis. Dompet akan mencoba lagi sendiri."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · terakhir ditulis {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Menunggu ditulis"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Simpan sekarang"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Perubahan menunggu disimpan"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Jika ponsel hilang, dana di saluran Anda bisa hilang."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Dikirim manual: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Saluran baru belum dikirim."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "File “{}” hanya ada di ponsel ini."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Lindungi"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Cadangan hanya di ponsel ini"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Memeriksa file…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} dan {} tempat lainnya"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Cadangan saluran ditulis"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} ditulis oleh node Lightning perangkat lain dengan benih yang sama. Dompet tidak menimpanya: pilih file lain."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "File cadangan rusak atau bukan milik dompet ini"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Tulis ulang"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Tidak ada akses ke tempat cadangan"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Pilih tempat"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Tidak ada akses: file hilang atau tidak diizinkan lagi"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Tidak dapat menulis ke file ini: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "File ini berisi cadangan dompet lain. Pilih file lain."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "File ini milik perangkat lain dengan benih yang sama. Pilih file lain."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "akan ditulis saat saluran pertama dibuka"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "ditulis {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Ditulis {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "Dalam cadangan: {} saluran"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Memori ponsel · disalin oleh Syncthing atau aplikasi lain"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Hanya memori ponsel: tidak melindungi jika ponsel hilang."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Bagikan cadangan"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Dalam cadangan saluran · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Hanya di ponsel ini"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Belum ada di cadangan"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7103,6 +7336,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "Oke"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Cadangan saluran"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Tempat menyimpan"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "File pilihan Anda"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Dompet ini tidak memiliki kunci privat: dompet tidak menulis cadangan sendiri. Hanya “Bagikan manual” yang bisa dilakukan."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Misalnya di folder Nextcloud, atau di folder yang disalin Syncthing ke perangkat lain. “Download” dan folder lain yang hanya ada di ponsel ini tidak melindungi jika ponsel hilang."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "“%1”"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing atau aplikasi lain menyalin folder ini"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Tambah file lain"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Bagikan manual"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Setelah setiap saluran baru, Anda sendiri yang mengirim cadangan: lewat email, ke Telegram, Nextcloud, atau aplikasi apa pun. Pembukaan saluran tidak menunggunya."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "File ditulis ke tempat yang dipilih. Jika cadangan belum keluar dari ponsel ini, dana di saluran Anda bisa hilang bersama ponsel; pemulihan hanya dari benih tidak dijamin."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Bagikan cadangan"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "File, teks, atau kode QR, ke aplikasi apa pun. Tidak dihitung sebagai tersimpan."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Belum ada saluran: tidak ada yang perlu dicadangkan."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Bagikan"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Terlalu banyak saluran untuk satu kode QR: bagikan sebagai file atau teks."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Tempat menyimpan cadangan saluran"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Dompet menulis satu cadangan semua saluran Anda ke tempat yang Anda centang dan memperbaruinya sendiri saat saluran ditambahkan. Dengan cadangan ini dan benih Anda, dana Lightning Anda bisa didapatkan kembali di ponsel baru."
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "File ini ada di memori ponsel. Apakah Syncthing atau aplikasi lain menyalin foldernya ke perangkat lain?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Ya, disalin"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Tidak"
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Anda dapat mencentang beberapa tempat."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Anda dapat mengubahnya nanti di Pengaturan."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Selesai"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "t/a (offline)"
@@ -7215,6 +7553,10 @@ msgstr "diimpor"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "on-chain"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Cadangan"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7331,8 +7673,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Node lain hanya dapat membuka saluran ke Anda setelah Anda terhubung ke node tersebut (Buka saluran → Hubungkan)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Saluran yang dibuka node lain ke Anda tidak dapat dipulihkan dari benih Anda: simpan cadangan dompet Anda setelah saluran itu terbuka."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Saluran yang dibuka node lain ke Anda tidak dapat dipulihkan dari benih Anda: dompet menyimpannya di cadangan saluran."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9170,17 +9512,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr "Tidak pernah"
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Disalin!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Bagikan"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10516,22 +10850,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Tutup Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Saluran dibuka ke Anda"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Node lain membuka saluran ke Anda. Saluran ini tidak dapat dipulihkan dari benih Anda."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Simpan cadangan saluran ini di perangkat lain: tanpa cadangan itu, dana di saluran ini dapat hilang bersama perangkat ini."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Nanti"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Pembayaran berhasil"
@@ -11055,6 +11373,29 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Node lain membuka saluran ke dompet Anda “{}”. Buka dompet ini untuk menyimpan cadangan saluran tersebut."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Saluran yang dibuka node lain ke Anda tidak dapat dipulihkan dari benih Anda: simpan cadangan dompet Anda setelah saluran itu terbuka."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Saluran dibuka ke Anda"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Node lain membuka saluran ke Anda. Saluran ini tidak dapat dipulihkan dari benih Anda."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Simpan cadangan saluran ini di perangkat lain: tanpa cadangan itu, dana di saluran ini dapat hilang bersama perangkat ini."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Nanti"
 
 #~ msgid "in {}"
 #~ msgstr "dalam {}"

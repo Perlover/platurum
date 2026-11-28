@@ -383,8 +383,14 @@ msgid "Connection error"
 msgstr "Napaka povezave"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Odprite to denarnico, da shranite varnostno kopijo kanala."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Varnostna kopija kanalov je posodobljena."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Njegova varnostna kopija še ni shranjena: odprite denarnico."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -426,6 +432,239 @@ msgstr "Napačna vrsta ključa"
 
 msgid "Unsupported wallet type"
 msgstr "Nepodprta vrsta denarnice"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Ta denarnica sama ne ustvarja varnostne kopije svojih kanalov"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Nima zasebnih ključev. Po vsakem novem kanalu delite varnostno kopijo."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Deli"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nastavitve."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Kanal od {} še ni zaščiten"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Dokler ni shranjen zunaj tega telefona, lahko sredstva v tem kanalu izgubite skupaj s telefonom; obnova samo iz semena ni zagotovljena."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: ni dostopa · denarnica bo poskusila znova"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Poskusi znova"
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Shrani ročno"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: denarnica te datoteke ne more odpreti, zato je sama ne prepiše."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Varnostna kopija je zapisana v {}. {}: ni dostopa."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: datoteke ni več ali dostop do nje ni več dovoljen. Nove spremembe so samo na tem telefonu."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Eno od mest ni dosegljivo"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Prikaži"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Denarnica še ni odklenjena: varnostna kopija bo zapisana, ko bo odklenjena."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Na mestu varnostne kopije so kanali, ki jih ta denarnica nima. Zapisovanje je ustavljeno, da jih ne izbriše."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Druga naprava s to denarnico zapisuje v {}. Nič ni prepisano. Njene kanale lahko dodate s „Povrnite si sredstva Lightning“."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Novega kanala še ni v varnostni kopiji. Denarnica bo sama poskusila znova."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Varnostna kopija se je spremenila in še ni zapisana. Denarnica bo sama poskusila znova."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · zadnji zapis {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Čaka na zapis"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Shrani zdaj"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Spremembe čakajo na shranjevanje"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Če izgubite telefon, lahko izgubite sredstva v svojih kanalih."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Poslano ročno: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Novi kanal še ni poslan."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Datoteka „{}“ je samo na tem telefonu."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Zaščiti"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Varnostna kopija samo na tem telefonu"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Preverjam datoteko…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} in še {} mesto"
+msgstr[1] "{} in še {} mesti"
+msgstr[2] "{} in še {} mesta"
+msgstr[3] "{} in še {} mest"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Varnostna kopija kanalov zapisana"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "V {} zapisuje vozlišče Lightning druge naprave z istim semenom. Denarnica je ne prepiše: izberite drugo datoteko."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Datoteka varnostne kopije je poškodovana ali ni od te denarnice"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Zapiši znova"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Ni dostopa do mesta varnostne kopije"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Izberi mesto"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Ni dostopa: datoteke ni več ali dostop ni več dovoljen"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "V to datoteko ni bilo mogoče pisati: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Ta datoteka vsebuje varnostno kopijo druge denarnice. Izberite drugo datoteko."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Ta datoteka pripada drugi napravi z istim semenom. Izberite drugo datoteko."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "bo zapisana, ko se odpre prvi kanal"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "zapisano {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Zapisano {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "V varnostni kopiji: {} kanal"
+msgstr[1] "V varnostni kopiji: {} kanala"
+msgstr[2] "V varnostni kopiji: {} kanali"
+msgstr[3] "V varnostni kopiji: {} kanalov"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Pomnilnik telefona · kopira Syncthing ali druga aplikacija"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Samo pomnilnik telefona: ne ščiti pred izgubo telefona."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Deli varnostno kopijo"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "V varnostni kopiji kanalov · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Samo na tem telefonu"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Še ni v varnostni kopiji"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7177,6 +7416,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "V redu"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Varnostna kopija kanalov"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Kje jo hraniti"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Datoteka, ki jo izberete"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ta denarnica nima zasebnih ključev: varnostne kopije ne zapisuje sama. Mogoče je samo „Deli ročno“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Na primer v mapi Nextcloud ali v mapi, ki jo Syncthing kopira v drugo napravo. „Prenosi“ in druge mape, ki so samo na tem telefonu, ne ščitijo pred njegovo izgubo."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "„%1“"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "To mapo kopira Syncthing ali druga aplikacija"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nastavitve."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Dodaj še eno datoteko"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Deli ročno"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Po vsakem novem kanalu varnostno kopijo pošljete sami: po e-pošti, v Telegram, Nextcloud ali katero koli aplikacijo. Odpiranje kanala na to ne čaka."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Datoteka je zapisana na izbrano mesto. Če varnostna kopija še ni zapustila tega telefona, lahko z njim izgubite sredstva v svojih kanalih; obnova samo iz semena ni zagotovljena."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Deli varnostno kopijo"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Datoteka, niz ali koda QR, v katero koli aplikacijo. Ne šteje kot shranjeno."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Kanalov še ni: ničesar ni treba varnostno kopirati."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr "Kopiraj"
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Deli"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Preveč kanalov za eno kodo QR: delite jo kot datoteko ali niz."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Kje hraniti varnostno kopijo kanalov"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Denarnica zapiše eno varnostno kopijo vseh vaših kanalov na mesta, ki jih označite, in jo sama posodobi, ko se doda kanal. Z njo in s svojim semenom lahko sredstva Lightning dobite nazaj na novem telefonu."
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Ta datoteka je v pomnilniku telefona. Ali Syncthing ali druga aplikacija kopira njeno mapo v drugo napravo?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Da, kopira se"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Ne"
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Označite lahko več mest."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "To lahko pozneje spremenite v Nastavitvah."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Končano"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "ni na voljo (brez povezave)"
@@ -7289,6 +7633,10 @@ msgstr "uvožena"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "na verigi"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Varnostna kopija"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7408,8 +7756,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Druga vozlišča lahko odprejo kanal do vas šele, ko se z njimi povežete (Odpri kanal → Poveži)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Kanala, ki ga do vas odpre drugo vozlišče, ni mogoče obnoviti iz vašega semena: ko se odpre, shranite varnostno kopijo denarnice."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Kanala, ki vam ga odpre drugo vozlišče, ni mogoče obnoviti iz semena: denarnica ga hrani v varnostni kopiji kanalov."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9283,17 +9631,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr "Nikoli"
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr "Kopiraj"
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Kopirano!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Deli"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10641,22 +10981,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Želite zapreti Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Kanal, odprt do vas"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Drugo vozlišče je odprlo kanal do vas. Tega kanala ni mogoče obnoviti iz vašega semena."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Shranite njegovo varnostno kopijo na drugo napravo: brez nje se sredstva v tem kanalu lahko izgubijo skupaj s to napravo."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Pozneje"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Plačilo je uspelo"
@@ -11183,6 +11507,29 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Odprite to denarnico, da shranite varnostno kopijo kanala."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Kanala, ki ga do vas odpre drugo vozlišče, ni mogoče obnoviti iz vašega semena: ko se odpre, shranite varnostno kopijo denarnice."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Kanal, odprt do vas"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Drugo vozlišče je odprlo kanal do vas. Tega kanala ni mogoče obnoviti iz vašega semena."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Shranite njegovo varnostno kopijo na drugo napravo: brez nje se sredstva v tem kanalu lahko izgubijo skupaj s to napravo."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Pozneje"
 
 #~ msgid "in {}"
 #~ msgstr "čez {}"

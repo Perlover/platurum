@@ -663,7 +663,51 @@ def is_keyed_channel_backup_str(data: str) -> bool:
         return False
 
 
-def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes) -> str:
+# Platurum (BR-259, plan v2 Р-С): the reserved tail of a package holds TLV fields — u8 type || compact_size length ||
+# value; a reader skips a type it does not know by its length. The package version stays 1: a reader of BR-258 ignores
+# the tail and reads the records as before. A package without a tail has number 0 and no node.
+CHANNEL_BACKUP_TLV_SEQ = 1   # u64 big-endian: the number of the package, grows with every new package of the wallet
+CHANNEL_BACKUP_TLV_NODE = 2  # 33 bytes: the pubkey of the Lightning node that wrote the package
+
+
+@dataclasses.dataclass(frozen=True)
+class ChannelBackupPackage:
+    records: List[bytes]
+    seq: int = 0                   # 0: no number (a package without the field, BR-258)
+    node: Optional[bytes] = None   # None: no node field
+
+
+def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
+    """Platurum (BR-259): what "the same package" means — SHA-256 of the sorted records, each after its length. The
+    ciphertext cannot be compared (a new nonce at every export), and the number and the node are not records."""
+    vds = BCDataStream()
+    vds.write(b'')
+    for record in sorted(bytes(r) for r in records):
+        vds.write_compact_size(len(record))
+        vds.write(record)
+    return hashlib.sha256(bytes(vds.input or b'')).digest()
+
+
+def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes]) -> bytes:
+    vds = BCDataStream()
+    if seq is not None:
+        if not (0 <= seq < 2 ** 64):
+            raise ValueError("a package number is an u64")
+        vds.write(bytes([CHANNEL_BACKUP_TLV_SEQ]))
+        vds.write_compact_size(8)
+        vds.write(int(seq).to_bytes(8, 'big'))
+    if node is not None:
+        if len(node) != 33:
+            raise ValueError("a node id is 33 bytes")
+        vds.write(bytes([CHANNEL_BACKUP_TLV_NODE]))
+        vds.write_compact_size(33)
+        vds.write(bytes(node))
+    return bytes(vds.input or b'')
+
+
+def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
+                                   seq: Optional[int] = None, node: Optional[bytes] = None) -> str:
+    """seq and node (Platurum, BR-259) go into the package's tail; without them the package is as BR-258 wrote it"""
     if not records:
         raise ValueError("a channel backup package needs at least one record")
     vds = BCDataStream()
@@ -672,6 +716,9 @@ def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes) -> str:
     for record in records:
         vds.write_compact_size(len(record))
         vds.write(record)
+    tail = _channel_backup_package_tail(seq, node)
+    if tail:
+        vds.write(tail)
     nonce = crandom.get_rand_bytes(_CB_NONCE_LEN)
     ciphertext = crypto.chacha20_poly1305_encrypt(
         key=key, nonce=nonce, associated_data=_CB_AAD, data=bytes(vds.input))
@@ -679,34 +726,72 @@ def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes) -> str:
     return CHANNEL_BACKUP_MAGIC + base64.b64encode(body).decode('ascii')
 
 
-def decrypt_channel_backup_package(body: bytes, key: bytes) -> List[bytes]:
-    """the records of a keyed body; raises ChannelBackupNotForThisWallet unless authentic"""
+def _decrypt_channel_backup_body(body: bytes, key: bytes) -> bytes:
     assert is_keyed_channel_backup_body(body)
     if len(body) < CHANNEL_BACKUP_KEYED_MIN_LEN:
         raise ChannelBackupNotForThisWallet()
     nonce = body[1:1 + _CB_NONCE_LEN]
     try:
-        package = crypto.chacha20_poly1305_decrypt(
+        return crypto.chacha20_poly1305_decrypt(
             key=key, nonce=nonce, associated_data=_CB_AAD, data=body[1 + _CB_NONCE_LEN:])
     except ValueError as e:
         raise ChannelBackupNotForThisWallet() from e
-    return parse_channel_backup_package(package)
+
+
+def decrypt_channel_backup_package(body: bytes, key: bytes) -> List[bytes]:
+    """the records of a keyed body; raises ChannelBackupNotForThisWallet unless authentic"""
+    return parse_channel_backup_package(_decrypt_channel_backup_body(body, key))
+
+
+def decrypt_channel_backup_package_with_tail(body: bytes, key: bytes) -> ChannelBackupPackage:
+    """Platurum (BR-259): the records, the number and the node of a keyed body. Raises ChannelBackupNotForThisWallet
+    unless authentic; ChannelBackupPackageError for an authentic package of another version or a malformed one (its
+    tail included: a field whose length runs past the end, a number or a node of the wrong size)"""
+    return parse_channel_backup_package_with_tail(_decrypt_channel_backup_body(body, key))
+
+
+def _parse_channel_backup_records(vds: BCDataStream) -> List[bytes]:
+    version = vds.read_uint16()
+    if version != CHANNEL_BACKUP_PACKAGE_VERSION:
+        raise ChannelBackupPackageError(f"unknown version for channel backup package: {version}")
+    n = vds.read_compact_size()
+    records = []
+    for _i in range(n):
+        records.append(vds.read_bytes(vds.read_compact_size()))
+    return records
 
 
 def parse_channel_backup_package(package: bytes) -> List[bytes]:
     vds = BCDataStream()
     vds.write(package)
     try:
-        version = vds.read_uint16()
-        if version != CHANNEL_BACKUP_PACKAGE_VERSION:
-            raise ChannelBackupPackageError(f"unknown version for channel backup package: {version}")
-        n = vds.read_compact_size()
-        records = []
-        for _i in range(n):
-            records.append(vds.read_bytes(vds.read_compact_size()))
+        records = _parse_channel_backup_records(vds)
     except transaction.SerializationError as e:
         raise ChannelBackupPackageError(f"malformed channel backup package: {e}") from e
     return records  # the rest of the package is reserved for later fields
+
+
+def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPackage:
+    vds = BCDataStream()
+    vds.write(package)
+    seq, node = 0, None
+    try:
+        records = _parse_channel_backup_records(vds)
+        while vds.can_read_more():
+            field_type = vds.read_bytes(1)[0]
+            value = vds.read_bytes(vds.read_compact_size())
+            if field_type == CHANNEL_BACKUP_TLV_SEQ:
+                if len(value) != 8:
+                    raise ChannelBackupPackageError("malformed channel backup package: the number is not 8 bytes")
+                seq = int.from_bytes(value, 'big')
+            elif field_type == CHANNEL_BACKUP_TLV_NODE:
+                if len(value) != 33:
+                    raise ChannelBackupPackageError("malformed channel backup package: the node is not 33 bytes")
+                node = bytes(value)
+            # another type: a later field, skipped by its length
+    except transaction.SerializationError as e:
+        raise ChannelBackupPackageError(f"malformed channel backup package: {e}") from e
+    return ChannelBackupPackage(records=records, seq=seq, node=node)
 
 class ScriptHtlc(NamedTuple):
     redeem_script: bytes

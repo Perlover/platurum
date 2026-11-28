@@ -542,6 +542,7 @@ class TestCloseExitLinters(unittest.TestCase):
             ('electrum/gui/qml/qeqr.py', 'ThreadPoolExecutor('),    # QR decoding, own executor
             ('electrum/gui/qml/qeqr.py', '.submit('),
             ('electrum/gui/qml/qeqr.py', '.submit('),
+            ('electrum/gui/qml/qechannelbackup.py', '.submit('),  # not an executor: a place writer's slot (BR-259)
         ]), sorted(found))
 
     def test_the_entries_from_java_into_python(self):
@@ -573,6 +574,9 @@ class TestCloseExitLinters(unittest.TestCase):
                         found += [(rel, m.group(0)) for line in f for m in pattern.finditer(line)]
         self.assertEqual(sorted([('electrum/gui/qml/qeapp.py', 'activity.bind(on_new_intent='),
                                  ('electrum/gui/qml/qebiometrics.py', 'activity.bind(on_activity_result='),
+                                 # BR-259: the system windows of documents (SAF); unbound with every
+                                 # on_activity_result listener by unbind_android_activity_listeners
+                                 ('electrum/gui/qml/qesaf.py', 'activity.bind(on_activity_result='),
                                  ('electrum/gui/qml/qeapp.py', '.request_permission('),  # POST_NOTIFICATIONS
                                  ('electrum/gui/qml/qeapp.py', '@run_on_ui_thread'),     # screen brightness
                                  ('electrum/gui/qml/qeapp.py', 'run_on_ui_thread('),     # system bars painted

@@ -131,6 +131,92 @@ Item {
                         : ''
                 }
 
+                // Platurum (BR-259, design v2 2.8): the state row of the wallet's channel backup (states 2-8, texts and
+                // buttons from QEChannelBackup.state); the whole row opens Settings → "Channel backup", a button is its
+                // own target. Seen while there is a channel or a record until REDEEMED.
+                M3Card {
+                    id: backupRow
+                    objectName: 'channelBackupStateRow'
+                    readonly property var backup: root._lightning ? Daemon.currentWallet.channelBackup : null
+                    readonly property var st: backup ? backup.state : ({ number: 0 })
+                    Layout.fillWidth: true
+                    visible: st.number > 0
+                    clickable: true
+                    color: st.tone === 'error' ? m3.errorContainer : st.tone === 'warn' ? m3.tertiaryContainer : m3.surfaceContainerLow
+                    contentColor: st.tone === 'error' ? m3.errorContainerOn : st.tone === 'warn' ? m3.tertiaryContainerOn : m3.surfaceOn
+                    onClicked: app.pushPageOnRoot(app.routes.channelBackup)
+
+                    function act(action, place) {
+                        if (action === 'share')
+                            backup.share()
+                        else if (action === 'retry' || action === 'savenow')
+                            backup.saveNow()
+                        else if (action === 'rewrite')
+                            backup.writeAgain(place)
+                        else if (action === 'look')
+                            app.pushPageOnRoot(app.routes.channelBackup)
+                        else if (action === 'protect' || action === 'choose') {
+                            var component = Qt.createComponent(Qt.resolvedUrl('ChannelBackupSheet.qml'))
+                            if (component.status !== Component.Ready) {
+                                console.log('M3: cannot load ChannelBackupSheet.qml')
+                                return
+                            }
+                            var sheet = component.createObject(app, { backup: backup })
+                            if (sheet)
+                                sheet.open()
+                        }
+                    }
+
+                    ColumnLayout {
+                        width: parent.width
+                        spacing: m3.space8
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: m3.space8
+                            M3Icon {
+                                iconName: 'backup'
+                                size: 20
+                                color: backupRow.contentColor
+                            }
+                            M3Text {
+                                objectName: 'channelBackupStateTitle'
+                                Layout.fillWidth: true
+                                role: 'titleSmall'
+                                color: backupRow.contentColor
+                                wrapMode: Text.Wrap
+                                text: backupRow.st.title || ''
+                            }
+                        }
+                        Repeater {
+                            model: backupRow.st.lines || []
+                            M3Text {
+                                required property string modelData
+                                Layout.fillWidth: true
+                                role: 'bodyMedium'
+                                color: backupRow.contentColor
+                                wrapMode: Text.Wrap
+                                text: modelData
+                            }
+                        }
+                        // the buttons side by side when they fit, else one above the other
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: m3.space8
+                            visible: (backupRow.st.buttons || []).length > 0
+                            Repeater {
+                                model: backupRow.st.buttons || []
+                                M3Button {
+                                    required property var modelData
+                                    objectName: 'channelBackupStateButton'
+                                    variant: 'tonal'
+                                    text: modelData.text
+                                    onClicked: backupRow.act(modelData.action, modelData.place || '')
+                                }
+                            }
+                        }
+                    }
+                }
+
                 M3ListGroup {
                     Layout.fillWidth: true
 
@@ -158,7 +244,7 @@ Item {
                         onShareClicked: {
                             var help = Daemon.currentWallet.lightningHasRecoverableChannels
                                 ? qsTranslate('Channels', 'Other nodes can open a channel to you only after you connect to them (Open channel → Connect).')
-                                : qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.')
+                                : qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup.')
                             var dialog = app.genericShareDialog.createObject(app, {
                                 title: qsTranslate('WalletDetails', 'Lightning Node ID'),
                                 text: Daemon.currentWallet.lightningNodePubkey,

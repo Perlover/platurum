@@ -381,8 +381,14 @@ msgid "Connection error"
 msgstr "Chyba pripojenia"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Iný uzol otvoril kanál do vašej peňaženky „{}“. Otvorte túto peňaženku, aby ste uložili zálohu kanála."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Iný uzol otvoril kanál do vašej peňaženky „{}“. Záloha kanálov je aktualizovaná."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Iný uzol otvoril kanál do vašej peňaženky „{}“. Záloha ešte nie je uložená: otvorte peňaženku."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -424,6 +430,237 @@ msgstr ""
 
 msgid "Unsupported wallet type"
 msgstr "Nepodporovaný typ peňaženky"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Táto peňaženka nezálohuje svoje kanály sama"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Nemá súkromné kľúče. Po každom novom kanáli zdieľajte zálohu."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Zdieľať"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Synchronizačná aplikácia vrátila starú kópiu: skontrolujte jej nastavenia."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Kanál od {} ešte nie je chránený"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Kým nebude uložený mimo tohto telefónu, prostriedky v tomto kanáli sa môžu stratiť spolu s telefónom; obnovenie iba zo seedu nie je zaručené."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: bez prístupu · peňaženka to skúsi znova"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Uložiť ručne"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: táto peňaženka nevie otvoriť súbor, preto ho sama neprepisuje."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Záloha je zapísaná do {}. {}: bez prístupu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: súbor zmizol alebo k nemu už nie je povolený prístup. Nové zmeny sú iba v tomto telefóne."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Jedno z miest nie je dostupné"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Zobraziť"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Peňaženka ešte nie je odomknutá: záloha sa zapíše po odomknutí."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Miesto zálohy obsahuje kanály, ktoré táto peňaženka nemá. Zápis je zastavený, aby sa nevymazali."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Do {} zapisuje iné zariadenie s touto peňaženkou. Nič sa neprepisuje. Jeho kanály možno pridať cez „Obnoviť prostriedky Lightning“."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Nový kanál ešte nie je v zálohe. Peňaženka to skúsi znova sama."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Záloha sa zmenila a ešte nie je zapísaná. Peňaženka to skúsi znova sama."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · posledný zápis {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Čaká na zápis"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Uložiť teraz"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Zmeny čakajú na uloženie"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Ak stratíte telefón, prostriedky vo vašich kanáloch sa môžu stratiť."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Odoslané ručne: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Nový kanál ešte nebol odoslaný."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Súbor „{}“ je iba v tomto telefóne."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Zabezpečiť"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Záloha iba v tomto telefóne"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Kontroluje sa súbor…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} a ešte {} miesto"
+msgstr[1] "{} a ešte {} miesta"
+msgstr[2] "{} a ešte {} miest"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Záloha kanálov zapísaná"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "Do {} zapisuje uzol Lightning iného zariadenia s rovnakým seedom. Peňaženka ho neprepisuje: vyberte iný súbor."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Súbor zálohy je poškodený alebo nepatrí tejto peňaženke"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Zapísať znova"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Žiadny prístup k miestu zálohy"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Vybrať miesto"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Bez prístupu: súbor zmizol alebo k nemu už nie je povolený prístup"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Do tohto súboru sa nepodarilo zapísať: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Tento súbor obsahuje zálohu inej peňaženky. Vyberte iný súbor."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Tento súbor patrí inému zariadeniu s rovnakým seedom. Vyberte iný súbor."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "zapíše sa po otvorení prvého kanála"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "zapísané {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Zapísané {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "V zálohe: {} kanál"
+msgstr[1] "V zálohe: {} kanály"
+msgstr[2] "V zálohe: {} kanálov"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Pamäť telefónu · kopíruje Syncthing alebo iná aplikácia"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Iba pamäť telefónu: nechráni pred stratou telefónu."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Zdieľať zálohu"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "V zálohe kanálov · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Iba v tomto telefóne"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Zatiaľ nie je v zálohe"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7146,6 +7383,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "OK"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Záloha kanálov"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Kde ju uchovávať"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Súbor podľa vášho výberu"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Táto peňaženka nemá súkromné kľúče: zálohu sama nezapisuje. Možné je iba „Zdieľať ručne“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Napríklad v priečinku Nextcloud alebo v priečinku, ktorý Syncthing kopíruje do iného zariadenia. „Stiahnuté súbory“ a iné priečinky, ktoré sú iba v tomto telefóne, nechránia pred jeho stratou."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "„%1“"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing alebo iná aplikácia kopíruje tento priečinok"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Synchronizačná aplikácia vrátila starú kópiu: skontrolujte jej nastavenia."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Pridať ďalší súbor"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Zdieľať ručne"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Po každom novom kanáli odošlete zálohu sami: e-mailom, cez Telegram, do Nextcloud alebo do ľubovoľnej aplikácie. Otvorenie kanála na to nečaká."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Súbor je zapísaný na vybrané miesto. Ak záloha ešte neopustila tento telefón, prostriedky vo vašich kanáloch sa môžu stratiť spolu s ním; obnovenie iba zo seedu nie je zaručené."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Zdieľať zálohu"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Súbor, reťazec alebo QR kód do ľubovoľnej aplikácie. Nepočíta sa ako uloženie."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Zatiaľ žiadne kanály: nie je čo zálohovať."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Zdieľať"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Príliš veľa kanálov na jeden QR kód: zdieľajte zálohu ako súbor alebo reťazec."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Kde uchovávať zálohu kanálov"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Peňaženka zapisuje jednu zálohu všetkých vašich kanálov na miesta, ktoré označíte, a sama ju aktualizuje, keď pribudne kanál. S ňou a vaším seedom môžete na novom telefóne získať späť prostriedky Lightning."
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Tento súbor je v pamäti telefónu. Kopíruje jeho priečinok Syncthing alebo iná aplikácia do iného zariadenia?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Áno, kopíruje sa"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Môžete označiť viac miest."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Neskôr to môžete zmeniť v Nastaveniach."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Hotovo"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "nedostupné (offline)"
@@ -7258,6 +7600,10 @@ msgstr "importovaná"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "on-chain"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Záloha"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7376,8 +7722,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Iné uzly vám môžu otvoriť kanál až potom, čo sa k nim pripojíte (Otvoriť kanál → Pripojiť)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Kanál, ktorý vám otvorí iný uzol, nie je možné obnoviť zo seedu: po jeho otvorení si uložte zálohu peňaženky."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Kanál, ktorý k vám otvorí iný uzol, nemožno obnoviť zo seedu: peňaženka ho uchováva v zálohe kanálov."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9239,17 +9585,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Skopírované!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Zdieľať"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10593,22 +10931,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Zavrieť Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Otvorili vám kanál"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Iný uzol vám otvoril kanál. Tento kanál nemožno obnoviť z vášho seedu."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Uložte jeho zálohu na inom zariadení: bez nej sa prostriedky v tomto kanáli môžu stratiť spolu s týmto zariadením."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Neskôr"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Platba bola úspešná"
@@ -11134,6 +11456,29 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Iný uzol otvoril kanál do vašej peňaženky „{}“. Otvorte túto peňaženku, aby ste uložili zálohu kanála."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Kanál, ktorý vám otvorí iný uzol, nie je možné obnoviť zo seedu: po jeho otvorení si uložte zálohu peňaženky."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Otvorili vám kanál"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Iný uzol vám otvoril kanál. Tento kanál nemožno obnoviť z vášho seedu."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Uložte jeho zálohu na inom zariadení: bez nej sa prostriedky v tomto kanáli môžu stratiť spolu s týmto zariadením."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Neskôr"
 
 #~ msgid "in {}"
 #~ msgstr "o {}"

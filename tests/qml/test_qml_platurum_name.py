@@ -23,6 +23,7 @@ Linters (they read product sources as text):
 """
 import gc
 import os
+import asyncio
 import re
 import unittest
 from types import SimpleNamespace
@@ -30,6 +31,7 @@ from unittest import mock
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 
+from electrum import util
 from electrum.gui import messages
 from electrum.gui.qml import qeapp, platurum_messages
 from electrum.gui.qml.qeapp import QEAppController, IncomingChannelNotifier, start_incoming_channel_notifier
@@ -38,7 +40,7 @@ from electrum.gui.qml.qechannellistmodel import QEChannelListModel
 from electrum.gui.qml.qechanneldetails import QEChannelDetails
 
 from ..lnhelpers import create_test_channels
-from .test_qml_qechannellistmodel import _Case as _ChannelCase, KEY_PREFIX
+from .test_qml_qechannellistmodel import _Case as _ChannelCase
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGE = 'app.platurum.test.electrum'
@@ -195,16 +197,22 @@ class _GuiAppStandIn(QObject):
 
 
 class TestIncomingChannelNotifier(_ChannelCase):
-    """BR-78 plan v2 R7' (cells Ув1-Ув3, Ув5): the notifier made by the same factory as QEAppController.__init__
-    (start_incoming_channel_notifier), registered through the core's real util.register_callback and fired through the
-    real util.trigger_callback on the running loop, over real channels of a real mock lightning wallet; the post is a
-    recorder. Ув1-Ув3 set the state by calling on_application_state; the cells of review B (hb1-hb3) run the factory under
-    a stand-in QGuiApplication, so its branch is executed: the initial state read from the application and the
-    notifier following the signal applicationStateChanged. Not measured here: that Android delivers Inactive/Suspended
-    before Qt stops (device, plan v2 O2/У2)."""
+    """BR-78 plan v2 R7' (cells Ув1-Ув3, Ув5); BR-259 plan v2 Р-О: the notifier made by the same factory as
+    QEAppController.__init__ (start_incoming_channel_notifier), registered through the core's real util.register_callback
+    for the event 'channel_backup_incoming' that the wallet's channel backup sends once the first round holding a NEW
+    incoming channel ended (qechannelbackup.py; which channel is new and when — tests/qml/test_qml_channel_backup_writer.py
+    Ц18), fired here through the real util.trigger_callback on the running loop; the post is a recorder. Ув1-Ув3 set the
+    state by calling on_application_state; the cells of review B (hb1, hb2) run the factory under a stand-in
+    QGuiApplication, so its branch is executed: the initial state read from the application and the notifier following
+    the signal applicationStateChanged. Not measured here: that Android delivers Inactive/Suspended before Qt stops
+    (device, plan v2 O2/У2)."""
 
-    def text(self):
-        return ('Another node opened a channel to your wallet "%s". Open this wallet to save the backup of the channel.'
+    def text(self, saved=True):
+        # design v1 §7 notif.saved / notif.notsaved (typed from the design)
+        if saved:
+            return ('Another node opened a channel to your wallet “%s”. The channel backup is updated.'
+                    % self.wallet.basename())
+        return ('Another node opened a channel to your wallet “%s”. Its backup is not saved yet: open the wallet.'
                 % self.wallet.basename())
 
     def start(self, result=True):
@@ -219,40 +227,44 @@ class TestIncomingChannelNotifier(_ChannelCase):
         gc.collect()  # the registry holds the notifier weakly: the cell holds it, as QEAppController does
         return notifier
 
+    async def told(self, chan, saved=True):
+        """the event the wallet's channel backup sends for a new incoming channel (its round ended)"""
+        util.trigger_callback('channel_backup_incoming', self.wallet, chan.channel_id, saved)
+        for _ in range(3):
+            await asyncio.sleep(0)
+
     async def test_one_notification_in_the_background(self):  # Ув1 (edits E11, E16)
         notifier = self.start()
         inc = self.incoming()
         notifier.on_application_state(Qt.ApplicationState.ApplicationActive)
-        await self.fire(self.wallet, inc)
-        self.assertEqual([], self.posts)  # in front: the window says it
+        await self.told(inc)
+        self.assertEqual([], self.posts)  # in front: the state row says it
         notifier.on_application_state(Qt.ApplicationState.ApplicationSuspended)
-        await self.fire(self.wallet, inc)
+        await self.told(inc)
         self.assertEqual([self.text()], self.posts)
-        await self.fire(self.wallet, inc)
-        await self.fire(self.wallet, inc)
+        await self.told(inc)
+        await self.told(inc)
         self.assertEqual([self.text()], self.posts)  # three events of one channel (O4): one notification
         inc2 = self.incoming()
-        await self.fire(self.wallet, inc2)
-        self.assertEqual([self.text(), self.text()], self.posts)  # another channel: its own
+        await self.told(inc2, saved=False)
+        self.assertEqual([self.text(), self.text(saved=False)], self.posts)  # another channel: its own
 
-    async def test_nothing_for_an_own_or_acknowledged_channel(self):  # Ув2
+    async def test_the_core_s_channel_event_alone_posts_nothing(self):  # Ув2 → BR-259 Р-О
         notifier = self.start()
         notifier.on_application_state(Qt.ApplicationState.ApplicationSuspended)
         await self.fire(self.wallet, self.own())
-        inc = self.incoming()
-        self.wallet.acknowledge_warning(KEY_PREFIX + inc.channel_id.hex())
-        await self.fire(self.wallet, inc)
+        await self.fire(self.wallet, self.incoming())  # an incoming channel before its backup round ended
         self.assertEqual([], self.posts)
 
     async def test_a_notification_not_posted_is_not_remembered(self):  # Ув3 (edit E11)
         notifier = self.start(result=[False, True])  # no permission yet, then granted
         notifier.on_application_state(Qt.ApplicationState.ApplicationInactive)
         inc = self.incoming()
-        await self.fire(self.wallet, inc)
+        await self.told(inc)
         self.assertEqual([self.text()], self.posts)
-        await self.fire(self.wallet, inc)
+        await self.told(inc)
         self.assertEqual([self.text(), self.text()], self.posts)
-        await self.fire(self.wallet, inc)
+        await self.told(inc)
         self.assertEqual([self.text(), self.text()], self.posts)
 
     async def test_a_failing_post_does_not_escape(self):  # Ув3
@@ -261,7 +273,7 @@ class TestIncomingChannelNotifier(_ChannelCase):
         notifier = IncomingChannelNotifier(post)
         notifier.on_application_state(Qt.ApplicationState.ApplicationSuspended)
         inc = self.incoming()
-        notifier.on_channel(self.wallet, inc)  # no exception
+        notifier.on_incoming_backup(self.wallet, inc.channel_id, True)  # no exception
         self.assertEqual(set(), notifier._notified)
 
     def test_the_application_state(self):  # Ув5
@@ -288,24 +300,24 @@ class TestIncomingChannelNotifier(_ChannelCase):
         self.addCleanup(setattr, _GuiAppStandIn, 'state', Qt.ApplicationState.ApplicationActive)  # for the next cell
         _GuiAppStandIn.state = Qt.ApplicationState.ApplicationSuspended  # as Qt: stored before its signal (BR-160)
         _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationSuspended)
-        await self.fire(self.wallet, self.incoming())
+        await self.told(self.incoming())
         self.assertEqual([self.text()], self.posts)  # the signal of the application, not a call of the cell
         _GuiAppStandIn.state = Qt.ApplicationState.ApplicationActive
         _GuiAppStandIn.the.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
-        await self.fire(self.wallet, self.incoming())
-        self.assertEqual([self.text()], self.posts)  # in front again: the window says it
+        await self.told(self.incoming())
+        self.assertEqual([self.text()], self.posts)  # in front again: the state row says it
         del notifier
 
     async def test_in_front_at_the_start_nothing(self):  # review B N1, hb2
         notifier = self.start_in(Qt.ApplicationState.ApplicationActive)
-        await self.fire(self.wallet, self.incoming())
+        await self.told(self.incoming())
         self.assertEqual([], self.posts)
         del notifier
 
-    async def test_nothing_for_a_channel_object_that_is_not_the_stored_one(self):  # review B N3, hb3 (plan v2 P2-10)
+    async def test_the_channel_event_of_a_stray_object_posts_nothing(self):  # review B N3, hb3 → BR-259 Р-О
         notifier = self.start_in(Qt.ApplicationState.ApplicationSuspended)
         _alice_side, stray = create_test_channels(alice_lnwallet=self.alice_lw, bob_lnwallet=self.bob_lw)
-        await self.fire(self.wallet, stray)  # incoming, but not stored in the wallet's lightning worker
+        await self.fire(self.wallet, stray)  # the core's 'channel' event: not the notifier's input any more
         self.assertEqual([], self.posts)
         del notifier
 

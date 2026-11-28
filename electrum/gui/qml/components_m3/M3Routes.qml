@@ -31,6 +31,7 @@ QtObject {
 
     // --- channels ---
     property url channelDetails: Qt.resolvedUrl('ChannelDetailsPage.qml')
+    property url channelBackup: Qt.resolvedUrl('ChannelBackupPage.qml')
 
     // --- network and about ---
     property url networkOverview: Qt.resolvedUrl('NetworkPage.qml')

@@ -1080,7 +1080,7 @@ class TestChannelWindowLinters(unittest.TestCase):
                      "? qsTranslate('Channels', 'Other nodes can open a channel to you only after you connect to them "
                      "(Open channel → Connect).')",
                      ": qsTranslate('Channels', 'A channel another node opens to you cannot be recovered from your "
-                     "seed: save a backup of your wallet after it opens.')",
+                     "seed: the wallet keeps it in the channel backup.')",  # BR-259 (design v1 §6)
                      'text_help: help'):
             with self.subTest(line=line):
                 self.assertTrue(any(x.strip() == line for x in row.split('\n')), line)

@@ -4469,6 +4469,9 @@ msgstr "Бул Seed-ди сөздөр түрүндө көрсөтүүгө бол
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[БУЛ БИЛДИРҮҮГӨ ИШЕНБЕҢИЗ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Бул капчык каналдын бул камдык көчүрмөсүн ача албайт: ал башка Seed сөздөрү, башка кошумча сырсөз же башка деривация жолу бар капчык менен түзүлгөн, же түзүлгөндөн кийин өзгөртүлгөн."
+
 msgid "Destination node"
 msgstr "Максаттуу түйүн"
 
@@ -4550,11 +4553,18 @@ msgstr "Сумма көрсөтүлгөн эмес"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Эсеп бизден каражатты негизсиз узак убакытка бөгөттөө тобокелдигине барууну талап кылат."
 
+msgid "This is a watching-only wallet."
+msgstr "Бул байкоо үчүн гана капчык."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Капчыгыңызда бул камдык көчүрмөнүн жаңыраак версиясы буга чейин бар."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Сиз импорттогон каналдын камдык көчүрмөсүн мажбурлап жабууну суроо үчүн колдонууга болбойт. Жаңы камдык көчүрмө түзүңүз. Капчыгыңыздын маалыматын жоготкон болсоңуз, GitHub-та маселе ачыңыз."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Каналдын камдык көчүрмөлөрү импорттолду: {} / {}."
 
 msgid "Please enable gossip"
 msgstr "Gossip-ти күйгүзүңүз"
@@ -6560,9 +6570,6 @@ msgstr "Комиссиядан кийин калган чыгыш суммасы
 
 msgid "Invalid Bitcoin address."
 msgstr "Bitcoin дареги туура эмес."
-
-msgid "This is a watching-only wallet."
-msgstr "Бул байкоо үчүн гана капчык."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Мындай түрдөгү дарек менен билдирүүлөргө кол коюуга болбойт:"

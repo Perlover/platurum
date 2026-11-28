@@ -4474,6 +4474,9 @@ msgstr "Цю сід-фразу неможливо показати словам�
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ ДОВІРЯЙТЕ ЦЬОМУ ПОВІДОМЛЕННЮ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Цей гаманець не може відкрити цю резервну копію каналу: її створив гаманець з іншою сід-фразою, іншою кодовою фразою чи іншим шляхом деривації, або її змінили після створення."
+
 msgid "Destination node"
 msgstr "Вузол призначення"
 
@@ -4555,11 +4558,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Рахунок вимагає ризикувати блокуванням коштів на невиправдано довгий час."
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "У вашому гаманці вже є новіша версія цієї резервної копії."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Імпортовану резервну копію каналу не можна використати, щоб запросити примусове закриття. Будь ласка, створіть нову резервну копію. Якщо ви втратили дані гаманця, будь ласка, повідомте про проблему на GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Імпортовано резервних копій каналів: {} з {}."
 
 msgid "Please enable gossip"
 msgstr "Будь ласка, увімкніть локальну маршрутизацію"
@@ -6570,9 +6580,6 @@ msgid "The output value remaining after fee is too low."
 msgstr "Сума виходу, що залишається після комісії, занадто мала."
 
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "Cannot sign messages with this type of address:"

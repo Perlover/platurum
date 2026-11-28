@@ -4469,6 +4469,9 @@ msgstr "Bu tohum kelime olarak gösterilemez. Cüzdanın geri yüklendiği tohum
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[BU MESAJA GÜVENMEYİN]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Bu cüzdan bu kanal yedeğini açamıyor: yedek farklı tohum kelimelerine, farklı bir parolaya veya farklı bir türetme yoluna sahip bir cüzdanla oluşturulmuş ya da oluşturulduktan sonra değiştirilmiş."
+
 msgid "Destination node"
 msgstr "Hedef düğüm"
 
@@ -4550,11 +4553,18 @@ msgstr "Miktar eksik"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fatura, paranın makul olmayan uzunlukta bir süre kilitlenmesi riskini almamızı istiyor."
 
+msgid "This is a watching-only wallet."
+msgstr "Bu bir yalnızca izleme cüzdanıdır."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Cüzdanınızda bu yedeğin daha yeni bir sürümü zaten var."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "İçe aktardığınız kanal yedeği, zorla kapatma istemek için kullanılamaz. Lütfen yeni bir yedek oluşturun. Cüzdan verilerinizi kaybettiyseniz, lütfen GitHub'da bir sorun kaydı açın."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "İçe aktarılan kanal yedekleri: {} / {}."
 
 msgid "Please enable gossip"
 msgstr "Lütfen gossip'i etkinleştirin"
@@ -6560,9 +6570,6 @@ msgstr ""
 
 msgid "Invalid Bitcoin address."
 msgstr ""
-
-msgid "This is a watching-only wallet."
-msgstr "Bu bir yalnızca izleme cüzdanıdır."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

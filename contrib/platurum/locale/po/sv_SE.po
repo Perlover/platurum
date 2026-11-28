@@ -4469,6 +4469,9 @@ msgstr "Detta frö kan inte visas som ord. Spara ordfrasen som plånboken åters
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[LITA INTE PÅ DETTA MEDDELANDE]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Den här plånboken kan inte öppna den här kanalsäkerhetskopian: den skapades av en plånbok med en annan ordfras, en annan lösenfras eller en annan härledningssökväg, eller så har den ändrats efter att den skapades."
+
 msgid "Destination node"
 msgstr "Målnod"
 
@@ -4550,11 +4553,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fakturan vill att vi riskerar att låsa medel orimligt länge."
 
+msgid "This is a watching-only wallet."
+msgstr "Detta är en bevakningsplånbok."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Du har redan en nyare version av denna säkerhetskopia i din plånbok."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Kanalsäkerhetskopian du importerade kan inte användas för att begära en tvångsstängning. Skapa en ny säkerhetskopia. Om du har förlorat dina plånboksdata, öppna ett ärende på GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "{} av {} kanalsäkerhetskopior importerades."
 
 msgid "Please enable gossip"
 msgstr "Aktivera gossip"
@@ -6560,9 +6570,6 @@ msgstr "Utdatans värde som återstår efter avgiften är för lågt."
 
 msgid "Invalid Bitcoin address."
 msgstr ""
-
-msgid "This is a watching-only wallet."
-msgstr "Detta är en bevakningsplånbok."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

@@ -100,8 +100,8 @@ class _Case(ElectrumTestCase):
 
     def channel_of(self, backup: str) -> str:
         """the id of the channel a backup string restores, read back the way the core imports one (review B, N1)"""
-        return ImportedChannelBackupStorage.from_encrypted_str(
-            backup, password=self.wallet.get_fingerprint()).channel_id().hex()
+        return ImportedChannelBackupStorage.from_bytes(  # BR-258: the core's one decoder (keyed or legacy)
+            self.wallet.lnworker.decrypt_channel_backups(backup)[0]).channel_id().hex()
 
 
 class TestIncomingChannelsInTheModel(_Case):

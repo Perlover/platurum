@@ -170,10 +170,7 @@ class ChannelsList(MyTreeView):
             self.lnworker.remove_channel_backup(channel_id)
 
     def export_channel_backup(self, channel_id):
-        msg = messages.MSG_LN_EXPLAIN_SCB_BACKUPS
-        data = self.lnworker.export_channel_backup(channel_id)
-        self.main_window.show_qrcode(data, 'channel backup', help_text=msg,
-                                     show_copy_text_btn=True)
+        self.main_window.show_channel_backup(channel_id)  # Platurum (BR-258): asks the password when needed
 
     def request_force_close(self, channel_id):
         msg = _('Request force-close from remote peer?')

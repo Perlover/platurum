@@ -4474,6 +4474,9 @@ msgstr "Această frază secretă nu poate fi afișată sub formă de cuvinte. P�
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NU AVEA ÎNCREDERE ÎN ACEST MESAJ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Acest portofel nu poate deschide această copie de rezervă a canalului: a fost creată de un portofel cu o altă frază secretă, o altă frază de acces sau o altă cale de derivare ori a fost modificată după creare."
+
 msgid "Destination node"
 msgstr "Nod de destinație"
 
@@ -4555,11 +4558,18 @@ msgstr "Lipsește suma"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Factura ne cere să riscăm blocarea fondurilor pentru un timp nerezonabil de lung."
 
+msgid "This is a watching-only wallet."
+msgstr "Acesta este un portofel doar pentru vizualizare."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Ai deja în portofel o versiune mai nouă a acestei copii de rezervă."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Copia de rezervă a canalului pe care ai importat-o nu poate fi folosită pentru a cere o închidere forțată. Te rugăm să generezi o copie de rezervă nouă. Dacă ți-ai pierdut datele portofelului, te rugăm să deschizi o problemă (issue) pe GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Copii de rezervă ale canalelor importate: {} din {}."
 
 msgid "Please enable gossip"
 msgstr "Te rugăm să activezi gossip"
@@ -6580,9 +6590,6 @@ msgstr "Valoarea ieșirii rămasă după comision este prea mică."
 
 msgid "Invalid Bitcoin address."
 msgstr "Adresă Bitcoin nevalidă."
-
-msgid "This is a watching-only wallet."
-msgstr "Acesta este un portofel doar pentru vizualizare."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Nu se pot semna mesaje cu acest tip de adresă:"

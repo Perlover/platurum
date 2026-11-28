@@ -4463,6 +4463,9 @@ msgstr "Tento seed nelze zobrazit jako slova. Uschovejte si seed frázi, ze kter
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NEDŮVĚŘUJTE TÉTO ZPRÁVĚ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Tato peněženka nemůže tuto zálohu kanálu otevřít: byla vytvořena peněženkou s jiným seedem, jinou bezpečnostní frází nebo jinou cestou derivace, nebo byla po vytvoření změněna."
+
 msgid "Destination node"
 msgstr ""
 
@@ -4544,11 +4547,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Novější verzi této zálohy již ve své peněžence máte."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Importovanou zálohu kanálu nelze použít k žádosti o vynucené uzavření. Vytvořte prosím novou zálohu. Pokud jste přišli o data peněženky, nahlaste prosím problém na GitHubu."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Importované zálohy kanálů: {} z {}."
 
 msgid "Please enable gossip"
 msgstr ""
@@ -6533,9 +6543,6 @@ msgid "The output value remaining after fee is too low."
 msgstr ""
 
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "Cannot sign messages with this type of address:"

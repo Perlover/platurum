@@ -4469,6 +4469,9 @@ msgstr "இந்தச் சீட்டைச் சொற்களாகக�
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[இந்தச் செய்தியை நம்ப வேண்டாம்]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "இந்த வாலட்டால் இந்தச் சேனல் காப்புப்பிரதியைத் திறக்க முடியாது: இது வேறு சீட் சொற்கள், வேறு கடவுச்சொற்றொடர் அல்லது வேறு டெரிவேஷன் பாதை கொண்ட வாலட்டால் உருவாக்கப்பட்டது, அல்லது உருவாக்கப்பட்ட பிறகு மாற்றப்பட்டது."
+
 msgid "Destination node"
 msgstr "இலக்கு நோட்"
 
@@ -4550,11 +4553,18 @@ msgstr "தொகை இல்லை"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "இந்த விலைப்பட்டியல் நியாயமற்ற அளவு நீண்ட காலத்திற்கு நிதியைப் பூட்டும் அபாயத்தை நம்மிடம் கேட்கிறது."
 
+msgid "This is a watching-only wallet."
+msgstr "இது பார்வைக்கு மட்டும் வாலட்."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "இந்தக் காப்புப்பிரதியின் புதிய பதிப்பு ஏற்கெனவே உங்கள் வாலட்டில் உள்ளது."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "நீங்கள் இறக்குமதி செய்த சேனல் காப்புப்பிரதியைக் கொண்டு கட்டாய மூடலைக் கோர முடியாது. புதிய காப்புப்பிரதியை உருவாக்கவும். உங்கள் வாலட் தரவை இழந்திருந்தால், GitHub-இல் ஒரு issue-வைத் திறக்கவும்."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "இறக்குமதி செய்யப்பட்ட சேனல் காப்புப்பிரதிகள்: {} / {}."
 
 msgid "Please enable gossip"
 msgstr "காசிப்பை இயக்கவும்"
@@ -6560,9 +6570,6 @@ msgstr "கட்டணத்திற்குப் பிறகு மீத�
 
 msgid "Invalid Bitcoin address."
 msgstr "தவறான Bitcoin முகவரி."
-
-msgid "This is a watching-only wallet."
-msgstr "இது பார்வைக்கு மட்டும் வாலட்."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "இந்த வகை முகவரியைக் கொண்டு செய்திகளைக் கையொப்பமிட முடியாது:"

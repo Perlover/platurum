@@ -4456,6 +4456,9 @@ msgstr "Benih ini tidak dapat ditampilkan sebagai kata-kata. Simpan frasa benih 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[JANGAN PERCAYA PESAN INI]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Dompet ini tidak dapat membuka cadangan saluran ini: cadangan ini dibuat oleh dompet dengan kata benih, frasa sandi, atau jalur derivasi yang berbeda, atau telah diubah setelah dibuat."
+
 msgid "Destination node"
 msgstr "Node tujuan"
 
@@ -4537,11 +4540,18 @@ msgstr "Jumlah tidak ada"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Tagihan meminta kita mengambil risiko dana terkunci dalam waktu yang terlalu lama."
 
+msgid "This is a watching-only wallet."
+msgstr "Ini adalah dompet hanya-lihat."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Anda sudah memiliki versi yang lebih baru dari cadangan ini di dompet Anda."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Cadangan saluran yang Anda impor tidak dapat digunakan untuk meminta penutupan paksa. Harap buat cadangan baru. Jika Anda kehilangan data dompet, harap buka laporan masalah (issue) di GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "{} dari {} cadangan saluran telah diimpor."
 
 msgid "Please enable gossip"
 msgstr "Harap aktifkan gossip"
@@ -6532,9 +6542,6 @@ msgstr "Nilai output yang tersisa setelah biaya terlalu rendah."
 
 msgid "Invalid Bitcoin address."
 msgstr "Alamat Bitcoin tidak valid."
-
-msgid "This is a watching-only wallet."
-msgstr "Ini adalah dompet hanya-lihat."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

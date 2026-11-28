@@ -4471,6 +4471,9 @@ msgstr "Šo sēklu nevar parādīt vārdu veidā. Saglabājiet sēklas frāzi, n
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NEUZTICIETIES ŠIM ZIŅOJUMAM]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Šis maciņš nevar atvērt šo kanāla rezerves kopiju: to izveidoja maciņš ar citu sēklu, citu paroles frāzi vai citu atvasinājuma ceļu, vai arī tā tika mainīta pēc izveides."
+
 msgid "Destination node"
 msgstr "Galamērķa mezgls"
 
@@ -4552,11 +4555,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Rēķins pieprasa riskēt ar līdzekļu bloķēšanu nesaprātīgi ilgu laiku."
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Jūsu maciņā jau ir jaunāka šīs rezerves kopijas versija."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Importēto kanāla rezerves kopiju nevar izmantot, lai pieprasītu piespiedu aizvēršanu. Lūdzu, izveidojiet jaunu rezerves kopiju. Ja esat zaudējuši maciņa datus, lūdzu, izveidojiet problēmas pieteikumu GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Importētās kanālu rezerves kopijas: {} no {}."
 
 msgid "Please enable gossip"
 msgstr "Lūdzu, aktivizējiet tenkošanu"
@@ -6576,9 +6586,6 @@ msgid "The output value remaining after fee is too low."
 msgstr "Pēc komisijas maksas atlikusī izvada vērtība ir pārāk maza."
 
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "Cannot sign messages with this type of address:"

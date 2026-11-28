@@ -4458,6 +4458,9 @@ msgstr "Ez a mag nem jeleníthető meg szavakként. Őrizd meg azokat a magszava
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE BÍZZ MEG EBBEN AZ ÜZENETBEN]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Ez a tárca nem tudja megnyitni ezt a csatorna biztonsági mentést: más magszavakkal, más kulcsszöveggel vagy más származtatási útvonallal rendelkező tárca készítette, vagy a készítése után megváltoztatták."
+
 msgid "Destination node"
 msgstr ""
 
@@ -4539,11 +4542,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Ennek a biztonsági mentésnek már van egy újabb verziója a tárcádban."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Az importált csatorna biztonsági mentéssel nem kérhető kényszerített lezárás. Készíts új biztonsági mentést. Ha elvesztetted a tárcád adatait, nyiss egy hibajegyet a GitHubon."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Importált csatorna biztonsági mentések: {} / {}."
 
 msgid "Please enable gossip"
 msgstr ""
@@ -6527,9 +6537,6 @@ msgid "The output value remaining after fee is too low."
 msgstr ""
 
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "Cannot sign messages with this type of address:"

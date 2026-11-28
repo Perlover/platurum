@@ -4469,6 +4469,9 @@ msgstr "Dette seed kan ikke vises som ord. Behold den seedfrase, tegnebogen blev
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[STOL IKKE PÅ DENNE BESKED]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Denne tegnebog kan ikke åbne denne kanalbackup: den er lavet af en tegnebog med andre seedord, en anden adgangssætning eller en anden afledningssti, eller den er blevet ændret, efter den blev lavet."
+
 msgid "Destination node"
 msgstr "Destinationsnode"
 
@@ -4550,11 +4553,18 @@ msgstr "Beløb mangler"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fakturaen vil have os til at risikere, at midler låses urimeligt længe."
 
+msgid "This is a watching-only wallet."
+msgstr "Dette er en kigge-tegnebog."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Du har allerede en nyere version af denne backup i din tegnebog."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Den kanalbackup, du importerede, kan ikke bruges til at anmode om tvangslukning. Opret venligst en ny backup. Hvis du har mistet dine tegnebogsdata, så opret venligst en sag på GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "{} af {} kanalbackups blev importeret."
 
 msgid "Please enable gossip"
 msgstr "Aktivér venligst gossip"
@@ -6560,9 +6570,6 @@ msgstr "Den resterende outputværdi efter gebyret er for lav."
 
 msgid "Invalid Bitcoin address."
 msgstr "Ugyldig Bitcoin-adresse."
-
-msgid "This is a watching-only wallet."
-msgstr "Dette er en kigge-tegnebog."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Kan ikke signere beskeder med denne adressetype:"

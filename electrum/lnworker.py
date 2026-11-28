@@ -41,6 +41,7 @@ from .channel_db import UpdateStatus, ChannelDBNotLoaded, get_mychannel_info, ge
 from . import constants, util, lnutil
 from . import bitcoin
 from . import crandom
+from .keystore import BIP32_KeyStore
 from .util import (
     profiler, OldTaskGroup, ESocksProxy, NetworkRetryManager, JsonRPCClient, NotEnoughFunds, EventListener,
     event_listener, bfh, InvoiceError, resolve_dns_srv, is_ip_address, log_exceptions, ignore_exceptions,
@@ -76,6 +77,8 @@ from .lnutil import (
     get_compressed_pubkey_from_bech32, serialize_htlc_key, deserialize_htlc_key, PaymentFailure, generate_keypair,
     LnKeyFamily, LOCAL, REMOTE, MIN_FINAL_CLTV_DELTA_ACCEPTED, SENT, RECEIVED, HTLCOwner, UpdateAddHtlc, LnFeatures,
     ShortChannelID, HtlcLog, NoPathFound, InvalidGossipMsg, FeeBudgetExceeded, ImportedChannelBackupStorage,
+    channel_backup_body, is_keyed_channel_backup_body, channel_backup_key_from_xprv,
+    encrypt_channel_backup_package, decrypt_channel_backup_package,
     OnchainChannelBackupStorage, ln_compare_features, IncompatibleLightningFeatures, PaymentFeeBudget,
     NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE, GossipForwardingMessage, MIN_FUNDING_SAT,
     MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE, MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, RecvMPPResolution, ReceivedMPPStatus,
@@ -5503,7 +5506,7 @@ class LNWallet(Logger):
             multisig_funding_privkey=chan.keys.multisig_key.privkey,
         )
 
-    def export_channel_backup(self, channel_id):
+    def export_channel_backup(self, channel_id, *, password=None) -> str:
         """Historically, we allowed watching-only wallets and hardware wallets
         to have lightning channels.  Since these wallets do not have
         private keys, we use their master public key to encrypt
@@ -5521,14 +5524,60 @@ class LNWallet(Logger):
 
         This makes the xpub somewhat sensitive: having *both* the wallet xpub
         and an encrypted-channel-backup allows the above actions.
-        TODO instead of xpub, encrypt with a secret derived from the seed along a dedicated hardened path?
+
+        Platurum (BR-258): a wallet with a master private key encrypts and authenticates its backups with a key
+        derived from that private key (see lnutil.channel_backup_key_from_xprv), so the xpub opens nothing; only a
+        wallet without private keys still writes the legacy, xpub-encrypted format.
         """
+        if self.channel_backups_are_private():
+            return self.export_channel_backups([channel_id], password=password)
+        self.logger.warning('this wallet has no private keys: its channel backup is encrypted with its xpub')
         xpub = self.wallet.get_fingerprint()
         backup_bytes = self.create_channel_backup(channel_id).to_bytes()
         assert backup_bytes == ImportedChannelBackupStorage.from_bytes(backup_bytes).to_bytes(), "roundtrip failed"
         encrypted = pw_encode_with_version_and_mac(backup_bytes, xpub)
         assert backup_bytes == pw_decode_with_version_and_mac(encrypted, xpub), "encrypt failed"
         return 'channel_backup:' + encrypted
+
+    def channel_backups_are_private(self) -> bool:
+        """Platurum (BR-258): whether this wallet's channel backups are keyed by its secret (else: legacy, xpub)"""
+        ks = getattr(self.wallet, 'keystore', None)
+        return isinstance(ks, BIP32_KeyStore) and not ks.is_watching_only()
+
+    def _channel_backup_key(self, password=None) -> bytes:
+        """Platurum (BR-258): the key of this wallet's keyed channel backups. Not stored: derived each time, with the
+        password given, else the one in memory (a wallet loaded by the QML GUI is always unlocked). A locked wallet
+        raises InvalidPassword, and never falls back to the legacy format."""
+        if not self.channel_backups_are_private():
+            raise util.UserFacingException(_("This is a watching-only wallet."))
+        if not self.wallet.has_keystore_encryption():
+            password = None  # the keystore is plaintext (a password, if any, encrypts the file only)
+        else:
+            if password is None:
+                password = self.wallet.get_unlocked_password()
+            self.wallet.keystore.check_password(password)  # a locked wallet: InvalidPassword
+        return channel_backup_key_from_xprv(self.wallet.keystore.get_master_private_key(password))
+
+    def export_channel_backups(self, channel_ids: Sequence[bytes], *, password=None) -> str:
+        """Platurum (BR-258): ONE keyed backup string carrying the records of all the given channels"""
+        key = self._channel_backup_key(password)
+        records = []
+        for channel_id in channel_ids:
+            backup_bytes = self.create_channel_backup(channel_id).to_bytes()
+            assert backup_bytes == ImportedChannelBackupStorage.from_bytes(backup_bytes).to_bytes(), "roundtrip failed"
+            records.append(backup_bytes)
+        encrypted = encrypt_channel_backup_package(records, key)
+        assert records == decrypt_channel_backup_package(channel_backup_body(encrypted), key), "encrypt failed"
+        return encrypted
+
+    def decrypt_channel_backups(self, data: str, *, password=None) -> List[bytes]:
+        """Platurum (BR-258): the records of a channel backup string, keyed (any number) or legacy (one):
+        the one decoder of every import"""
+        body = channel_backup_body(data)
+        if is_keyed_channel_backup_body(body):
+            return decrypt_channel_backup_package(body, self._channel_backup_key(password))
+        xpub = self.wallet.get_fingerprint()
+        return [ImportedChannelBackupStorage.decrypt_encrypted_str(data, password=xpub)]
 
     async def request_force_close(self, channel_id: bytes, *, connect_str=None) -> None:
         if chan := self.get_channel_by_id(channel_id):
@@ -5544,18 +5593,85 @@ class LNWallet(Logger):
         else:
             raise Exception(f'Unknown channel {channel_id.hex()}')
 
-    def import_channel_backup(self, data):
-        xpub = self.wallet.get_fingerprint()
-        cb_blob = ImportedChannelBackupStorage.decrypt_encrypted_str(data, password=xpub)
-        cb_storage = ImportedChannelBackupStorage.from_bytes(cb_blob)
+    # Platurum (BR-258): the outcome of importing one record (import_channel_backups)
+    CB_IMPORTED = 'imported'
+    CB_REPLACED = 'replaced'  # an imported record of the same channel, not newer, was there: replaced, as before
+    CB_IMPORTED_CANNOT_SWEEP = 'imported_cannot_sweep'
+    CB_LIVE_CHANNEL = 'live_channel'  # this wallet has the channel itself: nothing to do
+    CB_ALREADY_PRESENT = 'already_present'  # the same record is imported already: nothing touched
+    CB_OLDER_THAN_PRESENT = 'older_than_present'
+    CB_UNREADABLE = 'unreadable'  # a record of an authentic package this version cannot parse
+    CB_WRITTEN = (CB_IMPORTED, CB_REPLACED, CB_IMPORTED_CANNOT_SWEEP)
+    CB_FAILED_BY_WEIGHT = (CB_UNREADABLE, CB_IMPORTED_CANNOT_SWEEP, CB_OLDER_THAN_PRESENT)  # the heaviest first
+
+    def import_channel_backup(self, data, *, password=None) -> None:
+        """One backup string, as the GUIs and the CLI paste it. A failed record raises: one record as before this
+        version; several after every readable record is written, with the heaviest failure and how many were
+        written. A channel this wallet has, or the same record again, is a quiet no-op, except that a one-record
+        string whose record cannot be used to request a force close warns again, as at every import before."""
+        results, errors = self._import_channel_backups(data, password=password)
+        failed = [outcome for outcome in self.CB_FAILED_BY_WEIGHT if any(r[2] == outcome for r in results)]
+        if (len(results) == 1 and results[0][2] == self.CB_ALREADY_PRESENT
+                and not self._channel_backups[results[0][1]].can_sweep_their_ctx_to_remote()):
+            failed = [self.CB_IMPORTED_CANNOT_SWEEP]  # nothing touched; the record kept is still unusable
+        if not failed:
+            return
+        worst = failed[0]
+        if worst == self.CB_UNREADABLE:
+            error = errors[next(r[0] for r in results if r[2] == worst)]
+            if len(results) == 1:
+                raise error
+            message = str(error)
+        elif worst == self.CB_OLDER_THAN_PRESENT:
+            message = _("You already have a newer version of this backup in your wallet.")
+        else:
+            # the user has lost their channel state and cannot locally force close. If they'd request a remote fclose
+            # they wouldn't be able to claim their to_remote output. However, they could collaborate with the channel
+            # counterparty (likely one of the hardcoded trampolines) and manually construct a transaction to spend
+            # the channel funding UTXO as they do have the multisig key in their backup ("manual collaborative close").
+            message = _("The channel backup you imported cannot be used to request a force close. Please generate a new backup. "
+                        "If you lost your wallet data, please open an issue on GitHub.")
+        if len(results) > 1:
+            written = sum(1 for r in results if r[2] in self.CB_WRITTEN)
+            message += '\n\n' + _("{} of {} channel backups were imported.").format(written, len(results))
+        raise util.UserFacingException(message)
+
+    def import_channel_backups(self, data, *, password=None) -> List[Tuple[int, Optional[bytes], str]]:
+        """Platurum (BR-258): every record of a backup string -> (its index, its channel id or None, its outcome);
+        raises only when the string itself cannot be read (format, authentication, password)"""
+        return self._import_channel_backups(data, password=password)[0]
+
+    def _import_channel_backups(self, data, *, password=None):
+        blobs = self.decrypt_channel_backups(data, password=password)
+        parsed, errors = [], {}
+        for index, blob in enumerate(blobs):  # every record is parsed before the first one is written
+            try:
+                parsed.append((index, blob, ImportedChannelBackupStorage.from_bytes(blob)))
+            except Exception as e:
+                errors[index] = e
+                parsed.append((index, blob, None))
+        results = []
+        for index, blob, cb_storage in parsed:
+            if cb_storage is None:
+                results.append((index, None, self.CB_UNREADABLE))
+            else:
+                results.append((index, cb_storage.channel_id(), self._import_channel_backup_record(blob, cb_storage)))
+        return results, errors
+
+    def _import_channel_backup_record(self, cb_blob: bytes, cb_storage: ImportedChannelBackupStorage) -> str:
         channel_id = cb_storage.channel_id()
-        if channel_id.hex() in self.db.get_dict("channels"):
-            raise Exception('Channel already in wallet')
-        if existing_backup := self._channel_backups.get(channel_id):
-            if existing_backup.is_imported and existing_backup.cb.backup_version > cb_storage.backup_version:
-                raise util.UserFacingException(_("You already have a newer version of this backup in your wallet."))
-        self.logger.info(f'importing channel backup: {channel_id.hex()}')
+        if channel_id in self._channels or channel_id.hex() in self.db.get_dict("channels"):
+            return self.CB_LIVE_CHANNEL
         d = self.db.get_dict("imported_channel_backups")
+        replaced = False
+        if existing_backup := self._channel_backups.get(channel_id):
+            if existing_backup.is_imported:
+                if d.get(channel_id.hex()) == cb_blob.hex():
+                    return self.CB_ALREADY_PRESENT
+                if existing_backup.cb.backup_version > cb_storage.backup_version:
+                    return self.CB_OLDER_THAN_PRESENT
+                replaced = True
+        self.logger.info(f'importing channel backup: {channel_id.hex()}')
         d[channel_id.hex()] = cb_blob.hex()
         with self.lock:
             cb = ChannelBackup(cb_storage, lnworker=self)
@@ -5566,14 +5682,8 @@ class LNWallet(Logger):
         self.lnwatcher.remove_callback(cb.funding_outpoint.to_str())
         self.lnwatcher.add_channel(cb)
         if not cb.can_sweep_their_ctx_to_remote():
-            # the user has lost their channel state and cannot locally force close. If they'd request a remote fclose
-            # they wouldn't be able to claim their to_remote output. However, they could collaborate with the channel
-            # counterparty (likely one of the hardcoded trampolines) and manually construct a transaction to spend
-            # the channel funding UTXO as they do have the multisig key in their backup ("manual collaborative close").
-            raise util.UserFacingException(
-                _("The channel backup you imported cannot be used to request a force close. Please generate a new backup. "
-                  "If you lost your wallet data, please open an issue on GitHub.")
-            )
+            return self.CB_IMPORTED_CANNOT_SWEEP
+        return self.CB_REPLACED if replaced else self.CB_IMPORTED
 
     def has_conflicting_backup_with(self, remote_node_id: bytes):
         """ Returns whether we have an active channel with this node on another device, using same local node id. """

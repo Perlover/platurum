@@ -4469,6 +4469,9 @@ msgstr "Този сийд не може да бъде показан като д
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ СЕ ДОВЕРЯВАЙТЕ НА ТОВА СЪОБЩЕНИЕ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Този портфейл не може да отвори това резервно копие на канала: то е създадено от портфейл с друг сийд, друга тайна фраза или друг път на деривация, или е променено след създаването си."
+
 msgid "Destination node"
 msgstr "Целеви възел"
 
@@ -4550,11 +4553,18 @@ msgstr "Липсва сума"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Фактурата изисква да рискуваме заключване на средства за неразумно дълго време."
 
+msgid "This is a watching-only wallet."
+msgstr "Този портфейл е само за наблюдение."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Вече имате по-нова версия на това резервно копие в портфейла си."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Импортираното резервно копие на канала не може да се използва, за да се поиска принудително затваряне. Моля, генерирайте ново резервно копие. Ако сте загубили данните на портфейла си, моля, подайте сигнал за проблем в GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Импортирани резервни копия на канали: {} от {}."
 
 msgid "Please enable gossip"
 msgstr "Моля, включете gossip"
@@ -6560,9 +6570,6 @@ msgstr "Оставащата стойност на изхода след так�
 
 msgid "Invalid Bitcoin address."
 msgstr ""
-
-msgid "This is a watching-only wallet."
-msgstr "Този портфейл е само за наблюдение."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

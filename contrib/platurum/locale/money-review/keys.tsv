@@ -356,6 +356,7 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	Malformed wallet file	0	agent		wallet file error
 	This seed cannot be shown as words. Keep the seed phrase the wallet was restored from.	0	agent		seed notice
 	[DO NOT TRUST THIS MESSAGE]:	0	agent		untrusted message prefix
+	This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made.	0	implementer		channel backup import refusal (BR-258)
 	Destination node	0	agent		routing node label
 	No path found	1	agent	status	payment failed, no path
 	Fee budget exceeded	1	regex		MONEY_RE: Fee
@@ -383,8 +384,10 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	A previous attempt to pay this invoice did not clear	1	regex		MONEY_RE: pay
 	Missing amount	1	regex		MONEY_RE: amount
 	Invoice wants us to risk locking funds for unreasonably long.	1	regex		MONEY_RE: Invoice
+	This is a watching-only wallet.	0	agent		wallet type
 	You already have a newer version of this backup in your wallet.	0	agent		backup import notice
 	The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub.	0	agent		backup import notice
+	{} of {} channel backups were imported.	0	implementer		a count of imported channel backups, no amount (BR-258)
 	Please enable gossip	0	agent		gossip setting
 	The server returned an error.	0	agent		server error
 	Disconnected	0	agent		connection status
@@ -704,7 +707,6 @@ SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the re
 	Could not find coins for output	1	agent	action	coins for output missing
 	The output value remaining after fee is too low.	1	regex		MONEY_RE: value
 	Invalid Bitcoin address.	1	regex		MONEY_RE: Bitcoin
-	This is a watching-only wallet.	0	agent		wallet type
 	Cannot sign messages with this type of address:	0	agent		message signing
 	Signing with an address actually means signing with the corresponding private key, and verifying with the corresponding public key. The address you have entered does not have a unique public key, so these operations cannot be performed.	0	agent		message signing
 	The operation is undefined. Not just in Electrum, but in general.	0	agent		message signing

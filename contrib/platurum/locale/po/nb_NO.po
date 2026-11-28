@@ -4469,6 +4469,9 @@ msgstr "Denne seeden kan ikke vises som ord. Ta vare på seedfrasen lommeboken b
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[IKKE STOL PÅ DENNE MELDINGEN]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Denne lommeboken kan ikke åpne denne kanalsikkerhetskopien: den ble laget av en lommebok med andre seedord, en annen passordfrase eller en annen avledningssti, eller den ble endret etter at den ble laget."
+
 msgid "Destination node"
 msgstr "Målnode"
 
@@ -4550,11 +4553,18 @@ msgstr "Mangler beløp"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Fakturaen vil at vi skal risikere å låse midler urimelig lenge."
 
+msgid "This is a watching-only wallet."
+msgstr "Dette er en overvåkingslommebok."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Du har allerede en nyere versjon av denne sikkerhetskopien i lommeboken."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Kanalsikkerhetskopien du importerte kan ikke brukes til å be om tvangslukking. Lag en ny sikkerhetskopi. Hvis du har mistet lommebokdataene dine, kan du opprette en sak på GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "{} av {} kanalsikkerhetskopier ble importert."
 
 msgid "Please enable gossip"
 msgstr "Aktiver gossip"
@@ -6560,9 +6570,6 @@ msgstr "Utdataverdien som gjenstår etter gebyret, er for lav."
 
 msgid "Invalid Bitcoin address."
 msgstr "Ugyldig Bitcoin-adresse."
-
-msgid "This is a watching-only wallet."
-msgstr "Dette er en overvåkingslommebok."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

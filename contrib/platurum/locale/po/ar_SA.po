@@ -4487,6 +4487,9 @@ msgstr "لا يمكن عرض عبارة الاسترداد هذه ككلمات. 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[لا تثق بهذه الرسالة]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "لا يمكن لهذه المحفظة فتح هذه النسخة الاحتياطية للقناة: فقد أُنشئت بمحفظة ذات عبارة استرداد مختلفة أو عبارة سرية مختلفة أو مسار اشتقاق مختلف، أو عُدِّلت بعد إنشائها."
+
 msgid "Destination node"
 msgstr "العقدة الوجهة"
 
@@ -4568,11 +4571,18 @@ msgstr "المبلغ مفقود"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "الفاتورة تطلب منا المخاطرة بقفل الأموال لمدة طويلة بشكل غير معقول."
 
+msgid "This is a watching-only wallet."
+msgstr "هذه محفظة للمشاهدة فقط."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "لديك بالفعل إصدار أحدث من هذه النسخة الاحتياطية في محفظتك."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "النسخة الاحتياطية للقناة التي استوردتها لا يمكن استخدامها لطلب إغلاق قسري. يُرجى إنشاء نسخة احتياطية جديدة. إذا فقدتَ بيانات محفظتك، يُرجى فتح بلاغ على GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "النسخ الاحتياطية للقنوات التي تم استيرادها: {} من {}."
 
 msgid "Please enable gossip"
 msgstr "يُرجى تفعيل خريطة شبكة Lightning"
@@ -6635,9 +6645,6 @@ msgstr "قيمة المخرج المتبقية بعد الرسوم منخفضة 
 
 msgid "Invalid Bitcoin address."
 msgstr ""
-
-msgid "This is a watching-only wallet."
-msgstr "هذه محفظة للمشاهدة فقط."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "لا يمكن توقيع الرسائل بهذا النوع من العناوين:"

@@ -4469,6 +4469,9 @@ msgstr "Այս սերմը հնարավոր չէ ցույց տալ բառերով
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ՄԻ ՎՍՏԱՀԵՔ ԱՅՍ ՀԱՂՈՐԴԱԳՐՈՒԹՅԱՆԸ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Այս դրամապանակը չի կարող բացել ալիքի այս պահուստային պատճենը: այն ստեղծվել է այլ սերմով, այլ գաղտնի արտահայտությամբ կամ այլ ածանցման ուղով դրամապանակի կողմից, կամ փոփոխվել է ստեղծվելուց հետո։"
+
 msgid "Destination node"
 msgstr "Նպատակակետ հանգույց"
 
@@ -4550,11 +4553,18 @@ msgstr "Գումարը բացակայում է"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Հաշիվ-ֆակտուրան պահանջում է, որ մենք ռիսկի դիմենք՝ միջոցներն անհիմն երկար ժամանակով կողպելով։"
 
+msgid "This is a watching-only wallet."
+msgstr "Սա միայն դիտման դրամապանակ է։"
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Ձեր դրամապանակում արդեն կա այս պահուստային պատճենի ավելի նոր տարբերակը։"
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Ձեր ներմուծած ալիքի պահուստային պատճենը չի կարող օգտագործվել հարկադիր փակում պահանջելու համար։ Խնդրում ենք ստեղծել նոր պահուստային պատճեն։ Եթե կորցրել եք ձեր դրամապանակի տվյալները, խնդրում ենք խնդիր բացել GitHub-ում։"
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Ներմուծված ալիքների պահուստային պատճեններ: {} / {}։"
 
 msgid "Please enable gossip"
 msgstr "Խնդրում ենք միացնել gossip-ը"
@@ -6560,9 +6570,6 @@ msgstr "Վճարից հետո մնացող ելքի արժեքը չափազան�
 
 msgid "Invalid Bitcoin address."
 msgstr "Անվավեր բիթքոյն հասցե։"
-
-msgid "This is a watching-only wallet."
-msgstr "Սա միայն դիտման դրամապանակ է։"
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Հնարավոր չէ հաղորդագրություններ ստորագրել այս տեսակի հասցեով:"

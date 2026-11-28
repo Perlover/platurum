@@ -456,15 +456,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Până nu este salvat în afara acestui telefon, fondurile din acest canal pot fi pierdute odată cu telefonul; recuperarea doar din cuvintele secrete nu este garantată."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: fără acces · portofelul va reîncerca"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Reîncearcă"
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Salvează manual"
@@ -577,6 +568,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Copia de rezervă a canalelor a fost scrisă"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Alege un loc"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Scrie din nou"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: fără acces · portofelul va reîncerca"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Reîncearcă"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -587,16 +595,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Fișierul copiei de rezervă este deteriorat sau nu este al acestui portofel"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Scrie din nou"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Fără acces la locul copiei de rezervă"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Alege un loc"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7427,6 +7427,18 @@ msgid "“%1”"
 msgstr "„%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Acest fișier este în memoria telefonului. Syncthing sau altă aplicație îi copiază dosarul pe alt dispozitiv?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Da, este copiat"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Nu"
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing sau altă aplicație copiază acest dosar"
 
@@ -7481,18 +7493,6 @@ msgstr "Unde păstrezi copia de rezervă a canalelor"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Portofelul scrie o singură copie de rezervă a tuturor canalelor tale în locurile bifate și o actualizează singur când se adaugă un canal. Cu ea și cu fraza ta secretă poți recupera fondurile Lightning pe un telefon nou."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Acest fișier este în memoria telefonului. Syncthing sau altă aplicație îi copiază dosarul pe alt dispozitiv?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Da, este copiat"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr "Nu"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

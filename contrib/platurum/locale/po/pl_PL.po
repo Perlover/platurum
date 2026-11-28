@@ -456,15 +456,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Do czasu zapisu poza tym telefonem środki w tym kanale mogą zostać utracone wraz z telefonem; odzyskanie z samych słów ziarna nie jest gwarantowane."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: brak dostępu · portfel spróbuje ponownie"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Ponów"
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Zapisz ręcznie"
@@ -577,6 +568,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Kopia zapasowa kanałów zapisana"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Wybierz miejsce"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Zapisz ponownie"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: brak dostępu · portfel spróbuje ponownie"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Ponów"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -587,16 +595,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Plik kopii zapasowej jest uszkodzony lub nie należy do tego portfela"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Zapisz ponownie"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Brak dostępu do miejsca kopii zapasowej"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Wybierz miejsce"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7424,6 +7424,18 @@ msgid "“%1”"
 msgstr "„%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Ten plik jest w pamięci telefonu. Czy Syncthing lub inna aplikacja kopiuje jego folder na inne urządzenie?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Tak, jest kopiowany"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing lub inna aplikacja kopiuje ten folder"
 
@@ -7478,18 +7490,6 @@ msgstr "Gdzie przechowywać kopię zapasową kanałów"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Portfel zapisuje jedną kopię zapasową wszystkich twoich kanałów w zaznaczonych miejscach i sam ją aktualizuje po dodaniu kanału. Z nią i twoim ziarnem możesz odzyskać środki Lightning na nowym telefonie."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Ten plik jest w pamięci telefonu. Czy Syncthing lub inna aplikacja kopiuje jego folder na inne urządzenie?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Tak, jest kopiowany"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

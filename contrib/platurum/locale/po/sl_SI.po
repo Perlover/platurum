@@ -458,15 +458,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Dokler ni shranjen zunaj tega telefona, lahko sredstva v tem kanalu izgubite skupaj s telefonom; obnova samo iz semena ni zagotovljena."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: ni dostopa · denarnica bo poskusila znova"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Poskusi znova"
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Shrani ročno"
@@ -580,6 +571,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Varnostna kopija kanalov zapisana"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Izberi mesto"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Zapiši znova"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: ni dostopa · denarnica bo poskusila znova"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Poskusi znova"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -590,16 +598,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Datoteka varnostne kopije je poškodovana ali ni od te denarnice"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Zapiši znova"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Ni dostopa do mesta varnostne kopije"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Izberi mesto"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7451,6 +7451,18 @@ msgid "“%1”"
 msgstr "„%1“"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Ta datoteka je v pomnilniku telefona. Ali Syncthing ali druga aplikacija kopira njeno mapo v drugo napravo?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Da, kopira se"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Ne"
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "To mapo kopira Syncthing ali druga aplikacija"
 
@@ -7505,18 +7517,6 @@ msgstr "Kje hraniti varnostno kopijo kanalov"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Denarnica zapiše eno varnostno kopijo vseh vaših kanalov na mesta, ki jih označite, in jo sama posodobi, ko se doda kanal. Z njo in s svojim semenom lahko sredstva Lightning dobite nazaj na novem telefonu."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Ta datoteka je v pomnilniku telefona. Ali Syncthing ali druga aplikacija kopira njeno mapo v drugo napravo?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Da, kopira se"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr "Ne"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

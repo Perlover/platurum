@@ -454,15 +454,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "இந்த ஃபோனுக்கு வெளியே சேமிக்கப்படும் வரை, ஃபோனுடன் சேர்ந்து இந்தச் சேனலின் நிதி இழக்கப்படலாம்; சொற்களிலிருந்து மட்டும் மீட்டமைப்பது உறுதியில்லை."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: அணுகல் இல்லை · வாலட் மீண்டும் முயலும்"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "மீண்டும் முயல்"
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "கைமுறையாகச் சேமி"
@@ -574,6 +565,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "சேனல் காப்புப்பிரதி எழுதப்பட்டது"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "இடத்தைத் தேர்ந்தெடு"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "மீண்டும் எழுது"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: அணுகல் இல்லை · வாலட் மீண்டும் முயலும்"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "மீண்டும் முயல்"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -584,16 +592,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "காப்புப்பிரதிக் கோப்பு சேதமடைந்துள்ளது அல்லது இந்த வாலட்டுடையது அல்ல"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "மீண்டும் எழுது"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "காப்புப்பிரதி இடத்திற்கு அணுகல் இல்லை"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "இடத்தைத் தேர்ந்தெடு"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7403,6 +7403,18 @@ msgid "“%1”"
 msgstr "“%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "இந்தக் கோப்பு ஃபோனின் நினைவகத்தில் உள்ளது. Syncthing அல்லது வேறொரு செயலி இதன் கோப்புறையை வேறொரு சாதனத்திற்கு நகலெடுக்கிறதா?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "ஆம், நகலெடுக்கப்படுகிறது"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "இல்லை"
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing அல்லது வேறொரு செயலி இந்தக் கோப்புறையை நகலெடுக்கிறது"
 
@@ -7457,18 +7469,6 @@ msgstr "சேனல் காப்புப்பிரதியை எங்�
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "நீங்கள் குறிக்கும் இடங்களில் உங்கள் எல்லாச் சேனல்களின் ஒரே காப்புப்பிரதியை வாலட் எழுதுகிறது, சேனல் சேர்க்கப்படும்போது தானாகவே புதுப்பிக்கிறது. இதையும் உங்கள் சீட்டையும் கொண்டு புதிய ஃபோனில் உங்கள் Lightning நிதியைத் திரும்பப் பெறலாம்."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "இந்தக் கோப்பு ஃபோனின் நினைவகத்தில் உள்ளது. Syncthing அல்லது வேறொரு செயலி இதன் கோப்புறையை வேறொரு சாதனத்திற்கு நகலெடுக்கிறதா?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "ஆம், நகலெடுக்கப்படுகிறது"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr "இல்லை"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

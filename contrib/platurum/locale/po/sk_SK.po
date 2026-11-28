@@ -456,15 +456,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Kým nebude uložený mimo tohto telefónu, prostriedky v tomto kanáli sa môžu stratiť spolu s telefónom; obnovenie iba zo seedu nie je zaručené."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: bez prístupu · peňaženka to skúsi znova"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Uložiť ručne"
@@ -577,6 +568,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Záloha kanálov zapísaná"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Vybrať miesto"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Zapísať znova"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: bez prístupu · peňaženka to skúsi znova"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -587,16 +595,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Súbor zálohy je poškodený alebo nepatrí tejto peňaženke"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Zapísať znova"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Žiadny prístup k miestu zálohy"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Vybrať miesto"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7418,6 +7418,18 @@ msgid "“%1”"
 msgstr "„%1“"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Tento súbor je v pamäti telefónu. Kopíruje jeho priečinok Syncthing alebo iná aplikácia do iného zariadenia?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Áno, kopíruje sa"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing alebo iná aplikácia kopíruje tento priečinok"
 
@@ -7472,18 +7484,6 @@ msgstr "Kde uchovávať zálohu kanálov"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Peňaženka zapisuje jednu zálohu všetkých vašich kanálov na miesta, ktoré označíte, a sama ju aktualizuje, keď pribudne kanál. S ňou a vaším seedom môžete na novom telefóne získať späť prostriedky Lightning."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Tento súbor je v pamäti telefónu. Kopíruje jeho priečinok Syncthing alebo iná aplikácia do iného zariadenia?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Áno, kopíruje sa"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

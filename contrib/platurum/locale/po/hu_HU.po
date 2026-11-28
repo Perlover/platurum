@@ -446,15 +446,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Amíg nincs a telefonon kívül elmentve, a csatornában lévő pénz a telefonnal együtt elveszhet; a csak magszavakból való visszaállítás nem garantált."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: nincs hozzáférés · a tárca újrapróbálja"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Mentés kézzel"
@@ -566,6 +557,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Csatorna biztonsági mentés kiírva"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Hely kiválasztása"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Újraírás"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: nincs hozzáférés · a tárca újrapróbálja"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -576,16 +584,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "A biztonsági mentés fájlja sérült, vagy nem ehhez a tárcához tartozik"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Újraírás"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Nincs hozzáférés a biztonsági mentés helyéhez"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Hely kiválasztása"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7369,6 +7369,18 @@ msgid "“%1”"
 msgstr "„%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Ez a fájl a telefon memóriájában van. A Syncthing vagy más alkalmazás átmásolja a mappáját egy másik eszközre?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Igen, másolja"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Ezt a mappát a Syncthing vagy más alkalmazás másolja"
 
@@ -7423,18 +7435,6 @@ msgstr "Hol tárold a csatorna biztonsági mentést"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "A tárca egyetlen biztonsági mentést ír az összes csatornádról a bejelölt helyekre, és magától frissíti, ha új csatorna jön létre. Ezzel és a magoddal egy új telefonon visszaszerezheted a Lightning pénzedet."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Ez a fájl a telefon memóriájában van. A Syncthing vagy más alkalmazás átmásolja a mappáját egy másik eszközre?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Igen, másolja"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

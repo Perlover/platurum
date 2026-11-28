@@ -444,15 +444,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Sampai disimpan di luar ponsel ini, dana di saluran ini bisa hilang bersama ponsel; pemulihan hanya dari benih tidak dijamin."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: tidak ada akses · dompet akan mencoba lagi"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Simpan manual"
@@ -563,6 +554,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Cadangan saluran ditulis"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Pilih tempat"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Tulis ulang"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: tidak ada akses · dompet akan mencoba lagi"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -573,16 +581,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "File cadangan rusak atau bukan milik dompet ini"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Tulis ulang"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Tidak ada akses ke tempat cadangan"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Pilih tempat"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7371,6 +7371,18 @@ msgid "“%1”"
 msgstr "“%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "File ini ada di memori ponsel. Apakah Syncthing atau aplikasi lain menyalin foldernya ke perangkat lain?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Ya, disalin"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Tidak"
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing atau aplikasi lain menyalin folder ini"
 
@@ -7425,18 +7437,6 @@ msgstr "Tempat menyimpan cadangan saluran"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Dompet menulis satu cadangan semua saluran Anda ke tempat yang Anda centang dan memperbaruinya sendiri saat saluran ditambahkan. Dengan cadangan ini dan benih Anda, dana Lightning Anda bisa didapatkan kembali di ponsel baru."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "File ini ada di memori ponsel. Apakah Syncthing atau aplikasi lain menyalin foldernya ke perangkat lain?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Ya, disalin"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr "Tidak"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

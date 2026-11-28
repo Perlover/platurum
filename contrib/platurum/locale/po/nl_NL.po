@@ -446,15 +446,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Zolang het niet buiten deze telefoon is opgeslagen, kan het geld in dit kanaal samen met de telefoon verloren gaan; herstel met alleen de seed is niet gegarandeerd."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: geen toegang · de portemonnee probeert het opnieuw"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Handmatig opslaan"
@@ -566,6 +557,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Kanaalback-up geschreven"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Plek kiezen"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Opnieuw schrijven"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: geen toegang · de portemonnee probeert het opnieuw"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -576,16 +584,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Het back-upbestand is beschadigd of niet van deze portemonnee"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Opnieuw schrijven"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Geen toegang tot de back-upplek"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Plek kiezen"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7350,6 +7350,18 @@ msgid "“%1”"
 msgstr "‘%1’"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Dit bestand staat in het geheugen van de telefoon. Kopieert Syncthing of een andere app de map ervan naar een ander apparaat?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Ja, die wordt gekopieerd"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing of een andere app kopieert deze map"
 
@@ -7404,18 +7416,6 @@ msgstr "Waar de kanaalback-up bewaren"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "De portemonnee schrijft één back-up van al je kanalen naar de plekken die je aanvinkt en werkt die zelf bij als er een kanaal bijkomt. Daarmee en met je seed kun je je Lightning-geld terugkrijgen op een nieuwe telefoon."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Dit bestand staat in het geheugen van de telefoon. Kopieert Syncthing of een andere app de map ervan naar een ander apparaat?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Ja, die wordt gekopieerd"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

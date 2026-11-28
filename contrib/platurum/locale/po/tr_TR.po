@@ -454,15 +454,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Bu telefonun dışına kaydedilene kadar bu kanaldaki fonlar telefonla birlikte kaybolabilir; yalnızca tohumdan kurtarma garanti edilmez."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: erişim yok · cüzdan yeniden deneyecek"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Elle kaydet"
@@ -574,6 +565,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Kanal yedeği yazıldı"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Konum seç"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Yeniden yaz"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: erişim yok · cüzdan yeniden deneyecek"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -584,16 +592,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Yedek dosyası bozuk veya bu cüzdana ait değil"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Yeniden yaz"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Yedek konumuna erişim yok"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Konum seç"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7403,6 +7403,18 @@ msgid "“%1”"
 msgstr "“%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Bu dosya telefonun belleğinde. Syncthing veya başka bir uygulama bu klasörü başka bir cihaza kopyalıyor mu?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Evet, kopyalanıyor"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Bu klasörü Syncthing veya başka bir uygulama kopyalıyor"
 
@@ -7457,18 +7469,6 @@ msgstr "Kanal yedeği nerede saklanacak"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Cüzdan tüm kanallarınızın tek bir yedeğini işaretlediğiniz konumlara yazar ve bir kanal eklendiğinde kendiliğinden günceller. Bu yedek ve tohumunuzla yeni bir telefonda Lightning fonlarınızı geri alabilirsiniz."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Bu dosya telefonun belleğinde. Syncthing veya başka bir uygulama bu klasörü başka bir cihaza kopyalıyor mu?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Evet, kopyalanıyor"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

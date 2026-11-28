@@ -454,15 +454,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "تا وقتی بیرون از این گوشی ذخیره نشود، وجوه این کانال ممکن است همراه با گوشی از دست برود؛ بازیابی فقط از روی سید تضمین نمی‌شود."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: بدون دسترسی · کیف پول دوباره تلاش می‌کند"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "تلاش دوباره"
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "ذخیرهٔ دستی"
@@ -574,6 +565,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "پشتیبان کانال‌ها نوشته شد"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "انتخاب مکان"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "نوشتن دوباره"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: بدون دسترسی · کیف پول دوباره تلاش می‌کند"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "تلاش دوباره"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -584,16 +592,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "فایل پشتیبان آسیب دیده یا مال این کیف پول نیست"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "نوشتن دوباره"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "بدون دسترسی به مکان پشتیبان"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "انتخاب مکان"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7403,6 +7403,18 @@ msgid "“%1”"
 msgstr "«%1»"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "این فایل در حافظهٔ گوشی است. آیا Syncthing یا برنامهٔ دیگری پوشهٔ آن را به دستگاه دیگری کپی می‌کند؟"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "بله، کپی می‌شود"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "خیر"
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing یا برنامهٔ دیگری این پوشه را کپی می‌کند"
 
@@ -7457,18 +7469,6 @@ msgstr "محل نگهداری پشتیبان کانال‌ها"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "کیف پول یک پشتیبان از همهٔ کانال‌های شما در مکان‌هایی که علامت می‌زنید می‌نویسد و با اضافه شدن کانال، خودش آن را به‌روز می‌کند. با آن و سید خود می‌توانید وجوه Lightning خود را روی گوشی جدید بازگردانید."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "این فایل در حافظهٔ گوشی است. آیا Syncthing یا برنامهٔ دیگری پوشهٔ آن را به دستگاه دیگری کپی می‌کند؟"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "بله، کپی می‌شود"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr "خیر"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

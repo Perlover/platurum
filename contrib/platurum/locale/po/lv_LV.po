@@ -456,15 +456,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Kamēr kanāls nav saglabāts ārpus šī tālruņa, tā līdzekļus var zaudēt kopā ar tālruni; atgūšana tikai no sēklas nav garantēta."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: nav piekļuves · maciņš mēģinās vēlreiz"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Saglabāt manuāli"
@@ -577,6 +568,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Kanālu rezerves kopija ierakstīta"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Izvēlēties vietu"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Ierakstīt vēlreiz"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: nav piekļuves · maciņš mēģinās vēlreiz"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -587,16 +595,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Rezerves kopijas fails ir bojāts vai nepieder šim maciņam"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Ierakstīt vēlreiz"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Nav piekļuves rezerves kopijas vietai"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Izvēlēties vietu"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7421,6 +7421,18 @@ msgid "“%1”"
 msgstr "„%1“"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Šis fails ir tālruņa atmiņā. Vai Syncthing vai cita lietotne kopē tā mapi uz citu ierīci?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Jā, tiek kopēta"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Šo mapi kopē Syncthing vai cita lietotne"
 
@@ -7475,18 +7487,6 @@ msgstr "Kur glabāt kanālu rezerves kopiju"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Maciņš ieraksta vienu visu jūsu kanālu rezerves kopiju atzīmētajās vietās un pats to atjaunina, kad tiek pievienots kanāls. Ar to un jūsu sēklu jaunā tālrunī var atgūt Lightning līdzekļus."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Šis fails ir tālruņa atmiņā. Vai Syncthing vai cita lietotne kopē tā mapi uz citu ierīci?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Jā, tiek kopēta"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

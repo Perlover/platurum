@@ -1130,6 +1130,101 @@ class TestTheReviewsRound1(_Case):
         }, got)
 
 
+    # --- fix round 2 (review B2): the Settings draft's carry-over of held places, the sheet's «Done» rule ---
+
+    async def test_a_file_still_being_read_survives_another_change_on_the_page(self):  # F-B2-2 (B2's p9)
+        """Settings → «Add another file» → a provider that answers the read slowly; meanwhile «Share manually»
+        (commitIfValid commits it and begins the draft again). The file read afterwards still becomes a place, nothing
+        is released"""
+        gate = threading.Event()
+
+        class SlowRead(qesaf.PlainDocuments):
+            slow_uri = None
+
+            def read(self, uri, max_bytes):
+                if uri == self.slow_uri:
+                    gate.wait(10)
+                return super().read(uri, max_bytes)
+        lw = self.alice()
+        self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        docs = SlowRead(self.dir)
+        b = self.make(lw, docs)
+        await self.written(lw, path)
+        b.beginEdit()
+        good = self.file('cloud.txt')
+        docs.slow_uri = qesaf.PlainDocuments.uri_for(good)
+        docs.next_create = lambda name: docs.slow_uri
+        b.addFile()
+        rows_reading = [(r['id'], r['checking']) for r in b.draftPlaces]
+        b.setDraftManual(True)                              # «Share manually»: onToggled
+        b.commitIfValid()
+        rows_mid = [r['id'] for r in b.draftPlaces]
+        gate.set()
+        await self.until(lambda: all(not p.get('checking') for p in b._draft['places']))
+        for _i in range(25):
+            QCoreApplication.processEvents()
+            await asyncio.sleep(0.02)
+        b.commitIfValid()                                   # onClassified
+        st = self.store(lw)
+        got = (rows_reading, rows_mid, [p['id'] for p in st['places']], st['manual'],
+               [os.path.basename(u) for u in docs.released])
+        self.assertEqual(([('f1', False), ('f2', True)], ['f1', 'f2'], ['f1', 'f2'], True, []), got)
+
+    async def test_a_refused_file_keeps_its_row_and_is_released_on_leaving(self):  # F-B2-2 (B2's p9b)
+        """Settings → «Add another file» → another wallet's file: its row says why; «Share manually» (a commit, a new
+        draft) keeps that row with its reason; leaving the page releases its permission"""
+        lw = self.alice()
+        self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        docs = qesaf.PlainDocuments(self.dir)
+        b = self.make(lw, docs)
+        await self.written(lw, path)
+        b.beginEdit()
+        foreign = self.file('foreign.txt', b'not a channel backup\n')
+        docs.next_create = lambda name: qesaf.PlainDocuments.uri_for(foreign)
+        b.addFile()
+        await self.until(lambda: not b._draft['places'][-1].get('checking'))
+        b.commitIfValid()                                   # onClassified (nothing to apply)
+        b.setDraftManual(True)
+        b.commitIfValid()                                   # «Share manually»
+        rows = [(r['id'], r['status'][:44]) for r in b.draftPlaces]
+        b.cancelEdit()
+        st = self.store(lw)
+        got = (rows, [p['id'] for p in st['places']], st['manual'], [os.path.basename(u) for u in docs.released],
+               sorted(os.path.basename(u) for u in docs.persisted))
+        self.assertEqual(([rows[0], ('f2', 'This file holds the backup of another wallet')],
+                          ['f1'], True, ['foreign.txt'], []), got)
+
+    async def test_the_sheet_s_done_is_held_only_by_a_new_foreign_file(self):  # N-B2-3 (fix round 1, item 2)
+        """the sheet: an EXISTING place another wallet wrote does not hold «Done» back; a NEW file of another wallet
+        does"""
+        lw = self.alice()
+        self.pair(lw, own=True)
+        bad = self.file('bad.txt', b'not a backup\n')
+        self.add_place(lw, bad)
+        docs = qesaf.PlainDocuments(self.dir)
+        b = self.make(lw, docs)
+        await self.until(lambda: self.place(lw)['error'] == 'unreadable')
+        b.beginEdit()                                       # ChannelBackupSheet Component.onCompleted
+        good = self.file('good.txt')
+        docs.next_create = lambda name: qesaf.PlainDocuments.uri_for(good)
+        b.addFile()
+        await self.until(lambda: not b._draft['places'][-1].get('checking'))
+        with_existing_bad = b.draftValid
+        foreign = self.file('foreign.txt', b'not a channel backup either\n')
+        docs.next_create = lambda name: qesaf.PlainDocuments.uri_for(foreign)
+        b.addFile()
+        await self.until(lambda: not b._draft['places'][-1].get('checking'))
+        with_new_foreign = b.draftValid
+        b.removeDraftPlace(b._draft['places'][-1]['id'])   # the user unticks the refused file
+        done = b.commitEdit()                               # «Done»
+        self.assertEqual((True, False, True, ['bad.txt', 'good.txt']),
+                         (with_existing_bad, with_new_foreign, done, [p['name'] for p in self.store(lw)['places']]))
+
+
 class _JavaError(Exception):
     """what jnius raises for a Java exception: its class name in `classname`"""
     def __init__(self, classname, msg=''):

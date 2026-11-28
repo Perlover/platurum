@@ -444,15 +444,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "在保存到这部手机以外之前，此通道中的资金可能随手机一起丢失；仅凭助记词恢复无法保证。"
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}：无法访问 · 钱包将重试"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "手动保存"
@@ -563,6 +554,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "通道备份已写入"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "选择位置"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "重新写入"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}：无法访问 · 钱包将重试"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -573,16 +581,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "备份文件已损坏或不属于此钱包"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "重新写入"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "无法访问备份位置"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "选择位置"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7327,6 +7327,18 @@ msgid "“%1”"
 msgstr "“%1”"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "此文件位于手机存储中。Syncthing 或其他应用是否会将它所在的文件夹复制到另一台设备？"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "是，会复制"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing 或其他应用会复制此文件夹"
 
@@ -7381,18 +7393,6 @@ msgstr "通道备份保存在哪里"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "钱包会将您所有通道的一份备份写入您勾选的位置，并在新增通道时自动更新。凭借它和您的助记词，您可以在新手机上找回闪电网络资金。"
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "此文件位于手机存储中。Syncthing 或其他应用是否会将它所在的文件夹复制到另一台设备？"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "是，会复制"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr ""
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

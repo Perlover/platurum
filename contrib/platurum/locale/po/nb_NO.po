@@ -454,15 +454,6 @@ msgctxt "ChannelBackup"
 msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
 msgstr "Til den er lagret utenfor denne telefonen, kan midlene i denne kanalen gå tapt sammen med telefonen; gjenoppretting kun fra seedordene er ikke garantert."
 
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: no access · the wallet will retry"
-msgstr "{}: ingen tilgang · lommeboken prøver igjen"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Prøv igjen"
-
 msgctxt "ChannelBackup"
 msgid "Save manually"
 msgstr "Lagre manuelt"
@@ -574,6 +565,23 @@ msgctxt "ChannelBackup"
 msgid "Channel backup written"
 msgstr "Kanalsikkerhetskopi skrevet"
 
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Velg et sted"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Skriv på nytt"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: ingen tilgang · lommeboken prøver igjen"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Prøv igjen"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
@@ -584,16 +592,8 @@ msgid "The backup file is damaged or not this wallet’s"
 msgstr "Sikkerhetskopifilen er skadet eller tilhører ikke denne lommeboken"
 
 msgctxt "ChannelBackup"
-msgid "Write again"
-msgstr "Skriv på nytt"
-
-msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Ingen tilgang til sikkerhetskopistedet"
-
-msgctxt "ChannelBackup"
-msgid "Choose a place"
-msgstr "Velg et sted"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -7403,6 +7403,18 @@ msgid "“%1”"
 msgstr "«%1»"
 
 msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Denne filen ligger i telefonens minne. Kopierer Syncthing eller en annen app mappen til en annen enhet?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Ja, den kopieres"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Nei"
+
+msgctxt "ChannelBackup|"
 msgid "Syncthing or another app copies this folder"
 msgstr "Syncthing eller en annen app kopierer denne mappen"
 
@@ -7457,18 +7469,6 @@ msgstr "Hvor kanalsikkerhetskopien skal ligge"
 msgctxt "ChannelBackup|"
 msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
 msgstr "Lommeboken skriver én sikkerhetskopi av alle kanalene dine til stedene du krysser av, og oppdaterer den selv når en kanal legges til. Med den og seeden din kan du få tilbake Lightning-midlene på en ny telefon."
-
-msgctxt "ChannelBackup|"
-msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
-msgstr "Denne filen ligger i telefonens minne. Kopierer Syncthing eller en annen app mappen til en annen enhet?"
-
-msgctxt "ChannelBackup|"
-msgid "Yes, it is copied"
-msgstr "Ja, den kopieres"
-
-msgctxt "ChannelBackup|"
-msgid "No"
-msgstr "Nei"
 
 msgctxt "ChannelBackup|"
 msgid "You can tick several places."

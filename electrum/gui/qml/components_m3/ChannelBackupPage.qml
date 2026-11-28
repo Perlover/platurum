@@ -180,9 +180,52 @@ M3Page {
                                 backup.commitIfValid()
                             }
                         }
+                        // the Syncthing question of a new file in the phone's memory (design v2 2.3), as in the sheet;
+                        // once it is answered, the switch below holds the answer (review B2 F-B2-1)
+                        ColumnLayout {
+                            objectName: 'channelBackupPageLocalQuestion'
+                            visible: placeRow.modelData.local && !placeRow.modelData.answered && !placeRow.modelData.checking
+                            Layout.fillWidth: true
+                            Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
+                            Layout.rightMargin: m3.space16
+                            Layout.bottomMargin: m3.space8
+                            spacing: m3.space8
+
+                            M3Text {
+                                Layout.fillWidth: true
+                                role: 'bodyMedium'
+                                wrapMode: Text.Wrap
+                                text: qsTranslate('ChannelBackup', 'This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?')
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: m3.space8
+                                M3Button {
+                                    objectName: 'channelBackupPageLocalYes'
+                                    variant: 'tonal'
+                                    text: qsTranslate('ChannelBackup', 'Yes, it is copied')
+                                    onClicked: {
+                                        // the call rebuilds this delegate: everything it needs is taken first
+                                        var backup = root.backup, id = placeRow.modelData.id
+                                        backup.answerLocal(id, true)
+                                        backup.commitIfValid()
+                                    }
+                                }
+                                M3Button {
+                                    objectName: 'channelBackupPageLocalNo'
+                                    variant: 'outlined'
+                                    text: qsTranslate('ChannelBackup', 'No')
+                                    onClicked: {
+                                        var backup = root.backup, id = placeRow.modelData.id
+                                        backup.answerLocal(id, false)
+                                        backup.commitIfValid()
+                                    }
+                                }
+                            }
+                        }
                         M3SwitchRow {
                             objectName: 'channelBackupPageSynced'
-                            visible: placeRow.modelData.local && !placeRow.modelData.checking
+                            visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
                             headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
                             headlineMaxLines: 3
                             checked: placeRow.modelData.synced === true

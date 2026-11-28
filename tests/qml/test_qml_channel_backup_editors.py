@@ -16,7 +16,10 @@ what the page shows and what the wallet's db holds:
 - refused_new: a chosen file that is not this wallet's: its row says why it is refused, the db does not get it, and the
   page's «Share manually» row still saves;
 - remove_last: one place, manual sharing off, its tick removed on the page: the db holds no place (design v2 §2.8:
-  removing the last tick is allowed).
+  removing the last tick is allowed);
+- local_no / local_yes (fix round 2, review B2 F-B2-1): «Protect» on the page with a file in the phone's memory: the
+  page asks the Syncthing question in the file's row (design v2 §2.3, as the sheet does); «No» / «Yes, it is copied»
+  makes the file a place with that answer, the question gives way to the page's switch.
 """
 import json
 import os
@@ -87,7 +90,7 @@ if CASE == 'foreign_existing':  # another wallet's file: state 3
     f1 = dict(f1, written_hash=None, written_seq=None, written_ts=None, written_ids=[], error='unreadable', local=False)
 fw = FakeWallet()
 fw.db.put(cbm.STORE_KEY, dict(cbm.default_store(), places=[f1], manual=False))
-docs = qesaf.PlainDocuments(tmp)
+docs = qesaf.PlainDocuments(tmp, local=CASE.startswith('local_'))  # local_*: every new document in the phone's memory
 creates = []
 def chosen(content):
     def maker(name):
@@ -262,6 +265,20 @@ elif CASE in ('foreign_existing', 'refused_new'):
     out['manual'] = w.toggleRow('channelBackupPageManual', '')
     settle(0.4)
     out['stored after manual'] = stored()
+elif CASE in ('local_no', 'local_yes'):
+    docs.next_create = chosen(b'')
+    out['press'] = w.pressStateButton('Protect')
+    settle(1.5)
+    out['sheet'] = close_sheet_if_open()
+    out['question before'] = w.visibleCount('channelBackupPageLocalQuestion')
+    out['switch before'] = w.visibleCount('channelBackupPageSynced')
+    out['stored before'] = stored()
+    out['answer'] = w.pressItem('channelBackupPageLocalNo' if CASE == 'local_no' else 'channelBackupPageLocalYes')
+    settle(0.6)
+    out['question after'] = w.visibleCount('channelBackupPageLocalQuestion')
+    out['switch after'] = w.visibleCount('channelBackupPageSynced')
+    st = cbm.load_store(fw.db)
+    out['stored after'] = [(p['id'], p['synced']) for p in st['places']]
 elif CASE == 'remove_last':
     out['untick'] = w.toggleRow('channelBackupPagePlace', '')
     settle(0.6)
@@ -321,3 +338,19 @@ class TestThePageSavesWhatItMay(unittest.TestCase):
         r = run('remove_last')
         self.assertEqual('toggled', r['untick'], r)
         self.assertEqual(([], 1), (r['stored']['places'], r['page']['emptyFileRow']), r)
+
+
+class TestThePageAsksTheSyncthingQuestion(unittest.TestCase):
+    """fix round 2 (review B2 F-B2-1): a file in the phone's memory chosen on the page"""
+
+    def test_no(self):
+        r = run('local_no')
+        self.assertEqual((6, 'pressed', False), (r['state'], r['press'], r['sheet']), r)
+        self.assertEqual((1, 1, ['f1'], 'pressed', 0, 2, [['f1', False], ['f2', False]]),
+                         (r['question before'], r['switch before'], r['stored before']['places'], r['answer'],
+                          r['question after'], r['switch after'], r['stored after']), r)
+
+    def test_yes(self):
+        r = run('local_yes')
+        self.assertEqual((1, 'pressed', 0, [['f1', False], ['f2', True]]),
+                         (r['question before'], r['answer'], r['question after'], r['stored after']), r)

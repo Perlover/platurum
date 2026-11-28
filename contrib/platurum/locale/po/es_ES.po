@@ -4458,6 +4458,9 @@ msgstr "Esta semilla no se puede mostrar como palabras. Conserve la frase semill
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NO CONFÍE EN ESTE MENSAJE]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Esta cartera no puede abrir esta copia de seguridad del canal: la creó una cartera con otra semilla, otra frase de contraseña u otra ruta de derivación, o se modificó después de crearse."
+
 msgid "Destination node"
 msgstr ""
 
@@ -4539,11 +4542,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Copias de seguridad de canales importadas: {} de {}."
 
 msgid "Please enable gossip"
 msgstr ""
@@ -6532,9 +6542,6 @@ msgid "The output value remaining after fee is too low."
 msgstr ""
 
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "Cannot sign messages with this type of address:"

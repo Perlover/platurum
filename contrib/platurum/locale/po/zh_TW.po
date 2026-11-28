@@ -4464,6 +4464,9 @@ msgstr "此種苗無法以單字顯示。請保留還原此錢包時所用的種
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[請勿信任此訊息]："
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "此錢包無法開啟這個通道備份：它是由使用不同種苗、密語或衍生路徑的錢包所建立，或在建立後遭到修改。"
+
 msgid "Destination node"
 msgstr "目的地節點"
 
@@ -4545,11 +4548,18 @@ msgstr "缺少金額"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "此發票要求我們承擔資金被鎖定過久的風險。"
 
+msgid "This is a watching-only wallet."
+msgstr "這是僅限觀看錢包。"
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "您的錢包中已有此備份的較新版本。"
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "您匯入的通道備份無法用來請求強制關閉。請產生新的備份。若您遺失了錢包資料，請在 GitHub 上提交問題。"
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "已匯入 {} 個通道備份（共 {} 個）。"
 
 msgid "Please enable gossip"
 msgstr "請啟用 Gossip 協定"
@@ -6540,9 +6550,6 @@ msgstr "扣除手續費後剩餘的輸出金額過低。"
 
 msgid "Invalid Bitcoin address."
 msgstr "無效的比特幣位址。"
-
-msgid "This is a watching-only wallet."
-msgstr "這是僅限觀看錢包。"
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

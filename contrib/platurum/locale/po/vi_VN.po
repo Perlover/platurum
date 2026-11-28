@@ -4464,6 +4464,9 @@ msgstr "Không thể hiển thị hạt giống này dưới dạng các từ. H
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ĐỪNG TIN THÔNG ĐIỆP NÀY]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Ví này không thể mở bản sao lưu kênh này: bản sao lưu được tạo bởi một ví có các từ hạt giống, cụm mật khẩu hoặc đường dẫn dẫn xuất khác, hoặc đã bị thay đổi sau khi được tạo."
+
 msgid "Destination node"
 msgstr "Nút đích"
 
@@ -4545,11 +4548,18 @@ msgstr "Thiếu số tiền"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Hoá đơn yêu cầu chúng ta chấp nhận rủi ro khoá tiền trong thời gian dài bất hợp lý."
 
+msgid "This is a watching-only wallet."
+msgstr "Đây là ví chỉ xem."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Ví của bạn đã có phiên bản mới hơn của bản sao lưu này."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Bản sao lưu kênh bạn đã nhập không thể dùng để yêu cầu buộc đóng. Vui lòng tạo một bản sao lưu mới. Nếu bạn đã mất dữ liệu ví, vui lòng gửi báo cáo sự cố trên GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Đã nhập {} trên tổng số {} bản sao lưu kênh."
 
 msgid "Please enable gossip"
 msgstr "Vui lòng bật gossip"
@@ -6540,9 +6550,6 @@ msgstr "Giá trị đầu ra còn lại sau khi trừ phí quá thấp."
 
 msgid "Invalid Bitcoin address."
 msgstr "Địa chỉ Bitcoin không hợp lệ."
-
-msgid "This is a watching-only wallet."
-msgstr "Đây là ví chỉ xem."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Không thể kí tin nhắn bằng loại địa chỉ này:"

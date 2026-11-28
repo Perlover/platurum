@@ -4453,6 +4453,9 @@ msgstr "此助记词无法以单词形式显示。请保管好恢复此钱包时
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "【请勿信任此消息】："
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "此钱包无法打开该通道备份：它由使用不同助记词、附加密码或派生路径的钱包创建，或在创建后已被修改。"
+
 msgid "Destination node"
 msgstr ""
 
@@ -4534,11 +4537,18 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "已导入 {} 个通道备份（共 {} 个）。"
 
 msgid "Please enable gossip"
 msgstr ""
@@ -6496,9 +6506,6 @@ msgid "The output value remaining after fee is too low."
 msgstr ""
 
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-msgid "This is a watching-only wallet."
 msgstr ""
 
 msgid "Cannot sign messages with this type of address:"

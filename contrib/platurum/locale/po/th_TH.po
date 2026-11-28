@@ -4462,6 +4462,9 @@ msgstr "ไม่สามารถแสดง Seed นี้เป็นคำ
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[อย่าเชื่อถือข้อความนี้]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "กระเป๋าเงินนี้ไม่สามารถเปิดข้อมูลสำรองของช่องนี้ได้: ข้อมูลสำรองนี้สร้างโดยกระเป๋าเงินที่มีคำ Seed ข้อความรหัสผ่าน หรือเส้นทางที่มาที่ต่างกัน หรือถูกแก้ไขหลังจากสร้างขึ้น"
+
 msgid "Destination node"
 msgstr "โหนดปลายทาง"
 
@@ -4543,11 +4546,18 @@ msgstr "ไม่มีจำนวนเงิน"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "ใบแจ้งหนี้ต้องการให้เราเสี่ยงล็อกเงินไว้นานเกินสมควร"
 
+msgid "This is a watching-only wallet."
+msgstr "นี่คือกระเป๋าเงินแบบดูอย่างเดียว"
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "คุณมีข้อมูลสำรองนี้เวอร์ชันที่ใหม่กว่าอยู่ในกระเป๋าเงินแล้ว"
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "ข้อมูลสำรองของช่องที่คุณนำเข้าไม่สามารถใช้ขอให้บังคับปิดได้ โปรดสร้างข้อมูลสำรองใหม่ หากข้อมูลกระเป๋าเงินของคุณสูญหาย โปรดเปิด issue บน GitHub"
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "นำเข้าข้อมูลสำรองของช่องแล้ว {} จาก {} รายการ"
 
 msgid "Please enable gossip"
 msgstr "โปรดเปิดใช้งาน Gossip"
@@ -6538,9 +6548,6 @@ msgstr "มูลค่าเอาต์พุตที่เหลือหล
 
 msgid "Invalid Bitcoin address."
 msgstr "ที่อยู่ Bitcoin ไม่ถูกต้อง"
-
-msgid "This is a watching-only wallet."
-msgstr "นี่คือกระเป๋าเงินแบบดูอย่างเดียว"
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "ไม่สามารถลงนามข้อความด้วยที่อยู่ประเภทนี้:"

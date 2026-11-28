@@ -4474,6 +4474,9 @@ msgstr "Эту сид-фразу нельзя показать словами. �
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ ДОВЕРЯЙТЕ ЭТОМУ СООБЩЕНИЮ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Этот кошелёк не может открыть эту резервную копию канала: она создана кошельком с другой сид-фразой, другой кодовой фразой или другим путём деривации либо была изменена после создания."
+
 msgid "Destination node"
 msgstr "Узел назначения"
 
@@ -4555,11 +4558,18 @@ msgstr "Не указана сумма"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Счёт требует рискнуть блокировкой средств на неоправданно долгий срок."
 
+msgid "This is a watching-only wallet."
+msgstr ""
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "В вашем кошельке уже есть более новая версия этой резервной копии."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Импортированную резервную копию канала нельзя использовать, чтобы запросить принудительное закрытие. Создайте новую резервную копию. Если вы потеряли данные кошелька, сообщите о проблеме на GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Импортировано резервных копий каналов: {} из {}."
 
 msgid "Please enable gossip"
 msgstr "Включите карту сети Lightning"
@@ -6580,9 +6590,6 @@ msgstr "Сумма выхода после вычета комиссии сли�
 
 msgid "Invalid Bitcoin address."
 msgstr "Неверный биткоин-адрес."
-
-msgid "This is a watching-only wallet."
-msgstr ""
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

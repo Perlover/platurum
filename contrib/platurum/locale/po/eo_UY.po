@@ -4469,6 +4469,9 @@ msgstr "Ĉi tiu semo ne povas esti montrata kiel vortoj. Konservu la semfrazon, 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE FIDU ĈI TIUN MESAĜON]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Ĉi tiu monujo ne povas malfermi ĉi tiun kanalan savkopion: ĝin kreis monujo kun aliaj semvortoj, alia pasfrazo aŭ alia derivada vojo, aŭ ĝi estis ŝanĝita post sia kreado."
+
 msgid "Destination node"
 msgstr "Cela nodo"
 
@@ -4550,11 +4553,18 @@ msgstr "Mankas la sumo"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "La fakturo postulas, ke ni riskus ŝlosi monrimedojn dum nerazone longa tempo."
 
+msgid "This is a watching-only wallet."
+msgstr "Ĉi tio estas nur-observa monujo."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Vi jam havas pli novan version de ĉi tiu savkopio en via monujo."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "La kanala savkopio, kiun vi importis, ne povas esti uzata por peti perfortan fermon. Bonvolu generi novan savkopion. Se vi perdis la datumojn de via monujo, bonvolu raporti problemon ĉe GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "{} el {} kanalaj savkopioj estis importitaj."
 
 msgid "Please enable gossip"
 msgstr "Bonvolu ŝalti klaĉon"
@@ -6560,9 +6570,6 @@ msgstr "La valoro de la eligo restanta post la honorario estas tro malalta."
 
 msgid "Invalid Bitcoin address."
 msgstr "Nevalida Bitcoin-adreso."
-
-msgid "This is a watching-only wallet."
-msgstr "Ĉi tio estas nur-observa monujo."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Ne eblas subskribi mesaĝojn per ĉi tiu tipo de adreso:"

@@ -4469,6 +4469,9 @@ msgstr "Αυτός ο σπόρος δεν έχει μορφή λέξεων. Φυ
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ΜΗΝ ΕΜΠΙΣΤΕΥΕΣΤΕ ΑΥΤΟ ΤΟ ΜΗΝΥΜΑ]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Αυτό το πορτοφόλι δεν μπορεί να ανοίξει αυτό το αντίγραφο ασφαλείας καναλιού: δημιουργήθηκε από πορτοφόλι με άλλες λέξεις κλειδιά, άλλη συνθηματική φράση ή άλλη διαδρομή παραγωγής ή τροποποιήθηκε μετά τη δημιουργία του."
+
 msgid "Destination node"
 msgstr "Κόμβος προορισμού"
 
@@ -4550,11 +4553,18 @@ msgstr "Λείπει το ποσό"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Το παραστατικό μάς ζητά να ρισκάρουμε το κλείδωμα κεφαλαίων για παράλογα μεγάλο διάστημα."
 
+msgid "This is a watching-only wallet."
+msgstr "Αυτό είναι πορτοφόλι μόνο παρακολούθησης."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "Έχετε ήδη νεότερη έκδοση αυτού του αντιγράφου ασφαλείας στο πορτοφόλι σας."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Το αντίγραφο ασφαλείας καναλιού που εισαγάγατε δεν μπορεί να χρησιμοποιηθεί για να ζητηθεί αναγκαστικό κλείσιμο. Δημιουργήστε νέο αντίγραφο ασφαλείας. Αν χάσατε τα δεδομένα του πορτοφολιού σας, ανοίξτε ένα ζήτημα στο GitHub."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Αντίγραφα ασφαλείας καναλιών που εισήχθησαν: {} από {}."
 
 msgid "Please enable gossip"
 msgstr "Ενεργοποιήστε το gossip"
@@ -6560,9 +6570,6 @@ msgstr "Η αξία της εκροής που απομένει μετά τη χ
 
 msgid "Invalid Bitcoin address."
 msgstr ""
-
-msgid "This is a watching-only wallet."
-msgstr "Αυτό είναι πορτοφόλι μόνο παρακολούθησης."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "Δεν είναι δυνατή η υπογραφή μηνυμάτων με αυτόν τον τύπο διεύθυνσης:"

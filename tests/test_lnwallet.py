@@ -1638,7 +1638,7 @@ class TestChannelBackup(ToyServerTestCase):
         onchain_balance_before = sum(alice.get_balance())
 
         # downgrade the backup to v2: no channel_type, payment pubkey instead of privkey
-        cb_storage = ImportedChannelBackupStorage.from_encrypted_str(backup, password=alice.get_fingerprint())
+        cb_storage = ImportedChannelBackupStorage.from_bytes(alice.lnworker.decrypt_channel_backups(backup)[0])
         v2_blob = self.serialize_v2_channel_backup(cb_storage)
         backup_v2 = 'channel_backup:' + pw_encode_with_version_and_mac(v2_blob, alice.get_fingerprint())
         alice.lnworker.import_channel_backup(backup_v2)
@@ -1770,7 +1770,7 @@ class TestChannelBackup(ToyServerTestCase):
         alice = self.create_deterministic_wallet(self.alice_instance)
 
         # downgrade the backup to v2
-        cb_storage = ImportedChannelBackupStorage.from_encrypted_str(backup, password=alice.get_fingerprint())
+        cb_storage = ImportedChannelBackupStorage.from_bytes(alice.lnworker.decrypt_channel_backups(backup)[0])
         v2_blob = self.serialize_v2_channel_backup(cb_storage)
         backup_v2 = 'channel_backup:' + pw_encode_with_version_and_mac(v2_blob, alice.get_fingerprint())
         alice.lnworker.import_channel_backup(backup_v2)
@@ -1800,7 +1800,7 @@ class TestChannelBackup(ToyServerTestCase):
 
         # alice imports a backup of another channel, with the same funding address
         backup = alice.lnworker.export_channel_backup(chan.channel_id)
-        cb_storage = ImportedChannelBackupStorage.from_encrypted_str(backup, password=alice.get_fingerprint())
+        cb_storage = ImportedChannelBackupStorage.from_bytes(alice.lnworker.decrypt_channel_backups(backup)[0])
         cb_storage = dataclasses.replace(cb_storage, funding_txid=os.urandom(32).hex())
         alice.lnworker.import_channel_backup('channel_backup:' + pw_encode_with_version_and_mac(cb_storage.to_bytes(), alice.get_fingerprint()))
         cb = alice.lnworker.channel_backups[cb_storage.channel_id()]
@@ -2159,7 +2159,7 @@ class TestChannelBackup(ToyServerTestCase):
         self.assertEqual(1, model.rowCount(None))
         self.assertEqual([1], counts)
         self.assertEqual([(cid, 'incoming_channel_backup:' + cid)], [(s[0], s[2]) for s in signals])
-        restored = ImportedChannelBackupStorage.from_encrypted_str(signals[0][1], password=alice.get_fingerprint())
+        restored = ImportedChannelBackupStorage.from_bytes(alice.lnworker.decrypt_channel_backups(signals[0][1])[0])
         self.assertEqual(cid, restored.channel_id().hex())
 
 

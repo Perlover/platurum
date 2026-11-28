@@ -87,7 +87,7 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
             finally:
                 electrum_logging.set_file_logging(config, False)
         lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
-        self.assertIn('Platurum version: 1.0.0', lines)
+        self.assertIn('Platurum version: 1.0.1', lines)
         self.assertIn('Electrum version: 4.8.4 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
 
 

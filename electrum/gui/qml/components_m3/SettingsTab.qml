@@ -359,6 +359,20 @@ Item {
             M3ListGroup {
                 Layout.fillWidth: true
 
+                // Platurum (BR-259, design v2 2.8): the channel backup of the current wallet; the second line is the
+                // title of its state
+                M3ListItem {
+                    objectName: 'channelBackupSettingsItem'
+                    readonly property var backup: Daemon.currentWallet && Daemon.currentWallet.isLightning
+                        ? Daemon.currentWallet.channelBackup : null
+                    visible: !!backup
+                    leadingIconName: 'backup'
+                    headline: qsTranslate('ChannelBackup', 'Channel backup')
+                    supporting: backup && backup.state.number > 0 ? backup.state.title : ''
+                    supportingMaxLines: 3
+                    onClicked: root._open(app.routes.channelBackup)
+                }
+
                 M3SliderRow {
                     readonly property int feeIndex: root._fees.indexOf(Config.lightningPaymentFeeMaxMillionths)
                     headline: Config.shortDescFor('LIGHTNING_PAYMENT_FEE_MAX_MILLIONTHS')

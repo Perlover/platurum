@@ -381,8 +381,14 @@ msgid "Connection error"
 msgstr "Savienojuma kļūda"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Cits mezgls atvēra kanālu ar jūsu maciņu „{}“. Atveriet šo maciņu, lai saglabātu kanāla rezerves kopiju."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Cits mezgls atvēra kanālu uz jūsu maciņu „{}“. Kanālu rezerves kopija ir atjaunināta."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Cits mezgls atvēra kanālu uz jūsu maciņu „{}“. Rezerves kopija vēl nav saglabāta: atveriet maciņu."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -424,6 +430,237 @@ msgstr ""
 
 msgid "Unsupported wallet type"
 msgstr "Neatbalstīts maciņa tips"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Šis maciņš pats neveido savu kanālu rezerves kopiju"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Tam nav privāto atslēgu. Pēc katra jauna kanāla dalieties ar rezerves kopiju."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestatījumus."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Kanāls no {} vēl nav aizsargāts"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Kamēr kanāls nav saglabāts ārpus šī tālruņa, tā līdzekļus var zaudēt kopā ar tālruni; atgūšana tikai no sēklas nav garantēta."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Saglabāt manuāli"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: šis maciņš nevar atvērt failu, tāpēc pats to nepārraksta."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Rezerves kopija ir ierakstīta: {}. {}: nav piekļuves."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: fails ir pazudis vai piekļuve tam vairs nav atļauta. Jaunās izmaiņas ir tikai šajā tālrunī."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Viena no vietām nav pieejama"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Skatīt"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Maciņš vēl nav atbloķēts: rezerves kopija tiks ierakstīta pēc atbloķēšanas."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Rezerves kopijas vietā ir kanāli, kuru šajā maciņā nav. Ierakstīšana ir apturēta, lai tos neizdzēstu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Cita ierīce ar šo maciņu raksta failā {}. Nekas netiek pārrakstīts. Tās kanālus var pievienot, izmantojot „Atgūt Lightning līdzekļus“."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Jauns kanāls vēl nav rezerves kopijā. Maciņš mēģinās vēlreiz pats."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Rezerves kopija ir mainījusies un vēl nav ierakstīta. Maciņš mēģinās vēlreiz pats."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · pēdējais ieraksts {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Gaida ierakstīšanu"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Saglabāt tagad"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Izmaiņas gaida saglabāšanu"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Ja pazaudēsiet tālruni, jūsu kanālu līdzekļus var zaudēt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Nosūtīta manuāli: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Jaunais kanāls vēl nav nosūtīts."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Fails „{}“ ir tikai šajā tālrunī."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Aizsargāt"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Rezerves kopija tikai šajā tālrunī"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Notiek faila pārbaude…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} un vēl {} vieta"
+msgstr[1] "{} un vēl {} vietas"
+msgstr[2] "{} un vēl {} vietas"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Kanālu rezerves kopija ierakstīta"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Izvēlēties vietu"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Ierakstīt vēlreiz"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: nav piekļuves · maciņš mēģinās vēlreiz"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "Failā {} raksta citas ierīces Lightning mezgls ar to pašu sēklu. Maciņš to nepārraksta: izvēlieties citu failu."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Rezerves kopijas fails ir bojāts vai nepieder šim maciņam"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Nav piekļuves rezerves kopijas vietai"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Nav piekļuves: fails ir pazudis vai piekļuve tam vairs nav atļauta"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Neizdevās ierakstīt šajā failā: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Šajā failā ir cita maciņa rezerves kopija. Izvēlieties citu failu."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Šis fails pieder citai ierīcei ar to pašu sēklu. Izvēlieties citu failu."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "tiks ierakstīta, kad tiks atvērts pirmais kanāls"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "ierakstīta {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Ierakstīta {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "Rezerves kopijā: {} kanāls"
+msgstr[1] "Rezerves kopijā: {} kanāli"
+msgstr[2] "Rezerves kopijā: {} kanāli"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Tālruņa atmiņa · kopē Syncthing vai cita lietotne"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Tikai tālruņa atmiņa: tā neaizsargā pret tālruņa pazaudēšanu."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Dalīties ar rezerves kopiju"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Kanālu rezerves kopijā · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Tikai šajā tālrunī"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Vēl nav rezerves kopijā"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7158,6 +7395,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "Labi"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Kanālu rezerves kopija"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Kur to glabāt"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Jūsu izvēlēts fails"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Šim maciņam nav privāto atslēgu: tas pats rezerves kopiju neieraksta. Iespējams tikai „Dalīties manuāli“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Piemēram, Nextcloud mapē vai mapē, ko Syncthing kopē uz citu ierīci. „Lejupielādes“ un citas mapes, kas ir tikai šajā tālrunī, neaizsargā pret tā pazaudēšanu."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "„%1“"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Šis fails ir tālruņa atmiņā. Vai Syncthing vai cita lietotne kopē tā mapi uz citu ierīci?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Jā, tiek kopēta"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Šo mapi kopē Syncthing vai cita lietotne"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestatījumus."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Pievienot vēl vienu failu"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Dalīties manuāli"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Pēc katra jauna kanāla jūs paši nosūtāt rezerves kopiju: pa e-pastu, uz Telegram, Nextcloud vai jebkuru lietotni. Kanāla atvēršana to negaida."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Fails ir ierakstīts izvēlētajā vietā. Ja rezerves kopija vēl nav nonākusi ārpus šī tālruņa, jūsu kanālu līdzekļus var zaudēt kopā ar tālruni; atgūšana tikai no sēklas nav garantēta."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Dalīties ar rezerves kopiju"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Fails, virkne vai QR kods jebkurai lietotnei. Netiek uzskatīts par saglabāšanu."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Kanālu vēl nav: nav ko saglabāt."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Pārāk daudz kanālu vienam QR kodam: dalieties ar to kā failu vai virkni."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Kur glabāt kanālu rezerves kopiju"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Maciņš ieraksta vienu visu jūsu kanālu rezerves kopiju atzīmētajās vietās un pats to atjaunina, kad tiek pievienots kanāls. Ar to un jūsu sēklu jaunā tālrunī var atgūt Lightning līdzekļus."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Varat atzīmēt vairākas vietas."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "To var mainīt vēlāk sadaļā Iestatījumi."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Gatavs"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "nav pieejams (nesaistē)"
@@ -7270,6 +7612,10 @@ msgstr "importēta"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "uz ķēdes"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Rezerves kopija"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7388,8 +7734,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Citi mezgli var atvērt kanālu ar jums tikai pēc tam, kad būsiet ar tiem savienojušies (Atvērt kanālu → Savienot)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Kanālu, ko jums atver cits mezgls, nevar atgūt no jūsu sēklas: pēc tā atvēršanas saglabājiet sava maciņa rezerves kopiju."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Kanālu, ko jums atver cits mezgls, nevar atgūt no sēklas: maciņš to glabā kanālu rezerves kopijā."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9251,17 +9597,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Nokopēts!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr ""
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10605,22 +10943,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Aizvērt Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Ar jums atvērts kanāls"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Cits mezgls atvēra kanālu ar jums. Šo kanālu nevar atgūt no jūsu sēklas."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Saglabājiet tā rezerves kopiju citā ierīcē: bez tās līdzekļi šajā kanālā var tikt zaudēti kopā ar šo ierīci."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Vēlāk"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Maksājums izdevās"
@@ -11146,6 +11468,29 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Cits mezgls atvēra kanālu ar jūsu maciņu „{}“. Atveriet šo maciņu, lai saglabātu kanāla rezerves kopiju."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Kanālu, ko jums atver cits mezgls, nevar atgūt no jūsu sēklas: pēc tā atvēršanas saglabājiet sava maciņa rezerves kopiju."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Ar jums atvērts kanāls"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Cits mezgls atvēra kanālu ar jums. Šo kanālu nevar atgūt no jūsu sēklas."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Saglabājiet tā rezerves kopiju citā ierīcē: bez tās līdzekļi šajā kanālā var tikt zaudēti kopā ar šo ierīci."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Vēlāk"
 
 #~ msgid "in {}"
 #~ msgstr "pēc {}"

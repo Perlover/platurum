@@ -414,12 +414,12 @@ class TestTheIncomingChannelRule(unittest.TestCase):
         notifier = IncomingChannelNotifier(post)
         notifier.on_application_state(SUSPENDED)
         wallet = SimpleNamespace(lnworker=SimpleNamespace(), basename=lambda: 'w')
-        chan = SimpleNamespace(channel_id=b'\x01' * 32)
-        with mock.patch('electrum.gui.qml.qechannellistmodel.is_unacknowledged_incoming', return_value=True):
-            notifier.on_channel(wallet, chan)
-            importance[0] = 3
-            notifier.on_channel(wallet, chan)
-            notifier.on_channel(wallet, chan)
+        cid = b'\x01' * 32
+        # BR-259 (plan v2 Р-О): the notifier's input is the channel backup's event for a new incoming channel
+        notifier.on_incoming_backup(wallet, cid, True)
+        importance[0] = 3
+        notifier.on_incoming_backup(wallet, cid, True)
+        notifier.on_incoming_backup(wallet, cid, True)
         self.assertEqual([[], [1]], posted)  # off: nothing and not remembered; on: posted once, then remembered
         self.assertEqual({b'\x01' * 32}, notifier._notified)
 

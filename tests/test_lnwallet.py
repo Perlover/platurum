@@ -2124,8 +2124,8 @@ class TestChannelBackup(ToyServerTestCase):
 
     async def test_an_accepted_channel_reaches_the_channel_list_once(self):  # К8 (review B, N2)
         # the real acceptance (the core saves a temporary channel object with the channel's id, then stores the
-        # channel) seen by the real channel list model of the Qt GUI over alice's wallet: one row, one count change,
-        # one signal with the channel's key, its backup restores this channel
+        # channel) seen by the real channel list model of the Qt GUI over alice's wallet: one row, one count change;
+        # BR-259 (plan v2 Р-О): no announcement any more — the channel's record is in the wallet's one package
         try:
             from PyQt6 import sip
             from PyQt6.QtCore import QCoreApplication
@@ -2147,8 +2147,7 @@ class TestChannelBackup(ToyServerTestCase):
         model = QEChannelListModel(alice)
         self.addCleanup(delete_qobject, model)  # before the app's cleanup (last added, first run)
         self.assertEqual(0, model.rowCount(None))
-        signals, counts = [], []
-        model.incomingChannelOpened.connect(lambda cid, backup, key: signals.append((cid, backup, key)))
+        counts = []
         model.countChanged.connect(lambda: counts.append(model.count))
         bpeer = await self._alice_connects_to_bob(alice)
         inc = await self._accepted(alice, bpeer)  # the channel is stored: its events are scheduled already
@@ -2158,9 +2157,9 @@ class TestChannelBackup(ToyServerTestCase):
         cid = inc.channel_id.hex()
         self.assertEqual(1, model.rowCount(None))
         self.assertEqual([1], counts)
-        self.assertEqual([(cid, 'incoming_channel_backup:' + cid)], [(s[0], s[2]) for s in signals])
-        restored = ImportedChannelBackupStorage.from_bytes(alice.lnworker.decrypt_channel_backups(signals[0][1])[0])
-        self.assertEqual(cid, restored.channel_id().hex())
+        records = dict(alice.lnworker.wallet_channel_backup_records())
+        self.assertEqual([cid], [c.hex() for c in records])
+        self.assertEqual(cid, ImportedChannelBackupStorage.from_bytes(records[inc.channel_id]).channel_id().hex())
 
 
 class TestIncomingChannelAllowances(unittest.TestCase):

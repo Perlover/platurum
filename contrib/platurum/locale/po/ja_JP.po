@@ -369,8 +369,14 @@ msgid "Connection error"
 msgstr "接続エラー"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "他のノードがウォレット「{}」へのチャネルをオープンしました。チャネルのバックアップを保存するには、このウォレットを開いてください。"
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "別のノードがウォレット「{}」へのチャネルをオープンしました。チャネルのバックアップは更新済みです。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "別のノードがウォレット「{}」へのチャネルをオープンしました。そのバックアップはまだ保存されていません：ウォレットを開いてください。"
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -412,6 +418,233 @@ msgstr ""
 
 msgid "Unsupported wallet type"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "このウォレットはチャネルを自動でバックアップしません"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "秘密鍵がありません。新しいチャネルのたびにバックアップを共有してください。"
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "{}からのチャネルはまだ保護されていません"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "このスマートフォンの外に保存されるまで、このチャネルの資金はスマートフォンと一緒に失われる可能性があります。シードだけからの復元は保証されません。"
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "手動で保存"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}：このウォレットはこのファイルを開けないため、自動で上書きしません。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "バックアップは{}に書き込まれました。{}：アクセスできません。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}：ファイルがないか、アクセスが許可されなくなりました。新しい変更はこのスマートフォンにしかありません。"
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "保存先の1つにアクセスできません"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "ウォレットはまだロック解除されていません：解除されるとバックアップが書き込まれます。"
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "バックアップの保存先に、このウォレットにないチャネルがあります。それらを消さないよう、書き込みを停止しました。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "このウォレットを使う別のデバイスが{}に書き込んでいます。何も上書きされていません。そのチャネルは「ライトニングの資金を取り戻す」で追加できます。"
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "新しいチャネルはまだバックアップに入っていません。ウォレットが自動で再試行します。"
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "バックアップが変更され、まだ書き込まれていません。ウォレットが自動で再試行します。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · 最終書き込み {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "書き込み待ち"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "今すぐ保存"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "保存待ちの変更"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "スマートフォンを紛失すると、チャネルの資金が失われる可能性があります。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "手動で送信：{}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "新しいチャネルはまだ送信されていません。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "ファイル「{}」はこのスマートフォンにしかありません。"
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "保護"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "バックアップはこのスマートフォンのみ"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "ファイルを確認中…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{}と他{}か所"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "チャネルのバックアップを書き込みました"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "保存先を選択"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "再書き込み"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}：アクセスできません · ウォレットが再試行します"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{}には、同じシードを持つ別のデバイスのライトニングノードが書き込んでいます。ウォレットは上書きしません：別のファイルを選択してください。"
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "バックアップファイルが破損しているか、このウォレットのものではありません"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "バックアップの保存先にアクセスできません"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "アクセスできません：ファイルがないか、アクセスが許可されなくなりました"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "このファイルに書き込めませんでした：{}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "このファイルには別のウォレットのバックアップが入っています。別のファイルを選択してください。"
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "このファイルは同じシードを持つ別のデバイスのものです。別のファイルを選択してください。"
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "最初のチャネルがオープンすると書き込まれます"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "{}に書き込み済み"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "{}に書き込み済み"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "バックアップ内：{}チャネル"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "スマートフォンのメモリ · Syncthingなどのアプリがコピー"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "スマートフォンのメモリのみ：スマートフォンの紛失からは保護しません。"
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "バックアップを共有"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "チャネルのバックアップ内 · {}、{}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "このスマートフォンのみ"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "まだバックアップにありません"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7081,6 +7314,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "チャネルのバックアップ"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "保存先"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "選択したファイル"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "このウォレットには秘密鍵がありません：バックアップを自動で書き込みません。「手動で共有」のみ可能です。"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "たとえばNextcloudのフォルダや、Syncthingが別のデバイスにコピーするフォルダです。「ダウンロード」など、このスマートフォンにしかないフォルダは、スマートフォンの紛失からは保護しません。"
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "「%1」"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "このファイルはスマートフォンのメモリにあります。Syncthingなどのアプリがこのフォルダを別のデバイスにコピーしますか？"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "はい、コピーされます"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "このフォルダはSyncthingなどのアプリがコピーします"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "別のファイルを追加"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "手動で共有"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "新しいチャネルのたびに、バックアップをご自身で送信します：メール、Telegram、Nextcloud、または任意のアプリへ。チャネルのオープンはそれを待ちません。"
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "ファイルは選択した保存先に書き込まれます。バックアップがまだこのスマートフォンの外に出ていない場合、スマートフォンと一緒にチャネルの資金が失われる可能性があります。シードだけからの復元は保証されません。"
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "バックアップを共有"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "ファイル、文字列、またはQRコードで任意のアプリへ。保存したことにはなりません。"
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "まだチャネルがありません：バックアップするものはありません。"
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "チャネルが多すぎて1つのQRコードに収まりません：ファイルまたは文字列で共有してください。"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "チャネルのバックアップの保存先"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "ウォレットは、すべてのチャネルを1つにまとめたバックアップをチェックした保存先に書き込み、チャネルが追加されると自動で更新します。これとシードがあれば、新しいスマートフォンでライトニングの資金を取り戻せます。"
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "複数の保存先をチェックできます。"
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "これは後で設定から変更できます。"
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "完了"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "n/a (オフライン)"
@@ -7193,6 +7531,10 @@ msgstr ""
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "バックアップ"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7309,8 +7651,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "他のノードがあなたへのチャネルをオープンできるのは、そのノードに接続した後だけです（チャネルのオープン → 接続）。"
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "他のノードがあなたに対してオープンしたチャネルはシードから回復できません：オープンされた後にウォレットのバックアップを保存してください。"
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "別のノードがあなたにオープンしたチャネルは、シードから復元できません：ウォレットはそれをチャネルのバックアップに保管します。"
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9145,16 +9487,8 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
-msgstr ""
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
 msgstr ""
 
 msgctxt "ReceiveDialog|"
@@ -10491,22 +10825,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurumを終了しますか？"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "あなたへのチャネルがオープンされました"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "他のノードがあなたへのチャネルをオープンしました。このチャネルはシードから回復できません。"
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "チャネルのバックアップを別のデバイスに保存してください：バックアップがないと、このチャネルの資金がこのデバイスとともに失われる可能性があります。"
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "後で"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr ""
@@ -11030,6 +11348,29 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "他のノードがウォレット「{}」へのチャネルをオープンしました。チャネルのバックアップを保存するには、このウォレットを開いてください。"
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "他のノードがあなたに対してオープンしたチャネルはシードから回復できません：オープンされた後にウォレットのバックアップを保存してください。"
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "あなたへのチャネルがオープンされました"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "他のノードがあなたへのチャネルをオープンしました。このチャネルはシードから回復できません。"
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "チャネルのバックアップを別のデバイスに保存してください：バックアップがないと、このチャネルの資金がこのデバイスとともに失われる可能性があります。"
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "後で"
 
 #~ msgid "in {}"
 #~ msgstr "{}後"

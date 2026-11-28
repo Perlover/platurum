@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "Грешка във връзката"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Друг възел отвори канал към вашия портфейл „{}“. Отворете този портфейл, за да запазите резервното копие на канала."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Друг възел отвори канал към вашия портфейл „{}“. Резервното копие на каналите е обновено."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Друг възел отвори канал към вашия портфейл „{}“. Резервното му копие още не е запазено: отворете портфейла."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr "Грешен тип ключ"
 
 msgid "Unsupported wallet type"
 msgstr "Неподдържан тип портфейл"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Този портфейл не прави сам резервно копие на каналите си"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Той няма частни ключове. Споделяйте резервното копие след всеки нов канал."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Приложението за синхронизация върна старо копие: проверете настройките му."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Каналът от {} още не е защитен"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Докато не бъде запазен извън този телефон, средствата в този канал може да се загубят заедно с телефона; възстановяването само от сийда не е гарантирано."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Запази ръчно"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: този портфейл не може да отвори файла, затова не го презаписва сам."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Резервното копие е записано в {}. {}: няма достъп."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: файлът липсва или вече няма разрешение за него. Новите промени са само на този телефон."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Едно от местата е недостъпно"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Преглед"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Портфейлът още не е отключен: резервното копие ще се запише, щом бъде отключен."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "В мястото на копието има канали, които този портфейл няма. Записът е спрян, за да не бъдат изтрити."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Друго устройство с този портфейл записва в {}. Нищо не е презаписано. Каналите му може да се добавят чрез „Връщане на Lightning средствата“."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Нов канал още не е в резервното копие. Портфейлът ще опита отново сам."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Резервното копие се промени и още не е записано. Портфейлът ще опита отново сам."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · последен запис {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Чака запис"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Запази сега"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Промени чакат запазване"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "При загуба на телефона средствата във вашите канали може да се загубят."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Изпратено ръчно: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Новият канал още не е изпратен."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Файлът „{}“ е само на този телефон."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Защити"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Резервно копие само на този телефон"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Проверка на файла…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} и още {} място"
+msgstr[1] "{} и още {} места"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Резервното копие на каналите е записано"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Избери място"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Запиши отново"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: няма достъп · портфейлът ще опита отново"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "В {} записва Lightning възелът на друго устройство със същия сийд. Портфейлът не го презаписва: изберете друг файл."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Файлът на резервното копие е повреден или не е на този портфейл"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Няма достъп до мястото на копието"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Няма достъп: файлът липсва или вече няма разрешение за него"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Неуспешен запис в този файл: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Този файл съдържа резервното копие на друг портфейл. Изберете друг файл."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Този файл принадлежи на друго устройство със същия сийд. Изберете друг файл."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "ще бъде записано, когато се отвори първият канал"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "записано {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Записано {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "В резервното копие: {} канал"
+msgstr[1] "В резервното копие: {} канала"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Памет на телефона · копира се от Syncthing или друго приложение"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Само паметта на телефона: не защитава при загуба на телефона."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Споделяне на резервното копие"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "В резервното копие на каналите · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Само на този телефон"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Още не е в резервното копие"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7142,6 +7377,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Резервно копие на каналите"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Къде да се пази"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Файл по ваш избор"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Този портфейл няма частни ключове: той не записва сам резервното копие. Възможно е само „Ръчно споделяне“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Например в папка на Nextcloud или в папка, която Syncthing копира на друго устройство. „Изтегляния“ и другите папки, които съществуват само на този телефон, не защитават при загубата му."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "„%1“"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Този файл е в паметта на телефона. Syncthing или друго приложение копира ли папката му на друго устройство?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Да, копира се"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing или друго приложение копира тази папка"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Приложението за синхронизация върна старо копие: проверете настройките му."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Добави още файл"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Ръчно споделяне"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "След всеки нов канал вие сами изпращате резервното копие: по имейл, в Telegram, Nextcloud или друго приложение. Отварянето на канал не го чака."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Файлът се записва в избраното място. Ако резервното копие още не е напуснало този телефон, средствата във вашите канали може да се загубят заедно с него; възстановяването само от сийда не е гарантирано."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Споделяне на резервното копие"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Файл, текст или QR код към всяко приложение. Не се брои за запазване."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Още няма канали: няма какво да се копира."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Твърде много канали за един QR код: споделете копието като файл или текст."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Къде да се пази резервното копие на каналите"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Портфейлът записва едно резервно копие на всичките ви канали в отбелязаните места и сам го обновява, когато се добави канал. С него и сийда си можете да върнете Lightning средствата си на нов телефон."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Можете да отбележите няколко места."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Можете да промените това по-късно в Настройки."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Готово"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "н/п (няма връзка)"
@@ -7254,6 +7594,10 @@ msgstr "импортирано"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "в блокчейна"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Резервно копие"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7371,8 +7715,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Другите възли могат да отворят канал към вас само след като се свържете с тях (Отвори канал → Свържи)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Канал, който друг възел отваря към вас, не може да бъде възстановен от сийда ви: запазете резервно копие на портфейла си, след като се отвори."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Канал, който друг възел отвори към вас, не може да се възстанови от сийда ви: портфейлът го пази в резервното копие на каналите."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9222,16 +9566,8 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
-msgstr ""
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
 msgstr ""
 
 msgctxt "ReceiveDialog|"
@@ -10572,22 +10908,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Да се затвори ли Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Отворен е канал към вас"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Друг възел отвори канал към вас. Този канал не може да бъде възстановен от вашия сийд."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Запазете резервното му копие на друго устройство: без него средствата в този канал може да бъдат загубени заедно с това устройство."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "По-късно"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Плащането е успешно"
@@ -11112,6 +11432,29 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Друг възел отвори канал към вашия портфейл „{}“. Отворете този портфейл, за да запазите резервното копие на канала."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Канал, който друг възел отваря към вас, не може да бъде възстановен от сийда ви: запазете резервно копие на портфейла си, след като се отвори."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Отворен е канал към вас"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Друг възел отвори канал към вас. Този канал не може да бъде възстановен от вашия сийд."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Запазете резервното му копие на друго устройство: без него средствата в този канал може да бъдат загубени заедно с това устройство."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "По-късно"
 
 #~ msgid "in {}"
 #~ msgstr "след {}"

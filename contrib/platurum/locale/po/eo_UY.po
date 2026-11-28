@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "Konekta eraro"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Alia nodo malfermis kanalon al via monujo “{}”. Malfermu ĉi tiun monujon por konservi la savkopion de la kanalo."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Alia nodo malfermis kanalon al via monujo “{}”. La kanala savkopio estas ĝisdatigita."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Alia nodo malfermis kanalon al via monujo “{}”. Ĝia savkopio ankoraŭ ne estas konservita: malfermu la monujon."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr "Malĝusta tipo de ŝlosilo"
 
 msgid "Unsupported wallet type"
 msgstr "Nesubtenata tipo de monujo"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Ĉi tiu monujo ne savkopias siajn kanalojn mem"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Ĝi ne havas privatajn ŝlosilojn. Kunhavigu la savkopion post ĉiu nova kanalo."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Kunhavigi"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agordojn."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "La kanalo de {} ankoraŭ ne estas protektita"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Ĝis ĝi estos konservita ekster ĉi tiu telefono, la monrimedoj en ĉi tiu kanalo povas perdiĝi kun la telefono; restarigo nur el la semo ne estas garantiita."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Konservi permane"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: ĉi tiu monujo ne povas malfermi la dosieron, do ĝi ne anstataŭigas ĝin mem."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "La savkopio estas skribita al {}. {}: neniu aliro."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: la dosiero malaperis aŭ ne plu estas permesita. Novaj ŝanĝoj estas nur en ĉi tiu telefono."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Unu el la lokoj ne estas atingebla"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Vidi"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "La monujo ankoraŭ ne estas malŝlosita: la savkopio skribiĝos, kiam ĝi estos."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "La savkopia loko enhavas kanalojn, kiujn ĉi tiu monujo ne havas. La skribado estas haltigita, por ne forviŝi ilin."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Alia aparato kun ĉi tiu monujo skribas al {}. Nenio estas anstataŭigita. Ĝiaj kanaloj aldoneblas per “Rehavi viajn Lightning-monrimedojn”."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Nova kanalo ankoraŭ ne estas en la savkopio. La monujo reprovos mem."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "La savkopio ŝanĝiĝis kaj ankoraŭ ne estas skribita. La monujo reprovos mem."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · laste skribita {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Atendas skribadon"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Konservi nun"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Ŝanĝoj atendas konservadon"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Se la telefono perdiĝas, la monrimedoj en viaj kanaloj povas perdiĝi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Sendita permane: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "La nova kanalo ankoraŭ ne estas sendita."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "La dosiero “{}” estas nur en ĉi tiu telefono."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Protekti"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Savkopio nur en ĉi tiu telefono"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Kontrolado de la dosiero…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} kaj {} plia loko"
+msgstr[1] "{} kaj {} pliaj lokoj"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Kanala savkopio skribita"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Elekti lokon"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Reskribi"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: neniu aliro · la monujo reprovos"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Reprovi"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "Al {} skribas la Lightning-nodo de alia aparato kun la sama semo. La monujo ne anstataŭigas ĝin: elektu alian dosieron."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "La savkopia dosiero estas difektita aŭ ne apartenas al ĉi tiu monujo"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Neniu aliro al la savkopia loko"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Neniu aliro: la dosiero malaperis aŭ ne plu estas permesita"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Ne eblis skribi al ĉi tiu dosiero: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Ĉi tiu dosiero enhavas la savkopion de alia monujo. Elektu alian dosieron."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Ĉi tiu dosiero apartenas al alia aparato kun la sama semo. Elektu alian dosieron."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "skribiĝos, kiam la unua kanalo malfermiĝos"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "skribita {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Skribita {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "En la savkopio: {} kanalo"
+msgstr[1] "En la savkopio: {} kanaloj"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Telefona memoro · kopiata de Syncthing aŭ alia aplikaĵo"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Nur telefona memoro: ĝi ne protektas kontraŭ perdo de la telefono."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Kunhavigi la savkopion"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "En la kanala savkopio · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Nur en ĉi tiu telefono"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Ankoraŭ ne en la savkopio"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7142,6 +7377,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "Bone"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Kanala savkopio"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Kie konservi ĝin"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Dosiero, kiun vi elektas"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ĉi tiu monujo ne havas privatajn ŝlosilojn: ĝi ne skribas la savkopion mem. Eblas nur “Kunhavigi permane”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Ekzemple en Nextcloud-dosierujo, aŭ en dosierujo, kiun Syncthing kopias al alia aparato. “Elŝutoj” kaj aliaj dosierujoj, kiuj ekzistas nur en ĉi tiu telefono, ne protektas kontraŭ ĝia perdo."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "“%1”"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Ĉi tiu dosiero estas en la memoro de la telefono. Ĉu Syncthing aŭ alia aplikaĵo kopias ĝian dosierujon al alia aparato?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Jes, ĝi estas kopiata"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Ne"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing aŭ alia aplikaĵo kopias ĉi tiun dosierujon"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agordojn."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Aldoni plian dosieron"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Kunhavigi permane"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Post ĉiu nova kanalo vi mem sendas la savkopion: per retpoŝto, al Telegram, Nextcloud aŭ ajna aplikaĵo. Malfermo de kanalo ne atendas ĝin."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "La dosiero estas skribita al la elektita loko. Se la savkopio ankoraŭ ne forlasis ĉi tiun telefonon, la monrimedoj en viaj kanaloj povas perdiĝi kun ĝi; restarigo nur el la semo ne estas garantiita."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Kunhavigi la savkopion"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Dosiero, teksto aŭ QR-kodo, al ajna aplikaĵo. Ne validas kiel konservado."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Ankoraŭ neniuj kanaloj: estas nenio por savkopii."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr "Kopii"
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Kunhavigi"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Tro da kanaloj por unu QR-kodo: kunhavigu la savkopion kiel dosieron aŭ tekston."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Kie konservi la kanalan savkopion"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "La monujo skribas unu savkopion de ĉiuj viaj kanaloj al la lokoj, kiujn vi markas, kaj ĝisdatigas ĝin mem, kiam kanalo aldoniĝas. Per ĝi kaj via semo vi povas rehavi viajn Lightning-monrimedojn en nova telefono."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Vi povas marki plurajn lokojn."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Vi povas ŝanĝi tion poste en Agordoj."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Preta"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "neaplikebla (senkonekta)"
@@ -7254,6 +7594,10 @@ msgstr "importita"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "surĉena"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Savkopio"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7371,8 +7715,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Aliaj nodoj povas malfermi kanalon al vi nur post kiam vi konektiĝis al ili (Malfermi kanalon → Konekti)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Kanalo, kiun alia nodo malfermas al vi, ne povas esti restarigita el via semo: konservu savkopion de via monujo post ĝia malfermiĝo."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Kanalon, kiun alia nodo malfermas al vi, oni ne povas restarigi el via semo: la monujo tenas ĝin en la kanala savkopio."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9222,17 +9566,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr "Neniam"
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr "Kopii"
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Kopiita!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Kunhavigi"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10572,22 +10908,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Ĉu fermi Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Kanalo malfermita al vi"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Alia nodo malfermis kanalon al vi. Ĉi tiu kanalo ne povas esti restarigita el via semo."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Konservu ĝian savkopion en alia aparato: sen ĝi, la monrimedoj en ĉi tiu kanalo povas perdiĝi kune kun ĉi tiu aparato."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Poste"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Pago sukcesis"
@@ -11112,6 +11432,29 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Alia nodo malfermis kanalon al via monujo “{}”. Malfermu ĉi tiun monujon por konservi la savkopion de la kanalo."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Kanalo, kiun alia nodo malfermas al vi, ne povas esti restarigita el via semo: konservu savkopion de via monujo post ĝia malfermiĝo."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Kanalo malfermita al vi"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Alia nodo malfermis kanalon al vi. Ĉi tiu kanalo ne povas esti restarigita el via semo."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Konservu ĝian savkopion en alia aparato: sen ĝi, la monrimedoj en ĉi tiu kanalo povas perdiĝi kune kun ĉi tiu aparato."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Poste"
 
 #~ msgid "in {}"
 #~ msgstr "post {}"

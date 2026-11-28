@@ -377,8 +377,14 @@ msgid "Connection error"
 msgstr "連線錯誤"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "另一個節點已向您的錢包「{}」開啟通道。請開啟此錢包以儲存該通道的備份。"
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "另一個節點向您的錢包「{}」開啟了一個通道。通道備份已更新。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "另一個節點向您的錢包「{}」開啟了一個通道。該通道的備份尚未儲存：請開啟錢包。"
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -420,6 +426,233 @@ msgstr "金鑰類型錯誤"
 
 msgid "Unsupported wallet type"
 msgstr "不支援的錢包類型"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "此錢包不會自行備份其通道"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "它沒有私鑰。每次有新通道後，請分享備份。"
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "分享"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "同步應用程式還原了舊的副本：請檢查它的設定。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "來自 {} 的通道尚未受到保護"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "在儲存到這支手機以外之前，此通道中的資金可能隨手機一起遺失；僅憑種苗復原無法保證。"
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "手動儲存"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}：此錢包無法開啟該檔案，因此不會自行覆寫它。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "備份已寫入 {}。{}：無法存取。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}：檔案已不存在或不再允許存取。新的變更只在這支手機上。"
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "其中一個位置無法存取"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "檢視"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "錢包尚未解鎖：解鎖後就會寫入備份。"
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "備份位置中有此錢包沒有的通道。已停止寫入，以免將其清除。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "另一部裝有此錢包的裝置正在寫入 {}。沒有覆寫任何內容。可以透過「取回您的 Lightning 資金」加入它的通道。"
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "新通道尚未加入備份。錢包會自行重試。"
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "備份已變更，尚未寫入。錢包會自行重試。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · 上次寫入 {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "等待寫入"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "立即儲存"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "有變更等待儲存"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "如果手機遺失，您通道中的資金可能會遺失。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "已手動傳送：{}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "新通道尚未傳送。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "檔案「{}」只在這支手機上。"
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "保護"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "備份只在這支手機上"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "正在檢查檔案…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} 及另外 {} 個位置"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "通道備份已寫入"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "選擇位置"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "重新寫入"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}：無法存取 · 錢包將重試"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "重試"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} 由另一部使用相同種苗的裝置上的 Lightning 節點寫入。錢包不會覆寫它：請選擇其他檔案。"
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "備份檔案已損壞或不屬於此錢包"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "無法存取備份位置"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "無法存取：檔案已不存在或不再允許存取"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "無法寫入此檔案：{}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "此檔案存放的是另一個錢包的備份。請選擇其他檔案。"
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "此檔案屬於另一部使用相同種苗的裝置。請選擇其他檔案。"
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "將在第一個通道開啟時寫入"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "已於 {} 寫入"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "已於 {} 寫入"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "備份中：{} 個通道"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "手機儲存空間 · 由 Syncthing 或其他應用程式複製"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "僅在手機儲存空間：手機遺失時無法提供保護。"
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "分享備份"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "在通道備份中 · {}，{}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "只在這支手機上"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "尚未加入備份"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7120,6 +7353,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "確定"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "通道備份"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "存放位置"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "您選擇的檔案"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "此錢包沒有私鑰：它不會自行寫入備份。只能「手動分享」。"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "例如 Nextcloud 資料夾，或 Syncthing 複製到另一部裝置的資料夾。「下載」及其他只存在於這支手機上的資料夾，在手機遺失時無法提供保護。"
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "「%1」"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "此檔案位於手機儲存空間中。Syncthing 或其他應用程式是否會將它所在的資料夾複製到另一部裝置？"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "是，會複製"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "否"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing 或其他應用程式會複製此資料夾"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "同步應用程式還原了舊的副本：請檢查它的設定。"
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "新增其他檔案"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "手動分享"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "每次有新通道後，由您自己傳送備份：透過電子郵件、Telegram、Nextcloud 或任何應用程式。開啟通道不會等待這一步。"
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "檔案已寫入所選位置。如果備份尚未離開這支手機，您通道中的資金可能隨手機一起遺失；僅憑種苗復原無法保證。"
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "分享備份"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "以檔案、字串或 QR 碼傳送到任何應用程式。不算已儲存。"
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "還沒有通道：沒有需要備份的內容。"
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "分享"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "通道太多，一個 QR 碼放不下：請以檔案或字串分享。"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "通道備份要存放在哪裡"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "錢包會將您所有通道的一份備份寫入您勾選的位置，並在新增通道時自行更新。憑藉它和您的種苗，您可以在新手機上取回 Lightning 資金。"
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "可以勾選多個位置。"
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "您可以稍後在「設定」中變更。"
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "完成"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "不適用（離線）"
@@ -7232,6 +7570,10 @@ msgstr "已匯入"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "鏈上"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "備份"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7348,8 +7690,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "其他節點只有在您連線到它們之後，才能向您開啟通道（開啟通道 → 連線）。"
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "其他節點向您開啟的通道無法從您的種苗復原：通道開啟後，請備份您的錢包。"
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "其他節點向您開啟的通道無法從種苗復原：錢包會將其保存在通道備份中。"
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9187,17 +9529,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr "永不"
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "已複製！"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "分享"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10533,22 +10867,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "要關閉 Platurum 嗎？"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "通道已向您開啟"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "另一個節點已向您開啟通道。此通道無法從您的種苗復原。"
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "請將該通道的備份儲存在另一台裝置上：如果沒有備份，此通道中的資金可能會隨此裝置一同遺失。"
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "稍後"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "付款成功"
@@ -11072,6 +11390,29 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "另一個節點已向您的錢包「{}」開啟通道。請開啟此錢包以儲存該通道的備份。"
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "其他節點向您開啟的通道無法從您的種苗復原：通道開啟後，請備份您的錢包。"
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "通道已向您開啟"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "另一個節點已向您開啟通道。此通道無法從您的種苗復原。"
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "請將該通道的備份儲存在另一台裝置上：如果沒有備份，此通道中的資金可能會隨此裝置一同遺失。"
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "稍後"
 
 #~ msgid "in {}"
 #~ msgstr "{}後"

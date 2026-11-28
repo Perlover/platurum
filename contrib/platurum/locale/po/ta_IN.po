@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "இணைப்புப் பிழை"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "மற்றொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்துள்ளது. சேனலின் காப்புப்பிரதியைச் சேமிக்க இந்த வாலட்டைத் திறக்கவும்."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "வேறொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்தது. சேனல் காப்புப்பிரதி புதுப்பிக்கப்பட்டது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "வேறொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்தது. அதன் காப்புப்பிரதி இன்னும் சேமிக்கப்படவில்லை: வாலட்டைத் திறக்கவும்."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr "தவறான சாவி வகை"
 
 msgid "Unsupported wallet type"
 msgstr "ஆதரிக்கப்படாத வாலட் வகை"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "இந்த வாலட் தன் சேனல்களைத் தானாகக் காப்புப்பிரதி எடுக்காது"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "இதில் தனிப்பட்ட சாவிகள் இல்லை. ஒவ்வொரு புதிய சேனலுக்குப் பிறகும் காப்புப்பிரதியைப் பகிரவும்."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "பகிர்"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "{} இடமிருந்து வந்த சேனல் இன்னும் பாதுகாக்கப்படவில்லை"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "இந்த ஃபோனுக்கு வெளியே சேமிக்கப்படும் வரை, ஃபோனுடன் சேர்ந்து இந்தச் சேனலின் நிதி இழக்கப்படலாம்; சொற்களிலிருந்து மட்டும் மீட்டமைப்பது உறுதியில்லை."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "கைமுறையாகச் சேமி"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: இந்த வாலட்டால் கோப்பைத் திறக்க முடியவில்லை, எனவே அது தானாக அதை மேலெழுதாது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "காப்புப்பிரதி {} இல் எழுதப்பட்டது. {}: அணுகல் இல்லை."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: கோப்பு இல்லை அல்லது இனி அனுமதி இல்லை. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "இடங்களில் ஒன்றை அணுக முடியவில்லை"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "பார்"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "வாலட்டின் பூட்டு இன்னும் திறக்கப்படவில்லை: பூட்டு திறந்ததும் காப்புப்பிரதி எழுதப்படும்."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "காப்புப்பிரதி இடத்தில் இந்த வாலட்டில் இல்லாத சேனல்கள் உள்ளன. அவற்றை அழிக்காமல் இருக்க எழுதுவது நிறுத்தப்பட்டது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "இந்த வாலட் உள்ள வேறொரு சாதனம் {} இல் எழுதுகிறது. எதுவும் மேலெழுதப்படவில்லை. அதன் சேனல்களை “உங்கள் Lightning நிதியைத் திரும்பப் பெறுங்கள்” மூலம் சேர்க்கலாம்."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "புதிய சேனல் இன்னும் காப்புப்பிரதியில் இல்லை. வாலட் தானாக மீண்டும் முயலும்."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "காப்புப்பிரதி மாறியுள்ளது, இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · கடைசியாக எழுதியது {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "எழுதக் காத்திருக்கிறது"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "இப்போது சேமி"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "மாற்றங்கள் சேமிக்கக் காத்திருக்கின்றன"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "ஃபோன் தொலைந்தால், உங்கள் சேனல்களில் உள்ள நிதி இழக்கப்படலாம்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "கைமுறையாக அனுப்பப்பட்டது: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "புதிய சேனல் இன்னும் அனுப்பப்படவில்லை."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "“{}” கோப்பு இந்த ஃபோனில் மட்டுமே உள்ளது."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "பாதுகா"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "காப்புப்பிரதி இந்த ஃபோனில் மட்டும்"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "கோப்பைச் சரிபார்க்கிறது…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} மற்றும் இன்னும் {} இடம்"
+msgstr[1] "{} மற்றும் இன்னும் {} இடங்கள்"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "சேனல் காப்புப்பிரதி எழுதப்பட்டது"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "இடத்தைத் தேர்ந்தெடு"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "மீண்டும் எழுது"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: அணுகல் இல்லை · வாலட் மீண்டும் முயலும்"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "மீண்டும் முயல்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} இல் அதே சீட் கொண்ட வேறொரு சாதனத்தின் Lightning நோட் எழுதுகிறது. வாலட் அதை மேலெழுதாது: வேறொரு கோப்பைத் தேர்ந்தெடுக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "காப்புப்பிரதிக் கோப்பு சேதமடைந்துள்ளது அல்லது இந்த வாலட்டுடையது அல்ல"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "காப்புப்பிரதி இடத்திற்கு அணுகல் இல்லை"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "அணுகல் இல்லை: கோப்பு இல்லை அல்லது இனி அனுமதி இல்லை"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "இந்தக் கோப்பில் எழுத முடியவில்லை: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "இந்தக் கோப்பில் வேறொரு வாலட்டின் காப்புப்பிரதி உள்ளது. வேறொரு கோப்பைத் தேர்ந்தெடுக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "இந்தக் கோப்பு அதே சீட் கொண்ட வேறொரு சாதனத்திற்குச் சொந்தமானது. வேறொரு கோப்பைத் தேர்ந்தெடுக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "முதல் சேனல் திறக்கப்படும்போது எழுதப்படும்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "எழுதியது {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "எழுதியது {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "காப்புப்பிரதியில்: {} சேனல்"
+msgstr[1] "காப்புப்பிரதியில்: {} சேனல்கள்"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "ஃபோன் நினைவகம் · Syncthing அல்லது வேறொரு செயலி நகலெடுக்கிறது"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "ஃபோன் நினைவகம் மட்டும்: ஃபோன் தொலைந்தால் இது பாதுகாக்காது."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "காப்புப்பிரதியைப் பகிர்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "சேனல் காப்புப்பிரதியில் · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "இந்த ஃபோனில் மட்டும்"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "இன்னும் காப்புப்பிரதியில் இல்லை"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7142,6 +7377,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "சரி"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "சேனல் காப்புப்பிரதி"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "எங்கே வைத்திருப்பது"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "நீங்கள் தேர்ந்தெடுக்கும் கோப்பு"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "இந்த வாலட்டில் தனிப்பட்ட சாவிகள் இல்லை: இது காப்புப்பிரதியைத் தானாக எழுதாது. “கைமுறையாகப் பகிர்” மட்டுமே சாத்தியம்."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "எடுத்துக்காட்டாக, Nextcloud கோப்புறையில் அல்லது Syncthing வேறொரு சாதனத்திற்கு நகலெடுக்கும் கோப்புறையில். “பதிவிறக்கங்கள்” மற்றும் இந்த ஃபோனில் மட்டுமே உள்ள பிற கோப்புறைகள் ஃபோன் தொலைந்தால் பாதுகாக்காது."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "“%1”"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "இந்தக் கோப்பு ஃபோனின் நினைவகத்தில் உள்ளது. Syncthing அல்லது வேறொரு செயலி இதன் கோப்புறையை வேறொரு சாதனத்திற்கு நகலெடுக்கிறதா?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "ஆம், நகலெடுக்கப்படுகிறது"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "இல்லை"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing அல்லது வேறொரு செயலி இந்தக் கோப்புறையை நகலெடுக்கிறது"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "இன்னொரு கோப்பைச் சேர்"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "கைமுறையாகப் பகிர்"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "ஒவ்வொரு புதிய சேனலுக்குப் பிறகும் நீங்களே காப்புப்பிரதியை அனுப்புவீர்கள்: மின்னஞ்சல், Telegram, Nextcloud அல்லது எந்தச் செயலிக்கும். சேனலைத் திறப்பது இதற்காகக் காத்திருக்காது."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "கோப்பு தேர்ந்தெடுத்த இடத்தில் எழுதப்பட்டது. காப்புப்பிரதி இன்னும் இந்த ஃபோனை விட்டு வெளியேறவில்லை என்றால், ஃபோனுடன் சேர்ந்து உங்கள் சேனல்களின் நிதி இழக்கப்படலாம்; சொற்களிலிருந்து மட்டும் மீட்டமைப்பது உறுதியில்லை."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "காப்புப்பிரதியைப் பகிர்"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "கோப்பு, உரைச்சரம் அல்லது QR குறியீடாக, எந்தச் செயலிக்கும். சேமித்ததாகக் கருதப்படாது."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "இன்னும் சேனல்கள் இல்லை: காப்புப்பிரதி எடுக்க எதுவும் இல்லை."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr "நகலெடு"
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "பகிர்"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "ஒரு QR குறியீட்டிற்குச் சேனல்கள் அதிகம்: கோப்பாக அல்லது உரைச்சரமாகப் பகிரவும்."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "சேனல் காப்புப்பிரதியை எங்கே வைத்திருப்பது"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "நீங்கள் குறிக்கும் இடங்களில் உங்கள் எல்லாச் சேனல்களின் ஒரே காப்புப்பிரதியை வாலட் எழுதுகிறது, சேனல் சேர்க்கப்படும்போது தானாகவே புதுப்பிக்கிறது. இதையும் உங்கள் சீட்டையும் கொண்டு புதிய ஃபோனில் உங்கள் Lightning நிதியைத் திரும்பப் பெறலாம்."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "நீங்கள் பல இடங்களைக் குறிக்கலாம்."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "இதைப் பின்னர் அமைப்புகளில் மாற்றலாம்."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "முடிந்தது"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "பொருந்தாது (ஆஃப்லைன்)"
@@ -7254,6 +7594,10 @@ msgstr "இறக்குமதி செய்யப்பட்டது"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "ஆன்-செயின்"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "காப்புப்பிரதி"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7371,8 +7715,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "நீங்கள் மற்ற நோட்களுடன் இணைந்த பிறகே அவை உங்களுக்குச் சேனலைத் திறக்க முடியும் (சேனலைத் திற → இணை)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "மற்றொரு நோட் உங்களுக்குத் திறக்கும் சேனலை உங்கள் சீட் மூலம் மீட்டெடுக்க முடியாது: அது திறந்த பிறகு உங்கள் வாலட்டின் காப்புப்பிரதியைச் சேமிக்கவும்."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "வேறொரு நோட் உங்களுக்குத் திறக்கும் சேனலை உங்கள் சீட்டிலிருந்து மீட்டமைக்க முடியாது: வாலட் அதைச் சேனல் காப்புப்பிரதியில் வைத்திருக்கிறது."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9222,17 +9566,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr "ஒருபோதும் இல்லை"
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr "நகலெடு"
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "நகலெடுக்கப்பட்டது!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "பகிர்"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10572,22 +10908,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Platurum-ஐ மூடவா?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "உங்களுக்குச் சேனல் திறக்கப்பட்டது"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "மற்றொரு நோட் உங்களுக்கு ஒரு சேனலைத் திறந்துள்ளது. இந்தச் சேனலை உங்கள் சீட் மூலம் மீட்டெடுக்க முடியாது."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "அதன் காப்புப்பிரதியை வேறொரு சாதனத்தில் சேமிக்கவும்: அது இல்லாவிட்டால், இந்தச் சேனலில் உள்ள நிதி இந்தச் சாதனத்துடன் சேர்ந்து இழக்கப்படலாம்."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "பிறகு"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "பணம் செலுத்துதல் வெற்றியடைந்தது"
@@ -11112,6 +11432,29 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "மற்றொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்துள்ளது. சேனலின் காப்புப்பிரதியைச் சேமிக்க இந்த வாலட்டைத் திறக்கவும்."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "மற்றொரு நோட் உங்களுக்குத் திறக்கும் சேனலை உங்கள் சீட் மூலம் மீட்டெடுக்க முடியாது: அது திறந்த பிறகு உங்கள் வாலட்டின் காப்புப்பிரதியைச் சேமிக்கவும்."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "உங்களுக்குச் சேனல் திறக்கப்பட்டது"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "மற்றொரு நோட் உங்களுக்கு ஒரு சேனலைத் திறந்துள்ளது. இந்தச் சேனலை உங்கள் சீட் மூலம் மீட்டெடுக்க முடியாது."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "அதன் காப்புப்பிரதியை வேறொரு சாதனத்தில் சேமிக்கவும்: அது இல்லாவிட்டால், இந்தச் சேனலில் உள்ள நிதி இந்தச் சாதனத்துடன் சேர்ந்து இழக்கப்படலாம்."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "பிறகு"
 
 #~ msgid "in {}"
 #~ msgstr "{} கழித்து"

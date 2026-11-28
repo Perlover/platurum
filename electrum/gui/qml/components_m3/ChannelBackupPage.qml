@@ -1,0 +1,342 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+
+import "controls"
+
+// Platurum (BR-259, design v2 2.8, plan v2 Р-И / Р-М / Р-Н): Settings → "Channel backup" of the current wallet (route
+// app.routes.channelBackup; also the tap on the state row of the Channels tab and the channel page's Backup button).
+// Top to bottom: the state row (no tap), what the backup holds, "Where to keep it" — the list of the sheet, but every
+// valid change applies at once (a file in the phone's memory: the Syncthing switch; a new file of another wallet is
+// held back, its row says why; the last tick can be removed), the state's Protect / Choose a place open the system
+// window "Create document" from the page itself (never the sheet over it), the limit line under the files
+// that count as outside the phone, "Share the backup" (a window with the QR code when it fits, Copy, Share).
+// The texts of the state come from the backend (QEChannelBackup.state, qechannelbackup.backup_state).
+M3Page {
+    id: root
+    objectName: 'channelBackupPage'
+
+    readonly property var backup: Daemon.currentWallet ? Daemon.currentWallet.channelBackup : null
+    readonly property var _state: backup ? backup.state : ({ number: 0 })
+    readonly property var _rows: backup ? backup.draftPlaces : []
+
+    title: qsTranslate('ChannelBackup', 'Channel backup')
+
+    Component.onCompleted: {
+        if (backup) {
+            backup.beginEdit()
+            backup.verifyIfStale()
+        }
+    }
+    Component.onDestruction: {
+        if (backup)
+            backup.cancelEdit()
+    }
+    Connections {
+        target: root.backup
+        function onClassified() { root.backup.commitIfValid() }
+    }
+
+    function _toneColor(tone) {
+        return tone === 'error' ? m3.errorContainer
+            : tone === 'warn' ? m3.tertiaryContainer
+            : m3.surfaceContainerLow
+    }
+    function _toneOn(tone) {
+        return tone === 'error' ? m3.errorContainerOn
+            : tone === 'warn' ? m3.tertiaryContainerOn
+            : m3.surfaceOn
+    }
+
+    function doAction(action, place) {
+        if (!backup)
+            return
+        if (action === 'share')
+            backup.share()
+        else if (action === 'retry' || action === 'savenow')
+            backup.saveNow()
+        else if (action === 'rewrite')
+            backup.writeAgain(place)
+        else if (action === 'protect' || action === 'choose')
+            // this page IS the list of the sheet: the system window from here (a sheet over the page would take the
+            // page's draft — review B F1)
+            backup.addFile()
+    }
+
+    Flickable {
+        id: flickable
+        anchors.fill: parent
+        clip: true
+        contentHeight: content.implicitHeight + 2 * m3.space16
+        interactive: height < contentHeight
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: content
+            readonly property int margin: m3.screenMargin(root.width)
+            x: Math.max(margin, (flickable.width - width) / 2)
+            y: m3.space16
+            width: Math.min(m3.maxContentWidth, flickable.width - 2 * margin)
+            spacing: m3.space16
+
+            M3Card {
+                objectName: 'channelBackupPageState'
+                Layout.fillWidth: true
+                visible: root._state.number > 0
+                color: root._toneColor(root._state.tone)
+                contentColor: root._toneOn(root._state.tone)
+
+                ColumnLayout {
+                    width: parent.width
+                    spacing: m3.space8
+                    M3Text {
+                        Layout.fillWidth: true
+                        role: 'titleSmall'
+                        color: root._toneOn(root._state.tone)
+                        wrapMode: Text.Wrap
+                        text: root._state.title || ''
+                    }
+                    Repeater {
+                        model: root._state.lines || []
+                        M3Text {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            role: 'bodyMedium'
+                            color: root._toneOn(root._state.tone)
+                            wrapMode: Text.Wrap
+                            text: modelData
+                        }
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: m3.space8
+                        visible: (root._state.buttons || []).length > 0
+                        Repeater {
+                            // "View" leads to this page itself: not offered here
+                            model: (root._state.buttons || []).filter(function(b) { return b.action !== 'look' })
+                            M3Button {
+                                required property var modelData
+                                variant: 'tonal'
+                                text: modelData.text
+                                onClicked: root.doAction(modelData.action, modelData.place || '')
+                            }
+                        }
+                    }
+                }
+            }
+
+            M3Text {
+                Layout.fillWidth: true
+                visible: root.backup && root.backup.hasPackage
+                role: 'bodyMedium'
+                wrapMode: Text.Wrap
+                text: root.backup ? root.backup.insideText : ''
+            }
+
+            M3SectionHeader {
+                Layout.fillWidth: true
+                text: qsTranslate('ChannelBackup', 'Where to keep it')
+            }
+
+            M3ListGroup {
+                Layout.fillWidth: true
+
+                M3CheckRow {
+                    objectName: 'channelBackupPageFileRow'
+                    visible: root._rows.length === 0
+                    enabled: root.backup && !root.backup.noKeys
+                    leadingIconName: 'save'
+                    headline: qsTranslate('ChannelBackup', 'A file you choose')
+                    supporting: root.backup && root.backup.noKeys
+                        ? qsTranslate('ChannelBackup', 'This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.')
+                        : qsTranslate('ChannelBackup', 'For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.')
+                    checked: false
+                    onToggled: {
+                        checked = false
+                        root.backup.addFile()
+                    }
+                }
+
+                Repeater {
+                    model: root._rows
+
+                    delegate: ColumnLayout {
+                        id: placeRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        M3CheckRow {
+                            objectName: 'channelBackupPagePlace'
+                            Layout.fillWidth: true
+                            leadingIconName: 'save'
+                            headline: qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
+                            supporting: (placeRow.modelData.second ? placeRow.modelData.second + ' · ' : '') + placeRow.modelData.status
+                            checked: true
+                            onToggled: {
+                                // the call rebuilds this delegate: everything it needs is taken first
+                                var backup = root.backup, id = placeRow.modelData.id
+                                backup.removeDraftPlace(id)
+                                backup.commitIfValid()
+                            }
+                        }
+                        // the Syncthing question of a new file in the phone's memory (design v2 2.3), as in the sheet;
+                        // once it is answered, the switch below holds the answer (review B2 F-B2-1)
+                        ColumnLayout {
+                            objectName: 'channelBackupPageLocalQuestion'
+                            visible: placeRow.modelData.local && !placeRow.modelData.answered && !placeRow.modelData.checking
+                            Layout.fillWidth: true
+                            Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
+                            Layout.rightMargin: m3.space16
+                            Layout.bottomMargin: m3.space8
+                            spacing: m3.space8
+
+                            M3Text {
+                                Layout.fillWidth: true
+                                role: 'bodyMedium'
+                                wrapMode: Text.Wrap
+                                text: qsTranslate('ChannelBackup', 'This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?')
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: m3.space8
+                                M3Button {
+                                    objectName: 'channelBackupPageLocalYes'
+                                    variant: 'tonal'
+                                    text: qsTranslate('ChannelBackup', 'Yes, it is copied')
+                                    onClicked: {
+                                        // the call rebuilds this delegate: everything it needs is taken first
+                                        var backup = root.backup, id = placeRow.modelData.id
+                                        backup.answerLocal(id, true)
+                                        backup.commitIfValid()
+                                    }
+                                }
+                                M3Button {
+                                    objectName: 'channelBackupPageLocalNo'
+                                    variant: 'outlined'
+                                    text: qsTranslate('ChannelBackup', 'No')
+                                    onClicked: {
+                                        var backup = root.backup, id = placeRow.modelData.id
+                                        backup.answerLocal(id, false)
+                                        backup.commitIfValid()
+                                    }
+                                }
+                            }
+                        }
+                        M3SwitchRow {
+                            objectName: 'channelBackupPageSynced'
+                            visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
+                            headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
+                            headlineMaxLines: 3
+                            checked: placeRow.modelData.synced === true
+                            onUserToggled: (checked) => {
+                                // the call rebuilds this delegate: everything it needs is taken first
+                                var backup = root.backup, id = placeRow.modelData.id
+                                backup.answerLocal(id, checked)
+                                backup.commitIfValid()
+                            }
+                        }
+                        M3Text {
+                            visible: placeRow.modelData.rollback
+                            Layout.fillWidth: true
+                            Layout.leftMargin: m3.space16
+                            Layout.rightMargin: m3.space16
+                            role: 'bodySmall'
+                            color: m3.error
+                            wrapMode: Text.Wrap
+                            text: qsTranslate('ChannelBackup', 'The sync app brought back an old copy: check its settings.')
+                        }
+                    }
+                }
+
+                M3ListItem {
+                    objectName: 'channelBackupPageAddFile'
+                    visible: root._rows.length > 0 && root.backup && !root.backup.noKeys
+                    leadingIconName: 'add'
+                    headline: qsTranslate('ChannelBackup', 'Add another file')
+                    onClicked: root.backup.addFile()
+                }
+
+                M3CheckRow {
+                    objectName: 'channelBackupPageManual'
+                    leadingIconName: 'share'
+                    headline: qsTranslate('ChannelBackup', 'Share manually')
+                    supporting: qsTranslate('ChannelBackup', 'After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.')
+                    checked: root.backup ? root.backup.draftManual : false
+                    onToggled: {
+                        root.backup.setDraftManual(checked)
+                        root.backup.commitIfValid()
+                    }
+                }
+            }
+
+            // the limit of a written file (design v1 4.2, kept by v2): under the files that count as outside the phone
+            M3InfoText {
+                Layout.fillWidth: true
+                visible: root._rows.some(function(r) { return !r.local || r.synced === true })
+                compact: true
+                tone: 'info'
+                textFormat: Text.PlainText
+                text: qsTranslate('ChannelBackup', 'The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed.')
+            }
+
+            M3ListGroup {
+                Layout.fillWidth: true
+                M3ListItem {
+                    objectName: 'channelBackupPageShare'
+                    enabled: root.backup && root.backup.hasPackage
+                    leadingIconName: 'share'
+                    headline: qsTranslate('ChannelBackup', 'Share the backup')
+                    supporting: root.backup && root.backup.hasPackage
+                        ? qsTranslate('ChannelBackup', 'A file, a string or a QR code, to any app. Does not count as saved.')
+                        : qsTranslate('ChannelBackup', 'No channels yet: there is nothing to back up.')
+                    supportingMaxLines: 3
+                    onClicked: shareDialog.createObject(app).open()
+                }
+            }
+        }
+    }
+
+    Component {
+        id: shareDialog
+        M3Dialog {
+            id: dlg
+            iconName: 'backup'
+            title: qsTranslate('ChannelBackup', 'Share the backup')
+            readonly property string _data: root.backup ? root.backup.shareString : ''
+            readonly property bool _fits: root.backup ? root.backup.shareQrFits : false
+            buttons: [
+                M3Button {
+                    variant: 'text'
+                    text: qsTranslate('GenericShareDialog', 'Copy')
+                    onClicked: AppController.textToClipboard(dlg._data)
+                },
+                M3Button {
+                    variant: 'text'
+                    text: qsTranslate('GenericShareDialog', 'Share')
+                    onClicked: {
+                        dlg.close()
+                        root.backup.share()
+                    }
+                }
+            ]
+            contentItem: ColumnLayout {
+                spacing: m3.space16
+                M3QRImage {
+                    objectName: 'channelBackupQr'
+                    visible: dlg._fits
+                    Layout.alignment: Qt.AlignHCenter
+                    qrdata: dlg._fits ? dlg._data : ''
+                }
+                M3Text {
+                    visible: !dlg._fits
+                    Layout.fillWidth: true
+                    role: 'bodyMedium'
+                    wrapMode: Text.Wrap
+                    text: qsTranslate('ChannelBackup', 'Too many channels for one QR code: share it as a file or a string.')
+                }
+            }
+            onClosed: destroy()
+        }
+    }
+}

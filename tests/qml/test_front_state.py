@@ -203,9 +203,8 @@ lnwallet = types.SimpleNamespace(lnworker=types.SimpleNamespace(lnpeermgr=types.
 
 def channel(n):
     k = len(channel_posts)
-    with mock.patch('electrum.gui.qml.qechannellistmodel.is_unacknowledged_incoming', return_value=True):
-        controller._incoming_channel_notifier.on_channel(
-            lnwallet, types.SimpleNamespace(channel_id=bytes([n]) * 32, peer_state=None))
+    # BR-259 (plan v2 Р-О): the event of the wallet's channel backup for a new incoming channel
+    controller._incoming_channel_notifier.on_incoming_backup(lnwallet, bytes([n]) * 32, True)
     return len(channel_posts[k:])
 
 

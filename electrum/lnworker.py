@@ -13,7 +13,7 @@ import time
 from enum import IntEnum
 from typing import (
     Optional, Sequence, Tuple, List, Set, Dict, TYPE_CHECKING, NamedTuple, Mapping, Any, Iterable, AsyncGenerator,
-    Callable, Awaitable, Union,
+    Callable, Awaitable, Union, FrozenSet,
 )
 from types import MappingProxyType
 import threading
@@ -79,6 +79,8 @@ from .lnutil import (
     ShortChannelID, HtlcLog, NoPathFound, InvalidGossipMsg, FeeBudgetExceeded, ImportedChannelBackupStorage,
     channel_backup_body, is_keyed_channel_backup_body, channel_backup_key_from_xprv,
     encrypt_channel_backup_package, decrypt_channel_backup_package,
+    decrypt_channel_backup_package_with_tail, channel_backup_records_hash, ChannelBackupNotForThisWallet,
+    ChannelBackupPackageError,
     OnchainChannelBackupStorage, ln_compare_features, IncompatibleLightningFeatures, PaymentFeeBudget,
     NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE, GossipForwardingMessage, MIN_FUNDING_SAT,
     MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE, MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, RecvMPPResolution, ReceivedMPPStatus,
@@ -1866,6 +1868,27 @@ class ExplainCard:
 class ExplainCards:
     send: Optional[ExplainCard]
     recv: Optional[ExplainCard]
+
+
+class ChannelBackupPackageIncomplete(Exception):
+    """Platurum (BR-259): the record of a live channel could not be built; no package is made this time"""
+    def __init__(self, channel_id: bytes):
+        Exception.__init__(self, f'the backup record of channel {channel_id.hex()} could not be made')
+        self.channel_id = channel_id
+
+
+@dataclasses.dataclass(frozen=True)
+class ChannelBackupPlaceReading:
+    """Platurum (BR-259): what read_channel_backup_place found. kind: 'empty' | 'unreadable' (this wallet's key does
+    not open it: not a backup, the legacy format, another wallet, a changed or cut byte) | 'newer_package' (authentic,
+    but a package version or a tail this version cannot parse) | 'records'"""
+    kind: str
+    ids: FrozenSet[bytes] = frozenset()
+    hash: Optional[bytes] = None
+    seq: int = 0
+    node: Optional[bytes] = None
+    unreadable_records: int = 0
+    records: Tuple[bytes, ...] = ()
 
 
 class LNWallet(Logger):
@@ -5578,6 +5601,91 @@ class LNWallet(Logger):
             return decrypt_channel_backup_package(body, self._channel_backup_key(password))
         xpub = self.wallet.get_fingerprint()
         return [ImportedChannelBackupStorage.decrypt_encrypted_str(data, password=xpub)]
+
+    # --- Platurum (BR-259, track backup-places, plan v2 Р-Б/Р-В/Р-С): the wallet's ONE package and reading a place ---
+
+    def wallet_channel_backup_records(self) -> List[Tuple[bytes, bytes]]:
+        """(channel id, record) of every channel this wallet backs up in its one package: the live channels except
+        REDEEMED and except old ones without static_remotekey (create_channel_backup does not make those), and every
+        imported record except REDEEMED, as its stored bytes (never re-serialized: to_bytes() refuses a record of an
+        older version). Channels found from the seed have no record. A live channel whose record cannot be built raises
+        ChannelBackupPackageIncomplete: a package silently without it would erase it from every place."""
+        records = []
+        live = self.channels
+        for channel_id, chan in live.items():
+            if chan.get_state() == ChannelState.REDEEMED:
+                continue
+            if not chan.is_static_remotekey_enabled():
+                self.logger.info(f'channel backup package: {channel_id.hex()} has no static_remotekey, not in it')
+                continue
+            try:
+                records.append((channel_id, self.create_channel_backup(channel_id).to_bytes()))
+            except Exception as e:
+                raise ChannelBackupPackageIncomplete(channel_id) from e
+        backups = self.channel_backups
+        for cid_hex, blob in list(self.db.get_dict("imported_channel_backups").items()):
+            channel_id = bytes.fromhex(cid_hex)
+            if channel_id in live:
+                continue
+            cb = backups.get(channel_id)
+            if cb is not None and cb.get_state() == ChannelState.REDEEMED:
+                continue
+            if not isinstance(blob, str):
+                raise ChannelBackupPackageIncomplete(channel_id)
+            records.append((channel_id, bytes.fromhex(blob)))
+        return records
+
+    def export_channel_backup_records(self, records: Sequence[bytes], *, seq: int, node: bytes, password=None) -> str:
+        """the keyed package of the given records with its number and node (never the legacy format)"""
+        key = self._channel_backup_key(password)
+        encrypted = encrypt_channel_backup_package(list(records), key, seq=seq, node=node)
+        pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(encrypted), key)
+        assert list(records) == pkg.records and pkg.seq == seq and pkg.node == node, "encrypt failed"
+        return encrypted
+
+    def export_wallet_channel_backups(self, *, seq: int, node: bytes, password=None) -> Optional[str]:
+        """the wallet's one package (wallet_channel_backup_records); None when there is no record (a package of
+        none is not allowed)"""
+        records = [record for _cid, record in self.wallet_channel_backup_records()]
+        if not records:
+            return None
+        return self.export_channel_backup_records(records, seq=seq, node=node, password=password)
+
+    def read_channel_backup_place(self, data, *, password=None) -> 'ChannelBackupPlaceReading':
+        """what a place holds, read with this wallet's key and nothing imported. Only the keyed format: a legacy body
+        is 'unreadable' as anything else this key does not open (legacy=False, BR-258 R9). InvalidPassword (a locked
+        wallet) is raised."""
+        if isinstance(data, (bytes, bytearray)):
+            try:
+                data = bytes(data).decode('utf-8')
+            except UnicodeDecodeError:
+                return ChannelBackupPlaceReading(kind='unreadable')
+        text = data.strip()
+        if not text:
+            return ChannelBackupPlaceReading(kind='empty')
+        try:
+            body = channel_backup_body(text)
+        except Exception:
+            return ChannelBackupPlaceReading(kind='unreadable')
+        if not is_keyed_channel_backup_body(body):
+            return ChannelBackupPlaceReading(kind='unreadable')
+        key = self._channel_backup_key(password)
+        try:
+            pkg = decrypt_channel_backup_package_with_tail(body, key)
+        except ChannelBackupNotForThisWallet:
+            return ChannelBackupPlaceReading(kind='unreadable')
+        except ChannelBackupPackageError:
+            return ChannelBackupPlaceReading(kind='newer_package')
+        ids = []
+        unreadable_records = 0
+        for record in pkg.records:
+            try:
+                ids.append(ImportedChannelBackupStorage.from_bytes(record).channel_id())
+            except Exception:
+                unreadable_records += 1
+        return ChannelBackupPlaceReading(
+            kind='records', ids=frozenset(ids), hash=channel_backup_records_hash(pkg.records), seq=pkg.seq,
+            node=pkg.node, unreadable_records=unreadable_records, records=tuple(pkg.records))
 
     async def request_force_close(self, channel_id: bytes, *, connect_str=None) -> None:
         if chan := self.get_channel_by_id(channel_id):

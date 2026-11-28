@@ -31,6 +31,7 @@ from electrum.gui.common_qt.util import QtEventListener, qt_event_listener
 from .auth import AuthMixin, auth_protect
 from .qeaddresslistmodel import QEAddressCoinListModel
 from .qechannellistmodel import QEChannelListModel
+from .qechannelbackup import QEChannelBackup
 from .qeinvoicelistmodel import QEInvoiceListModel, QERequestListModel
 from .qetransactionlistmodel import QETransactionListModel
 from .qetypes import QEAmount
@@ -483,6 +484,24 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         self.destroyed.connect(lambda: self.on_destroy())
         self.synchronizing = not wallet.is_up_to_date()
 
+        # Platurum (BR-259, plan v2 Р-П): the wallet's channel backup, made at once (not lazily) so that a channel opened
+        # to a loaded wallet that is not the current one is written too
+        self._channelBackup = None
+        self._make_channel_backup()
+
+    def _make_channel_backup(self):
+        if self._channelBackup is None and self.wallet.lnworker is not None:
+            try:
+                self._channelBackup = QEChannelBackup(self.wallet, parent=self)
+            except Exception:
+                self._logger.exception('could not start the channel backup')
+            self.channelBackupChanged.emit()
+
+    channelBackupChanged = pyqtSignal()
+    @pyqtProperty(QObject, notify=channelBackupChanged)  # QObject: a class Qt does not know reaches QML as undefined
+    def channelBackup(self):
+        return self._channelBackup
+
     synchronizingChanged = pyqtSignal()
     @pyqtProperty(bool, notify=synchronizingChanged)
     def synchronizing(self):
@@ -589,6 +608,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if self not in QEWallet.__instances:
             return
         QEWallet.__instances.remove(self)
+        if self._channelBackup is not None:
+            self._channelBackup.stop()  # no write after this wallet is gone (edit E3: the object's own guard too)
         if self._money_config is not None:
             try:
                 for sig in (self._money_config.useGossipChanged,
@@ -1013,6 +1034,7 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @pyqtSlot()
     def enableLightning(self):
         self.wallet.init_lightning(password=self.password)
+        self._make_channel_backup()
         self.isLightningChanged.emit()
         self.dataChanged.emit()
 

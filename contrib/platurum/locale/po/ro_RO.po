@@ -381,8 +381,14 @@ msgid "Connection error"
 msgstr "Eroare de conexiune"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Alt nod a deschis un canal către portofelul tău „{}”. Deschide acest portofel ca să salvezi copia de rezervă a canalului."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Un alt nod a deschis un canal către portofelul tău „{}”. Copia de rezervă a canalelor este actualizată."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Un alt nod a deschis un canal către portofelul tău „{}”. Copia de rezervă nu este încă salvată: deschide portofelul."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -424,6 +430,237 @@ msgstr "Tip de cheie greșit"
 
 msgid "Unsupported wallet type"
 msgstr "Tip de portofel neacceptat"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Acest portofel nu face singur copia de rezervă a canalelor"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Nu are chei private. Partajează copia de rezervă după fiecare canal nou."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Partajează"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Canalul de la {} nu este încă protejat"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Până nu este salvat în afara acestui telefon, fondurile din acest canal pot fi pierdute odată cu telefonul; recuperarea doar din cuvintele secrete nu este garantată."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Salvează manual"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: acest portofel nu poate deschide fișierul, așa că nu îl suprascrie singur."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Copia de rezervă este scrisă în {}. {}: fără acces."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: fișierul a dispărut sau accesul la el nu mai este permis. Modificările noi sunt doar pe acest telefon."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Unul dintre locuri nu este accesibil"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Vezi"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Portofelul nu este încă deblocat: copia de rezervă se scrie după deblocare."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Locul copiei de rezervă conține canale pe care acest portofel nu le are. Scrierea este oprită ca să nu fie șterse."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Un alt dispozitiv cu acest portofel scrie în {}. Nimic nu este suprascris. Canalele lui pot fi adăugate prin „Recuperează fondurile Lightning”."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Un canal nou nu este încă în copia de rezervă. Portofelul va reîncerca singur."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Copia de rezervă s-a schimbat și nu este încă scrisă. Portofelul va reîncerca singur."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · ultima scriere {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Așteaptă scrierea"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Salvează acum"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Modificări în așteptarea salvării"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Dacă pierzi telefonul, fondurile din canalele tale pot fi pierdute."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Trimisă manual: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Canalul nou nu a fost încă trimis."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Fișierul „{}” este doar pe acest telefon."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Protejează"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Copie de rezervă doar pe acest telefon"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Se verifică fișierul…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} și încă {} loc"
+msgstr[1] "{} și încă {} locuri"
+msgstr[2] "{} și încă {} de locuri"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Copia de rezervă a canalelor a fost scrisă"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Alege un loc"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Scrie din nou"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: fără acces · portofelul va reîncerca"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Reîncearcă"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "În {} scrie nodul Lightning al altui dispozitiv cu aceeași frază secretă. Portofelul nu îl suprascrie: alege alt fișier."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Fișierul copiei de rezervă este deteriorat sau nu este al acestui portofel"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Fără acces la locul copiei de rezervă"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Fără acces: fișierul a dispărut sau accesul la el nu mai este permis"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Nu s-a putut scrie în acest fișier: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Acest fișier conține copia de rezervă a altui portofel. Alege alt fișier."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Acest fișier aparține altui dispozitiv cu aceeași frază secretă. Alege alt fișier."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "va fi scrisă când se deschide primul canal"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "scrisă la {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Scrisă la {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "În copia de rezervă: {} canal"
+msgstr[1] "În copia de rezervă: {} canale"
+msgstr[2] "În copia de rezervă: {} de canale"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Memoria telefonului · copiată de Syncthing sau altă aplicație"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Doar memoria telefonului: nu protejează în cazul pierderii telefonului."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Partajează copia de rezervă"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "În copia de rezervă a canalelor · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Doar pe acest telefon"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Încă nu este în copia de rezervă"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7164,6 +7401,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "OK"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Copie de rezervă a canalelor"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Unde o păstrezi"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Un fișier ales de tine"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Acest portofel nu are chei private: nu scrie singur copia de rezervă. Este posibil doar „Partajează manual”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "De exemplu, într-un dosar Nextcloud sau într-un dosar pe care Syncthing îl copiază pe alt dispozitiv. „Descărcări” și alte dosare care există doar pe acest telefon nu protejează în cazul pierderii lui."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "„%1”"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Acest fișier este în memoria telefonului. Syncthing sau altă aplicație îi copiază dosarul pe alt dispozitiv?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Da, este copiat"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Nu"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing sau altă aplicație copiază acest dosar"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Adaugă alt fișier"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Partajează manual"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "După fiecare canal nou, trimiți singur copia de rezervă: prin e-mail, în Telegram, Nextcloud sau orice aplicație. Deschiderea unui canal nu o așteaptă."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Fișierul este scris în locul ales. Dacă copia de rezervă nu a ieșit încă de pe acest telefon, fondurile din canalele tale pot fi pierdute odată cu el; recuperarea doar din cuvintele secrete nu este garantată."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Partajează copia de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Un fișier, un text sau un cod QR, în orice aplicație. Nu contează ca salvare."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Încă nu există canale: nu ai ce copia."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Partajează"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Prea multe canale pentru un singur cod QR: partajeaz-o ca fișier sau text."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Unde păstrezi copia de rezervă a canalelor"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Portofelul scrie o singură copie de rezervă a tuturor canalelor tale în locurile bifate și o actualizează singur când se adaugă un canal. Cu ea și cu fraza ta secretă poți recupera fondurile Lightning pe un telefon nou."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Poți bifa mai multe locuri."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Poți schimba asta mai târziu în Setări."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Gata"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "n/d (offline)"
@@ -7276,6 +7618,10 @@ msgstr "importată"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "on-chain"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Copie de rezervă"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7394,8 +7740,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Alte noduri pot deschide un canal către tine numai după ce te conectezi la ele (Deschide canal → Conectează)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Un canal pe care alt nod îl deschide către tine nu poate fi recuperat din fraza ta secretă: salvează o copie de rezervă a portofelului după ce se deschide."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Un canal pe care ți-l deschide alt nod nu poate fi recuperat din fraza secretă: portofelul îl păstrează în copia de rezervă a canalelor."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9257,17 +9603,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Copiat!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Partajează"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10611,22 +10949,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Vrei să închizi Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Canal deschis către tine"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Alt nod a deschis un canal către tine. Acest canal nu poate fi recuperat din fraza ta secretă."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Salvează copia de rezervă a canalului pe alt dispozitiv: fără ea, fondurile din acest canal se pot pierde odată cu acest dispozitiv."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Mai târziu"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Plata a reușit"
@@ -11152,6 +11474,29 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Alt nod a deschis un canal către portofelul tău „{}”. Deschide acest portofel ca să salvezi copia de rezervă a canalului."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Un canal pe care alt nod îl deschide către tine nu poate fi recuperat din fraza ta secretă: salvează o copie de rezervă a portofelului după ce se deschide."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Canal deschis către tine"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Alt nod a deschis un canal către tine. Acest canal nu poate fi recuperat din fraza ta secretă."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Salvează copia de rezervă a canalului pe alt dispozitiv: fără ea, fondurile din acest canal se pot pierde odată cu acest dispozitiv."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Mai târziu"
 
 #~ msgid "in {}"
 #~ msgstr "în {}"

@@ -9,11 +9,10 @@ the code under test):
   a nonce and a tag, and for a legacy string what it said before (yes for its own wallet, no for another).
   importChannelBackup of another wallet emits importChannelBackupFailed with the refusal text itself (D5, no
   prefix); of the same words imports and emits nothing.
-- TestTheExports (K11): the three QML callers of the export (channel page, channel opener, the incoming-channel
-  announcement) give a keyed string the wallet of the same words opens.
-- TestTheAnnouncementAndThePassword (K7, acceptance 7): the announcement of an incoming channel in a wallet with a
-  password, unlocked as the QML GUI keeps every loaded wallet, carries a keyed backup and asks nothing; locked, it
-  announces nothing (and never a legacy string), and announces once unlocked again.
+- TestTheExports (K11): the two QML callers of the export that remain (channel page, channel opener) give a
+  keyed string the wallet of the same words opens. The incoming-channel announcement and its password cell
+  (K7) left with BR-259: the wallet's package in a place is measured by tests/qml/test_qml_channel_backup_writer.py
+  (Ц9: the record of an incoming channel; Ц12: locked → not a byte, then the keyed body).
 """
 import base64
 
@@ -21,7 +20,6 @@ from electrum.lnutil import ImportedChannelBackupStorage
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.gui.qml.qechanneldetails import QEChannelDetails
 from electrum.gui.qml.qechannelopener import QEChannelOpener
-from electrum.gui.qml.qechannellistmodel import QEChannelListModel
 
 from .. import ElectrumTestCase
 from .. import channel_backup_vectors as V
@@ -112,32 +110,3 @@ class TestTheExports(_Case):
         s = opener.channelBackup(chan.channel_id.hex())
         self.assertEqual(0x81, first_byte(s))
         self.assertEqual(V.CHANNEL_ID, self.opens(s))
-
-    async def test_the_incoming_channel_announcement(self):  # K11: qechannellistmodel.py, with no prompt
-        lw = self.wallet('alice')
-        open_channel(self, lw)  # lw is the side the peer opened to: an incoming channel
-        model = self.qobject(QEChannelListModel(lw.wallet))
-        signals = []
-        model.incomingChannelOpened.connect(lambda cid, backup, key: signals.append((cid, backup)))
-        model.announceIncomingChannels()
-        self.assertEqual([V.CHANNEL_ID], [cid for cid, _b in signals])
-        self.assertEqual(0x81, first_byte(signals[0][1]))
-        self.assertEqual(V.CHANNEL_ID, self.opens(signals[0][1]))
-
-
-class TestTheAnnouncementAndThePassword(_Case):
-
-    async def test_unlocked_then_locked_then_unlocked(self):  # K7
-        lw = self.wallet('alice', password='pw')  # unlocked, as qedaemon.py does with every wallet it loads
-        open_channel(self, lw)
-        model = self.qobject(QEChannelListModel(lw.wallet))
-        signals = []
-        model.incomingChannelOpened.connect(lambda cid, backup, key: signals.append((cid, backup)))
-        lw.wallet.lock_wallet()
-        model.announceIncomingChannels()
-        self.assertEqual([], signals)  # the export failed (InvalidPassword): nothing announced, no legacy string
-        lw.wallet.unlock('pw')
-        model.announceIncomingChannels()
-        self.assertEqual([V.CHANNEL_ID], [cid for cid, _b in signals])
-        self.assertEqual(0x81, first_byte(signals[0][1]))
-        self.assertEqual(V.CHANNEL_ID, self.opens(signals[0][1]))

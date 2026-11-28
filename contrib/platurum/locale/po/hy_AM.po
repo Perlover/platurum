@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "Միացման սխալ"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Այլ հանգույց ալիք է բացել դեպի ձեր «{}» դրամապանակը։ Բացեք այս դրամապանակը՝ ալիքի պահուստային պատճենը պահպանելու համար։"
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Մեկ այլ հանգույց ալիք է բացել դեպի ձեր «{}» դրամապանակը։ Ալիքների պահուստային պատճենը թարմացվել է։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Մեկ այլ հանգույց ալիք է բացել դեպի ձեր «{}» դրամապանակը։ Դրա պահուստային պատճենը դեռ պահպանված չէ: բացեք դրամապանակը։"
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr "Բանալու սխալ տեսակ"
 
 msgid "Unsupported wallet type"
 msgstr "Դրամապանակի չաջակցվող տեսակ"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Այս դրամապանակն ինքնուրույն չի պահուստավորում իր ալիքները"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Այն մասնավոր բանալիներ չունի։ Յուրաքանչյուր նոր ալիքից հետո կիսվեք պահուստային պատճենով։"
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Կիսվել"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "{} հանգույցի ալիքը դեռ պաշտպանված չէ"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Քանի դեռ այն պահպանված չէ այս հեռախոսից դուրս, այս ալիքի միջոցները կարող են կորչել հեռախոսի հետ միասին։ Միայն սերմից վերականգնումը երաշխավորված չէ։"
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Պահպանել ձեռքով"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: այս դրամապանակը չի կարող բացել ֆայլը, ուստի ինքնուրույն չի վերագրանցում այն։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Պահուստային պատճենը գրվել է՝ {}։ {}: մուտք չկա։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: ֆայլը չկա կամ այլևս թույլատրված չէ։ Նոր փոփոխությունները միայն այս հեռախոսում են։"
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Վայրերից մեկը հասանելի չէ"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Դիտել"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Դրամապանակը դեռ ապակողպված չէ: պահուստային պատճենը կգրվի ապակողպվելուն պես։"
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Պահուստային պատճենի վայրում կան ալիքներ, որոնք այս դրամապանակում չկան։ Գրառումը դադարեցված է, որպեսզի դրանք չջնջվեն։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Այս դրամապանակով մեկ այլ սարք գրում է՝ {}։ Ոչինչ չի վերագրանցվել։ Դրա ալիքները կարելի է ավելացնել «Վերադարձնել Lightning միջոցները» բաժնում։"
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Նոր ալիքը դեռ պահուստային պատճենում չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Պահուստային պատճենը փոխվել է և դեռ գրված չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · վերջին գրառումը՝ {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Սպասում է գրառման"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Պահպանել հիմա"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Փոփոխությունները սպասում են պահպանման"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Եթե հեռախոսը կորչի, ձեր ալիքների միջոցները կարող են կորչել։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Ուղարկվել է ձեռքով: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Նոր ալիքը դեռ ուղարկված չէ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "«{}» ֆայլը միայն այս հեռախոսում է։"
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Պաշտպանել"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Պահուստային պատճենը միայն այս հեռախոսում"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Ֆայլի ստուգում…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} և ևս {} վայր"
+msgstr[1] "{} և ևս {} վայր"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Ալիքների պահուստային պատճենը գրված է"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Ընտրել վայր"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Կրկին գրել"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: մուտք չկա · դրամապանակը կրկին կփորձի"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Կրկին փորձել"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} ֆայլում գրում է նույն սերմով մեկ այլ սարքի Lightning հանգույցը։ Դրամապանակն այն չի վերագրանցում: ընտրեք այլ ֆայլ։"
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Պահուստային պատճենի ֆայլը վնասված է կամ այս դրամապանակինը չէ"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Պահուստային պատճենի վայրին մուտք չկա"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Մուտք չկա: ֆայլը չկա կամ այլևս թույլատրված չէ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Չհաջողվեց գրել այս ֆայլում: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Այս ֆայլում այլ դրամապանակի պահուստային պատճենն է։ Ընտրեք այլ ֆայլ։"
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Այս ֆայլը պատկանում է նույն սերմով մեկ այլ սարքի։ Ընտրեք այլ ֆայլ։"
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "կգրվի, երբ բացվի առաջին ալիքը"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "գրվել է {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Գրվել է {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "Պահուստային պատճենում: {} ալիք"
+msgstr[1] "Պահուստային պատճենում: {} ալիք"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Հեռախոսի հիշողություն · պատճենում է Syncthing-ը կամ այլ հավելված"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Միայն հեռախոսի հիշողություն: չի պաշտպանում հեռախոսի կորստից։"
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Կիսվել պահուստային պատճենով"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Ալիքների պահուստային պատճենում · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Միայն այս հեռախոսում"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Դեռ պահուստային պատճենում չէ"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7142,6 +7377,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "Լավ"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Ալիքների պահուստային պատճեն"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Որտեղ պահել"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Ձեր ընտրած ֆայլը"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Այս դրամապանակը մասնավոր բանալիներ չունի: ինքնուրույն չի գրում պահուստային պատճենը։ Հնարավոր է միայն «Կիսվել ձեռքով»։"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Օրինակ՝ Nextcloud-ի թղթապանակում կամ թղթապանակում, որը Syncthing-ը պատճենում է այլ սարքի վրա։ «Ներբեռնումներ» թղթապանակը և միայն այս հեռախոսում եղող այլ թղթապանակները չեն պաշտպանում դրա կորստից։"
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "«%1»"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Այս ֆայլը հեռախոսի հիշողության մեջ է։ Syncthing-ը կամ այլ հավելված պատճենում է դրա թղթապանակը այլ սարքի վրա?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Այո, պատճենվում է"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Ոչ"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Այս թղթապանակը պատճենում է Syncthing-ը կամ այլ հավելված"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Ավելացնել այլ ֆայլ"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Կիսվել ձեռքով"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Յուրաքանչյուր նոր ալիքից հետո դուք ինքներդ եք ուղարկում պահուստային պատճենը՝ էլփոստով, Telegram-ով, Nextcloud-ով կամ ցանկացած հավելվածով։ Ալիքի բացումը դրան չի սպասում։"
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Ֆայլը գրվում է ընտրված վայրում։ Եթե պահուստային պատճենը դեռ դուրս չի եկել այս հեռախոսից, ձեր ալիքների միջոցները կարող են կորչել հեռախոսի հետ միասին։ Միայն սերմից վերականգնումը երաշխավորված չէ։"
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Կիսվել պահուստային պատճենով"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Ֆայլ, տող կամ QR կոդ՝ ցանկացած հավելվածի։ Պահպանում չի համարվում։"
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Դեռ ալիքներ չկան: պահուստավորելու բան չկա։"
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Կիսվել"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Մեկ QR կոդի համար ալիքները շատ են: կիսվեք ֆայլով կամ տողով։"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Որտեղ պահել ալիքների պահուստային պատճենը"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Դրամապանակը ձեր բոլոր ալիքների մեկ պահուստային պատճենը գրում է ձեր նշած վայրերում և ինքնուրույն թարմացնում այն, երբ ալիք է ավելանում։ Դրանով և ձեր սերմով կարող եք վերադարձնել ձեր Lightning միջոցները նոր հեռախոսում։"
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Կարող եք նշել մի քանի վայր։"
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Սա կարող եք հետո փոխել Կարգավորումներում։"
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Պատրաստ է"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "անհասանելի (անցանց)"
@@ -7254,6 +7594,10 @@ msgstr "ներմուծված"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "շղթայական"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Պահուստային պատճեն"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7371,8 +7715,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Այլ հանգույցները կարող են ալիք բացել դեպի ձեզ միայն այն բանից հետո, երբ միանաք նրանց (Բացել ալիք → Միանալ)։"
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Այլ հանգույցի կողմից դեպի ձեզ բացված ալիքը հնարավոր չէ վերականգնել ձեր սերմից: դրա բացվելուց հետո պահպանեք ձեր դրամապանակի պահուստային պատճենը։"
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Ալիքը, որը մեկ այլ հանգույց բացում է դեպի ձեզ, չի կարող վերականգնվել ձեր սերմից: դրամապանակն այն պահում է ալիքների պահուստային պատճենում։"
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9222,17 +9566,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Պատճենված է!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Կիսվել"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10572,22 +10908,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Փակել Platurum-ը?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Դեպի ձեզ ալիք է բացվել"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Այլ հանգույց ալիք է բացել դեպի ձեզ։ Այս ալիքը հնարավոր չէ վերականգնել ձեր սերմից։"
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Պահպանեք դրա պահուստային պատճենը մեկ այլ սարքում: առանց դրա այս ալիքի միջոցները կարող են կորչել այս սարքի հետ միասին։"
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Ավելի ուշ"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Վճարումը հաջողվեց"
@@ -11112,6 +11432,29 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Այլ հանգույց ալիք է բացել դեպի ձեր «{}» դրամապանակը։ Բացեք այս դրամապանակը՝ ալիքի պահուստային պատճենը պահպանելու համար։"
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Այլ հանգույցի կողմից դեպի ձեզ բացված ալիքը հնարավոր չէ վերականգնել ձեր սերմից: դրա բացվելուց հետո պահպանեք ձեր դրամապանակի պահուստային պատճենը։"
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Դեպի ձեզ ալիք է բացվել"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Այլ հանգույց ալիք է բացել դեպի ձեզ։ Այս ալիքը հնարավոր չէ վերականգնել ձեր սերմից։"
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Պահպանեք դրա պահուստային պատճենը մեկ այլ սարքում: առանց դրա այս ալիքի միջոցները կարող են կորչել այս սարքի հետ միասին։"
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Ավելի ուշ"
 
 #~ msgid "in {}"
 #~ msgstr "{} հետո"

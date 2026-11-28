@@ -377,8 +377,14 @@ msgid "Connection error"
 msgstr "Lỗi kết nối"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Hãy mở ví này để lưu bản sao lưu kênh."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Bản sao lưu kênh đã được cập nhật."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Bản sao lưu của kênh này chưa được lưu: hãy mở ví."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -420,6 +426,233 @@ msgstr "Sai loại khoá"
 
 msgid "Unsupported wallet type"
 msgstr "Loại ví không được hỗ trợ"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Ví này không tự sao lưu các kênh của mình"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Ví không có khoá riêng. Hãy chia sẻ bản sao lưu sau mỗi kênh mới."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Chia sẻ"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Kênh từ {} chưa được bảo vệ"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Cho đến khi được lưu ra ngoài điện thoại này, tiền trong kênh này có thể bị mất cùng điện thoại; khôi phục chỉ từ các từ hạt giống không được đảm bảo."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Lưu thủ công"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: ví không mở được tệp này nên sẽ không tự ghi đè lên nó."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Bản sao lưu đã được ghi vào {}. {}: không có quyền truy cập."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: tệp không còn hoặc không còn được cấp quyền. Thay đổi mới chỉ có trên điện thoại này."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Một trong các nơi lưu không truy cập được"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Xem"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Ví chưa được mở khoá: bản sao lưu sẽ được ghi khi ví được mở khoá."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Nơi lưu bản sao lưu có các kênh mà ví này không có. Đã dừng ghi để không xoá chúng."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "Một thiết bị khác có ví này đang ghi vào {}. Không có gì bị ghi đè. Có thể thêm các kênh của thiết bị đó bằng “Lấy lại tiền Lightning”."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "Kênh mới chưa có trong bản sao lưu. Ví sẽ tự thử lại."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Bản sao lưu đã thay đổi và chưa được ghi. Ví sẽ tự thử lại."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · ghi lần cuối {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Đang chờ ghi"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Lưu ngay"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Thay đổi đang chờ lưu"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Nếu mất điện thoại, tiền trong các kênh của bạn có thể bị mất."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Đã gửi thủ công: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Kênh mới chưa được gửi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Tệp “{}” chỉ có trên điện thoại này."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Bảo vệ"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Bản sao lưu chỉ có trên điện thoại này"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Đang kiểm tra tệp…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} và {} nơi khác"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Đã ghi bản sao lưu kênh"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Chọn nơi lưu"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Ghi lại"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: không có quyền truy cập · ví sẽ thử lại"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Thử lại"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} đang được nút Lightning của một thiết bị khác cùng hạt giống ghi vào. Ví không ghi đè lên tệp này: hãy chọn tệp khác."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Tệp sao lưu bị hỏng hoặc không phải của ví này"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Không truy cập được nơi lưu bản sao lưu"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Không có quyền truy cập: tệp không còn hoặc không còn được cấp quyền"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Không ghi được vào tệp này: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Tệp này chứa bản sao lưu của một ví khác. Hãy chọn tệp khác."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Tệp này thuộc về một thiết bị khác cùng hạt giống. Hãy chọn tệp khác."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "sẽ được ghi khi kênh đầu tiên được mở"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "đã ghi {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Đã ghi {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "Trong bản sao lưu: {} kênh"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Bộ nhớ điện thoại · được Syncthing hoặc ứng dụng khác sao chép"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Chỉ bộ nhớ điện thoại: không bảo vệ khi mất điện thoại."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Chia sẻ bản sao lưu"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "Trong bản sao lưu kênh · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Chỉ có trên điện thoại này"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Chưa có trong bản sao lưu"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7120,6 +7353,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "OK"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Bản sao lưu kênh"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Nơi lưu"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Tệp do bạn chọn"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Ví dụ trong một thư mục Nextcloud, hoặc thư mục mà Syncthing sao chép sang thiết bị khác. “Tải xuống” và các thư mục khác chỉ có trên điện thoại này không bảo vệ khi mất điện thoại."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "“%1”"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Tệp này nằm trong bộ nhớ điện thoại. Syncthing hoặc ứng dụng khác có sao chép thư mục của tệp sang thiết bị khác không?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Có, được sao chép"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Không"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing hoặc ứng dụng khác sao chép thư mục này"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Thêm tệp khác"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Chia sẻ thủ công"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Sau mỗi kênh mới, bạn tự gửi bản sao lưu: qua email, Telegram, Nextcloud hoặc ứng dụng bất kỳ. Việc mở kênh không chờ việc này."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Tệp đã được ghi vào nơi đã chọn. Nếu bản sao lưu chưa rời khỏi điện thoại này, tiền trong các kênh của bạn có thể bị mất cùng điện thoại; khôi phục chỉ từ các từ hạt giống không được đảm bảo."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Chia sẻ bản sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "Một tệp, một chuỗi hoặc mã QR, tới ứng dụng bất kỳ. Không được tính là đã lưu."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Chưa có kênh nào: không có gì để sao lưu."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Chia sẻ"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "Quá nhiều kênh cho một mã QR: hãy chia sẻ dưới dạng tệp hoặc chuỗi."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Nơi lưu bản sao lưu kênh"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Ví ghi một bản sao lưu của tất cả các kênh vào những nơi bạn đánh dấu và tự cập nhật khi có kênh mới. Với bản sao lưu này và hạt giống, bạn có thể lấy lại tiền Lightning trên điện thoại mới."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Bạn có thể đánh dấu nhiều nơi."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Bạn có thể thay đổi sau trong Cài đặt."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Xong"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "không khả dụng (ngoại tuyến)"
@@ -7232,6 +7570,10 @@ msgstr "đã nhập"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "on-chain"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Sao lưu"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7348,8 +7690,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Các nút khác chỉ có thể mở kênh tới bạn sau khi bạn kết nối với họ (Mở kênh → Kết nối)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "Kênh do nút khác mở tới bạn không thể khôi phục từ hạt giống của bạn: hãy lưu bản sao lưu ví sau khi kênh được mở."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "Kênh do nút khác mở tới bạn không thể khôi phục từ hạt giống: ví giữ kênh đó trong bản sao lưu kênh."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9187,17 +9529,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr "Không bao giờ"
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Đã sao chép!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Chia sẻ"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10533,22 +10867,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Đóng Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Kênh được mở tới bạn"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "Một nút khác đã mở kênh tới bạn. Kênh này không thể khôi phục từ hạt giống của bạn."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Hãy lưu bản sao lưu của kênh này trên một thiết bị khác: nếu không có nó, tiền trong kênh này có thể bị mất cùng với thiết bị này."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Để sau"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Thanh toán thành công"
@@ -11072,6 +11390,29 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Hãy mở ví này để lưu bản sao lưu kênh."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "Kênh do nút khác mở tới bạn không thể khôi phục từ hạt giống của bạn: hãy lưu bản sao lưu ví sau khi kênh được mở."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Kênh được mở tới bạn"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "Một nút khác đã mở kênh tới bạn. Kênh này không thể khôi phục từ hạt giống của bạn."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Hãy lưu bản sao lưu của kênh này trên một thiết bị khác: nếu không có nó, tiền trong kênh này có thể bị mất cùng với thiết bị này."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Để sau"
 
 #~ msgid "in {}"
 #~ msgstr "sau {}"

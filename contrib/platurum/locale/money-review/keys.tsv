@@ -113,7 +113,8 @@ ChannelState	Redeemed	0	implementer		BR-214: a channel state word (channel page 
 ChannelState	No connection	0	implementer		BR-214: a channel state word (channel page and list)
 ChannelState	Reconnecting	0	implementer		BR-214: a channel state word (channel page and list)
 ChannelState	Connection error	0	implementer		BR-214: a channel state word (channel page and list)
-	Another node opened a channel to your wallet "{}". Open this wallet to save the backup of the channel.	1	implementer	direction	incoming channel: who opened it, its backup
+ChannelBackup	Another node opened a channel to your wallet “{}”. The channel backup is updated.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet.	1	agent	the channel backup (BR-259)	notif.notsaved: the backup is not saved
 	Payment received: {}	1	regex		MONEY_RE: Payment
 	Could not collect the log	0	agent		log export
 	Collecting the log...	0	agent		log export
@@ -127,6 +128,58 @@ Preferences	Share full log file	0	implementer		the name of the Settings row, of 
 	Not a master key	0	agent		key validation error
 	Wrong key type	0	agent		key validation error
 	Unsupported wallet type	0	agent		wallet type error
+ChannelBackup	This wallet does not back up its channels by itself	1	agent	the channel backup (BR-259)	card.nokeys: no automatic backup
+ChannelBackup	It has no private keys. Share the backup after each new channel.	1	agent	the channel backup (BR-259)	card.nokeys.sub: what the user must do
+ChannelBackup	Share	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The channel from {} is not protected yet	1	agent	the channel backup (BR-259)	in.notprotected: an unprotected channel
+ChannelBackup	Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed.	1	regex		MONEY_RE: funds
+ChannelBackup	{}: no access · the wallet will retry	1	agent	the channel backup (BR-259)	in.place: why a channel is unprotected
+ChannelBackup	Retry	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Save manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{}: this wallet cannot open the file, so it does not overwrite it by itself.	1	agent	the channel backup (BR-259)	card.damaged.sub: the file is not overwritten
+ChannelBackup	The backup is written to {}. {}: no access.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{}: the file is gone or no longer allowed. New changes are only on this phone.	1	agent	the channel backup (BR-259)	card.noaccess.file: changes only on this phone
+ChannelBackup	One of the places is not reachable	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	View	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The wallet is not unlocked yet: the backup is written once it is.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them.	1	agent	the channel backup (BR-259)	card.pending.diverged: writing stopped
+ChannelBackup	Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”.	1	regex		MONEY_RE: funds
+ChannelBackup	A new channel is not in the backup yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The backup has changed and is not written yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{} · last written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{} · {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Waiting to be written	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Save now	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Changes waiting to be saved	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	If the phone is lost, the funds in your channels can be lost.	1	regex		MONEY_RE: funds
+ChannelBackup	Sent manually: {}	1	regex		MONEY_RE: Sent
+ChannelBackup	The new channel has not been sent yet.	1	regex		MONEY_RE: sent
+ChannelBackup	The file “{}” is only on this phone.	1	agent	the channel backup (BR-259)	card.phone.local: a file only on this phone
+ChannelBackup	Protect	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Backup only on this phone	1	agent	the channel backup (BR-259)	card.phone: the funds are only on this phone
+ChannelBackup	Checking the file…	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{} and {} more place	1	regex		MONEY_RE: more
+ChannelBackup	Channel backup written	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file.	1	agent	the channel backup (BR-259)	card.othernode: another device writes the file
+ChannelBackup	The backup file is damaged or not this wallet’s	1	agent	the channel backup (BR-259)	card.damaged: the backup file is damaged
+ChannelBackup	Write again	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	No access to the backup place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Choose a place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	No access: the file is gone or no longer allowed	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Could not write to this file: {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	This file holds the backup of another wallet. Choose another file.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	This file belongs to another device with the same seed. Choose another file.	1	agent	the channel backup (BR-259)	opt.file.othernode: another device
+ChannelBackup	will be written when the first channel opens	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	In the backup: {} channel	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Phone memory · copied by Syncthing or another app	1	agent	the channel backup (BR-259)	opt.local.synced: counts as outside the phone
+ChannelBackup	Phone memory only: it does not protect against losing the phone.	1	agent	the channel backup (BR-259)	opt.local.no.sub: does not protect against loss
+ChannelBackup	Share the backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	In the channel backup · {}, {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Only on this phone	1	agent	the channel backup (BR-259)	details.phone: only on this phone
+ChannelBackup	Not in the backup yet	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelDetails	Local	0	implementer		channel initiator side (who opened the channel), not an amount
 ChannelDetails	Remote	0	implementer		channel initiator side (who opened the channel), not an amount
 ChannelDetails	Channel Backup	0	implementer		channel type name of a backup channel
@@ -853,6 +906,32 @@ RbfCancelDialog|	Old fee	1	regex		MONEY_RE: fee
 RbfCancelDialog|	Old fee rate	1	regex		MONEY_RE: fee
 RbfCancelDialog|	New fee	1	regex		MONEY_RE: fee
 RbfCancelDialog|	Ok	0	agent		generic button
+ChannelBackup|	Channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Where to keep it	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	A file you choose	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.	1	agent	the channel backup (BR-259)	opt.nokeys: no automatic backup
+ChannelBackup|	For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.	1	agent	the channel backup (BR-259)	opt.file.sub: which folders protect against losing the phone
+ChannelBackup|	“%1”	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Syncthing or another app copies this folder	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Add another file	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Share manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.	1	regex		MONEY_RE: send
+ChannelBackup|	The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed.	1	regex		MONEY_RE: funds
+ChannelBackup|	Share the backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	A file, a string or a QR code, to any app. Does not count as saved.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	No channels yet: there is nothing to back up.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+GenericShareDialog|	Copy	0	agent		generic copy button
+GenericShareDialog|	Share	0	agent		generic share button
+ChannelBackup|	Too many channels for one QR code: share it as a file or a string.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Where to keep the channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone.	1	regex		MONEY_RE: funds
+ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?	1	agent	the channel backup (BR-259)	opt.local.q: decides what protects the funds
+ChannelBackup|	Yes, it is copied	1	agent	the channel backup (BR-259)	opt.local.yes: the answer that makes a file count as a protection
+ChannelBackup|	No	1	agent	the channel backup (BR-259)	opt.local.no: the answer
+ChannelBackup|	You can tick several places.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	You can change this later in Settings.	1	regex		MONEY_RE: change
+ChannelBackup|	Done	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelDetails|	n/a (offline)	1	implementer		BR-163: the n/a word of a channel's money field (why it shows no amount)
 ChannelDetails|	n/a (connecting)	1	implementer		BR-163: the n/a word of a channel's money field (why it shows no amount)
 ChannelDetails|	n/a (frozen)	1	regex		MONEY_RE: frozen
@@ -881,6 +960,7 @@ ChannelDetails|	Current feerate	1	regex		MONEY_RE: feerate
 ChannelDetails|	Backup type	0	agent		technical property
 ChannelDetails|	imported	0	agent		backup type value
 ChannelDetails|	on-chain	0	agent		backup type value
+ChannelBackup|	Backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelDetails|	Remote node ID	0	agent		technical property
 ChannelDetails|	Channel node ID	0	agent		technical property
 ChannelDetails|	Funding Outpoint	0	agent		technical property
@@ -909,7 +989,7 @@ Channels|	You can send	1	regex		MONEY_RE: send
 Channels|	You can receive	1	regex		MONEY_RE: receive
 WalletDetails|	Lightning Node ID	0	agent		node id
 Channels|	Other nodes can open a channel to you only after you connect to them (Open channel → Connect).	1	implementer	direction	incoming channel direction
-Channels|	A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens.	1	agent	direction	incoming channel direction
+Channels|	A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup.	1	agent	the channel backup (BR-259)	ChannelsTab hint: an incoming channel cannot be recovered from the seed
 Channels|	Swap	1	regex		MONEY_RE: Swap
 Channels|	Open Channel	1	agent	action	opening channel commits funds
 Channels|	Lightning Channels	0	agent		section header
@@ -1345,9 +1425,7 @@ ReceiveDialog|	Amount	1	regex		MONEY_RE: Amount
 ReceiveDialog|	unspecified	1	agent	amount	value of Amount row when empty
 ReceiveDialog|	Message	0	agent		request message field label
 RequestExpiryComboBox|	Never	1	agent	status	payment request expiry: never
-GenericShareDialog|	Copy	0	agent		generic copy button
 ReceiveDialog|	Copied!	0	agent		copy confirmation toast
-GenericShareDialog|	Share	0	agent		generic share button
 ReceiveDialog|	Payment Request	1	regex		MONEY_RE: Payment
 ReceiveDialog|	Onchain address	0	agent		share title for an address
 ReceiveDetailsDialog|	Create Invoice	1	regex		MONEY_RE: Invoice
@@ -1678,10 +1756,6 @@ WalletMainView|	Sweep key(s)	1	agent	action	sweep funds from keys
 main|	Network	0	agent		network menu
 main|	Error	0	agent		generic error
 main|	Close Platurum?	0	agent		close app question
-Channels|	Channel opened to you	1	implementer	direction	incoming channel direction
-Channels|	Another node opened a channel to you. This channel cannot be recovered from your seed.	1	agent	direction	incoming channel funds not recoverable
-Channels|	Save its backup on another device: without it, the funds in this channel can be lost together with this device.	1	regex		MONEY_RE: funds
-Channels|	Later	0	implementer		dialog button
 main|	Payment succeeded	1	regex		MONEY_RE: Payment
 main|	Payment failed	1	regex		MONEY_RE: Payment
 main|	Invalid Password	0	agent		password error

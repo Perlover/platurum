@@ -1368,6 +1368,9 @@ class TestTheLightningRows(_Scenes):
     def test_the_rows_of_the_base_without_trampoline_and_their_conditions(self):
         on, tapped, off, tapped_again, on_again = self.play(
             [LIGHTNING, ['q', ['tapRow', BACKGROUND]], LIGHTNING, ['q', ['tapRow', BACKGROUND]], LIGHTNING], logs=False)
+        # BR-259: the first row is the wallet's «Channel backup» (hidden here: this scene has no wallet with a backup)
+        self.assertEqual(('Channel backup', False), (on[0]['headline'], on[0]['visible']))
+        on, off, on_again = on[1:], off[1:], on_again[1:]
         self.assertEqual([(r['headline'], r['visible'], r['leftPadding']) for r in on],
                          [(name, True, PADDING[indented]) for name, indented in LIGHTNING_ROWS])
         self.assertEqual((tapped['windows'], tapped_again['windows']), (0, 0))
@@ -1378,6 +1381,8 @@ class TestTheLightningRows(_Scenes):
 
     def test_off_android_the_background_rows_are_not_shown(self):
         (rows,) = self.play([LIGHTNING], logs=False, android=False)
+        self.assertEqual(('Channel backup', False), (rows[0]['headline'], rows[0]['visible']))  # BR-259, hidden here
+        rows = rows[1:]
         self.assertEqual([(r['headline'], r['visible']) for r in rows],
                          [(name, shown) for (name, _), shown in zip(LIGHTNING_ROWS,
                                                                     [True, False, False, False, False, True])])

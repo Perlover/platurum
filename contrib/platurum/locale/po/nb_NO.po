@@ -379,8 +379,14 @@ msgid "Connection error"
 msgstr "Tilkoblingsfeil"
 
 #, python-brace-format
-msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
-msgstr "En annen node åpnet en kanal til lommeboken din «{}». Åpne denne lommeboken for å lagre sikkerhetskopien av kanalen."
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. The channel backup is updated."
+msgstr "En annen node åpnet en kanal til lommeboken «{}». Kanalsikkerhetskopien er oppdatert."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another node opened a channel to your wallet “{}”. Its backup is not saved yet: open the wallet."
+msgstr "En annen node åpnet en kanal til lommeboken «{}». Sikkerhetskopien er ikke lagret ennå: åpne lommeboken."
 
 #, python-brace-format
 msgid "Payment received: {}"
@@ -422,6 +428,235 @@ msgstr "Feil nøkkeltype"
 
 msgid "Unsupported wallet type"
 msgstr "Lommeboktypen støttes ikke"
+
+msgctxt "ChannelBackup"
+msgid "This wallet does not back up its channels by itself"
+msgstr "Denne lommeboken sikkerhetskopierer ikke kanalene sine selv"
+
+msgctxt "ChannelBackup"
+msgid "It has no private keys. Share the backup after each new channel."
+msgstr "Den har ingen privatnøkler. Del sikkerhetskopien etter hver nye kanal."
+
+msgctxt "ChannelBackup"
+msgid "Share"
+msgstr "Del"
+
+msgctxt "ChannelBackup"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Synkroniseringsappen hentet tilbake en gammel kopi: sjekk innstillingene i den."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel from {} is not protected yet"
+msgstr "Kanalen fra {} er ikke beskyttet ennå"
+
+msgctxt "ChannelBackup"
+msgid "Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed."
+msgstr "Til den er lagret utenfor denne telefonen, kan midlene i denne kanalen gå tapt sammen med telefonen; gjenoppretting kun fra seedordene er ikke garantert."
+
+msgctxt "ChannelBackup"
+msgid "Save manually"
+msgstr "Lagre manuelt"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: this wallet cannot open the file, so it does not overwrite it by itself."
+msgstr "{}: denne lommeboken kan ikke åpne filen, så den overskriver den ikke selv."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The backup is written to {}. {}: no access."
+msgstr "Sikkerhetskopien er skrevet til {}. {}: ingen tilgang."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: filen er borte, eller tilgangen er fjernet. Nye endringer finnes bare på denne telefonen."
+
+msgctxt "ChannelBackup"
+msgid "One of the places is not reachable"
+msgstr "Ett av stedene kan ikke nås"
+
+msgctxt "ChannelBackup"
+msgid "View"
+msgstr "Vis"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked yet: the backup is written once it is."
+msgstr "Lommeboken er ikke låst opp ennå: sikkerhetskopien skrives når den er det."
+
+msgctxt "ChannelBackup"
+msgid "The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them."
+msgstr "Sikkerhetskopistedet inneholder kanaler som denne lommeboken ikke har. Skrivingen er stoppet for ikke å slette dem."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
+msgstr "En annen enhet med denne lommeboken skriver til {}. Ingenting blir overskrevet. Kanalene dens kan legges til med «Få tilbake Lightning-midlene»."
+
+msgctxt "ChannelBackup"
+msgid "A new channel is not in the backup yet. The wallet will retry by itself."
+msgstr "En ny kanal er ikke i sikkerhetskopien ennå. Lommeboken prøver igjen selv."
+
+msgctxt "ChannelBackup"
+msgid "The backup has changed and is not written yet. The wallet will retry by itself."
+msgstr "Sikkerhetskopien er endret og ikke skrevet ennå. Lommeboken prøver igjen selv."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · last written {}"
+msgstr "{} · sist skrevet {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "ChannelBackup"
+msgid "Waiting to be written"
+msgstr "Venter på å bli skrevet"
+
+msgctxt "ChannelBackup"
+msgid "Save now"
+msgstr "Lagre nå"
+
+msgctxt "ChannelBackup"
+msgid "Changes waiting to be saved"
+msgstr "Endringer venter på lagring"
+
+msgctxt "ChannelBackup"
+msgid "If the phone is lost, the funds in your channels can be lost."
+msgstr "Hvis telefonen går tapt, kan midlene i kanalene dine gå tapt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Sent manually: {}"
+msgstr "Sendt manuelt: {}"
+
+msgctxt "ChannelBackup"
+msgid "The new channel has not been sent yet."
+msgstr "Den nye kanalen er ikke sendt ennå."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The file “{}” is only on this phone."
+msgstr "Filen «{}» finnes bare på denne telefonen."
+
+msgctxt "ChannelBackup"
+msgid "Protect"
+msgstr "Beskytt"
+
+msgctxt "ChannelBackup"
+msgid "Backup only on this phone"
+msgstr "Sikkerhetskopi bare på denne telefonen"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Sjekker filen…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more place"
+msgid_plural "{} and {} more places"
+msgstr[0] "{} og {} sted til"
+msgstr[1] "{} og {} steder til"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup written"
+msgstr "Kanalsikkerhetskopi skrevet"
+
+msgctxt "ChannelBackup"
+msgid "Choose a place"
+msgstr "Velg et sted"
+
+msgctxt "ChannelBackup"
+msgid "Write again"
+msgstr "Skriv på nytt"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: no access · the wallet will retry"
+msgstr "{}: ingen tilgang · lommeboken prøver igjen"
+
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Prøv igjen"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
+msgstr "{} skrives av Lightning-noden på en annen enhet med samme seed. Lommeboken overskriver den ikke: velg en annen fil."
+
+msgctxt "ChannelBackup"
+msgid "The backup file is damaged or not this wallet’s"
+msgstr "Sikkerhetskopifilen er skadet eller tilhører ikke denne lommeboken"
+
+msgctxt "ChannelBackup"
+msgid "No access to the backup place"
+msgstr "Ingen tilgang til sikkerhetskopistedet"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file is gone or no longer allowed"
+msgstr "Ingen tilgang: filen er borte, eller tilgangen er fjernet"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not write to this file: {}"
+msgstr "Kunne ikke skrive til denne filen: {}"
+
+msgctxt "ChannelBackup"
+msgid "This file holds the backup of another wallet. Choose another file."
+msgstr "Denne filen inneholder sikkerhetskopien til en annen lommebok. Velg en annen fil."
+
+msgctxt "ChannelBackup"
+msgid "This file belongs to another device with the same seed. Choose another file."
+msgstr "Denne filen tilhører en annen enhet med samme seed. Velg en annen fil."
+
+msgctxt "ChannelBackup"
+msgid "will be written when the first channel opens"
+msgstr "skrives når den første kanalen åpnes"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "written {}"
+msgstr "skrevet {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Written {}"
+msgstr "Skrevet {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the backup: {} channel"
+msgid_plural "In the backup: {} channels"
+msgstr[0] "I sikkerhetskopien: {} kanal"
+msgstr[1] "I sikkerhetskopien: {} kanaler"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory · copied by Syncthing or another app"
+msgstr "Telefonminne · kopieres av Syncthing eller en annen app"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory only: it does not protect against losing the phone."
+msgstr "Bare telefonminne: det beskytter ikke mot å miste telefonen."
+
+msgctxt "ChannelBackup"
+msgid "Share the backup"
+msgstr "Del sikkerhetskopien"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "In the channel backup · {}, {}"
+msgstr "I kanalsikkerhetskopien · {}, {}"
+
+msgctxt "ChannelBackup"
+msgid "Only on this phone"
+msgstr "Bare på denne telefonen"
+
+msgctxt "ChannelBackup"
+msgid "Not in the backup yet"
+msgstr "Ikke i sikkerhetskopien ennå"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7142,6 +7377,111 @@ msgctxt "RbfCancelDialog|"
 msgid "Ok"
 msgstr "OK"
 
+msgctxt "ChannelBackup|"
+msgid "Channel backup"
+msgstr "Kanalsikkerhetskopi"
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep it"
+msgstr "Hvor den skal ligge"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "En fil du velger"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Denne lommeboken har ingen privatnøkler: den skriver ikke sikkerhetskopien selv. Bare «Del manuelt» er mulig."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "For eksempel i en Nextcloud-mappe eller i en mappe som Syncthing kopierer til en annen enhet. «Nedlastinger» og andre mapper som bare finnes på denne telefonen, beskytter ikke mot å miste den."
+
+#, qt-format
+msgctxt "ChannelBackup|"
+msgid "“%1”"
+msgstr "«%1»"
+
+msgctxt "ChannelBackup|"
+msgid "This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?"
+msgstr "Denne filen ligger i telefonens minne. Kopierer Syncthing eller en annen app mappen til en annen enhet?"
+
+msgctxt "ChannelBackup|"
+msgid "Yes, it is copied"
+msgstr "Ja, den kopieres"
+
+msgctxt "ChannelBackup|"
+msgid "No"
+msgstr "Nei"
+
+msgctxt "ChannelBackup|"
+msgid "Syncthing or another app copies this folder"
+msgstr "Syncthing eller en annen app kopierer denne mappen"
+
+msgctxt "ChannelBackup|"
+msgid "The sync app brought back an old copy: check its settings."
+msgstr "Synkroniseringsappen hentet tilbake en gammel kopi: sjekk innstillingene i den."
+
+msgctxt "ChannelBackup|"
+msgid "Add another file"
+msgstr "Legg til en fil til"
+
+msgctxt "ChannelBackup|"
+msgid "Share manually"
+msgstr "Del manuelt"
+
+msgctxt "ChannelBackup|"
+msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
+msgstr "Etter hver nye kanal sender du sikkerhetskopien selv: på e-post, til Telegram, Nextcloud eller en hvilken som helst app. Åpning av en kanal venter ikke på det."
+
+msgctxt "ChannelBackup|"
+msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
+msgstr "Filen er skrevet til det valgte stedet. Hvis sikkerhetskopien ikke har forlatt denne telefonen ennå, kan midlene i kanalene dine gå tapt sammen med telefonen; gjenoppretting kun fra seedordene er ikke garantert."
+
+msgctxt "ChannelBackup|"
+msgid "Share the backup"
+msgstr "Del sikkerhetskopien"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code, to any app. Does not count as saved."
+msgstr "En fil, en tekststreng eller en QR-kode, til en hvilken som helst app. Regnes ikke som lagret."
+
+msgctxt "ChannelBackup|"
+msgid "No channels yet: there is nothing to back up."
+msgstr "Ingen kanaler ennå: det er ingenting å sikkerhetskopiere."
+
+msgctxt "GenericShareDialog|"
+msgid "Copy"
+msgstr ""
+
+msgctxt "GenericShareDialog|"
+msgid "Share"
+msgstr "Del"
+
+msgctxt "ChannelBackup|"
+msgid "Too many channels for one QR code: share it as a file or a string."
+msgstr "For mange kanaler for én QR-kode: del den som en fil eller en tekststreng."
+
+msgctxt "ChannelBackup|"
+msgid "Where to keep the channel backup"
+msgstr "Hvor kanalsikkerhetskopien skal ligge"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone."
+msgstr "Lommeboken skriver én sikkerhetskopi av alle kanalene dine til stedene du krysser av, og oppdaterer den selv når en kanal legges til. Med den og seeden din kan du få tilbake Lightning-midlene på en ny telefon."
+
+msgctxt "ChannelBackup|"
+msgid "You can tick several places."
+msgstr "Du kan krysse av flere steder."
+
+msgctxt "ChannelBackup|"
+msgid "You can change this later in Settings."
+msgstr "Du kan endre dette senere i Innstillinger."
+
+msgctxt "ChannelBackup|"
+msgid "Done"
+msgstr "Ferdig"
+
 msgctxt "ChannelDetails|"
 msgid "n/a (offline)"
 msgstr "i.t. (frakoblet)"
@@ -7254,6 +7594,10 @@ msgstr "importert"
 msgctxt "ChannelDetails|"
 msgid "on-chain"
 msgstr "på kjeden"
+
+msgctxt "ChannelBackup|"
+msgid "Backup"
+msgstr "Sikkerhetskopi"
 
 msgctxt "ChannelDetails|"
 msgid "Remote node ID"
@@ -7371,8 +7715,8 @@ msgid "Other nodes can open a channel to you only after you connect to them (Ope
 msgstr "Andre noder kan åpne en kanal til deg bare etter at du har koblet til dem (Åpne kanal → Koble til)."
 
 msgctxt "Channels|"
-msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
-msgstr "En kanal som en annen node åpner til deg, kan ikke gjenopprettes fra seeden din: lagre en sikkerhetskopi av lommeboken etter at den er åpnet."
+msgid "A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup."
+msgstr "En kanal som en annen node åpner til deg, kan ikke gjenopprettes fra seeden din: lommeboken lagrer den i kanalsikkerhetskopien."
 
 msgctxt "Channels|"
 msgid "Swap"
@@ -9222,17 +9566,9 @@ msgctxt "RequestExpiryComboBox|"
 msgid "Never"
 msgstr ""
 
-msgctxt "GenericShareDialog|"
-msgid "Copy"
-msgstr ""
-
 msgctxt "ReceiveDialog|"
 msgid "Copied!"
 msgstr "Kopiert!"
-
-msgctxt "GenericShareDialog|"
-msgid "Share"
-msgstr "Del"
 
 msgctxt "ReceiveDialog|"
 msgid "Payment Request"
@@ -10572,22 +10908,6 @@ msgctxt "main|"
 msgid "Close Platurum?"
 msgstr "Lukke Platurum?"
 
-msgctxt "Channels|"
-msgid "Channel opened to you"
-msgstr "Kanal åpnet til deg"
-
-msgctxt "Channels|"
-msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
-msgstr "En annen node åpnet en kanal til deg. Denne kanalen kan ikke gjenopprettes fra seeden din."
-
-msgctxt "Channels|"
-msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
-msgstr "Lagre kanalens sikkerhetskopi på en annen enhet: uten den kan midlene i denne kanalen gå tapt sammen med denne enheten."
-
-msgctxt "Channels|"
-msgid "Later"
-msgstr "Senere"
-
 msgctxt "main|"
 msgid "Payment succeeded"
 msgstr "Betalingen var vellykket"
@@ -11112,6 +11432,29 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
+#~ msgstr "En annen node åpnet en kanal til lommeboken din «{}». Åpne denne lommeboken for å lagre sikkerhetskopien av kanalen."
+
+#~ msgctxt "Channels|"
+#~ msgid "A channel another node opens to you cannot be recovered from your seed: save a backup of your wallet after it opens."
+#~ msgstr "En kanal som en annen node åpner til deg, kan ikke gjenopprettes fra seeden din: lagre en sikkerhetskopi av lommeboken etter at den er åpnet."
+
+#~ msgctxt "Channels|"
+#~ msgid "Channel opened to you"
+#~ msgstr "Kanal åpnet til deg"
+
+#~ msgctxt "Channels|"
+#~ msgid "Another node opened a channel to you. This channel cannot be recovered from your seed."
+#~ msgstr "En annen node åpnet en kanal til deg. Denne kanalen kan ikke gjenopprettes fra seeden din."
+
+#~ msgctxt "Channels|"
+#~ msgid "Save its backup on another device: without it, the funds in this channel can be lost together with this device."
+#~ msgstr "Lagre kanalens sikkerhetskopi på en annen enhet: uten den kan midlene i denne kanalen gå tapt sammen med denne enheten."
+
+#~ msgctxt "Channels|"
+#~ msgid "Later"
+#~ msgstr "Senere"
 
 #~ msgid "in {}"
 #~ msgstr "om {}"

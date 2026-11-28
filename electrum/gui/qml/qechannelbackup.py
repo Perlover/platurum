@@ -1,0 +1,1802 @@
+"""Platurum (BR-259, track backup-places, plan v2 + edits E1-E7 of its re-check): ONE channel backup of all the
+channels of a wallet, written by the wallet itself to the places the user ticked (files chosen through the system
+window, qesaf.py), with its states for the Channels tab and Settings.
+
+Who does what (plan v2 Р-Е):
+- the listeners of the core's events 'channel' and 'channels_updated' are plain callbacks (they run on the asyncio
+  thread, also in the background while Qt's GUI thread is stopped); they only mark the package "dirty" and mark an
+  imported record that reached REDEEMED (gone_ids, edit E7);
+- the coordinator, a non-daemon thread of the wallet, waits a pause, has the package computed on the asyncio loop (CPU
+  only: the core's channel dicts are read where the core changes them), and hands it to the places;
+- one writer per place, a non-daemon thread: it judges the file before EVERY write (judge(), the owner's rules
+  (1)-(3) + Д5 (а)/(в)), writes it ('wt'), reads it back; the provider's call runs in a short daemon thread the writer
+  waits for — after IO_STALL the place shows `timeout`, but no second call on that document starts before the first
+  one returned, and at stop the writer does not wait for it (edit E4);
+- the GUI thread: the sheet's draft, the states and their texts (backup_state()).
+
+Everything the wallet keeps is ONE key of the wallet db (STORE_KEY, plan v2 §4), written only through update_store()
+under the db's lock, the save in the same section, and never after the wallet stopped (edit E3).
+"""
+import copy
+import hashlib
+import hmac
+import os
+import queue
+import threading
+import time
+import weakref
+import dataclasses
+import concurrent.futures
+import asyncio
+from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Sequence, Set, Tuple, Any, FrozenSet
+
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QLocale, QDateTime
+
+from electrum.i18n import _, ngettext
+from electrum.logging import get_logger
+from electrum.util import register_callback, unregister_callback, trigger_callback, get_asyncio_loop, InvalidPassword
+from electrum.lnchannel import ChannelState
+from electrum.lnutil import channel_backup_records_hash
+
+from . import qesaf
+
+if TYPE_CHECKING:
+    from electrum.wallet import Abstract_Wallet
+
+_logger = get_logger(__name__)
+
+STORE_KEY = 'platurum_channel_backup'
+STORE_VERSION = 1
+
+# the constants of the plan (v2 Р-Е, Р-Ж, Р-Т, Р-М); the cells shorten some of them on the class or the module
+DEBOUNCE = 2.0                      # s: the pause after an event before a round
+IO_STALL = 15.0                     # s: a provider's call without an answer → the place shows `timeout`
+RETRY_TEMPORARY = (10, 60, 300, 900)  # s: the retries after a temporary error, then every 900 s
+LOCKED_POLL = 5.0                   # s: a locked wallet is looked at again (no I/O)
+PACKAGE_WAIT = 30.0                 # s: the bound of the coordinator's wait on the asyncio loop
+VERIFY_FRESH = 600.0                # s: a place verified less long ago is not read again before "written" is shown
+ROLLBACK_WINDOW = 30 * 24 * 3600    # s: two rollbacks within it show card.rollback
+ROLLBACK_REPEAT = 2
+ROLLBACKS_KEPT = 5
+MAX_READ = 1024 * 1024              # bytes: a bigger file is not a backup of this wallet
+QR_MAX_CHARS = 1200                 # characters of the package string a QR code is shown for
+STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all wallets at the app's quit (edit E4)
+
+# the errors of a place (PlaceResult.error, place['error']); plan v2 §2
+TEMPORARY = ('io', 'timeout', 'locked', 'package')
+PERMANENT = ('no_access', 'gone', 'unreadable', 'other_node', 'second_device', 'diverged', 'nokeys')
+FAILED = ('no_access', 'gone', 'unreadable', 'other_node')   # states 3 / 4
+STOPPED = ('second_device', 'diverged')                       # state 5, no button (slice 3 brings "View")
+
+PLACE_DEFAULTS = {
+    'id': '', 'kind': 'file', 'uri': '', 'name': '', 'provider': '', 'local': False, 'synced': None,
+    'written_hash': None, 'written_seq': None, 'written_ts': None, 'written_ids': [],
+    'verified_ts': None, 'rollbacks': [], 'checked_ts': None,
+    'error': None, 'error_ts': None, 'added_ts': 0,
+}
+
+
+def default_store() -> dict:
+    return {
+        'version': STORE_VERSION, 'places': [], 'manual': False, 'shared_ids': [], 'shared_ts': None,
+        'gone_ids': [], 'package_seq': 0, 'gate': {}, 'restore': None, 'dot': False,
+    }
+
+
+def _plain(value):
+    """a plain copy of a stored value (the db hands StoredDict / StoredList, which point back into the db)"""
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value]
+    return value
+
+
+def load_store(db) -> dict:
+    """a plain copy of the stored value, every missing field at its default (a db without the key: the defaults)"""
+    value = db.get(STORE_KEY)
+    store = default_store()
+    if isinstance(value, dict):
+        for k, v in value.items():
+            store[k] = _plain(v)
+    places = []
+    for p in store.get('places') or []:
+        place = copy.deepcopy(PLACE_DEFAULTS)
+        place.update(_plain(dict(p)))
+        places.append(place)
+    store['places'] = places
+    for k in ('gate',):
+        store[k] = dict(store[k] or {})
+    for k in ('shared_ids', 'gone_ids'):
+        store[k] = list(store[k] or [])
+    return store
+
+
+class WalletStopped(Exception):
+    """the wallet stopped (or is no longer the daemon's): nothing is written into its db any more"""
+
+
+def _default_daemon():
+    from .qedaemon import QEDaemon
+    return QEDaemon.instance.daemon if QEDaemon.instance else None
+
+
+def wallet_alive(wallet, path: Optional[str] = None, daemon_lookup: Optional[Callable[[], Any]] = None) -> bool:
+    """edit E3: the wallet still runs (its Lightning is not stopped) AND the daemon still holds this very wallet (a
+    delete or a rename pops it from the daemon before it stops it)"""
+    if getattr(wallet, 'lnworker', None) is None:
+        return False
+    if path is None:
+        storage = getattr(wallet, 'storage', None)
+        path = getattr(storage, 'path', None) if storage is not None else None
+    daemon = (daemon_lookup or _default_daemon)()
+    if daemon is not None and path is not None and daemon.get_wallet(path) is not wallet:
+        return False
+    return True
+
+
+def update_store(db, fn: Callable[[dict], Any], *, wallet=None, alive: Optional[Callable[[], bool]] = None):
+    """THE way to change STORE_KEY (plan v2 Р-А, edit E6 of the plan check v1, E3 of the re-check): under the db's
+    lock, for the whole read-copy-modify-put, and the save of that change in the same section. `alive` is asked inside
+    the lock: False → WalletStopped, nothing written. With a `wallet` and no `alive`, the guard is wallet_alive (review
+    A N7: the module's writers for slices 2/3 — a write and a save after the daemon popped the wallet would bring a
+    deleted or renamed wallet file back). Returns what fn returned."""
+    if alive is None and wallet is not None:
+        alive = lambda: wallet_alive(wallet)
+    with db.lock:
+        if alive is not None and not alive():
+            raise WalletStopped()
+        store = load_store(db)
+        result = fn(store)
+        db.put(STORE_KEY, store)
+        if wallet is not None:
+            wallet.save_db()
+        return result
+
+
+def mark_restore_pending(db, wallet=None) -> None:
+    """slice 3: the new wallet made from a seed waits for the step "Get your Lightning funds back" (no write before)"""
+    def fn(store):
+        store['restore'] = 'pending'
+    update_store(db, fn, wallet=wallet)
+
+
+def set_gate(db, channel_id: bytes, since: int, wallet=None) -> None:
+    """slice 2: an own opening waits for the backup (only the time is kept; the waiting is decided by the channel's
+    facts)"""
+    def fn(store):
+        store['gate'][channel_id.hex()] = {'since': int(since)}
+    update_store(db, fn, wallet=wallet)
+
+
+def clear_gate(db, channel_id: bytes, wallet=None) -> None:
+    def fn(store):
+        store['gate'].pop(channel_id.hex(), None)
+    update_store(db, fn, wallet=wallet)
+
+
+def note_imported_package_seq(db, seq: int, wallet=None) -> None:
+    """slice 3: a package this wallet opened carried number `seq`: the wallet's counter continues from the highest number
+    it saw (called for EVERY opened package, also when all its records were present)"""
+    def fn(store):
+        store['package_seq'] = max(int(store['package_seq'] or 0), int(seq or 0))
+    update_store(db, fn, wallet=wallet)
+
+
+def backup_file_stem(key: bytes, node: bytes) -> str:
+    """platurum-channels-<12 hex>: the first 6 bytes of HMAC-SHA256(K, "file name" || node pubkey) (plan v2 Р-Л): one
+    name per wallet and node, nothing derived from the xpub. Only a suggestion to the system window."""
+    return 'platurum-channels-' + hmac.new(key, b'file name' + bytes(node), hashlib.sha256).digest()[:6].hex()
+
+
+# ------------------------------------------------------------------------------------------------- the judge
+
+@dataclasses.dataclass(frozen=True)
+class Verdict:
+    write: bool
+    error: Optional[str] = None       # one of PERMANENT when not write
+    rule: str = ''                    # 'empty' | 'a' | 'v' | the error (for the cells and the log)
+    ours_readable: bool = False       # rows 2-5 passed: opens with our key, our node or none, number <= our counter
+
+
+def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSet[bytes], node: bytes,
+          package_seq: int) -> Verdict:
+    """plan v2 §3.1, rows 1-8 (row 0, InvalidPassword, is the caller's). `reading` — lnworker.ChannelBackupPlaceReading
+    or None for a file bigger than MAX_READ."""
+    if reading is None:
+        return Verdict(False, 'unreadable', 'unreadable')
+    if reading.kind == 'empty':
+        return Verdict(True, None, 'empty')
+    if reading.kind == 'unreadable':
+        return Verdict(False, 'unreadable', 'unreadable')
+    if reading.kind == 'newer_package' or reading.unreadable_records:
+        return Verdict(False, 'diverged', 'diverged')
+    if reading.node is not None and reading.node != node:
+        return Verdict(False, 'other_node', 'other_node')
+    if reading.seq > package_seq:
+        return Verdict(False, 'second_device', 'second_device')
+    if place.get('written_hash') and reading.hash.hex() == place['written_hash']:
+        return Verdict(True, None, 'a', ours_readable=True)
+    allowed = set(our_ids) | set(gone_ids) | {bytes.fromhex(x) for x in place.get('written_ids') or []}
+    if set(reading.ids) <= allowed:
+        return Verdict(True, None, 'v', ours_readable=True)
+    return Verdict(False, 'diverged', 'diverged', ours_readable=True)
+
+
+def is_rollback(reading, place: dict, verdict: Verdict) -> bool:
+    """edit E1 of the re-check: a rollback is OUR own older copy only — rows 2-5 passed and its number is below the one
+    this place last got from us"""
+    if reading is None or reading.kind != 'records' or not verdict.ours_readable:
+        return False
+    written_seq = place.get('written_seq')
+    return written_seq is not None and reading.seq < written_seq
+
+
+# ------------------------------------------------------------------------------------------------- the states
+
+@dataclasses.dataclass
+class Package:
+    """the wallet's package as the last round (or the GUI thread) saw it"""
+    hash: Optional[bytes]             # None: no record at all
+    ids: FrozenSet[bytes]
+    incoming_ids: FrozenSet[bytes]    # live channels another node opened (not closed)
+    own_ids: FrozenSet[bytes]         # live channels this wallet opened
+    count: int
+
+
+@dataclasses.dataclass
+class StateView:
+    number: int                       # 0: no row; 2-8 as design v2 §2.8
+    tone: str                         # 'error' | 'warn' | 'progress' | 'calm'
+    title: str
+    lines: List[str]
+    buttons: List[Dict[str, str]]     # [{'action': ..., 'text': ...}]
+
+
+def _fmt_time(ts) -> str:
+    if not ts:
+        return ''
+    return QLocale().toString(QDateTime.fromSecsSinceEpoch(int(ts)), QLocale.FormatType.ShortFormat)
+
+
+def outside(place: dict) -> bool:
+    return not place.get('local') or place.get('synced') is True
+
+
+def place_written(place: dict, package: Package, verified: Set[str]) -> bool:
+    return bool(package.hash) and place.get('written_hash') == package.hash.hex() and not place.get('error')
+
+
+def rollback_warning(place: dict, now: float) -> bool:
+    recent = [t for t in place.get('rollbacks') or [] if now - t <= ROLLBACK_WINDOW]
+    return len(recent) >= ROLLBACK_REPEAT
+
+
+def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[str], locked: bool,
+                 node_alias: Callable[[bytes], str], now: Optional[float] = None) -> StateView:
+    """plan v2 §3.2 (+ edit E2: nothing says "written" before the place's first verification in this process)"""
+    now = time.time() if now is None else now
+    if package.hash is None:
+        return StateView(0, 'calm', '', [], [])
+    places = [p for p in store['places'] if p.get('kind') == 'file']
+    if nokeys:
+        return StateView(7, 'warn', _('This wallet does not back up its channels by itself', context='ChannelBackup'),
+                         [_('It has no private keys. Share the backup after each new channel.', context='ChannelBackup')],
+                         [{'action': 'share', 'text': _('Share', context='ChannelBackup')}])
+    written = [p for p in places if place_written(p, package, verified)]
+    in_written = set()
+    for p in places:
+        in_written |= {bytes.fromhex(x) for x in p.get('written_ids') or []}
+    rollback_lines = [_('The sync app brought back an old copy: check its settings.', context='ChannelBackup')
+                      for p in places if rollback_warning(p, now)][:1]
+    # 2: an incoming channel no place holds, every place in error
+    unprotected = [cid for cid in package.incoming_ids if cid not in in_written]
+    # a locked wallet is waiting, not failing (Д12; plan v2 §3.2 row 5): never state 2 for it
+    if places and unprotected and not locked and all(p.get('error') and p.get('error') != 'locked' for p in places):
+        cid = sorted(unprotected)[0]
+        failing = places[0]
+        line, action = _failing_place_line(failing)
+        return StateView(2, 'warn', _('The channel from {} is not protected yet', context='ChannelBackup').format(node_alias(cid)),
+                         [_('Until it is saved outside this phone, the funds in this channel can be lost with the phone; '
+                            'recovery from the words alone is not guaranteed.', context='ChannelBackup'), line],
+                         ([action] if action else [])
+                         + [{'action': 'share', 'text': _('Save manually', context='ChannelBackup')}])
+    failed = [p for p in places if p.get('error') in FAILED]
+    written_outside = [p for p in written if outside(p)]
+    only_phone_written = bool(failed) and bool(written) and not written_outside \
+        and len(failed) + len(written) == len(places)  # Д11: what was written is only in the phone's memory
+    if (places and len(failed) == len(places)) or only_phone_written:
+        return _failed_state(3, failed[0])
+    if failed and written_outside:
+        p = failed[0]
+        if p.get('error') == 'unreadable':
+            sub = _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
+                    context='ChannelBackup').format(p.get('name'))
+        elif p.get('error') == 'other_node':
+            sub = _othernode_text(p)
+        else:
+            verified_outside = [w for w in written_outside if w.get('id') in verified]
+            if verified_outside:
+                sub = _('The backup is written to {}. {}: no access.', context='ChannelBackup').format(
+                    verified_outside[0].get('name'), p.get('name'))
+            else:  # edit E2: not "written" before the place's first verification in this process
+                sub = _('{}: the file is gone or no longer allowed. New changes are only on this phone.',
+                        context='ChannelBackup').format(p.get('name'))
+        return StateView(4, 'warn', _('One of the places is not reachable', context='ChannelBackup'),
+                         [sub] + rollback_lines, [{'action': 'look', 'text': _('View', context='ChannelBackup')}])
+    pending = [p for p in places if not place_written(p, package, verified)]
+    if pending:
+        p = pending[0]
+        err = p.get('error')
+        new_ids = package.ids - in_written
+        if locked or err == 'locked':
+            sub = _('The wallet is not unlocked yet: the backup is written once it is.', context='ChannelBackup')
+        elif err == 'diverged':
+            sub = _('The backup place holds channels this wallet does not have. Writing is stopped so as not to erase '
+                    'them.', context='ChannelBackup')
+        elif err == 'second_device':
+            sub = _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
+                    'with “Get your Lightning funds back”.', context='ChannelBackup').format(p.get('name'))
+        elif new_ids:
+            sub = _('A new channel is not in the backup yet. The wallet will retry by itself.', context='ChannelBackup')
+        else:
+            sub = _('The backup has changed and is not written yet. The wallet will retry by itself.',
+                    context='ChannelBackup')
+        if p.get('written_ts'):
+            where = _('{} · last written {}', context='ChannelBackup').format(p.get('name'), _fmt_time(p['written_ts']))
+        else:
+            where = _('{} · {}', context='ChannelBackup').format(p.get('name'), _('Waiting to be written', context='ChannelBackup'))
+        buttons = [] if err in STOPPED else [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}]
+        return StateView(5, 'progress', _('Changes waiting to be saved', context='ChannelBackup'),
+                         [sub, where] + rollback_lines, buttons)
+    if not written_outside:
+        lines = [_('If the phone is lost, the funds in your channels can be lost.', context='ChannelBackup')]
+        if store.get('shared_ts'):
+            lines.append(_('Sent manually: {}', context='ChannelBackup').format(_fmt_time(store['shared_ts'])))
+        notsent = bool(store.get('manual')) and not package.ids <= {bytes.fromhex(x) for x in store.get('shared_ids') or []}
+        if notsent:
+            lines.append(_('The new channel has not been sent yet.', context='ChannelBackup'))
+        for p in places:
+            if p.get('local') and p.get('synced') is not True:
+                lines.append(_('The file “{}” is only on this phone.', context='ChannelBackup').format(p.get('name')))
+        button = ({'action': 'share', 'text': _('Share', context='ChannelBackup')} if notsent
+                  else {'action': 'protect', 'text': _('Protect', context='ChannelBackup')})
+        return StateView(6, 'warn', _('Backup only on this phone', context='ChannelBackup'), lines, [button])
+    unverified = [p for p in written_outside if p.get('id') not in verified]
+    if unverified:
+        return StateView(8, 'calm', _('Checking the file…', context='ChannelBackup'), rollback_lines, [])
+    first = written_outside[0]
+    others = len(written) - 1
+    name = first.get('name') if others <= 0 else ngettext(
+        '{} and {} more place', '{} and {} more places', others, context='ChannelBackup').format(first.get('name'), others)
+    when = _('{} · {}', context='ChannelBackup').format(name, _fmt_time(first.get('written_ts')))
+    return StateView(8, 'calm', _('Channel backup written', context='ChannelBackup'), [when] + rollback_lines, [])
+
+
+def _failing_place_line(p: dict) -> Tuple[str, Optional[dict]]:
+    """state 2 (review B F8): the line of the failing place and its button, by the kind of its error — "the wallet will
+    retry" only for an error the wallet retries by itself"""
+    err, name = p.get('error'), p.get('name')
+    if err in ('no_access', 'gone'):
+        return (_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
+                  context='ChannelBackup').format(name),
+                {'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')})
+    if err == 'unreadable':
+        return (_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
+                  context='ChannelBackup').format(name),
+                {'action': 'rewrite', 'text': _('Write again', context='ChannelBackup'), 'place': p.get('id')})
+    if err == 'other_node':
+        return _othernode_text(p), {'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}
+    if err == 'diverged':
+        return _('The backup place holds channels this wallet does not have. Writing is stopped so as not to erase '
+                 'them.', context='ChannelBackup'), None
+    if err == 'second_device':
+        return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
+                 'with “Get your Lightning funds back”.', context='ChannelBackup').format(name), None
+    return (_('{}: no access · the wallet will retry', context='ChannelBackup').format(name),
+            {'action': 'retry', 'text': _('Retry', context='ChannelBackup')})
+
+
+def _othernode_text(p: dict) -> str:
+    return _('{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite '
+             'it: choose another file.', context='ChannelBackup').format(p.get('name'))
+
+
+def _failed_state(number: int, p: dict) -> StateView:
+    err = p.get('error')
+    if err == 'unreadable':
+        return StateView(number, 'error', _('The backup file is damaged or not this wallet’s', context='ChannelBackup'),
+                         [_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
+                            context='ChannelBackup').format(p.get('name'))],
+                         [{'action': 'rewrite', 'text': _('Write again', context='ChannelBackup'), 'place': p.get('id')}])
+    if err == 'other_node':
+        return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'), [_othernode_text(p)],
+                         [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
+    return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'),
+                     [_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
+                        context='ChannelBackup').format(p.get('name'))],
+                     [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
+
+
+def place_status_text(place: dict, package: Package, verified: Set[str], *, in_sheet: bool) -> str:
+    """the line of a file under its name: in the sheet (opt.file.*) or in Settings (settings.file.*)"""
+    if place.get('checking'):
+        return _('Checking the file…', context='ChannelBackup')
+    err = place.get('error')
+    if err in ('no_access', 'gone'):
+        text = _('No access: the file is gone or no longer allowed', context='ChannelBackup')
+        return _('Could not write to this file: {}', context='ChannelBackup').format(text) if in_sheet else text
+    if err == 'unreadable':
+        return _('This file holds the backup of another wallet. Choose another file.', context='ChannelBackup') \
+            if in_sheet else _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
+                               context='ChannelBackup').format(place.get('name'))
+    if err == 'other_node':
+        return _('This file belongs to another device with the same seed. Choose another file.', context='ChannelBackup')
+    if err == 'diverged':
+        return _('The backup place holds channels this wallet does not have. Writing is stopped so as not to erase '
+                 'them.', context='ChannelBackup')
+    if err == 'second_device':
+        return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
+                 'with “Get your Lightning funds back”.', context='ChannelBackup').format(place.get('name'))
+    if package.hash is None:
+        return _('will be written when the first channel opens', context='ChannelBackup')
+    if place_written(place, package, verified):
+        if place.get('id') not in verified:
+            return _('Checking the file…', context='ChannelBackup')
+        ts = _fmt_time(place.get('written_ts'))
+        return (_('written {}', context='ChannelBackup') if in_sheet
+                else _('Written {}', context='ChannelBackup')).format(ts)
+    return _('Waiting to be written', context='ChannelBackup')
+
+
+# ------------------------------------------------------------------------------------------------- the API types
+
+@dataclasses.dataclass(frozen=True)
+class PlaceResult:
+    ok: bool
+    error: Optional[str] = None
+    written_ts: Optional[int] = None
+
+
+class WriteRound:
+    """request_write's answer (plan v2 §2): package_ids is known once the round computed the package (round.done)"""
+
+    def __init__(self, place_ids: Sequence[str]):
+        self.place_ids = list(place_ids)
+        self.package_ids = frozenset()  # type: FrozenSet[bytes]
+        self.results = {pid: concurrent.futures.Future() for pid in self.place_ids}  # type: Dict[str, concurrent.futures.Future]
+        self.done = concurrent.futures.Future()  # Dict[place_id, PlaceResult]
+        self._lock = threading.Lock()
+        for pid, fut in self.results.items():
+            fut.add_done_callback(self._maybe_done)
+        if not self.place_ids:
+            self.done.set_result({})
+
+    def resolve(self, place_id: str, result: PlaceResult) -> None:
+        fut = self.results.get(place_id)
+        if fut is not None and not fut.done():
+            fut.set_result(result)
+
+    def resolve_all(self, result: PlaceResult) -> None:
+        for pid in self.place_ids:
+            self.resolve(pid, result)
+
+    def _maybe_done(self, _fut):
+        with self._lock:
+            if self.done.done() or not all(f.done() for f in self.results.values()):
+                return
+            self.done.set_result({pid: f.result() for pid, f in self.results.items()})
+
+
+@dataclasses.dataclass
+class _Job:
+    purpose: str                          # 'write' | 'verify' | 'rewrite'
+    text: Optional[str]                   # the package string (None: verify of a place without a package)
+    hash: Optional[bytes]
+    ids: FrozenSet[bytes]
+    seq: int
+    rounds: List[WriteRound] = dataclasses.field(default_factory=list)
+    on_finished: List[Callable[[str, PlaceResult], None]] = dataclasses.field(default_factory=list)
+
+
+class _IOStuck(Exception):
+    """the writer was stopped while a provider's call still hung"""
+
+
+# ------------------------------------------------------------------------------------------------- the writer
+
+class _PlaceWriter:
+    """one per place, a non-daemon thread; the slot holds the latest job (a newer one replaces a waiting one and takes
+    its futures). The provider's call runs in a short daemon thread; while it hangs, no other call on this document
+    starts (plan v2 Р-Е)."""
+
+    def __init__(self, owner: 'QEChannelBackup', place_id: str):
+        self.owner = owner
+        self.place_id = place_id
+        self._cond = threading.Condition()
+        self._job = None  # type: Optional[_Job]
+        self._stop = False
+        self._io_busy = False  # a provider's call is under way (maybe hung)
+        self.io_calls = 0      # the provider's calls started (a cell reads it)
+        self.thread = threading.Thread(target=self._run, name=f'channel-backup-{place_id}', daemon=False)
+        self.thread.start()
+
+    def submit(self, job: _Job) -> None:
+        with self._cond:
+            if self._job is not None:
+                job.rounds = self._job.rounds + job.rounds
+                job.on_finished = self._job.on_finished + job.on_finished
+                if self._job.purpose == 'rewrite' and job.purpose == 'write':
+                    job.purpose = 'rewrite'
+            self._job = job
+            self._cond.notify()
+
+    def stop(self) -> None:
+        with self._cond:
+            self._stop = True
+            self._cond.notify()
+
+    def _take(self) -> Optional[_Job]:
+        with self._cond:
+            while self._job is None and not self._stop:
+                self._cond.wait()
+            if self._stop:
+                return None
+            job, self._job = self._job, None
+            return job
+
+    def _newer_waiting(self) -> bool:
+        with self._cond:
+            return self._job is not None
+
+    def _io(self, fn):
+        """fn() in a daemon thread; waits for it; after IO_STALL reports the stall once; never starts a second call while
+        one hangs; at stop returns without waiting (raises _IOStuck)"""
+        box = {}
+        done = threading.Event()
+        docs = self.owner.documents
+
+        def target():
+            try:
+                box['value'] = fn()
+            except BaseException as e:
+                box['error'] = e
+            finally:
+                done.set()
+                docs.thread_done()
+
+        with self._cond:
+            self._io_busy = True
+            self.io_calls += 1
+        threading.Thread(target=target, name=f'channel-backup-io-{self.place_id}', daemon=True).start()
+        stalled = False
+        start = time.monotonic()
+        while not done.wait(0.05):
+            if self._stop:
+                raise _IOStuck()
+            if not stalled and time.monotonic() - start >= self.owner.io_stall:
+                stalled = True
+                self.owner._place_stalled(self.place_id)
+        with self._cond:
+            self._io_busy = False
+        if 'error' in box:
+            raise box['error']
+        return box.get('value')
+
+    def _run(self):
+        try:
+            while True:
+                job = self._take()
+                if job is None:
+                    return
+                try:
+                    result = self._execute(job)
+                except _IOStuck:
+                    self._finish(job, PlaceResult(False, 'timeout'))
+                    return
+                except WalletStopped:
+                    self._finish(job, PlaceResult(False, 'timeout'))
+                    return
+                except Exception as e:
+                    _logger.exception(f'channel backup: the writer of {self.place_id}')
+                    result = PlaceResult(False, 'io')
+                    try:
+                        self.owner._set_place_error(self.place_id, 'io')
+                    except WalletStopped:
+                        self._finish(job, result)
+                        return
+                if result is None:  # a newer job took over: its futures carry on
+                    continue
+                self._finish(job, result)
+        finally:
+            self.owner._writer_ended(self)
+
+    def _finish(self, job: _Job, result: PlaceResult) -> None:
+        for r in job.rounds:
+            r.resolve(self.place_id, result)
+        for cb in job.on_finished:
+            try:
+                cb(self.place_id, result)
+            except Exception:
+                _logger.exception('channel backup: a finish callback')
+
+    def _carry_over(self, job: _Job) -> None:
+        """a newer job waits: it takes this one's futures (their answer is about a package at least as new)"""
+        with self._cond:
+            if self._job is not None:
+                self._job.rounds = job.rounds + self._job.rounds
+                self._job.on_finished = job.on_finished + self._job.on_finished
+                if job.purpose == 'rewrite' and self._job.purpose != 'rewrite':
+                    self._job.purpose = 'rewrite'
+
+    def _execute(self, job: _Job) -> Optional[PlaceResult]:
+        owner = self.owner
+        place = owner._place(self.place_id)
+        if place is None:
+            return PlaceResult(False, 'gone')
+        uri = place['uri']
+        docs = owner.documents
+        try:
+            data = self._io(lambda: docs.read(uri, MAX_READ))
+        except qesaf.DocumentGone:
+            owner._set_place_error(self.place_id, 'gone')
+            return PlaceResult(False, 'gone')
+        except qesaf.DocumentNoAccess:
+            owner._set_place_error(self.place_id, 'no_access')
+            return PlaceResult(False, 'no_access')
+        except qesaf.DocumentIOError:
+            owner._set_place_error(self.place_id, 'io')
+            return PlaceResult(False, 'io')
+        if self._newer_waiting():
+            self._carry_over(job)
+            return None
+        try:
+            reading = None if len(data) > MAX_READ else owner._read_place(data)
+        except InvalidPassword:
+            owner._set_place_error(self.place_id, 'locked')
+            return PlaceResult(False, 'locked')
+        store = owner._store()
+        place = next((p for p in store['places'] if p['id'] == self.place_id), None)
+        if place is None:
+            return PlaceResult(False, 'gone')
+        # the counter the file's number is compared with: the highest number this wallet gave out BEFORE the package
+        # it is about to write (that one's number was reserved for it, plan v2 Р-С; no file can hold it yet unless
+        # this wallet wrote this very package — same records, rule (а)) — so a second device's first number is seen
+        counter = int(store['package_seq'] or 0)
+        ours_already = place.get('written_seq') == job.seq or (
+            reading is not None and reading.kind == 'records' and reading.hash == job.hash and reading.seq == job.seq)
+        if job.seq and counter == job.seq and not ours_already:
+            counter = job.seq - 1
+        verdict = judge(reading, place, our_ids=job.ids, gone_ids=frozenset(bytes.fromhex(x) for x in store['gone_ids']),
+                        node=owner.node_id(), package_seq=counter)
+        if is_rollback(reading, place, verdict):
+            owner._note_rollback(self.place_id)
+        if job.purpose == 'verify' and reading is not None and reading.kind == 'records' and verdict.ours_readable \
+                and place.get('written_hash') == reading.hash.hex() and place.get('written_seq') == reading.seq:
+            owner._place_verified(self.place_id)
+            return PlaceResult(True, None, place.get('written_ts'))
+        force = job.purpose == 'rewrite' and verdict.error == 'unreadable'
+        if not verdict.write and not force:
+            owner._set_place_error(self.place_id, verdict.error)
+            return PlaceResult(False, verdict.error)
+        if job.text is None:  # a verification without a package to write: nothing to do
+            return PlaceResult(True, None, place.get('written_ts'))
+        payload = (job.text + '\n').encode('ascii')
+        try:
+            self._io(lambda: docs.write_truncate(uri, payload))
+            back = self._io(lambda: docs.read(uri, MAX_READ))
+        except qesaf.DocumentGone:
+            owner._set_place_error(self.place_id, 'gone')
+            return PlaceResult(False, 'gone')
+        except qesaf.DocumentNoAccess:
+            owner._set_place_error(self.place_id, 'no_access')
+            return PlaceResult(False, 'no_access')
+        except qesaf.DocumentIOError:
+            owner._set_place_error(self.place_id, 'io')
+            return PlaceResult(False, 'io')
+        if back != payload:
+            owner._set_place_error(self.place_id, 'io')
+            return PlaceResult(False, 'io')
+        ts = owner._place_written(self.place_id, job)
+        return PlaceResult(True, None, ts)
+
+
+# ------------------------------------------------------------------------------------------------- the object
+
+class QEChannelBackup(QObject):
+    """the channel backup of ONE loaded wallet (plan v2 Р-П): made by QEWallet at once, not lazily, so that a channel
+    opened to a wallet that is not the current one is written too"""
+
+    # every live object, held WEAKLY (the app's quit stops them all within ONE deadline, edit E4): a strong list kept
+    # every wallet a QEWallet was ever made for alive (tests/test_daemon.py counts the wallets left in memory)
+    _instances = weakref.WeakSet()
+
+    changed = pyqtSignal()
+    _threadChanged = pyqtSignal()
+    shareRequested = pyqtSignal()
+
+    # the app sets it (qeapp.ElectrumQmlApplication): an object made by QEWallet starts its threads only then — a QEWallet
+    # made by a cell does not leave non-daemon threads behind; the cells start the object they measure themselves
+    autostart = False
+
+    # the cells shorten these on the instance
+    debounce = DEBOUNCE
+    io_stall = IO_STALL
+    retry_delays = RETRY_TEMPORARY
+    locked_poll = LOCKED_POLL
+
+    def __init__(self, wallet: 'Abstract_Wallet', *, documents: Optional[qesaf.Documents] = None,
+                 daemon_lookup: Optional[Callable[[], Any]] = None, start: Optional[bool] = None, parent=None):
+        QObject.__init__(self, parent)
+        self.wallet = wallet
+        self.documents = documents or qesaf.get_documents()
+        self._daemon_lookup = daemon_lookup
+        self._path = wallet.storage.path if getattr(wallet, 'storage', None) else None
+        self._lock = threading.RLock()
+        self._dirty = threading.Event()
+        self._stopping = threading.Event()
+        self._requests = queue.Queue()
+        self._writers = {}  # place_id -> _PlaceWriter
+        self._writers_ended = set()
+        self._cache = None  # (hash, seq, text) of the current package
+        self._pending_seq = {}  # hash -> seq reserved (the counter grows once per new package)
+        self._prev_round_ids = None  # edit E5: the package of the previous round (None: no round yet, the baseline)
+        self._prev_live_ids = None   # edit E7: the live channels of the previous round
+        self._verified = set()       # places verified in this process (edit E2)
+        self._verified_at = {}       # place id -> monotonic time (memory only, edit E2)
+        self._retry = {}             # place id -> (attempts, due monotonic)
+        self._err_hash = {}          # place id -> the package hash its error was found with
+        self._resched = threading.Event()
+        self._stalled = set()
+        self._locked = False
+        self._first_round_done = False
+        self._package = None         # type: Optional[Package]
+        self._draft = None
+        self._share_pending = None
+        self._round_seq = 0
+        self.rounds_run = 0          # (a cell reads it)
+        self._threadChanged.connect(self._on_thread_changed, Qt.ConnectionType.QueuedConnection)
+        # plain callbacks of the core's events (asyncio thread); the registry keeps weak references: held here
+        self._cb_channel = self._on_channel_event
+        self._cb_channels_updated = self._on_channels_updated_event
+        register_callback(self._cb_channel, ['channel'])
+        register_callback(self._cb_channels_updated, ['channels_updated'])
+        self._coordinator = None
+        QEChannelBackup._instances.add(self)
+        self._package = self._compute_package_here()
+        if start if start is not None else QEChannelBackup.autostart:
+            self.start()
+
+    # --- life ---
+
+    def start(self):
+        if self._coordinator is None:
+            self._coordinator = threading.Thread(target=self._run_coordinator, name='channel-backup', daemon=False)
+            self._coordinator.start()
+            self._dirty.set()
+
+    def alive(self) -> bool:
+        """edit E3: the wallet still runs AND the daemon still holds this very wallet (a delete or a rename pops it from
+        the daemon before it stops it)"""
+        if self._stopping.is_set():
+            return False
+        if self._path is None:  # no file: only the Lightning check (the daemon holds wallets by their path)
+            return getattr(self.wallet, 'lnworker', None) is not None
+        return wallet_alive(self.wallet, self._path, self._daemon_lookup)
+
+    def stop(self, *, join: float = 0.0) -> None:
+        """no new round, no write; the writers end at once even with a hung provider call (edit E4)"""
+        if self._stopping.is_set() and join <= 0:
+            return
+        self._stopping.set()
+        self._dirty.set()
+        try:
+            unregister_callback(self._cb_channel)
+            unregister_callback(self._cb_channels_updated)
+        except Exception:
+            pass
+        with self._lock:
+            writers = list(self._writers.values())
+        for w in writers:
+            w.stop()
+        if join > 0:
+            deadline = time.monotonic() + join
+            for t in [self._coordinator] + [w.thread for w in writers]:
+                if t is not None and t is not threading.current_thread():
+                    t.join(max(0.0, deadline - time.monotonic()))
+        QEChannelBackup._instances.discard(self)
+
+    @classmethod
+    def stop_all(cls, deadline: float = STOP_DEADLINE) -> None:
+        """the app's quit: every object stopped, ONE deadline for all the joins (edit E4)"""
+        objects = list(cls._instances)
+        for o in objects:
+            o.stop()
+        end = time.monotonic() + deadline
+        for o in objects:
+            with o._lock:
+                writers = list(o._writers.values())
+            for t in [o._coordinator] + [w.thread for w in writers]:
+                if t is not None and t is not threading.current_thread():
+                    t.join(max(0.0, end - time.monotonic()))
+
+    def threads(self) -> List[threading.Thread]:
+        with self._lock:
+            return [t for t in [self._coordinator] + [w.thread for w in self._writers.values()] if t is not None]
+
+    # --- the db ---
+
+    def _store(self) -> dict:
+        return load_store(self.wallet.db)
+
+    def _update(self, fn):
+        return update_store(self.wallet.db, fn, wallet=self.wallet, alive=self.alive)
+
+    def _place(self, place_id: str) -> Optional[dict]:
+        return next((p for p in self._store()['places'] if p['id'] == place_id), None)
+
+    # --- facts of the wallet ---
+
+    @property
+    def lnworker(self):
+        return self.wallet.lnworker
+
+    def nokeys(self) -> bool:
+        lw = self.lnworker
+        return lw is None or not lw.channel_backups_are_private()
+
+    def node_id(self) -> bytes:
+        return self.lnworker.node_keypair.pubkey
+
+    def _read_place(self, data: bytes):
+        return self.lnworker.read_channel_backup_place(data)
+
+    def _package_facts(self):
+        """(records, live ids, live REDEEMED ids, incoming live ids, own live ids) — on the thread that may read the
+        core's channels (the asyncio loop, or the GUI thread for the first look)"""
+        lw = self.lnworker
+        records = lw.wallet_channel_backup_records()
+        live = lw.channels
+        redeemed = frozenset(cid for cid, c in live.items() if c.get_state() == ChannelState.REDEEMED)
+        open_states = (ChannelState.OPENING, ChannelState.FUNDED, ChannelState.OPEN)
+        incoming = frozenset(cid for cid, c in live.items() if not c.is_initiator() and c.get_state() in open_states)
+        own = frozenset(cid for cid, c in live.items() if c.is_initiator() and c.get_state() != ChannelState.REDEEMED)
+        return records, frozenset(live), redeemed, incoming, own
+
+    def _compute_package_here(self) -> Package:
+        try:
+            records, _live, _red, incoming, own = self._package_facts()
+        except Exception:
+            return Package(None, frozenset(), frozenset(), frozenset(), 0)
+        return self._package_of(records, incoming, own)
+
+    @staticmethod
+    def _package_of(records, incoming, own) -> Package:
+        ids = frozenset(cid for cid, _r in records)
+        h = channel_backup_records_hash([r for _cid, r in records]) if records else None
+        return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records))
+
+    # --- events (asyncio thread) ---
+
+    def _on_channel_event(self, wallet, chan) -> None:
+        if wallet is not self.wallet or self._stopping.is_set():
+            return
+        try:
+            if chan.is_backup() and chan.get_state() == ChannelState.REDEEMED:  # edit E7: the listener path of imports
+                cid = chan.channel_id.hex()
+                def fn(store):
+                    if cid not in store['gone_ids']:
+                        store['gone_ids'].append(cid)
+                self._update(fn)
+        except WalletStopped:
+            return
+        except Exception:
+            _logger.exception('channel backup: a channel event')
+        self._dirty.set()
+
+    def _on_channels_updated_event(self, wallet) -> None:
+        if wallet is self.wallet and not self._stopping.is_set():
+            self._dirty.set()
+
+    # --- the coordinator ---
+
+    def _run_coordinator(self):
+        try:
+            first = True
+            while not self._stopping.is_set():
+                try:  # review A N6: nothing outside a round may end the coordinator for the whole process
+                    timeout = self._next_wake()
+                except Exception:
+                    _logger.exception('channel backup: the next wake')
+                    timeout = min(self.retry_delays)
+                woke = self._wait(timeout)
+                if self._stopping.is_set():
+                    break
+                if woke == 'resched':
+                    continue
+                if woke == 'dirty' and not first and self._requests.empty():
+                    # the pause after an event (a burst is one round); a request does not wait
+                    if self._stopping.wait(self.debounce):
+                        break
+                self._dirty.clear()
+                first = False
+                try:
+                    self._round()
+                except WalletStopped:
+                    break
+                except Exception:
+                    _logger.exception('channel backup: a round')
+        finally:
+            for r, _pids, _f in self._drain_requests():
+                r.resolve_all(PlaceResult(False, 'timeout'))
+            with self._lock:
+                writers = list(self._writers.values())
+            for w in writers:
+                w.stop()
+
+    def _wait(self, timeout: Optional[float]) -> str:
+        """'dirty' (an event or a request), 'resched' (only the schedule changed) or 'due' (a retry is due)"""
+        end = None if timeout is None else time.monotonic() + timeout
+        next_look = time.monotonic() + 1.0
+        while True:
+            if time.monotonic() >= next_look:  # a wallet stopped without stop() (edit E3): the coordinator ends too
+                next_look = time.monotonic() + 1.0
+                if not self.alive():
+                    self._stopping.set()
+            if self._stopping.is_set():
+                return 'stop'
+            if self._dirty.is_set():
+                return 'dirty'
+            if self._resched.is_set():
+                self._resched.clear()
+                return 'resched'
+            left = None if end is None else end - time.monotonic()
+            if left is not None and left <= 0:
+                return 'due'
+            self._dirty.wait(0.05 if left is None else min(0.05, left))
+
+    def _drain_requests(self) -> List[Tuple[WriteRound, Optional[Set[str]], bool]]:
+        out = []
+        while True:
+            try:
+                out.append(self._requests.get_nowait())
+            except queue.Empty:
+                return out
+
+    def _next_wake(self) -> Optional[float]:
+        now = time.monotonic()
+        # writer threads add and pop entries: a copy made in one C call (no Python code runs during it) first
+        dues = [due for _n, due in list(self._retry.values())]
+        if self._locked:
+            dues.append(now + self.locked_poll)
+        if not dues:
+            return None
+        return max(0.0, min(dues) - now)
+
+    def _compute_on_loop(self):
+        loop = get_asyncio_loop()
+        async def compute():
+            return self._package_facts()
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if running is loop:
+            return self._package_facts()
+        return asyncio.run_coroutine_threadsafe(compute(), loop).result(timeout=PACKAGE_WAIT)
+
+    def _round(self) -> None:
+        requests = self._drain_requests()
+        if not self.alive():
+            raise WalletStopped()
+        self.rounds_run += 1
+        store = self._store()
+        places = [p for p in store['places'] if p.get('kind') == 'file']
+        explicit = set()
+        rewrite = set()
+        for r, pids, force in requests:
+            explicit |= set(pids if pids is not None else [p['id'] for p in places])
+            if force:
+                rewrite |= set(pids or [])
+        if self.nokeys():
+            for r, _pids, _f in requests:
+                r.resolve_all(PlaceResult(False, 'nokeys'))
+            self._signal()
+            return
+        try:
+            records, live, redeemed, incoming, own = self._compute_on_loop()
+        except Exception as e:
+            _logger.warning(f'channel backup: no package this round: {type(e).__name__}')  # never the whole object
+            for p in places:
+                self._schedule_retry(p['id'])
+            for r, _pids, _f in requests:
+                r.resolve_all(PlaceResult(False, 'package'))
+            self._signal()
+            return
+        package = self._package_of(records, incoming, own)
+        self._package = package
+        # edit E7: the live ids that left the package by REDEEMED or by leaving _channels (REDEEMED / funding timeout)
+        gone_now = set(redeemed)
+        if self._prev_live_ids is not None:
+            gone_now |= set(self._prev_live_ids - live)
+        self._prev_live_ids = live
+        new_incoming = frozenset()
+        if self._prev_round_ids is not None:  # edit E5: the first round after a load is the baseline
+            new_incoming = package.incoming_ids - self._prev_round_ids
+        self._prev_round_ids = package.ids
+
+        def fn(st):
+            for cid in sorted(gone_now):
+                if cid.hex() not in st['gone_ids']:
+                    st['gone_ids'].append(cid.hex())
+            if st['restore'] == 'pending' and package.own_ids:  # Д7: an own channel never waits on the mark
+                st['restore'] = 'skipped'
+        if gone_now or (store['restore'] == 'pending' and package.own_ids):
+            self._update(fn)
+            store = self._store()
+        for r, _pids, _f in requests:
+            r.package_ids = package.ids
+        if store['restore'] == 'pending':
+            for r, _pids, _f in requests:
+                r.resolve_all(PlaceResult(False, 'restore_pending'))
+            self._first_round_done = True
+            self._signal()
+            return
+        if package.hash is None:
+            for r, _pids, _f in requests:
+                r.resolve_all(PlaceResult(True))
+            self._first_round_done = True
+            self._signal()
+            return
+        text, seq = self._text_for(package, records, store)
+        if text is None:  # locked: nothing is written, never the legacy format (R11)
+            self._locked = True
+            for p in places:
+                if p.get('written_hash') != package.hash.hex():
+                    self._set_place_error(p['id'], 'locked')
+            for r, _pids, _f in requests:
+                r.resolve_all(PlaceResult(False, 'locked'))
+            self._signal()
+            return
+        self._locked = False
+        now = time.monotonic()
+        finishing = _RoundFinish(self, package, new_incoming, [p['id'] for p in places],
+                                 before={p['id']: p.get('error') for p in places})
+        for p in places:
+            pid = p['id']
+            due = self._due(p, package, explicit, now)
+            if not due:
+                finishing.skip(pid)
+                for r, pids, _f in requests:
+                    if pids is None or pid in pids:
+                        r.resolve(pid, PlaceResult(not p.get('error'), p.get('error'), p.get('written_ts')))
+                continue
+            purpose = 'rewrite' if pid in rewrite else (
+                'verify' if p.get('written_hash') == package.hash.hex() and not p.get('error') else 'write')
+            job = _Job(purpose=purpose, text=text, hash=package.hash, ids=package.ids, seq=seq,
+                       rounds=[r for r, pids, _f in requests if pids is None or pid in pids],
+                       on_finished=[finishing.finished])
+            self._writer(pid).submit(job)
+        self._first_round_done = True
+        finishing.armed()
+        self._signal()
+
+    def _due(self, p: dict, package: Package, explicit: Set[str], now: float) -> bool:
+        """plan v2 Р-Ж: the first round after a load takes every place; then a place written with this hash waits for
+        verify_if_stale; a temporary error waits for its retry or a new hash; no_access / gone / unreadable / other_node
+        wait for the next load or the user; second_device / diverged are read again at a new hash"""
+        pid = p['id']
+        if not self._first_round_done or pid in explicit:
+            return True
+        err = p.get('error')
+        changed = self._err_hash.get(pid) != package.hash
+        if err in ('no_access', 'gone', 'unreadable', 'other_node'):
+            return False
+        if err in STOPPED:
+            return changed
+        if err in TEMPORARY:
+            retry = self._retry.get(pid)
+            return changed or retry is None or retry[1] <= now
+        return p.get('written_hash') != package.hash.hex()
+
+    def _text_for(self, package: Package, records, store) -> Tuple[Optional[str], int]:
+        """the package string of this hash: the cached one, or a new one with the next number, saved BEFORE any write
+        (plan v2 Р-С); None while the wallet is locked"""
+        h = package.hash
+        with self._lock:
+            if self._cache and self._cache[0] == h:
+                return self._cache[2], self._cache[1]
+            seq = self._pending_seq.get(h)
+            if seq is None:
+                def fn(st):
+                    st['package_seq'] = int(st['package_seq'] or 0) + 1
+                    return st['package_seq']
+                seq = self._update(fn)  # saved before any write of this package
+                self._pending_seq = {h: seq}
+            try:
+                text = self.lnworker.export_channel_backup_records([r for _cid, r in records], seq=seq,
+                                                                    node=self.node_id())
+            except InvalidPassword:
+                return None, seq
+            self._cache = (h, seq, text)
+            return text, seq
+
+    def _writer(self, place_id: str) -> _PlaceWriter:
+        with self._lock:
+            w = self._writers.get(place_id)
+            if w is None or not w.thread.is_alive():
+                w = self._writers[place_id] = _PlaceWriter(self, place_id)
+            return w
+
+    def _writer_ended(self, writer: _PlaceWriter) -> None:
+        pass
+
+    # --- what the writers report (writer threads) ---
+
+    def _schedule_retry(self, place_id: str) -> None:
+        attempts, _due = self._retry.get(place_id, (0, 0))
+        delays = self.retry_delays
+        delay = delays[min(attempts, len(delays) - 1)]
+        self._retry[place_id] = (attempts + 1, time.monotonic() + delay)
+
+    def _set_place_error(self, place_id: str, error: str) -> None:
+        current = self._place(place_id)
+        if not (current is not None and current.get('error') == error and error in ('locked', 'timeout')):
+            def fn(st):
+                for p in st['places']:
+                    if p['id'] == place_id:
+                        p['error'] = error
+                        p['error_ts'] = int(time.time())
+            self._update(fn)  # (a poll of the same 'locked' writes nothing)
+            _logger.info(f'channel backup: place {place_id}: {error}')
+        self._err_hash[place_id] = self._package.hash if self._package else None
+        if error in TEMPORARY:
+            self._schedule_retry(place_id)
+            self._resched.set()  # the coordinator recomputes when to wake
+        else:
+            self._retry.pop(place_id, None)
+        self._verified.discard(place_id)
+        self._signal()
+
+    def _place_stalled(self, place_id: str) -> None:
+        """the provider's call hangs past IO_STALL: the place shows `timeout` (the call goes on)"""
+        self._stalled.add(place_id)
+        try:
+            self._set_place_error(place_id, 'timeout')
+        except WalletStopped:
+            pass
+
+    def _place_written(self, place_id: str, job: _Job) -> int:
+        ts = int(time.time())
+
+        def fn(st):
+            for p in st['places']:
+                if p['id'] == place_id:
+                    p.update(written_hash=job.hash.hex(), written_seq=job.seq, written_ts=ts,
+                             written_ids=sorted(cid.hex() for cid in job.ids), error=None, error_ts=None)
+        self._update(fn)
+        self._retry.pop(place_id, None)
+        self._stalled.discard(place_id)
+        self._place_verified(place_id)
+        _logger.info(f'channel backup: place {place_id} written and read back: number {job.seq}, {len(job.ids)} records')
+        return ts
+
+    def _place_verified(self, place_id: str) -> None:
+        self._verified.add(place_id)
+        self._verified_at[place_id] = time.monotonic()
+        self._signal()
+
+    def _note_rollback(self, place_id: str) -> None:
+        now = int(time.time())
+
+        def fn(st):
+            for p in st['places']:
+                if p['id'] == place_id:
+                    p['rollbacks'] = (list(p.get('rollbacks') or []) + [now])[-ROLLBACKS_KEPT:]
+        self._update(fn)
+
+    def _signal(self) -> None:
+        self._threadChanged.emit()
+
+    @pyqtSlot()
+    def _on_thread_changed(self):
+        if self._draft is not None:  # the rows of an open sheet / page follow what the writers recorded
+            stored = {p['id']: p for p in self._store()['places']}
+            for p in self._draft['places']:
+                if p.get('existing') and p['id'] in stored:
+                    for k in ('written_hash', 'written_seq', 'written_ts', 'written_ids', 'error', 'error_ts',
+                              'rollbacks', 'checked_ts'):
+                        p[k] = stored[p['id']].get(k)
+            self.draftChanged.emit()
+        self.changed.emit()
+
+    # --- the notification and the dot (edit E5) ---
+
+    def _round_finished(self, package: Package, new_incoming: FrozenSet[bytes], results: Dict[str, PlaceResult],
+                        ran: FrozenSet[str] = frozenset(), before: Optional[Dict[str, Optional[str]]] = None):
+        """`ran`: the places whose job ran in this round (a skipped place reports its STORED error, nothing new);
+        `before`: the places' errors when the round began"""
+        store = self._store()
+        places = [p for p in store['places'] if p.get('kind') == 'file']
+        saved = bool(places) and all(results.get(p['id'], PlaceResult(False)).ok for p in places)
+        state = self.state_view(store=store)
+        before = before or {}
+        written_before = {p['id'] for p in places if p.get('written_ts')}
+        raise_dot = False
+        if new_incoming and state.number in (2, 3, 6):
+            raise_dot = True
+        # review B F6 = A N3: only a write that ran in this round (in state 3 the dot came back after every round)
+        if state.number == 3 and any(not results[pid].ok and results[pid].error in FAILED for pid in ran):
+            raise_dot = True
+        # design v2 §4 and §6 E5 (the coordinator's decision, fix round 1): in state 4, once — a place the wallet HAD
+        # written fails by itself in a write of this round (not a file the user saw refused in the sheet)
+        if state.number == 4 and any(results[pid].error in ('gone', 'no_access') and pid in written_before
+                                     and before.get(pid) not in FAILED for pid in ran):
+            raise_dot = True
+        if raise_dot and not store['dot']:
+            try:
+                def fn(st):
+                    st['dot'] = True
+                self._update(fn)
+            except WalletStopped:
+                return
+        for cid in sorted(new_incoming):
+            try:
+                trigger_callback('channel_backup_incoming', self.wallet, cid, saved)
+            except Exception:
+                _logger.exception('channel backup: the incoming channel event')
+        self._signal()
+
+    # --- the API for slices 2 and 3 (plan v2 §2) ---
+
+    def place_chosen(self) -> bool:
+        store = self._store()
+        if self.nokeys():
+            return bool(store['manual'])
+        return bool(store['places']) or bool(store['manual'])
+
+    def request_write(self, place_ids: Optional[Sequence[str]] = None, *, _force: bool = False) -> WriteRound:
+        """a round on a package computed AFTER this call; returns at once (safe on the asyncio thread)"""
+        store = self._store()
+        pids = [p['id'] for p in store['places'] if place_ids is None or p['id'] in place_ids]
+        r = WriteRound(pids)
+        if self._stopping.is_set():
+            r.resolve_all(PlaceResult(False, 'timeout'))
+            return r
+        self._requests.put((r, None if place_ids is None else set(pids), _force))
+        self._dirty.set()
+        return r
+
+    def write_again(self, place_id: str) -> WriteRound:
+        """the user's action on a file the wallet cannot open (the owner's rule (3)): read again at the tap, overwrite
+        only while it still does not open with our key"""
+        return self.request_write([place_id], _force=True)
+
+    def verify_if_stale(self) -> None:
+        """before "written" is shown (the Channels tab or the page visible, the app back in front): a place verified
+        longer than VERIFY_FRESH ago is read again"""
+        now = time.monotonic()
+        store = self._store()
+        stale = [p['id'] for p in store['places'] if p.get('written_hash') and not p.get('error')
+                 and now - self._verified_at.get(p['id'], -1e18) > VERIFY_FRESH]
+        if stale:
+            self.request_write(stale)
+
+    # --- the GUI thread: the state, the dot, the share ---
+
+    def package(self) -> Package:
+        return self._package or Package(None, frozenset(), frozenset(), frozenset(), 0)
+
+    def _node_alias(self, cid: bytes) -> str:
+        try:
+            chan = self.lnworker.get_channel_by_id(cid)
+            node_id = chan.node_id
+            alias = self.lnworker.lnpeermgr.get_node_alias(node_id)
+            return alias or node_id.hex()[:16]
+        except Exception:
+            return cid.hex()[:16]
+
+    def state_view(self, *, store: Optional[dict] = None) -> StateView:
+        store = self._store() if store is None else store
+        return backup_state(store, self.package(), nokeys=self.nokeys(), verified=set(self._verified),
+                            locked=self._locked, node_alias=self._node_alias)
+
+    def refresh_package(self) -> None:
+        """the GUI thread's own look at the package (the state row before the first round)"""
+        self._package = self._compute_package_here()
+        self.changed.emit()
+
+    @pyqtProperty(int, notify=changed)
+    def stateNumber(self):
+        return self.state_view().number
+
+    @pyqtProperty('QVariantMap', notify=changed)
+    def state(self):
+        v = self.state_view()
+        return {'number': v.number, 'tone': v.tone, 'title': v.title, 'lines': v.lines, 'buttons': v.buttons}
+
+    @pyqtProperty(bool, notify=changed)
+    def placeChosen(self):
+        return self.place_chosen()
+
+    @pyqtProperty(bool, notify=changed)
+    def noKeys(self):
+        return self.nokeys()
+
+    @pyqtProperty(bool, notify=changed)
+    def dot(self):
+        return bool(self._store()['dot'])
+
+    @pyqtProperty(bool, notify=changed)
+    def hasPackage(self):
+        return self.package().hash is not None
+
+    @pyqtProperty(int, notify=changed)
+    def recordCount(self):
+        return self.package().count
+
+    @pyqtProperty(str, notify=changed)
+    def insideText(self):
+        n = self.package().count
+        return ngettext('In the backup: {} channel', 'In the backup: {} channels', n, context='ChannelBackup').format(n)
+
+    @pyqtProperty(bool, notify=changed)
+    def manual(self):
+        return bool(self._store()['manual'])
+
+    @pyqtProperty('QVariantList', notify=changed)
+    def places(self):
+        package = self.package()
+        verified = set(self._verified)
+        out = []
+        for p in self._store()['places']:
+            out.append(self._row_of(p, package, verified, in_sheet=False))
+        return out
+
+    def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool) -> dict:
+        provider = p.get('provider') or ''
+        if p.get('local'):
+            if p.get('synced') is True:
+                second = _('Phone memory · copied by Syncthing or another app', context='ChannelBackup')
+            elif p.get('synced') is False:
+                second = _('Phone memory only: it does not protect against losing the phone.', context='ChannelBackup')
+            else:
+                second = ''
+        else:
+            second = provider
+        status = p.get('status_text') or place_status_text(p, package, verified, in_sheet=in_sheet)
+        return {'id': p.get('id'), 'name': p.get('name'), 'provider': provider, 'second': second,
+                # never None: a None reaches QML as undefined, not null (the emulator, session 2)
+                'status': status, 'local': bool(p.get('local')), 'synced': p.get('synced') is True,
+                'answered': p.get('synced') is not None,
+                'error': p.get('error') or '', 'checking': bool(p.get('checking')),
+                'rollback': rollback_warning(p, time.time()), 'blocking': p.get('error') in ('unreadable', 'other_node')}
+
+    @pyqtSlot()
+    def dotSeen(self):
+        """the Channels tab was opened: the dot goes, and the notification of an incoming channel with it"""
+        store = self._store()
+        if store['dot']:
+            try:
+                def fn(st):
+                    st['dot'] = False
+                self._update(fn)
+            except WalletStopped:
+                return
+            self.changed.emit()
+        try:
+            from .qeapp import QEAppController
+            controller = getattr(QEAppController, 'instance', None)
+            if controller is not None:
+                controller.cancelIncomingChannelNotification()
+        except Exception:
+            pass
+
+    @pyqtSlot()
+    def verifyIfStale(self):
+        self.verify_if_stale()
+
+    @pyqtSlot()
+    def saveNow(self):
+        self.request_write(None)
+
+    @pyqtSlot(str)
+    def writeAgain(self, place_id):
+        self.write_again(place_id)
+
+    # --- the package string for "Share manually" (Р-М) ---
+
+    def share_text(self) -> Optional[str]:
+        """the string a person sends: the wallet's package (the cached one, else a new one with the next number); a wallet
+        without private keys: the legacy strings, one per line (BR-258's export_channel_backup, as before)"""
+        lw = self.lnworker
+        if lw is None:
+            return None
+        if self.nokeys():
+            lines = []
+            for cid, chan in lw.channels.items():
+                if chan.get_state() == ChannelState.REDEEMED or not chan.is_static_remotekey_enabled():
+                    continue
+                lines.append(lw.export_channel_backup(cid))
+            return '\n'.join(lines) or None
+        records = lw.wallet_channel_backup_records()
+        if not records:
+            return None
+        package = self._package_of(records, frozenset(), frozenset())
+        text, _seq = self._text_for(package, records, self._store())
+        return text
+
+    def share_file_name(self) -> str:
+        stamp = time.strftime('%Y%m%d-%H%M')
+        if self.nokeys():
+            return f'platurum-channels-{stamp}.txt'
+        try:
+            key = self.lnworker._channel_backup_key()
+            return f'{backup_file_stem(key, self.node_id())}-{stamp}.txt'
+        except Exception:
+            return f'platurum-channels-{stamp}.txt'
+
+    def suggested_name(self) -> str:
+        try:
+            key = self.lnworker._channel_backup_key()
+            return backup_file_stem(key, self.node_id()) + '.txt'
+        except Exception:
+            return 'platurum-channels.txt'
+
+    def record_shared(self, ids: FrozenSet[bytes]) -> None:
+        def fn(st):
+            st['shared_ids'] = sorted(set(st['shared_ids']) | {cid.hex() for cid in ids})
+            st['shared_ts'] = int(time.time())
+        self._update(fn)
+        self.changed.emit()
+
+    @pyqtProperty(str, notify=changed)
+    def shareString(self):
+        try:
+            return self.share_text() or ''
+        except Exception:
+            return ''
+
+    @pyqtProperty(bool, notify=changed)
+    def shareQrFits(self):
+        return len(self.shareString) <= QR_MAX_CHARS
+
+    @pyqtSlot()
+    def share(self):
+        """the system "Share" with the package as a file (Downloads + ACTION_SEND; below Android 10 as text); the return
+        to the app records "sent manually" (the plain documents: at once)"""
+        try:
+            text = self.share_text()
+        except InvalidPassword:
+            return
+        if not text:
+            return
+        ids = self.package().ids
+        from electrum import platform
+        if not platform.is_android():
+            self.record_shared(ids)
+            self.shareRequested.emit()
+            return
+        from . import qeapp
+        title = _('Share the backup', context='ChannelBackup')
+        try:
+            if qeapp.systemSdkVersion < 29:
+                qeapp.QEAppController.instance.doShare(text, title)
+            else:
+                uri = qeapp._save_text_to_downloads(self.share_file_name(), text)
+                qeapp._share_file(uri, title)
+        except Exception:
+            _logger.exception('channel backup: share')
+            return
+        self._share_pending = ids
+        if not getattr(self, '_follows_state', False):
+            self._follows_state = qeapp.follow_application_state(self._on_app_state)
+        self.shareRequested.emit()
+
+    def _on_app_state(self, state):
+        if state == Qt.ApplicationState.ApplicationActive and self._share_pending is not None:
+            ids, self._share_pending = self._share_pending, None
+            try:
+                self.record_shared(ids)
+            except WalletStopped:
+                pass
+            self.verify_if_stale()
+
+    # --- the sheet's draft and Settings (Р-И) ---
+
+    draftChanged = pyqtSignal()
+
+    @pyqtSlot()
+    def beginEdit(self):
+        store = self._store()
+        self._draft = {'places': [dict(p, existing=True, checking=False) for p in store['places']],
+                       'manual': bool(store['manual']), 'removed': [], 'seq': 0}
+        self.draftChanged.emit()
+
+    @pyqtSlot()
+    def cancelEdit(self):
+        if self._draft is not None:
+            for p in self._draft['places']:
+                if not p.get('existing'):
+                    self.documents.release(p['uri'])
+        self._draft = None
+        self.draftChanged.emit()
+
+    @pyqtProperty('QVariantList', notify=draftChanged)
+    def draftPlaces(self):
+        if self._draft is None:
+            return []
+        package = self.package()
+        verified = set(self._verified)
+        return [self._row_of(p, package, verified, in_sheet=True) for p in self._draft['places']]
+
+    @pyqtProperty(bool, notify=draftChanged)
+    def draftManual(self):
+        return bool(self._draft and self._draft['manual'])
+
+    @pyqtProperty(bool, notify=draftChanged)
+    def draftValid(self):
+        """the sheet's «Done»: a place ticked, every Syncthing question answered, no file being read, no NEW file in
+        error (an existing place in error can stay ticked or be unticked: review B F2)"""
+        d = self._draft
+        if d is None:
+            return False
+        if not d['places'] and not d['manual']:
+            return False
+        return all(p.get('existing') or self._new_place_ready(p) for p in d['places'])
+
+    @staticmethod
+    def _new_place_ready(p: dict) -> bool:
+        """a new place may become a place: read, its question answered, not another wallet's or node's file"""
+        return not (p.get('checking') or (p.get('local') and p.get('synced') is None)
+                    or p.get('error') in ('unreadable', 'other_node'))
+
+    @pyqtSlot(bool)
+    def setDraftManual(self, on):
+        if self._draft is not None:
+            self._draft['manual'] = bool(on)
+            self.draftChanged.emit()
+
+    @pyqtSlot(str, bool)
+    def answerLocal(self, place_id, synced):
+        if self._draft is not None:
+            for p in self._draft['places']:
+                if p['id'] == place_id:
+                    p['synced'] = bool(synced)
+            self.draftChanged.emit()
+
+    @pyqtSlot(str)
+    def removeDraftPlace(self, place_id):
+        if self._draft is None:
+            return
+        keep = []
+        for p in self._draft['places']:
+            if p['id'] == place_id:
+                if p.get('existing'):
+                    self._draft['removed'].append(p)
+                else:
+                    self.documents.release(p['uri'])
+            else:
+                keep.append(p)
+        self._draft['places'] = keep
+        self.draftChanged.emit()
+
+    @pyqtSlot()
+    def addFile(self):
+        """the system window "Create document"; the chosen file is read and classified at once (Д6)"""
+        if self._draft is None or self.nokeys():
+            return
+        self.documents.create(self.suggested_name(), 'text/plain', self._on_created)
+
+    def _on_created(self, uri: Optional[str]) -> None:
+        if uri is None or self._draft is None:
+            return  # the window was cancelled: nothing changes (E2 of the design)
+        if uri in {p['uri'] for p in self._draft['places']}:
+            return  # the same document chosen again: one place, one writer (review A N9)
+        try:
+            self.documents.persist(uri, write=True)
+        except Exception:
+            _logger.exception('channel backup: the permission of a document')
+            return
+        try:
+            info = self.documents.describe(uri)
+        except Exception:
+            info = qesaf.DocumentInfo(name=uri.rsplit('/', 1)[-1], provider='', local=False)
+        existing_ids = {p['id'] for p in self._store()['places']} | {p['id'] for p in self._draft['places']}
+        n = 1
+        while f'f{n}' in existing_ids:
+            n += 1
+        place = dict(copy.deepcopy(PLACE_DEFAULTS), id=f'f{n}', uri=uri, name=info.name, provider=info.provider,
+                     local=bool(info.local), synced=None, added_ts=int(time.time()), existing=False, checking=True)
+        self._draft['places'].append(place)
+        self.draftChanged.emit()
+        self._classify(place)
+
+    _classified = pyqtSignal(str, object)
+
+    def _classify(self, place: dict) -> None:
+        """read the file (only read) and judge it as a new place, on a thread of its own"""
+        if not getattr(self, '_classified_connected', False):
+            self._classified.connect(self._on_classified, Qt.ConnectionType.QueuedConnection)
+            self._classified_connected = True
+        docs = self.documents
+        package = self.package()
+        gone = frozenset(bytes.fromhex(x) for x in self._store()['gone_ids'])
+        seq = int(self._store()['package_seq'] or 0)
+
+        def task():
+            error = None
+            try:
+                data = docs.read(place['uri'], MAX_READ)
+                reading = None if len(data) > MAX_READ else self._read_place(data)
+                verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
+                                package_seq=seq)
+                error = verdict.error
+            except qesaf.DocumentGone:
+                error = 'gone'
+            except qesaf.DocumentNoAccess:
+                error = 'no_access'
+            except InvalidPassword:
+                error = 'locked'
+            except Exception:
+                _logger.exception('channel backup: reading a chosen file')
+                error = 'io'
+            finally:
+                docs.thread_done()
+            self._classified.emit(place['id'], error)
+        threading.Thread(target=task, name='channel-backup-classify', daemon=True).start()
+
+    @pyqtSlot(str, object)
+    def _on_classified(self, place_id, error):
+        if self._draft is None:
+            return
+        for p in self._draft['places']:
+            if p['id'] == place_id:
+                p['checking'] = False
+                p['error'] = error if error in PERMANENT else None
+                p['checked_ts'] = int(time.time())
+        self.draftChanged.emit()
+        self.classified.emit()
+
+    classified = pyqtSignal()
+
+    @pyqtSlot(result=bool)
+    def commitEdit(self) -> bool:
+        """the sheet's «Done»: the draft becomes the places; the restore mark → skipped (Д7); a round at once"""
+        d = self._draft
+        if d is None or not self.draftValid:
+            return False
+        if not self._commit(d['places'], d['manual'], d['removed']):
+            return False
+        self._draft = None
+        self.draftChanged.emit()
+        return True
+
+    def _commit(self, places: List[dict], manual: bool, removed_places: List[dict]) -> bool:
+        keep_fields = tuple(PLACE_DEFAULTS)
+        d = {'manual': manual, 'removed': removed_places}
+        new_places = [{k: copy.deepcopy(p.get(k, PLACE_DEFAULTS[k])) for k in keep_fields} for p in places]
+        removed = [p['uri'] for p in d['removed']]
+
+        def fn(st):
+            old = {p['id']: p for p in st['places']}
+            merged = []
+            for p in new_places:
+                o = old.get(p['id'])
+                if o is not None:  # an existing place: its record kept, only the answer may change
+                    o = dict(o)
+                    o['synced'] = p['synced']
+                    merged.append(o)
+                else:
+                    merged.append(p)
+            st['places'] = merged
+            st['manual'] = bool(d['manual'])
+            if st['restore'] == 'pending':
+                st['restore'] = 'skipped'
+        try:
+            self._update(fn)
+        except WalletStopped:
+            return False
+        for uri in removed:
+            if uri not in {p['uri'] for p in new_places}:
+                self.documents.release(uri)
+        for p in d['removed']:
+            with self._lock:
+                w = self._writers.pop(p['id'], None)
+            if w is not None:
+                w.stop()
+        self.changed.emit()
+        self.request_write(None)
+        return True
+
+    @pyqtSlot()
+    def commitIfValid(self):
+        """Settings (review B F2 = A N5): every change that may apply applies at once, the draft goes on. A new place
+        not ready yet (being read, its question open) waits in the list; a new place of another wallet or node is held
+        back and its row says why; nothing else waits for it. Removing the last tick applies too (design v2 §2.8)."""
+        d = self._draft
+        if d is None:
+            return
+        ready = [p for p in d['places'] if p.get('existing') or self._new_place_ready(p)]
+        held = [p for p in d['places'] if not (p.get('existing') or self._new_place_ready(p))]
+        store = self._store()
+        same = ([(p['id'], p.get('synced')) for p in ready] == [(p['id'], p.get('synced')) for p in store['places']]
+                and bool(d['manual']) == bool(store['manual']) and not d['removed'])
+        if same:
+            return
+        if not self._commit(ready, d['manual'], d['removed']):
+            return
+        self.beginEdit()
+        self._draft['places'].extend(held)
+        self.draftChanged.emit()
+
+    # --- the channel page's row (З1) ---
+
+    @pyqtSlot(str, result=str)
+    def detailsFor(self, cid_hex):
+        try:
+            cid = bytes.fromhex(cid_hex)
+        except ValueError:
+            return ''
+        package = self.package()
+        store = self._store()
+        places = [p for p in store['places'] if p.get('kind') == 'file']
+        holding = [p for p in places if cid.hex() in (p.get('written_ids') or []) and outside(p)]
+        verified = [p for p in holding if p.get('id') in self._verified]
+        if verified:
+            p = verified[0]
+            return _('In the channel backup · {}, {}', context='ChannelBackup').format(p.get('name'), _fmt_time(p.get('written_ts')))
+        if any(not p.get('error') for p in holding):  # edit E2 (review B F7): not verified in this process yet
+            return _('Checking the file…', context='ChannelBackup')
+        if not any(outside(p) for p in places):
+            return _('Only on this phone', context='ChannelBackup')
+        return _('Not in the backup yet', context='ChannelBackup')
+
+
+class _RoundFinish:
+    """collects the results of a round's places; once all came (or stalled), the notification and the dot (edit E5)"""
+
+    def __init__(self, owner: QEChannelBackup, package: Package, new_incoming: FrozenSet[bytes], place_ids: List[str],
+                 before: Optional[Dict[str, Optional[str]]] = None):
+        self.owner = owner
+        self.package = package
+        self.new_incoming = new_incoming
+        self.waiting = set(place_ids)
+        self.results = {}
+        self.ran = set()  # the places whose job ran (finished, not skipped)
+        self.before = dict(before or {})
+        self._armed = False
+        self._lock = threading.Lock()
+        self._fired = False
+
+    def skip(self, place_id: str) -> None:
+        with self._lock:
+            self.waiting.discard(place_id)
+            store_place = self.owner._place(place_id) or {}
+            self.results[place_id] = PlaceResult(
+                store_place.get('written_hash') == (self.package.hash.hex() if self.package.hash else None)
+                and not store_place.get('error'), store_place.get('error'))
+
+    def finished(self, place_id: str, result: PlaceResult) -> None:
+        with self._lock:
+            self.waiting.discard(place_id)
+            self.results[place_id] = result
+            self.ran.add(place_id)
+        self._maybe_fire()
+
+    def armed(self) -> None:
+        with self._lock:
+            self._armed = True
+        self._maybe_fire()
+
+    def _maybe_fire(self) -> None:
+        with self._lock:
+            if not self._armed or self.waiting or self._fired:
+                return
+            self._fired = True
+            results = dict(self.results)
+            ran = frozenset(self.ran)
+        try:
+            self.owner._round_finished(self.package, self.new_incoming, results, ran, self.before)
+        except Exception:
+            _logger.exception('channel backup: the end of a round')

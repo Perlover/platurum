@@ -277,6 +277,16 @@ M3Page {
                                       : '?'
                     }
 
+                    // Platurum (BR-259, design v1 3.3 kept by v2; zone З1): where this channel's record stands
+                    M3DetailRow {
+                        objectName: 'channelBackupDetailsRow'
+                        readonly property var backup: Daemon.currentWallet && Daemon.currentWallet.isLightning
+                            ? Daemon.currentWallet.channelBackup : null
+                        visible: !channeldetails.isBackup && !!backup
+                        label: qsTranslate('ChannelBackup', 'Backup')
+                        text: backup ? (backup.state, backup.detailsFor(channeldetails.channelid || '')) : ''
+                    }
+
                     M3DetailRow {
                         label: qsTranslate('ChannelDetails', 'Remote node ID')
                         text: channeldetails.pubkey
@@ -352,7 +362,8 @@ M3Page {
                     visible: !channeldetails.isBackup
                     text: qsTranslate('ChannelDetails', 'Backup')
                     iconName: 'backup'
-                    onClicked: root.showBackup()
+                    // Platurum (BR-259, design v1 3.3 kept by v2): one backup of all the channels — its page
+                    onClicked: app.pushPage(app.routes.channelBackup)
                 }
 
                 M3Button {

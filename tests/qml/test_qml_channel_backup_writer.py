@@ -44,7 +44,7 @@ from .. import channel_backup_vectors as V
 from ..channel_backup_helpers import wallet_from_text, wallet_from_bip39, ELECTRUM_WORDS, CHANNEL_SEED
 from ..lnhelpers import create_test_channels
 from ..test_lnchannel import pay_alice_to_bob
-from .qt_util import create_qcoreapplication
+from .qt_util import create_qcoreapplication, delete_qobject
 
 NODE_A = bytes([2]) + b'\x0a' * 32
 NODE_B = bytes([3]) + b'\x0b' * 32
@@ -136,6 +136,19 @@ class _Case(ElectrumTestCase):
             text = f.read().decode().strip()
         pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(text), lw._channel_backup_key())
         return pkg
+
+    def complete_package(self, lw, path):
+        """the package the file holds, or None while it holds none: write_truncate empties the file before it writes,
+        so a read in that moment finds no package («missing or invalid magic bytes»)"""
+        try:
+            return self.records_in(lw, path)
+        except Exception:
+            return None
+
+    async def rewritten(self, lw, path, old_sha):
+        """a hang guard: wait until the file holds a COMPLETE package other than old_sha (a wait for «the file differs»
+        alone can end on the empty moment of the write)"""
+        await self.until(lambda: sha(path) != old_sha and self.complete_package(lw, path) is not None)
 
     async def written(self, lw, path, pid='f1'):
         await self.until(lambda: self.place(lw, pid)['written_hash'] is not None)
@@ -255,13 +268,13 @@ class TestWriting(_Case):
         with mock.patch.object(lw.lnpeermgr, '_on_connection_successfully_established', lambda addr: None):
             lw.lnpeermgr.on_peer_successfully_established(peer)
         util.trigger_callback('channel', lw.wallet, a)
-        await self.until(lambda: sha(path) != first)
+        await self.rewritten(lw, path, first)
         hosts = {ImportedChannelBackupStorage.from_bytes(r).host for r in self.records_in(lw, path).records}
         self.assertIn('10.9.8.7', hosts)
         second = sha(path)
         b_chan._state = ChannelState.REDEEMED
         util.trigger_callback('channel', lw.wallet, b_chan)
-        await self.until(lambda: sha(path) != second)
+        await self.rewritten(lw, path, second)
         ids = {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in self.records_in(lw, path).records}
         self.assertEqual({a.channel_id}, ids)
         self.assertIn(b_chan.channel_id.hex(), self.store(lw)['gone_ids'])  # E7: from the facts of the round
@@ -341,6 +354,7 @@ class TestWriting(_Case):
         self.assertEqual(5, b.state_view().number)
         lw.wallet.unlock('pw')
         await self.written(lw, path)
+        await self.until(lambda: self.complete_package(lw, path) is not None)  # not in the empty moment of a write
         body = channel_backup_body(open(path, 'rb').read().decode().strip())
         self.assertEqual(0x81, body[0])
         self.assertEqual(0x81, channel_backup_body(b.share_text())[0])  # what "Share" would send
@@ -556,14 +570,14 @@ class TestWriting(_Case):
         rec_chan, _t = self.pair(rec, own=True, seed=b'\x09' * 32)
         s = rec.export_channel_backups([rec_chan.channel_id])
         lw.import_channel_backups(s)  # an imported record: only 'channels_updated'
-        await self.until(lambda: sha(path) != before)
+        await self.rewritten(lw, path, before)
         ids = {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in self.records_in(lw, path).records}
         self.assertIn(rec_chan.channel_id, ids)
         self.assertEqual([], [e for e in events if e[0] is lw.wallet])
         # a hand removal of that record: channels_updated alone again → rewritten without it
         second = sha(path)
         lw.remove_channel_backup(rec_chan.channel_id)
-        await self.until(lambda: sha(path) != second)
+        await self.rewritten(lw, path, second)
         ids = {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in self.records_in(lw, path).records}
         self.assertNotIn(rec_chan.channel_id, ids)
 
@@ -742,6 +756,11 @@ class TestTheWalletHandsItToQml(_Case):
         lw = self.alice()
         self.pair(lw, own=True)
         qw = QEWallet(lw.wallet)
+        # deleted like every QEWallet a cell makes (cleanups run last-in first-out): a QEWallet left alive keeps its
+        # wallet in memory for the rest of the process — the `destroyed` lambda of QEWallet.__init__ holds it from Qt's
+        # side — and tests/test_daemon.py's GC cell, later in the same process, counts that wallet
+        self.addCleanup(delete_qobject, qw)
+        self.addCleanup(qw.unregister_callbacks)
         self.addCleanup(lambda: qw.channelBackup.stop() if qw.channelBackup else None)
         engine = QQmlEngine()
         engine.rootContext().setContextProperty('w', qw)
@@ -988,7 +1007,9 @@ class TestTheReviewsRound1(_Case):
         closed_kept = sha(path) == before
         cb._state = ChannelState.REDEEMED
         util.trigger_callback('channel', lw.wallet, cb)
-        await self.until(lambda: cid not in ids_in_file())
+        # one read per look, a complete package only (not the empty moment of a write)
+        await self.until(lambda: (pkg := self.complete_package(lw, path)) is not None and
+                         cid not in {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in pkg.records})
         self.assertEqual((True, True, False, True),
                          (in_first, closed_kept, cid in ids_in_file(), cid.hex() in self.store(lw)['gone_ids']))
 

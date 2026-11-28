@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3143\n"
+"X-Platurum-SourceStringCount: 3145\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -675,7 +675,7 @@ msgstr ""
 msgid "Error renaming wallet:\n"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3464
+#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3467
 msgid "This invoice has expired"
 msgstr ""
 
@@ -799,8 +799,8 @@ msgid "Payment requests"
 msgstr ""
 
 #: electrum/gui/qml/qepaymenthold.py:660 electrum/gui/qt/__init__.py:271
-#: electrum/gui/qt/channels_list.py:269 electrum/gui/qt/lightning_dialog.py:60
-#: electrum/gui/qt/main_window.py:2212 electrum/gui/qt/main_window.py:2301
+#: electrum/gui/qt/channels_list.py:266 electrum/gui/qt/lightning_dialog.py:60
+#: electrum/gui/qt/main_window.py:2214 electrum/gui/qt/main_window.py:2303
 #: electrum/gui/qt/plugins_dialog.py:70 electrum/gui/qt/qrcodewidget.py:141
 #: electrum/gui/qt/transaction_dialog.py:529
 #: electrum/gui/qt/update_checker.py:65 electrum/gui/qt/util.py:228
@@ -843,7 +843,7 @@ msgstr ""
 
 #: electrum/gui/qml/qeswaphelper.py:427 electrum/gui/qml/qeswaphelper.py:440
 #: electrum/gui/qml/qeswaphelper.py:701 electrum/gui/qml/qeswaphelper.py:801
-#: electrum/gui/qt/__init__.py:413 electrum/gui/qt/main_window.py:2627
+#: electrum/gui/qt/__init__.py:413 electrum/gui/qt/main_window.py:2648
 #: electrum/gui/qt/util.py:293 electrum/plugins/trustedcoin/common_qt.py:106
 #: electrum/plugins/trustedcoin/qml.py:142 electrum/slip39.py:391
 msgid "Error"
@@ -894,7 +894,7 @@ msgid "Timeout"
 msgstr ""
 
 #: electrum/gui/qml/qeswaphelper.py:815 electrum/gui/qt/main_window.py:1265
-#: electrum/gui/qt/main_window.py:2437 electrum/gui/qt/main_window.py:2588
+#: electrum/gui/qt/main_window.py:2458 electrum/gui/qt/main_window.py:2609
 #: electrum/plugins/labels/labels.py:206 electrum/plugins/labels/labels.py:211
 #: electrum/util.py:234
 msgid "You are offline."
@@ -926,7 +926,7 @@ msgid "Are you sure you want to remove this transaction and {} child transaction
 msgid_plural "Are you sure you want to remove this transaction and {} child transactions?"
 
 #: electrum/gui/qml/qetxfinalizer.py:392 electrum/gui/qml/qetxfinalizer.py:566
-#: electrum/gui/qt/balance_dialog.py:213 electrum/gui/qt/main_window.py:2751
+#: electrum/gui/qt/balance_dialog.py:213 electrum/gui/qt/main_window.py:2772
 #: electrum/gui/qt/seed_dialog.py:51 electrum/gui/qt/seed_dialog.py:237
 #: electrum/gui/qt/seed_dialog.py:245 electrum/gui/qt/seed_dialog.py:329
 #: electrum/gui/qt/transaction_dialog.py:633
@@ -975,7 +975,7 @@ msgstr ""
 #: electrum/gui/qml/qetxfinalizer.py:1042
 #: electrum/gui/qml/qetxfinalizer.py:1043
 #: electrum/gui/qml/qetxfinalizer.py:1086
-#: electrum/gui/qml/qetxfinalizer.py:1087 electrum/gui/qt/main_window.py:2861
+#: electrum/gui/qml/qetxfinalizer.py:1087 electrum/gui/qt/main_window.py:2882
 msgid "Can't CPFP: unknown fee for parent transaction."
 msgstr ""
 
@@ -983,7 +983,7 @@ msgstr ""
 msgid "No fee"
 msgstr ""
 
-#: electrum/gui/qml/qetxfinalizer.py:1107 electrum/gui/qt/main_window.py:2938
+#: electrum/gui/qml/qetxfinalizer.py:1107 electrum/gui/qt/main_window.py:2959
 msgid "Max fee exceeded"
 msgstr ""
 
@@ -995,7 +995,7 @@ msgstr ""
 msgid "Network error"
 msgstr ""
 
-#: electrum/gui/qml/qetxfinalizer.py:1243 electrum/gui/qt/main_window.py:1990
+#: electrum/gui/qml/qetxfinalizer.py:1243 electrum/gui/qt/main_window.py:1992
 #: electrum/wallet.py:3926 electrum/wallet.py:3936
 msgid "Not enough funds"
 msgstr ""
@@ -1007,7 +1007,7 @@ msgstr ""
 #: electrum/gui/qml/qetypes.py:113 electrum/gui/qt/channel_details.py:88
 #: electrum/gui/qt/history_list.py:423 electrum/gui/qt/invoice_list.py:66
 #: electrum/gui/qt/lightning_tx_dialog.py:62
-#: electrum/gui/qt/main_window.py:1665 electrum/gui/qt/main_window.py:1694
+#: electrum/gui/qt/main_window.py:1667 electrum/gui/qt/main_window.py:1696
 #: electrum/gui/qt/rebalance_dialog.py:41 electrum/gui/qt/request_list.py:63
 #: electrum/gui/qt/send_tab.py:116 electrum/gui/qt/send_tab.py:951
 #: electrum/gui/qt/utxo_dialog.py:68 electrum/gui/qt/utxo_list.py:66
@@ -1016,57 +1016,57 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:604 electrum/gui/qt/main_window.py:1063
+#: electrum/gui/qml/qewallet.py:605 electrum/gui/qt/main_window.py:1063
 #: electrum/gui/stdio.py:132 electrum/gui/text.py:213
 msgid "Synchronizing..."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:797
+#: electrum/gui/qml/qewallet.py:798
 msgid "A channel is funded from regular (on-chain) bitcoin. Your incoming bitcoin can be used once it is confirmed."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:798
+#: electrum/gui/qml/qewallet.py:799
 msgid "A channel is funded from regular (on-chain) bitcoin: receive some first."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1018
+#: electrum/gui/qml/qewallet.py:1019
 msgid "Sign and send on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1024
+#: electrum/gui/qml/qewallet.py:1025
 msgid "Sign on-chain transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1128 electrum/gui/qt/main_window.py:2967
+#: electrum/gui/qml/qewallet.py:1129 electrum/gui/qt/main_window.py:2988
 msgid "Transaction could not be saved."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1128 electrum/gui/qt/main_window.py:2968
+#: electrum/gui/qml/qewallet.py:1129 electrum/gui/qt/main_window.py:2989
 msgid "It conflicts with current history."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1141 electrum/gui/qt/send_tab.py:749
+#: electrum/gui/qml/qewallet.py:1142 electrum/gui/qt/send_tab.py:749
 #: electrum/gui/text.py:673
 msgid "Pay lightning invoice?"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1213
+#: electrum/gui/qml/qewallet.py:1214
 msgid "No address available."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1214
+#: electrum/gui/qml/qewallet.py:1215
 msgid "All your addresses are used in pending requests."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1215
+#: electrum/gui/qml/qewallet.py:1216
 msgid "To see the list, press and hold the Receive button."
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1224 electrum/gui/qt/receive_tab.py:320
+#: electrum/gui/qml/qewallet.py:1225 electrum/gui/qt/receive_tab.py:320
 msgid "Error creating payment request"
 msgstr ""
 
-#: electrum/gui/qml/qewallet.py:1376
+#: electrum/gui/qml/qewallet.py:1385
 msgid "Sign message?"
 msgstr ""
 
@@ -1090,13 +1090,13 @@ msgstr ""
 msgid "Plugins"
 msgstr ""
 
-#: electrum/gui/qt/__init__.py:264 electrum/gui/qt/main_window.py:1861
+#: electrum/gui/qt/__init__.py:264 electrum/gui/qt/main_window.py:1863
 #: electrum/gui/qt/network_dialog.py:57 electrum/gui/text.py:223
 msgid "Network"
 msgstr ""
 
 #: electrum/gui/qt/__init__.py:266 electrum/gui/qt/lightning_dialog.py:48
-#: electrum/gui/qt/main_window.py:1844
+#: electrum/gui/qt/main_window.py:1846
 msgid "Lightning Network"
 msgstr ""
 
@@ -1140,8 +1140,8 @@ msgstr ""
 #: electrum/gui/qt/address_dialog.py:57 electrum/gui/qt/address_dialog.py:69
 #: electrum/gui/qt/address_dialog.py:70 electrum/gui/qt/address_list.py:156
 #: electrum/gui/qt/contact_list.py:54 electrum/gui/qt/invoice_list.py:182
-#: electrum/gui/qt/main_window.py:1668 electrum/gui/qt/main_window.py:2012
-#: electrum/gui/qt/main_window.py:2123 electrum/gui/qt/main_window.py:2194
+#: electrum/gui/qt/main_window.py:1670 electrum/gui/qt/main_window.py:2014
+#: electrum/gui/qt/main_window.py:2125 electrum/gui/qt/main_window.py:2196
 #: electrum/gui/qt/receive_tab.py:289 electrum/gui/qt/request_list.py:65
 #: electrum/gui/qt/request_list.py:203 electrum/gui/qt/utxo_list.py:63
 msgid "Address"
@@ -1151,8 +1151,8 @@ msgstr ""
 msgid "Public keys"
 msgstr ""
 
-#: electrum/gui/qt/address_dialog.py:80 electrum/gui/qt/main_window.py:1690
-#: electrum/gui/qt/main_window.py:1692
+#: electrum/gui/qt/address_dialog.py:80 electrum/gui/qt/main_window.py:1692
+#: electrum/gui/qt/main_window.py:1694
 msgid "Public Key"
 msgstr ""
 
@@ -1242,7 +1242,7 @@ msgstr ""
 msgid "{} addresses"
 msgstr ""
 
-#: electrum/gui/qt/address_list.py:312 electrum/gui/qt/channels_list.py:251
+#: electrum/gui/qt/address_list.py:312 electrum/gui/qt/channels_list.py:248
 #: electrum/gui/qt/history_list.py:753 electrum/gui/qt/history_list.py:771
 #: electrum/gui/qt/invoice_list.py:178
 msgid "Details"
@@ -1253,8 +1253,8 @@ msgstr ""
 msgid "Edit {}"
 msgstr ""
 
-#: electrum/gui/qt/address_list.py:320 electrum/gui/qt/main_window.py:2120
-#: electrum/gui/qt/main_window.py:2125
+#: electrum/gui/qt/address_list.py:320 electrum/gui/qt/main_window.py:2122
+#: electrum/gui/qt/main_window.py:2127
 msgid "Private key"
 msgstr ""
 
@@ -1276,7 +1276,7 @@ msgid "View on block explorer"
 msgstr ""
 
 #: electrum/gui/qt/address_list.py:331 electrum/gui/qt/address_list.py:338
-#: electrum/gui/qt/channels_list.py:259 electrum/gui/qt/utxo_list.py:348
+#: electrum/gui/qt/channels_list.py:256 electrum/gui/qt/utxo_list.py:348
 #: electrum/gui/qt/utxo_list.py:365
 msgid "Freeze"
 msgstr ""
@@ -1444,7 +1444,7 @@ msgid "Remote peer sent error [DO NOT TRUST]"
 msgstr ""
 
 #: electrum/gui/qt/channel_details.py:197 electrum/gui/qt/channels_list.py:50
-#: electrum/gui/qt/channels_list.py:390
+#: electrum/gui/qt/channels_list.py:387
 msgid "Capacity"
 msgstr ""
 
@@ -1473,7 +1473,7 @@ msgid "Remote balance"
 msgstr ""
 
 #: electrum/gui/qt/channel_details.py:221 electrum/gui/qt/channels_list.py:51
-#: electrum/gui/qt/channels_list.py:354
+#: electrum/gui/qt/channels_list.py:351
 msgid "Can send"
 msgstr ""
 
@@ -1541,7 +1541,7 @@ msgid "Cooperative close?"
 msgstr ""
 
 #: electrum/gui/qt/channels_list.py:134 electrum/gui/qt/channels_list.py:162
-#: electrum/gui/qt/channels_list.py:191 electrum/gui/qt/main_window.py:1325
+#: electrum/gui/qt/channels_list.py:188 electrum/gui/qt/main_window.py:1325
 #: electrum/gui/qt/wizard/wizard.py:64 electrum/gui/qt/wizard/wizard.py:197
 #: electrum/gui/stdio.py:226 electrum/gui/text.py:681 electrum/gui/text.py:710
 msgid "Please wait..."
@@ -1584,129 +1584,129 @@ msgstr ""
 msgid "Remove channel backup?"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:179
+#: electrum/gui/qt/channels_list.py:176
 msgid "Request force-close from remote peer?"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:189
+#: electrum/gui/qt/channels_list.py:186
 msgid "Request scheduled"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:201
+#: electrum/gui/qt/channels_list.py:198
 msgid "Channel is frozen for sending"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:238 electrum/gui/qt/channels_list.py:363
+#: electrum/gui/qt/channels_list.py:235 electrum/gui/qt/channels_list.py:360
 #: electrum/gui/qt/rebalance_dialog.py:18
 msgid "Rebalance channels"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:254 electrum/gui/qt/channels_list.py:255
+#: electrum/gui/qt/channels_list.py:251 electrum/gui/qt/channels_list.py:252
 #: electrum/gui/qt/wallet_info_dialog.py:97
 msgid "Node ID"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:256 electrum/gui/qt/channels_list.py:257
+#: electrum/gui/qt/channels_list.py:253 electrum/gui/qt/channels_list.py:254
 msgid "Long Channel ID"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:261
+#: electrum/gui/qt/channels_list.py:258
 msgid "Freeze for sending"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:263
+#: electrum/gui/qt/channels_list.py:260
 msgid "Unfreeze for sending"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:265
+#: electrum/gui/qt/channels_list.py:262
 msgid "Freeze for receiving"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:267
+#: electrum/gui/qt/channels_list.py:264
 msgid "Unfreeze for receiving"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:271
+#: electrum/gui/qt/channels_list.py:268
 msgid "Cooperative close"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:273
+#: electrum/gui/qt/channels_list.py:270
 msgid "Force-close"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:275
+#: electrum/gui/qt/channels_list.py:272
 msgid "Request force-close"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:277
+#: electrum/gui/qt/channels_list.py:274
 msgid "Export backup"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:281 electrum/gui/qt/channels_list.py:283
+#: electrum/gui/qt/channels_list.py:278 electrum/gui/qt/channels_list.py:280
 #: electrum/gui/qt/contact_list.py:98 electrum/gui/qt/invoice_list.py:195
 #: electrum/gui/qt/main_window.py:780 electrum/gui/qt/request_list.py:210
 #: electrum/plugins/nwc/qt.py:137
 msgid "Delete"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:340
+#: electrum/gui/qt/channels_list.py:337
 msgid "This channel is frozen for sending. It will not be used for outgoing payments."
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:348
+#: electrum/gui/qt/channels_list.py:345
 msgid "This channel is frozen for receiving. It will not be included in invoices."
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:356
+#: electrum/gui/qt/channels_list.py:353
 msgid "can receive"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:364 electrum/gui/qt/main_window.py:3001
+#: electrum/gui/qt/channels_list.py:361 electrum/gui/qt/main_window.py:3022
 msgid "Submarine swap"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:366
+#: electrum/gui/qt/channels_list.py:363
 msgid "Import channel backup"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:370
+#: electrum/gui/qt/channels_list.py:367
 msgid "New Channel"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:373
+#: electrum/gui/qt/channels_list.py:370
 msgid "Lightning is not available for this wallet."
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:375
+#: electrum/gui/qt/channels_list.py:372
 msgid "Open a channel to send payments over the Lightning network."
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:382
+#: electrum/gui/qt/channels_list.py:379
 msgid "Lightning Network Statistics"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:386
+#: electrum/gui/qt/channels_list.py:383
 msgid "Nodes"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:388 electrum/gui/qt/main_window.py:233
+#: electrum/gui/qt/channels_list.py:385 electrum/gui/qt/main_window.py:233
 #: electrum/gui/text.py:111
 msgid "Channels"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:417
+#: electrum/gui/qt/channels_list.py:414
 msgid "This is a channel"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:424
+#: electrum/gui/qt/channels_list.py:421
 msgid "This is a static channel backup"
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:431
+#: electrum/gui/qt/channels_list.py:428
 msgid "The channel peer can route Trampoline payments."
 msgstr ""
 
-#: electrum/gui/qt/channels_list.py:438
+#: electrum/gui/qt/channels_list.py:435
 msgid "This channel cannot be recovered from your seed. You must back it up manually."
 msgstr ""
 
@@ -1728,7 +1728,7 @@ msgid "You can disable this setting in '{}'."
 msgstr ""
 
 #: electrum/gui/qt/confirm_tx_dialog.py:275 electrum/gui/qt/main_window.py:819
-#: electrum/gui/qt/main_window.py:1841 electrum/gui/qt/settings_dialog.py:61
+#: electrum/gui/qt/main_window.py:1843 electrum/gui/qt/settings_dialog.py:61
 msgid "Preferences"
 msgstr ""
 
@@ -2008,7 +2008,7 @@ msgstr ""
 msgid "Click here to hide this message."
 msgstr ""
 
-#: electrum/gui/qt/contact_list.py:53 electrum/gui/qt/main_window.py:2016
+#: electrum/gui/qt/contact_list.py:53 electrum/gui/qt/main_window.py:2018
 #: electrum/plugins/nwc/qt.py:95
 msgid "Name"
 msgstr ""
@@ -2027,12 +2027,12 @@ msgstr ""
 msgid "&New contact"
 msgstr ""
 
-#: electrum/gui/qt/contact_list.py:148 electrum/gui/qt/main_window.py:2665
+#: electrum/gui/qt/contact_list.py:148 electrum/gui/qt/main_window.py:2686
 msgid "Import"
 msgstr ""
 
 #: electrum/gui/qt/contact_list.py:149 electrum/gui/qt/history_list.py:839
-#: electrum/gui/qt/main_window.py:2485
+#: electrum/gui/qt/main_window.py:2506
 msgid "Export"
 msgstr ""
 
@@ -2116,7 +2116,7 @@ msgid "Date"
 msgstr ""
 
 #: electrum/gui/qt/history_list.py:422 electrum/gui/qt/invoice_list.py:65
-#: electrum/gui/qt/main_window.py:1674 electrum/gui/qt/main_window.py:1697
+#: electrum/gui/qt/main_window.py:1676 electrum/gui/qt/main_window.py:1699
 #: electrum/gui/qt/receive_tab.py:52 electrum/gui/qt/request_list.py:62
 #: electrum/gui/qt/send_tab.py:99 electrum/gui/qt/send_tab.py:914
 #: electrum/gui/stdio.py:122 electrum/gui/text.py:167 electrum/gui/text.py:230
@@ -2247,8 +2247,8 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: electrum/gui/qt/history_list.py:755 electrum/gui/qt/main_window.py:1706
-#: electrum/gui/qt/main_window.py:1707
+#: electrum/gui/qt/history_list.py:755 electrum/gui/qt/main_window.py:1708
+#: electrum/gui/qt/main_window.py:1709
 msgid "Payment Hash"
 msgstr ""
 
@@ -2267,7 +2267,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: electrum/gui/qt/history_list.py:775 electrum/gui/qt/main_window.py:2421
+#: electrum/gui/qt/history_list.py:775 electrum/gui/qt/main_window.py:2442
 #: electrum/gui/qt/transaction_dialog.py:503
 msgid "Transaction ID"
 msgstr ""
@@ -2336,7 +2336,7 @@ msgstr ""
 
 #: electrum/gui/qt/invoice_list.py:123
 #: electrum/gui/qt/transaction_dialog.py:869 electrum/invoices.py:51
-#: electrum/lnutil.py:650 electrum/plugins/trezor/qt.py:538
+#: electrum/lnutil.py:756 electrum/plugins/trezor/qt.py:538
 #: electrum/util.py:984 electrum/util.py:1000
 msgid "Unknown"
 msgstr ""
@@ -2366,8 +2366,8 @@ msgstr ""
 msgid "Hops"
 msgstr ""
 
-#: electrum/gui/qt/invoice_list.py:203 electrum/gui/qt/main_window.py:2188
-#: electrum/gui/qt/main_window.py:2275
+#: electrum/gui/qt/invoice_list.py:203 electrum/gui/qt/main_window.py:2190
+#: electrum/gui/qt/main_window.py:2277
 msgid "Message"
 msgstr ""
 
@@ -2415,7 +2415,7 @@ msgid "Description:"
 msgstr ""
 
 #: electrum/gui/qt/lightning_tx_dialog.py:90
-#: electrum/gui/qt/main_window.py:1687
+#: electrum/gui/qt/main_window.py:1689
 msgid "Lightning Invoice"
 msgstr ""
 
@@ -2656,7 +2656,7 @@ msgstr ""
 msgid "&Import"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:796 electrum/gui/qt/main_window.py:2689
+#: electrum/gui/qt/main_window.py:796 electrum/gui/qt/main_window.py:2710
 msgid "Import addresses"
 msgstr ""
 
@@ -2822,7 +2822,7 @@ msgstr ""
 msgid "tasks"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1268 electrum/gui/qt/main_window.py:2320
+#: electrum/gui/qt/main_window.py:1268 electrum/gui/qt/main_window.py:2322
 #: electrum/gui/qt/send_tab.py:546
 msgid "Lightning is disabled"
 msgstr ""
@@ -2871,479 +2871,479 @@ msgstr ""
 msgid "Could not open channel: {}"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1542
+#: electrum/gui/qt/main_window.py:1543
 msgid "Opening channel..."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1550
+#: electrum/gui/qt/main_window.py:1552
 msgid "Alternatively, you can save a backup of your wallet file from the File menu"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1552
+#: electrum/gui/qt/main_window.py:1554
 msgid "Save channel backup"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1557
+#: electrum/gui/qt/main_window.py:1559
 msgid "Channel established."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1558
+#: electrum/gui/qt/main_window.py:1560
 msgid "Remote peer ID"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1559
+#: electrum/gui/qt/main_window.py:1561
 #, python-brace-format
 msgid "This channel will be usable after {} confirmations"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1562
+#: electrum/gui/qt/main_window.py:1564
 msgid "Please sign and broadcast the funding transaction"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1625
+#: electrum/gui/qt/main_window.py:1627
 #, python-brace-format
 msgid "Do you want to remove {} from your wallet?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1640
+#: electrum/gui/qt/main_window.py:1642
 msgid "Invalid Address"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1651
+#: electrum/gui/qt/main_window.py:1653
 #, python-brace-format
 msgid "Remove {} from your list of contacts?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1662
+#: electrum/gui/qt/main_window.py:1664
 msgid "Onchain Invoice"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1672
+#: electrum/gui/qt/main_window.py:1674
 #: electrum/gui/qt/transaction_dialog.py:276
 msgid "Outputs"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1677 electrum/invoices.py:145
+#: electrum/gui/qt/main_window.py:1679 electrum/invoices.py:145
 msgid "Expires"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1699
+#: electrum/gui/qt/main_window.py:1701
 msgid "Creation time"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1702
+#: electrum/gui/qt/main_window.py:1704
 msgid "Expiration time"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1704
+#: electrum/gui/qt/main_window.py:1706
 msgid "Features"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1711 electrum/gui/qt/main_window.py:1712
+#: electrum/gui/qt/main_window.py:1713 electrum/gui/qt/main_window.py:1714
 msgid "Fallback address"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1718
+#: electrum/gui/qt/main_window.py:1720
 msgid "Text"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1724
+#: electrum/gui/qt/main_window.py:1726
 msgid "Routing Hints"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1826
+#: electrum/gui/qt/main_window.py:1828
 msgid "Password required"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1838 electrum/gui/qt/password_dialog.py:303
+#: electrum/gui/qt/main_window.py:1840 electrum/gui/qt/password_dialog.py:303
 #: electrum/gui/qt/wizard/wallet.py:278 electrum/plugins/trustedcoin/qt.py:620
 msgid "Password"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1842 electrum/gui/qt/seed_dialog.py:425
+#: electrum/gui/qt/main_window.py:1844 electrum/gui/qt/seed_dialog.py:425
 msgid "Seed"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1852
+#: electrum/gui/qt/main_window.py:1854
 msgid "Tor"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1882 electrum/gui/qt/network_dialog.py:610
+#: electrum/gui/qt/main_window.py:1884 electrum/gui/qt/network_dialog.py:610
 #: electrum/plugins/safe_t/qt.py:431 electrum/plugins/trezor/qt.py:704
 msgid "Reset"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1914
+#: electrum/gui/qt/main_window.py:1916
 msgid "The Lightning Network graph is fully synced."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1918
+#: electrum/gui/qt/main_window.py:1920
 msgid ""
 "The Lightning Network graph is syncing...\n"
 "Payments are more likely to succeed with a more complete graph."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1965
+#: electrum/gui/qt/main_window.py:1967
 msgid "Failed to update password"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1967
+#: electrum/gui/qt/main_window.py:1969
 msgid "Password was updated successfully"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1967
+#: electrum/gui/qt/main_window.py:1969
 msgid "Password is disabled, this wallet is not protected"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1968 electrum/gui/qt/main_window.py:2726
-#: electrum/gui/qt/main_window.py:2980 electrum/gui/qt/main_window.py:3001
-#: electrum/lnutil.py:649
+#: electrum/gui/qt/main_window.py:1970 electrum/gui/qt/main_window.py:2747
+#: electrum/gui/qt/main_window.py:3001 electrum/gui/qt/main_window.py:3022
+#: electrum/lnutil.py:755
 msgid "Success"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1990
+#: electrum/gui/qt/main_window.py:1992
 #, python-brace-format
 msgid "You need at least {} to open a channel."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:1997
+#: electrum/gui/qt/main_window.py:1999
 msgid "Do you want to create your first channel?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2004 electrum/gui/qt/main_window.py:2006
+#: electrum/gui/qt/main_window.py:2006 electrum/gui/qt/main_window.py:2008
 msgid "New Contact"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2013
+#: electrum/gui/qt/main_window.py:2015
 msgid "Bitcoin- or Lightning address"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2027
+#: electrum/gui/qt/main_window.py:2029
 msgid "Lightning is not enabled because this wallet was created with an old version of Electrum. Create lightning keys?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2031
+#: electrum/gui/qt/main_window.py:2033
 msgid "Warning: this wallet type does not support channel recovery from seed. You will need to backup your wallet every time you create a new channel. Create lightning keys?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2044
+#: electrum/gui/qt/main_window.py:2046
 msgid "Lightning keys have been initialized."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2053
+#: electrum/gui/qt/main_window.py:2055
 msgid "Delete wallet file?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2055
+#: electrum/gui/qt/main_window.py:2057
 msgid "If your wallet contains funds, make sure you have saved its seed."
-msgstr ""
-
-#: electrum/gui/qt/main_window.py:2065
-#, python-brace-format
-msgid "Wallet removed: {}"
 msgstr ""
 
 #: electrum/gui/qt/main_window.py:2067
 #, python-brace-format
+msgid "Wallet removed: {}"
+msgstr ""
+
+#: electrum/gui/qt/main_window.py:2069
+#, python-brace-format
 msgid "Wallet file not found: {}"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2077 electrum/plugins/revealer/qt.py:446
+#: electrum/gui/qt/main_window.py:2079 electrum/plugins/revealer/qt.py:446
 msgid "This wallet has no seed"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2098 electrum/gui/qt/util.py:1027
+#: electrum/gui/qt/main_window.py:2100 electrum/gui/qt/util.py:1027
 msgid "QR code"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2124 electrum/gui/qt/wallet_info_dialog.py:63
+#: electrum/gui/qt/main_window.py:2126 electrum/gui/qt/wallet_info_dialog.py:63
 msgid "Script type"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2174
+#: electrum/gui/qt/main_window.py:2176
 msgid "Signature verified"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2176
+#: electrum/gui/qt/main_window.py:2178
 msgid "Wrong signature"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2181
+#: electrum/gui/qt/main_window.py:2183
 msgid "Sign/verify Message"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2198
+#: electrum/gui/qt/main_window.py:2200
 msgid "Signature"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2204
+#: electrum/gui/qt/main_window.py:2206
 #: electrum/gui/qt/transaction_dialog.py:520
 msgid "Sign"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2208
+#: electrum/gui/qt/main_window.py:2210
 msgid "Verify"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2268
+#: electrum/gui/qt/main_window.py:2270
 msgid "Encrypt/decrypt Message"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2283
+#: electrum/gui/qt/main_window.py:2285
 msgid "Public key"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2288
+#: electrum/gui/qt/main_window.py:2290
 msgid "Encrypted"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2293
+#: electrum/gui/qt/main_window.py:2295
 msgid "Encrypt"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2297
+#: electrum/gui/qt/main_window.py:2299
 msgid "Decrypt"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2313
+#: electrum/gui/qt/main_window.py:2315
 msgid "Electrum was unable to parse your transaction"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2356
+#: electrum/gui/qt/main_window.py:2377
 msgid "Select your transaction file"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2378
+#: electrum/gui/qt/main_window.py:2399
 msgid "Electrum was unable to open your transaction file"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2379
+#: electrum/gui/qt/main_window.py:2400
 msgid "Unable to read file or no transaction found"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2387
+#: electrum/gui/qt/main_window.py:2408
 #: electrum/gui/qt/transaction_dialog.py:787
 #: electrum/gui/qt/transaction_dialog.py:809
 msgid "Input raw transaction"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2388
+#: electrum/gui/qt/main_window.py:2409
 msgid "Transaction:"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2389
+#: electrum/gui/qt/main_window.py:2410
 #: electrum/gui/qt/transaction_dialog.py:789
 #: electrum/gui/qt/transaction_dialog.py:811
 msgid "Load transaction"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2401
+#: electrum/gui/qt/main_window.py:2422
 msgid "Input channel backup"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2402
+#: electrum/gui/qt/main_window.py:2423
 msgid "Channel Backup:"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2403
+#: electrum/gui/qt/main_window.py:2424
 msgid "Load backup"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2421
+#: electrum/gui/qt/main_window.py:2442
 msgid "Lookup transaction"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2445 electrum/gui/qt/main_window.py:2451
+#: electrum/gui/qt/main_window.py:2466 electrum/gui/qt/main_window.py:2472
 msgid "Error getting transaction from network"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2460 electrum/wallet.py:911
+#: electrum/gui/qt/main_window.py:2481 electrum/wallet.py:911
 msgid "This is a watching-only wallet"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2464
+#: electrum/gui/qt/main_window.py:2485
 msgid "WARNING: This is a multi-signature wallet."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2465
+#: electrum/gui/qt/main_window.py:2486
 msgid "It cannot be \"backed up\" by simply exporting these private keys."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2467
+#: electrum/gui/qt/main_window.py:2488
 msgid "Private keys"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2471
+#: electrum/gui/qt/main_window.py:2492
 msgid "WARNING: ALL your private keys are secret."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2472
+#: electrum/gui/qt/main_window.py:2493
 msgid "Exposing a single private key can compromise your entire wallet!"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2473
+#: electrum/gui/qt/main_window.py:2494
 msgid "In particular, DO NOT use 'redeem private key' services proposed by third parties."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2481
+#: electrum/gui/qt/main_window.py:2502
 msgid "Select file to export your private keys to"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2537
+#: electrum/gui/qt/main_window.py:2558
 msgid "Electrum was unable to produce a private key-export."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2540
+#: electrum/gui/qt/main_window.py:2561
 msgid "Unable to create csv"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2546
+#: electrum/gui/qt/main_window.py:2567
 msgid "Private keys exported."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2562 electrum/gui/qt/main_window.py:2565
+#: electrum/gui/qt/main_window.py:2583 electrum/gui/qt/main_window.py:2586
 msgid "labels"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2568 electrum/gui/qt/main_window.py:2571
+#: electrum/gui/qt/main_window.py:2589 electrum/gui/qt/main_window.py:2592
 msgid "invoices"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2574 electrum/gui/qt/main_window.py:2577
+#: electrum/gui/qt/main_window.py:2595 electrum/gui/qt/main_window.py:2598
 msgid "requests"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2580 electrum/gui/qt/main_window.py:2583
+#: electrum/gui/qt/main_window.py:2601 electrum/gui/qt/main_window.py:2604
 msgid "contacts"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2590
+#: electrum/gui/qt/main_window.py:2611
 msgid "Sweep private keys"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2594
+#: electrum/gui/qt/main_window.py:2615
 msgid "Enter private keys to sweep coins from:"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2600
+#: electrum/gui/qt/main_window.py:2621
 msgid "Send to address"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2609
+#: electrum/gui/qt/main_window.py:2630
 msgid "Sweep"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2655
+#: electrum/gui/qt/main_window.py:2676
 msgid "Preparing sweep transaction..."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2676
+#: electrum/gui/qt/main_window.py:2697
 msgid "The following addresses were added"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2681
+#: electrum/gui/qt/main_window.py:2702
 msgid "The following inputs could not be imported"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2689
+#: electrum/gui/qt/main_window.py:2710
 msgid "Enter addresses"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2696
+#: electrum/gui/qt/main_window.py:2717
 msgid "Import private keys"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2698
+#: electrum/gui/qt/main_window.py:2719
 msgid "Enter private keys"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2726
+#: electrum/gui/qt/main_window.py:2747
 msgid "Please restart Electrum to activate the new GUI settings"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2742
+#: electrum/gui/qt/main_window.py:2763
 msgid "Are you sure you want to close Electrum?"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2744
+#: electrum/gui/qt/main_window.py:2765
 msgid "An ongoing operation requires you to stay online:"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2787
+#: electrum/gui/qt/main_window.py:2808
 msgid "Pending channel force-close"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2812
+#: electrum/gui/qt/main_window.py:2833
 msgid "Pending submarine swap"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2863
+#: electrum/gui/qt/main_window.py:2884
 msgid "Child Pays for Parent"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2866
+#: electrum/gui/qt/main_window.py:2887
 msgid "A CPFP is a transaction that sends an unconfirmed output back to yourself, with a high fee. The goal is to have miners confirm the parent transaction in order to get the fee attached to the child transaction."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2871
+#: electrum/gui/qt/main_window.py:2892
 msgid "The proposed fee is computed using your fee/kB settings, applied to the total size of both child and parent transactions. After you broadcast a CPFP transaction, it is normal to see a new unconfirmed transaction in your history."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2877
+#: electrum/gui/qt/main_window.py:2898
 msgid "Total size"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2880
+#: electrum/gui/qt/main_window.py:2901
 msgid "Input amount"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2883
+#: electrum/gui/qt/main_window.py:2904
 msgid "Output amount"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2916
+#: electrum/gui/qt/main_window.py:2937
 msgid "Fee for child"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2926
+#: electrum/gui/qt/main_window.py:2947
 msgid "Total fee"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2928
+#: electrum/gui/qt/main_window.py:2949
 msgid "Total feerate"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2977
+#: electrum/gui/qt/main_window.py:2998
 msgid "Transaction added to wallet history."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2978
+#: electrum/gui/qt/main_window.py:2999
 msgid "Note: this is an offline transaction, if you want the network to see it, you need to broadcast it."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2987
+#: electrum/gui/qt/main_window.py:3008
 msgid "Certificate mismatch"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2988
+#: electrum/gui/qt/main_window.py:3009
 msgid "The SSL certificate provided by the main server did not match the fingerprint passed in with the --serverfingerprint option."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:2989
+#: electrum/gui/qt/main_window.py:3010
 msgid "Electrum will now exit."
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:3001 electrum/gui/qt/send_tab.py:485
+#: electrum/gui/qt/main_window.py:3022 electrum/gui/qt/send_tab.py:485
 #: electrum/invoices.py:52
 msgid "Expired"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:3003 electrum/submarine_swaps.py:1707
+#: electrum/gui/qt/main_window.py:3024 electrum/submarine_swaps.py:1707
 #: electrum/submarine_swaps.py:1747
 msgid "Funding transaction"
 msgstr ""
 
-#: electrum/gui/qt/main_window.py:3010
+#: electrum/gui/qt/main_window.py:3031
 msgid "Lightning funds were not received."
 msgstr ""
 
@@ -4847,7 +4847,7 @@ msgstr ""
 
 #: electrum/gui/qt/transaction_dialog.py:945
 #: electrum/gui/qt/wallet_info_dialog.py:139
-#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2926
+#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:2929
 #: electrum/wallet.py:1954 electrum/wallet.py:1980
 msgid "unknown"
 msgstr ""
@@ -6073,123 +6073,136 @@ msgstr ""
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr ""
 
-#: electrum/lnutil.py:644
+#: electrum/lnutil.py:632
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr ""
+
+#: electrum/lnutil.py:750
 msgid "Destination node"
 msgstr ""
 
-#: electrum/lnutil.py:670
+#: electrum/lnutil.py:776
 msgid "No path found"
 msgstr ""
 
-#: electrum/lnutil.py:675
+#: electrum/lnutil.py:781
 msgid "Fee budget exceeded"
 msgstr ""
 
-#: electrum/lnworker.py:608
+#: electrum/lnworker.py:611
 msgid "Address unknown for node:"
 msgstr ""
 
-#: electrum/lnworker.py:613
+#: electrum/lnworker.py:616
 msgid "Don't know any addresses for node:"
 msgstr ""
 
-#: electrum/lnworker.py:622
+#: electrum/lnworker.py:625
 msgid ".onion address, but no proxy configured"
 msgstr ""
 
-#: electrum/lnworker.py:626
+#: electrum/lnworker.py:629
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
-#: electrum/lnworker.py:2016 electrum/lnworker.py:2028
+#: electrum/lnworker.py:2019 electrum/lnworker.py:2031
 msgid "Outdated channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2019
+#: electrum/lnworker.py:2022
 msgid "This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2021 electrum/lnworker.py:2044
+#: electrum/lnworker.py:2024 electrum/lnworker.py:2047
 msgid "Please import new backups, exported by the wallet these channels belong to."
 msgstr ""
 
-#: electrum/lnworker.py:2031
+#: electrum/lnworker.py:2034
 msgid "The Lightning channels of this wallet cannot be recovered from seed."
 msgstr ""
 
-#: electrum/lnworker.py:2032
+#: electrum/lnworker.py:2035
 msgid "Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels."
 msgstr ""
 
-#: electrum/lnworker.py:2034
+#: electrum/lnworker.py:2037
 msgid "Please export new channel backups and store them in a safe place."
 msgstr ""
 
-#: electrum/lnworker.py:2039
+#: electrum/lnworker.py:2042
 msgid "Unusable channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2042
+#: electrum/lnworker.py:2045
 msgid "This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2045
+#: electrum/lnworker.py:2048
 msgid "If you have lost access to that wallet, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:2267
+#: electrum/lnworker.py:2270
 msgid "Forwarding"
 msgstr ""
 
-#: electrum/lnworker.py:2288
+#: electrum/lnworker.py:2291
 msgid "Open channel"
 msgstr ""
 
-#: electrum/lnworker.py:2307
+#: electrum/lnworker.py:2310
 msgid "Close channel"
 msgstr ""
 
-#: electrum/lnworker.py:2609
+#: electrum/lnworker.py:2612
 msgid "Requested channel capacity is over maximum."
 msgstr ""
 
-#: electrum/lnworker.py:2836
+#: electrum/lnworker.py:2839
 msgid "add peer timed out"
 msgstr ""
 
-#: electrum/lnworker.py:2848
+#: electrum/lnworker.py:2851
 msgid "open_channel timed out"
 msgstr ""
 
-#: electrum/lnworker.py:2901
+#: electrum/lnworker.py:2904
 msgid "This invoice has been paid already"
 msgstr ""
 
-#: electrum/lnworker.py:2903
+#: electrum/lnworker.py:2906
 msgid "A payment was already initiated for this invoice"
 msgstr ""
 
-#: electrum/lnworker.py:2905
+#: electrum/lnworker.py:2908
 msgid "A previous attempt to pay this invoice did not clear"
 msgstr ""
 
-#: electrum/lnworker.py:3472
+#: electrum/lnworker.py:3475
 msgid "Missing amount"
 msgstr ""
 
-#: electrum/lnworker.py:3476
+#: electrum/lnworker.py:3479
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:5556
+#: electrum/lnworker.py:5552 electrum/wallet.py:3500 electrum/wallet.py:3545
+msgid "This is a watching-only wallet."
+msgstr ""
+
+#: electrum/lnworker.py:5619
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5574
+#: electrum/lnworker.py:5625
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:5656
+#: electrum/lnworker.py:5629
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr ""
+
+#: electrum/lnworker.py:5759
 msgid "Please enable gossip"
 msgstr ""
 
@@ -8864,10 +8877,6 @@ msgstr ""
 
 #: electrum/wallet.py:3498 electrum/wallet.py:3530
 msgid "Invalid Bitcoin address."
-msgstr ""
-
-#: electrum/wallet.py:3500 electrum/wallet.py:3545
-msgid "This is a watching-only wallet."
 msgstr ""
 
 #: electrum/wallet.py:3507

@@ -9,6 +9,9 @@ from typing import (
 )
 import sys
 import time
+import base64
+import binascii
+import hashlib
 from functools import lru_cache
 
 import electrum_ecc as ecc
@@ -601,6 +604,109 @@ class ImportedChannelBackupStorage(ChannelBackupStorage):
         decrypted = ImportedChannelBackupStorage.decrypt_encrypted_str(data, password=password)
         return ImportedChannelBackupStorage.from_bytes(decrypted)
 
+
+
+# Platurum (BR-258): a channel backup encrypted and authenticated with a key derived from the wallet's SECRET
+# (seed words + passphrase, or the master private key), not with the xpub as the legacy format above.
+#   string   = CHANNEL_BACKUP_MAGIC + base64(body)
+#   body     = 0x81 || nonce(12) || ChaCha20-Poly1305(key, nonce, aad=CHANNEL_BACKUP_MAGIC || 0x81, package)
+#   package  = u16 version(1) || compact_size n || n * (compact_size len || record) || reserved tail (ignored)
+#   record   = the bytes of an ImportedChannelBackupStorage of any known version, as they are
+# A legacy body starts with its password hash version (1, see crypto.pw_encode_with_version_and_mac), so the first
+# byte tells the two apart, and an older app reading 0x81 as a hash version refuses it (UnexpectedPasswordHashVersion).
+CHANNEL_BACKUP_MAGIC = 'channel_backup:'
+CHANNEL_BACKUP_KEYED_VERSION = 0x81
+CHANNEL_BACKUP_PACKAGE_VERSION = 1
+CHANNEL_BACKUP_KEY_DERIVATION = "m/9735'/"  # hardened child of the keystore's master private key
+CHANNEL_BACKUP_KEY_TAG = b"channel_backup_key_v1"
+_CB_NONCE_LEN = 12
+_CB_TAG_LEN = 16
+_CB_AAD = CHANNEL_BACKUP_MAGIC.encode('ascii') + bytes([CHANNEL_BACKUP_KEYED_VERSION])
+CHANNEL_BACKUP_KEYED_MIN_LEN = 1 + _CB_NONCE_LEN + _CB_TAG_LEN
+
+
+class ChannelBackupNotForThisWallet(UserFacingException):
+    """the authentication of a keyed channel backup failed: another wallet's key, or a changed byte"""
+    def __init__(self):
+        UserFacingException.__init__(self, _(
+            "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, "
+            "another passphrase or another derivation path, or it was changed after it was made."))
+
+
+class ChannelBackupPackageError(Exception):
+    """an authentic package this version cannot parse (a broken or a newer writer)"""
+
+
+def channel_backup_key_from_xprv(xprv: str) -> bytes:
+    node = BIP32Node.from_xkey(xprv).subkey_at_private_derivation(CHANNEL_BACKUP_KEY_DERIVATION)
+    return crypto.hmac_oneshot(node.eckey.get_secret_bytes(), CHANNEL_BACKUP_KEY_TAG, hashlib.sha256)
+
+
+def channel_backup_body(data: str) -> bytes:
+    """the decoded body of a channel backup string, legacy or keyed"""
+    if not data.startswith(CHANNEL_BACKUP_MAGIC):
+        raise ValueError("missing or invalid magic bytes")
+    try:
+        return bytes(base64.b64decode(data[len(CHANNEL_BACKUP_MAGIC):], validate=True))
+    except binascii.Error as e:
+        raise crypto.CiphertextFormatError("ciphertext not valid base64") from e
+
+
+def is_keyed_channel_backup_body(body: bytes) -> bool:
+    return body[:1] == bytes([CHANNEL_BACKUP_KEYED_VERSION])
+
+
+def is_keyed_channel_backup_str(data: str) -> bool:
+    try:
+        return is_keyed_channel_backup_body(channel_backup_body(data))
+    except Exception:
+        return False
+
+
+def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes) -> str:
+    if not records:
+        raise ValueError("a channel backup package needs at least one record")
+    vds = BCDataStream()
+    vds.write_uint16(CHANNEL_BACKUP_PACKAGE_VERSION)
+    vds.write_compact_size(len(records))
+    for record in records:
+        vds.write_compact_size(len(record))
+        vds.write(record)
+    nonce = crandom.get_rand_bytes(_CB_NONCE_LEN)
+    ciphertext = crypto.chacha20_poly1305_encrypt(
+        key=key, nonce=nonce, associated_data=_CB_AAD, data=bytes(vds.input))
+    body = bytes([CHANNEL_BACKUP_KEYED_VERSION]) + nonce + ciphertext
+    return CHANNEL_BACKUP_MAGIC + base64.b64encode(body).decode('ascii')
+
+
+def decrypt_channel_backup_package(body: bytes, key: bytes) -> List[bytes]:
+    """the records of a keyed body; raises ChannelBackupNotForThisWallet unless authentic"""
+    assert is_keyed_channel_backup_body(body)
+    if len(body) < CHANNEL_BACKUP_KEYED_MIN_LEN:
+        raise ChannelBackupNotForThisWallet()
+    nonce = body[1:1 + _CB_NONCE_LEN]
+    try:
+        package = crypto.chacha20_poly1305_decrypt(
+            key=key, nonce=nonce, associated_data=_CB_AAD, data=body[1 + _CB_NONCE_LEN:])
+    except ValueError as e:
+        raise ChannelBackupNotForThisWallet() from e
+    return parse_channel_backup_package(package)
+
+
+def parse_channel_backup_package(package: bytes) -> List[bytes]:
+    vds = BCDataStream()
+    vds.write(package)
+    try:
+        version = vds.read_uint16()
+        if version != CHANNEL_BACKUP_PACKAGE_VERSION:
+            raise ChannelBackupPackageError(f"unknown version for channel backup package: {version}")
+        n = vds.read_compact_size()
+        records = []
+        for _i in range(n):
+            records.append(vds.read_bytes(vds.read_compact_size()))
+    except transaction.SerializationError as e:
+        raise ChannelBackupPackageError(f"malformed channel backup package: {e}") from e
+    return records  # the rest of the package is reserved for later fields
 
 class ScriptHtlc(NamedTuple):
     redeem_script: bytes

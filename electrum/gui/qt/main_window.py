@@ -1539,13 +1539,15 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             type_, e, traceback = exc_info
             #self.logger.error("Could not open channel", exc_info=exc_info)
             self.show_error(_('Could not open channel: {}').format(repr(e)))
-        WaitingDialog(self, _('Opening channel...'), task, self.on_open_channel_success, on_failure)
+        # Platurum (BR-258): the password of this already protected call makes the channel backup (no second prompt)
+        WaitingDialog(self, _('Opening channel...'), task,
+                      lambda args: self.on_open_channel_success(args, password=password), on_failure)
 
-    def on_open_channel_success(self, args):
+    def on_open_channel_success(self, args, *, password=None):
         chan, funding_tx = args
         lnworker = self.wallet.lnworker
         if not chan.has_onchain_backup():
-            data = lnworker.export_channel_backup(chan.channel_id)
+            data = lnworker.export_channel_backup(chan.channel_id, password=password)
             help_text = messages.MSG_CREATED_NON_RECOVERABLE_CHANNEL
             help_text += '\n\n' + _('Alternatively, you can save a backup of your wallet file from the File menu')
             self.show_qrcode(
@@ -2319,6 +2321,9 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         if not self.wallet.lnworker:
             self.show_error(_('Lightning is disabled'))
             return
+        if lnutil.is_keyed_channel_backup_str(encrypted):  # Platurum (BR-258): opened with the wallet's secret
+            self._import_keyed_channel_backup(encrypted)
+            return
         try:
             self.wallet.lnworker.import_channel_backup(encrypted)
         except UserFacingException as e:
@@ -2326,6 +2331,22 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         except Exception as e:
             self.show_error("failed to import backup" + '\n' + str(e))
             return
+
+    @protected
+    def _import_keyed_channel_backup(self, encrypted: str, password):
+        try:
+            self.wallet.lnworker.import_channel_backup(encrypted, password=password)
+        except UserFacingException as e:
+            self.show_warning(str(e))
+        except Exception as e:
+            self.show_error("failed to import backup" + '\n' + str(e))
+
+    @protected
+    def show_channel_backup(self, channel_id: bytes, password):
+        """Platurum (BR-258): the channel backup is made with the wallet's secret, hence the password"""
+        data = self.wallet.lnworker.export_channel_backup(channel_id, password=password)
+        self.show_qrcode(data, 'channel backup', help_text=messages.MSG_LN_EXPLAIN_SCB_BACKUPS,
+                         show_copy_text_btn=True)
 
     def read_tx_from_qrcode(self):
         def cb(success: bool, error: str, data):

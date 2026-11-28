@@ -4474,6 +4474,9 @@ msgstr "Tego ziarna nie można wyświetlić jako słów. Zachowaj frazę ziarna,
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NIE UFAJ TEJ WIADOMOŚCI]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Ten portfel nie może otworzyć tej kopii zapasowej kanału: została utworzona przez portfel z innymi słowami ziarna, innym tekstem szyfrującym lub inną ścieżką derywacji albo została zmieniona po utworzeniu."
+
 msgid "Destination node"
 msgstr "Węzeł docelowy"
 
@@ -4555,11 +4558,18 @@ msgstr "Brak kwoty"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Rachunek wymaga od nas ryzyka zablokowania środków na nierozsądnie długi czas."
 
+msgid "This is a watching-only wallet."
+msgstr "To jest portfel tylko do obserwacji."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "W twoim portfelu jest już nowsza wersja tej kopii zapasowej."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Zaimportowanej kopii zapasowej kanału nie można użyć do zażądania wymuszonego zamknięcia. Wygeneruj nową kopię zapasową. Jeśli utraciłeś dane portfela, zgłoś problem na GitHubie."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Zaimportowane kopie zapasowe kanałów: {} z {}."
 
 msgid "Please enable gossip"
 msgstr "Włącz gossip"
@@ -6577,9 +6587,6 @@ msgstr "Wartość wyjścia pozostała po odjęciu prowizji jest zbyt niska."
 
 msgid "Invalid Bitcoin address."
 msgstr "Nieprawidłowy adres Bitcoin."
-
-msgid "This is a watching-only wallet."
-msgstr "To jest portfel tylko do obserwacji."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

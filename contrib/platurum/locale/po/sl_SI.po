@@ -4479,6 +4479,9 @@ msgstr "Tega semena ni mogoče prikazati kot besede. Shranite frazo semena, iz k
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE ZAUPAJTE TEMU SPOROČILU]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "Ta denarnica ne more odpreti te varnostne kopije kanala: ustvarila jo je denarnica z drugimi besedami semena, drugo dodatno frazo ali drugo potjo izpeljave ali pa je bila po ustvarjanju spremenjena."
+
 msgid "Destination node"
 msgstr "Ciljno vozlišče"
 
@@ -4560,11 +4563,18 @@ msgstr "Manjka znesek"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "Račun od nas zahteva, da tvegamo zaklepanje sredstev za nerazumno dolgo."
 
+msgid "This is a watching-only wallet."
+msgstr "To je denarnica samo za opazovanje."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "V denarnici že imate novejšo različico te varnostne kopije."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "Uvožene varnostne kopije kanala ni mogoče uporabiti za zahtevo prisilnega zaprtja. Ustvarite novo varnostno kopijo. Če ste izgubili podatke denarnice, odprite prijavo težave na GitHubu."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "Uvožene varnostne kopije kanalov: {} od {}."
 
 msgid "Please enable gossip"
 msgstr "Vklopite gossip"
@@ -6600,9 +6610,6 @@ msgstr "Vrednost izhoda, ki ostane po proviziji, je prenizka."
 
 msgid "Invalid Bitcoin address."
 msgstr "Neveljaven Bitcoin naslov."
-
-msgid "This is a watching-only wallet."
-msgstr "To je denarnica samo za opazovanje."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr "S to vrsto naslova ni mogoče podpisovati sporočil:"

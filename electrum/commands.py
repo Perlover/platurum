@@ -2043,14 +2043,14 @@ class Commands(Logger):
         chan_id, _ = channel_id_from_funding_tx(txid, int(index))
         if chan_id not in wallet.lnworker.channels:
             raise UserFacingException(f'Unknown channel {channel_point}')
-        return wallet.lnworker.export_channel_backup(chan_id)
+        return wallet.lnworker.export_channel_backup(chan_id, password=password)
 
-    @command('wl')
-    async def import_channel_backup(self, encrypted, wallet: Abstract_Wallet = None):
+    @command('wpl')
+    async def import_channel_backup(self, encrypted, password=None, wallet: Abstract_Wallet = None):
         """
         arg:str:encrypted:Encrypted channel backup
         """
-        return wallet.lnworker.import_channel_backup(encrypted)
+        return wallet.lnworker.import_channel_backup(encrypted, password=password)
 
     @command('wnpl')
     async def get_channel_ctx(self, channel_point, password=None, iknowwhatimdoing=False, wallet: Abstract_Wallet = None):

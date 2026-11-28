@@ -4469,6 +4469,9 @@ msgstr "این سید را نمی‌توان به‌صورت کلمه نشان �
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[به این پیام اعتماد نکنید]:"
 
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
+msgstr "این کیف پول نمی‌تواند این پشتیبان کانال را باز کند: این پشتیبان با کیف پولی ساخته شده که کلمات سید، عبارت عبور یا مسیر اشتقاق دیگری داشته، یا پس از ساخته‌شدن تغییر کرده است."
+
 msgid "Destination node"
 msgstr ""
 
@@ -4550,11 +4553,18 @@ msgstr "مقدار مشخص نشده است"
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr "این صورت‌حساب ما را در معرض خطر قفل شدن وجوه برای مدتی غیرمعقول طولانی قرار می‌دهد."
 
+msgid "This is a watching-only wallet."
+msgstr "این یک کیف پول فقط‌مشاهده‌ای است."
+
 msgid "You already have a newer version of this backup in your wallet."
 msgstr "نسخهٔ جدیدتری از این پشتیبان در کیف پول شما وجود دارد."
 
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr "از پشتیبان کانالی که وارد کردید نمی‌توان برای درخواست بستن اجباری استفاده کرد. لطفاً پشتیبان جدیدی بسازید. اگر داده‌های کیف پول خود را از دست داده‌اید، لطفاً در GitHub یک گزارش مشکل (issue) ثبت کنید."
+
+#, python-brace-format
+msgid "{} of {} channel backups were imported."
+msgstr "پشتیبان‌های کانال واردشده: {} از {}."
 
 msgid "Please enable gossip"
 msgstr "لطفاً گاسیپ را فعال کنید"
@@ -6560,9 +6570,6 @@ msgstr "مقدار باقی‌ماندهٔ خروجی پس از کسر کارم�
 
 msgid "Invalid Bitcoin address."
 msgstr "آدرس بیت‌کوین نامعتبر است."
-
-msgid "This is a watching-only wallet."
-msgstr "این یک کیف پول فقط‌مشاهده‌ای است."
 
 msgid "Cannot sign messages with this type of address:"
 msgstr ""

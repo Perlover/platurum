@@ -19,6 +19,7 @@ from electrum.util import (
     UserFacingException,
 )
 from electrum.lnutil import MIN_FUNDING_SAT, PaymentFeeBudget
+from electrum.lnutil import channel_backup_body, is_keyed_channel_backup_body, CHANNEL_BACKUP_KEYED_MIN_LEN
 from electrum.lnchannel import ChannelState
 from electrum.plugin import run_hook
 from electrum.wallet import Multisig_Wallet
@@ -1324,6 +1325,14 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
     @pyqtSlot(str, result=bool)
     def isValidChannelBackup(self, backup_str):
+        try:
+            # Platurum (BR-258): a keyed backup is checked by its shape only, so that importing it reaches the
+            # refusal of a wallet that cannot open it (other words, passphrase or path; watching-only)
+            body = channel_backup_body(backup_str)
+            if is_keyed_channel_backup_body(body):
+                return len(body) >= CHANNEL_BACKUP_KEYED_MIN_LEN
+        except Exception:
+            return False
         try:
             assert backup_str.startswith('channel_backup:')
             encrypted = backup_str[15:]

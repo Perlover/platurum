@@ -4704,6 +4704,9 @@ msgstr "Αυτός ο σπόρος δεν έχει μορφή λέξεων. Φυ
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ΜΗΝ ΕΜΠΙΣΤΕΥΕΣΤΕ ΑΥΤΟ ΤΟ ΜΗΝΥΜΑ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Ο διακομιστής LNURL απάντησε με σφάλμα:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Αυτό το πορτοφόλι δεν μπορεί να ανοίξει αυτό το αντίγραφο ασφαλείας καναλιού: δημιουργήθηκε από πορτοφόλι με άλλες λέξεις κλειδιά, άλλη συνθηματική φράση ή άλλη διαδρομή παραγωγής ή τροποποιήθηκε μετά τη δημιουργία του."
 
@@ -4840,6 +4843,12 @@ msgstr "Η εφαρμογή δεν γνωρίζει αυτό το είδος α�
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Η απάντηση της υπηρεσίας είναι αλλοιωμένη."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Ο διακομιστής του παραλήπτη δεν έστειλε παραστατικό."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Σφάλμα ανάλυσης παραστατικού Lightning"

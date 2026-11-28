@@ -4693,6 +4693,9 @@ msgstr "Ez a mag nem jeleníthető meg szavakként. Őrizd meg azokat a magszava
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE BÍZZ MEG EBBEN AZ ÜZENETBEN]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Az LNURL-szerver hibával válaszolt:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Ez a tárca nem tudja megnyitni ezt a csatorna biztonsági mentést: más magszavakkal, más kulcsszöveggel vagy más származtatási útvonallal rendelkező tárca készítette, vagy a készítése után megváltoztatták."
 
@@ -4829,6 +4832,12 @@ msgstr "Az alkalmazás nem ismeri ezt a választípust."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "A szolgáltató válasza sérült."
+
+msgid "The recipient's server answered with an error:"
+msgstr "A címzett szervere hibával válaszolt:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "A címzett szervere nem küldött fizetési kérelmet."
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

@@ -4711,6 +4711,9 @@ msgstr "Цю сід-фразу неможливо показати словам�
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ ДОВІРЯЙТЕ ЦЬОМУ ПОВІДОМЛЕННЮ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Сервер LNURL відповів помилкою:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Цей гаманець не може відкрити цю резервну копію каналу: її створив гаманець з іншою сід-фразою, іншою кодовою фразою чи іншим шляхом деривації, або її змінили після створення."
 
@@ -4848,6 +4851,12 @@ msgstr "Такий вид відповіді застосунку невідом
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Відповідь сервісу пошкоджена."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Сервер одержувача відповів помилкою:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Сервер одержувача не надіслав рахунок."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Помилка розбору рахунку Lightning"

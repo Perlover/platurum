@@ -4704,6 +4704,9 @@ msgstr "Այս սերմը հնարավոր չէ ցույց տալ բառերով
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ՄԻ ՎՍՏԱՀԵՔ ԱՅՍ ՀԱՂՈՐԴԱԳՐՈՒԹՅԱՆԸ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL սերվերը պատասխանեց սխալով:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Այս դրամապանակը չի կարող բացել ալիքի այս պահուստային պատճենը: այն ստեղծվել է այլ սերմով, այլ գաղտնի արտահայտությամբ կամ այլ ածանցման ուղով դրամապանակի կողմից, կամ փոփոխվել է ստեղծվելուց հետո։"
 
@@ -4840,6 +4843,12 @@ msgstr "Հավելվածը չի ճանաչում պատասխանի այս տե�
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Ծառայության պատասխանը վնասված է։"
+
+msgid "The recipient's server answered with an error:"
+msgstr "Ստացողի սերվերը պատասխանեց սխալով:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Ստացողի սերվերը հաշիվ-ֆակտուրա չուղարկեց։"
 
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning հաշիվ-ֆակտուրան մշակելիս սխալ"

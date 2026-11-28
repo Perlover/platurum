@@ -4686,6 +4686,9 @@ msgstr "このシードは単語として表示できません。ウォレット
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[このメッセージを信頼しないでください]："
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL サーバーがエラーを返しました："
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "このチャネルバックアップは、このウォレットでは開けません：別のシード、別のパスフレーズ、または別の派生パスのウォレットで作成されたか、作成後に変更されています。"
 
@@ -4821,6 +4824,12 @@ msgstr "アプリはこの種類の応答を認識できません。"
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "サービスの応答が破損しています。"
+
+msgid "The recipient's server answered with an error:"
+msgstr "受取人のサーバーがエラーを返しました："
+
+msgid "The recipient's server sent no invoice."
+msgstr "受取人のサーバーは請求書を送信しませんでした。"
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

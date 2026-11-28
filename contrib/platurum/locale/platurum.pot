@@ -6,6 +6,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 "X-Platurum-SourceStringCount: 3221\n"
+"X-Platurum-SourceStringCount: 3150\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -4534,7 +4535,7 @@ msgstr ""
 msgid "Max comment length: {} characters"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:467 electrum/payment_identifier.py:418
+#: electrum/gui/qt/send_tab.py:467 electrum/payment_identifier.py:428
 #, python-brace-format
 msgid "Amount must be between {} and {} sat."
 msgstr ""
@@ -6369,6 +6370,10 @@ msgstr ""
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr ""
 
+#: electrum/lnurl.py:60
+msgid "The LNURL server answered with an error:"
+msgstr ""
+
 #: electrum/lnutil.py:632
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr ""
@@ -6494,11 +6499,15 @@ msgid "The channel backup you imported cannot be used to request a force close. 
 msgstr ""
 
 #: electrum/lnworker.py:5744
+#: electrum/lnworker.py:5626
+#: electrum/lnworker.py:5632
+#: electrum/lnworker.py:5636
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
 
 #: electrum/lnworker.py:5874
+#: electrum/lnworker.py:5766
 msgid "Please enable gossip"
 msgstr ""
 
@@ -6519,39 +6528,47 @@ msgstr ""
 msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 
-#: electrum/payment_identifier.py:241
+#: electrum/payment_identifier.py:242
 msgid "Error parsing LNURL"
 msgstr ""
 
-#: electrum/payment_identifier.py:262
+#: electrum/payment_identifier.py:263
 msgid "Error parsing URI"
 msgstr ""
 
-#: electrum/payment_identifier.py:342
+#: electrum/payment_identifier.py:343
 msgid "Openalias address invalid"
 msgstr ""
 
-#: electrum/payment_identifier.py:394
+#: electrum/payment_identifier.py:395
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
 msgstr ""
 
-#: electrum/payment_identifier.py:398
+#: electrum/payment_identifier.py:399
 msgctxt "SuccessAction"
 msgid "The app does not know this kind of reply."
 msgstr ""
 
-#: electrum/payment_identifier.py:400
+#: electrum/payment_identifier.py:401
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr ""
 
-#: electrum/payment_identifier.py:562 electrum/payment_identifier.py:566
+#: electrum/payment_identifier.py:410
+msgid "The recipient's server answered with an error:"
+msgstr ""
+
+#: electrum/payment_identifier.py:411
+msgid "The recipient's server sent no invoice."
+msgstr ""
+
+#: electrum/payment_identifier.py:580 electrum/payment_identifier.py:584
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
-#: electrum/payment_identifier.py:568
+#: electrum/payment_identifier.py:586
 msgid "Invoice requires unknown or incompatible Lightning feature"
 msgstr ""
 

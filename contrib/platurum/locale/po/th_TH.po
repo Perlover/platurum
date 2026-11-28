@@ -4695,6 +4695,9 @@ msgstr "ไม่สามารถแสดง Seed นี้เป็นคำ
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[อย่าเชื่อถือข้อความนี้]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "เซิร์ฟเวอร์ LNURL ตอบกลับด้วยข้อผิดพลาด:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "กระเป๋าเงินนี้ไม่สามารถเปิดข้อมูลสำรองของช่องนี้ได้: ข้อมูลสำรองนี้สร้างโดยกระเป๋าเงินที่มีคำ Seed ข้อความรหัสผ่าน หรือเส้นทางที่มาที่ต่างกัน หรือถูกแก้ไขหลังจากสร้างขึ้น"
 
@@ -4830,6 +4833,12 @@ msgstr "แอปไม่รู้จักคำตอบประเภทน
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "คำตอบของบริการเสียหาย"
+
+msgid "The recipient's server answered with an error:"
+msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "เซิร์ฟเวอร์ของผู้รับไม่ได้ส่งใบแจ้งหนี้มา"
 
 msgid "Error parsing Lightning invoice"
 msgstr "เกิดข้อผิดพลาดในการแยกวิเคราะห์ใบแจ้งหนี้ Lightning"

@@ -4704,6 +4704,9 @@ msgstr "این سید را نمی‌توان به‌صورت کلمه نشان �
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[به این پیام اعتماد نکنید]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "سرور LNURL با خطا پاسخ داد:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "این کیف پول نمی‌تواند این پشتیبان کانال را باز کند: این پشتیبان با کیف پولی ساخته شده که کلمات سید، عبارت عبور یا مسیر اشتقاق دیگری داشته، یا پس از ساخته‌شدن تغییر کرده است."
 
@@ -4840,6 +4843,12 @@ msgstr "برنامه این نوع پاسخ را نمی‌شناسد."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "پاسخ سرویس خراب است."
+
+msgid "The recipient's server answered with an error:"
+msgstr "سرور گیرنده با خطا پاسخ داد:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "سرور گیرنده هیچ صورت‌حسابی نفرستاد."
 
 msgid "Error parsing Lightning invoice"
 msgstr "خطا در تجزیهٔ صورت‌حساب Lightning"

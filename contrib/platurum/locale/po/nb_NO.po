@@ -4704,6 +4704,9 @@ msgstr "Denne seeden kan ikke vises som ord. Ta vare på seedfrasen lommeboken b
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[IKKE STOL PÅ DENNE MELDINGEN]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL-serveren svarte med en feil:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Denne lommeboken kan ikke åpne denne kanalsikkerhetskopien: den ble laget av en lommebok med andre seedord, en annen passordfrase eller en annen avledningssti, eller den ble endret etter at den ble laget."
 
@@ -4840,6 +4843,12 @@ msgstr "Appen kjenner ikke denne typen svar."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Svaret fra tjenesten er skadet."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Mottakerens server svarte med en feil:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Mottakerens server sendte ingen faktura."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Feil ved tolking av Lightning-faktura"

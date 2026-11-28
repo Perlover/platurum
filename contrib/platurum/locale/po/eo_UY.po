@@ -4704,6 +4704,9 @@ msgstr "Ĉi tiu semo ne povas esti montrata kiel vortoj. Konservu la semfrazon, 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE FIDU ĈI TIUN MESAĜON]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "La LNURL-servilo respondis per eraro:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Ĉi tiu monujo ne povas malfermi ĉi tiun kanalan savkopion: ĝin kreis monujo kun aliaj semvortoj, alia pasfrazo aŭ alia derivada vojo, aŭ ĝi estis ŝanĝita post sia kreado."
 
@@ -4840,6 +4843,12 @@ msgstr "La aplikaĵo ne konas tian respondotipon."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "La serva respondo difektiĝis."
+
+msgid "The recipient's server answered with an error:"
+msgstr "La servilo de la ricevonto respondis per eraro:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "La servilo de la ricevonto sendis neniun fakturon."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Eraro dum analizo de Lightning-fakturo"

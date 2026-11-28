@@ -4698,6 +4698,9 @@ msgstr "Cette graine ne peut pas être affichée sous forme de mots. Conservez l
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE FAITES PAS CONFIANCE À CE MESSAGE] :"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Le serveur LNURL a répondu par une erreur :"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Ce portefeuille ne peut pas ouvrir cette sauvegarde de canal : elle a été créée par un portefeuille ayant une autre graine, une autre phrase secrète ou un autre chemin de dérivation, ou elle a été modifiée après sa création."
 
@@ -4834,6 +4837,12 @@ msgstr "L'application ne connaît pas ce type de réponse."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "La réponse du service est corrompue."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Le serveur du destinataire a répondu par une erreur :"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Le serveur du destinataire n'a envoyé aucune facture."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Erreur lors de l'analyse de la facture Lightning"

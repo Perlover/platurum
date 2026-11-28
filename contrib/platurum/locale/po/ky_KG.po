@@ -4704,6 +4704,9 @@ msgstr "Бул Seed-ди сөздөр түрүндө көрсөтүүгө бол
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[БУЛ БИЛДИРҮҮГӨ ИШЕНБЕҢИЗ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL сервери ката менен жооп берди:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Бул капчык каналдын бул камдык көчүрмөсүн ача албайт: ал башка Seed сөздөрү, башка кошумча сырсөз же башка деривация жолу бар капчык менен түзүлгөн, же түзүлгөндөн кийин өзгөртүлгөн."
 
@@ -4840,6 +4843,12 @@ msgstr "Колдонмо мындай жооп түрүн билбейт."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Кызматтын жообу бузулган."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Алуучунун сервери ката менен жооп берди:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Алуучунун сервери эсеп жөнөткөн жок."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning эсебин талдоодо ката"

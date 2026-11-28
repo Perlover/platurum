@@ -4700,6 +4700,9 @@ msgstr "Tento seed nelze zobrazit jako slova. Uschovejte si seed frázi, ze kter
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NEDŮVĚŘUJTE TÉTO ZPRÁVĚ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Server LNURL odpověděl chybou:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Tato peněženka nemůže tuto zálohu kanálu otevřít: byla vytvořena peněženkou s jiným seedem, jinou bezpečnostní frází nebo jinou cestou derivace, nebo byla po vytvoření změněna."
 
@@ -4837,6 +4840,12 @@ msgstr "Tento druh odpovědi aplikace nezná."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Odpověď služby je poškozená."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Server příjemce odpověděl chybou:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Server příjemce neposlal žádnou fakturu."
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

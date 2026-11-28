@@ -868,3 +868,4 @@ ChannelBackup|	Yes, it is copied	both	a72d9b8c32a5d3b967186f2322644091c503eaaf94
 ChannelBackup|	No	both	0c70665b6eb65f1aebf3b59f684ce52ed3473b2443ed4b4e0b815e2e9d66b8c2	fork	OK	the channel backup (BR-259)	No
 ChannelBackup|	You can change this later in Settings.	both	8e9bdc8451bfe6f6d77eaacb6cf5fa4bab1e2134003667978d8e8210e0498063	fork	OK		You can change it later in “Settings”.
 Channels|	A channel another node opens to you cannot be recovered from your seed: the wallet keeps it in the channel backup.	both	46d863e8ae636f67f5c4ff390e9249fbc1f723d07667bd38078015a177757526	fork	OK	the channel backup (BR-259)	A channel that another node opens to you cannot be restored from the seed: the wallet keeps it in the channel backup.
+	The recipient's server sent no invoice.	both	f46a93b736877d852a13509f4619744100dd4cd66a6770be89cfa682ad8fb7c4	fork	OK	status	The payee's server did not transmit an invoice.

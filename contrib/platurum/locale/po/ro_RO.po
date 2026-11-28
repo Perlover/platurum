@@ -4711,6 +4711,9 @@ msgstr "Această frază secretă nu poate fi afișată sub formă de cuvinte. P�
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NU AVEA ÎNCREDERE ÎN ACEST MESAJ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Serverul LNURL a răspuns cu o eroare:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Acest portofel nu poate deschide această copie de rezervă a canalului: a fost creată de un portofel cu o altă frază secretă, o altă frază de acces sau o altă cale de derivare ori a fost modificată după creare."
 
@@ -4848,6 +4851,12 @@ msgstr "Aplicația nu cunoaște acest tip de răspuns."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Răspunsul serviciului e corupt."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Serverul destinatarului a răspuns cu o eroare:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Serverul destinatarului nu a trimis nicio factură."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Eroare la analizarea facturii Lightning"

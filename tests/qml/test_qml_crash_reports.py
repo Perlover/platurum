@@ -91,7 +91,7 @@ class TestTheShownReportNamesTheBuild(unittest.TestCase):
         with mock.patch('electrum.base_crash_reporter.get_git_version', return_value=None):
             data = QEAppController.crashData(reporter)
         shown = data['reportstring']
-        self.assertIn('<li>Platurum version: 0.1.0</li>', shown)
+        self.assertIn('<li>Platurum version: 1.0.0</li>', shown)
         self.assertIn('<li>Electrum version: 4.8.4</li>', shown)
         self.assertIn('ValueError: boom', shown)
         self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},

@@ -12,8 +12,9 @@
 #                 typed)
 #   --sign-with   token (default: release-key.sh sign --token, the YubiKey) or keystore (the .p12, e.g. from KeePass)
 #   --out-root    where the release directory Platurum-<version>/ is made (default ~/platurum-releases)
-#   --seed-cache  passed to build-release-apk.sh (a first build without a cache takes hours); never the key
-#                 directory, the default one, a key file of the run, inside one of them or around one
+#   --seed-cache  passed to build-release-apk.sh, resolved (a first build without a cache takes hours); never the key
+#                 directory, the default one, any key file of the key directory (whatever --sign-with), inside one
+#                 of them or around one
 #   --codes-log   the log of released versionCodes (default: released-codes.txt next to this script, in the
 #                 repository); any other file makes the run a REHEARSAL
 #
@@ -30,7 +31,7 @@
 # public certificate digest files; the PIN, password and keystore files are checked by name and stat and their paths
 # handed to release-key.sh. A codes log inside the key directory, resolving to one of its files, or named *.token-pin,
 # *.password or *.p12 is refused before it is read, and a malformed log line is named by its number, never printed.
-# The builders' output reaches the terminal as printable ASCII only.
+# The builders' output (stdout and stderr) reaches the terminal as printable ASCII only.
 # A rehearsal (--module softhsm, --arch x86_64, or a --codes-log that is not the repository's) needs its own
 # --codes-log (outside any git work tree and Syncthing folder, not the repository's log under another name),
 # --out-root (not the default root, inside it or containing it) and --key-dir (not the default one); it reads the
@@ -428,11 +429,20 @@ for f in developer.p12 developer.password developer.token-pin upload.p12 upload.
     SECRETS+=("$r")
 done
 # the build cache seed (BR-243): it is copied into the clone, which the networked build container mounts read-write —
-# never the key directory, the default one, a key file of this run, inside any of them or around any of them
+# never the key directory, the default one, any key file of the key directory (this run's or the other mode's: a
+# developer.p12 next to a token run is still a key), inside any of them or around any of them; the builder gets the
+# path resolved here (S), so a link retargeted after this check is not followed again
+S=""
 if [ -n "$SEED" ]; then
     safe_path "$SEED"
     S=$(realpath -e -- "$SEED") || die "refused: --seed-cache directory does not exist: $SEED"
-    for k in "$KEY_DIR" ${DEF_KEYS_R:+"$DEF_KEYS_R"} "${SECRETS[@]}"; do
+    KEYFILES=()
+    for f in developer.p12 developer.password developer.token-pin upload.p12 upload.password; do
+        [ -e "$KEY_DIR/$f" ] || continue
+        r=$(realpath -e -- "$KEY_DIR/$f") || die "refused: $KEY_DIR/$f does not resolve"
+        KEYFILES+=("$r")
+    done
+    for k in "$KEY_DIR" ${DEF_KEYS_R:+"$DEF_KEYS_R"} "${KEYFILES[@]}"; do
         if is_within "$S" "$k" || is_within "$k" "$S"; then
             die "refused: --seed-cache $SEED is, is inside or contains $k (a key directory or key file); it would be copied into the build"
         fi
@@ -454,15 +464,19 @@ flock -n 7 || die "refused: another release run holds $ROOT/.release.lock"
 # ---------- 2. build: the APK, then the AAB (every build before any signing: the token is asked for once) ----------
 STEP=build
 BARGS=("$ARCH" --ref "$COMMIT")
-[ -z "$SEED" ] || BARGS+=(--seed-cache "$SEED")
-build_kind() {   # build_kind apk|aab: the builder's stdout kept raw in builder-KIND.out, a printable copy on the terminal
+[ -z "$S" ] || BARGS+=(--seed-cache "$S")
+# build_kind apk|aab: the builder's stdout kept raw in builder-KIND.out, a printable copy on the terminal; its stderr
+# (where its failures, a failing build's log tail and the verification containers' stderr go) into builder-KIND.err,
+# shown printable once the builder exited
+build_kind() {
     local kind=$1 rc label="" args=("${BARGS[@]}")
     [ "$kind" = apk ] || { label=" ($kind)"; args+=(--aab); }
     echo "release-tag: building the $kind for $ARCH of $COMMIT (build-release-apk.sh; it takes the build lock itself)"
     set +e
-    bash "$BUILDER" "${args[@]}" < /dev/null | tee "$TMPD/builder-$kind.out" | term
+    bash "$BUILDER" "${args[@]}" < /dev/null 2> "$TMPD/builder-$kind.err" | tee "$TMPD/builder-$kind.out" | term
     rc=${PIPESTATUS[0]}
     set -e
+    term < "$TMPD/builder-$kind.err" >&2
     [ "$rc" = 0 ] || die "FAILED at step build$label (exit $rc): build-release-apk.sh"
 }
 build_kind apk
@@ -680,5 +694,5 @@ echo "release-tag: OK: $FINAL"
 echo "release-tag: SHA256SUMS:"; cat -- "$FINAL/SHA256SUMS"
 echo "release-tag: developer certificate SHA-256: $DEV_CERT"
 if [ "$REHEARSAL" = 0 ]; then
-    echo "release-tag: commit the new line of $LOG_PATH_IN_REPO (git add $LOG_PATH_IN_REPO && git commit)"
+    echo "release-tag: commit the new lines of $LOG_PATH_IN_REPO (git add $LOG_PATH_IN_REPO && git commit)"
 fi

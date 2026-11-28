@@ -19,7 +19,12 @@
 #
 # env:
 #   PLATURUM_RELEASE_BUILD_DIR  release build area (default: <main checkout>/.apk-build/release): the clone (src/)
-#                               and the results (out/<time>-<commit>/Platurum-<version>-<abi>-release-unsigned.apk|.aab)
+#                               and the results (out/<time>-<commit>/Platurum-<version>-<abi>-release-unsigned.apk|.aab).
+#                               The clone is this script's only: the marker src.release-clone next to it holds its
+#                               resolved path, written when this script makes the clone (or takes an empty directory
+#                               there); an existing src without that marker is refused before anything is removed. A
+#                               clone made before the marker existed is marked by hand, once (the refusal names the
+#                               printf command)
 #   PLATURUM_BUILD_DIR          the TEST build area (default: <main checkout>/.apk-build), only to refuse it: the
 #                               release clone is never the test clone, inside it or around it, never the main
 #                               checkout or a worktree of this repository
@@ -30,8 +35,8 @@
 # every build, under the lock, the clone gets a NEW .git (cloned from this repository; the old one removed, never
 # followed), the work tree is cleaned first and then checked out from it, every git command here runs with hooks,
 # fsmonitor and submodule recursion off, none runs on the clone after the container, the cache directory is no symbolic
-# link, and what the container printed reaches the terminal as printable ASCII only. No builder container may exist
-# when it starts.
+# link, and what the container printed (and what the verification containers print, stdout and stderr) reaches the
+# terminal as printable ASCII only. No builder container may exist when it starts.
 # Nothing here signs: signing is a separate step (contrib/platurum/release/). The checks (offline container, read-only):
 # APK: no signature (no META-INF/*.SF|RSA|DSA|EC, no APK signing block), zipalign -c -P 16 4; package
 # app.platurum.wallet, label Platurum, versionName = PLATURUM_VERSION, versionCode = get_apk_versioncode.py --release,
@@ -110,7 +115,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --verify-only) [ $# -ge 2 ] || die "--verify-only needs a file"; VERIFY_ONLY="$2"; shift 2 ;;
-        -h|--help) sed -n '2,44p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,52p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -154,6 +159,11 @@ INSPECT='
 
 count() { sed -n "s/^$1 //p" <<<"$VERIFY_OUT"; }
 
+# A verification container reads a file the networked build container wrote, and its tools (aapt, unzip, java) may
+# echo that file's bytes on stderr: its stdout is captured into VERIFY_OUT as before, its stderr goes through term to
+# this stderr — `VERIFY_OUT=$( { docker run … 2>&1 1>&3 3>&- | term >&2; } 3>&1 )`: fd 3 is the capture, the
+# substitution returns only after term ended, and pipefail keeps docker's exit code.
+
 # the content of the aapt sections (VERIFY_OUT): identity, resources, dex, packaged QML and catalogs.
 # $1: PLATURUM_VERSION, $2: versionCode, $3: the number of catalogs. Sets VERIFY_PKG, VERIFY_CODE, VERIFY_VERSION.
 check_content() {
@@ -187,7 +197,7 @@ verify_apk() {
     local apk="$1" want_version="$2" want_code="$3" want_catalogs="$4" apk_dir apk_name
     apk_dir=$(dirname "$apk"); apk_name=$(basename "$apk")
     docker image inspect "$IMAGE" >/dev/null 2>&1 || die "image $IMAGE not found"
-    VERIFY_OUT=$(docker run --rm --name "platurum-release-verify-$$" --network none \
+    VERIFY_OUT=$( { docker run --rm --name "platurum-release-verify-$$" --network none \
         --user "$(id -u):$(id -g)" -v "$apk_dir:/apk:ro" \
         --entrypoint /bin/bash "$IMAGE" -c '
             set -euo pipefail
@@ -204,7 +214,7 @@ verify_apk() {
             set -e
             sed "s/^/apksigner: /" /tmp/apksigner.out | head -n 5
 '"$INSPECT"'
-        ' verify "$apk_name") || die "verification container failed"
+        ' verify "$apk_name" 2>&1 1>&3 3>&- | term >&2; } 3>&1 ) || die "verification container failed"
     printf '%s\n' "$VERIFY_OUT" | term
     # unsigned first: a signed file is not the output of a release-unsigned build
     [ "$(count v1_sig_entries)" = 0 ] || die "the APK is signed: $(count v1_sig_entries) v1 signature entries in META-INF"
@@ -260,7 +270,7 @@ ensure_bundletool_image() {
 verify_aab() {
     local aab="$1" want_version="$2" want_code="$3" want_catalogs="$4" want_perms="$5" aab_dir aab_name man got
     aab_dir=$(dirname "$aab"); aab_name=$(basename "$aab")
-    VERIFY_OUT=$(docker run --rm --name "platurum-release-verify-$$" --network none --read-only --tmpfs /tmp:exec,size=2g \
+    VERIFY_OUT=$( { docker run --rm --name "platurum-release-verify-$$" --network none --read-only --tmpfs /tmp:exec,size=2g \
         -e HOME=/tmp --user "$(id -u):$(id -g)" -v "$aab_dir:/aab:ro" \
         --entrypoint /bin/bash "$BUNDLETOOL_IMAGE" -c '
             set -euo pipefail
@@ -286,7 +296,7 @@ verify_aab() {
             cd /tmp && unzip -q u.apks universal.apk
             A=/tmp/universal.apk
 '"$INSPECT"'
-        ' verify "$aab_name" "$BUNDLETOOL_SHA256") || die "verification container failed"
+        ' verify "$aab_name" "$BUNDLETOOL_SHA256" 2>&1 1>&3 3>&- | term >&2; } 3>&1 ) || die "verification container failed"
     printf '%s\n' "$VERIFY_OUT" | term
     [ "$(grep -c '^bundletool-jar-sha256 ' <<<"$VERIFY_OUT")" = 1 ] && [ "$(count bundletool-jar-sha256)" = "$BUNDLETOOL_SHA256" ] \
         || die "the bundletool jar is not $BUNDLETOOL_SHA256"
@@ -342,6 +352,41 @@ while IFS= read -r line; do
             || die "release clone $CLONE is a work tree of this repository" ;;
     esac
 done < <(git -C "$REPO" worktree list --porcelain)
+# The clone is only ever one this script made: the marker next to it (in the area, outside every container's mount:
+# build.sh mounts the clone and its .gradle, a verification only the directory of the file it checks) holds the
+# clone's resolved path. An existing $CLONE without that marker naming it — another repository, a data directory, a
+# wrong PLATURUM_RELEASE_BUILD_DIR — is refused here, before anything is created or removed; an empty directory is
+# taken (and marked under the lock below). Bash only: the tools are checked after this step.
+MARKER="$CLONE.release-clone"
+dir_is_empty() {
+    local e
+    for e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+        if [ -e "$e" ] || [ -L "$e" ]; then return 1; fi
+    done
+    return 0
+}
+# sets CLONE_STATE: marked (made by this script), new (absent) or empty (an empty directory); refuses anything else
+release_clone_state() {
+    local qc qm
+    if [ -e "$MARKER" ] || [ -L "$MARKER" ]; then
+        [ -f "$MARKER" ] && [ ! -L "$MARKER" ] || die "$MARKER is not a regular file: nothing is removed"
+    fi
+    if [ ! -e "$CLONE" ] && [ ! -L "$CLONE" ]; then
+        CLONE_STATE=new
+    elif [ -f "$MARKER" ] && [ "$(< "$MARKER")" = "$CLONE" ]; then
+        CLONE_STATE=marked
+        return 0
+    elif [ -d "$CLONE" ] && [ ! -L "$CLONE" ] && dir_is_empty "$CLONE"; then
+        CLONE_STATE=empty
+    else
+        printf -v qc '%q' "$CLONE"; printf -v qm '%q' "$MARKER"
+        die "$CLONE exists and is not a release clone made by this script (no marker $MARKER naming it): nothing is removed. Check PLATURUM_RELEASE_BUILD_DIR; a release clone made before the marker existed is marked once with: printf '%s\n' $qc > $qm"
+    fi
+    # this script removes $CLONE.git-new: never one next to a clone it has not made
+    [ ! -e "$CLONE.git-new" ] && [ ! -L "$CLONE.git-new" ] \
+        || die "$CLONE.git-new exists next to a clone this script has not made: nothing is removed"
+}
+release_clone_state
 OUT_DIR=$(realpath -m "$REL_AREA/out")
 LOCK="${PLATURUM_LOCK:-/tmp/electrum-material3-exclusive.lock}"
 
@@ -378,9 +423,14 @@ step "prepare clone $CLONE"
 names=$(docker ps -a --format '{{.Names}}') || die "docker ps failed"
 ! grep -qxF -- "$BUILDER_CONTAINER" <<<"$names" \
     || die "a container $BUILDER_CONTAINER exists (running or exited): wait until it stopped, then docker rm $BUILDER_CONTAINER"
-if [ ! -e "$CLONE" ] && [ ! -L "$CLONE" ]; then mkdir -p "$CLONE"; fi
+# again under the lock (the area may have changed while this run waited), then made and marked before any removal
+release_clone_state
+[ "$CLONE_STATE" != new ] || mkdir -p "$CLONE"
 [ -d "$CLONE" ] && [ ! -L "$CLONE" ] || die "$CLONE is not a directory"
 [ "$(stat -c %u "$CLONE")" = "$(id -u)" ] || die "$CLONE is not owned by uid $(id -u)"
+if [ "$CLONE_STATE" != marked ]; then
+    printf '%s\n' "$CLONE" > "$MARKER" || die "could not write $MARKER"
+fi
 # the old .git is the container's: never read by git here, removed (a link as a link); first, it is not a git dir of
 # this repository reached by another road (a bind mount, a link)
 if [ -e "$CLONE/.git" ] || [ -L "$CLONE/.git" ]; then

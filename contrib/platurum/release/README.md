@@ -466,7 +466,14 @@ in a session of its own, whose container keeps running — `docker ps`, then `do
 gone (`docker rm electrum-android-builder-cont-platurum` if it stays as exited), every next build refuses to start: a
 build container must never write the clone while the next build prepares it. Each build gives its clone a fresh `.git`
 (cloned from the repository, the old one removed), cleans the work tree and checks the commit out whole, so nothing the
-networked build container wrote is run here; the submodules are fetched again by the next build. A run killed hard leaves `Platurum-<version>`'s staging `.Platurum-<version>.partial.XXXXXX` in the root; the
+networked build container wrote is run here; the submodules are fetched again by the next build. That clone
+(`src/` of the build area, by default `.apk-build/release/src` of the main checkout) is only ever one the build made:
+the file `src.release-clone` next to it holds the clone's resolved path, written when a build makes the clone (or takes
+an empty directory there), and no container mounts the directory it is in. An existing `src` without that file naming
+it — another repository, a data directory, a mistyped `PLATURUM_RELEASE_BUILD_DIR` — is refused before anything is
+removed ("exists and is not a release clone made by this script"). A release clone made before this file existed is
+marked once by hand; the refusal names the command, for the default area from the top of the main checkout:
+`C=$(realpath .apk-build/release/src) && printf '%s\n' "$C" > "$C.release-clone"`. A run killed hard leaves `Platurum-<version>`'s staging `.Platurum-<version>.partial.XXXXXX` in the root; the
 next run names it and never reuses it. When the staging holds the release of a line already on the codes log (the run
 was killed after logging the code), the note says "holds the release logged as versionCode N": it is a whole release —
 move it to `Platurum-<version>` by hand. Any other staging (the note says "delete it by hand") is deleted by hand. If
@@ -485,8 +492,9 @@ released key (the KeePass `.p12`) once its certificate is on the repository's lo
 key file (inside the key directory, one of its files by another name, or named `*.token-pin`, `*.password`, `*.p12`)
 before reading it, and names a malformed log line by its number, never printing it. `--module softhsm` and
 `--arch x86_64` (both the APK and the AAB for the emulator) are rehearsals by themselves. `--seed-cache` (`SEED_CACHE=`)
-is refused when it is the key directory, the default one or a key file of the run (resolved), inside one or around one:
-it is copied into the build. Key files inside a git work tree or a Syncthing folder are refused before the build.
+is refused when it is the key directory, the default one or any key file of the key directory (resolved; also one the
+run does not use, a `developer.p12` next to a token run), inside one or around one: it is copied into the build, and
+the builder gets the resolved path. Key files inside a git work tree or a Syncthing folder are refused before the build.
 
 A rehearsal builds the tag exactly as the real run does — hours without a build cache (give `--seed-cache`), and the
 build reaches the network (PyPI, GitHub) for what the image and the cache do not hold. It needs a tag: rehearse on the

@@ -2648,6 +2648,9 @@ SIZE=$(stat -c %s "$DEST"); SHA=$(sha256sum "$DEST" | cut -d' ' -f1)
 [ ! -e "$CTL/hook-sed$S" ] || sed -i -f "$CTL/hook-sed$S" "$REC"
 echo "== [$(date '+%F %T')] store $KIND in $AREA/out"
 [ ! -e "$CTL/hook-esc$S" ] || printf 'fake builder: \033]52;c;ZmFrZQ==\007 \033[31mred\033[0m\n'
+# esc on stderr too: the real builder's stderr carries the verification containers' stderr (tools reading a file the
+# build container wrote)
+[ ! -e "$CTL/hook-esc$S" ] || printf 'fake builder stderr: \033]52;c;ZmFrZQ==\007 \033[31mred\033[0m\n' >&2
 echo "build-release-apk: OK"
 echo "$KIND: $DEST"
 echo "size: $SIZE bytes, build: 1s, package: app.platurum.wallet, version: $V ($CODE), unsigned"
@@ -2862,7 +2865,7 @@ rr r1 v0.1.0 "${KK[@]}" --out-root "$RO/real"
 F1="$RO/real/Platurum-0.1.0"
 VIEW_R1=$(apk_view "$F1/Platurum-0.1.0-arm64-v8a.apk")
 ok_eq R1 "real run: exit code, the OK line, the AAB line (R13), the commit hint" \
-    "$RC $(inout r1 "release-tag: OK: $F1") $(inout r1 'release-tag: AAB: Platurum-0.1.0.aab signed with the upload key') $(inout r1 "release-tag: commit the new line of $RLOGREL (git add $RLOGREL && git commit)")" "0 1 1 1"
+    "$RC $(inout r1 "release-tag: OK: $F1") $(inout r1 'release-tag: AAB: Platurum-0.1.0.aab signed with the upload key') $(inout r1 "release-tag: commit the new lines of $RLOGREL (git add $RLOGREL && git commit)")" "0 1 1 1"
 ok_eq R1 "the release directory: its files and modes, nothing else, no staging left" \
     "$(stat -c %a -- "$F1") $(cd "$F1" && stat -c '%n %a' -- * | LC_ALL=C sort | tr '\n' ' ')$(partials "$RO/real")" \
     "755 Platurum-0.1.0-arm64-v8a.apk 644 Platurum-0.1.0.aab 644 SHA256SUMS 644 developer-cert-sha256.txt 644 manifest.txt 644 0"
@@ -2940,8 +2943,10 @@ ok_eq R25c "real run with the released key, its digest respelled: exit code, the
 # ---------- token rehearsals (SoftHSM): the happy path, leftovers, the AAB, failures at every step ----------
 mkdir -m 755 "$RO/r6h"; mkdir -m 700 "$RO/r6h/.Platurum-0.1.0.partial.ABCDEF"
 printf 'left\n' > "$RO/r6h/.Platurum-0.1.0.partial.ABCDEF/x"; printf 'loose\n' > "$RO/r6h/Platurum-0.1.0-arm64-v8a.apk"; : > "$RO/r6h/.release.lock"
+# the seed through a link (fix round 1, review A finding 5): the builder gets the path release-tag resolved (R21 below)
+ln -s -- "$RR/seed" "$RR/seed-link"
 br
-rr r6h v0.1.0 "${REH[@]}" --codes-log "$(logs l6h)" --key-dir "$RR/keys/kt" --out-root "$RO/r6h" --seed-cache "$RR/seed"
+rr r6h v0.1.0 "${REH[@]}" --codes-log "$(logs l6h)" --key-dir "$RR/keys/kt" --out-root "$RO/r6h" --seed-cache "$RR/seed-link"
 F6="$RO/r6h/Platurum-0.1.0"
 ok_eq R6h "token rehearsal next to a loose APK, a lock file and a leftover staging: exit code, the note (R20), the leftover untouched, the loose file untouched" \
     "$RC $(inout r6h "release-tag: note: $RO/r6h/.Platurum-0.1.0.partial.ABCDEF is left by an interrupted run; it is not reused (delete it by hand)") $(cat "$RO/r6h/.Platurum-0.1.0.partial.ABCDEF/x") $(cat "$RO/r6h/Platurum-0.1.0-arm64-v8a.apk")" \
@@ -2951,7 +2956,7 @@ ok_eq R6h "signer dev-t (own apksigner), manifest: rehearsal yes, signed with th
     "$DT 1 1 1003 $DT|1000 $DT 1"
 ok_eq R6h "(BR-237 D5) release-tag passes sign --token's touch prompts through to its stderr: two, in order" \
     "$(touch_lines "$T/io/r6h.err")" "TOUCH the token now (1 of 2)|TOUCH the token now (2 of 2)|"
-ok_eq R21 "with --seed-cache: the builder's argv" "$(lastargvs)" "arm64-v8a --ref $C1 --seed-cache $RR/seed|arm64-v8a --ref $C1 --seed-cache $RR/seed --aab|"
+ok_eq R21 "with --seed-cache through a link: the builder's argv, the seed resolved" "$(lastargvs)" "arm64-v8a --ref $C1 --seed-cache $RR/seed|arm64-v8a --ref $C1 --seed-cache $RR/seed --aab|"
 br
 rr r18 --xtrace v0.1.0 "${REH[@]}" --arch x86_64 --codes-log "$(logs l18)" --key-dir "$RR/keys/kt" --out-root "$RO/r18"
 ok_eq R18 "bash -x, x86_64 rehearsal: exit code, no trace line, the x86_64 APK, its code 1004 in the manifest, 1004 and 1000 in the log" \
@@ -3248,6 +3253,20 @@ r29 R29c r29c "$RR/defkeys-link" "$DEF" "seed = the default key directory throug
 r29 R29d r29d "$RR/keys/kk/sub" "$RR/keys/kk" "seed inside KEY_DIR"
 r29 R29e r29e "$T/home" "$DEF" "seed = HOME (contains the default key directory)"
 r29 R29f r29f "$MK" "$MK/developer.p12" "seed = the directory the key directory's links point to (the resolved key files)"
+# R29g, R29h (fix round 1, review A finding 4): a key file of the OTHER mode is guarded too — a token run's key directory
+# holding developer.p12 and developer.password, a keystore run's holding developer.token-pin, each a link into the seed
+mkdir -m 700 "$RR/k29"
+for f in developer.p12 developer.password developer.token-pin; do : > "$RR/k29/$f"; chmod 600 -- "$RR/k29/$f"; done
+kdl k29g "developer.cert-sha256=$KD/dev-t.cert-sha256" "developer.token-pin=$TP" "${UPL[@]}" \
+    "developer.p12=$RR/k29/developer.p12" "developer.password=$RR/k29/developer.password"
+kdl k29h "developer.p12=$MK/developer.p12" "developer.password=$MK/developer.password" "developer.cert-sha256=$MK/developer.cert-sha256" \
+    "${UPL[@]}" "developer.token-pin=$RR/k29/developer.token-pin"
+r24 R29g r29g "$S29 $RR/k29 is, is inside or contains $RR/k29/developer.p12 (a key directory or key file); it would be copied into the build" \
+    "token run, seed = the directory its developer.p12 and developer.password links point to" \
+    v0.1.0 "${REH[@]}" --codes-log "$(logs l-r29g)" --key-dir "$RR/keys/k29g" --out-root "$RO/r29g" --seed-cache "$RR/k29"
+r24 R29h r29h "$S29 $RR/k29 is, is inside or contains $RR/k29/developer.token-pin (a key directory or key file); it would be copied into the build" \
+    "keystore run, seed = the directory its developer.token-pin link points to" \
+    v0.1.0 --sign-with keystore --key-dir "$RR/keys/k29h" --codes-log "$(logs l-r29h)" --out-root "$RO/r29h" --seed-cache "$RR/k29"
 rmdir -- "$RR/keys/kk/sub"
 # R31 (BR-240): the release root's lock held by another run
 mkdir -m 755 "$RO/r31"; exec 6>>"$RO/r31/.release.lock"; flock -n 6
@@ -3271,6 +3290,10 @@ rr p9b v0.1.0 "${REH[@]}" --codes-log "$(logs lp9b)" --key-dir "$RR/keys/kt" --o
 rm -f -- "$RR/ctl/hook-esc" "$RR/ctl/hook-esc-aab"
 ok_eq P9b "a builder printing ESC sequences: exit code, both lines shown without ESC or BEL, none in the run's stdout" \
     "$RC $(grep -cxF 'fake builder: ]52;c;ZmFrZQ== [31mred[0m' "$T/io/p9b.out") $(tr -cd '\033\007' < "$T/io/p9b.out" | wc -c)" "0 2 0"
+# P9c (fix round 1, review A finding 3): the builder's stderr too — both stderr lines shown without ESC or BEL, none in
+# the run's stderr
+ok_eq P9c "a builder printing ESC sequences on stderr: both lines shown without ESC or BEL, none in the run's stderr" \
+    "$(grep -cxF 'fake builder stderr: ]52;c;ZmFrZQ== [31mred[0m' "$T/io/p9b.err") $(tr -cd '\033\007' < "$T/io/p9b.err" | wc -c)" "2 0"
 # R33 (BR-240): the real run refuses when the tip of platurum has no codes log (the working tree's file kept)
 rgit rm -q --cached -- "$RLOGREL"; rgit commit -qm "no log at the tip"
 r24 R33 r33 "release-tag: refused: the branch platurum has no $RLOGREL" "no codes log at the tip of platurum" \

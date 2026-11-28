@@ -26,6 +26,11 @@ Track aab-build (BR-182; its plans v1–v4 and edits E1–E5 in .track/ of that 
   docker (_ClonePrep): nothing a build container can write is executed or interpreted (cells P1–P12 of plan v4).
 - TestAabEntries: the real aab-entries.py on fixture zips (R37a–e).
 - TestBundletoolAndMountsLinter (linter): build.sh's mounts (R36), the bundletool pin as one literal (R38).
+Fix round 1 of track aab-build (reviews A and B of 8d98474e8, .brand/notes/tracks/aab-build/fix-1.md):
+- TestReleaseClonePreparation P4g: an existing <area>/src that is not a release clone (no marker naming it) is refused
+  before anything is removed; P7b: a seeded .gradle link; TestReleaseAabBuildPath: the real builder's --aab build
+  path and its record; TestBuildShReleaseMounts: the real build.sh with a stand-in docker, per build mode;
+  escape sequences on the verification containers' stderr and in aab-entries.py's refusals.
 
 Linters (they read product sources as text):
 - TestSpecAddJarsLinter: android.add_jars of buildozer_qml.spec, read with ConfigParser as buildozer reads it.
@@ -36,6 +41,7 @@ Linters (they read product sources as text):
 - TestTestBuildFloorCallLinter: the versionCode floor is applied once in the real build path of build-test-apk.sh.
 """
 import configparser
+import fcntl
 import importlib.util
 import os
 import re
@@ -46,6 +52,7 @@ import tempfile
 import time
 import types
 import unittest
+import warnings
 import zipfile
 from unittest import mock
 
@@ -391,7 +398,8 @@ BUNDLETOOL_PIN = '675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c82259
 
 
 def aab_verify_out(*, manifest_perms=AAB_PERMISSIONS, aapt_perms=AAB_PERMISSIONS, code='102030', abis='arm64-v8a ',
-                   jar=(BUNDLETOOL_PIN,), sig_entries='0', validate='0', label='Platurum', sdk23=(), catalogs=3):
+                   jar=(BUNDLETOOL_PIN,), sig_entries='0', validate='0', label='Platurum', sdk23=(), catalogs=3,
+                   target='36'):
     """the output of the bundle's verification container: its form recorded by step 0 of track aab-build
     (.apk-build/evidence/aab-build/step0-aab-inspect.txt: bundletool dump manifest and aapt on the universal APK of the
     real 0.1.0 AAB), the aapt sections as RELEASE_VERIFY_OUT; version and code those of version_tree"""
@@ -402,7 +410,7 @@ def aab_verify_out(*, manifest_perms=AAB_PERMISSIONS, aapt_perms=AAB_PERMISSIONS
               'android:compileSdkVersion="36" android:compileSdkVersionCodename="16" android:installLocation="0" '
               f'android:versionCode="{code}" android:versionName="1.2.3" package="app.platurum.wallet" '
               'platformBuildVersionCode="36" platformBuildVersionName="16">',
-              'manifest: <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>']
+              f'manifest: <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="{target}"/>']
     lines += [f'manifest: <uses-permission android:name="android.permission.{p}"/>' for p in manifest_perms]
     lines += [f'manifest: <uses-permission-sdk-23 android:name="android.permission.{p}"/>' for p in sdk23]
     lines += ['manifest: <application android:allowBackup="false" android:extractNativeLibs="true" '
@@ -422,7 +430,7 @@ class TestReleaseAabVerifyOnly(unittest.TestCase):
     """the real build-release-apk.sh --aab --verify-only in a temporary repository, a stand-in for docker printing a
     recorded verification output (aab_verify_out): the bundle's checks (BR-182 acceptance 1–2, plan v2 D3', L7b)"""
 
-    def _run(self, tmp, verify_out):
+    def _run(self, tmp, verify_out, kind=('--aab',)):
         bindir = os.path.join(tmp, 'bin')
         if not os.path.isdir(bindir):
             bindir = _plain_path_bin(tmp, extra=('python3', 'find', 'wc', 'grep', 'id', 'basename', 'sort', 'tr'))
@@ -451,7 +459,7 @@ class TestReleaseAabVerifyOnly(unittest.TestCase):
         with open(os.path.join(tmp, 'verify.out'), 'w', encoding='utf-8') as f:
             f.write(verify_out)
         script = os.path.join(tmp, 'tree', 'contrib', 'platurum', 'build-release-apk.sh')
-        return subprocess.run(['bash', script, 'arm64-v8a', '--aab', '--verify-only', os.path.join(tmp, 'aab', 'Platurum.aab')],
+        return subprocess.run(['bash', script, 'arm64-v8a', *kind, '--verify-only', os.path.join(tmp, 'aab', 'Platurum.aab')],
                               capture_output=True, text=True, timeout=60, env={'PATH': bindir, 'HOME': tmp})
 
     def test_the_recorded_bundle_passes(self):
@@ -480,7 +488,9 @@ class TestReleaseAabVerifyOnly(unittest.TestCase):
             ('no jar line', dict(jar=()), 'the bundletool jar is not ' + BUNDLETOOL_PIN),
             ('signed', dict(sig_entries='2'), 'the bundle is signed: 2 signature entries'),
             ('validate refused', dict(validate='1'), 'bundletool validate refused the bundle'),
-            ('catalogs', dict(catalogs=2), 'fork catalogs in the AAB: 2, language files: 3'))
+            ('catalogs', dict(catalogs=2), 'fork catalogs in the AAB: 2, language files: 3'),
+            # fix round 1 (review B finding 3): acceptance 1's target API, read from the bundle's manifest only
+            ('targetSdk 35', dict(target='35'), "the bundle's targetSdkVersion is not 36"))
         with tempfile.TemporaryDirectory() as tmp:
             tmp = os.path.realpath(tmp)
             for what, kw, text in cases:
@@ -499,6 +509,31 @@ class TestReleaseAabVerifyOnly(unittest.TestCase):
             self.assertIn("application-label:'Plat]52;c;eA==urum'", r.stdout)
             self.assertEqual((0, 0, 0, 0), (r.stdout.count('\x1b'), r.stderr.count('\x1b'), r.stdout.count('\x07'),
                                             r.stderr.count('\x07')))
+
+    def test_no_escape_sequence_from_the_verification_container_s_stderr(self):
+        """fix round 1 (review A finding 3): a verification container's stderr — aapt, unzip, java reading a file the
+        networked build container wrote — reaches the terminal as printable ASCII, for the bundle and for the APK"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            self._run(tmp, aab_verify_out())   # makes the tree and the stand-ins
+            with open(os.path.join(tmp, 'bin', 'docker'), 'w', encoding='utf-8') as f:
+                f.write('#!/bin/bash\n'
+                        'case "$1" in\n'
+                        '    image) case "$*" in\n'
+                        '        *platurum.bundletool.sha256*) echo ' + BUNDLETOOL_PIN + ' ;;\n'
+                        '        *platurum.bundletool.base*|*{{.Id}}*) echo sha256:' + 'ab' * 32 + ' ;;\n'
+                        '        esac; exit 0 ;;\n'
+                        f'    run) cat "{tmp}/verify.out"\n'
+                        "         printf 'aapt: \\033]52;c;eA==\\007 W \\033[31mred\\n' >&2 ;;\n"
+                        '    *) echo "stand-in docker: unexpected $1" >&2; exit 2 ;;\n'
+                        'esac\n')
+            for what, kind, out in (('bundle', ('--aab',), aab_verify_out()),
+                                    ('APK', (), RELEASE_VERIFY_OUT.format(catalogs=3))):
+                with self.subTest(what=what):
+                    r = self._run(tmp, out, kind)
+                    self.assertEqual((0, 0), (r.stderr.count('\x1b'), r.stderr.count('\x07')), ascii(r.stderr))
+                    self.assertIn('aapt: ]52;c;eA== W [31mred\n', r.stderr)
+                    self.assertEqual(0, r.returncode, r.stderr)
 
 
 class _ClonePrep:
@@ -544,6 +579,16 @@ class _ClonePrep:
         self.git('commit', '-q', '-m', 'c1', cwd=self.repo)
         self.commit = self.git('rev-parse', 'HEAD', cwd=self.repo).strip()
 
+    @property
+    def marker(self):
+        return self.clone + '.release-clone'
+
+    def mark(self):
+        """the marker a run of build-release-apk.sh leaves next to the clone it made (fix round 1): the clone's resolved
+        path and a newline — a cell planting a previous clone plants it too"""
+        with open(self.marker, 'w', encoding='utf-8') as f:
+            f.write(self.clone + '\n')
+
     def write_build_sh(self, extra):
         """the stand-in build.sh: $extra (shell, run first in the clone), then a fresh APK in dist/ and the Qt jar line"""
         p = os.path.join(self.repo, 'contrib', 'android', 'build.sh')
@@ -567,8 +612,9 @@ class _ClonePrep:
         os.chmod(p, 0o755)
         return p
 
-    def run(self, *args, env=()):
-        # the output directory is named to the second (build-release-apk.sh STAMP): two runs never share one
+    def _argv_env(self, args, env):
+        # the output directory is named to the second (build-release-apk.sh STAMP, taken after the run started): a run
+        # starts only in a second after the one the previous run ENDED in, so two runs never share one
         while int(time.time()) <= getattr(self, '_last', 0):
             time.sleep(0.05)
         self._last = int(time.time())
@@ -577,8 +623,20 @@ class _ClonePrep:
              'PLATURUM_LOCK': os.path.join(self.t, 'lock'), 'GIT_CONFIG_GLOBAL': self.gitcfg, 'GIT_CONFIG_NOSYSTEM': '1',
              'TMPDIR': self.t}
         e.update(dict(env))
-        return subprocess.run(['bash', os.path.join(self.repo, 'contrib', 'platurum', 'build-release-apk.sh'),
-                               'arm64-v8a', *args], capture_output=True, text=True, timeout=120, env=e)
+        return ['bash', os.path.join(self.repo, 'contrib', 'platurum', 'build-release-apk.sh'), 'arm64-v8a', *args], e
+
+    def run(self, *args, env=()):
+        argv, e = self._argv_env(args, env)
+        try:
+            return subprocess.run(argv, capture_output=True, text=True, timeout=120, env=e)
+        finally:
+            self._last = int(time.time())
+
+    def start(self, *args, env=()):
+        """the run in the background (stdout and stderr pipes): for a cell that acts while it waits for the lock"""
+        argv, e = self._argv_env(args, env)
+        return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True,
+                                env=e)
 
     def canary_lines(self):
         if not os.path.exists(self.canary):
@@ -615,8 +673,10 @@ class TestReleaseClonePreparation(unittest.TestCase):
 
     def _poison_git(self, c):
         """a previous .git as a container could leave it: hooks, config keys, attributes with a filter, alternates,
-        a stray object, a submodule git dir with its own hook and fsmonitor, a hard link with a planted .unshare link"""
+        a stray object, a submodule git dir with its own hook and fsmonitor, a hard link with a planted .unshare link;
+        the clone is a previous release clone: its marker is there"""
         os.makedirs(c.clone)
+        c.mark()
         c.git('init', '-q', cwd=c.clone)
         g = os.path.join(c.clone, '.git')
         for h in ('post-checkout', 'reference-transaction', 'post-index-change'):
@@ -674,9 +734,12 @@ class TestReleaseClonePreparation(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(c.t, 'elsewhere')))
 
     def test_p4b_a_clone_without_git_and_p4c_git_a_link(self):
+        """P4b: a release clone (its marker there) whose .git is gone — a run killed between the removal and the move;
+        P4c: its .git a link to a directory outside"""
         with tempfile.TemporaryDirectory() as tmp:
             c = self._prep(tmp)
             os.makedirs(os.path.join(c.clone, '.buildozer_qml', 'kept'))
+            c.mark()
             r = c.run()
             self.assertEqual(0, r.returncode, r.stderr)
             self.assertTrue(os.path.isdir(os.path.join(c.clone, '.buildozer_qml', 'kept')))
@@ -687,6 +750,7 @@ class TestReleaseClonePreparation(unittest.TestCase):
             with open(os.path.join(target, 'keep'), 'w') as f:
                 f.write('keep\n')
             os.makedirs(c.clone)
+            c.mark()
             os.symlink(target, os.path.join(c.clone, '.git'))
             r = c.run()
             self.assertEqual(0, r.returncode, r.stderr)
@@ -724,6 +788,7 @@ class TestReleaseClonePreparation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             c = self._prep(tmp)
             os.makedirs(os.path.join(c.clone, 'contrib', 'android'))
+            c.mark()
             with open(os.path.join(c.clone, 'contrib', 'android', '.gitattributes'), 'w') as f:
                 f.write('build.sh text eol=crlf\n')
             r = c.run()
@@ -737,6 +802,7 @@ class TestReleaseClonePreparation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             c = self._prep(tmp)
             os.makedirs(c.clone)
+            c.mark()
             os.symlink(os.path.join(c.repo, '.git'), os.path.join(c.clone, '.git'))
             before = _listing(os.path.join(c.repo, '.git'))
             r = c.run()
@@ -745,6 +811,129 @@ class TestReleaseClonePreparation(unittest.TestCase):
                           r.stderr)
             self.assertEqual(before, _listing(os.path.join(c.repo, '.git')))
             self.assertTrue(os.path.islink(os.path.join(c.clone, '.git')))
+
+    @staticmethod
+    def _tree(top):
+        """every path under top, its .git included: (kind, bytes or link target) — byte-unchanged means equal"""
+        out = {}
+        for dirpath, dirnames, filenames in os.walk(top):
+            for n in dirnames + filenames:
+                p = os.path.join(dirpath, n)
+                if os.path.islink(p):
+                    out[os.path.relpath(p, top)] = ('link', os.readlink(p))
+                elif os.path.isdir(p):
+                    out[os.path.relpath(p, top)] = ('dir',)
+                else:
+                    with open(p, 'rb') as f:
+                        out[os.path.relpath(p, top)] = ('file', f.read())
+        return out
+
+    @staticmethod
+    def _read(path):
+        if not os.path.lexists(path):
+            return None
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+
+    def test_p4g_an_existing_src_that_is_no_release_clone_is_refused_untouched(self):
+        """fix round 1 (reviews A and B, finding 1): a wrong PLATURUM_RELEASE_BUILD_DIR whose src/ is another repository
+        with history, a plain data directory, or one whose marker names another path — and a src.git-new next to a src
+        not made yet — is refused before anything is created or removed: src byte-unchanged, no src.git-new made or
+        removed, no out/, the stand-in build.sh not run"""
+        refusal = ("build-release-apk: FAILED at step 'check build area': {c} exists and is not a release clone made by "
+                   "this script (no marker {c}.release-clone naming it): nothing is removed. Check "
+                   "PLATURUM_RELEASE_BUILD_DIR; a release clone made before the marker existed is marked once with: "
+                   "printf '%s\\n' {c} > {c}.release-clone\n")
+        git_new = ("build-release-apk: FAILED at step 'check build area': {c}.git-new exists next to a clone this script "
+                   "has not made: nothing is removed\n")
+
+        def another_repository(c):
+            os.makedirs(os.path.join(c.clone, 'project'))
+            c.git('init', '-q', cwd=c.clone)
+            for i in (1, 2):
+                with open(os.path.join(c.clone, 'history.txt'), 'a') as f:
+                    f.write(f'commit {i}\n')
+                c.git('add', '-A', cwd=c.clone)
+                c.git('commit', '-q', '-m', f'own {i}', cwd=c.clone)
+            with open(os.path.join(c.clone, 'project', 'untracked.txt'), 'w') as f:
+                f.write('work\n')
+
+        def data_directory(c):
+            os.makedirs(os.path.join(c.clone, 'notes'))
+            with open(os.path.join(c.clone, 'notes', 'precious.txt'), 'w') as f:
+                f.write('precious\n')
+            os.symlink('notes/precious.txt', os.path.join(c.clone, 'link'))
+
+        def marker_of_another_path(c):
+            data_directory(c)
+            with open(c.marker, 'w') as f:
+                f.write(os.path.join(c.t, 'elsewhere', 'src') + '\n')
+
+        def foreign_git_new(c):
+            os.makedirs(os.path.join(c.area, 'src.git-new'))
+            with open(os.path.join(c.area, 'src.git-new', 'keep'), 'w') as f:
+                f.write('keep\n')
+
+        for what, plant, message in (('another repository with history', another_repository, refusal),
+                                     ('a plain data directory', data_directory, refusal),
+                                     ('a marker naming another path', marker_of_another_path, refusal),
+                                     ('a src.git-new next to no src', foreign_git_new, git_new)):
+            with self.subTest(what=what), tempfile.TemporaryDirectory() as tmp:
+                c = self._prep(tmp)
+                c.write_build_sh(f'echo ran >> "{c.canary}"')
+                c.git('commit', '-q', '-am', 'c2', cwd=c.repo)
+                plant(c)
+                before = self._tree(c.area)
+                r = c.run()
+                self.assertEqual(1, r.returncode, r.stderr)
+                self.assertTrue(r.stderr.endswith(message.format(c=c.clone)), r.stderr)
+                self.assertEqual(before, self._tree(c.area))
+                self.assertEqual([], c.canary_lines())
+
+    def test_p4g_the_marker_is_written_with_the_clone(self):
+        """fix round 1: the run that makes src/ (absent, or an empty directory) writes the marker next to it — the
+        clone's path and a newline — and the next run prepares that clone"""
+        for what, plant in (('no src', lambda c: None), ('an empty src', lambda c: os.makedirs(c.clone))):
+            with self.subTest(what=what), tempfile.TemporaryDirectory() as tmp:
+                c = self._prep(tmp)
+                plant(c)
+                r = c.run()
+                self.assertEqual(0, r.returncode, r.stderr)
+                self.assertEqual(c.clone + '\n', self._read(c.marker))
+                r = c.run()
+                self.assertEqual(0, r.returncode, r.stderr)
+                self.assertEqual(c.commit, c.git('rev-parse', 'HEAD', cwd=c.clone).strip())
+
+    def test_p4h_the_clone_is_checked_again_under_the_lock(self):
+        """fix round 1: src/ absent when the run starts, a data directory planted there while the run waits for the
+        build lock (held here) → refused at 'prepare clone', under the lock, before anything is removed: src
+        byte-unchanged, no marker, the stand-in build.sh not run"""
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._prep(tmp)
+            c.write_build_sh(f'echo ran >> "{c.canary}"')
+            c.git('commit', '-q', '-am', 'c2', cwd=c.repo)
+            with open(os.path.join(c.t, 'lock'), 'a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                p = c.start()
+                seen = []
+                for line in p.stdout:
+                    seen.append(line)
+                    if 'busy, waiting' in line:
+                        break
+                self.assertIn('busy, waiting', seen[-1] if seen else '', seen)
+                os.makedirs(os.path.join(c.clone, 'notes'))
+                with open(os.path.join(c.clone, 'notes', 'precious.txt'), 'w') as f:
+                    f.write('precious\n')
+                before = self._tree(c.clone)
+            out, err = p.communicate(timeout=120)   # the lock is free once the file is closed
+            self.assertEqual(1, p.returncode, err)
+            self.assertTrue(err.endswith(f"build-release-apk: FAILED at step 'prepare clone {c.clone}': {c.clone} exists "
+                                         'and is not a release clone made by this script (no marker '
+                                         f'{c.clone}.release-clone naming it): nothing is removed. Check '
+                                         'PLATURUM_RELEASE_BUILD_DIR; a release clone made before the marker existed is '
+                                         f"marked once with: printf '%s\\n' {c.clone} > {c.clone}.release-clone\n"), err)
+            self.assertEqual(before, self._tree(c.clone))
+            self.assertEqual((False, []), (os.path.lexists(c.marker), c.canary_lines()))
 
     def test_p6_scripts_run_here_are_the_commit_s(self):
         """P6a: the clone's tracked build.sh changed with its size kept → the commit's runs; P6b: an untracked
@@ -772,6 +961,7 @@ class TestReleaseClonePreparation(unittest.TestCase):
                 keys = os.path.join(c.t, 'keys')
                 os.makedirs(keys)
                 os.makedirs(os.path.join(c.clone, '.buildozer_qml'))
+                c.mark()
                 if link == '.buildozer_qml':
                     os.rmdir(os.path.join(c.clone, '.buildozer_qml'))
                 os.symlink(keys, os.path.join(c.clone, link))
@@ -781,6 +971,24 @@ class TestReleaseClonePreparation(unittest.TestCase):
                 self.assertEqual(1, r.returncode)
                 self.assertIn(f"{c.clone}/{link} is a symbolic link: remove it by hand", r.stderr)
                 self.assertEqual([], c.canary_lines())
+
+    def test_p7b_a_seeded_gradle_link(self):
+        """fix round 1 (review B finding 2, its probe ProbeSeedWithGradleLink): --seed-cache DIR whose .gradle is a link
+        to a directory outside — copied as a link into .buildozer_qml/.gradle, which build.sh would hand to docker as a
+        mount source — is refused after the seeding, before build.sh runs"""
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self._prep(tmp)
+            keys = os.path.join(c.t, 'keys')
+            os.makedirs(keys)
+            seed = os.path.join(c.t, 'seed')
+            os.makedirs(os.path.join(seed, 'android'))
+            os.symlink(keys, os.path.join(seed, '.gradle'))
+            c.write_build_sh(f'echo ran >> "{c.canary}"')
+            c.git('commit', '-q', '-am', 'c2', cwd=c.repo)
+            r = c.run('--seed-cache', seed)
+            self.assertEqual(1, r.returncode, r.stderr)
+            self.assertIn(f"{c.clone}/.buildozer_qml/.gradle is a symbolic link: remove it by hand", r.stderr)
+            self.assertEqual([], c.canary_lines())
 
     def test_p8_dist_or_the_file_a_link(self):
         for how in ('dist', 'file'):
@@ -852,8 +1060,61 @@ class TestReleaseClonePreparation(unittest.TestCase):
                                              if 'built-in: git ' in l])
 
 
+class TestReleaseAabBuildPath(unittest.TestCase):
+    """fix round 1 (review B finding 4, its probe ProbeAabBuildPath): the real build-release-apk.sh --aab BUILD path
+    (_ClonePrep, a stand-in build.sh writing a bundle, a stand-in docker answering the bundletool image's labels and
+    printing the recorded bundle verification) — build.sh's build type, the stored bundle and its record's name and
+    lines, which release-tag.sh's check_record reads"""
+
+    def test_the_bundle_and_its_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = _ClonePrep(os.path.realpath(tmp))
+            shutil.copy(SPEC, os.path.join(c.repo, 'contrib', 'android', 'buildozer_qml.spec'))
+            c.write_build_sh(f'echo "$@" >> "{c.t}/build-sh.argv"; mkdir -p dist; '
+                             'echo bundle > dist/Platurum-1.2.3-arm64-v8a-release-unsigned.aab')
+            c.git('add', '-A', cwd=c.repo)
+            c.git('commit', '-q', '-m', 'c2', cwd=c.repo)
+            commit = c.git('rev-parse', 'HEAD', cwd=c.repo).strip()
+            with open(os.path.join(c.t, 'verify.out'), 'w', encoding='utf-8') as f:
+                f.write(aab_verify_out(catalogs=1))
+            with open(os.path.join(c.bin, 'docker'), 'w', encoding='utf-8') as f:
+                f.write('#!/bin/bash\n'
+                        'case "$1" in\n'
+                        f'    ps) cat "{c.t}/containers" ;;\n'
+                        '    image) case "$*" in\n'
+                        '        *platurum.bundletool.sha256*) echo ' + BUNDLETOOL_PIN + ' ;;\n'
+                        '        *platurum.bundletool.base*|*{{.Id}}*) echo sha256:' + 'ab' * 32 + ' ;;\n'
+                        '        esac; exit 0 ;;\n'
+                        f'    run) cat "{c.t}/verify.out" ;;\n'
+                        '    *) echo "stand-in docker: unexpected $1" >&2; exit 2 ;;\n'
+                        'esac\n')
+            r = c.run('--aab')
+            self.assertEqual(0, r.returncode, r.stderr)
+            with open(os.path.join(c.t, 'build-sh.argv')) as f:
+                self.assertEqual('qml arm64-v8a release-unsigned-aab\n', f.read())
+            out = os.path.join(c.area, 'out')
+            dirs = [d for d in os.listdir(out) if os.path.isdir(os.path.join(out, d))]
+            self.assertEqual(1, len(dirs), dirs)
+            self.assertTrue(dirs[0].endswith('-' + commit[:9]), dirs)
+            d = os.path.join(out, dirs[0])
+            self.assertEqual(['Platurum-1.2.3-arm64-v8a-release-unsigned-aab.txt',
+                              'Platurum-1.2.3-arm64-v8a-release-unsigned.aab'], sorted(os.listdir(d)))
+            dest = os.path.join(d, 'Platurum-1.2.3-arm64-v8a-release-unsigned.aab')
+            with open(dest) as f:
+                self.assertEqual('bundle\n', f.read())
+            with open(os.path.join(d, 'Platurum-1.2.3-arm64-v8a-release-unsigned-aab.txt')) as f:
+                record = f.read().splitlines()
+            # 102030: ((1 * 100 + 2) * 100 + 3) * 10 + 0, the bundle's digit (D2 of track aab-build's plan v1)
+            self.assertEqual([f'aab: {dest}',
+                              f'ref: platurum  commit: {commit}  with-diff: none  arch: arm64-v8a  mode: release-unsigned-aab'],
+                             record[:2])
+            self.assertEqual('package: app.platurum.wallet  versionName: 1.2.3  versionCode: 102030', record[4])
+            self.assertIn(f'\naab: {dest}\n', r.stdout)
+
+
 AAB_ENTRIES = os.path.join(ROOT, 'contrib', 'platurum', 'release', 'aab-entries.py')
 BUILD_SH = os.path.join(ROOT, 'contrib', 'android', 'build.sh')
+BUILD_TOOLS_UTIL = os.path.join(ROOT, 'contrib', 'build_tools_util.sh')
 BUNDLETOOL_DOCKERFILE = os.path.join(ROOT, 'contrib', 'platurum', 'Dockerfile.bundletool')
 
 
@@ -904,6 +1165,43 @@ class TestAabEntries(unittest.TestCase):
                 self.assertEqual((1, ''), (r.returncode, r.stdout))
                 self.assertIn('aab-entries: refused: ' + text, r.stderr)
 
+    def test_no_escape_sequence_reaches_the_terminal(self):
+        """fix round 1 (review A finding 2): the entry names are the networked build container's — every refusal that
+        names one (every site that prints a name, and a name twice in one archive) shows ESC and BEL as \\x1b and \\x07"""
+        evil = 'x\x1b]52;c;eA==\x07y'
+        shown = 'x\\x1b]52;c;eA==\\x07y'
+        u, sig = self.UNSIGNED, self.SIGNATURE
+        cases = (
+            ('META-INF entry beyond the signature', {**u, **sig, 'META-INF/' + evil: b'x'}, None,
+             f'the signed bundle holds META-INF/{shown} beyond its signature'),
+            ('entry added outside META-INF', {**u, **sig, 'base/' + evil: b'x'}, None,
+             f'the signed bundle holds base/{shown}, which the unsigned one does not'),
+            ('META-INF entry in the unsigned bundle', {**u, **sig}, {**u, 'META-INF/' + evil: b'm'},
+             f'the unsigned bundle holds META-INF/{shown}'),
+            ('entry dropped', {**u, **sig}, {**u, 'base/' + evil: b'z'}, f'base/{shown} is missing from the signed bundle'),
+            ('entry changed', {**u, **sig, 'base/' + evil: b'1'}, {**u, 'base/' + evil: b'2'},
+             f'base/{shown} differs in the signed bundle'),
+            ('a name twice', {**u, **sig}, 'twice', f'holds the entry base/{shown} twice'))
+        for what, signed, unsigned, text in cases:
+            with self.subTest(what=what):
+                if unsigned == 'twice':
+                    with tempfile.TemporaryDirectory() as tmp:
+                        a, s = os.path.join(tmp, 'u.aab'), os.path.join(tmp, 's.aab')
+                        with warnings.catch_warnings():
+                            warnings.simplefilter('ignore')   # zipfile warns about the duplicate name it writes
+                            with zipfile.ZipFile(a, 'w') as z:
+                                z.writestr('base/' + evil, b'1')
+                                z.writestr('base/' + evil, b'2')
+                        self._zip(s, signed)
+                        r = subprocess.run([sys.executable, '-I', AAB_ENTRIES, a, s], capture_output=True, text=True,
+                                           timeout=60)
+                else:
+                    r = self._run(signed, unsigned)
+                self.assertEqual((0, 0), (r.stderr.count('\x1b'), r.stderr.count('\x07')), ascii(r.stderr))
+                self.assertEqual((1, ''), (r.returncode, r.stdout))
+                self.assertIn('aab-entries: refused: ', r.stderr)
+                self.assertIn(text, r.stderr)
+
 
 class TestBundletoolAndMountsLinter(unittest.TestCase):
     """linter: reads build.sh, build-release-apk.sh and Dockerfile.bundletool as text"""
@@ -935,6 +1233,50 @@ class TestBundletoolAndMountsLinter(unittest.TestCase):
             rel = f.read()
         self.assertEqual([BUNDLETOOL_PIN, BUNDLETOOL_PIN], re.findall(r'\b[0-9a-f]{64}\b(?=  /opt/bundletool|")', df))
         self.assertEqual([BUNDLETOOL_PIN], re.findall(r'^BUNDLETOOL_SHA256=([0-9a-f]{64})$', rel, re.M))
+
+
+class TestBuildShReleaseMounts(unittest.TestCase):
+    """fix round 1 (review A finding 6; behaviour, not a linter): the real contrib/android/build.sh in a temporary tree
+    (with the real contrib/build_tools_util.sh it sources), a stand-in docker on PATH that records each call's argv, no
+    terminal: the docker run of the two build types build-release-apk.sh uses mounts the tree and its .gradle cache
+    only — no $HOME/.keystore; the signed type "release" (never used by build-release-apk.sh) mounts it, the control
+    that the stand-in sees every flag build.sh adds"""
+
+    def _docker_run_mounts(self, tmp, mode):
+        tree = os.path.join(tmp, 'tree-' + mode)
+        os.makedirs(os.path.join(tree, 'contrib', 'android'))
+        shutil.copy(BUILD_SH, os.path.join(tree, 'contrib', 'android', 'build.sh'))
+        shutil.copy(BUILD_TOOLS_UTIL, os.path.join(tree, 'contrib', 'build_tools_util.sh'))
+        bindir = os.path.join(tmp, 'bin-' + mode)
+        os.makedirs(bindir)
+        with open(os.path.join(bindir, 'docker'), 'w', encoding='utf-8') as f:
+            f.write('#!/bin/bash\n'
+                    f'printf "%s\\0" "$@" > "{tmp}/docker-{mode}-$1.argv"\n')
+        os.chmod(os.path.join(bindir, 'docker'), 0o755)
+        home = os.path.join(tmp, 'home')
+        os.makedirs(home, exist_ok=True)
+        r = subprocess.run(['bash', os.path.join(tree, 'contrib', 'android', 'build.sh'), 'qml', 'arm64-v8a', mode],
+                           cwd=tree, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
+                           start_new_session=True,   # no controlling terminal: build.sh adds no -it
+                           env={'PATH': bindir + os.pathsep + os.environ['PATH'], 'HOME': home})
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        with open(os.path.join(tmp, f'docker-{mode}-run.argv'), encoding='utf-8') as f:
+            argv = f.read().split('\0')[:-1]
+        return tree, home, argv
+
+    def test_no_keystore_mount_in_the_release_build_types(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            for mode in ('release-unsigned', 'release-unsigned-aab', 'release'):
+                with self.subTest(mode=mode):
+                    tree, home, argv = self._docker_run_mounts(tmp, mode)
+                    root = f'{tree}/contrib/android/../..'   # build.sh's PROJECT_ROOT, as it spells it
+                    want = [f'{root}:/home/user/wspace/electrum', f'{root}/.buildozer/.gradle:/home/user/.gradle']
+                    if mode == 'release':
+                        want.append(f'{home}/.keystore:/home/user/.keystore')
+                    self.assertEqual(want, [argv[i + 1] for i, a in enumerate(argv) if a == '-v'])
+                    self.assertEqual(mode == 'release', any('.keystore' in a for a in argv))
+                    self.assertEqual(['./contrib/android/make_apk.sh', 'qml', 'arm64-v8a', mode], argv[-4:])
 
 
 class TestTestBuildFloor(unittest.TestCase):

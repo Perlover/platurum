@@ -5,13 +5,20 @@ words — never «Invalid bech32 checksum».
   (callback_lnurl), both driven for real with only Network.async_send_http_on_proxy replaced; the other statuses pass.
 - E2 PaymentIdentifier._do_finalize through the real callback_lnurl: the recorded answer of the owner's server (here
   under the made-up address pay@coffee.example) shows the server's reason after our sentence and leaves no invoice to
-  pay; the reason goes through Electrum's filter of untrusted text (ASCII only, quoted, truncated).
+  pay; the reason goes through Electrum's filter of untrusted text (ASCII only, quoted, truncated); a run of whitespace
+  in it (spaces, newlines, tabs) is shown as one space, so the server cannot start a line of its own in the dialog.
 - E3 an answer without an error status whose `pr` is empty, missing or not text: our sentence, or the server's reason
   when it gave one; never a bech32 message. A good invoice is still kept (the control).
 - E4 the first step of a bare LNURL (PaymentIdentifier._do_resolve through the real request_lnurl): the server's
   reason after our sentence.
 - E5 the Russian sentences, from the shipped catalog (contrib/platurum/locale/po/ru_RU.po, compiled by the shipped
   compiler).
+- E6 LNURL-withdraw shares the callback: request_lnurl_withdraw_callback (through the real callback_lnurl) refuses an
+  error status in any letter case with an LNURLError — what the withdrawal screens catch (qerequestdetails.py,
+  qt/send_tab.py) — carrying the server's reason after our sentence.
+- E7 an answer that is valid JSON but not an object (a list, a string, null, a number): an LNURLError «Invalid response
+  from LNURL server» in both steps, as for a text that is not JSON — in the pay step and in the first step of a bare
+  LNURL too — never Python's «'list' object has no attribute 'get'».
 (The mobile dialog's text, QEInvoiceParser.lnurlError: tests/qml/test_lnurl_error_qe.py.)
 Expected values: literals written by hand (the sentences of the track in English and Russian, the quotes and escapes
 Python's repr puts around the server's text, worked out by hand).
@@ -19,7 +26,7 @@ Python's repr puts around the server's text, worked out by hand).
 from unittest import mock
 
 from electrum import lnurl
-from electrum.lnurl import LNURL6Data, LNURLServerError
+from electrum.lnurl import LNURL6Data, LNURLError, LNURLServerError
 from electrum.network import Network
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
 
@@ -37,6 +44,7 @@ RECORDED_SHOWN = '"Couldn\'t create invoice."'   # repr() picks double quotes fo
 PAY_RU = 'Сервер получателя ответил ошибкой:'
 LNURL_RU = 'Сервер LNURL ответил ошибкой:'
 NO_INVOICE_RU = 'Сервер получателя не прислал счёт.'
+INVALID = 'Invalid response from LNURL server'
 
 FIRST_STEP_URL = 'https://coffee.example/.well-known/lnurlp/pay'
 CALLBACK_URL = 'https://pay.cb.example/cb'
@@ -145,6 +153,11 @@ class TestPayStep(_Finalize):
         pi = await self.finalize({'status': 'Error', 'reason': 'Update at evil.example‮', 'pr': ''})
         self.assertRefused(pi, PAY_ERROR + "\n'Update at evil.example\\\\u202e'")
 
+    async def test_a_run_of_whitespace_is_one_space(self):
+        reason = "Couldn't create invoice.\n\n\n" + ' ' * 80 + "Platurum:\t\tupdate   at\r\nevil.example  "
+        pi = await self.finalize({'status': 'Error', 'reason': reason, 'pr': ''})
+        self.assertRefused(pi, PAY_ERROR + '\n' + '"Couldn\'t create invoice. Platurum: update at evil.example"')
+
 
 class TestNoInvoice(_Finalize):
     """E3"""
@@ -198,3 +211,48 @@ class TestRussian(LoaderStateMixin, _Finalize):
             with self.assertRaises(LNURLServerError) as cm:
                 await lnurl.request_lnurl(FIRST_STEP_URL)
         self.assertEqual(LNURL_RU + "\n'x'", str(cm.exception))
+
+
+class TestWithdrawStep(ElectrumTestCase):
+    """E6"""
+
+    async def test_an_error_status_is_an_lnurl_error(self):
+        for status in ('ERROR', 'Error', 'error'):
+            with self.subTest(status=status):
+                http = _Http({'status': status, 'reason': "Couldn't create invoice."})
+                with mock.patch.object(Network, 'async_send_http_on_proxy', new=http):
+                    with self.assertRaises(Exception) as cm:
+                        await lnurl.request_lnurl_withdraw_callback('https://pay.cb.example/w', 'k1', ln_invoice())
+                # what the withdrawal screens catch: an LNURLError (a subclass of it included)
+                self.assertEqual((True, LNURL_ERROR + '\n' + RECORDED_SHOWN, 1),
+                                 (isinstance(cm.exception, LNURLError), str(cm.exception), len(http.calls)))
+
+
+class TestNotAnObject(_Finalize):
+    """E7"""
+    REPLIES = (['x'], 'Error', None, 7)
+
+    async def test_both_steps_raise_an_lnurl_error(self):
+        for reply in self.REPLIES:
+            for step, call in (('callback', lambda: lnurl.callback_lnurl(CALLBACK_URL, params={})),
+                               ('first step', lambda: lnurl.request_lnurl(FIRST_STEP_URL))):
+                with self.subTest(reply=reply, step=step):
+                    with mock.patch.object(Network, 'async_send_http_on_proxy', new=_Http(reply)):
+                        with self.assertRaises(Exception) as cm:
+                            await call()
+                    # the exact class: the withdrawal screens catch LNURLError only
+                    self.assertEqual((LNURLError, INVALID), (type(cm.exception), str(cm.exception)))
+
+    async def test_the_pay_step(self):
+        for reply in self.REPLIES:
+            with self.subTest(reply=reply):
+                self.assertRefused(await self.finalize(reply), 'LNURL request encountered error: ' + INVALID)
+
+    async def test_the_first_step_of_a_bare_lnurl(self):
+        for reply in self.REPLIES:
+            with self.subTest(reply=reply):
+                pi = PaymentIdentifier(None, 'lnurlp://coffee.example/l')
+                http = _Http(reply)
+                with mock.patch.object(Network, 'async_send_http_on_proxy', new=http):
+                    await pi._do_resolve()
+                self.assertEqual((PaymentIdentifierState.ERROR, INVALID, 1), (pi.state, pi.error, len(http.calls)))

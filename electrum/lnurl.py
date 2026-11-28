@@ -44,10 +44,12 @@ class UntrustedLNURLError(LNURLError):
 
 def safe_server_reason(reason) -> Optional[str]:
     """Platurum (BR-271): the `reason` an LNURL server sent, made safe to show by Electrum's own filter of untrusted
-    text (util.error_text_str_to_safe_str: ASCII only, quoted, truncated); None when the server gave no reason as text"""
+    text (util.error_text_str_to_safe_str: ASCII only, quoted, truncated); None when the server gave no reason as text.
+    Every run of whitespace (spaces, newlines, tabs) becomes one space first, so that a long run of spaces cannot push
+    words of the server to the start of a line of their own in the dialog, looking like a line of ours"""
     if not isinstance(reason, str) or not reason.strip():
         return None
-    return util.error_text_str_to_safe_str(reason)
+    return util.error_text_str_to_safe_str(' '.join(reason.split()))
 
 
 class LNURLServerError(UntrustedLNURLError):
@@ -60,9 +62,13 @@ class LNURLServerError(UntrustedLNURLError):
             self, _('The LNURL server answered with an error:') + '\n' + (self.reason or '<missing reason>'))
 
 
-def _raise_on_error_status(response: dict) -> None:
+def _raise_on_error_status(response) -> None:
     """Platurum (BR-271): the error status of both steps (the first request and the callback) in any letter case —
-    a server that writes "Error" means what LUD-06 writes "ERROR"; its answer is never read as a success"""
+    a server that writes "Error" means what LUD-06 writes "ERROR"; its answer is never read as a success.
+    An answer that is not a JSON object (a list, a string, null, a number) is refused as an invalid response, as a
+    text that is not JSON is, instead of Python's «'list' object has no attribute 'get'» further on"""
+    if not isinstance(response, dict):
+        raise LNURLError("Invalid response from LNURL server")
     status = response.get("status")
     if isinstance(status, str) and status.strip().upper() == "ERROR":
         raise LNURLServerError(response.get('reason'))

@@ -1,8 +1,9 @@
 """Platurum, track lnurl-error (BR-271): what the mobile dialog is given when the recipient's server answers the
 second LNURL-pay step with an error. A REAL PaymentIdentifier finalized through the real callback_lnurl (only the
 network call replaced), then the LNURL end of QEInvoiceParser (_on_lnurl_finished, called as the queued signal calls
-it): its lnurlError signal — the text WalletMainView.qml puts into the «Error» dialog — carries the server's reason
-after our sentence, the page stays the LNURL request and nothing waits in the wallet to be paid.
+it): its lnurlError signal — the text components_m3/PaymentFlow.qml (InvoiceParser.onLnurlError) puts into the
+«Error» dialog — carries the server's reason after our sentence, the page stays the LNURL request and nothing waits in
+the wallet to be paid.
 Expected values: literals written by hand (the sentences of tests/test_lnurl_error.py).
 """
 from unittest import mock

@@ -6751,6 +6751,15 @@ msgctxt "About|"
 msgid "About Platurum"
 msgstr "À propos de Platurum"
 
+#, qt-format
+msgctxt "WhatsNew|"
+msgid "Version %1"
+msgstr "Version %1"
+
+msgctxt "WhatsNew|"
+msgid "What's new"
+msgstr "Nouveautés"
+
 msgctxt "About|"
 msgid "Version"
 msgstr "Version"

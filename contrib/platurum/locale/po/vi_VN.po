@@ -6751,6 +6751,15 @@ msgctxt "About|"
 msgid "About Platurum"
 msgstr "Giới thiệu Platurum"
 
+#, qt-format
+msgctxt "WhatsNew|"
+msgid "Version %1"
+msgstr "Phiên bản %1"
+
+msgctxt "WhatsNew|"
+msgid "What's new"
+msgstr "Có gì mới"
+
 msgctxt "About|"
 msgid "Version"
 msgstr "Phiên bản"

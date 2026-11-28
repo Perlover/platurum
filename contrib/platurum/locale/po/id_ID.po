@@ -6743,6 +6743,15 @@ msgctxt "About|"
 msgid "About Platurum"
 msgstr "Tentang Platurum"
 
+#, qt-format
+msgctxt "WhatsNew|"
+msgid "Version %1"
+msgstr "Versi %1"
+
+msgctxt "WhatsNew|"
+msgid "What's new"
+msgstr "Yang baru"
+
 msgctxt "About|"
 msgid "Version"
 msgstr ""

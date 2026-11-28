@@ -29,6 +29,21 @@ Item {
     property alias invoiceParser: invoiceParser
     property alias requestDetails: requestDetails
 
+    // Platurum (BR-256, design whats-new v2 4.3): "a payment link from outside is in progress" — the navigation bar
+    // draws no red dot meanwhile (WalletMainView). Set when this flow takes app.pendingIntent (a link, a QR or an
+    // intent from outside the app); cleared when the link's invoice page stands, when its resolution or validation
+    // fails (the error is shown), or when the LNURL dialog it opened is closed without asking for an invoice (an LNURL
+    // pay that asks for one waits for its page or its error). A paste or a scan inside the app never sets it.
+    property bool externalLinkInProgress: false
+    function _takeExternalLink() {
+        externalLinkInProgress = true
+        piResolver.recipient = app.pendingIntent
+        app.pendingIntent = ""
+    }
+    function _endExternalLink() {
+        externalLinkInProgress = false
+    }
+
     // M3: the Receive button of the classic WalletMainView (line 265-268) as a function
     // M3: the Material 3 ReceiveRequestDialog (component receiveDetailsDialog below, loaded by URL); the
     // handlers of the classic factory (onAccepted: the request parameters, then createRequest) are connected here
@@ -178,6 +193,8 @@ Item {
             flow: mainView,
             invoice: invoiceParser,
             payImmediately: invoiceParser.isLnurlPay
+        }, function(page) {
+            _endExternalLink()  // BR-256: the invoice page stands (it covers the navigation bar)
         })
     }
 
@@ -362,6 +379,7 @@ Item {
         wallet: Daemon.currentWallet
 
         onResolveError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -391,14 +409,18 @@ Item {
                 requestDetails: requestDetails
             }) : null
             if (!dialog) {
+                _endExternalLink()  // BR-256
                 console.log('M3: LnurlWithdrawDialog unavailable')
                 app.showScreenError()
                 return
             }
+            // BR-256: the withdrawal dialog is the link's page; closed (asked or cancelled), the link is done
+            dialog.closed.connect(_endExternalLink)
             closeSendDialog()
             dialog.open()
         }
         onLnurlError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -417,6 +439,7 @@ Item {
         id: invoiceParser
         wallet: Daemon.currentWallet
         onValidationError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -429,6 +452,7 @@ Item {
         }
         onValidationWarning: (code, message) => {
             if (code == 'no_channels') {
+                _endExternalLink()  // BR-256
                 var dialog = app.messageDialog.createObject(app, {
                     text: message
                 })
@@ -445,6 +469,7 @@ Item {
             _openParsedInvoice()
         }
         onInvoiceCreateError: (code, message) => {
+            _endExternalLink()  // BR-256
             var msg = qsTranslate('WalletMainView', 'Cannot save invoice') + ': ' + message
             var dialog = app.messageDialog.createObject(app, {
                 text: msg
@@ -453,6 +478,7 @@ Item {
         }
         onLnurlRetrieved: {
             if (invoiceParser.invoiceType !== Invoice.Type.LNURLPayRequest) {
+                _endExternalLink()  // BR-256
                 closeSendDialog()
                 console.log("Unsupported LNURL type:", invoiceParser.invoiceType)
                 return
@@ -462,14 +488,21 @@ Item {
                 invoiceParser: invoiceParser
             }) : null
             if (!dialog) {
+                _endExternalLink()  // BR-256
                 console.log('M3: LnurlPayDialog unavailable')
                 app.showScreenError()
                 return
             }
+            // BR-256: cancelled, the link is done; "Pay" asks for the invoice first (busy): its page or its error ends it
+            dialog.closed.connect(function() {
+                if (!invoiceParser.busy)
+                    _endExternalLink()
+            })
             closeSendDialog()
             dialog.open()
         }
         onLnurlError: (code, message) => {
+            _endExternalLink()  // BR-256
             var dialog = app.messageDialog.createObject(app, {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
@@ -498,8 +531,7 @@ Item {
         target: app
         function onPendingIntentChanged() {
             if (app.pendingIntent) {
-                piResolver.recipient = app.pendingIntent
-                app.pendingIntent = ""
+                _takeExternalLink()
             }
         }
     }
@@ -669,8 +701,7 @@ Item {
     // and StackView refuses a push while it is still completing the push of the root that holds this flow
     function _takeStartupIntent() {
         if (app.pendingIntent) {
-            piResolver.recipient = app.pendingIntent
-            app.pendingIntent = ""
+            _takeExternalLink()
         }
     }
 

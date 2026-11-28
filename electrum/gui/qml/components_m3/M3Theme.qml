@@ -133,6 +133,9 @@ QtObject {
     readonly property color errorOn: dark ? '#690005' : '#FFFFFF'
     readonly property color errorContainer: dark ? '#93000A' : '#FFDAD6'
     readonly property color errorContainerOn: dark ? '#FFDAD6' : '#410002'
+    // Platurum (BR-256): the red dot of something new (controls/M3Badge.qml, its only reader): the light theme's error
+    // role; on the dark theme tone 60 of the same error palette instead of the error role (#FFB4AB reads pink at 6 dp)
+    readonly property color badge: dark ? '#FF5449' : '#BA1A1A'
 
     readonly property color surface: dark ? '#111418' : '#F8F9FF'
     readonly property color surfaceOn: dark ? '#E1E2E8' : '#191C20'

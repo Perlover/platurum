@@ -40,6 +40,42 @@ M3Page {
         + 'AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE '
         + 'OR OTHER DEALINGS IN THE SOFTWARE.'
 
+    // BR-256: the news (the context property News, qenews.py); absent in a scene without it
+    readonly property bool _hasNotes: typeof News !== 'undefined' && News !== null && News.hasNotes
+
+    // BR-256: the sheet "What's new" with the versions News.notes() gives; the notes count as seen only once the sheet
+    // was made without an error and starts to show (aboutToShow): if it cannot be made, the dots stay lit. One sheet
+    // at a time. The sheet is never opened by anything but a tap on the version row.
+    property var _whatsNewSheet: null
+    function openWhatsNew() {
+        if (root._whatsNewSheet || !root._hasNotes)
+            return null
+        var notes = News.notes()
+        if (notes.length === 0) {
+            console.log('M3: no readable release notes')
+            return null
+        }
+        var component = Qt.createComponent(Qt.resolvedUrl('WhatsNewSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load WhatsNewSheet.qml')
+            return null
+        }
+        var sheet = component.createObject(app, { notes: notes })
+        if (!sheet) {
+            console.log('M3: cannot create WhatsNewSheet')
+            return null
+        }
+        root._whatsNewSheet = sheet
+        sheet.aboutToShow.connect(function() { News.markSeen('whatsnew') })
+        sheet.closed.connect(function() {
+            if (root._whatsNewSheet === sheet)
+                root._whatsNewSheet = null
+            sheet.destroy()
+        })
+        sheet.open()
+        return sheet
+    }
+
     Flickable {
         id: flickable
         anchors.fill: parent
@@ -69,7 +105,31 @@ M3Page {
             M3ListGroup {
                 Layout.fillWidth: true
 
+                // Platurum (BR-256): the version row opens "What's new" (WhatsNewSheet) whenever the app holds notes of
+                // a version up to its own; it is the deepest item of the dots (settings/about/version, qenews.py). A
+                // long press, in a debug build only, erases the record of the news: the dots come back (a test can be
+                // repeated without wiping the app's data). Without notes it stays the plain details row.
+                M3ListItem {
+                    objectName: 'versionRow'
+                    visible: root._hasNotes
+                    headline: qsTranslate('WhatsNew', 'Version %1').arg(BUILD.app_version)
+                    headlineMaxLines: 2
+                    supporting: qsTranslate('WhatsNew', "What's new")
+                    badge: root._hasNotes && News.lit.indexOf('settings/about/version') >= 0
+                    trailing: Component {
+                        M3Icon {
+                            iconName: 'chevron_right'
+                            color: m3.surfaceVariantOn
+                        }
+                    }
+                    onClicked: root.openWhatsNew()
+                    onPressAndHold: {
+                        if (News.canResetForTest)
+                            News.resetForTest()
+                    }
+                }
                 M3DetailRow {
+                    visible: !root._hasNotes
                     label: qsTranslate('About', 'Version')
                     text: BUILD.app_version
                 }

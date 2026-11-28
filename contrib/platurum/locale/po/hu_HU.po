@@ -6739,6 +6739,15 @@ msgctxt "About|"
 msgid "About Platurum"
 msgstr "A Platurum névjegye"
 
+#, qt-format
+msgctxt "WhatsNew|"
+msgid "Version %1"
+msgstr "Verzió %1"
+
+msgctxt "WhatsNew|"
+msgid "What's new"
+msgstr "Újdonságok"
+
 msgctxt "About|"
 msgid "Version"
 msgstr ""

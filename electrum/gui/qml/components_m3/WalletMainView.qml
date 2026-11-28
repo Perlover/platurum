@@ -40,6 +40,14 @@ M3Page {
 
     property alias paymentFlow: _paymentFlow
 
+    // Platurum (BR-256): the red dot of the Settings tab, while something under it is new (News.lit, qenews.py) — but
+    // never while the app is busy with a payment link from outside (design whats-new v2 4.3, 7): from the moment the
+    // link is held (app.pendingIntent, before this page has taken it) until its invoice page stands or its error came
+    // (PaymentFlow.externalLinkInProgress)
+    readonly property bool _settingsBadge: typeof News !== 'undefined' && News !== null
+        && News.lit.indexOf('settings') >= 0
+        && !(app.pendingIntent !== '' || _paymentFlow.externalLinkInProgress)
+
     // the strip under the Android navigation bar continues the navigation bar of this page
     navigationBarBackgroundColor: m3.surfaceContainer
 
@@ -93,7 +101,7 @@ M3Page {
                 { iconName: 'account_balance_wallet', text: qsTr('Wallet') },
                 { iconName: 'hub', text: qsTr('Channels') },
                 { iconName: 'history', text: qsTr('History') },
-                { iconName: 'settings', text: qsTr('Settings') }
+                { iconName: 'settings', text: qsTr('Settings'), badge: root._settingsBadge }
             ]
         }
     }

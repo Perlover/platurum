@@ -4456,6 +4456,9 @@ msgstr "Benih ini tidak dapat ditampilkan sebagai kata-kata. Simpan frasa benih 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[JANGAN PERCAYA PESAN INI]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Server LNURL menjawab dengan kesalahan:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Dompet ini tidak dapat membuka cadangan saluran ini: cadangan ini dibuat oleh dompet dengan kata benih, frasa sandi, atau jalur derivasi yang berbeda, atau telah diubah setelah dibuat."
 
@@ -4591,6 +4594,12 @@ msgstr "Aplikasi tidak mengenali jenis balasan ini."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Balasan layanan rusak."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Server penerima menjawab dengan kesalahan:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Server penerima tidak mengirim tagihan."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Kesalahan saat membaca tagihan Lightning"

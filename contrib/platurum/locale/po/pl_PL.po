@@ -4474,6 +4474,9 @@ msgstr "Tego ziarna nie można wyświetlić jako słów. Zachowaj frazę ziarna,
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NIE UFAJ TEJ WIADOMOŚCI]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Serwer LNURL odpowiedział błędem:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Ten portfel nie może otworzyć tej kopii zapasowej kanału: została utworzona przez portfel z innymi słowami ziarna, innym tekstem szyfrującym lub inną ścieżką derywacji albo została zmieniona po utworzeniu."
 
@@ -4611,6 +4614,12 @@ msgstr "Aplikacja nie zna tego typu odpowiedzi."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Odpowiedź serwisu jest uszkodzona."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Serwer odbiorcy odpowiedział błędem:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Serwer odbiorcy nie wysłał rachunku."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Błąd przetwarzania rachunku Lightning"

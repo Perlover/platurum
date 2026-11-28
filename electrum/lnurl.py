@@ -42,6 +42,32 @@ class UntrustedLNURLError(LNURLError):
         super().__init__(message)
 
 
+def safe_server_reason(reason) -> Optional[str]:
+    """Platurum (BR-271): the `reason` an LNURL server sent, made safe to show by Electrum's own filter of untrusted
+    text (util.error_text_str_to_safe_str: ASCII only, quoted, truncated); None when the server gave no reason as text"""
+    if not isinstance(reason, str) or not reason.strip():
+        return None
+    return util.error_text_str_to_safe_str(reason)
+
+
+class LNURLServerError(UntrustedLNURLError):
+    """Platurum (BR-271): the server answered with an error status (LUD-06: {"status": "ERROR", "reason": ...}).
+    `reason` is the server's text as safe_server_reason shows it (None without one); the message gives it as the
+    server's words in a sentence of ours, instead of the bare «[DO NOT TRUST THIS MESSAGE]» prefix."""
+    def __init__(self, reason):
+        self.reason = safe_server_reason(reason)
+        LNURLError.__init__(
+            self, _('The LNURL server answered with an error:') + '\n' + (self.reason or '<missing reason>'))
+
+
+def _raise_on_error_status(response: dict) -> None:
+    """Platurum (BR-271): the error status of both steps (the first request and the callback) in any letter case —
+    a server that writes "Error" means what LUD-06 writes "ERROR"; its answer is never read as a success"""
+    status = response.get("status")
+    if isinstance(status, str) and status.strip().upper() == "ERROR":
+        raise LNURLServerError(response.get('reason'))
+
+
 def decode_lnurl(lnurl: str) -> str:
     """Converts bech32 encoded lnurl to url."""
     decoded_bech32 = bech32_decode(
@@ -136,9 +162,7 @@ async def _request_lnurl(url: str) -> dict:
     except json.JSONDecodeError:
         raise LNURLError(f"Invalid response from LNURL server")
 
-    status = response.get("status")
-    if status and status == "ERROR":
-        raise UntrustedLNURLError(f"LNURL request encountered an error: {response.get('reason', '<missing reason>')}")
+    _raise_on_error_status(response)
     return response
 
 
@@ -250,9 +274,7 @@ async def callback_lnurl(url: str, params: dict) -> dict:
     except json.JSONDecodeError:
         raise LNURLError(f"Invalid response from LNURL server")
 
-    status = response.get("status")
-    if status and status == "ERROR":
-        raise UntrustedLNURLError(f"LNURL request encountered an error: {response.get('reason', '<missing reason>')}")
+    _raise_on_error_status(response)
     # Platurum (BR-193, plan lnurl-success D1): LUD-09 `successAction` is no longer refused here (this function also
     # serves LNURL-withdraw, which ignores it); a payment parses it with parse_success_action (PaymentIdentifier
     # ._do_finalize) and refuses before paying only what the app could not show.

@@ -4487,6 +4487,9 @@ msgstr "لا يمكن عرض عبارة الاسترداد هذه ككلمات. 
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[لا تثق بهذه الرسالة]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "ردّ خادم LNURL بخطأ:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "لا يمكن لهذه المحفظة فتح هذه النسخة الاحتياطية للقناة: فقد أُنشئت بمحفظة ذات عبارة استرداد مختلفة أو عبارة سرية مختلفة أو مسار اشتقاق مختلف، أو عُدِّلت بعد إنشائها."
 
@@ -4627,6 +4630,12 @@ msgstr "لا يعرف التطبيق هذا النوع من الردود."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "رد الخدمة تالف."
+
+msgid "The recipient's server answered with an error:"
+msgstr "ردّ خادم المستلم بخطأ:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "لم يرسل خادم المستلم أي فاتورة."
 
 msgid "Error parsing Lightning invoice"
 msgstr "خطأ في تحليل فاتورة Lightning"

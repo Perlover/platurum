@@ -18,6 +18,17 @@ M3BottomSheet {
 
     title: qsTranslate('WhatsNew', "What's new")
 
+    // a payment link from outside has come (app.pendingIntent: set by the link, emptied by the payment flow as it
+    // takes it, in the same event): the sheet closes at once, without its slide out, so that the payment never opens
+    // under it (design whats-new v2 7). Closing writes nothing: the notes counted as seen when the sheet opened.
+    Connections {
+        target: app
+        ignoreUnknownSignals: true
+        function onPendingIntentChanged() {
+            root.closeNow()
+        }
+    }
+
     contentItem: Flickable {
         id: flick
         objectName: 'whatsNewFlick'
@@ -55,13 +66,17 @@ M3BottomSheet {
                     Repeater {
                         model: group.modelData.items
 
+                        // the "•" stands where the item's text starts: on the left, or on the right of a text
+                        // that is laid out from the right (Arabic, Persian), the hanging indent mirrored with it
                         delegate: Item {
+                            id: entry
                             required property string modelData
+                            readonly property bool _rtl: itemText.effectiveHorizontalAlignment === Text.AlignRight
                             Layout.fillWidth: true
                             implicitHeight: itemText.implicitHeight
 
                             M3Text {
-                                anchors.left: parent.left
+                                x: entry._rtl ? entry.width - width : 0
                                 anchors.top: parent.top
                                 role: 'bodyMedium'
                                 color: m3.surfaceVariantOn
@@ -70,12 +85,11 @@ M3BottomSheet {
                             M3Text {
                                 id: itemText
                                 objectName: 'whatsNewItem'
-                                anchors.left: parent.left
-                                anchors.leftMargin: 20
-                                anchors.right: parent.right
+                                x: entry._rtl ? 0 : 20
+                                width: entry.width - 20
                                 role: 'bodyMedium'
                                 wrapMode: Text.Wrap
-                                text: parent.modelData
+                                text: entry.modelData
                             }
                         }
                     }

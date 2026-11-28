@@ -7,7 +7,9 @@ each cell).
 
 Behaviour (the real code):
 - TestAboutPage: the real AboutPage.qml of components_m3 in an offscreen scene (subprocess, Material style) with a BUILD
-  map made of the real electrum.version constants, in the keys qeapp.py hands to the QML: the row "Version" shows
+  map made of the real electrum.version constants, in the keys qeapp.py hands to the QML, and no News (the scene has
+  no release notes): the page's details row "Version" (the M3DetailRow it shows without notes; with notes the app
+  shows the row of "What's new" instead, whose «Version 1.0.1» tests/qml/test_qml_whats_new_scenes.py measures) shows
   1.0.1, the Electrum item of "Based on Electrum" is headed "Electrum 4.8.4", and 4.8.4 is shown nowhere else; the row
   "Developer" shows "Perlover Traffic s.r.o.", the only text with that name, and no row is labelled "Author" (app-texts).
 - TestElectrumNumberUnchanged: what reads ELECTRUM_VERSION keeps Electrum's number - the client name for servers

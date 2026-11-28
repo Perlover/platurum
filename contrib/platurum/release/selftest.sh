@@ -2816,6 +2816,11 @@ r24 R5b r5b "release-tag: refused: TAG must be vMAJOR.MINOR.PATCH, got 'v01.0.0'
 ver 1.0.2; rgit commit -qam c6; rgit tag v1.0.2
 r24 R40a r40a "release-tag: refused: release notes of 1.0.2: no contrib/platurum/release-notes in v1.0.2 ($(rgit rev-parse v1.0.2))" \
     "1.0.2 without release notes" v1.0.2 "${KK[@]}" --out-root "$RO/r40"
+# R40c: the floor 1.0.0 itself (its commit without release notes, as the real v1.0.0) passes the notes step: the run
+# goes on to the codes log, refused there as R7a (a rehearsal log that does not exist)
+ver 1.0.0; rgit commit -qam c6b; rgit tag v1.0.0
+r24 R40c r40c "release-tag: refused: the codes log does not exist: $RR/logs/none (an empty file is an empty log)" \
+    "1.0.0 passes the notes step" v1.0.0 "${REH[@]}" --codes-log "$RR/logs/none" --key-dir "$RR/keys/kt" --out-root "$RO/r40"
 mkdir -p "$RREPO/contrib/platurum/release-notes/1.0.1" "$RREPO/contrib/platurum/locale/po"
 cp -- "$REPO/contrib/platurum/release-notes/check.py" "$RREPO/contrib/platurum/release-notes/"
 printf '\342\200\242 One.\n\342\200\242 Two.\n\342\200\242 Three.\n' > "$RREPO/contrib/platurum/release-notes/1.0.1/en.txt"

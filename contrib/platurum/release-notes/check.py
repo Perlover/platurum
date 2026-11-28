@@ -3,7 +3,8 @@
 
 usage: check.py [--root DIR] [--release VERSION]
 
-  (no --release)     the format only, over every version directory (the general run, tests/test_release_notes.py): a
+  (no --release)     the format only, over every version directory (the general run: the cell
+                     tests/qml/test_qml_whats_new.py::TestReleaseNotesOfTheTree runs this command over the tree): a
                      directory is a version MAJOR.MINOR.PATCH above WHATSNEW_FLOOR, it holds en.txt (the reference
                      text), every file is en.txt or <catalogue>.txt of a language of contrib/platurum/locale/po, and
                      every file has the format below. A draft (en.txt and ru_RU.txt only) passes: completeness is a

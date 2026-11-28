@@ -21,10 +21,21 @@ the disk) and a temporary notes directory; AppController is a stub (the phone's 
   PaymentFlow.qml (its four tabs, the invoice page and the LNURL dialogs replaced in the copy by plain stand-ins; the
   org.electrum types PIResolver, InvoiceParser, RequestDetails, Invoice, Bitcoin by stand-ins whose signals the scene
   emits as the real ones do): the dot of the Settings tab is gone from the moment a link comes in from outside
-  (app.pendingIntent) until the invoice page stands, or the resolution fails, or an LNURL dialog is cancelled; an LNURL
-  pay that asks for its invoice keeps it gone until the page; a paste inside the app (PaymentFlow.dispatch) never
-  touches it; a cold start by a link: the view is created with the link held and no state of the view ever had the
-  dot before the invoice page.
+  (app.pendingIntent) until the invoice page stands, or the resolution or the validation fails, or an LNURL dialog is
+  cancelled, or the LNURL withdrawal dialog closes; an LNURL pay that asks for its invoice keeps it gone until the page,
+  and an LNURL-pay request that ends with no answer (busy false, no signal) brings it back; a page the stack does not
+  give brings it back; a paste inside the app (PaymentFlow.dispatch) never touches it; a cold start by a link: the
+  view is created with the link held and no state of the view ever had the dot before the invoice page. With the
+  stand-in stack pushing as main.qml's stackPage does (the style's transition, `done` at its start; also refused once
+  and asked again after the event): the state at every change of the dot, of the view's visibility and opacity and of
+  the stack's busy never has the dot on a drawn view (visible, opacity above 0), and the dot is back once the stack is
+  idle — for an LNURL pay, a link asked again by the stack and a BOLT11 invoice with the warning of no channels (whose
+  page that follows ends the link).
+- TestSheetAndLink: the real AboutPage's sheet "What's new" open over the real WalletMainView, a link from outside: the
+  sheet is closed in the same event as the invoice page goes on top; the config file holds what the sheet's opening
+  wrote, before and after.
+- TestSheetBullets: the real WhatsNewSheet over notes in English and in Arabic (ar_SA): the "•" of an item on the side
+  where its text starts (left / right, the text's own alignment), the text 20 dp from that side (design 6.1).
 - TestBadgePlaces (acceptance 7): the dot after the headline of a list row — 4 dp after the last letter (the text's
   width measured by a SECOND implementation, a TextMetrics of the same font), 6 dp at 100 %, 8 dp above; after the "…"
   of a shortened one-line headline (inside the row); after the last word of a wrapped headline; on the left of an
@@ -36,7 +47,7 @@ the disk) and a temporary notes directory; AppController is a stub (the phone's 
   the sheet; the first version's items wholly on the first screen of the sheet or the sheet scrolls).
 
 Expected values: literals (the English texts of design 9, the notes written here, the colours and sizes of design
-4.8, the nodes).
+4.8, the hanging indent of design 6.1, the nodes).
 """
 import json
 import os
@@ -312,6 +323,7 @@ ctx.setContextProperty('FixedFont', 'Roboto')
 ctx.setContextProperty('BUILD', {'app_version': '1.0.1', 'electrum_version': '4.8.4', 'protocol_version': '[1.4, 1.6]',
                                  'qt_version': 'qt-x', 'pyqt_version': 'pyqt-x'})
 ctx.setContextProperty('SCENE_WIDTH', args.get('width', 360))
+ctx.setContextProperty('SCENE_STACK', args.get('stack', 'immediate'))
 if args.get('news', True):
     news = QENews(sc, current_version='1.0.1', notes_dir=args['notes'], debug_build=args.get('debug', False),
                   language=args.get('language', 'en_UK'))
@@ -478,6 +490,20 @@ _ABOUT = _WINDOW_HEAD + r'''
     function tap() { _versionRow().clicked(); return measure() }
     function hold() { _versionRow().pressAndHold(); return measure() }
     function closeSheet() { page._whatsNewSheet.doClose(); return measure() }
+    // every item of the open sheet: its row, its text (the box and the alignment the text takes: 1 left, 2 right) and
+    // the "•" of the row (the other Text of the row that shows "•"), in window coordinates
+    function bullets() {
+        var flick = _named(page._whatsNewSheet.contentItem, 'whatsNewFlick')
+        return JSON.stringify(_all(flick, 'whatsNewItem', []).map(function(t) {
+            var row = t.parent
+            var bullet = null
+            for (var i = 0; i < row.children.length; i++)
+                if (row.children[i] !== t && row.children[i].text === '•')
+                    bullet = row.children[i]
+            return { text: t.text, row: _box(row), box: _box(t), align: t.effectiveHorizontalAlignment,
+                     bullet: bullet ? _box(bullet) : null }
+        }))
+    }
 }
 '''
 
@@ -580,9 +606,19 @@ _WALLET = _WINDOW_HEAD + r'''
     function showScreenError() {}
     function loadPage(url) { var c = Qt.createComponent(url); return c.status === Component.Ready ? c : null }
     function makePage(component, properties) { return component }
-    function stackPage(component, properties, target, done) {
+    // SCENE_STACK: 'immediate' — the page at once; 'animated' — pushed with the style's transition, `done(page)` at
+    // its start (as main.qml's stackPage: mainStackView.push(component, props), then done); 'refuse' — no page and no
+    // `done` (as main.qml when the page it was to replace is gone, or the stack refused it a second time); 'again' —
+    // refused once and asked again after the event (Qt.callLater, as main.qml when the stack is busy), then 'animated'
+    function stackPage(component, properties, target, done, failed, _retry) {
+        if (SCENE_STACK === 'refuse' || (SCENE_STACK === 'again' && !_retry)) {
+            if (SCENE_STACK === 'again')
+                Qt.callLater(function() { app.stackPage(component, properties, target, done, failed, true) })
+            return null
+        }
         var page = target ? stackView.replace(target, component, properties)
-                          : stackView.push(component, properties, StackView.Immediate)
+                          : SCENE_STACK === 'immediate' ? stackView.push(component, properties, StackView.Immediate)
+                                                        : stackView.push(component, properties)
         if (done)
             done(page)
         return page
@@ -603,8 +639,35 @@ _WALLET = _WINDOW_HEAD + r'''
         return JSON.stringify({ badge: view._settingsBadge, flag: view.paymentFlow.externalLinkInProgress,
                                 pending: app.pendingIntent, depth: stackView.depth, seen: seen,
                                 top: stackView.currentItem ? stackView.currentItem.objectName : null,
-                                dotsDrawn: dots.filter(function(d) { return d.visible }).length })
+                                dotsDrawn: dots.filter(function(d) { return d.visible }).length, busy: stackView.busy })
     }
+    // from watch(): the state at every change of the dot, of the view's visibility and opacity and of the stack's busy
+    property var trace: []
+    function _trace() {
+        trace.push({ badge: view._settingsBadge, visible: view.visible, opacity: view.opacity, busy: stackView.busy })
+    }
+    function watch() {
+        trace = []
+        _trace()
+        view._settingsBadgeChanged.connect(_trace)
+        view.visibleChanged.connect(_trace)
+        view.opacityChanged.connect(_trace)
+        stackView.busyChanged.connect(_trace)
+        return state()
+    }
+    function traced() { return JSON.stringify(trace) }
+    function invalid() { view.paymentFlow.invoiceParser.validationError('unknown', 'Unknown invoice'); return state() }
+    function withdraw() { view.paymentFlow.requestDetails.needsLNURLUserInput(); return state() }
+    // as the real parser for a BOLT11 invoice while the wallet has no channels (qeinvoice.py,
+    // _update_from_payment_identifier): the warning, then the invoice is valid
+    function noChannels() {
+        view.paymentFlow.invoiceParser.validationWarning('no_channels', 'no channels')
+        view.paymentFlow.invoiceParser.validationSuccess()
+        return state()
+    }
+    // the LNURL-pay invoice request ends with no answer: busy false and nothing else (qeinvoice.py _on_lnurl_finished
+    // catching an exception, e.g. on_lnurl_invoice refusing an invoice for another amount)
+    function busyOff() { view.paymentFlow.invoiceParser.setBusy(false); return state() }
     function link(uri) { app.pendingIntent = uri; return state() }
     function coldStart(uri) { app.pendingIntent = uri; return open() }
     function valid() { view.paymentFlow.invoiceParser.validationSuccess(); return state() }
@@ -626,6 +689,20 @@ _WALLET = _WINDOW_HEAD + r'''
     function lnurlError() { view.paymentFlow.invoiceParser.lnurlError('lnurl', 'no'); return state() }
     function back() { stackView.pop(StackView.Immediate); return state() }
     function paste(text) { view.paymentFlow.dispatch(text); return state() }
+}
+'''
+
+# the wallet scene with the real AboutPage beside it (hidden): its sheet "What's new" opened over the wallet's view
+assert _WALLET.endswith('}\n')
+_WALLET_ABOUT = _WALLET[:-2] + r'''
+    AboutPage { id: about; visible: false; width: 360; height: 100 }
+    function openSheet() { about.openWhatsNew(); return sheetState() }
+    function sheetState() {
+        var s = about._whatsNewSheet
+        return JSON.stringify({ sheet: s ? { opened: s.opened, visible: s.visible } : null,
+                                top: stackView.currentItem ? stackView.currentItem.objectName : null })
+    }
+    function linkOverSheet(uri) { app.pendingIntent = uri; return sheetState() }
 }
 '''
 
@@ -876,6 +953,130 @@ class TestExternalLink(_Scenes):
         self.assertEqual((r[2]['badge'], r[2]['flag'], r[2]['pending']), (False, True, ''))
         self.assertEqual((r[4]['badge'], r[4]['top']), (True, 'stubInvoicePage'))
         self.assertEqual(r[4]['seen'], [False, True])  # no state of the view had the dot before the page
+
+    # the ends of the link without its page (B3, B2, A3): an error, the withdrawal dialog, a request with no answer,
+    # a page that is not shown
+
+    def test_a_validation_error_brings_the_dot_back(self):
+        r = self.walk([['q', ['open']], ['q', ['link', 'bitcoin:garbage']], ['resolved', None], ['q', ['invalid']]])
+        self.assertEqual((r[1]['badge'], r[1]['flag']), (False, True))
+        self.assertEqual((r[3]['badge'], r[3]['flag'], r[3]['dotsDrawn']), (True, False, 1))
+
+    def test_the_withdrawal_dialog_closed_brings_the_dot_back(self):
+        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1WITHDRAW']], ['q', ['withdraw']],
+                       ['settle', 0.3], ['q', ['state']], ['q', ['cancelDialog']], ['settle', 0.3], ['q', ['state']]])
+        self.assertEqual((r[4]['badge'], r[4]['flag']), (False, True))   # the dialog is the link's page
+        self.assertEqual((r[7]['badge'], r[7]['flag'], r[7]['dotsDrawn']), (True, False, 1))
+
+    def test_an_lnurl_pay_request_with_no_answer_brings_the_dot_back(self):
+        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
+                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['payInDialog']], ['settle', 0.3],
+                       ['q', ['busyOff']], ['settle', 0.3], ['q', ['state']]])
+        self.assertEqual((r[5]['badge'], r[5]['flag']), (False, True))
+        self.assertEqual((r[9]['badge'], r[9]['flag'], r[9]['depth'], r[9]['dotsDrawn']), (True, False, 1, 1))
+
+    def test_a_page_that_is_not_shown_brings_the_dot_back(self):
+        r = self.walk([['q', ['open']], ['q', ['link', 'bitcoin:bcrt1qexample?amount=0.001']], ['resolved', None],
+                       ['q', ['valid']], ['settle', 0.3], ['q', ['state']]], stack='refuse')
+        self.assertEqual((r[1]['badge'], r[1]['flag']), (False, True))
+        self.assertEqual((r[5]['badge'], r[5]['flag'], r[5]['depth'], r[5]['dotsDrawn']), (True, False, 1, 1))
+
+    # the page with the style's transition (B1): the dot comes back once the page stands, never on the view it leaves
+
+    def _drawn(self, trace):
+        return [t for t in trace if t['badge'] and t['visible'] and t['opacity'] > 0]
+
+    def _busy(self, trace):  # the stack's busy along the trace, repeats dropped
+        return [b for i, b in enumerate(t['busy'] for t in trace) if i == 0 or trace[i - 1]['busy'] != b]
+
+    def test_lnurl_pay_the_dot_comes_back_when_the_page_stands(self):
+        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']], ['resolved', None],
+                       ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['payInDialog']], ['settle', 0.3], ['q', ['watch']],
+                       ['q', ['invoiceFetched']], ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
+                      stack='animated')
+        self.assertEqual((r[8]['flag'], r[8]['busy'], r[8]['top']), (True, True, 'stubInvoicePage'))
+        self.assertEqual((r[10]['badge'], r[10]['flag'], r[10]['busy'], r[10]['top']),
+                         (True, False, False, 'stubInvoicePage'))
+        trace = r[11]
+        self.assertEqual((trace[0]['badge'], trace[0]['visible'], trace[0]['opacity']), (False, True, 1))
+        self.assertEqual(self._busy(trace), [False, True, False])
+        self.assertEqual(self._drawn(trace), [])
+
+    def test_no_channels_the_page_that_follows_ends_it(self):
+        # the real parser warns of no channels, then the invoice is valid: its page ends the link, not the warning
+        r = self.walk([['q', ['open']], ['q', ['link', 'lightning:lnbcrt1example']], ['resolved', None],
+                       ['q', ['watch']], ['q', ['noChannels']], ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
+                      stack='animated')
+        self.assertEqual((r[4]['flag'], r[4]['busy'], r[4]['top']), (True, True, 'stubInvoicePage'))
+        self.assertEqual((r[6]['badge'], r[6]['flag'], r[6]['busy'], r[6]['top']),
+                         (True, False, False, 'stubInvoicePage'))
+        self.assertEqual(self._busy(r[7]), [False, True, False])
+        self.assertEqual(self._drawn(r[7]), [])
+
+    def test_a_page_asked_again_after_the_event_ends_it_when_it_stands(self):
+        r = self.walk([['q', ['open']], ['q', ['link', 'bitcoin:bcrt1qexample?amount=0.001']], ['resolved', None],
+                       ['q', ['watch']], ['q', ['valid']], ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
+                      stack='again')
+        self.assertEqual((r[4]['flag'], r[4]['depth']), (True, 1))    # not taken yet: asked again after this event
+        self.assertEqual((r[6]['badge'], r[6]['flag'], r[6]['busy'], r[6]['top']),
+                         (True, False, False, 'stubInvoicePage'))
+        self.assertEqual(self._busy(r[7]), [False, True, False])
+        self.assertEqual(self._drawn(r[7]), [])
+
+
+class TestSheetAndLink(_Scenes):
+    """behaviour: the real AboutPage's sheet "What's new" open over the real WalletMainView, then a payment link from
+    outside: the sheet closes, the payment's page is on top, the record of the news stays as the sheet's opening wrote
+    it (A2/B5)"""
+
+    def test_a_link_from_outside_closes_the_sheet(self):
+        r = self.play(_WALLET_ABOUT, [['q', ['open']], ['q', ['openSheet']], ['settle', 0.6], ['q', ['sheetState']],
+                                      ['stored', None], ['q', ['linkOverSheet', 'bitcoin:bcrt1qexample?amount=0.001']],
+                                      ['settle', 0.6], ['q', ['sheetState']], ['stored', None]],
+                      copy='wallet', keys=UPDATE, sync=True)
+        self.assertEqual((r[3]['sheet'], r[3]['top']), ({'opened': True, 'visible': True}, 'M3WalletMainView'))
+        self.assertEqual(r[4], ['1.0.0', {'whatsnew': '1.0.1'}, '1.0.0'])
+        self.assertEqual(r[5]['top'], 'stubInvoicePage')
+        self.assertEqual(r[5]['sheet'], None)   # closed in the same event as the page went on top
+        self.assertEqual((r[7]['sheet'], r[7]['top']), (None, 'stubInvoicePage'))
+        self.assertEqual(r[8], ['1.0.0', {'whatsnew': '1.0.1'}, '1.0.0'])
+
+
+class TestSheetBullets(_Scenes):
+    """behaviour: the real WhatsNewSheet: the "•" of an item stands where the item's text starts, the text 20 dp from
+    it (design 6.1, a hanging indent of 20): on the left of an English item, on the right of an Arabic one (A1/B6)"""
+
+    def bullets(self, language, items):
+        notes = os.path.join(self.tmp, 'notes-' + language)
+        os.makedirs(os.path.join(notes, '1.0.1'), exist_ok=True)
+        for lang, texts in (('en', NOTES_101), (language, items)):
+            with open(os.path.join(notes, '1.0.1', lang + '.txt'), 'w', encoding='utf-8') as f:
+                f.write(''.join('• ' + x + '\n' for x in texts))
+        return self.play(_ABOUT, [['q', ['tap']], ['settle', 0.6], ['q', ['bullets']]], keys=UPDATE, notes=notes,
+                         language=language)[2]
+
+    def test_left_to_right(self):
+        r = self.bullets('en', NOTES_101)
+        self.assertEqual([x['text'] for x in r], NOTES_101)
+        for x in r:
+            with self.subTest(text=x['text']):
+                row, box, bullet = x['row'], x['box'], x['bullet']
+                self.assertEqual(x['align'], 1)                                  # left
+                self.assertAlmostEqual(bullet[0], row[0], delta=0.5)             # the "•" at the row's left edge
+                self.assertAlmostEqual(box[0], row[0] + 20, delta=0.5)           # the text 20 right of it
+                self.assertAlmostEqual(box[0] + box[2], row[0] + row[2], delta=0.5)
+
+    def test_right_to_left(self):
+        arabic = ['تغيير أول.', 'تغيير ثان في التطبيق.', 'وثالث.']
+        r = self.bullets('ar_SA', arabic)
+        self.assertEqual([x['text'] for x in r], arabic)
+        for x in r:
+            with self.subTest(text=x['text']):
+                row, box, bullet = x['row'], x['box'], x['bullet']
+                self.assertEqual(x['align'], 2)                                  # right: the text starts on the right
+                self.assertAlmostEqual(bullet[0] + bullet[2], row[0] + row[2], delta=0.5)   # the "•" at the right edge
+                self.assertAlmostEqual(box[0] + box[2], row[0] + row[2] - 20, delta=0.5)    # the text 20 left of it
+                self.assertAlmostEqual(box[0], row[0], delta=0.5)
 
 
 class TestBadgePlaces(_Scenes):

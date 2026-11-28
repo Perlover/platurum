@@ -1024,6 +1024,24 @@ class TestExternalLink(_Scenes):
         self.assertEqual(self._drawn(r[7]), [])
 
 
+class TestAnswerDuringTheDialogsExit(_Scenes):
+    """behaviour (BR-256 §4.3, re-review B of round 1): the LNURL service answers while the dialog's exit transition runs
+    (the stand-in dialog is a Material Popup, closing like the real M3 dialog), so the invoice page's push starts before
+    the dialog's `closed`; that `closed` must not end the link while the page still slides in -- the bar's dot is never
+    drawn on the leaving view"""
+
+    def test_no_dot_while_the_page_slides_in(self):
+        for delay in (0.12, 0.18):
+            with self.subTest(delay=delay):
+                r = self.play(_WALLET, [['q', ['open']], ['q', ['link', 'lightning:LNURL1EXAMPLE']],
+                                        ['resolved', None], ['q', ['lnurlPay']], ['settle', 0.3], ['q', ['watch']],
+                                        ['q', ['payInDialog']], ['settle', delay], ['q', ['invoiceFetched']],
+                                        ['settle', 0.6], ['q', ['state']], ['q', ['traced']]],
+                              copy='wallet', keys=UPDATE, stack='animated')
+                drawn = [t for t in r[11] if t['badge'] and t['visible'] and t['opacity'] > 0]
+                self.assertEqual([], drawn)
+
+
 class TestSheetAndLink(_Scenes):
     """behaviour: the real AboutPage's sheet "What's new" open over the real WalletMainView, then a payment link from
     outside: the sheet closes, the payment's page is on top, the record of the news stays as the sheet's opening wrote

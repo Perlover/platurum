@@ -541,7 +541,8 @@ Item {
             }
             // BR-256: cancelled, the link is done; "Pay" asks for the invoice first (busy): its page or its error ends it
             dialog.closed.connect(function() {
-                if (!invoiceParser.busy)
+                // BR-256 re-review B: an answer within the dialog's exit (its page already asked or sliding in) is not a cancel
+                if (!invoiceParser.busy && _linkPageAsked === null && !_linkPageMoving)
                     _endExternalLink()
             })
             closeSendDialog()

@@ -5,8 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3221\n"
-"X-Platurum-SourceStringCount: 3150\n"
+"X-Platurum-SourceStringCount: 3224\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -6370,7 +6369,7 @@ msgstr ""
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr ""
 
-#: electrum/lnurl.py:60
+#: electrum/lnurl.py:62
 msgid "The LNURL server answered with an error:"
 msgstr ""
 
@@ -6499,15 +6498,11 @@ msgid "The channel backup you imported cannot be used to request a force close. 
 msgstr ""
 
 #: electrum/lnworker.py:5744
-#: electrum/lnworker.py:5626
-#: electrum/lnworker.py:5632
-#: electrum/lnworker.py:5636
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
 
 #: electrum/lnworker.py:5874
-#: electrum/lnworker.py:5766
 msgid "Please enable gossip"
 msgstr ""
 

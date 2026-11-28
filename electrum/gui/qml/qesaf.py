@@ -13,6 +13,7 @@ One interface, two implementations:
 A place is a URI the user chose: no folder is ever listed, and a sync program's conflict copies (*.sync-conflict-*)
 are never searched (the owner's rule (5), design v2 §10).
 """
+import errno
 import os
 import threading
 import dataclasses
@@ -312,46 +313,67 @@ class AndroidDocuments(Documents):
             name = unquote(uri.rsplit('/', 1)[-1])
         return DocumentInfo(name=name, provider=provider, local=authority in LOCAL_AUTHORITIES)
 
-    @staticmethod
-    def _mapped(e: Exception) -> DocumentError:
+    def _mapped(self, e: Exception, uri: str, *, write: bool) -> DocumentError:
         classname = getattr(e, 'classname', '') or ''
         if 'FileNotFoundException' in classname:
-            return DocumentGone(str(e))
+            return self._not_found(e, uri, write=write)
         if 'SecurityException' in classname:
             return DocumentNoAccess(str(e))
         return DocumentIOError(str(e))
 
-    def read(self, uri, max_bytes):
+    def _not_found(self, e: Exception, uri: str, *, write: bool) -> DocumentError:
+        """review B F9: DocumentsProvider.openDocument may throw only FileNotFoundException, so a cloud provider's
+        passing failure arrives as one too. Decided by the evidence the system keeps: the permission no longer held →
+        no access; the provider no longer lists the document → gone; it still lists it → a temporary error (retried)"""
         try:
-            pfd = self._resolver().openFileDescriptor(self._uri(uri), 'r')
-            if pfd is None:
-                raise DocumentIOError('no descriptor')
-            fd = pfd.detachFd()
-        except DocumentError:
-            raise
+            held = self._permission_held(uri, write=write)
+        except Exception:
+            held = None
+        if held is False:
+            return DocumentNoAccess(str(e))
+        try:
+            listed = self._listed(uri)
+        except Exception:
+            listed = None  # the provider does not answer either: temporary
+        if listed is False:
+            return DocumentGone(str(e))
+        return DocumentIOError(str(e))
+
+    def _permission_held(self, uri: str, *, write: bool) -> bool:
+        wanted = self._uri(uri)
+        for perm in self._resolver().getPersistedUriPermissions().toArray():
+            if perm.getUri().equals(wanted) and (perm.isWritePermission() if write else perm.isReadPermission()):
+                return True
+        return False
+
+    def _listed(self, uri: str) -> bool:
+        """the provider's own row of the document (DocumentsProvider.query answers null for a document it no longer
+        has)"""
+        columns = self._autoclass('android.provider.OpenableColumns')
+        cursor = self._resolver().query(self._uri(uri), [columns.DISPLAY_NAME], None, None, None)
+        if cursor is None:
+            return False
+        try:
+            return bool(cursor.moveToFirst())
+        finally:
+            cursor.close()
+
+    def _open(self, uri: str, mode: str):
+        try:
+            pfd = self._resolver().openFileDescriptor(self._uri(uri), mode)
         except Exception as e:
-            raise self._mapped(e) from e
-        try:
-            with os.fdopen(fd, 'rb') as f:
-                return f.read(max_bytes + 1)
-        except OSError as e:
-            raise DocumentIOError(str(e)) from e
+            raise self._mapped(e, uri, write=mode != 'r') from e
+        if pfd is None:
+            raise DocumentIOError('no descriptor')
+        return pfd
+
+    def read(self, uri, max_bytes):
+        pfd = self._open(uri, 'r')
+        return read_descriptor(pfd, max_bytes)
 
     def write_truncate(self, uri, data):
-        try:
-            pfd = self._resolver().openFileDescriptor(self._uri(uri), 'wt')
-            if pfd is None:
-                raise DocumentIOError('no descriptor')
-            fd = pfd.detachFd()
-        except DocumentError:
-            raise
-        except Exception as e:
-            raise self._mapped(e) from e
-        try:
-            with os.fdopen(fd, 'wb') as f:
-                f.write(data)
-        except OSError as e:
-            raise DocumentIOError(str(e)) from e
+        pfd = self._open(uri, 'wt')
+        write_descriptor(pfd, data)
 
     def thread_done(self):
         try:
@@ -359,6 +381,51 @@ class AndroidDocuments(Documents):
             jnius.detach()
         except Exception:
             pass
+
+
+# the descriptor stays attached to its ParcelFileDescriptor (review A N1 = B F3): detachFd() tells the provider at once
+# that the descriptor was DETACHED (its OnCloseListener gets FileDescriptorDetachedException, before a byte is written),
+# and a provider that uploads on a clean close (a cloud provider) then never uploads. The bytes go through a dup of the
+# descriptor; then ParcelFileDescriptor.close() — the clean close the provider waits for. A failed close is an error of
+# the place, never "written".
+
+def read_descriptor(pfd, max_bytes: int) -> bytes:
+    """at most max_bytes + 1 bytes of an open ParcelFileDescriptor, which is then closed"""
+    try:
+        try:
+            with os.fdopen(os.dup(pfd.getFd()), 'rb') as f:
+                return f.read(max_bytes + 1)
+        except OSError as e:
+            raise DocumentIOError(str(e)) from e
+    finally:
+        try:
+            pfd.close()
+        except Exception:
+            _logger.info('the close of a read document reported an error')
+
+
+def write_descriptor(pfd, data: bytes) -> None:
+    """write `data` through an open ParcelFileDescriptor, then close it cleanly; any failure → DocumentIOError (and the
+    provider is told the write failed, so it keeps nothing half written)"""
+    try:
+        with os.fdopen(os.dup(pfd.getFd()), 'wb') as f:
+            f.write(data)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError as e:
+                if e.errno not in (errno.EINVAL, errno.EROFS, errno.ENOTSUP):  # a pipe or a socket: nothing to sync
+                    raise
+    except OSError as e:
+        try:
+            pfd.closeWithError(str(e))
+        except Exception:
+            pass
+        raise DocumentIOError(str(e)) from e
+    try:
+        pfd.close()
+    except Exception as e:  # the provider refused the file at its close (java.io.IOException)
+        raise DocumentIOError(f'the provider refused the file at its close: {e}') from e
 
 
 _documents = None  # type: Optional[Documents]

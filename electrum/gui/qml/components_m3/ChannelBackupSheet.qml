@@ -5,11 +5,11 @@ import QtQuick.Controls
 import "controls"
 
 // Platurum (BR-259, design v2 2.2, plan v2 Р-И): the sheet "Where to keep the channel backup", opened only by a tap
-// (the state row's Protect / Choose a place, the page's "Where to keep it"). Ticks, several places: files chosen in the
+// (the state row's Protect / Choose a place on the Channels tab). Ticks, several places: files chosen in the
 // system window "Create document" (each file is read and classified at once: empty / this wallet's / another wallet's
 // / another device's / with foreign channels) and "Share manually". A file in the phone's memory asks the Syncthing
 // question in its row. «Done» (pinned under the scroll) is enabled when a place is ticked, every question is answered,
-// no file is being read and no file is in error. Closing the sheet without «Done» changes nothing (the empty documents
+// no file is being read and no NEW file is another wallet's or node's. Closing the sheet without «Done» changes nothing (the empty documents
 // the system window made stay with their provider). `backup` is the wallet's QEChannelBackup (its draft).
 M3BottomSheet {
     id: root

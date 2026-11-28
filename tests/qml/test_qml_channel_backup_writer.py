@@ -221,6 +221,8 @@ class TestWriting(_Case):
     async def test_r7_payments_and_closes_do_not_rewrite(self):  # Ц8
         lw = self.alice()
         mine, theirs = self.pair(lw, own=True)
+        # a second channel (review B F11): a close that dropped `mine` would leave a non-empty package, which is written
+        self.pair(lw, own=True, seed=b'\x08' * 32)
         path = self.file()
         self.add_place(lw, path)
         b = self.make(lw)
@@ -921,3 +923,312 @@ class TestTheApi(_Case):
         QEChannelBackup.stop_all(deadline=3.0)
         self.assertEqual([], [t.name for t in threads if t.is_alive()])
         self.assertLess(time.monotonic() - t0, 10)  # a hang guard
+
+
+# ------------------------------------------------------------------------------------------------- fix round 1
+
+def _kind(exc) -> str:
+    return {qesaf.DocumentGone: 'gone', qesaf.DocumentNoAccess: 'no_access',
+            qesaf.DocumentIOError: 'io'}.get(type(exc), type(exc).__name__)
+
+
+class TestTheReviewsRound1(_Case):
+    """the fix round 1 of the cold reviews (A and B): each case was red on the reviewed tip 3201d9342 (or under the
+    break the review named) by its assertion"""
+
+    async def test_a_failed_read_never_becomes_a_write(self):  # item 4 (B F4, its p3): the judge before EVERY write
+        class ReadFails(qesaf.PlainDocuments):
+            def read(self, uri, max_bytes):
+                raise qesaf.DocumentIOError('the provider does not answer the read')
+        lw = self.alice()
+        self.pair(lw, own=True, seed=b'\x07' * 32)
+        dev2 = self.alice()
+        self.pair(dev2, own=True, seed=b'\x08' * 32)
+        note_imported_package_seq(dev2.wallet.db, 20)
+        path = self.file('shared.txt', (dev2.export_wallet_channel_backups(seq=21, node=dev2.node_keypair.pubkey)
+                                        + '\n').encode())
+        before = sha(path)
+        self.add_place(lw, path)
+        self.make(lw, ReadFails(self.dir))
+        await self.until(lambda: self.place(lw)['error'] is not None)
+        await asyncio.sleep(0.5)
+        self.assertEqual(('io', before), (self.place(lw)['error'], sha(path)))
+
+    async def test_an_imported_record_stays_until_redeemed(self):  # item 5 (A N2 = B F5, its p7)
+        lw = self.alice()
+        self.pair(lw, own=True, seed=b'\x07' * 32)
+        old_phone = self.alice()
+        old_chan, _t = self.pair(old_phone, own=True, seed=b'\x09' * 32)
+        cid = old_chan.channel_id
+        lw.import_channel_backups(old_phone.export_channel_backups([cid]))
+        cb = lw.channel_backups[cid]
+        seen = {}
+        for state in (ChannelState.OPEN, ChannelState.CLOSING, ChannelState.FORCE_CLOSING, ChannelState.CLOSED):
+            cb._state = state
+            seen[state.name] = cid in dict(lw.wallet_channel_backup_records())
+        cb._state = ChannelState.REDEEMED
+        seen['REDEEMED'] = cid in dict(lw.wallet_channel_backup_records())
+        self.assertEqual({'OPEN': True, 'CLOSING': True, 'FORCE_CLOSING': True, 'CLOSED': True, 'REDEEMED': False}, seen)
+        # through the writer: a force-closed, not yet swept, import keeps the file; REDEEMED rewrites it without it
+        cb._state = ChannelState.FORCE_CLOSING
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw)
+        await self.written(lw, path)
+
+        def ids_in_file():
+            return {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in self.records_in(lw, path).records}
+        in_first = cid in ids_in_file()
+        before = sha(path)
+        rounds = b.rounds_run
+        cb._state = ChannelState.CLOSED
+        util.trigger_callback('channel', lw.wallet, cb)
+        await self.until(lambda: b.rounds_run > rounds)
+        await asyncio.sleep(0.3)
+        closed_kept = sha(path) == before
+        cb._state = ChannelState.REDEEMED
+        util.trigger_callback('channel', lw.wallet, cb)
+        await self.until(lambda: cid not in ids_in_file())
+        self.assertEqual((True, True, False, True),
+                         (in_first, closed_kept, cid in ids_in_file(), cid.hex() in self.store(lw)['gone_ids']))
+
+    async def test_in_state_3_the_dot_does_not_come_back_by_itself(self):  # item 6 (B F6 = A N3, its p5)
+        lw = self.alice()
+        mine, _theirs = self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw)
+        await self.written(lw, path)
+        os.remove(path)
+        self.pair(lw, own=True, seed=b'\x08' * 32)
+        util.trigger_callback('channels_updated', lw.wallet)
+        await self.until(lambda: self.place(lw)['error'] == 'gone')
+        await self.until(lambda: self.store(lw)['dot'])
+        first = (b.state_view().number, self.store(lw)['dot'])
+        b.dotSeen()
+        rounds = b.rounds_run
+        util.trigger_callback('channel', lw.wallet, mine)   # a payment: nothing new for the backup
+        await self.until(lambda: b.rounds_run > rounds)
+        await asyncio.sleep(0.4)
+        self.assertEqual(((3, True), False), (first, self.store(lw)['dot']))
+
+    async def test_in_state_4_the_dot_is_raised_once(self):  # item 7 (design v2 §4, §6 E5; the coordinator's decision)
+        lw = self.alice()
+        mine, _theirs = self.pair(lw, own=True)
+        p1, p2 = self.file('one.txt'), self.file('two.txt')
+        self.add_place(lw, p1, pid='f1')
+        self.add_place(lw, p2, pid='f2')
+        b = self.make(lw)
+        await self.written(lw, p1, 'f1')
+        await self.written(lw, p2, 'f2')
+        os.remove(p1)
+        self.pair(lw, own=True, seed=b'\x08' * 32)  # the package changes: both places are written again
+        util.trigger_callback('channels_updated', lw.wallet)
+        await self.until(lambda: self.place(lw, 'f1')['error'] == 'gone')
+        await self.until(lambda: self.store(lw)['dot'], timeout=3)
+        first = (b.state_view().number, self.store(lw)['dot'])
+        b.dotSeen()
+        rounds = b.rounds_run
+        util.trigger_callback('channel', lw.wallet, mine)
+        await self.until(lambda: b.rounds_run > rounds)
+        await asyncio.sleep(0.4)
+        self.assertEqual(((4, True), False), (first, self.store(lw)['dot']))
+
+    async def test_the_coordinator_outlives_a_failure_outside_a_round(self):  # item 8 (A N6)
+        lw = self.alice()
+        self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw, start=False)
+        real, calls = b._next_wake, []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) == 1:  # what a writer thread resizing the retry dict mid-iteration raises
+                raise RuntimeError('dictionary changed size during iteration')
+            return real()
+        b._next_wake = flaky
+        b.start()
+        await self.until(lambda: self.place(lw)['written_hash'] is not None, timeout=5)
+        self.assertEqual((True, True), (b._coordinator.is_alive(), self.place(lw)['written_hash'] is not None))
+
+    async def test_the_module_writers_keep_the_stop_guard(self):  # item 9 (A N7; E3 of the re-check)
+        lw = self.alice()
+        db = lw.wallet.db
+        saves = []
+        stopped = []
+        held = {'wallet': lw.wallet}
+        daemon = types.SimpleNamespace(get_wallet=lambda path: held['wallet'])
+        writers = [lambda: set_gate(db, CID1, 5, wallet=lw.wallet), lambda: clear_gate(db, CID2, wallet=lw.wallet),
+                   lambda: mark_restore_pending(db, wallet=lw.wallet),
+                   lambda: note_imported_package_seq(db, 9, wallet=lw.wallet)]
+        with mock.patch.object(cbm, '_default_daemon', lambda: daemon, create=True), \
+                mock.patch.object(lw.wallet, 'storage', types.SimpleNamespace(path='/x/wallet_1'), create=True), \
+                mock.patch.object(lw.wallet, 'save_db', lambda: saves.append(1)):
+            set_gate(db, CID2, 4, wallet=lw.wallet)  # the daemon holds it: written and saved
+            held['wallet'] = None  # a delete or a rename popped it from the daemon, its Lightning still stopping
+            for w in writers:
+                try:
+                    w()
+                    stopped.append(False)
+                except WalletStopped:
+                    stopped.append(True)
+        st = load_store(db)
+        self.assertEqual(([True] * 4, [1], {CID2.hex()}, None, 0),
+                         (stopped, saves, set(st['gate']), st['restore'], st['package_seq']))
+
+    async def test_the_channel_page_row_before_the_check(self):  # item 10 (B F7, its p6; edit E2)
+        lw = self.alice()
+        own, _t = self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw)
+        await self.written(lw, path)
+        after_write = b.detailsFor(own.channel_id.hex())
+        b.stop(join=3)
+        b2 = self.make(lw, start=False)  # a new process over the same db: no verification yet
+        self.assertTrue(after_write.startswith('In the channel backup · backup.txt'), after_write)
+        self.assertEqual('Checking the file…', b2.detailsFor(own.channel_id.hex()))
+
+    async def test_the_same_document_twice_is_one_place(self):  # A N9 (the coordinator: only if one line)
+        lw = self.alice()
+        self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw)
+        await self.written(lw, path)
+        b.beginEdit()
+        b.documents.next_create = lambda name: qesaf.PlainDocuments.uri_for(path)
+        b.addFile()
+        await asyncio.sleep(0.3)
+        self.assertEqual(['f1'], [p['id'] for p in b._draft['places']])
+
+    async def test_state_2_names_what_happens_to_the_place(self):  # item 13 (B F8, its p4)
+        cid = b'\x01' * 32
+        pkg = Package(b'\x11' * 32, frozenset([cid]), frozenset([cid]), frozenset(), 1)
+        got = {}
+        for err in ('io', 'timeout', 'gone', 'no_access', 'unreadable', 'other_node', 'diverged', 'second_device'):
+            store = cbm.default_store()
+            store['places'] = [dict(cbm.PLACE_DEFAULTS, id='f1', name='a.txt', error=err)]
+            v = backup_state(store, pkg, nokeys=False, verified=set(), locked=False, node_alias=lambda c: 'N')
+            got[err] = (v.number, v.lines[1], [x['action'] for x in v.buttons])
+        retry = 'a.txt: no access · the wallet will retry'
+        gone = 'a.txt: the file is gone or no longer allowed. New changes are only on this phone.'
+        self.assertEqual({
+            'io': (2, retry, ['retry', 'share']),
+            'timeout': (2, retry, ['retry', 'share']),
+            'gone': (2, gone, ['choose', 'share']),
+            'no_access': (2, gone, ['choose', 'share']),
+            'unreadable': (2, 'a.txt: this wallet cannot open the file, so it does not overwrite it by itself.',
+                           ['rewrite', 'share']),
+            'other_node': (2, 'a.txt is written by the Lightning node of another device with the same seed. The wallet '
+                              'does not overwrite it: choose another file.', ['choose', 'share']),
+            'diverged': (2, 'The backup place holds channels this wallet does not have. Writing is stopped so as not '
+                            'to erase them.', ['share']),
+            'second_device': (2, 'Another device with this wallet writes to a.txt. Nothing is overwritten. Its channels '
+                                 'can be added with “Get your Lightning funds back”.', ['share']),
+        }, got)
+
+
+class _JavaError(Exception):
+    """what jnius raises for a Java exception: its class name in `classname`"""
+    def __init__(self, classname, msg=''):
+        super().__init__(msg)
+        self.classname = classname
+
+
+class TestTheAndroidDocuments(_Case):
+    """AndroidDocuments over a stand-in of the Android objects it calls (the resolver, the descriptor): items 3 and 11 of
+    the fix round 1. What Android itself does with them is measured on the emulator (the report of the round)."""
+
+    def docs(self, resolver):
+        docs = qesaf.AndroidDocuments.__new__(qesaf.AndroidDocuments)
+        docs._activity = types.SimpleNamespace(getContentResolver=lambda: resolver)
+        docs._Uri = types.SimpleNamespace(parse=lambda s: s)
+        docs._String = str
+        docs._autoclass = lambda name: types.SimpleNamespace(DISPLAY_NAME='_display_name')
+        return docs
+
+    async def test_the_descriptor_is_closed_not_detached(self):  # item 3 (A N1 = B F3)
+        path = self.file('doc.txt', b'old bytes that are longer')
+        calls = []
+
+        class Pfd:
+            def __init__(self, fd, close_error=None):
+                self.fd, self.close_error = fd, close_error
+            def getFd(self):
+                return self.fd
+            def detachFd(self):
+                calls.append('detach')
+                return self.fd
+            def close(self):
+                calls.append('close')
+                os.close(self.fd)
+                if self.close_error:
+                    raise _JavaError('java.io.IOException', self.close_error)
+            def closeWithError(self, msg):
+                calls.append('closeWithError')
+                os.close(self.fd)
+
+        class Resolver:
+            close_error = None
+            def openFileDescriptor(self, uri, mode):
+                calls.append(mode)
+                flags = os.O_RDONLY if mode == 'r' else os.O_WRONLY | os.O_TRUNC
+                return Pfd(os.open(path, flags), self.close_error)
+
+        resolver = Resolver()
+        docs = self.docs(resolver)
+        docs.write_truncate('content://p/doc', b'new')
+        written = (list(calls), open(path, 'rb').read())
+        calls.clear()
+        data = docs.read('content://p/doc', 100)
+        read = (list(calls), data)
+        calls.clear()
+        resolver.close_error = 'the provider refused the upload'
+        try:
+            docs.write_truncate('content://p/doc', b'again')
+            refused = 'written'
+        except qesaf.DocumentError as e:
+            refused = _kind(e)
+        self.assertEqual(((['wt', 'close'], b'new'), (['r', 'close'], b'new'), (['wt', 'close'], 'io')),
+                         (written, read, (calls, refused)))
+
+    async def test_a_document_not_found_is_decided_by_the_evidence(self):  # item 11 (B F9)
+        class Perm:
+            def __init__(self, uri): self.uri = uri
+            def getUri(self): return types.SimpleNamespace(equals=lambda other: other == self.uri)
+            def isWritePermission(self): return True
+            def isReadPermission(self): return True
+
+        class Cursor:
+            def __init__(self, rows): self.rows = rows
+            def moveToFirst(self): return self.rows > 0
+            def close(self): pass
+
+        class Resolver:
+            def __init__(self, held, listed): self.held, self.listed = held, listed
+            def openFileDescriptor(self, uri, mode):
+                raise _JavaError('java.io.FileNotFoundException', 'the provider could not open it')
+            def getPersistedUriPermissions(self):
+                return types.SimpleNamespace(toArray=lambda: [Perm('content://p/doc')] if self.held else [])
+            def query(self, uri, projection, a, b, c):
+                if self.listed == 'raises':
+                    raise _JavaError('java.lang.IllegalStateException', 'the provider is not running')
+                return Cursor(1) if self.listed else None
+
+        got = {}
+        for name, held, listed in (('a passing failure', True, True), ('the document is gone', True, False),
+                                   ('the permission is gone', False, True), ('the provider is down', True, 'raises')):
+            docs = self.docs(Resolver(held, listed))
+            for op, call in (('write', lambda: docs.write_truncate('content://p/doc', b'x')),
+                             ('read', lambda: docs.read('content://p/doc', 10))):
+                try:
+                    call()
+                    got[(name, op)] = 'ok'
+                except qesaf.DocumentError as e:
+                    got[(name, op)] = _kind(e)
+        self.assertEqual({('a passing failure', 'write'): 'io', ('a passing failure', 'read'): 'io',
+                          ('the document is gone', 'write'): 'gone', ('the document is gone', 'read'): 'gone',
+                          ('the permission is gone', 'write'): 'no_access', ('the permission is gone', 'read'): 'no_access',
+                          ('the provider is down', 'write'): 'io', ('the provider is down', 'read'): 'io'}, got)

@@ -7,7 +7,9 @@ import "controls"
 // Platurum (BR-259, design v2 2.8, plan v2 Р-И / Р-М / Р-Н): Settings → "Channel backup" of the current wallet (route
 // app.routes.channelBackup; also the tap on the state row of the Channels tab and the channel page's Backup button).
 // Top to bottom: the state row (no tap), what the backup holds, "Where to keep it" — the list of the sheet, but every
-// valid change applies at once (a file in the phone's memory: the Syncthing switch), the limit line under the files
+// valid change applies at once (a file in the phone's memory: the Syncthing switch; a new file of another wallet is
+// held back, its row says why; the last tick can be removed), the state's Protect / Choose a place open the system
+// window "Create document" from the page itself (never the sheet over it), the limit line under the files
 // that count as outside the phone, "Share the backup" (a window with the QR code when it fits, Copy, Share).
 // The texts of the state come from the backend (QEChannelBackup.state, qechannelbackup.backup_state).
 M3Page {
@@ -46,17 +48,6 @@ M3Page {
             : m3.surfaceOn
     }
 
-    function openSheet() {
-        var component = Qt.createComponent(Qt.resolvedUrl('ChannelBackupSheet.qml'))
-        if (component.status !== Component.Ready) {
-            console.log('M3: cannot load ChannelBackupSheet.qml')
-            return
-        }
-        var sheet = component.createObject(app, { backup: root.backup })
-        if (sheet)
-            sheet.open()
-    }
-
     function doAction(action, place) {
         if (!backup)
             return
@@ -67,7 +58,9 @@ M3Page {
         else if (action === 'rewrite')
             backup.writeAgain(place)
         else if (action === 'protect' || action === 'choose')
-            openSheet()
+            // this page IS the list of the sheet: the system window from here (a sheet over the page would take the
+            // page's draft — review B F1)
+            backup.addFile()
     }
 
     Flickable {

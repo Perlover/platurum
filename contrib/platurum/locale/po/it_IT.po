@@ -4458,6 +4458,9 @@ msgstr "Questo seed non può essere mostrato come parole. Conserva la frase seed
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NON FIDARTI DI QUESTO MESSAGGIO]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Il server LNURL ha risposto con un errore:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Questo portafoglio non può aprire questo backup del canale: è stato creato da un portafoglio con un altro seed, un'altra frase segreta o un altro percorso di derivazione, oppure è stato modificato dopo la creazione."
 
@@ -4594,6 +4597,12 @@ msgstr "L'app non conosce questo tipo di risposta."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "La risposta del servizio è danneggiata."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Il server del destinatario ha risposto con un errore:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Il server del destinatario non ha inviato alcuna fattura."
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

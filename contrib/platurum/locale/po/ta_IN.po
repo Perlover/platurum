@@ -4469,6 +4469,9 @@ msgstr "இந்தச் சீட்டைச் சொற்களாகக�
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[இந்தச் செய்தியை நம்ப வேண்டாம்]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL சர்வர் பிழையுடன் பதிலளித்தது:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "இந்த வாலட்டால் இந்தச் சேனல் காப்புப்பிரதியைத் திறக்க முடியாது: இது வேறு சீட் சொற்கள், வேறு கடவுச்சொற்றொடர் அல்லது வேறு டெரிவேஷன் பாதை கொண்ட வாலட்டால் உருவாக்கப்பட்டது, அல்லது உருவாக்கப்பட்ட பிறகு மாற்றப்பட்டது."
 
@@ -4605,6 +4608,12 @@ msgstr "இந்த வகைப் பதில் செயலிக்கு
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "சேவையின் பதில் சேதமடைந்துள்ளது."
+
+msgid "The recipient's server answered with an error:"
+msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "பெறுநரின் சர்வர் எந்த விலைப்பட்டியலையும் அனுப்பவில்லை."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning விலைப்பட்டியலைப் பாகுபடுத்துவதில் பிழை"

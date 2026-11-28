@@ -4469,6 +4469,9 @@ msgstr "Bu tohum kelime olarak gösterilemez. Cüzdanın geri yüklendiği tohum
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[BU MESAJA GÜVENMEYİN]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL sunucusu bir hatayla yanıt verdi:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Bu cüzdan bu kanal yedeğini açamıyor: yedek farklı tohum kelimelerine, farklı bir parolaya veya farklı bir türetme yoluna sahip bir cüzdanla oluşturulmuş ya da oluşturulduktan sonra değiştirilmiş."
 
@@ -4605,6 +4608,12 @@ msgstr "Uygulama bu tür yanıtı tanımıyor."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Hizmetin yanıtı bozuk."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Alıcının sunucusu bir hatayla yanıt verdi:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Alıcının sunucusu fatura göndermedi."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Lightning faturası ayrıştırılırken hata"

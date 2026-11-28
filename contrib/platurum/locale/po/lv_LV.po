@@ -4471,6 +4471,9 @@ msgstr "Šo sēklu nevar parādīt vārdu veidā. Saglabājiet sēklas frāzi, n
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NEUZTICIETIES ŠIM ZIŅOJUMAM]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL serveris atbildēja ar kļūdu:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Šis maciņš nevar atvērt šo kanāla rezerves kopiju: to izveidoja maciņš ar citu sēklu, citu paroles frāzi vai citu atvasinājuma ceļu, vai arī tā tika mainīta pēc izveides."
 
@@ -4608,6 +4611,12 @@ msgstr "Lietotne nepazīst šāda veida atbildi."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Pakalpojuma atbilde ir bojāta."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Saņēmēja serveris atbildēja ar kļūdu:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Saņēmēja serveris nenosūtīja rēķinu."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Kļūda, parsējot Lightning rēķinu"

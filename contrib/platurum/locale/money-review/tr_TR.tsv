@@ -874,3 +874,4 @@ ExplainMoney|	“Frozen” on the page (%1): the channels marked “frozen” ab
 	Expires	both	27210c7d5e51ed6a9e2f6d8358bb1fd14e9959c429ce89370cdbdf00e3ef5715	fork	OK		Expiry (coming to an end):
 	in less than a minute	both	a879cfc393e2015f1f65f11bb069404bae35477909c97d833c40fd6e405f80f1	fork	OK		Expiry (coming to an end) within a period shorter than one minute
 InvoicePage|	Expires	both	27210c7d5e51ed6a9e2f6d8358bb1fd14e9959c429ce89370cdbdf00e3ef5715	fork	OK		Expiry (coming to an end): (money round 1, the label as a field label; app-texts)
+	The recipient's server sent no invoice.	both	1cbbc72c29bbbbe6b1ec9c87b3152d0f40cf3724b147d9b4cfb53ce66b338cff	fork	OK	status	The recipient's server did not send an invoice.

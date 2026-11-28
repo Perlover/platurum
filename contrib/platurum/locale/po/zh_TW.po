@@ -4464,6 +4464,9 @@ msgstr "此種苗無法以單字顯示。請保留還原此錢包時所用的種
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[請勿信任此訊息]："
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL 伺服器傳回錯誤："
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "此錢包無法開啟這個通道備份：它是由使用不同種苗、密語或衍生路徑的錢包所建立，或在建立後遭到修改。"
 
@@ -4599,6 +4602,12 @@ msgstr "應用程式無法辨識此類回覆。"
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "服務的回覆已損毀。"
+
+msgid "The recipient's server answered with an error:"
+msgstr "收款方的伺服器傳回錯誤："
+
+msgid "The recipient's server sent no invoice."
+msgstr "收款方的伺服器沒有傳送發票。"
 
 msgid "Error parsing Lightning invoice"
 msgstr "解析 Lightning 發票時發生錯誤"

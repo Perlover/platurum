@@ -4464,6 +4464,9 @@ msgstr "Không thể hiển thị hạt giống này dưới dạng các từ. H
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[ĐỪNG TIN THÔNG ĐIỆP NÀY]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Máy chủ LNURL đã trả lời bằng một lỗi:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Ví này không thể mở bản sao lưu kênh này: bản sao lưu được tạo bởi một ví có các từ hạt giống, cụm mật khẩu hoặc đường dẫn dẫn xuất khác, hoặc đã bị thay đổi sau khi được tạo."
 
@@ -4599,6 +4602,12 @@ msgstr "Ứng dụng không biết loại phản hồi này."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Phản hồi của dịch vụ bị hỏng."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Máy chủ của người nhận không gửi hoá đơn nào."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Lỗi khi phân tích hoá đơn Lightning"

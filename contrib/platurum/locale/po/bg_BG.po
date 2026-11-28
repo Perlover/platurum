@@ -4469,6 +4469,9 @@ msgstr "Този сийд не може да бъде показан като д
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[НЕ СЕ ДОВЕРЯВАЙТЕ НА ТОВА СЪОБЩЕНИЕ]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL сървърът отговори с грешка:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Този портфейл не може да отвори това резервно копие на канала: то е създадено от портфейл с друг сийд, друга тайна фраза или друг път на деривация, или е променено след създаването си."
 
@@ -4605,6 +4608,12 @@ msgstr "Приложението не познава такъв вид отго�
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Отговорът на услугата е повреден."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Сървърът на получателя отговори с грешка:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Сървърът на получателя не изпрати фактура."
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

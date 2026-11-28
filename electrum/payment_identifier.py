@@ -17,7 +17,8 @@ from .transaction import PartialTxOutput, script_GetOp
 from .lnurl import (decode_lnurl, request_lnurl, callback_lnurl, LNURLError,
                     lightning_address_to_url, try_resolve_lnurlpay, LNURL6Data,
                     LNURL3Data, LNURLData, SUPPORTED_LNURL_SCHEMES,
-                    parse_success_action, LNURLSuccessActionError, lnurl_pay_domain)
+                    parse_success_action, LNURLSuccessActionError, lnurl_pay_domain,
+                    LNURLServerError, safe_server_reason)
 from .bitcoin import opcodes, construct_script
 from .bolt11 import BOLT11InvoiceException
 from .lnutil import IncompatibleOrInsaneFeatures
@@ -400,6 +401,15 @@ class PaymentIdentifier(Logger):
             text += '\n\n' + _('The reply of the service is damaged.', context='SuccessAction')
         return text
 
+    @staticmethod
+    def _no_invoice_error(reason: Optional[str]) -> str:
+        """Platurum (BR-271): the recipient's server gave no invoice (an error status in any letter case, or an
+        answer whose `pr` is empty, missing or not text): the server's own reason when it gave one (`reason`: as
+        lnurl.safe_server_reason shows it), our words otherwise — never the bech32 failure of an empty string"""
+        if reason:
+            return _("The recipient's server answered with an error:") + '\n' + reason
+        return _("The recipient's server sent no invoice.")
+
     @log_exceptions
     async def _do_finalize(
         self,
@@ -428,12 +438,20 @@ class PaymentIdentifier(Logger):
 
             try:
                 invoice_data = await callback_lnurl(self.lnurl_data.callback_url, params=params)
+            except LNURLServerError as e:
+                self.error = self._no_invoice_error(e.reason)
+                self.set_state(PaymentIdentifierState.ERROR)
+                return
             except LNURLError as e:
                 self.error = f"LNURL request encountered error: {e}"
                 self.set_state(PaymentIdentifierState.ERROR)
                 return
 
             bolt11_invoice = invoice_data.get('pr')
+            if not isinstance(bolt11_invoice, str) or not bolt11_invoice.strip():
+                self.error = self._no_invoice_error(safe_server_reason(invoice_data.get('reason')))
+                self.set_state(PaymentIdentifierState.ERROR)
+                return
             invoice = Invoice.from_bech32(bolt11_invoice)
             if invoice.get_amount_sat() != amount_sat:
                 raise Exception("lnurl returned invoice with wrong amount")

@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3145\n"
+"X-Platurum-SourceStringCount: 3150\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -4238,7 +4238,7 @@ msgstr ""
 msgid "Max comment length: {} characters"
 msgstr ""
 
-#: electrum/gui/qt/send_tab.py:467 electrum/payment_identifier.py:418
+#: electrum/gui/qt/send_tab.py:467 electrum/payment_identifier.py:428
 #, python-brace-format
 msgid "Amount must be between {} and {} sat."
 msgstr ""
@@ -6073,6 +6073,10 @@ msgstr ""
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr ""
 
+#: electrum/lnurl.py:60
+msgid "The LNURL server answered with an error:"
+msgstr ""
+
 #: electrum/lnutil.py:632
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr ""
@@ -6189,20 +6193,20 @@ msgstr ""
 msgid "This is a watching-only wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5619
+#: electrum/lnworker.py:5626
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5625
+#: electrum/lnworker.py:5632
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:5629
+#: electrum/lnworker.py:5636
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
 
-#: electrum/lnworker.py:5759
+#: electrum/lnworker.py:5766
 msgid "Please enable gossip"
 msgstr ""
 
@@ -6223,39 +6227,47 @@ msgstr ""
 msgid "Connected to {0} node."
 msgid_plural "Connected to {0} nodes."
 
-#: electrum/payment_identifier.py:241
+#: electrum/payment_identifier.py:242
 msgid "Error parsing LNURL"
 msgstr ""
 
-#: electrum/payment_identifier.py:262
+#: electrum/payment_identifier.py:263
 msgid "Error parsing URI"
 msgstr ""
 
-#: electrum/payment_identifier.py:342
+#: electrum/payment_identifier.py:343
 msgid "Openalias address invalid"
 msgstr ""
 
-#: electrum/payment_identifier.py:394
+#: electrum/payment_identifier.py:395
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
 msgstr ""
 
-#: electrum/payment_identifier.py:398
+#: electrum/payment_identifier.py:399
 msgctxt "SuccessAction"
 msgid "The app does not know this kind of reply."
 msgstr ""
 
-#: electrum/payment_identifier.py:400
+#: electrum/payment_identifier.py:401
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr ""
 
-#: electrum/payment_identifier.py:562 electrum/payment_identifier.py:566
+#: electrum/payment_identifier.py:410
+msgid "The recipient's server answered with an error:"
+msgstr ""
+
+#: electrum/payment_identifier.py:411
+msgid "The recipient's server sent no invoice."
+msgstr ""
+
+#: electrum/payment_identifier.py:580 electrum/payment_identifier.py:584
 msgid "Error parsing Lightning invoice"
 msgstr ""
 
-#: electrum/payment_identifier.py:568
+#: electrum/payment_identifier.py:586
 msgid "Invoice requires unknown or incompatible Lightning feature"
 msgstr ""
 
@@ -9132,7 +9144,7 @@ msgid "About Platurum"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/AboutPage.qml:115
-#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:52
+#: electrum/gui/qml/components_m3/WhatsNewSheet.qml:63
 #, qt-format
 msgctxt "WhatsNew|"
 msgid "Version %1"
@@ -12055,73 +12067,73 @@ msgctxt "PasswordDialog|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:210
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:244
 msgctxt "SendDialog|"
 msgid "Cannot import Channel Backup, Lightning not enabled."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:216
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:250
 msgctxt "SendDialog|"
 msgid "Import Channel Backup?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:235
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:269
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL, a PSBT or a Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:236
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:270
 msgctxt "SendDialog|"
 msgid "Scan an Invoice, an Address, an LNURL or a PSBT"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:281
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:315
 msgctxt "WalletMainView|"
 msgid "Insufficient balance to pay over Lightning. Pay on-chain instead?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:302
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:336
 msgctxt "WalletMainView|"
 msgid "Warning: Some data (prev txs / \"full utxos\") was left out of the QR code as it would not fit."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:303
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:337
 msgctxt "WalletMainView|"
 msgid "This might cause issues if signing offline."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:304
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:338
 msgctxt "WalletMainView|"
 msgid "As a workaround, copy to clipboard or use the Share option instead."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:348
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:382
 msgctxt "WalletMainView|"
 msgid "Sweep transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:350
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:384
 msgctxt "WalletMainView|"
 msgid "Total sweep amount"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:352
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:386
 msgctxt "WalletMainView|"
 msgid "Sweep..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:353
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:387
 msgctxt "WalletMainView|"
 msgid "Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:358
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:664
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:392
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:711
 msgctxt "WalletMainView|"
 msgid "Confirm Sweep"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:359
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:393
 msgctxt "WalletMainView|"
 msgid ""
 "Current wallet is watch-only. You might not be able to spend from these addresses.\n"
@@ -12129,71 +12141,71 @@ msgid ""
 "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:384
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:425
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:444
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:507
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:547
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:560
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:568
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:576
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:642
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:418
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:459
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:489
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:554
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:594
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:607
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:615
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:623
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:689
 msgctxt "WalletMainView|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:473
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:519
 msgctxt "WalletMainView|"
 msgid "Cannot save invoice"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:570
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:617
 msgctxt "WalletMainView|"
 msgid "Payment failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:586
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:633
 msgctxt "WalletMainView|"
 msgid "You do not have enough on-chain funds to protect your Lightning channels."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:587
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:634
 #, qt-format
 msgctxt "WalletMainView|"
 msgid "You should have at least %1 on-chain in order to be able to sweep channel outputs."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:591
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:638
 msgctxt "WalletMainView|"
 msgid "Do you want to perform a swap?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:615
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:662
 msgctxt "WalletMainView|"
 msgid "Confirm Payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:625
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:672
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to one of the co-cigners or signing devices"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:627
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:674
 msgctxt "WalletMainView|"
 msgid "Transaction created. Present this QR code to the signing device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:631
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:678
 msgctxt "WalletMainView|"
 msgid "Transaction created and partially signed by this wallet. Present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:633
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:680
 msgctxt "WalletMainView|"
 msgid "Transaction created but not signed by this wallet yet. Sign the transaction and present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/PaymentFlow.qml:643
+#: electrum/gui/qml/components_m3/PaymentFlow.qml:690
 msgctxt "WalletMainView|"
 msgid "Could not sign tx"
 msgstr ""

@@ -4458,6 +4458,9 @@ msgstr "Deze seed kan niet als woorden worden getoond. Bewaar de seedzin waarmee
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[VERTROUW DIT BERICHT NIET]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "De LNURL-server antwoordde met een fout:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Deze portemonnee kan deze kanaalback-up niet openen: de back-up is gemaakt door een portemonnee met een andere seedzin, een andere wachtzin of een ander derivatiepad, of is na het maken gewijzigd."
 
@@ -4594,6 +4597,12 @@ msgstr "De app kent dit soort antwoord niet."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Antwoord van de dienst is beschadigd."
+
+msgid "The recipient's server answered with an error:"
+msgstr "De server van de ontvanger antwoordde met een fout:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "De server van de ontvanger heeft geen factuur gestuurd."
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

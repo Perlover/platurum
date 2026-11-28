@@ -4469,6 +4469,9 @@ msgstr "Detta frö kan inte visas som ord. Spara ordfrasen som plånboken åters
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[LITA INTE PÅ DETTA MEDDELANDE]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL-servern svarade med ett fel:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Den här plånboken kan inte öppna den här kanalsäkerhetskopian: den skapades av en plånbok med en annan ordfras, en annan lösenfras eller en annan härledningssökväg, eller så har den ändrats efter att den skapades."
 
@@ -4605,6 +4608,12 @@ msgstr "Appen känner inte till den här typen av svar."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Tjänstens svar är skadat."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Mottagarens server svarade med ett fel:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Mottagarens server skickade ingen faktura."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Fel vid tolkning av Lightning-faktura"

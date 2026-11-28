@@ -4453,6 +4453,9 @@ msgstr "此助记词无法以单词形式显示。请保管好恢复此钱包时
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "【请勿信任此消息】："
 
+msgid "The LNURL server answered with an error:"
+msgstr "LNURL 服务器返回了错误："
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "此钱包无法打开该通道备份：它由使用不同助记词、附加密码或派生路径的钱包创建，或在创建后已被修改。"
 
@@ -4588,6 +4591,12 @@ msgstr "应用无法识别此类回复。"
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "服务的回复已损坏。"
+
+msgid "The recipient's server answered with an error:"
+msgstr "收款方的服务器返回了错误："
+
+msgid "The recipient's server sent no invoice."
+msgstr "收款方的服务器没有发送发票。"
 
 msgid "Error parsing Lightning invoice"
 msgstr ""

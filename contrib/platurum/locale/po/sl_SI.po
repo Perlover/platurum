@@ -4479,6 +4479,9 @@ msgstr "Tega semena ni mogoče prikazati kot besede. Shranite frazo semena, iz k
 msgid "[DO NOT TRUST THIS MESSAGE]:"
 msgstr "[NE ZAUPAJTE TEMU SPOROČILU]:"
 
+msgid "The LNURL server answered with an error:"
+msgstr "Strežnik LNURL je odgovoril z napako:"
+
 msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
 msgstr "Ta denarnica ne more odpreti te varnostne kopije kanala: ustvarila jo je denarnica z drugimi besedami semena, drugo dodatno frazo ali drugo potjo izpeljave ali pa je bila po ustvarjanju spremenjena."
 
@@ -4617,6 +4620,12 @@ msgstr "Aplikacija te vrste odgovora ne pozna."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Odgovor storitve je poškodovan."
+
+msgid "The recipient's server answered with an error:"
+msgstr "Strežnik prejemnika je odgovoril z napako:"
+
+msgid "The recipient's server sent no invoice."
+msgstr "Strežnik prejemnika ni poslal računa."
 
 msgid "Error parsing Lightning invoice"
 msgstr "Napaka pri razčlenjevanju računa Lightning"

@@ -429,6 +429,16 @@ msgstr "தவறான சாவி வகை"
 msgid "Unsupported wallet type"
 msgstr "ஆதரிக்கப்படாத வாலட் வகை"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} இல், {} உடனான சேனலின் இந்த ஃபோனில் உள்ளதைவிடப் புதிய நிலை உள்ளது. எதுவும் மேலெழுதப்படவில்லை. இந்த ஃபோனிலிருந்து சேனலைக் கட்டாயமாக மூட வேண்டாம்: அதை மூடுமாறு நோடிடம் கேளுங்கள்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} இல், {} உடனான சேனலின் வேறொரு நிலை உள்ளது: இரண்டு சாதனங்கள் அதைப் பயன்படுத்தின. எதுவும் மேலெழுதப்படவில்லை."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "இந்த வாலட் தன் சேனல்களைத் தானாகக் காப்புப்பிரதி எடுக்காது"
@@ -497,6 +507,10 @@ msgstr "இந்த வாலட் உள்ள வேறொரு சாத�
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "புதிய சேனல் இன்னும் காப்புப்பிரதியில் இல்லை. வாலட் தானாக மீண்டும் முயலும்."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "கடைசிப் பணப்பரிமாற்றத்துக்குப் பிறகான சேனல் நிலை இன்னும் எழுதப்படவில்லை. வாலட் தானாக மீண்டும் முயலும்."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -657,6 +671,24 @@ msgstr "இந்த ஃபோனில் மட்டும்"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "இன்னும் காப்புப்பிரதியில் இல்லை"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "இந்தச் சேனலின் சேமிக்கப்பட்ட நிலையைக் கொண்டு அதை நீங்களே மூட முடியாது"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "பணப்பரிமாற்றம் நடைபெறுகிறது: அது முடிந்ததும் நிலை எழுதப்படும்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "நிலை எழுதப்பட்டது · எண் {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "{} முதல் நிலை எழுதப்படவில்லை"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7646,6 +7678,10 @@ msgid "Channel backup"
 msgstr "சேனல் காப்புப்பிரதி"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "சேனல்களுடன், பணப்பரிமாற்றங்களுக்கு இடையிலான அவற்றின் நிலையையும் காப்புப்பிரதி வைத்திருக்கும். மற்ற நோட் நீண்ட காலம் (14 நாட்கள் அல்லது அதற்கு மேல்) காணாமல் போனால், அப்போது ஒரு சேனலை நீங்களே மூடலாம். பணப்பரிமாற்றத்தின்போது ஃபோன் தொலைந்தால், நோட் மட்டுமே சேனலை மூட முடியும்."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "எங்கே வைத்திருப்பது"
 
@@ -7685,6 +7721,10 @@ msgstr "Syncthing அல்லது வேறொரு செயலி இந�
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "ஒத்திசைவுச் செயலி பழைய நகலைத் திரும்பக் கொண்டுவந்தது: அதன் அமைப்புகளைச் சரிபார்க்கவும்."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "இந்தக் கோப்பு ஃபோனை விட்டு வெளியேறியதா என்பதை வாலட்டால் பார்க்க முடியாது. ஒத்திசைவுச் செயலி அதை நகலெடுக்கும் முன் ஃபோன் தொலைந்தால், சேமிக்கப்பட்ட நிலையில் கடைசிப் பணப்பரிமாற்றங்கள் இல்லாமல் இருக்கலாம்."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

@@ -421,6 +421,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} bevat een nieuwere toestand van het kanaal met {} dan deze telefoon heeft. Er wordt niets overschreven. Sluit het kanaal niet geforceerd vanaf deze telefoon: vraag de node het te sluiten."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} bevat een andere toestand van het kanaal met {}: twee apparaten hebben het gebruikt. Er wordt niets overschreven."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Deze portemonnee maakt niet zelf een back-up van zijn kanalen"
@@ -489,6 +499,10 @@ msgstr "Een ander apparaat met deze portemonnee schrijft naar {}. Er wordt niets
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Een nieuw kanaal staat nog niet in de back-up. De portemonnee probeert het zelf opnieuw."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "De kanaaltoestand na de laatste betaling is nog niet geschreven. De portemonnee probeert het zelf opnieuw."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -649,6 +663,24 @@ msgstr "Alleen op deze telefoon"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Nog niet in de back-up"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Met de opgeslagen toestand kun je dit kanaal niet zelf sluiten"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Betaling bezig: de toestand wordt geschreven als de betaling klaar is"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Toestand geschreven · nr. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Toestand niet geschreven sinds {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7593,6 +7625,10 @@ msgid "Channel backup"
 msgstr "Kanaalback-up"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Samen met de kanalen bewaart de back-up hun toestand tussen betalingen. Als de andere node lang wegblijft (14 dagen of meer), kun je een kanaal dan zelf sluiten. Als de telefoon tijdens een betaling verloren gaat, kan alleen de node het kanaal sluiten."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Waar bewaren"
 
@@ -7632,6 +7668,10 @@ msgstr "Syncthing of een andere app kopieert deze map"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "De sync-app heeft een oude kopie teruggezet: controleer de instellingen ervan."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "De portemonnee kan niet zien of dit bestand de telefoon heeft verlaten. Als de telefoon verloren gaat voordat de sync-app het kopieert, kunnen de laatste betalingen in de opgeslagen toestand ontbreken."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

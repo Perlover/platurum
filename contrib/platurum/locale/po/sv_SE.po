@@ -429,6 +429,16 @@ msgstr "Fel nyckeltyp"
 msgid "Unsupported wallet type"
 msgstr "Plånbokstypen stöds inte"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} har ett nyare tillstånd för kanalen med {} än den här telefonen. Inget skrivs över. Tvångsstäng inte kanalen från den här telefonen: be noden att stänga den."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} har ett annat tillstånd för kanalen med {}: två enheter har använt den. Inget skrivs över."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Den här plånboken säkerhetskopierar inte sina kanaler själv"
@@ -497,6 +507,10 @@ msgstr "En annan enhet med den här plånboken skriver till {}. Inget skrivs öv
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "En ny kanal finns inte i säkerhetskopian än. Plånboken försöker igen själv."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Kanalens tillstånd efter den senaste betalningen är inte skrivet än. Plånboken försöker igen själv."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -657,6 +671,24 @@ msgstr "Bara på den här telefonen"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Inte i säkerhetskopian än"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Det sparade tillståndet för den här kanalen kan inte användas för att stänga den själv"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Betalning pågår: tillståndet skrivs när den är klar"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Tillståndet skrivet · nr {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Tillståndet har inte skrivits sedan {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7646,6 +7678,10 @@ msgid "Channel backup"
 msgstr "Kanalsäkerhetskopia"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Med kanalerna håller säkerhetskopian även deras tillstånd mellan betalningar. Om den andra noden försvinner länge (14 dagar eller mer) kan du då stänga en kanal själv. Om telefonen går förlorad under en betalning kan bara noden stänga kanalen."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Var den ska sparas"
 
@@ -7685,6 +7721,10 @@ msgstr "Syncthing eller en annan app kopierar den här mappen"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Synkappen hämtade tillbaka en gammal kopia: kontrollera dess inställningar."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Plånboken kan inte se om den här filen har lämnat telefonen. Om telefonen går förlorad innan synkappen kopierar den kan det sparade tillståndet sakna de senaste betalningarna."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

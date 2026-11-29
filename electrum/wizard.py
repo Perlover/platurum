@@ -711,6 +711,11 @@ class NewWalletWizard(KeystoreWizard):
 
         return key_valid, validation_message
 
+    def prepare_new_wallet_db(self, db: 'WalletDB', data: dict) -> None:
+        """Platurum (BR-259, track restore-lightning, plan v2 Р1): called by create_storage after the keystore is in
+        the new wallet's db and before its first write; a GUI may add its own keys here. Nothing by default."""
+        pass
+
     def create_storage(self, path: str, data: dict):
         assert data['wallet_type'] in ['standard', '2fa', 'imported', 'multisig']
 
@@ -851,6 +856,8 @@ class NewWalletWizard(KeystoreWizard):
 
         if k and k.can_have_deterministic_lightning_xprv():
             db.put('lightning_xprv', k.get_lightning_xprv(data['password']))
+
+        self.prepare_new_wallet_db(db, data)
 
         db.load_plugins()
         db.write()

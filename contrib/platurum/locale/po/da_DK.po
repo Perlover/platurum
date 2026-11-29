@@ -685,6 +685,11 @@ msgstr "Gem venligst denne kanalbackup for at undgå det."
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Den kan importeres i en anden tegnebog med samme seed."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} svarede ikke. Prøv igen senere."
+
 msgid "Close Lightning channel?"
 msgstr "Luk Lightning-kanal?"
 
@@ -858,6 +863,138 @@ msgstr "Åbn Lightning-kanal?"
 
 msgid "Could not connect to channel peer"
 msgstr "Kunne ikke forbinde til kanalmodparten"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Denne backup er fra en anden tegnebog eller fra andre egne ord, eller filen er beskadiget."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Denne backup er lavet af en nyere version af appen. Opdatér appen, og åbn backuppen igen."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Tegnebogen er ikke låst op: lås den op, og prøv igen."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Dette er ikke en kanalbackup."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} post kunne ikke læses: opdatér appen, og åbn denne backup igen."
+msgstr[1] "{} poster kunne ikke læses: opdatér appen, og åbn denne backup igen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} kanal er tilføjet, men denne backup er for gammel til at få dens midler tilbage. Lav en ny backup på den gamle telefon, hvis du stadig har den."
+msgstr[1] "{} kanaler er tilføjet, men denne backup er for gammel til at få deres midler tilbage. Lav en ny backup på den gamle telefon, hvis du stadig har den."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Tilføjet eller opdateret: {}"
+msgstr[1] "Tilføjet eller opdateret: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Allerede i denne tegnebog som fungerende kanal: {}"
+msgstr[1] "Allerede i denne tegnebog som fungerende kanaler: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Allerede indlæst før: {}"
+msgstr[1] "Allerede indlæst før: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Denne tegnebog har allerede en nyere backup af {} kanal: den beholdes."
+msgstr[1] "Denne tegnebog har allerede en nyere backup af {} kanaler: den beholdes."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} kanal i backuppen"
+msgstr[1] "{} kanaler i backuppen"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Luk {} kanal, og få midlerne tilbage…"
+msgstr[1] "Luk {} kanaler, og få midlerne tilbage…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Anmod om lukning af {} kanal?"
+msgstr[1] "Anmod om lukning af {} kanaler?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} bliver bedt om at lukke kanalen. Anmodningen kan ikke fortrydes."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Allerede i denne tegnebog"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Allerede lukket · midlerne kommer af sig selv"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Anmodning sendt"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Tegnebogens historik kontrolleres"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Lukkes · venter på netværket"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Fundet ud fra seedet"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Åben · kræver en anmodning om lukning"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Allerede lukket · midlerne kommer efter kanalens forsinkelse"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Ét sæt ord — Lightning på én enhed"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Disse kanaler blev åbnet af Lightning-noden på en anden enhed med samme seed."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Tegnebogen stoppede, før backuppen blev indlæst. Åbn tegnebogen, og tilføj backuppen igen."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Anmod om lukning"
 
 msgid "File not found"
 msgstr "Filen blev ikke fundet"
@@ -4834,8 +4971,8 @@ msgstr "[STOL IKKE PÅ DENNE BESKED]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL-serveren svarede med en fejl:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Denne tegnebog kan ikke åbne denne kanalbackup: den er lavet af en tegnebog med andre seedord, en anden adgangssætning eller en anden afledningssti, eller den er blevet ændret, efter den blev lavet."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Denne tegnebog kan ikke åbne denne kanalbackup: den er lavet af en tegnebog med andre seedord, andre egne ord eller en anden afledningssti, eller den er blevet ændret, efter den blev lavet."
 
 msgid "Destination node"
 msgstr "Destinationsnode"
@@ -4930,9 +5067,6 @@ msgstr "Den kanalbackup, du importerede, kan ikke bruges til at anmode om tvangs
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "{} af {} kanalbackups blev importeret."
-
-msgid "Please enable gossip"
-msgstr "Aktivér venligst gossip"
 
 msgid "The server returned an error."
 msgstr "Serveren returnerede en fejl."
@@ -7580,6 +7714,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Ingen kanaler endnu: der er intet at tage backup af."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Få midler tilbage fra en backup"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "En fil, en tekst eller en QR-kode"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7591,6 +7733,78 @@ msgstr "Del"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "For mange kanaler til én QR-kode: del backuppen som fil eller tekst."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Få dine Lightning-midler tilbage"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Scan en backup-QR-kode"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Hvis denne tegnebog havde Lightning-kanaler, hjælper deres backup dig med at få midlerne tilbage til denne telefon."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Tilføj endnu en backup"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Åbn en backupfil"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Indsæt en backuptekst"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Kun denne tegnebog kan åbne backuppen: samme seed og samme egne ord, hvis du tilføjede dem. Den erstatter ikke seedet."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Sådan kommer midlerne tilbage"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Kanaler fra den gamle telefon kan ikke fortsætte: de kan kun lukkes. Tegnebogen beder noden om at lukke kanalen, og din del kommer til denne tegnebogs almindelige saldo."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Hvor meget der kommer, ses efter lukningen: backuppen indeholder ingen aktuelle beløb. Netværksgebyret trækkes fra kanalens midler. Midlerne kommer, når noden lukker kanalen, og netværket bekræfter det."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Både backuppen og seedet beder kun den anden node om at lukke kanalen. Hvis noden er offline, når anmodningen ikke frem til den: prøv igen senere. Midlerne kommer også, når noden selv lukker kanalen."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Senere"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Du kan vende tilbage til dette under Indstillinger → »Kanalbackup«."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Anmod om lukning"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Netværksgebyret trækkes fra kanalens midler. Din del kommer til denne tegnebogs saldo."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Backuppen er indlæst. Intet er sendt."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7967,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Kanallukningstransaktion"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Backup"
@@ -7902,10 +8120,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Kanalen er lukket. Du skal muligvis vente mindst %1 blok på grund af CSV-forsinkelser"
 msgstr[1] "Kanalen er lukket. Du skal muligvis vente mindst %1 blokke på grund af CSV-forsinkelser"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Anmodning sendt"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8762,10 +8976,6 @@ msgstr "Del fuld logfil"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Filen indeholder loggen uden de erstatninger, som »Del logfil« foretager. Den viser dine adresser, transaktioner og beløb, noder og kanaler, fakturaer med deres beskrivelser, links du har åbnet, navnene på dine tegnebøger, de servere du forbinder til, og din telefonmodel. Den, der får filen, kan se dine betalinger og saldi. Del den kun med en udvikler, du har tillid til. Platurum uploader ikke noget af sig selv: systemets »Del«-vindue åbnes, og du vælger, hvem der får filen. På Android 10 og nyere bliver der også liggende en kopi i Downloads, indtil du sletter den."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11542,6 +11752,9 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Aktivér venligst gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

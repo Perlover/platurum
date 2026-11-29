@@ -685,6 +685,11 @@ msgstr "அதைத் தவிர்க்க, இந்தச் சேன�
 msgid "It may be imported in another wallet with the same seed."
 msgstr "அதே சீட் கொண்ட மற்றொரு வாலட்டில் இதை இறக்குமதி செய்யலாம்."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} பதிலளிக்கவில்லை. பின்னர் மீண்டும் முயலவும்."
+
 msgid "Close Lightning channel?"
 msgstr "Lightning சேனலை மூடவா?"
 
@@ -858,6 +863,138 @@ msgstr "Lightning சேனலைத் திறக்கவா?"
 
 msgid "Could not connect to channel peer"
 msgstr "சேனல் பியருடன் இணைக்க முடியவில்லை"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "இந்தக் காப்புப்பிரதி வேறொரு வாலட்டுடையது அல்லது வேறு தனிப்பயன் சொற்களுடையது, அல்லது கோப்பு சேதமடைந்துள்ளது."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "இந்தக் காப்புப்பிரதி செயலியின் புதிய பதிப்பால் உருவாக்கப்பட்டது. செயலியைப் புதுப்பித்து, காப்புப்பிரதியை மீண்டும் திறக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "வாலட்டின் பூட்டு திறக்கப்படவில்லை: பூட்டைத் திறந்து மீண்டும் முயலவும்."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "இது சேனல் காப்புப்பிரதி அல்ல."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} பதிவைப் படிக்க முடியவில்லை: செயலியைப் புதுப்பித்து, இந்தக் காப்புப்பிரதியை மீண்டும் திறக்கவும்."
+msgstr[1] "{} பதிவுகளைப் படிக்க முடியவில்லை: செயலியைப் புதுப்பித்து, இந்தக் காப்புப்பிரதியை மீண்டும் திறக்கவும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} சேனல் சேர்க்கப்பட்டது, ஆனால் அதன் நிதியைத் திரும்பப் பெற இந்தக் காப்புப்பிரதி மிகவும் பழையது. பழைய ஃபோன் இன்னும் உங்களிடம் இருந்தால், அதில் புதிய காப்புப்பிரதியை உருவாக்கவும்."
+msgstr[1] "{} சேனல்கள் சேர்க்கப்பட்டன, ஆனால் அவற்றின் நிதியைத் திரும்பப் பெற இந்தக் காப்புப்பிரதி மிகவும் பழையது. பழைய ஃபோன் இன்னும் உங்களிடம் இருந்தால், அதில் புதிய காப்புப்பிரதியை உருவாக்கவும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "சேர்க்கப்பட்டது அல்லது புதுப்பிக்கப்பட்டது: {}"
+msgstr[1] "சேர்க்கப்பட்டவை அல்லது புதுப்பிக்கப்பட்டவை: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "இயங்கும் சேனலாக ஏற்கெனவே இந்த வாலட்டில் உள்ளது: {}"
+msgstr[1] "இயங்கும் சேனல்களாக ஏற்கெனவே இந்த வாலட்டில் உள்ளன: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "ஏற்கெனவே முன்பு ஏற்றப்பட்டது: {}"
+msgstr[1] "ஏற்கெனவே முன்பு ஏற்றப்பட்டவை: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "இந்த வாலட்டில் ஏற்கெனவே {} சேனலின் இதைவிடப் புதிய காப்புப்பிரதி உள்ளது: அதுவே வைக்கப்படுகிறது."
+msgstr[1] "இந்த வாலட்டில் ஏற்கெனவே {} சேனல்களின் இதைவிடப் புதிய காப்புப்பிரதி உள்ளது: அதுவே வைக்கப்படுகிறது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "காப்புப்பிரதியில் {} சேனல்"
+msgstr[1] "காப்புப்பிரதியில் {} சேனல்கள்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "{} சேனலை மூடி நிதியைத் திரும்பப் பெறு…"
+msgstr[1] "{} சேனல்களை மூடி நிதியைத் திரும்பப் பெறு…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "{} சேனலை மூடக் கோரவா?"
+msgstr[1] "{} சேனல்களை மூடக் கோரவா?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "சேனலை மூடுமாறு {} இடம் கோரப்படும். இந்தக் கோரிக்கையைச் செயல்தவிர்க்க முடியாது."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "ஏற்கெனவே இந்த வாலட்டில் உள்ளது"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "ஏற்கெனவே மூடப்பட்டது · நிதி தானாக வந்து சேரும்"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "கோரிக்கை அனுப்பப்பட்டது"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "வாலட்டின் வரலாறு சரிபார்க்கப்படுகிறது"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "மூடப்படுகிறது · நெட்வொர்க்கிற்காகக் காத்திருக்கிறது"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "சீட் மூலம் கண்டறியப்பட்டது"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "திறந்துள்ளது · மூடுவதற்கான கோரிக்கை தேவை"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "ஏற்கெனவே மூடப்பட்டது · சேனல் தாமதத்திற்குப் பிறகு நிதி வரும்"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "ஒரே சொல் தொகுப்பு — ஒரே சாதனத்தில் Lightning"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "இந்தச் சேனல்களை அதே சீட் கொண்ட வேறொரு சாதனத்தின் Lightning நோட் திறந்தது."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "காப்புப்பிரதி ஏற்றப்படுவதற்கு முன் வாலட் நின்றுவிட்டது. வாலட்டைத் திறந்து, காப்புப்பிரதியை மீண்டும் சேர்க்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "மூடலைக் கோரு"
 
 msgid "File not found"
 msgstr "கோப்பு கிடைக்கவில்லை"
@@ -4834,8 +4971,8 @@ msgstr "[இந்தச் செய்தியை நம்ப வேண்�
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL சர்வர் பிழையுடன் பதிலளித்தது:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "இந்த வாலட்டால் இந்தச் சேனல் காப்புப்பிரதியைத் திறக்க முடியாது: இது வேறு சீட் சொற்கள், வேறு கடவுச்சொற்றொடர் அல்லது வேறு டெரிவேஷன் பாதை கொண்ட வாலட்டால் உருவாக்கப்பட்டது, அல்லது உருவாக்கப்பட்ட பிறகு மாற்றப்பட்டது."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "இந்த வாலட்டால் இந்தச் சேனல் காப்புப்பிரதியைத் திறக்க முடியாது: இது வேறு சீட் சொற்கள், வேறு தனிப்பயன் சொற்கள் அல்லது வேறு டெரிவேஷன் பாதை கொண்ட வாலட்டால் உருவாக்கப்பட்டது, அல்லது உருவாக்கப்பட்ட பிறகு மாற்றப்பட்டது."
 
 msgid "Destination node"
 msgstr "இலக்கு நோட்"
@@ -4930,9 +5067,6 @@ msgstr "நீங்கள் இறக்குமதி செய்த சே
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "இறக்குமதி செய்யப்பட்ட சேனல் காப்புப்பிரதிகள்: {} / {}."
-
-msgid "Please enable gossip"
-msgstr "காசிப்பை இயக்கவும்"
 
 msgid "The server returned an error."
 msgstr "சர்வர் பிழையைத் திருப்பி அனுப்பியது."
@@ -7580,6 +7714,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "இன்னும் சேனல்கள் இல்லை: காப்புப்பிரதி எடுக்க எதுவும் இல்லை."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "காப்புப்பிரதியிலிருந்து நிதியைத் திரும்பப் பெறு"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "கோப்பு, உரைச்சரம் அல்லது QR குறியீடு"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr "நகலெடு"
@@ -7591,6 +7733,78 @@ msgstr "பகிர்"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "ஒரு QR குறியீட்டிற்குச் சேனல்கள் அதிகம்: கோப்பாக அல்லது உரைச்சரமாகப் பகிரவும்."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "உங்கள் Lightning நிதியைத் திரும்பப் பெறுங்கள்"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "காப்புப்பிரதி QR குறியீட்டை ஸ்கேன் செய்"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "இந்த வாலட்டில் Lightning சேனல்கள் இருந்திருந்தால், அவற்றின் காப்புப்பிரதி நிதியை இந்த ஃபோனுக்குத் திரும்பப் பெற உதவும்."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "மற்றொரு காப்புப்பிரதியைச் சேர்"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "காப்புப்பிரதிக் கோப்பைத் திற"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "காப்புப்பிரதி உரைச்சரத்தை ஒட்டு"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "இந்த வாலட் மட்டுமே காப்புப்பிரதியைத் திறக்கும்: அதே சீட், நீங்கள் தனிப்பயன் சொற்களைச் சேர்த்திருந்தால் அதே தனிப்பயன் சொற்கள். இது சீட்டுக்கு மாற்றாகாது."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "நிதி எப்படித் திரும்ப வரும்"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "பழைய ஃபோனின் சேனல்களைத் தொடர முடியாது: அவற்றை மூட மட்டுமே முடியும். சேனலை மூடுமாறு வாலட் நோடிடம் கேட்கும், உங்கள் பங்கு இந்த வாலட்டின் வழக்கமான இருப்புக்கு வரும்."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "எவ்வளவு வரும் என்பது மூடிய பிறகே தெரியும்: காப்புப்பிரதியில் தற்போதைய தொகைகள் இல்லை. நெட்வொர்க் கட்டணம் சேனல் நிதியிலிருந்து எடுக்கப்படும். நோட் சேனலை மூடி, நெட்வொர்க் அதை உறுதிப்படுத்தியதும் நிதி வரும்."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "காப்புப்பிரதியும் சீட்டும் சேனலை மூடுமாறு மற்ற நோடிடம் கேட்க மட்டுமே செய்யும். நோட் ஆஃப்லைனில் இருந்தால், கோரிக்கை அதைச் சென்றடையாது: பின்னர் மீண்டும் முயலவும். நோட் தானாகவே சேனலை மூடினாலும் நிதி வரும்."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "பின்னர்"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "அமைப்புகள் → “சேனல் காப்புப்பிரதி” இல் இதற்குத் திரும்பலாம்."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "மூடலைக் கோரு"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "நெட்வொர்க் கட்டணம் சேனல் நிதியிலிருந்து எடுக்கப்படும். உங்கள் பங்கு இந்த வாலட்டின் இருப்புக்கு வரும்."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "காப்புப்பிரதி ஏற்றப்பட்டது. எதுவும் அனுப்பப்படவில்லை."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7967,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "சேனல் மூடல் பரிவர்த்தனை"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "காப்புப்பிரதி"
@@ -7902,10 +8120,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "சேனல் மூடப்பட்டது. CSV தாமதங்கள் காரணமாக நீங்கள் குறைந்தது %1 பிளாக் காத்திருக்க வேண்டியிருக்கலாம்"
 msgstr[1] "சேனல் மூடப்பட்டது. CSV தாமதங்கள் காரணமாக நீங்கள் குறைந்தது %1 பிளாக்குகள் காத்திருக்க வேண்டியிருக்கலாம்"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "கோரிக்கை அனுப்பப்பட்டது"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8762,10 +8976,6 @@ msgstr "முழுப் பதிவுக் கோப்பைப் பக
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "இந்தக் கோப்பில், “பதிவுக் கோப்பைப் பகிர்” செய்யும் மாற்றீடுகள் இல்லாத பதிவு இருக்கும். இதில் உங்கள் முகவரிகள், பரிவர்த்தனைகள் மற்றும் தொகைகள், நோட்கள் மற்றும் சேனல்கள், விலைப்பட்டியல்கள் அவற்றின் விளக்கங்களுடன், நீங்கள் திறந்த இணைப்புகள், உங்கள் வாலட்டுகளின் பெயர்கள், நீங்கள் இணையும் சேவையகங்கள் மற்றும் உங்கள் தொலைபேசியின் மாடல் ஆகியவை தெரியும். இந்தக் கோப்பைப் பெறுபவர் உங்கள் பணப்பரிமாற்றங்களையும் இருப்புகளையும் பார்க்க முடியும். நீங்கள் நம்பும் டெவலப்பருடன் மட்டுமே இதைப் பகிரவும். Platurum தானாக எதையும் பதிவேற்றாது: சிஸ்டத்தின் “பகிர்” சாளரம் திறக்கும், கோப்பை யார் பெறுவது என்பதை நீங்களே தேர்வு செய்கிறீர்கள். Android 10 மற்றும் அதற்குப் பிந்தைய பதிப்புகளில், நீங்கள் நீக்கும் வரை ஒரு நகல் பதிவிறக்கங்கள் (Downloads) கோப்புறையிலும் இருக்கும்."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11542,6 +11752,9 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "காசிப்பை இயக்கவும்"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

@@ -680,6 +680,11 @@ msgstr "為避免這種情況，請儲存此通道備份。"
 msgid "It may be imported in another wallet with the same seed."
 msgstr "它可以匯入至使用相同種苗的另一個錢包。"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} 沒有回應。請稍後再試。"
+
 msgid "Close Lightning channel?"
 msgstr "要關閉 Lightning 通道嗎？"
 
@@ -852,6 +857,129 @@ msgstr "要開啟 Lightning 通道嗎？"
 
 msgid "Could not connect to channel peer"
 msgstr "無法連線到通道對等節點"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "此備份來自另一個錢包或其他自訂字詞，或檔案已損壞。"
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "此備份由較新版本的應用程式建立。請更新應用程式後再次開啟此備份。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "錢包未解鎖：請解鎖後再試一次。"
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "這不是通道備份。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "有 {} 筆記錄無法讀取：請更新應用程式後再次開啟此備份。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "已加入 {} 個通道，但此備份太舊，無法取回其資金。如果您還有舊手機，請在舊手機上建立新的備份。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "已加入或更新：{}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "已作為可用通道存在於此錢包中：{}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "先前已載入：{}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "此錢包已有 {} 個通道的較新備份：將保留該備份。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "備份中有 {} 個通道"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "關閉 {} 個通道並取回資金…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "要請求關閉 {} 個通道嗎？"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "將請求 {} 關閉通道。此請求無法撤銷。"
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "已在此錢包中"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "已關閉 · 資金會自行入帳"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "請求已送出"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "正在核對錢包歷史記錄"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "正在關閉 · 等待網路"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "透過種苗找到"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "已開啟 · 需要請求關閉"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "已關閉 · 資金在通道延遲後入帳"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "同一組單字——一部裝置上的 Lightning"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "這些通道由另一部使用相同種苗的裝置上的 Lightning 節點開啟。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "備份載入完成前錢包已停止。請開啟錢包並再次加入備份。"
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "請求關閉"
 
 msgid "File not found"
 msgstr "找不到檔案"
@@ -4826,8 +4954,8 @@ msgstr "[請勿信任此訊息]："
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL 伺服器傳回錯誤："
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "此錢包無法開啟這個通道備份：它是由使用不同種苗、密語或衍生路徑的錢包所建立，或在建立後遭到修改。"
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "此錢包無法開啟這個通道備份：它是由使用不同種苗、自訂字詞或衍生路徑的錢包所建立，或在建立後遭到修改。"
 
 msgid "Destination node"
 msgstr "目的地節點"
@@ -4922,9 +5050,6 @@ msgstr "您匯入的通道備份無法用來請求強制關閉。請產生新的
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "已匯入 {} 個通道備份（共 {} 個）。"
-
-msgid "Please enable gossip"
-msgstr "請啟用 Gossip 協定"
 
 msgid "The server returned an error."
 msgstr "伺服器傳回錯誤。"
@@ -7555,6 +7680,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "還沒有通道：沒有需要備份的內容。"
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "從備份取回資金"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "檔案、字串或 QR 碼"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7566,6 +7699,78 @@ msgstr "分享"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "通道太多，一個 QR 碼放不下：請以檔案或字串分享。"
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "取回您的 Lightning 資金"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "掃描備份 QR 碼"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "如果此錢包曾有 Lightning 通道，它們的備份可協助您將資金取回到這支手機。"
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "新增其他備份"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "開啟備份檔案"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "貼上備份字串"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "只有此錢包能開啟備份：相同的種苗，以及相同的自訂字詞（如果您有加入）。備份不能取代種苗。"
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "資金如何取回"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "舊手機上的通道無法繼續使用：只能關閉。錢包會請求節點關閉通道，您的那部分資金將進入此錢包的一般存額。"
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "能取回多少要在關閉後才看得到：備份中沒有目前的金額。網路手續費從通道資金中扣除。節點關閉通道且網路確認後，資金就會入帳。"
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "備份和種苗都只能請求對方節點關閉通道。如果節點離線，請求無法送達：請稍後再試。節點自行關閉通道時，資金也會入帳。"
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "稍後"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "您可以在設定 → 「通道備份」中回到這裡。"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "請求關閉"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "網路手續費從通道資金中扣除。您的那部分資金將進入此錢包的存額。"
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "備份已載入。沒有傳送任何內容。"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7728,6 +7933,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "通道關閉交易"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7875,10 +8084,6 @@ msgctxt "CloseChannelDialog|"
 msgid "Channel closed. You may need to wait at least %1 block, because of CSV delays"
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "通道已關閉。由於 CSV 延遲，您可能需要等待至少 %1 個區塊"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "請求已送出"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8731,10 +8936,6 @@ msgstr "分享完整日誌檔案"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "此檔案將包含未經「分享日誌檔案」所做替換的日誌。其中可以看到您的位址、交易與金額，節點與通道，發票及其說明，您開啟過的連結，您的錢包名稱，您連線的伺服器以及您的手機型號。任何取得此檔案的人都能看到您的付款與餘額。請只與您信任的開發者分享。Platurum 不會自行上傳任何內容：系統的「分享」視窗會開啟，由您選擇誰收到此檔案。在 Android 10 及更新版本上，副本還會保留在「下載」中，直到您將其刪除。"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11499,6 +11700,9 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "請啟用 Gossip 協定"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

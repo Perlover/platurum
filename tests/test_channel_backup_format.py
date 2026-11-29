@@ -63,7 +63,7 @@ MAGIC = 'channel_backup:'
 
 # plan v2 D5, typed from the plan (not taken from the code)
 MSG_OTHER_WALLET = ("This channel backup cannot be opened by this wallet: it was made by a wallet with other seed "
-                    "words, another passphrase or another derivation path, or it was changed after it was made.")
+                    "words, other custom words or another derivation path, or it was changed after it was made.")
 MSG_WATCHING_ONLY = "This is a watching-only wallet."
 MSG_NEWER_PRESENT = "You already have a newer version of this backup in your wallet."
 # acceptance 4 ("as today"): typed from the base revision 4026af52b, LNWallet.import_channel_backup
@@ -467,8 +467,14 @@ class TestPackage(_Case):
             lw.import_channel_backups(by_hand(key, past_end))
         self.assertTrue(str(cm.exception).startswith('malformed channel backup package'), str(cm.exception))
         self.assertEqual({}, self.imported(lw))
+        # track restore-lightning (plan v2 F3, coordinator's decision 7): the import reads the tail as TLV fields — bytes
+        # that are not a field are a package this version cannot parse; a well-formed later field is skipped
+        with self.assertRaises(ChannelBackupPackageError) as cm:
+            lw.import_channel_backups(by_hand(key, package_of(record, tail=b'a later field')))
+        self.assertTrue(str(cm.exception).startswith('malformed channel backup package'), str(cm.exception))
+        self.assertEqual({}, self.imported(lw))
         self.assertEqual([(0, bfh(V.CHANNEL_ID), 'imported')],
-                         lw.import_channel_backups(by_hand(key, package_of(record, tail=b'a later field'))))
+                         lw.import_channel_backups(by_hand(key, package_of(record, tail=bytes.fromhex('0903') + b'abc'))))
         self.assertEqual({V.CHANNEL_ID: V.RECORD}, self.imported(lw))
         with self.assertRaises(ValueError):
             encrypt_channel_backup_package([], key)
@@ -731,7 +737,12 @@ class TestNoSecretInLog(ElectrumTestCase):
                   lnworker.LNWallet.import_channel_backup, lnworker.LNWallet._import_channel_backups,
                   lnworker.LNWallet._import_channel_backup_record, lnutil.channel_backup_key_from_xprv,
                   lnutil.encrypt_channel_backup_package, lnutil.decrypt_channel_backup_package,
-                  lnutil.parse_channel_backup_package, lnutil.channel_backup_body):
+                  lnutil.parse_channel_backup_package, lnutil.channel_backup_body,
+                  # track restore-lightning (plan v2 F6): the reader of a source and the merge see the key and the body
+                  lnworker.LNWallet.read_channel_backup_source, lnworker.LNWallet._open_channel_backup_token,
+                  lnworker.LNWallet.import_channel_backup_packages, lnworker.LNWallet._import_packages,
+                  lnworker.LNWallet._decrypt_channel_backup_package, lnutil.channel_backup_package_hash,
+                  lnutil.channel_backup_tombstones, lnutil.parse_channel_backup_package_with_tail):
             lines += [ln.strip() for ln in inspect.getsource(f).split('\n') if 'logger' in ln or re.search(r'\bprint\(', ln)]
         self.assertEqual([
             "self.logger.warning('this wallet has no private keys: its channel backup is encrypted with its xpub')",

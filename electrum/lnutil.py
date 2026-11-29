@@ -4,7 +4,7 @@
 from enum import IntFlag, IntEnum
 import enum
 from typing import (
-    NamedTuple, List, Tuple, Mapping, Optional, TYPE_CHECKING, Union, Dict, Set, Sequence, FrozenSet,
+    NamedTuple, List, Tuple, Mapping, Optional, TYPE_CHECKING, Union, Dict, Set, Sequence, FrozenSet, Iterable,
     TypedDict, Literal
 )
 import sys
@@ -630,7 +630,7 @@ class ChannelBackupNotForThisWallet(UserFacingException):
     def __init__(self):
         UserFacingException.__init__(self, _(
             "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, "
-            "another passphrase or another derivation path, or it was changed after it was made."))
+            "other custom words or another derivation path, or it was changed after it was made."))
 
 
 class ChannelBackupPackageError(Exception):
@@ -666,8 +666,19 @@ def is_keyed_channel_backup_str(data: str) -> bool:
 # Platurum (BR-259, plan v2 Р-С): the reserved tail of a package holds TLV fields — u8 type || compact_size length ||
 # value; a reader skips a type it does not know by its length. The package version stays 1: a reader of BR-258 ignores
 # the tail and reads the records as before. A package without a tail has number 0 and no node.
+# The registry of the types (track restore-lightning, plan v2 Р4). There is no "must understand" bit: a field a reader
+# MUST understand needs a new package version (or a format of its own), never a new type here.
+#   1 — the number of the package; 2 — the node that wrote it; 3 — the channels finished for good (below);
+#   4 — channel states, BR-267 (reserved);
+#   any other type — a later field, skipped by its length (and handed to the caller as is: ChannelBackupPackage.extra).
 CHANNEL_BACKUP_TLV_SEQ = 1   # u64 big-endian: the number of the package, grows with every new package of the wallet
 CHANNEL_BACKUP_TLV_NODE = 2  # 33 bytes: the pubkey of the Lightning node that wrote the package
+# 32 * k bytes, the ids sorted, no field when k = 0: the channels this wallet holds as FINISHED ("tombstones") — REDEEMED
+# after a closing the wallet saw mined, REDEEMED after a proven double spend of the funding inputs, or removed before
+# they were ever funded; never a channel whose record the same package carries. A narrow meaning on purpose: "closed"
+# is not "finished" (a backup of the channel STATE, BR-267, needs its own field).
+CHANNEL_BACKUP_TLV_GONE = 3
+_CB_ID_LEN = 32
 
 
 @dataclasses.dataclass(frozen=True)
@@ -675,6 +686,8 @@ class ChannelBackupPackage:
     records: List[bytes]
     seq: int = 0                   # 0: no number (a package without the field, BR-258)
     node: Optional[bytes] = None   # None: no node field
+    gone: FrozenSet[bytes] = frozenset()  # the tombstones (type 3); empty: no field
+    extra: Mapping[int, bytes] = dataclasses.field(default_factory=dict)  # the types this version does not know, as is
 
 
 def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
@@ -688,7 +701,31 @@ def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
     return hashlib.sha256(bytes(vds.input or b'')).digest()
 
 
-def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes]) -> bytes:
+def channel_backup_package_hash(records: Sequence[bytes], gone: Iterable[bytes] = ()) -> bytes:
+    """Platurum (BR-259, track restore-lightning, plan v2 Р4): what "the same package" means for a writer and a reader —
+    the same records AND the same tombstones. Without tombstones it IS the records' hash (a place written by slice 1 or
+    2 keeps its written_hash); with them, SHA-256 of the records' hash || the sorted ids."""
+    h = channel_backup_records_hash(records)
+    ids = sorted(bytes(x) for x in gone)
+    if not ids:
+        return h
+    return hashlib.sha256(h + b''.join(ids)).digest()
+
+
+def channel_backup_tombstones(records: Sequence[bytes], gone: Iterable[bytes]) -> FrozenSet[bytes]:
+    """Platurum (BR-259, track restore-lightning, plan v2 Р4 / F1 (в)): the tombstones a package of these records may
+    carry — never the id of a record it carries (a record that cannot be parsed takes no id away)"""
+    ids = set()
+    for record in records:
+        try:
+            ids.add(ImportedChannelBackupStorage.from_bytes(bytes(record)).channel_id())
+        except Exception:
+            pass
+    return frozenset(bytes(x) for x in gone) - ids
+
+
+def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes],
+                                 gone: Optional[Iterable[bytes]] = None) -> bytes:
     vds = BCDataStream()
     if seq is not None:
         if not (0 <= seq < 2 ** 64):
@@ -702,12 +739,21 @@ def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes]) -> b
         vds.write(bytes([CHANNEL_BACKUP_TLV_NODE]))
         vds.write_compact_size(33)
         vds.write(bytes(node))
+    ids = sorted(set(bytes(x) for x in (gone or ())))
+    if ids:
+        if any(len(x) != _CB_ID_LEN for x in ids):
+            raise ValueError("a channel id is 32 bytes")
+        vds.write(bytes([CHANNEL_BACKUP_TLV_GONE]))
+        vds.write_compact_size(_CB_ID_LEN * len(ids))
+        vds.write(b''.join(ids))
     return bytes(vds.input or b'')
 
 
 def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
-                                   seq: Optional[int] = None, node: Optional[bytes] = None) -> str:
-    """seq and node (Platurum, BR-259) go into the package's tail; without them the package is as BR-258 wrote it"""
+                                   seq: Optional[int] = None, node: Optional[bytes] = None,
+                                   gone: Optional[Iterable[bytes]] = None) -> str:
+    """seq, node and the tombstones (Platurum, BR-259) go into the package's tail; without them the package is as BR-258
+    wrote it"""
     if not records:
         raise ValueError("a channel backup package needs at least one record")
     vds = BCDataStream()
@@ -716,7 +762,7 @@ def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
     for record in records:
         vds.write_compact_size(len(record))
         vds.write(record)
-    tail = _channel_backup_package_tail(seq, node)
+    tail = _channel_backup_package_tail(seq, node, gone)
     if tail:
         vds.write(tail)
     nonce = crandom.get_rand_bytes(_CB_NONCE_LEN)
@@ -774,7 +820,7 @@ def parse_channel_backup_package(package: bytes) -> List[bytes]:
 def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPackage:
     vds = BCDataStream()
     vds.write(package)
-    seq, node = 0, None
+    seq, node, gone, extra = 0, None, frozenset(), {}
     try:
         records = _parse_channel_backup_records(vds)
         while vds.can_read_more():
@@ -788,10 +834,15 @@ def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPacka
                 if len(value) != 33:
                     raise ChannelBackupPackageError("malformed channel backup package: the node is not 33 bytes")
                 node = bytes(value)
-            # another type: a later field, skipped by its length
+            elif field_type == CHANNEL_BACKUP_TLV_GONE:
+                if len(value) % _CB_ID_LEN:
+                    raise ChannelBackupPackageError("malformed channel backup package: the finished ids are not 32 bytes")
+                gone = frozenset(bytes(value[i:i + _CB_ID_LEN]) for i in range(0, len(value), _CB_ID_LEN))
+            else:  # another type: a later field, skipped by its length (kept as is for a later reader, BR-270)
+                extra[field_type] = bytes(value)
     except transaction.SerializationError as e:
         raise ChannelBackupPackageError(f"malformed channel backup package: {e}") from e
-    return ChannelBackupPackage(records=records, seq=seq, node=node)
+    return ChannelBackupPackage(records=records, seq=seq, node=node, gone=gone, extra=extra)
 
 class ScriptHtlc(NamedTuple):
     redeem_script: bytes

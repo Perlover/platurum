@@ -42,6 +42,10 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        # fix round 1 (review B F3): the close dialog has a QEChannelDetails of its own — the page's object hears
+        # every new outcome of a close request of its channel (its «… did not answer» / «Retry» go after a Retry)
+        from .qechannelrestore import relay
+        relay().requestNoted.connect(self._on_request_noted)
 
         self._wallet = None  # type: Optional[QEWallet]
         self._channelid = None  # type: Optional[str]
@@ -313,6 +317,40 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def isBackup(self):
         return self._channel.is_backup()
 
+    # Platurum (BR-259, track restore-lightning, plan v2 Р9): the last close request of a backup in this process —
+    # 'offline' shows [restore.offline] and «Retry» on the channel page
+    backupRequestChanged = pyqtSignal()
+
+    @pyqtProperty(str, notify=backupRequestChanged)
+    def backupRequestState(self):
+        if not self.isBackup:
+            return ''
+        from .qechannelrestore import request_state
+        return request_state(self._wallet_path(), self._channel.channel_id)
+
+    @pyqtProperty(str, notify=backupRequestChanged)
+    def backupOfflineText(self):
+        return self._offline_text()
+
+    @pyqtSlot(str, str)
+    def _on_request_noted(self, path, cid_hex):
+        if self._channel is None or self._wallet is None or not self.isBackup:
+            return
+        if cid_hex == self._channel.channel_id.hex() and path == (self._wallet_path() or ''):
+            self.backupRequestChanged.emit()
+
+    def _wallet_path(self):
+        storage = getattr(self._wallet.wallet, 'storage', None)
+        return getattr(storage, 'path', None)
+
+    def _offline_text(self) -> str:
+        node_id = self._channel.node_id
+        try:
+            alias = self._wallet.wallet.lnworker.lnpeermgr.get_node_alias(node_id)
+        except Exception:
+            alias = None
+        return _('{} did not answer. Try again later.', context='ChannelBackup').format(alias or node_id.hex()[:16])
+
     @pyqtProperty(str, notify=channelChanged)
     def backupType(self):
         if not self.isBackup:
@@ -368,6 +406,12 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
             self._is_closing = False
             self.isClosingChanged.emit()
+            self.backupRequestChanged.emit()
+
+        from electrum.lnworker import ChannelBackupPeerUnreachable
+        from .qechannelrestore import note_request, REQUEST_SENT, REQUEST_OFFLINE, REQUEST_FAILED
+        is_backup = self.isBackup
+        path = self._wallet_path()
 
         def do_close():
             try:
@@ -380,10 +424,20 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
                 else:
                     self._wallet.wallet.network.run_from_another_thread(self._wallet.wallet.lnworker.close_channel(channel_id))
                 self._logger.debug('Channel close successful')
+                if is_backup and closetype == 'remote_force':
+                    note_request(path, channel_id, REQUEST_SENT)
                 handle_result(True)
+            except ChannelBackupPeerUnreachable:
+                # Platurum (BR-259, track restore-lightning, plan v2 Р6): the node did not answer — a person's text, «Retry»
+                self._logger.info('Could not close channel: the node of the backup did not answer')
+                if is_backup:
+                    note_request(path, channel_id, REQUEST_OFFLINE)
+                handle_result(False, self._offline_text())
             except Exception as e:
                 self._logger.exception("Could not close channel: " + repr(e))
-                handle_result(False, _('Could not close channel: ') + repr(e))
+                if is_backup and closetype == 'remote_force':
+                    note_request(path, channel_id, REQUEST_FAILED)
+                handle_result(False, _('Could not close channel: ') + str(e))  # never repr(e) to a person
 
         threading.Thread(target=do_close, daemon=True).start()
 

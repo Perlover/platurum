@@ -672,6 +672,11 @@ msgstr "Untuk mencegahnya, harap simpan cadangan saluran ini."
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Cadangan ini dapat diimpor ke dompet lain dengan benih yang sama."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} tidak menjawab. Coba lagi nanti."
+
 msgid "Close Lightning channel?"
 msgstr "Tutup saluran Lightning?"
 
@@ -844,6 +849,129 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr "Tidak dapat terhubung ke rekan saluran"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Cadangan ini dari dompet lain atau dari kata khusus yang berbeda, atau filenya rusak."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Cadangan ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi lalu buka cadangan ini lagi."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Dompet belum dibuka kuncinya: buka kuncinya lalu coba lagi."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Ini bukan cadangan saluran."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} catatan tidak dapat dibaca: perbarui aplikasi lalu buka cadangan ini lagi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} saluran ditambahkan, tetapi cadangan ini terlalu lama untuk mendapatkan kembali dananya. Buat cadangan baru di ponsel lama, jika Anda masih memilikinya."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Ditambahkan atau diperbarui: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Sudah ada di dompet ini sebagai saluran aktif: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Sudah dimuat sebelumnya: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Dompet ini sudah memiliki cadangan yang lebih baru untuk {} saluran: cadangan itu dipertahankan."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} saluran dalam cadangan"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Tutup {} saluran dan dapatkan kembali dananya…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Minta penutupan {} saluran?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} akan diminta menutup saluran. Permintaan ini tidak dapat dibatalkan."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Sudah ada di dompet ini"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Sudah ditutup · dana akan masuk dengan sendirinya"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Permintaan terkirim"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Memeriksa riwayat dompet"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Sedang ditutup · menunggu jaringan"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Ditemukan dari benih"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Terbuka · perlu permintaan penutupan"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Sudah ditutup · dana masuk setelah jeda saluran"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Satu benih — Lightning di satu perangkat"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Saluran ini dibuka oleh node Lightning perangkat lain dengan benih yang sama."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Dompet berhenti sebelum cadangan selesai dimuat. Buka dompet dan tambahkan cadangan lagi."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Minta penutupan"
 
 msgid "File not found"
 msgstr "File tidak ditemukan"
@@ -4818,8 +4946,8 @@ msgstr "[JANGAN PERCAYA PESAN INI]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Server LNURL menjawab dengan kesalahan:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Dompet ini tidak dapat membuka cadangan saluran ini: cadangan ini dibuat oleh dompet dengan kata benih, frasa sandi, atau jalur derivasi yang berbeda, atau telah diubah setelah dibuat."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Dompet ini tidak dapat membuka cadangan saluran ini: cadangan ini dibuat oleh dompet dengan kata benih, kata khusus, atau jalur derivasi yang berbeda, atau telah diubah setelah dibuat."
 
 msgid "Destination node"
 msgstr "Node tujuan"
@@ -4914,9 +5042,6 @@ msgstr "Cadangan saluran yang Anda impor tidak dapat digunakan untuk meminta pen
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "{} dari {} cadangan saluran telah diimpor."
-
-msgid "Please enable gossip"
-msgstr "Harap aktifkan gossip"
 
 msgid "The server returned an error."
 msgstr "Server mengembalikan kesalahan."
@@ -7547,6 +7672,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Belum ada saluran: tidak ada yang perlu dicadangkan."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Dapatkan kembali dana dari cadangan"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "File, teks, atau kode QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7558,6 +7691,78 @@ msgstr "Bagikan"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Terlalu banyak saluran untuk satu kode QR: bagikan sebagai file atau teks."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Dapatkan kembali dana Lightning Anda"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Pindai kode QR cadangan"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Jika dompet ini dulu memiliki saluran Lightning, cadangannya membantu Anda mendapatkan kembali dana ke ponsel ini."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Tambahkan cadangan lain"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Buka file cadangan"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Tempel teks cadangan"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Hanya dompet ini yang dapat membuka cadangan: benih yang sama dan kata khusus yang sama, jika Anda menambahkannya. Cadangan tidak menggantikan benih."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Cara dana kembali"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Saluran dari ponsel lama tidak dapat dilanjutkan: saluran itu hanya dapat ditutup. Dompet meminta node untuk menutup saluran, dan bagian Anda masuk ke saldo biasa dompet ini."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Berapa yang masuk baru terlihat setelah penutupan: cadangan tidak menyimpan jumlah saat ini. Biaya jaringan diambil dari dana saluran. Dana masuk setelah node menutup saluran dan jaringan mengonfirmasinya."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Cadangan maupun benih hanya meminta node lain untuk menutup saluran. Jika node sedang offline, permintaan tidak sampai kepadanya: coba lagi nanti. Dana juga masuk saat node menutup saluran dengan sendirinya."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Nanti"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Anda dapat kembali ke sini di Pengaturan → “Cadangan saluran”."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Minta penutupan"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Biaya jaringan diambil dari dana saluran. Bagian Anda masuk ke saldo dompet ini."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Cadangan dimuat. Tidak ada yang dikirim."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7720,6 +7925,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Transaksi penutupan saluran"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7867,10 +8076,6 @@ msgctxt "CloseChannelDialog|"
 msgid "Channel closed. You may need to wait at least %1 block, because of CSV delays"
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Saluran ditutup. Anda mungkin perlu menunggu setidaknya %1 blok karena penundaan CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Permintaan terkirim"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8723,10 +8928,6 @@ msgstr "Bagikan file log lengkap"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "File ini akan berisi log tanpa penggantian yang dilakukan oleh “Bagikan file log”. File ini menampilkan alamat, transaksi, dan jumlah Anda, node dan saluran, tagihan beserta deskripsinya, tautan yang Anda buka, nama dompet Anda, server yang Anda hubungi, dan model ponsel Anda. Siapa pun yang mendapatkan file ini dapat melihat pembayaran dan saldo Anda. Bagikan hanya kepada pengembang yang Anda percayai. Platurum tidak mengunggah apa pun dengan sendirinya: jendela “Bagikan” milik sistem akan terbuka, dan Anda yang memilih siapa penerima file ini. Di Android 10 dan yang lebih baru, salinannya juga tetap ada di folder Download sampai Anda menghapusnya."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11491,6 +11692,9 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Harap aktifkan gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

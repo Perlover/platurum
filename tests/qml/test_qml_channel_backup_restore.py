@@ -25,7 +25,7 @@ from electrum import util
 from electrum.crypto import pw_encode_with_version_and_mac
 from electrum.lnchannel import ChannelState, ChannelBackup
 from electrum.lnutil import (channel_backup_body, decrypt_channel_backup_package_with_tail, ImportedChannelBackupStorage,
-                             channel_backup_records_hash, OnchainChannelBackupStorage)
+                             channel_backup_records_hash, OnchainChannelBackupStorage, ChannelStateRecord)
 from electrum.lnworker import ChannelBackupPeerUnreachable
 from electrum.wallet_db import WalletDB
 
@@ -344,9 +344,8 @@ class TestTheTombstoneWrite(_Case):
             await asyncio.sleep(0.3)
         self.assertEqual((written, 1), ((sha(path), os.stat(path).st_mtime_ns), len(writes)))
 
-    async def test_a_file_of_slice_1_is_not_rewritten(self):  # empty gone_ids: the hash of slice 1
-        lw = self.phone()
-        self.pair(lw, own=True, seed=b'\x41' * 32)
+    def _slice_1_place(self, lw):
+        """a place written by slice 1 or 2: the package without tombstones and without field 4, its hash the records'"""
         update_store(lw.wallet.db, lambda st: st.update(restore='done', package_seq=4))
         records = [r for _c, r in lw.wallet_channel_backup_records()]
         text = lw.export_channel_backup_records(records, seq=4, node=lw.node_keypair.pubkey)
@@ -355,11 +354,40 @@ class TestTheTombstoneWrite(_Case):
         update_store(lw.wallet.db, lambda st: st['places'][0].update(
             written_hash=channel_backup_records_hash(records).hex(), written_seq=4,
             written_ids=[c.hex() for c, _r in lw.wallet_channel_backup_records()]))
+        return path
+
+    async def test_a_file_of_slice_1_is_not_rewritten(self):  # empty gone_ids: the hash of slice 1
+        # track state-write (plan v2 §6 expected red 3 (a), F13): a package with no state record (imported records only)
+        # keeps the hash of slice 1 — measured end to end: the place is not rewritten
+        old, _chans, text = self.old_phone(channels=1, seq=2)
+        lw = self.phone()
+        lw._import_channel_backups(text)
+        self.assertEqual(([], 1), ([c for c in lw.channels], len(lw.wallet_channel_backup_records())))
+        path = self._slice_1_place(lw)
         before = (sha(path), os.stat(path).st_mtime_ns)
         b = self.make(lw, start=True)
         await self.until(lambda: b.rounds_run > 0)
         await asyncio.sleep(0.4)
         self.assertEqual((before, 4), ((sha(path), os.stat(path).st_mtime_ns), self.package_in(lw, path).seq))
+
+    async def test_a_file_of_slice_1_is_rewritten_once_with_the_states(self):  # plan v2 §6 expected red 3 (b), §4
+        lw = self.phone()
+        mine = self.pair(lw, own=True, seed=b'\x41' * 32)
+        path = self._slice_1_place(lw)
+        before = (sha(path), os.stat(path).st_mtime_ns)
+        b = self.make(lw, start=True)
+        await self.until(lambda: (p := self.package_in(lw, path)) is not None and p.seq == 5)
+        pkg = self.package_in(lw, path)
+        record = ChannelStateRecord.from_bytes(pkg.states[0])
+        self.assertEqual((5, True, 1, mine.channel_id, 'clean', 0),
+                         (pkg.seq, pkg.states_field, len(pkg.states), record.channel_id, record.kind, record.ctn))
+        once = (sha(path), os.stat(path).st_mtime_ns)
+        self.assertNotEqual(before, once)
+        r0 = b.rounds_run
+        b.request_write(None)
+        await self.until(lambda: b.rounds_run > r0)
+        await asyncio.sleep(0.4)
+        self.assertEqual((once, 5), ((sha(path), os.stat(path).st_mtime_ns), self.package_in(lw, path).seq))
 
     async def test_share_carries_the_tombstones(self):  # Ц12
         lw = self.phone()
@@ -370,7 +398,8 @@ class TestTheTombstoneWrite(_Case):
         pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(text), lw._channel_backup_key())
         records = [r for _c, r in lw.wallet_channel_backup_records()]
         self.assertEqual(frozenset([A_ID]), pkg.gone)
-        self.assertEqual(hashlib.sha256(channel_backup_records_hash(records) + A_ID).digest(), b._cache[0])
+        # track state-write (plan v2 §6 expected red 4, D9): «Share» keeps its own cache, by the static hash
+        self.assertEqual(hashlib.sha256(channel_backup_records_hash(records) + A_ID).digest(), b._share_cache[0])
 
 
 class TestTheOutcome(_Case):

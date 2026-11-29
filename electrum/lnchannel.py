@@ -23,7 +23,7 @@ from collections import defaultdict
 from enum import IntEnum, Enum
 from typing import (
     Optional, Dict, List, Tuple, NamedTuple,
-    Iterable, Sequence, TYPE_CHECKING, Iterator, Union, Mapping)
+    Iterable, Sequence, TYPE_CHECKING, Iterator, Union, Mapping, Callable)
 from abc import ABC, abstractmethod
 import itertools
 import threading
@@ -61,6 +61,7 @@ from .address_synchronizer import TX_HEIGHT_LOCAL, TX_HEIGHT_UNCONFIRMED
 from .lnutil import CHANNEL_OPENING_TIMEOUT_BLOCKS, CHANNEL_OPENING_TIMEOUT_SEC
 from .lnutil import ChannelBackupStorage, ImportedChannelBackupStorage, OnchainChannelBackupStorage
 from .lnutil import format_short_channel_id
+from .lnutil import ChannelStateRecord, STATE_CLEAN, STATE_STALE, STATE_FINAL
 from .fee_policy import FEERATE_PER_KW_MIN_RELAY_LIGHTNING
 
 if TYPE_CHECKING:
@@ -2076,6 +2077,63 @@ class Channel(AbstractChannel):
                                  sig=remote_sig)
         assert tx.is_complete()
         return tx
+
+    # --- Platurum (BR-267, track state-write, plan v2 D2): the channel's state for the backup — READ ONLY: nothing here
+    # changes the channel, the db or the events (the core changes them on the asyncio thread, where this is called)
+
+    CALM_STATES = (ChannelState.FUNDED, ChannelState.OPEN, ChannelState.SHUTDOWN, ChannelState.CLOSING,
+                   ChannelState.FORCE_CLOSING, ChannelState.REQUESTED_FCLOSE)
+    FINAL_STATES = (ChannelState.WE_ARE_TOXIC, ChannelState.CLOSED)
+
+    def is_calm(self, *, signature: bool = True) -> bool:
+        """design v2 §2.1 calm(chan): our latest commitment is our only unrevoked one, without HTLC outputs, and it
+        carries the other node's signature. `signature=False` leaves out only the check of the signature (the cheap look
+        of a listener). Any exception: not calm."""
+        try:
+            if self.get_state() not in self.CALM_STATES or not self.is_static_remotekey_enabled():
+                return False
+            if self.hm.is_revack_pending(LOCAL) or self.hm.is_revack_pending(REMOTE):
+                return False
+            if self.has_pending_changes(LOCAL) or self.has_pending_changes(REMOTE):
+                return False
+            if self.has_unsettled_htlcs():
+                return False
+            if not self.config[LOCAL].current_commitment_signature:
+                return False
+            if signature and not self.signature_fits(self.get_latest_commitment(LOCAL)):
+                return False
+            return True
+        except Exception:
+            return False
+
+    def state_backup_record(self, saved_at_for: Callable[[bytes, int, str], int]) -> Optional[ChannelStateRecord]:
+        """the state record of this channel (plan v2 D2): clean when calm, stale when not (or when its clean part could
+        not be built), final for WE_ARE_TOXIC / CLOSED, None before FUNDED and for REDEEMED. `saved_at_for(channel id,
+        ctn, kind)` gives the time of the pair (Б2). A stale / final record that cannot be built raises."""
+        state = self.get_state()
+        if state in self.FINAL_STATES:
+            kind = STATE_FINAL
+        elif state in self.CALM_STATES:
+            kind = STATE_CLEAN if self.is_calm() else STATE_STALE
+        else:
+            return None
+        ctn = self.get_latest_ctn(LOCAL)
+        index, buckets = ChannelStateRecord.revocation_store_items(self.revocation_store.storage)
+        commitment = remote_sig = None
+        if kind == STATE_CLEAN:
+            try:
+                tx = self.get_latest_commitment(LOCAL)
+                commitment = bytes.fromhex(tx.serialize_to_network(include_sigs=False))
+                remote_sig = bytes(self.config[LOCAL].current_commitment_signature)
+                if len(remote_sig) != 64:
+                    raise ValueError('the signature is not 64 bytes')
+            except Exception:
+                kind, commitment, remote_sig = STATE_STALE, None, None
+        return ChannelStateRecord(
+            channel_id=self.channel_id, kind=kind, ctn=ctn, saved_at=int(saved_at_for(self.channel_id, ctn, kind)),
+            remote_multisig=self.config[REMOTE].multisig_key.pubkey,
+            remote_delayed_basepoint=self.config[REMOTE].delayed_basepoint.pubkey,
+            revocation_index=index, revocation_buckets=buckets, commitment=commitment, remote_sig=remote_sig)
 
     def get_close_options(self) -> Sequence[ChanCloseOption]:
         # This method is used both in the GUI, and in lnpeer.schedule_force_closing

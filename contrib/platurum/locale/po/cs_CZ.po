@@ -423,6 +423,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} obsahuje novější stav kanálu s {}, než má tento telefon. Nic se nepřepisuje. Neuzavírejte kanál vynuceně z tohoto telefonu: požádejte uzel o jeho zavření."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} obsahuje jiný stav kanálu s {}: používala ho dvě zařízení. Nic se nepřepisuje."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Tato peněženka nezálohuje své kanály sama"
@@ -491,6 +501,10 @@ msgstr "Do {} zapisuje jiné zařízení s touto peněženkou. Nic se nepřepisu
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Nový kanál ještě není v záloze. Peněženka to zkusí znovu sama."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Stav kanálu po poslední platbě ještě není zapsán. Peněženka to zkusí znovu sama."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -653,6 +667,24 @@ msgstr "Jen v tomto telefonu"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Zatím není v záloze"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Uložený stav tohoto kanálu neumožňuje zavřít ho sami"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Probíhá platba: stav se zapíše, až skončí"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Stav zapsán · č. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Stav nebyl zapsán od {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7630,20 +7662,12 @@ msgid "Channel backup"
 msgstr "Záloha kanálů"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Spolu s kanály uchovává záloha i jejich stav mezi platbami. Pokud druhý uzel na dlouho zmizí (14 dní nebo déle), budete pak moci kanál zavřít sami. Pokud se telefon ztratí během platby, může kanál zavřít jen uzel."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kde ji uchovávat"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Soubor, který si vyberete"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Tato peněženka nemá soukromé klíče: zálohu sama nezapisuje. Je možné jen „Sdílet ručně“."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Například ve složce Nextcloud nebo ve složce, kterou Syncthing kopíruje na jiné zařízení. „Stažené soubory“ a jiné složky, které jsou jen v tomto telefonu, před jeho ztrátou nechrání."
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7669,6 +7693,22 @@ msgstr "Tuto složku kopíruje Syncthing nebo jiná aplikace"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Synchronizační aplikace vrátila starou kopii: zkontrolujte její nastavení."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Peněženka nevidí, zda tento soubor opustil telefon. Pokud se telefon ztratí dřív, než ho synchronizační aplikace zkopíruje, nemusí uložený stav obsahovat poslední platby."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Soubor, který si vyberete"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Tato peněženka nemá soukromé klíče: zálohu sama nezapisuje. Je možné jen „Sdílet ručně“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Například ve složce Nextcloud nebo ve složce, kterou Syncthing kopíruje na jiné zařízení. „Stažené soubory“ a jiné složky, které jsou jen v tomto telefonu, před jeho ztrátou nechrání."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

@@ -421,6 +421,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} contiene uno stato del canale con {} più recente di quello di questo telefono. Nulla è sovrascritto. Non forzare la chiusura del canale da questo telefono: chiedi al nodo di chiuderlo."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} contiene un altro stato del canale con {}: lo hanno usato due dispositivi. Nulla è sovrascritto."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Questo portafoglio non fa da solo il backup dei suoi canali"
@@ -489,6 +499,10 @@ msgstr "Un altro dispositivo con questo portafoglio scrive in {}. Nulla è sovra
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Un nuovo canale non è ancora nel backup. Il portafoglio riproverà da solo."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Lo stato del canale dopo l'ultimo pagamento non è ancora scritto. Il portafoglio riproverà da solo."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -649,6 +663,24 @@ msgstr "Solo su questo telefono"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Non ancora nel backup"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Con lo stato salvato non puoi chiudere questo canale da te"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Pagamento in corso: lo stato viene scritto quando termina"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Stato scritto · n. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Stato non scritto da {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7596,20 +7628,12 @@ msgid "Channel backup"
 msgstr "Backup dei canali"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Insieme ai canali, il backup conserva il loro stato tra un pagamento e l'altro. Se l'altro nodo scompare a lungo (14 giorni o più), potrai allora chiudere un canale da te. Se il telefono va perso durante un pagamento, solo il nodo può chiudere il canale."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Dove conservarlo"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Un file a tua scelta"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Questo portafoglio non ha chiavi private: non scrive il backup da solo. È possibile solo «Condividi manualmente»."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Per esempio in una cartella Nextcloud, o in una cartella che Syncthing copia su un altro dispositivo. «Download» e le altre cartelle presenti solo su questo telefono non proteggono dalla sua perdita."
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7635,6 +7659,22 @@ msgstr "Syncthing o un'altra app copia questa cartella"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "L'app di sincronizzazione ha riportato una vecchia copia: controlla le sue impostazioni."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Il portafoglio non può vedere se questo file ha lasciato il telefono. Se il telefono va perso prima che l'app di sincronizzazione lo copi, lo stato salvato potrebbe non includere gli ultimi pagamenti."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Un file a tua scelta"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Questo portafoglio non ha chiavi private: non scrive il backup da solo. È possibile solo «Condividi manualmente»."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Per esempio in una cartella Nextcloud, o in una cartella che Syncthing copia su un altro dispositivo. «Download» e le altre cartelle presenti solo su questo telefono non proteggono dalla sua perdita."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

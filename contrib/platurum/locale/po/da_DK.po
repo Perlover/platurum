@@ -429,6 +429,16 @@ msgstr "Forkert nøgletype"
 msgid "Unsupported wallet type"
 msgstr "Tegnebogstypen understøttes ikke"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} indeholder en nyere tilstand af kanalen med {}, end denne telefon har. Intet overskrives. Tvangsluk ikke kanalen fra denne telefon: bed noden om at lukke den."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} indeholder en anden tilstand af kanalen med {}: to enheder har brugt den. Intet overskrives."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Denne tegnebog tager ikke selv backup af sine kanaler"
@@ -497,6 +507,10 @@ msgstr "En anden enhed med denne tegnebog skriver til {}. Intet overskrives. Den
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "En ny kanal er ikke i backuppen endnu. Tegnebogen prøver selv igen."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Kanaltilstanden efter den seneste betaling er ikke skrevet endnu. Tegnebogen prøver selv igen."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -657,6 +671,24 @@ msgstr "Kun på denne telefon"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Ikke i backuppen endnu"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Med den gemte tilstand kan du ikke selv lukke denne kanal"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Betaling i gang: tilstanden skrives, når den er færdig"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Tilstand skrevet · nr. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Tilstand ikke skrevet siden {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7646,20 +7678,12 @@ msgid "Channel backup"
 msgstr "Kanalbackup"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Sammen med kanalerne bevarer backuppen også deres tilstand mellem betalinger. Hvis den anden node forsvinder i lang tid (14 dage eller mere), kan du så selv lukke en kanal. Hvis telefonen bliver væk under en betaling, kan kun noden lukke kanalen."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Hvor den skal gemmes"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "En fil, du vælger"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Denne tegnebog har ingen private nøgler: den skriver ikke selv backuppen. Kun »Del manuelt« er muligt."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "For eksempel i en Nextcloud-mappe eller i en mappe, som Syncthing kopierer til en anden enhed. »Downloads« og andre mapper, der kun findes på denne telefon, beskytter ikke mod at miste den."
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7685,6 +7709,22 @@ msgstr "Syncthing eller en anden app kopierer denne mappe"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Synkroniseringsappen har bragt en gammel kopi tilbage: tjek dens indstillinger."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Tegnebogen kan ikke se, om denne fil har forladt telefonen. Hvis telefonen bliver væk, før synkroniseringsappen kopierer den, mangler den gemte tilstand måske de seneste betalinger."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "En fil, du vælger"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Denne tegnebog har ingen private nøgler: den skriver ikke selv backuppen. Kun »Del manuelt« er muligt."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "For eksempel i en Nextcloud-mappe eller i en mappe, som Syncthing kopierer til en anden enhed. »Downloads« og andre mapper, der kun findes på denne telefon, beskytter ikke mod at miste den."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

@@ -42,7 +42,7 @@ import inspect
 import os
 import re
 
-from electrum import crypto, keystore, lnutil, lnworker
+from electrum import crypto, keystore, lnchannel, lnutil, lnworker
 from electrum.commands import Commands
 from electrum.crypto import (pw_encode_with_version_and_mac, pw_decode_with_version_and_mac,
                              UnexpectedPasswordHashVersion)
@@ -742,7 +742,13 @@ class TestNoSecretInLog(ElectrumTestCase):
                   lnworker.LNWallet.read_channel_backup_source, lnworker.LNWallet._open_channel_backup_token,
                   lnworker.LNWallet.import_channel_backup_packages, lnworker.LNWallet._import_packages,
                   lnworker.LNWallet._decrypt_channel_backup_package, lnutil.channel_backup_package_hash,
-                  lnutil.channel_backup_tombstones, lnutil.parse_channel_backup_package_with_tail):
+                  lnutil.channel_backup_tombstones, lnutil.parse_channel_backup_package_with_tail,
+                  # track state-write (plan v2 F15): the state record carries the other node's revocation secrets and
+                  # its signature
+                  lnutil.ChannelStateRecord.to_bytes, lnutil.ChannelStateRecord.from_bytes,
+                  lnutil.ChannelStateRecord.revocation_store_items, lnutil._parse_channel_states_field,
+                  lnutil._channel_states_field, lnchannel.Channel.state_backup_record,
+                  lnworker.LNWallet.wallet_channel_state_records, lnworker.LNWallet.export_channel_backup_records):
             lines += [ln.strip() for ln in inspect.getsource(f).split('\n') if 'logger' in ln or re.search(r'\bprint\(', ln)]
         self.assertEqual([
             "self.logger.warning('this wallet has no private keys: its channel backup is encrypted with its xpub')",

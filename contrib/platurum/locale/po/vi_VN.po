@@ -427,6 +427,16 @@ msgstr "Sai loại khoá"
 msgid "Unsupported wallet type"
 msgstr "Loại ví không được hỗ trợ"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} chứa trạng thái mới hơn của kênh với {} so với điện thoại này. Không có gì bị ghi đè. Đừng buộc đóng kênh từ điện thoại này: hãy yêu cầu nút đóng kênh."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} chứa một trạng thái khác của kênh với {}: hai thiết bị đã dùng kênh này. Không có gì bị ghi đè."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Ví này không tự sao lưu các kênh của mình"
@@ -495,6 +505,10 @@ msgstr "Một thiết bị khác có ví này đang ghi vào {}. Không có gì 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Kênh mới chưa có trong bản sao lưu. Ví sẽ tự thử lại."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Trạng thái kênh sau lần thanh toán cuối chưa được ghi. Ví sẽ tự thử lại."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -653,6 +667,24 @@ msgstr "Chỉ có trên điện thoại này"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Chưa có trong bản sao lưu"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Không thể dùng trạng thái đã lưu của kênh này để tự đóng kênh"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Đang thanh toán: trạng thái sẽ được ghi khi thanh toán xong"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Đã ghi trạng thái · số {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Chưa ghi trạng thái từ {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7612,20 +7644,12 @@ msgid "Channel backup"
 msgstr "Bản sao lưu kênh"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Cùng với các kênh, bản sao lưu giữ trạng thái của chúng giữa các lần thanh toán. Nếu nút bên kia biến mất lâu (từ 14 ngày trở lên), khi đó bạn có thể tự đóng kênh. Nếu mất điện thoại giữa lúc thanh toán, chỉ nút mới có thể đóng kênh."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Nơi lưu"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Tệp do bạn chọn"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Ví dụ trong một thư mục Nextcloud, hoặc thư mục mà Syncthing sao chép sang thiết bị khác. “Tải xuống” và các thư mục khác chỉ có trên điện thoại này không bảo vệ khi mất điện thoại."
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7651,6 +7675,22 @@ msgstr "Syncthing hoặc ứng dụng khác sao chép thư mục này"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy kiểm tra cài đặt của ứng dụng đó."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Ví không thấy được tệp này đã rời khỏi điện thoại hay chưa. Nếu mất điện thoại trước khi ứng dụng đồng bộ sao chép tệp, trạng thái đã lưu có thể thiếu các lần thanh toán gần nhất."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Tệp do bạn chọn"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Ví dụ trong một thư mục Nextcloud, hoặc thư mục mà Syncthing sao chép sang thiết bị khác. “Tải xuống” và các thư mục khác chỉ có trên điện thoại này không bảo vệ khi mất điện thoại."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

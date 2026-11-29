@@ -419,6 +419,16 @@ msgstr "Jenis kunci salah"
 msgid "Unsupported wallet type"
 msgstr "Jenis dompet tidak didukung"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} menyimpan keadaan saluran dengan {} yang lebih baru daripada di ponsel ini. Tidak ada yang ditimpa. Jangan tutup paksa saluran dari ponsel ini: minta node untuk menutupnya."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} menyimpan keadaan lain dari saluran dengan {}: dua perangkat telah menggunakannya. Tidak ada yang ditimpa."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Dompet ini tidak mencadangkan salurannya sendiri"
@@ -487,6 +497,10 @@ msgstr "Perangkat lain dengan dompet ini menulis ke {}. Tidak ada yang ditimpa. 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Saluran baru belum ada di cadangan. Dompet akan mencoba lagi sendiri."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Keadaan saluran setelah pembayaran terakhir belum ditulis. Dompet akan mencoba lagi sendiri."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -645,6 +659,24 @@ msgstr "Hanya di ponsel ini"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Belum ada di cadangan"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Keadaan tersimpan saluran ini tidak dapat digunakan untuk menutupnya sendiri"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Pembayaran sedang berlangsung: keadaan ditulis saat pembayaran selesai"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Keadaan ditulis · No. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Keadaan belum ditulis sejak {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7604,20 +7636,12 @@ msgid "Channel backup"
 msgstr "Cadangan saluran"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Bersama saluran, cadangan menyimpan keadaannya di antara pembayaran. Jika node lain menghilang lama (14 hari atau lebih), saluran nantinya dapat Anda tutup sendiri. Jika ponsel hilang saat pembayaran berlangsung, hanya node yang dapat menutup saluran."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Tempat menyimpan"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "File pilihan Anda"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Dompet ini tidak memiliki kunci privat: dompet tidak menulis cadangan sendiri. Hanya “Bagikan manual” yang bisa dilakukan."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Misalnya di folder Nextcloud, atau di folder yang disalin Syncthing ke perangkat lain. “Download” dan folder lain yang hanya ada di ponsel ini tidak melindungi jika ponsel hilang."
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7643,6 +7667,22 @@ msgstr "Syncthing atau aplikasi lain menyalin folder ini"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Aplikasi sinkronisasi mengembalikan salinan lama: periksa pengaturannya."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Dompet tidak dapat melihat apakah file ini sudah keluar dari ponsel. Jika ponsel hilang sebelum aplikasi sinkronisasi menyalinnya, keadaan tersimpan mungkin tidak memuat pembayaran terakhir."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "File pilihan Anda"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Dompet ini tidak memiliki kunci privat: dompet tidak menulis cadangan sendiri. Hanya “Bagikan manual” yang bisa dilakukan."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Misalnya di folder Nextcloud, atau di folder yang disalin Syncthing ke perangkat lain. “Download” dan folder lain yang hanya ada di ponsel ini tidak melindungi jika ponsel hilang."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

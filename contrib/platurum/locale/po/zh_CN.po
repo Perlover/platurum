@@ -419,6 +419,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} 中保存的与 {} 之间的通道状态比这部手机上的更新。没有覆盖任何内容。请勿从这部手机强制关闭此通道：请让对方节点关闭通道。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} 中有与 {} 之间通道的另一个状态：两台设备都使用过该通道。没有覆盖任何内容。"
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "此钱包不会自动备份其通道"
@@ -487,6 +497,10 @@ msgstr "另一台装有此钱包的设备正在写入 {}。没有覆盖任何内
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "新通道尚未进入备份。钱包将自动重试。"
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "最后一笔付款后的通道状态尚未写入。钱包将自动重试。"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -645,6 +659,24 @@ msgstr "仅在这部手机上"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "尚未进入备份"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "无法用此通道已保存的状态自行关闭它"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "付款进行中：结束后将写入状态"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "状态已写入 · 第 {} 号 · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "状态自 {} 起未写入"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7560,20 +7592,12 @@ msgid "Channel backup"
 msgstr "通道备份"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "备份会连同通道一起保存它们在两次付款之间的状态。如果对方节点长时间消失（14 天或更久），届时您可以自行关闭通道。如果手机在付款过程中丢失，只有对方节点能关闭通道。"
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "保存位置"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "您选择的文件"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "此钱包没有私钥：它不会自行写入备份。只能“手动分享”。"
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "例如 Nextcloud 文件夹，或 Syncthing 复制到另一台设备的文件夹。“下载”以及其他只存在于这部手机上的文件夹，在手机丢失时无法起到保护作用。"
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7599,6 +7623,22 @@ msgstr "Syncthing 或其他应用会复制此文件夹"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "同步应用还原了一个旧副本：请检查它的设置。"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "钱包无法看到此文件是否已离开手机。如果手机在同步应用复制它之前丢失，已保存的状态可能缺少最近几笔付款。"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "您选择的文件"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "此钱包没有私钥：它不会自行写入备份。只能“手动分享”。"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "例如 Nextcloud 文件夹，或 Syncthing 复制到另一台设备的文件夹。“下载”以及其他只存在于这部手机上的文件夹，在手机丢失时无法起到保护作用。"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

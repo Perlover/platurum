@@ -429,6 +429,16 @@ msgstr "Λάθος τύπος κλειδιού"
 msgid "Unsupported wallet type"
 msgstr "Μη υποστηριζόμενος τύπος πορτοφολιού"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "Το {} περιέχει νεότερη κατάσταση του καναλιού με {} από αυτήν που έχει αυτό το τηλέφωνο. Τίποτα δεν αντικαθίσταται. Μην κλείσετε αναγκαστικά το κανάλι από αυτό το τηλέφωνο: ζητήστε από τον κόμβο να το κλείσει."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "Το {} περιέχει άλλη κατάσταση του καναλιού με {}: το χρησιμοποίησαν δύο συσκευές. Τίποτα δεν αντικαθίσταται."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Αυτό το πορτοφόλι δεν κάνει μόνο του αντίγραφο ασφαλείας των καναλιών του"
@@ -497,6 +507,10 @@ msgstr "Μια άλλη συσκευή με αυτό το πορτοφόλι γ�
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Ένα νέο κανάλι δεν είναι ακόμη στο αντίγραφο ασφαλείας. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Η κατάσταση του καναλιού μετά την τελευταία πληρωμή δεν έχει γραφτεί ακόμη. Το πορτοφόλι θα δοκιμάσει ξανά μόνο του."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -657,6 +671,24 @@ msgstr "Μόνο σε αυτό το τηλέφωνο"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Δεν είναι ακόμη στο αντίγραφο"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Με την αποθηκευμένη κατάσταση δεν μπορείτε να κλείσετε μόνοι σας αυτό το κανάλι"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Πληρωμή σε εξέλιξη: η κατάσταση γράφεται όταν ολοκληρωθεί"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Η κατάσταση γράφτηκε · αρ. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Η κατάσταση δεν έχει γραφτεί από τις {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7646,20 +7678,12 @@ msgid "Channel backup"
 msgstr "Αντίγραφο ασφαλείας καναλιών"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Μαζί με τα κανάλια, το αντίγραφο ασφαλείας κρατά και την κατάστασή τους ανάμεσα στις πληρωμές. Αν ο άλλος κόμβος εξαφανιστεί για πολύ (14 ημέρες ή περισσότερο), θα μπορείτε τότε να κλείσετε μόνοι σας ένα κανάλι. Αν το τηλέφωνο χαθεί κατά τη διάρκεια μιας πληρωμής, μόνο ο κόμβος μπορεί να κλείσει το κανάλι."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Πού θα φυλάσσεται"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Ένα αρχείο της επιλογής σας"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Για παράδειγμα σε έναν φάκελο Nextcloud ή σε έναν φάκελο που το Syncthing αντιγράφει σε άλλη συσκευή. Οι «Λήψεις» και άλλοι φάκελοι που υπάρχουν μόνο σε αυτό το τηλέφωνο δεν προστατεύουν από την απώλειά του."
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7685,6 +7709,22 @@ msgstr "Το Syncthing ή άλλη εφαρμογή αντιγράφει αυτ�
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα παλιό αντίγραφο: ελέγξτε τις ρυθμίσεις της."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Το πορτοφόλι δεν μπορεί να δει αν αυτό το αρχείο έχει φύγει από το τηλέφωνο. Αν το τηλέφωνο χαθεί πριν το αντιγράψει η εφαρμογή συγχρονισμού, η αποθηκευμένη κατάσταση μπορεί να μην περιέχει τις τελευταίες πληρωμές."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Ένα αρχείο της επιλογής σας"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Για παράδειγμα σε έναν φάκελο Nextcloud ή σε έναν φάκελο που το Syncthing αντιγράφει σε άλλη συσκευή. Οι «Λήψεις» και άλλοι φάκελοι που υπάρχουν μόνο σε αυτό το τηλέφωνο δεν προστατεύουν από την απώλειά του."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

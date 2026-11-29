@@ -28,7 +28,8 @@ from PyQt6.QtCore import QCoreApplication
 
 from electrum import util
 from electrum.lnchannel import ChannelState
-from electrum.lnutil import channel_backup_body, decrypt_channel_backup_package_with_tail, ImportedChannelBackupStorage
+from electrum.lnutil import (channel_backup_body, decrypt_channel_backup_package_with_tail, ImportedChannelBackupStorage,
+                             ChannelStateRecord)
 from electrum.lnworker import ChannelBackupPlaceReading
 from electrum.util import register_callback, unregister_callback
 
@@ -231,7 +232,9 @@ class TestWriting(_Case):
         await self.until(lambda: self.place(lw)['error'] == 'io')
         self.assertEqual((None, 'io'), (self.place(lw)['written_hash'], self.place(lw)['error']))
 
-    async def test_r7_payments_and_closes_do_not_rewrite(self):  # Ц8
+    async def test_r7_a_payment_rewrites_a_close_does_not(self):  # Ц8
+        # track state-write (plan v2 §6 expected red 2): a payment changes the channel's state record (BR-267), so it
+        # rewrites the file once; a close that keeps the same (ctn, kind) pair does not
         lw = self.alice()
         mine, theirs = self.pair(lw, own=True)
         # a second channel (review B F11): a close that dropped `mine` would leave a non-empty package, which is written
@@ -241,15 +244,21 @@ class TestWriting(_Case):
         b = self.make(lw)
         await self.written(lw, path)
         before = (sha(path), os.stat(path).st_mtime_ns)
-        rounds = b.rounds_run
-        pay_alice_to_bob(mine, theirs, b'\x01' * 32)
+        pay_alice_to_bob(mine, theirs, b'\x01' * 32)  # its HTLC stays in flight: the channel is not calm, ctn 1
         util.trigger_callback('channel', lw.wallet, mine)
+        await self.rewritten(lw, path, before[0])
+        await self.until(lambda: self.place(lw)['written_hash'] == b.package().hash.hex())
+        states = {ChannelStateRecord.from_bytes(r).channel_id: ChannelStateRecord.from_bytes(r)
+                  for r in self.records_in(lw, path).states}
+        self.assertEqual(('stale', 1), (states[mine.channel_id].kind, states[mine.channel_id].ctn))
+        after = (sha(path), os.stat(path).st_mtime_ns)
+        rounds = b.rounds_run
         mine._state = ChannelState.CLOSING
         util.trigger_callback('channel', lw.wallet, mine)
         await self.until(lambda: b.rounds_run > rounds)
         await asyncio.sleep(0.3)
-        self.assertGreater(b.rounds_run, rounds)  # a round ran after the events
-        self.assertEqual(before, (sha(path), os.stat(path).st_mtime_ns))
+        self.assertGreater(b.rounds_run, rounds)  # a round ran after the event
+        self.assertEqual(after, (sha(path), os.stat(path).st_mtime_ns))
 
     async def test_r7_redeemed_and_an_address_rewrite(self):  # Ц8 (+ E10: the address through the real path)
         lw = self.alice()

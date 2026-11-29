@@ -429,6 +429,16 @@ msgstr "Բանալու սխալ տեսակ"
 msgid "Unsupported wallet type"
 msgstr "Դրամապանակի չաջակցվող տեսակ"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} ֆայլը պարունակում է {} հանգույցի հետ ալիքի ավելի նոր վիճակ, քան այս հեռախոսում է։ Ոչինչ չի վերագրանցվել։ Ալիքը հարկադիր մի փակեք այս հեռախոսից՝ խնդրեք հանգույցին փակել այն։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} ֆայլը պարունակում է {} հանգույցի հետ ալիքի այլ վիճակ՝ այն օգտագործել են երկու սարքեր։ Ոչինչ չի վերագրանցվել։"
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Այս դրամապանակն ինքնուրույն չի պահուստավորում իր ալիքները"
@@ -497,6 +507,10 @@ msgstr "Այս դրամապանակով մեկ այլ սարք գրում է՝ {
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Նոր ալիքը դեռ պահուստային պատճենում չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Ալիքի վիճակը վերջին վճարումից հետո դեռ գրված չէ։ Դրամապանակն ինքնուրույն կրկին կփորձի։"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -657,6 +671,24 @@ msgstr "Միայն այս հեռախոսում"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Դեռ պահուստային պատճենում չէ"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Այս ալիքի պահպանված վիճակով չեք կարող ինքներդ փակել այն"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Վճարում է ընթանում: վիճակը կգրվի, երբ այն ավարտվի"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Վիճակը գրված է · № {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Վիճակը չի գրվել {}-ից ի վեր"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7646,20 +7678,12 @@ msgid "Channel backup"
 msgstr "Ալիքների պահուստային պատճեն"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Ալիքների հետ մեկտեղ պահուստային պատճենը պահում է դրանց վիճակը վճարումների միջև։ Եթե մյուս հանգույցը երկար ժամանակով անհետանա (14 օր կամ ավելի), այդ դեպքում ալիքը կկարողանաք փակել ինքներդ։ Եթե հեռախոսը կորչի վճարման ընթացքում, ալիքը կարող է փակել միայն հանգույցը։"
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Որտեղ պահել"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Ձեր ընտրած ֆայլը"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Այս դրամապանակը մասնավոր բանալիներ չունի: ինքնուրույն չի գրում պահուստային պատճենը։ Հնարավոր է միայն «Կիսվել ձեռքով»։"
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Օրինակ՝ Nextcloud-ի թղթապանակում կամ թղթապանակում, որը Syncthing-ը պատճենում է այլ սարքի վրա։ «Ներբեռնումներ» թղթապանակը և միայն այս հեռախոսում եղող այլ թղթապանակները չեն պաշտպանում դրա կորստից։"
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7685,6 +7709,22 @@ msgstr "Այս թղթապանակը պատճենում է Syncthing-ը կամ ա
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Համաժամեցման հավելվածը վերադարձրել է հին պատճեն: ստուգեք դրա կարգավորումները։"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Դրամապանակը չի տեսնում՝ արդյոք այս ֆայլը դուրս է եկել հեռախոսից։ Եթե հեռախոսը կորչի, քանի դեռ համաժամեցման հավելվածը այն չի պատճենել, պահպանված վիճակում կարող են բացակայել վերջին վճարումները։"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Ձեր ընտրած ֆայլը"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Այս դրամապանակը մասնավոր բանալիներ չունի: ինքնուրույն չի գրում պահուստային պատճենը։ Հնարավոր է միայն «Կիսվել ձեռքով»։"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Օրինակ՝ Nextcloud-ի թղթապանակում կամ թղթապանակում, որը Syncthing-ը պատճենում է այլ սարքի վրա։ «Ներբեռնումներ» թղթապանակը և միայն այս հեռախոսում եղող այլ թղթապանակները չեն պաշտպանում դրա կորստից։"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

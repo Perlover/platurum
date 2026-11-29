@@ -128,6 +128,8 @@ Preferences	Share full log file	0	implementer		the name of the Settings row, of 
 	Not a master key	0	agent		key validation error
 	Wrong key type	0	agent		key validation error
 	Unsupported wallet type	0	agent		wallet type error
+ChannelBackup	{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it.	1	agent	the channel state in the channel backup (BR-267 state-write)	card.state_ahead: tells the person not to force-close from an older state (a revoked state loses the channel)
+ChannelBackup	{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.	0	agent	the channel state in the channel backup (BR-267 state-write)	card.state_conflict: a fact about the file (two devices); no action on funds
 ChannelBackup	This wallet does not back up its channels by itself	1	agent	the channel backup (BR-259)	card.nokeys: no automatic backup
 ChannelBackup	It has no private keys. Share the backup after each new channel.	1	agent	the channel backup (BR-259)	card.nokeys.sub: what the user must do
 ChannelBackup	Share	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -144,6 +146,7 @@ ChannelBackup	The wallet is not unlocked yet: the backup is written once it is.	
 ChannelBackup	The backup place holds channels this wallet does not have. Writing is stopped so as not to erase them.	1	agent	the channel backup (BR-259)	card.pending.diverged: writing stopped
 ChannelBackup	Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”.	1	regex		MONEY_RE: funds
 ChannelBackup	A new channel is not in the backup yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The channel state after the last payment is not written yet. The wallet will retry by itself.	1	regex		MONEY_RE: payment
 ChannelBackup	The backup has changed and is not written yet. The wallet will retry by itself.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} · last written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} · {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -180,6 +183,10 @@ ChannelBackup	Share the backup	0	agent	the channel backup (BR-259)	a label, a pl
 ChannelBackup	In the channel backup · {}, {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Only on this phone	1	agent	the channel backup (BR-259)	details.phone: only on this phone
 ChannelBackup	Not in the backup yet	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	The saved state of this channel cannot be used to close it yourself	1	agent	the channel state in the channel backup (BR-267 state-write)	details.state.final: the saved state cannot be used to close the channel oneself
+ChannelBackup	Payment in progress: the state is written when it ends	1	regex		MONEY_RE: Payment
+ChannelBackup	State written · No. {} · {}	0	agent	the channel state in the channel backup (BR-267 state-write)	details.state.written: a number and a time
+ChannelBackup	State not written since {}	0	agent	the channel state in the channel backup (BR-267 state-write)	details.state.pending: a time
 ChannelDetails	Local	0	implementer		channel initiator side (who opened the channel), not an amount
 ChannelDetails	Remote	0	implementer		channel initiator side (who opened the channel), not an amount
 ChannelDetails	Channel Backup	0	implementer		channel type name of a backup channel
@@ -963,16 +970,18 @@ RbfCancelDialog|	Old fee rate	1	regex		MONEY_RE: fee
 RbfCancelDialog|	New fee	1	regex		MONEY_RE: fee
 RbfCancelDialog|	Ok	0	agent		generic button
 ChannelBackup|	Channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel.	1	regex		MONEY_RE: payments
 ChannelBackup|	Where to keep it	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup|	A file you choose	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup|	This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.	1	agent	the channel backup (BR-259)	opt.nokeys: no automatic backup
-ChannelBackup|	For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.	1	agent	the channel backup (BR-259)	opt.file.sub: which folders protect against losing the phone
 ChannelBackup|	“%1”	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?	1	agent	the channel backup (BR-259)	opt.local.q: decides what protects the funds
 ChannelBackup|	Yes, it is copied	1	agent	the channel backup (BR-259)	opt.local.yes: the answer that makes a file count as a protection
 ChannelBackup|	No	1	agent	the channel backup (BR-259)	opt.local.no: the answer
 ChannelBackup|	Syncthing or another app copies this folder	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments.	1	regex		MONEY_RE: payments
+ChannelBackup|	A file you choose	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.	1	agent	the channel backup (BR-259)	opt.nokeys: no automatic backup
+ChannelBackup|	For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.	1	agent	the channel backup (BR-259)	opt.file.sub: which folders protect against losing the phone
 ChannelBackup|	Add another file	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	Share manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.	1	regex		MONEY_RE: send

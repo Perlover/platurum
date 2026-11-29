@@ -723,8 +723,10 @@ class QEChannelGate(QObject):
             return _('No access to the file.', context='ChannelBackup')
         if error == 'io':
             return _('{} does not answer.', context='ChannelBackup').format(p.get('provider') or p.get('name'))
-        if error in ('unreadable', 'other_node', 'diverged', 'second_device'):  # the sheet's line of slice 1
-            return place_status_text(dict(p, error=error), self.backup.package(), set(), in_sheet=True)
+        # the sheet's line of slice 1; BR-267 (plan v2 D7): the two stops of rule (г)
+        if error in ('unreadable', 'other_node', 'diverged', 'second_device', 'state_ahead', 'state_conflict'):
+            return place_status_text(dict(p, error=error), self.backup.package(), set(), in_sheet=True,
+                                     node_name=self.backup._node_name)
         return _('Writing takes too long.', context='ChannelBackup')
 
     def _fail_lines(self, g: _Gate, store) -> List[str]:

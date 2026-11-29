@@ -425,6 +425,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} มีสถานะของช่องกับ {} ที่ใหม่กว่าในโทรศัพท์เครื่องนี้ ไม่มีอะไรถูกเขียนทับ อย่าบังคับปิดช่องจากโทรศัพท์เครื่องนี้: ขอให้โหนดปิดช่องแทน"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} มีสถานะอื่นของช่องกับ {}: มีอุปกรณ์สองเครื่องใช้ช่องนี้ ไม่มีอะไรถูกเขียนทับ"
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "กระเป๋าเงินนี้ไม่สำรองข้อมูลช่องเอง"
@@ -493,6 +503,10 @@ msgstr "อุปกรณ์อื่นที่มีกระเป๋าเ
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "ช่องใหม่ยังไม่อยู่ในข้อมูลสำรอง กระเป๋าเงินจะลองอีกครั้งเอง"
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "ยังไม่ได้เขียนสถานะของช่องหลังการชำระเงินครั้งล่าสุด กระเป๋าเงินจะลองอีกครั้งเอง"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -651,6 +665,24 @@ msgstr "อยู่บนโทรศัพท์เครื่องนี้
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "ยังไม่อยู่ในข้อมูลสำรอง"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "ใช้สถานะที่บันทึกไว้ของช่องนี้ปิดช่องด้วยตัวเองไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "กำลังชำระเงิน: จะเขียนสถานะเมื่อชำระเสร็จ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "เขียนสถานะแล้ว · หมายเลข {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "ไม่ได้เขียนสถานะตั้งแต่ {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7610,20 +7642,12 @@ msgid "Channel backup"
 msgstr "ข้อมูลสำรองของช่อง"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "นอกจากช่องแล้ว ข้อมูลสำรองยังเก็บสถานะของช่องระหว่างการชำระเงินแต่ละครั้งด้วย หากโหนดอีกฝั่งหายไปนาน (14 วันขึ้นไป) เมื่อนั้นคุณจะปิดช่องได้ด้วยตัวเอง หากโทรศัพท์หายระหว่างการชำระเงิน มีเพียงโหนดเท่านั้นที่ปิดช่องได้"
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "จะเก็บไว้ที่ไหน"
-
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "ไฟล์ที่คุณเลือก"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "กระเป๋าเงินนี้ไม่มีคีย์ส่วนตัว: จึงไม่เขียนข้อมูลสำรองเอง ทำได้เพียง “แชร์ด้วยตนเอง”"
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "เช่น ในโฟลเดอร์ Nextcloud หรือในโฟลเดอร์ที่ Syncthing คัดลอกไปยังอุปกรณ์อื่น “ดาวน์โหลด” และโฟลเดอร์อื่นที่อยู่บนโทรศัพท์เครื่องนี้เท่านั้นไม่ป้องกันกรณีโทรศัพท์หาย"
 
 #, qt-format
 msgctxt "ChannelBackup|"
@@ -7649,6 +7673,22 @@ msgstr "Syncthing หรือแอปอื่นคัดลอกโฟล�
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "แอปซิงค์นำสำเนาเก่ากลับมา: ตรวจสอบการตั้งค่าของแอปนั้น"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "กระเป๋าเงินมองไม่เห็นว่าไฟล์นี้ออกไปนอกโทรศัพท์แล้วหรือยัง หากโทรศัพท์หายก่อนที่แอปซิงค์จะคัดลอกไฟล์ สถานะที่บันทึกไว้อาจขาดการชำระเงินช่วงล่าสุด"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "ไฟล์ที่คุณเลือก"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "กระเป๋าเงินนี้ไม่มีคีย์ส่วนตัว: จึงไม่เขียนข้อมูลสำรองเอง ทำได้เพียง “แชร์ด้วยตนเอง”"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "เช่น ในโฟลเดอร์ Nextcloud หรือในโฟลเดอร์ที่ Syncthing คัดลอกไปยังอุปกรณ์อื่น “ดาวน์โหลด” และโฟลเดอร์อื่นที่อยู่บนโทรศัพท์เครื่องนี้เท่านั้นไม่ป้องกันกรณีโทรศัพท์หาย"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

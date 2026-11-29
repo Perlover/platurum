@@ -4700,6 +4700,23 @@ class LNWallet(Logger):
             else:
                 self.logger.info(f'htlc_failed: waiting for other htlcs to fail (phash={payment_hash.hex()})')
 
+    def _hint_channels_for_invoice(self, amount_msat: Optional[int]) -> List[Channel]:
+        """Platurum (BR-275, plan can-receive v3 D1): the channels an invoice names in its route hints — the ACTIVE
+        channels first, as get_channels_for_receiving() selects them for "Can receive" (its cut-off and cap over the
+        active channels only), then today's picks not named yet (get_channels_for_receiving with
+        include_disconnected=True, in its order), at most 10 in all. Those are the channels that are not active (an
+        active channel of today's list is always among the active picks), and a channel whose peer came back between
+        the two reads (lnpeer writes peer_state outside this lock) stays in: there is no is_active() filter. Without
+        the active-first order ten offline channels larger than the largest active one filled the cap, and an invoice
+        for the figure the wallet shows carried only offline hints. With every channel active (or none) the set is the
+        same as before."""
+        with self.lock:
+            active = list(self.get_channels_for_receiving(amount_msat=amount_msat))
+            taken = set(id(chan) for chan in active)
+            rest = [chan for chan in self.get_channels_for_receiving(amount_msat=amount_msat, include_disconnected=True)
+                    if id(chan) not in taken]
+        return (active + rest)[:10]
+
     def calc_routing_hints_for_invoice(self, amount_msat: Optional[int], *, channels=None, only_trampoline: bool = False):
         """calculate routing hints (BOLT-11 'r' field)"""
         routing_hints = []
@@ -4712,7 +4729,7 @@ class LNWallet(Logger):
             channels = []
         else:
             if channels is None:
-                channels = list(self.get_channels_for_receiving(amount_msat=amount_msat, include_disconnected=True))
+                channels = self._hint_channels_for_invoice(amount_msat)
                 random.shuffle(channels)  # let's not leak channel order
             scid_to_my_channels = {
                 chan.short_channel_id: chan for chan in channels

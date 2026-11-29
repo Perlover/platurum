@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Nerede saklanacak"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Seçtiğiniz bir dosya"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Bu cüzdanın özel anahtarları yok: yedeği kendiliğinden yazmaz. Yalnızca “Elle paylaş” mümkün."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Örneğin bir Nextcloud klasöründe ya da Syncthing'in başka bir cihaza kopyaladığı bir klasörde. “İndirilenler” ve yalnızca bu telefonda bulunan diğer klasörler telefonun kaybolmasına karşı korumaz."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "Eşitleme uygulaması eski bir kopyayı geri getirdi: ayarlarını kontr
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Cüzdan bu dosyanın telefondan çıkıp çıkmadığını göremez. Telefon, eşitleme uygulaması dosyayı kopyalamadan önce kaybolursa kaydedilen durumda son ödemeler eksik olabilir."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Seçtiğiniz bir dosya"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Bu cüzdanın özel anahtarları yok: yedeği kendiliğinden yazmaz. Yalnızca “Elle paylaş” mümkün."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Örneğin bir Nextcloud klasöründe ya da Syncthing'in başka bir cihaza kopyaladığı bir klasörde. “İndirilenler” ve yalnızca bu telefonda bulunan diğer klasörler telefonun kaybolmasına karşı korumaz."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1, Lightning kanallarındaki paranızdır: çevrimiçi olsun olmasın h
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Şu an kanallarınız tek bir gelen ödemede en fazla %1 alabilir."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Şu an %1 tutarına kadar bir ödeme bölünmeden kanallarınızdan birine sığar."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "Tek kanal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Cüzdan, gönderenin ödemeyi bölmesine güvenmez; bu yüzden toplam değil, en büyük kanal sayılır."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Bölünmeden bir ödeme tümüyle tek bir kanala sığmalıdır. Gönderenin cüzdanı ödemeyi bölebilir, ama buna güvenilemez. LNURL çekim hizmetleri ve ödemeleri bölmeyen cüzdanlar için bu tutarı esas alın; ödemenin ulaşıp ulaşmaması rotaya da bağlıdır."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Şu an kanallarınız tek bir gelen ödemede en fazla %1 alabilir."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Cüzdan, gönderenin ödemeyi bölmesine güvenmez; bu yüzden toplam değil, en büyük kanal sayılır."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Lütfen gossip'i etkinleştirin"

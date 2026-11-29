@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Πού θα φυλάσσεται"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Ένα αρχείο της επιλογής σας"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Για παράδειγμα σε έναν φάκελο Nextcloud ή σε έναν φάκελο που το Syncthing αντιγράφει σε άλλη συσκευή. Οι «Λήψεις» και άλλοι φάκελοι που υπάρχουν μόνο σε αυτό το τηλέφωνο δεν προστατεύουν από την απώλειά του."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "Η εφαρμογή συγχρονισμού επανέφερε ένα �
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Το πορτοφόλι δεν μπορεί να δει αν αυτό το αρχείο έχει φύγει από το τηλέφωνο. Αν το τηλέφωνο χαθεί πριν το αντιγράψει η εφαρμογή συγχρονισμού, η αποθηκευμένη κατάσταση μπορεί να μην περιέχει τις τελευταίες πληρωμές."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Ένα αρχείο της επιλογής σας"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Για παράδειγμα σε έναν φάκελο Nextcloud ή σε έναν φάκελο που το Syncthing αντιγράφει σε άλλη συσκευή. Οι «Λήψεις» και άλλοι φάκελοι που υπάρχουν μόνο σε αυτό το τηλέφωνο δεν προστατεύουν από την απώλειά του."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1 — τα χρήματά σας στο Lightning: η πλευρά σα
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Τώρα τα κανάλια σας δέχονται έως %1 σε μία εισερχόμενη πληρωμή."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Τώρα μια πληρωμή έως %1 χωράει χωρίς διαχωρισμό σε ένα από τα κανάλια σας."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "Ένα κανάλι."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Το πορτοφόλι δεν υποθέτει ότι ο αποστολέας θα χωρίσει την πληρωμή: μετράει το μεγαλύτερο κανάλι, όχι το άθροισμα."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Χωρίς διαχωρισμό, μια πληρωμή πρέπει να χωρά ολόκληρη σε ένα κανάλι. Το πορτοφόλι του αποστολέα μπορεί να τη χωρίσει, αλλά δεν μπορείτε να βασιστείτε σε αυτό. Για υπηρεσίες ανάληψης LNURL και πορτοφόλια που δεν χωρίζουν πληρωμές, υπολογίστε με αυτό το ποσό· το αν θα φτάσει μια πληρωμή εξαρτάται και από τη διαδρομή."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Τώρα τα κανάλια σας δέχονται έως %1 σε μία εισερχόμενη πληρωμή."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Το πορτοφόλι δεν υποθέτει ότι ο αποστολέας θα χωρίσει την πληρωμή: μετράει το μεγαλύτερο κανάλι, όχι το άθροισμα."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Ενεργοποιήστε το gossip"

@@ -7632,18 +7632,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Wo aufbewahren"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Eine Datei Ihrer Wahl"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Diese Geldbörse hat keine privaten Schlüssel: Sie schreibt das Backup nicht selbst. Nur „Manuell teilen“ ist möglich."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Zum Beispiel in einem Nextcloud-Ordner oder in einem Ordner, den Syncthing auf ein anderes Gerät kopiert. „Downloads“ und andere Ordner, die es nur auf diesem Telefon gibt, schützen nicht vor seinem Verlust."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7672,6 +7660,18 @@ msgstr "Die Sync-App hat eine alte Kopie zurückgespielt: Prüfen Sie ihre Einst
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Die Geldbörse kann nicht erkennen, ob diese Datei das Telefon verlassen hat. Geht das Telefon verloren, bevor die Sync-App sie kopiert, fehlen im gespeicherten Zustand möglicherweise die letzten Zahlungen."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Eine Datei Ihrer Wahl"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Diese Geldbörse hat keine privaten Schlüssel: Sie schreibt das Backup nicht selbst. Nur „Manuell teilen“ ist möglich."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Zum Beispiel in einem Nextcloud-Ordner oder in einem Ordner, den Syncthing auf ein anderes Gerät kopiert. „Downloads“ und andere Ordner, die es nur auf diesem Telefon gibt, schützen nicht vor seinem Verlust."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8410,8 +8410,8 @@ msgstr "%1 ist Ihr Geld in Lightning-Kanälen: Ihre Seite jedes Kanals, online o
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Ihre Kanäle können jetzt höchstens %1 in einer Zahlung empfangen."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Eine Zahlung bis %1 passt jetzt ungeteilt in einen Ihrer Kanäle."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8635,8 +8635,8 @@ msgid "One channel."
 msgstr "Ein Kanal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Die Geldbörse rechnet nicht damit, dass der Sender die Zahlung teilt: Es zählt der größte Kanal, nicht die Summe."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Ungeteilt muss eine Zahlung ganz in einen Kanal passen. Die Geldbörse des Senders kann sie teilen, darauf ist aber kein Verlass. Für LNURL-Auszahlungsdienste und Geldbörsen, die Zahlungen nicht teilen, gilt dieser Betrag; ob eine Zahlung ankommt, hängt auch von der Route ab."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11751,6 +11751,14 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Ihre Kanäle können jetzt höchstens %1 in einer Zahlung empfangen."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Die Geldbörse rechnet nicht damit, dass der Sender die Zahlung teilt: Es zählt der größte Kanal, nicht die Summe."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Ein anderer Knoten hat einen Kanal zu Ihrer Geldbörse „{}“ geöffnet. Öffnen Sie diese Geldbörse, um das Backup des Kanals zu speichern."

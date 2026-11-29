@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "எங்கே வைத்திருப்பது"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "நீங்கள் தேர்ந்தெடுக்கும் கோப்பு"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "இந்த வாலட்டில் தனிப்பட்ட சாவிகள் இல்லை: இது காப்புப்பிரதியைத் தானாக எழுதாது. “கைமுறையாகப் பகிர்” மட்டுமே சாத்தியம்."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "எடுத்துக்காட்டாக, Nextcloud கோப்புறையில் அல்லது Syncthing வேறொரு சாதனத்திற்கு நகலெடுக்கும் கோப்புறையில். “பதிவிறக்கங்கள்” மற்றும் இந்த ஃபோனில் மட்டுமே உள்ள பிற கோப்புறைகள் ஃபோன் தொலைந்தால் பாதுகாக்காது."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "ஒத்திசைவுச் செயலி பழைய நகல
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "இந்தக் கோப்பு ஃபோனை விட்டு வெளியேறியதா என்பதை வாலட்டால் பார்க்க முடியாது. ஒத்திசைவுச் செயலி அதை நகலெடுக்கும் முன் ஃபோன் தொலைந்தால், சேமிக்கப்பட்ட நிலையில் கடைசிப் பணப்பரிமாற்றங்கள் இல்லாமல் இருக்கலாம்."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "நீங்கள் தேர்ந்தெடுக்கும் கோப்பு"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "இந்த வாலட்டில் தனிப்பட்ட சாவிகள் இல்லை: இது காப்புப்பிரதியைத் தானாக எழுதாது. “கைமுறையாகப் பகிர்” மட்டுமே சாத்தியம்."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "எடுத்துக்காட்டாக, Nextcloud கோப்புறையில் அல்லது Syncthing வேறொரு சாதனத்திற்கு நகலெடுக்கும் கோப்புறையில். “பதிவிறக்கங்கள்” மற்றும் இந்த ஃபோனில் மட்டுமே உள்ள பிற கோப்புறைகள் ஃபோன் தொலைந்தால் பாதுகாக்காது."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1 என்பது Lightning சேனல்களில் உள்
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "இப்போது உங்கள் சேனல்கள் ஒரே உள்வரும் பணப்பரிமாற்றத்தில் அதிகபட்சம் %1 பெறலாம்."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "இப்போது %1 வரையிலான பணப்பரிமாற்றம் பிரிக்கப்படாமல் உங்கள் சேனல்களில் ஒன்றில் பொருந்தும்."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "ஒரே சேனல்."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "அனுப்புபவர் பணப்பரிமாற்றத்தைப் பிரிப்பார் என வாலட் எதிர்பார்க்காது, எனவே கூட்டுத்தொகை அல்ல, மிகப்பெரிய சேனலே கணக்கிடப்படும்."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "பிரிக்கப்படாவிட்டால், பணப்பரிமாற்றம் முழுவதும் ஒரே சேனலில் பொருந்த வேண்டும். அனுப்புபவரின் வாலட் அதைப் பிரிக்கலாம், ஆனால் அதை நம்ப முடியாது. LNURL திரும்பப்பெறும் சேவைகளுக்கும் பணப்பரிமாற்றங்களைப் பிரிக்காத வாலட்களுக்கும் இந்தத் தொகையையே கணக்கில் கொள்ளுங்கள்; பணப்பரிமாற்றம் வந்து சேர்வது வழியையும் பொறுத்தது."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "இப்போது உங்கள் சேனல்கள் ஒரே உள்வரும் பணப்பரிமாற்றத்தில் அதிகபட்சம் %1 பெறலாம்."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "அனுப்புபவர் பணப்பரிமாற்றத்தைப் பிரிப்பார் என வாலட் எதிர்பார்க்காது, எனவே கூட்டுத்தொகை அல்ல, மிகப்பெரிய சேனலே கணக்கிடப்படும்."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "காசிப்பை இயக்கவும்"

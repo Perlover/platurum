@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Кайда сактоо"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Өзүңүз тандаган файл"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Бул капчыктын жеке ачкычтары жок: ал камдык көчүрмөнү өзү жазбайт. «Кол менен бөлүшүү» гана мүмкүн."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Мисалы, Nextcloud папкасында же Syncthing башка түзмөккө көчүргөн папкада. «Жүктөлүп алынгандар» жана бул телефондо гана бар башка папкалар телефон жоголгондон коргобойт."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "Синхрондоо колдонмосу эски көчүрмөнү к
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Бул файл телефондон чыкканын же чыкпаганын капчык көрө албайт. Эгер телефон синхрондоо колдонмосу аны көчүрө электе жоголсо, сакталган абалда акыркы төлөмдөр болбошу мүмкүн."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Өзүңүз тандаган файл"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Бул капчыктын жеке ачкычтары жок: ал камдык көчүрмөнү өзү жазбайт. «Кол менен бөлүшүү» гана мүмкүн."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Мисалы, Nextcloud папкасында же Syncthing башка түзмөккө көчүргөн папкада. «Жүктөлүп алынгандар» жана бул телефондо гана бар башка папкалар телефон жоголгондон коргобойт."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1 — Lightning каналдарындагы акчаңыз: ар би�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Азыр каналдарыңыз аркылуу бир төлөм менен эң көп %1 алууга болот."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Азыр %1 чейинки төлөм бөлүнбөстөн каналдарыңыздын бирине батат."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "Бир канал."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Капчык жөнөтүүчү төлөмдү бөлөт деп эсептебейт, ошондуктан суммасы эмес, эң чоң канал эсептелет."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Бөлүнбөсө, төлөм толугу менен бир каналга батышы керек. Жөнөтүүчүнүн капчыгы аны бөлүшү мүмкүн, бирок буга таянууга болбойт. LNURL аркылуу чыгаруу кызматтары жана төлөмдү бөлбөгөн капчыктар үчүн ушул суманы эске алыңыз; төлөмдүн жетиши каттамга да байланыштуу."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Азыр каналдарыңыз аркылуу бир төлөм менен эң көп %1 алууга болот."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Капчык жөнөтүүчү төлөмдү бөлөт деп эсептебейт, ошондуктан суммасы эмес, эң чоң канал эсептелет."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Gossip-ти күйгүзүңүз"

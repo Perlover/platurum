@@ -7599,18 +7599,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "保存位置"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "您选择的文件"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "此钱包没有私钥：它不会自行写入备份。只能“手动分享”。"
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "例如 Nextcloud 文件夹，或 Syncthing 复制到另一台设备的文件夹。“下载”以及其他只存在于这部手机上的文件夹，在手机丢失时无法起到保护作用。"
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7639,6 +7627,18 @@ msgstr "同步应用还原了一个旧副本：请检查它的设置。"
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "钱包无法看到此文件是否已离开手机。如果手机在同步应用复制它之前丢失，已保存的状态可能缺少最近几笔付款。"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "您选择的文件"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "此钱包没有私钥：它不会自行写入备份。只能“手动分享”。"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "例如 Nextcloud 文件夹，或 Syncthing 复制到另一台设备的文件夹。“下载”以及其他只存在于这部手机上的文件夹，在手机丢失时无法起到保护作用。"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8374,8 +8374,8 @@ msgstr "%1 是您在闪电通道中的资金：每个通道中您这一方的金
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "目前您的通道单笔入账最多可接收 %1。"
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "目前不拆分的情况下，最多 %1 的付款可以放入您的某一个通道。"
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8597,8 +8597,8 @@ msgid "One channel."
 msgstr "一个通道。"
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "钱包不指望发送方拆分付款，因此只计最大的通道，而不是总和。"
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "不拆分时，一笔付款必须整笔放入一个通道。发送方的钱包可能会拆分它，但不能指望这一点。对于 LNURL 提现服务和不拆分付款的钱包，请以这个金额为准；付款能否到达还取决于路由。"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11700,6 +11700,14 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "目前您的通道单笔入账最多可接收 %1。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "钱包不指望发送方拆分付款，因此只计最大的通道，而不是总和。"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "另一个节点向您的钱包“{}”打开了一个通道。请打开此钱包以保存该通道的备份。"

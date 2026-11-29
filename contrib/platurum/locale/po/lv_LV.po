@@ -7713,18 +7713,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kur to glabāt"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Jūsu izvēlēts fails"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Šim maciņam nav privāto atslēgu: tas pats rezerves kopiju neieraksta. Iespējams tikai „Dalīties manuāli“."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Piemēram, Nextcloud mapē vai mapē, ko Syncthing kopē uz citu ierīci. „Lejupielādes“ un citas mapes, kas ir tikai šajā tālrunī, neaizsargā pret tā pazaudēšanu."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7753,6 +7741,18 @@ msgstr "Sinhronizācijas lietotne atjaunoja vecu kopiju: pārbaudiet tās iestat
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Maciņš neredz, vai šis fails ir nonācis ārpus tālruņa. Ja tālruni pazaudēsiet, pirms sinhronizācijas lietotne to nokopē, saglabātajā stāvoklī var nebūt pēdējo maksājumu."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Jūsu izvēlēts fails"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Šim maciņam nav privāto atslēgu: tas pats rezerves kopiju neieraksta. Iespējams tikai „Dalīties manuāli“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Piemēram, Nextcloud mapē vai mapē, ko Syncthing kopē uz citu ierīci. „Lejupielādes“ un citas mapes, kas ir tikai šajā tālrunī, neaizsargā pret tā pazaudēšanu."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8494,8 +8494,8 @@ msgstr "%1 ir jūsu nauda Lightning kanālos: jūsu puse katrā kanālā, tiešs
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Jūsu kanāli šobrīd var pieņemt ne vairāk kā %1 vienā ienākošā maksājumā."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Šobrīd maksājums līdz %1 bez sadalīšanas ietilpst vienā no jūsu kanāliem."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8721,8 +8721,8 @@ msgid "One channel."
 msgstr "Viens kanāls."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Maciņš nerēķinās, ka sūtītājs sadalīs maksājumu, tāpēc skaitās lielākais kanāls, nevis summa."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Bez sadalīšanas maksājumam jāietilpst pilnībā vienā kanālā. Sūtītāja maciņš to var sadalīt, bet uz to nevar paļauties. LNURL izņemšanas pakalpojumiem un maciņiem, kas maksājumus nesadala, vadieties pēc šīs summas; vai maksājums pienāks, atkarīgs arī no maršruta."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11853,6 +11853,14 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Jūsu kanāli šobrīd var pieņemt ne vairāk kā %1 vienā ienākošā maksājumā."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Maciņš nerēķinās, ka sūtītājs sadalīs maksājumu, tāpēc skaitās lielākais kanāls, nevis summa."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Lūdzu, aktivizējiet tenkošanu"

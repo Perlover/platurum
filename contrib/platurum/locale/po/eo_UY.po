@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kie konservi ĝin"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Dosiero, kiun vi elektas"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ĉi tiu monujo ne havas privatajn ŝlosilojn: ĝi ne skribas la savkopion mem. Eblas nur “Kunhavigi permane”."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Ekzemple en Nextcloud-dosierujo, aŭ en dosierujo, kiun Syncthing kopias al alia aparato. “Elŝutoj” kaj aliaj dosierujoj, kiuj ekzistas nur en ĉi tiu telefono, ne protektas kontraŭ ĝia perdo."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "La sinkroniga aplikaĵo restarigis malnovan kopion: kontrolu ĝiajn agor
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "La monujo ne povas vidi, ĉu ĉi tiu dosiero forlasis la telefonon. Se la telefono perdiĝos antaŭ ol la sinkroniga aplikaĵo kopios ĝin, al la konservita stato eble mankos la lastaj pagoj."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Dosiero, kiun vi elektas"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ĉi tiu monujo ne havas privatajn ŝlosilojn: ĝi ne skribas la savkopion mem. Eblas nur “Kunhavigi permane”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Ekzemple en Nextcloud-dosierujo, aŭ en dosierujo, kiun Syncthing kopias al alia aparato. “Elŝutoj” kaj aliaj dosierujoj, kiuj ekzistas nur en ĉi tiu telefono, ne protektas kontraŭ ĝia perdo."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1 estas via mono en Lightning-kanaloj: via flanko de ĉiu kanalo, konek
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Nun viaj kanaloj povas akcepti maksimume %1 per unu envenanta pago."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Nun pago ĝis %1 eniras sen divido en unu el viaj kanaloj."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "Unu kanalo."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "La monujo ne kalkulas, ke la sendinto dividos pagon, do validas la plej granda kanalo, ne la sumo."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Sen divido pago devas tute eniri en unu kanalon. La monujo de la sendinto povas dividi ĝin, sed oni ne povas kalkuli je tio. Por LNURL-elprenaj servoj kaj monujoj, kiuj ne dividas pagojn, sekvu ĉi tiun sumon; ĉu pago alvenos, dependas ankaŭ de la vojo."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Nun viaj kanaloj povas akcepti maksimume %1 per unu envenanta pago."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "La monujo ne kalkulas, ke la sendinto dividos pagon, do validas la plej granda kanalo, ne la sumo."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Bonvolu ŝalti klaĉon"

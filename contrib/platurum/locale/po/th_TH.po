@@ -7649,18 +7649,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "จะเก็บไว้ที่ไหน"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "ไฟล์ที่คุณเลือก"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "กระเป๋าเงินนี้ไม่มีคีย์ส่วนตัว: จึงไม่เขียนข้อมูลสำรองเอง ทำได้เพียง “แชร์ด้วยตนเอง”"
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "เช่น ในโฟลเดอร์ Nextcloud หรือในโฟลเดอร์ที่ Syncthing คัดลอกไปยังอุปกรณ์อื่น “ดาวน์โหลด” และโฟลเดอร์อื่นที่อยู่บนโทรศัพท์เครื่องนี้เท่านั้นไม่ป้องกันกรณีโทรศัพท์หาย"
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7689,6 +7677,18 @@ msgstr "แอปซิงค์นำสำเนาเก่ากลับม
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "กระเป๋าเงินมองไม่เห็นว่าไฟล์นี้ออกไปนอกโทรศัพท์แล้วหรือยัง หากโทรศัพท์หายก่อนที่แอปซิงค์จะคัดลอกไฟล์ สถานะที่บันทึกไว้อาจขาดการชำระเงินช่วงล่าสุด"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "ไฟล์ที่คุณเลือก"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "กระเป๋าเงินนี้ไม่มีคีย์ส่วนตัว: จึงไม่เขียนข้อมูลสำรองเอง ทำได้เพียง “แชร์ด้วยตนเอง”"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "เช่น ในโฟลเดอร์ Nextcloud หรือในโฟลเดอร์ที่ Syncthing คัดลอกไปยังอุปกรณ์อื่น “ดาวน์โหลด” และโฟลเดอร์อื่นที่อยู่บนโทรศัพท์เครื่องนี้เท่านั้นไม่ป้องกันกรณีโทรศัพท์หาย"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8424,8 +8424,8 @@ msgstr "%1 คือเงินของคุณในช่อง Lightning: 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "ตอนนี้ช่องของคุณรับได้สูงสุด %1 ต่อการชำระขาเข้าหนึ่งครั้ง"
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "ตอนนี้การชำระไม่เกิน %1 ใส่ลงในช่องใดช่องหนึ่งของคุณได้โดยไม่ต้องแบ่ง"
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8647,8 +8647,8 @@ msgid "One channel."
 msgstr "ช่องเดียว"
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "กระเป๋าเงินไม่คาดหวังให้ผู้ส่งแบ่งการชำระ จึงนับช่องที่ใหญ่ที่สุด ไม่ใช่ผลรวม"
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "หากไม่แบ่ง การชำระต้องใส่ลงในช่องเดียวได้ทั้งหมด กระเป๋าเงินของผู้ส่งอาจแบ่งการชำระ แต่พึ่งพาสิ่งนั้นไม่ได้ สำหรับบริการถอนผ่าน LNURL และกระเป๋าเงินที่ไม่แบ่งการชำระ ให้ยึดยอดนี้ไว้ และการชำระจะมาถึงหรือไม่ก็ขึ้นกับเส้นทางด้วย"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11753,6 +11753,14 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "ตอนนี้ช่องของคุณรับได้สูงสุด %1 ต่อการชำระขาเข้าหนึ่งครั้ง"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "กระเป๋าเงินไม่คาดหวังให้ผู้ส่งแบ่งการชำระ จึงนับช่องที่ใหญ่ที่สุด ไม่ใช่ผลรวม"
 
 #~ msgid "Please enable gossip"
 #~ msgstr "โปรดเปิดใช้งาน Gossip"

@@ -7651,18 +7651,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Hol tárold"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Egy általad választott fájl"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ennek a tárcának nincsenek titkos kulcsai: magától nem írja ki a biztonsági mentést. Csak a „Megosztás kézzel” lehetséges."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Például egy Nextcloud-mappában, vagy egy olyan mappában, amelyet a Syncthing egy másik eszközre másol. A Letöltések és a többi, csak ezen a telefonon lévő mappa nem véd a telefon elvesztése ellen."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7691,6 +7679,18 @@ msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellen�
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "A tárca nem látja, hogy ez a fájl elhagyta-e a telefont. Ha a telefon elvész, mielőtt a szinkronizáló alkalmazás átmásolja, a mentett állapotból hiányozhatnak az utolsó fizetések."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Egy általad választott fájl"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ennek a tárcának nincsenek titkos kulcsai: magától nem írja ki a biztonsági mentést. Csak a „Megosztás kézzel” lehetséges."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Például egy Nextcloud-mappában, vagy egy olyan mappában, amelyet a Syncthing egy másik eszközre másol. A Letöltések és a többi, csak ezen a telefonon lévő mappa nem véd a telefon elvesztése ellen."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8429,8 +8429,8 @@ msgstr "%1 a pénzed a Lightning csatornákban: a részed minden csatornában, a
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "A csatornáidon most egy bejövő fizetésben legfeljebb %1 érkezhet."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Most egy legfeljebb %1 összegű fizetés felosztás nélkül befér valamelyik csatornádba."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8654,8 +8654,8 @@ msgid "One channel."
 msgstr "Egy csatorna."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "A tárca nem számít arra, hogy a küldő felosztja a fizetést, ezért a legnagyobb csatorna számít, nem az összeg."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Felosztás nélkül a fizetésnek egészében egy csatornába kell beférnie. A küldő tárcája feloszthatja, de erre nem lehet számítani. LNURL-kifizetési szolgáltatásoknál és a fizetést nem felosztó tárcáknál ehhez az összeghez igazodj; az is az útvonalon múlik, hogy a fizetés megérkezik-e."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11770,6 +11770,14 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "A csatornáidon most egy bejövő fizetésben legfeljebb %1 érkezhet."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "A tárca nem számít arra, hogy a küldő felosztja a fizetést, ezért a legnagyobb csatorna számít, nem az összeg."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Egy másik csomópont csatornát nyitott a(z) „{}” tárcád felé. Nyisd meg ezt a tárcát, hogy elmentsd a csatorna biztonsági mentését."

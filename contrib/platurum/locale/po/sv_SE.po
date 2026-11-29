@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Var den ska sparas"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "En fil du väljer"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Den här plånboken har inga privata nycklar: den skriver inte säkerhetskopian själv. Bara ”Dela manuellt” är möjligt."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Till exempel i en Nextcloud-mapp eller i en mapp som Syncthing kopierar till en annan enhet. Nedladdningar och andra mappar som bara finns på den här telefonen skyddar inte om den försvinner."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "Synkappen hämtade tillbaka en gammal kopia: kontrollera dess inställni
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Plånboken kan inte se om den här filen har lämnat telefonen. Om telefonen går förlorad innan synkappen kopierar den kan det sparade tillståndet sakna de senaste betalningarna."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "En fil du väljer"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Den här plånboken har inga privata nycklar: den skriver inte säkerhetskopian själv. Bara ”Dela manuellt” är möjligt."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Till exempel i en Nextcloud-mapp eller i en mapp som Syncthing kopierar till en annan enhet. Nedladdningar och andra mappar som bara finns på den här telefonen skyddar inte om den försvinner."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1 är dina pengar i Lightning-kanaler: din sida av varje kanal, online 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Dina kanaler kan just nu ta emot högst %1 i en inkommande betalning."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Just nu får en betalning på upp till %1 plats i en av dina kanaler utan att delas."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "En kanal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Plånboken räknar inte med att avsändaren delar upp en betalning, så den största kanalen räknas, inte summan."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Utan delning måste en betalning få plats helt i en kanal. Avsändarens plånbok kan dela upp den, men det går inte att räkna med. För LNURL-uttagstjänster och plånböcker som inte delar upp betalningar, utgå från det här beloppet; om en betalning kommer fram beror också på rutten."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "Begär OTP-hemlighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Villkor"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Dina kanaler kan just nu ta emot högst %1 i en inkommande betalning."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Plånboken räknar inte med att avsändaren delar upp en betalning, så den största kanalen räknas, inte summan."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Aktivera gossip"

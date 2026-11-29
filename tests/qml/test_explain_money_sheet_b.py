@@ -38,6 +38,10 @@ _NUMBER = r'\d[\d.  ]*\d|\d'
 EX_RECV = [398_700, 402_700, 4_000, 149_700, 151_200, 1_500, 398_700, 548_400]   # design-v2 §6, model.py EX_RECV
 ITEMS_RECV = ["The node's side.", 'Reserve and channel fees.', 'Limit per payment.', 'One channel.',
               'Channels left out.']
+# the «One channel.» item's phrase: plan v3 D3's English, its «sender's» with the typographic ’ (review A N5)
+ONE_CHANNEL = ('Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but '
+               'that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this '
+               'amount; whether a payment arrives also depends on the route.')
 CH_IN_SEND = 'Counted in the wallet’s “Can send”; there the routing fee allowance is then held back from the total.'
 CH_IN_RECV = 'Counted in the wallet’s “Can receive”; there only the largest channel counts, not the sum.'
 CAP = ("All the money in the channel: your side and the node's side together. While the channel is open it stays the "
@@ -112,13 +116,14 @@ class TestReceiveWindow(_Maps):
                 self.assertEqual('Can receive', r['title'])
                 self.assertEqual(('Can receive', fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
                 self.assertEqual(
-                    'Right now your channels can take at most # in one incoming payment.',
+                    'Right now a payment of up to # fits into one of your channels without splitting.',
                     re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
                 self.assertEqual([fig], numbers(r['lead']['text']))
                 self.assertTrue(r['head']['visible'])
                 self.assertEqual(len(ITEMS_RECV), len(r['items']['texts']))
                 for term, text in zip(ITEMS_RECV, r['items']['texts']):
                     self.assertTrue(text.startswith(term + ' '), text)
+                self.assertEqual('One channel. ' + ONE_CHANNEL, r['items']['texts'][3])   # the phrase, word for word
                 # the example: design-v2 §6, always in sat
                 self.assertTrue(r['example']['visible'])
                 self.assertEqual(EX_RECV, [n for t in r['example']['texts'] for n in numbers(t)])

@@ -7753,18 +7753,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kje jo hraniti"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Datoteka, ki jo izberete"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ta denarnica nima zasebnih ključev: varnostne kopije ne zapisuje sama. Mogoče je samo „Deli ročno“."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Na primer v mapi Nextcloud ali v mapi, ki jo Syncthing kopira v drugo napravo. „Prenosi“ in druge mape, ki so samo na tem telefonu, ne ščitijo pred njegovo izgubo."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7793,6 +7781,18 @@ msgstr "Aplikacija za sinhronizacijo je vrnila staro kopijo: preverite njene nas
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Denarnica ne vidi, ali je ta datoteka zapustila telefon. Če telefon izgubite, preden jo aplikacija za sinhronizacijo kopira, v shranjenem stanju morda ne bo zadnjih plačil."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Datoteka, ki jo izberete"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ta denarnica nima zasebnih ključev: varnostne kopije ne zapisuje sama. Mogoče je samo „Deli ročno“."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Na primer v mapi Nextcloud ali v mapi, ki jo Syncthing kopira v drugo napravo. „Prenosi“ in druge mape, ki so samo na tem telefonu, ne ščitijo pred njegovo izgubo."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8537,8 +8537,8 @@ msgstr "%1 je vaš denar v kanalih Lightning: vaša stran vsakega kanala, poveza
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Trenutno vaši kanali v enem dohodnem plačilu prejmejo največ %1."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Trenutno plačilo do %1 brez delitve gre v enega od vaših kanalov."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8766,8 +8766,8 @@ msgid "One channel."
 msgstr "En kanal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Denarnica ne računa na to, da bo pošiljatelj plačilo razdelil, zato šteje največji kanal, ne vsota."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Brez delitve mora plačilo v celoti iti v en kanal. Denarnica pošiljatelja ga lahko razdeli, vendar na to ni mogoče računati. Pri storitvah dviga LNURL in denarnicah, ki plačil ne delijo, se ravnajte po tem znesku; ali plačilo prispe, je odvisno tudi od poti."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11911,6 +11911,14 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Trenutno vaši kanali v enem dohodnem plačilu prejmejo največ %1."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Denarnica ne računa na to, da bo pošiljatelj plačilo razdelil, zato šteje največji kanal, ne vsota."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Vklopite gossip"

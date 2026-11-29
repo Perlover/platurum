@@ -7651,18 +7651,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Nơi lưu"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Tệp do bạn chọn"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Ví dụ trong một thư mục Nextcloud, hoặc thư mục mà Syncthing sao chép sang thiết bị khác. “Tải xuống” và các thư mục khác chỉ có trên điện thoại này không bảo vệ khi mất điện thoại."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7691,6 +7679,18 @@ msgstr "Ứng dụng đồng bộ đã đưa về một bản sao cũ: hãy ki�
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Ví không thấy được tệp này đã rời khỏi điện thoại hay chưa. Nếu mất điện thoại trước khi ứng dụng đồng bộ sao chép tệp, trạng thái đã lưu có thể thiếu các lần thanh toán gần nhất."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Tệp do bạn chọn"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Ví dụ trong một thư mục Nextcloud, hoặc thư mục mà Syncthing sao chép sang thiết bị khác. “Tải xuống” và các thư mục khác chỉ có trên điện thoại này không bảo vệ khi mất điện thoại."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8426,8 +8426,8 @@ msgstr "%1 là tiền của bạn trong các kênh Lightning: phía của bạn 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Hiện các kênh của bạn nhận được tối đa %1 trong một khoản thanh toán đến."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Hiện một khoản thanh toán tới %1 vừa trong một kênh của bạn mà không cần chia nhỏ."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8649,8 +8649,8 @@ msgid "One channel."
 msgstr "Một kênh."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Ví không trông chờ người gửi chia nhỏ thanh toán, nên tính kênh lớn nhất, không phải tổng."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Nếu không chia nhỏ, khoản thanh toán phải vừa trọn trong một kênh. Ví của người gửi có thể chia nhỏ nó, nhưng không thể trông chờ vào điều đó. Với dịch vụ rút tiền LNURL và các ví không chia nhỏ thanh toán, hãy dựa vào số tiền này; thanh toán có đến được hay không còn tùy vào lộ trình."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11755,6 +11755,14 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Hiện các kênh của bạn nhận được tối đa %1 trong một khoản thanh toán đến."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Ví không trông chờ người gửi chia nhỏ thanh toán, nên tính kênh lớn nhất, không phải tổng."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Vui lòng bật gossip"

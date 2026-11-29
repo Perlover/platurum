@@ -7651,18 +7651,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "存放位置"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "您選擇的檔案"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "此錢包沒有私鑰：它不會自行寫入備份。只能「手動分享」。"
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "例如 Nextcloud 資料夾，或 Syncthing 複製到另一部裝置的資料夾。「下載」及其他只存在於這支手機上的資料夾，在手機遺失時無法提供保護。"
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7691,6 +7679,18 @@ msgstr "同步應用程式還原了舊的副本：請檢查它的設定。"
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "錢包無法得知此檔案是否已離開手機。如果手機在同步應用程式複製它之前遺失，已儲存的狀態可能缺少最近幾筆付款。"
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "您選擇的檔案"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "此錢包沒有私鑰：它不會自行寫入備份。只能「手動分享」。"
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "例如 Nextcloud 資料夾，或 Syncthing 複製到另一部裝置的資料夾。「下載」及其他只存在於這支手機上的資料夾，在手機遺失時無法提供保護。"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8426,8 +8426,8 @@ msgstr "%1 是您在 Lightning 通道中的資金：每個通道中您這一方�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "目前您的通道單筆入帳最多可接收 %1。"
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "目前不拆分的情況下，最多 %1 的付款可以放入您的某一個通道。"
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8649,8 +8649,8 @@ msgid "One channel."
 msgstr "一個通道。"
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "錢包不指望發送方拆分付款，因此只計最大的通道，而不是總和。"
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "不拆分時，一筆付款必須整筆放入一個通道。發送方的錢包可能會拆分它，但不能指望這一點。對於 LNURL 提領服務和不拆分付款的錢包，請以這個金額為準；付款能否到達還取決於路由。"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11755,6 +11755,14 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "目前您的通道單筆入帳最多可接收 %1。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "錢包不指望發送方拆分付款，因此只計最大的通道，而不是總和。"
 
 #~ msgid "Please enable gossip"
 #~ msgstr "請啟用 Gossip 協定"

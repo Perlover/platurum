@@ -7816,18 +7816,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "أين تُحفظ"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "ملف تختاره"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "لا تحتوي هذه المحفظة على مفاتيح خاصة: فهي لا تكتب النسخة الاحتياطية بنفسها. الخيار الوحيد هو «مشاركة يدوية»."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "مثلًا في مجلد Nextcloud، أو في مجلد ينسخه Syncthing إلى جهاز آخر. «التنزيلات» والمجلدات الأخرى الموجودة على هذا الهاتف فقط لا تحمي من فقدانه."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7856,6 +7844,18 @@ msgstr "أعاد تطبيق المزامنة نسخة قديمة: تحقق من 
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "لا ترى المحفظة ما إذا كان هذا الملف قد غادر الهاتف. إذا فُقد الهاتف قبل أن ينسخه تطبيق المزامنة، فقد تخلو الحالة المحفوظة من آخر المدفوعات."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "ملف تختاره"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "لا تحتوي هذه المحفظة على مفاتيح خاصة: فهي لا تكتب النسخة الاحتياطية بنفسها. الخيار الوحيد هو «مشاركة يدوية»."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "مثلًا في مجلد Nextcloud، أو في مجلد ينسخه Syncthing إلى جهاز آخر. «التنزيلات» والمجلدات الأخرى الموجودة على هذا الهاتف فقط لا تحمي من فقدانه."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8606,8 +8606,8 @@ msgstr "%1 هي أموالك في قنوات Lightning: حصتك من كل قن�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "يمكن لقنواتك الآن استلام %1 على الأكثر في دفعة واردة واحدة."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "يمكن الآن لدفعة تصل إلى %1 أن تدخل في إحدى قنواتك دون تقسيم."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8839,8 +8839,8 @@ msgid "One channel."
 msgstr "قناة واحدة."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "لا تعتمد المحفظة على أن يقسّم المرسل الدفعة، لذا تُحتسب أكبر قناة لا المجموع."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "دون تقسيم، يجب أن تدخل الدفعة كاملةً في قناة واحدة. قد تقسّم محفظة المرسل الدفعة، لكن لا يمكن الاعتماد على ذلك. مع خدمات سحب LNURL والمحافظ التي لا تقسّم الدفعات، اعتمد على هذا المبلغ؛ ووصول الدفعة يتوقف أيضًا على المسار."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -12010,6 +12010,14 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "يمكن لقنواتك الآن استلام %1 على الأكثر في دفعة واردة واحدة."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "لا تعتمد المحفظة على أن يقسّم المرسل الدفعة، لذا تُحتسب أكبر قناة لا المجموع."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "يُرجى تفعيل خريطة شبكة Lightning"

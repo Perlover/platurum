@@ -7685,18 +7685,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "محل نگهداری"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "فایلی به انتخاب شما"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "این کیف پول کلید خصوصی ندارد: خودش پشتیبان را نمی‌نویسد. فقط «اشتراک‌گذاری دستی» ممکن است."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "مثلاً در یک پوشهٔ Nextcloud، یا در پوشه‌ای که Syncthing به دستگاه دیگری کپی می‌کند. «دانلودها» و پوشه‌های دیگری که فقط روی این گوشی هستند، در برابر گم شدن آن محافظت نمی‌کنند."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7725,6 +7713,18 @@ msgstr "برنامهٔ همگام‌سازی یک نسخهٔ قدیمی را ب�
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "کیف پول نمی‌تواند ببیند که این فایل از گوشی بیرون رفته است یا نه. اگر گوشی پیش از آنکه برنامهٔ همگام‌سازی آن را کپی کند گم شود، ممکن است آخرین پرداخت‌ها در وضعیت ذخیره‌شده نباشند."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "فایلی به انتخاب شما"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "این کیف پول کلید خصوصی ندارد: خودش پشتیبان را نمی‌نویسد. فقط «اشتراک‌گذاری دستی» ممکن است."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "مثلاً در یک پوشهٔ Nextcloud، یا در پوشه‌ای که Syncthing به دستگاه دیگری کپی می‌کند. «دانلودها» و پوشه‌های دیگری که فقط روی این گوشی هستند، در برابر گم شدن آن محافظت نمی‌کنند."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8463,8 +8463,8 @@ msgstr "%1 پول شما در کانال‌های Lightning است: سهم شم�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "اکنون کانال‌های شما در یک پرداخت ورودی حداکثر %1 می‌گیرند."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "اکنون پرداختی تا %1 بدون تقسیم در یکی از کانال‌های شما جا می‌شود."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8688,8 +8688,8 @@ msgid "One channel."
 msgstr "یک کانال."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "کیف پول روی تقسیم پرداخت توسط فرستنده حساب نمی‌کند، پس بزرگ‌ترین کانال حساب می‌شود، نه مجموع."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "بدون تقسیم، پرداخت باید به‌طور کامل در یک کانال جا شود. کیف پول فرستنده ممکن است آن را تقسیم کند، اما نمی‌توان روی آن حساب کرد. برای سرویس‌های برداشت LNURL و کیف پول‌هایی که پرداخت را تقسیم نمی‌کنند، همین مبلغ را مبنا بگیرید؛ رسیدن پرداخت به مسیر هم بستگی دارد."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11807,6 +11807,14 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "اکنون کانال‌های شما در یک پرداخت ورودی حداکثر %1 می‌گیرند."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "کیف پول روی تقسیم پرداخت توسط فرستنده حساب نمی‌کند، پس بزرگ‌ترین کانال حساب می‌شود، نه مجموع."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "لطفاً گاسیپ را فعال کنید"

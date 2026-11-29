@@ -7716,18 +7716,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Gdzie ją przechowywać"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Wybrany przez ciebie plik"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ten portfel nie ma kluczy prywatnych: sam nie zapisuje kopii zapasowej. Możliwe jest tylko „Udostępnij ręcznie”."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "Na przykład w folderze Nextcloud lub w folderze, który Syncthing kopiuje na inne urządzenie. „Pobrane” i inne foldery, które są tylko na tym telefonie, nie chronią przed jego utratą."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7756,6 +7744,18 @@ msgstr "Aplikacja synchronizacji przywróciła starą kopię: sprawdź jej ustaw
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Portfel nie widzi, czy ten plik opuścił telefon. Jeśli zgubisz telefon, zanim aplikacja synchronizacji go skopiuje, w zachowanym stanie może brakować ostatnich płatności."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Wybrany przez ciebie plik"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ten portfel nie ma kluczy prywatnych: sam nie zapisuje kopii zapasowej. Możliwe jest tylko „Udostępnij ręcznie”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "Na przykład w folderze Nextcloud lub w folderze, który Syncthing kopiuje na inne urządzenie. „Pobrane” i inne foldery, które są tylko na tym telefonie, nie chronią przed jego utratą."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8497,8 +8497,8 @@ msgstr "%1 to twoje pieniądze w kanałach Lightning: twoja strona każdego kana
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Teraz twoje kanały przyjmą najwyżej %1 w jednej płatności przychodzącej."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Teraz płatność do %1 zmieści się bez dzielenia w jednym z twoich kanałów."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8724,8 +8724,8 @@ msgid "One channel."
 msgstr "Jeden kanał."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Portfel nie zakłada, że nadawca podzieli płatność, więc liczy się największy kanał, a nie suma."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Bez dzielenia płatność musi zmieścić się w całości w jednym kanale. Portfel nadawcy może ją podzielić, ale nie można na to liczyć. Przy usługach wypłat LNURL i portfelach, które nie dzielą płatności, kieruj się tą kwotą; to, czy płatność dotrze, zależy też od trasy."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11856,6 +11856,14 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Teraz twoje kanały przyjmą najwyżej %1 w jednej płatności przychodzącej."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Portfel nie zakłada, że nadawca podzieli płatność, więc liczy się największy kanał, a nie suma."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Włącz gossip"

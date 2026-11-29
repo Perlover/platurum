@@ -7719,18 +7719,6 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Unde o păstrezi"
 
-msgctxt "ChannelBackup|"
-msgid "A file you choose"
-msgstr "Un fișier ales de tine"
-
-msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Acest portofel nu are chei private: nu scrie singur copia de rezervă. Este posibil doar „Partajează manual”."
-
-msgctxt "ChannelBackup|"
-msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
-msgstr "De exemplu, într-un dosar Nextcloud sau într-un dosar pe care Syncthing îl copiază pe alt dispozitiv. „Descărcări” și alte dosare care există doar pe acest telefon nu protejează în cazul pierderii lui."
-
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7759,6 +7747,18 @@ msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările
 msgctxt "ChannelBackup|"
 msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
 msgstr "Portofelul nu poate vedea dacă acest fișier a ieșit de pe telefon. Dacă pierzi telefonul înainte ca aplicația de sincronizare să îl copieze, în starea salvată pot lipsi ultimele plăți."
+
+msgctxt "ChannelBackup|"
+msgid "A file you choose"
+msgstr "Un fișier ales de tine"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Acest portofel nu are chei private: nu scrie singur copia de rezervă. Este posibil doar „Partajează manual”."
+
+msgctxt "ChannelBackup|"
+msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
+msgstr "De exemplu, într-un dosar Nextcloud sau într-un dosar pe care Syncthing îl copiază pe alt dispozitiv. „Descărcări” și alte dosare care există doar pe acest telefon nu protejează în cazul pierderii lui."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"
@@ -8500,8 +8500,8 @@ msgstr "%1 sunt banii tăi din canalele Lightning: partea ta din fiecare canal, 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Acum canalele tale pot primi cel mult %1 într-o singură plată."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Acum o plată de până la %1 încape fără împărțire într-unul dintre canalele tale."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8727,8 +8727,8 @@ msgid "One channel."
 msgstr "Un canal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Portofelul nu se bazează pe împărțirea plății de către expeditor, deci contează cel mai mare canal, nu suma."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Fără împărțire, o plată trebuie să încapă în întregime într-un singur canal. Portofelul expeditorului o poate împărți, dar nu te poți baza pe asta. Pentru serviciile de retragere LNURL și portofelele care nu împart plățile, ia ca reper această sumă; dacă plata ajunge depinde și de rută."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11859,6 +11859,14 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Acum canalele tale pot primi cel mult %1 într-o singură plată."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Portofelul nu se bazează pe împărțirea plății de către expeditor, deci contează cel mai mare canal, nu suma."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Te rugăm să activezi gossip"

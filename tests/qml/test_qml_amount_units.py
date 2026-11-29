@@ -272,17 +272,19 @@ class Fx(QObject):
 
 from electrum.gui.qml.qetypes import QEAmount
 
-class Wallet(QObject):  # what LnurlWithdrawDialog reads of Daemon.currentWallet
-    lightningCanReceiveChanged = pyqtSignal()
+class Wallet(QObject):  # what LnurlWithdrawDialog reads of Daemon.currentWallet (shaped as QEWallet: the notify of
+    # lightningCanReceive is balanceChanged — can-receive ER9; the earlier stand-in had a lightningCanReceiveChanged
+    # signal QEWallet does not have)
+    balanceChanged = pyqtSignal()
     def __init__(self):
         super().__init__()
         self._can = QEAmount(amount_sat=300000)
-    @pyqtProperty(QObject, notify=lightningCanReceiveChanged)
+    @pyqtProperty(QObject, notify=balanceChanged)
     def lightningCanReceive(self): return self._can
-    @pyqtSlot(int)
+    @pyqtSlot('qint64')
     def setCanReceive(self, sats):
         self._can = QEAmount(amount_sat=sats)
-        self.lightningCanReceiveChanged.emit()
+        self.balanceChanged.emit()
 
 class Daemon(QObject):
     def __init__(self):

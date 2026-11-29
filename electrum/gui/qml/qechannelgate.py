@@ -497,8 +497,19 @@ class QEChannelGate(QObject):
 
     # --- after a restart (asyncio thread) ---
 
-    def _on_up_to_date(self, *args) -> None:
-        if self._stopping:
+    def _own_event(self, source) -> bool:
+        """fix round 2: the callbacks are process-wide — an event of ANOTHER wallet costs nothing (the identity test comes
+        first); an event of its own wallet after that wallet stopped ends this gate (no further callback reaches it)"""
+        if self._stopping or (source is not self.wallet and source is not getattr(self.wallet, 'adb', None)):
+            return False
+        if not self._alive():
+            self.stop()
+            return False
+        return True
+
+    def _on_up_to_date(self, source=None, *args) -> None:
+        # adb_set_up_to_date carries the wallet's adb, wallet_updated the wallet
+        if not self._own_event(source):
             return
         try:
             if not self.wallet.is_up_to_date():
@@ -508,9 +519,10 @@ class QEChannelGate(QObject):
         self._synced = True
         self._scan()
 
-    def _on_channels_updated(self, wallet, *args) -> None:
-        if wallet is self.wallet and self._synced and not self._stopping:
-            self._scan()
+    def _on_channels_updated(self, wallet=None, *args) -> None:
+        if not self._own_event(wallet) or not self._synced:
+            return
+        self._scan()
 
     def _scan(self, handed: Optional[bytes] = None) -> None:
         """plan v2 Р7, Р8 + edits E1, E2: the marked openings without a live owner — a cid handed over by end() at once,

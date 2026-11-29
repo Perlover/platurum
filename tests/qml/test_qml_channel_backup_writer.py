@@ -1790,6 +1790,45 @@ class TestTheOpenGate(_Case):
             for p in reversed(patches):
                 p.stop()
 
+    def count_scans(self, g):
+        calls = []
+        real = g._scan
+
+        def scan(*a, **kw):
+            calls.append(a)
+            return real(*a, **kw)
+        g._scan = scan
+        return calls
+
+    async def test_another_wallets_events_cost_nothing(self):  # fix round 2: the callbacks are process-wide
+        lw = self.alice()
+        other = wallet_from_text(self, ELECTRUM_WORDS, passphrase='another wallet')
+        b = self.make(lw)
+        g = self.gate(lw, b, 0.5)
+        await asyncio.sleep(0.3)  # the gate's own first look
+        scans = self.count_scans(g)
+        util.trigger_callback('wallet_updated', other.wallet)
+        util.trigger_callback('adb_set_up_to_date', other.wallet.adb)
+        util.trigger_callback('channels_updated', other.wallet)
+        await asyncio.sleep(0.3)
+        foreign = len(scans)
+        util.trigger_callback('wallet_updated', lw.wallet)
+        await asyncio.sleep(0.3)
+        self.assertEqual((0, 1), (foreign, len(scans)))
+
+    async def test_a_gate_of_a_stopped_wallet_stops_itself(self):  # fix round 2: a stale gate does not act
+        lw = self.alice()
+        b = self.make(lw)
+        g = self.gate(lw, b, 0.5)
+        await asyncio.sleep(0.3)
+        scans = self.count_scans(g)
+        with mock.patch.object(b, 'alive', lambda: False):  # its wallet stopped; nobody called stop() on the gate
+            util.trigger_callback('wallet_updated', lw.wallet)
+            await asyncio.sleep(0.3)
+        util.trigger_callback('wallet_updated', lw.wallet)  # no further callback reaches it
+        await asyncio.sleep(0.3)
+        self.assertEqual((True, 0), (g._stopping, len(scans)))
+
     async def test_the_dot_once_per_process(self):  # Ц20 (V19)
         lw = self.alice()
         chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)

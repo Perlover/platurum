@@ -899,3 +899,6 @@ ChannelBackup	This channel can also be found from your seed. Its backup is writt
 ChannelBackup	Channel backup written: {}.	both	0bc33478798334dbfafae4e3911e9fe91992049afdc25e1444bcb8fc3423e9dc	fork	OK	the own opening that waits for the channel backup (BR-259 open-gate)	Channels' backup written: {}.
 ChannelBackup	Send the channel backup: it now holds the new channel.	both	bd528e73e91e002e223a86c1460f391a15ddf433851ede56f03657e3b9cf1b82	fork	OK		Send the channels' backup: it now contains the new channel.
 ChannelBackup	Waiting for the channel backup: not sent yet.	both	721fc67825951eba7deaa2b8544743f66e4a6ab1093ce873c8f3cc78e98216e8	fork	OK		Waiting for the channels backup: not yet sent.
+ExplainMoney|	Can receive: %1	both	2e3d960fc66a89445752841c0d9a469f20cba33db6338c511a2bfc13fea16a3c	fork	OK		Can receive: %1
+AmountLimit|	Can send: %1	both	8b1cd7def801b0e52f2e6d7d4230dffda195e6591ca8882d9f0dfb28ef69eb30	fork	OK		Can send: %1
+AmountLimit|	Can receive: %1	both	2e3d960fc66a89445752841c0d9a469f20cba33db6338c511a2bfc13fea16a3c	fork	OK		Can receive: %1

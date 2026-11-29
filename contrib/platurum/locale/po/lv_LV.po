@@ -8720,6 +8720,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "„Iesaldēts“ lapā (%1): kanāli augstāk ar atzīmi „iesaldēts“."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Var saņemt: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Šis kanāls tagad"
@@ -8895,6 +8900,11 @@ msgstr "Rēķins uz ķēdes"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr ""
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Var sūtīt: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9727,6 +9737,11 @@ msgstr "Adrese uz ķēdes"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Izveidot rēķinu"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Var saņemt: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

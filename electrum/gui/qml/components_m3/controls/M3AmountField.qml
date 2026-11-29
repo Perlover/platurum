@@ -15,6 +15,11 @@ import org.electrum 1.0
 // screens color it), `btcfield` / `fiatfield` (the two TextFields, e.g. for `font` or focus).
 // Added: `fiatText`, `fiatVisible`, `fieldMaximumWidth` (320 by default), `trailing` (items after the unit of the
 // bitcoin row, e.g. the "Max" switch).
+// Platurum (BR-273, plan amounts-tile D6): `below` / `fiatBelow` — items on their own rows under the bitcoin row (after
+// its unit and trailing rows) and under the fiat row (only while that row is shown), e.g. M3AmountLimit. Each is shown
+// while its flag `belowShown` / `fiatBelowShown` is set by the screen (never judged from the children: a visible
+// zero-height row still costs the column's spacing, a hidden one hides its children); both false by default, so a field
+// without them is laid out as before.
 // With a text size above 100 % (BR-55; BR-99: 8 digits WITH their groups, `00 000 000`) the bitcoin field keeps room
 // for them: when the trailing items beside the unit would leave it less, they go to a second row below the field (as
 // an amount goes below its title in a row); when the unit beside it already leaves it less, the field takes the whole
@@ -48,6 +53,10 @@ ColumnLayout {
     property bool fiatVisible: Daemon.fx.enabled
     property real fieldMaximumWidth: 320
     property list<Item> trailing
+    property list<Item> below
+    property bool belowShown: false
+    property list<Item> fiatBelow
+    property bool fiatBelowShown: false
 
     spacing: m3.space8
 
@@ -235,6 +244,17 @@ ColumnLayout {
         }
     }
 
+    ColumnLayout {
+        id: belowRows
+        objectName: 'amountFieldBelow'
+        Layout.fillWidth: true
+        visible: root.belowShown
+        spacing: 0
+        // (closer to its field than the next row: a supporting line; the 48 dp target keeps the text off the edge)
+        Layout.topMargin: -m3.space4
+        children: root.below
+    }
+
     RowLayout {
         Layout.fillWidth: true
         visible: root.fiatVisible
@@ -281,5 +301,15 @@ ColumnLayout {
             color: m3.surfaceVariantOn
             text: Daemon.fx.fiatCurrency
         }
+    }
+
+    ColumnLayout {
+        id: fiatBelowRows
+        objectName: 'amountFieldFiatBelow'
+        Layout.fillWidth: true
+        visible: root.fiatVisible && root.fiatBelowShown
+        spacing: 0
+        Layout.topMargin: -m3.space4
+        children: root.fiatBelow
     }
 }

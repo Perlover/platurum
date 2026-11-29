@@ -8695,6 +8695,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "Барактагы «Тоңдурулган» (%1): жогоруда «жөнөтүү үчүн сиз тоңдургансыз» деп белгиленген каналдар."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Алууга болот: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Бул канал азыр"
@@ -8870,6 +8875,11 @@ msgstr "Ончейн эсеп"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Lightning эсеби"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Жөнөтүүгө болот: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9695,6 +9705,11 @@ msgstr "Ончейн дарек"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Эсеп түзүү"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Алууга болот: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

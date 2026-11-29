@@ -8645,6 +8645,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "«Congelato» nella pagina (%1): i canali qui sopra segnati «congelato»."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Può ricevere: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Questo canale ora"
@@ -8820,6 +8825,11 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr ""
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Può inviare: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9642,6 +9652,11 @@ msgstr ""
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr ""
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Può ricevere: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

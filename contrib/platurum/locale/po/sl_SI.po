@@ -8757,6 +8757,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "„Zamrznjeno“ na strani (%1): kanali zgoraj, ki ste jih zamrznili."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Lahko prejmete: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Ta kanal zdaj"
@@ -8932,6 +8937,11 @@ msgstr "Račun na verigi"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Račun Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Lahko pošljete: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9771,6 +9781,11 @@ msgstr "Naslov na verigi"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Ustvari račun"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Lahko prejmete: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

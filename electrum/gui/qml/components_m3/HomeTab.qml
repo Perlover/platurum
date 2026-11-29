@@ -28,6 +28,10 @@ Item {
     property string formattedTotalBalance
     property string formattedTotalBalanceFiat
     property string formattedLightningBalance
+    // Platurum (BR-273, plan amounts-tile D2): the «Can send» / «Can receive» figures of the Lightning part, from the same
+    // snapshot as the windows «Can send» / «Can receive» (their totals), on the same events as the balance
+    property string formattedLightningCanSend
+    property string formattedLightningCanReceive
 
     function setBalances() {
         if (!Daemon.currentWallet)
@@ -35,6 +39,8 @@ Item {
         root.formattedConfirmedBalance = Config.formatSats(Daemon.currentWallet.confirmedBalance)
         root.formattedTotalBalance = Config.formatSats(Daemon.currentWallet.totalBalance)
         root.formattedLightningBalance = Config.formatSats(Daemon.currentWallet.lightningBalance)
+        root.formattedLightningCanSend = Config.formatSats(Daemon.currentWallet.lightningCanSend)
+        root.formattedLightningCanReceive = Config.formatSats(Daemon.currentWallet.lightningCanReceive)
         if (Daemon.fx.enabled) {
             root.formattedTotalBalanceFiat = Daemon.fx.fiatValue(Daemon.currentWallet.totalBalance, false)
         }
@@ -250,6 +256,8 @@ Item {
                                 objectName: 'homePartOnchain'
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
+                                // BR-273 (plan amounts-tile D3c): side by side both parts take the row's height
+                                Layout.fillHeight: true
                                 iconName: 'link'
                                 iconColor: m3.primary
                                 title: qsTranslate('BalanceSummary', 'On-chain')
@@ -261,10 +269,13 @@ Item {
                                 objectName: 'homePartLightning'
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
+                                Layout.fillHeight: true
                                 iconName: 'bolt'
                                 iconColor: m3.tertiary
                                 title: qsTranslate('BalanceSummary', 'Lightning')
                                 amountText: root.formattedLightningBalance
+                                sendText: root.formattedLightningCanSend
+                                receiveText: root.formattedLightningCanReceive
                                 topic: 'lightning'
                             }
                         }
@@ -462,7 +473,11 @@ Item {
     // one part of the balance (on-chain or Lightning) on the balance card.
     // Platurum (BR-164, design 4.1): its title carries the info glyph and the whole part opens the explanation window
     // of `topic` (the button of M3InfoLabel over the part, its state layer rounded as the part); `needWidth`: the width
-    // «icon + title + ⓘ» takes on one line with the part's margins (the grid above goes to one column when it is more)
+    // «icon + title + ⓘ» takes on one line with the part's margins (the grid above goes to one column when it is more).
+    // BR-273 (plan amounts-tile D3, check E1, E2): `sendText` / `receiveText` (the Lightning part) — two rows under the
+    // amount, «↗ N» and «↙ M» with the icons of the Send / Receive buttons, the figure and its unit only (the words are
+    // in the part's button text); no rows while empty. The part stays one tap target (the rows take no press); its
+    // content stays at the top when the grid makes it taller than itself (the other part's rows)
     component HomeBalancePart: Rectangle {
         id: part
         property string iconName
@@ -470,6 +485,8 @@ Item {
         property string title
         property string amountText
         property string topic
+        property string sendText
+        property string receiveText
         readonly property real needWidth: 18 + m3.space4 + titleLabel.labelImplicitWidth + titleLabel.iconSpace
             + 2 * m3.space12
 
@@ -503,6 +520,10 @@ Item {
                     color: m3.surfaceVariantOn
                     elide: Text.ElideNone
                     text: part.title
+                    accessibleName: part.sendText === '' && part.receiveText === '' ? part.title
+                        : part.title + ', ' + qsTranslate('BalanceDetails', 'Can send') + ': ' + part.sendText + ' '
+                          + Config.baseUnit + ', ' + qsTranslate('BalanceDetails', 'Can receive') + ': '
+                          + part.receiveText + ' ' + Config.baseUnit
                     target: part
                     onExplain: app.explainMoney(part.topic, false)
                 }
@@ -521,6 +542,50 @@ Item {
                 color: m3.surfaceOn
                 unitColor: m3.surfaceVariantOn
                 spacing: m3.space4
+            }
+            // BR-273 (plan amounts-tile D3, check E1): «↗ N», «↙ M» — the icon, then the figure fitted by HomeFitAmount
+            // (the money rules) in an item of exactly the width left beside the icon: HomeFitAmount sizes itself by its
+            // PARENT's width by design, so its parent is that item, never the row (20 dp wider)
+            Repeater {
+                model: part.sendText === '' && part.receiveText === '' ? []
+                    : [['homePartSend', 'north_east', part.sendText], ['homePartReceive', 'south_west', part.receiveText]]
+                RowLayout {
+                    id: limitRow
+                    objectName: modelData[0]
+                    Layout.fillWidth: true
+                    Layout.topMargin: m3.space4
+                    spacing: m3.space4
+                    M3Icon {
+                        Layout.alignment: Qt.AlignTop
+                        Layout.topMargin: Math.max(0, Math.round((limitFit.lineHeight - size) / 2))
+                        size: 16
+                        iconName: modelData[1]
+                        color: m3.surfaceVariantOn
+                        // the icons of the Send / Receive buttons, one colour
+                        mono: true
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: limitFit.implicitHeight
+                        HomeFitAmount {
+                            id: limitFit
+                            readonly property real lineHeight: _style.line
+                            width: parent.width
+                            amountText: modelData[2]
+                            // 14 px, fitted down to 12 px (the 100 % floor of the part's amount): plan D3, check N1
+                            amountRole: 'bodyMedium'
+                            unitRole: 'bodySmall'
+                            minimumPixelSize: m3.typeScale['labelMedium'].size
+                            color: m3.surfaceOn
+                            unitColor: m3.surfaceVariantOn
+                            spacing: m3.space4
+                        }
+                    }
+                }
+            }
+            // (the extra height of a part beside a taller one goes here, below the content: check E2)
+            Item {
+                Layout.fillHeight: true
             }
         }
     }

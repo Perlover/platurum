@@ -551,7 +551,9 @@ def _pages_rows_scene():
         assert block, 'a row was not found in its page'
     return _HEAD + '\n'.join((_component('InvoicePage.qml', 'InfoItem'),
                               _component('NostrSwapServersDialog.qml', 'ServerLabel'))) + r'''
-    QtObject { id: root; property bool _ready: true; property bool _isLightning: true; property string _fiatText: app.fiatText }
+    // (_limitShown: BR-273, the line under the amount being entered is not shown here — the row is: amounts-tile N8)
+    QtObject { id: root; property bool _ready: true; property bool _isLightning: true; property string _fiatText: app.fiatText
+               property bool _limitShown: false }
     QtObject { id: request; property var amount: app.amt }
     QtObject { id: nostrModel; property string server_pubkey: 'ab'.repeat(32); property real percentage_fee: 0.5
                property var mining_fee: 1500; property string timestamp: '2026-11-22'; property var max_forward_amount: 1

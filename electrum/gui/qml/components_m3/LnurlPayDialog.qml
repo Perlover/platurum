@@ -30,6 +30,54 @@ M3Dialog {
         && amountBtc.textAsSats.satsInt <= parseInt(invoiceParser.lnurlData['max_sendable_sat'])
     property bool valid: commentValid && amountValid
 
+    // Platurum (BR-273, plan amounts-tile D7, check N4): «⚡ Can send: N sat» under the amount (and «≈ N CZK» under the
+    // fiat amount while a rate is known) when the amount is the user's to choose; a tap puts min(N, the maximum) into the
+    // field, read from the wallet at the tap — tappable only when that is at least the minimum. N is the wallet's «Can
+    // send» (the total of that window). The texts are calls, refreshed on the events that change them
+    readonly property int _minSat: parseInt(invoiceParser.lnurlData['min_sendable_sat'])
+    readonly property int _maxSat: parseInt(invoiceParser.lnurlData['max_sendable_sat'])
+    readonly property bool _limitShown: Daemon.currentWallet !== null && Daemon.currentWallet.isLightning
+        && invoiceParser.lnurlData['min_sendable_sat'] != invoiceParser.lnurlData['max_sendable_sat']
+    property int _limitSat: 0
+    property string _limitText
+    property string _limitFiat
+    readonly property int _limitPut: Math.min(_limitSat, _maxSat)
+    readonly property bool _limitTappable: _limitPut > 0 && _limitPut >= _minSat
+    function _refreshLimit() {
+        if (!dialog._limitShown) {
+            dialog._limitSat = 0
+            dialog._limitText = ''
+            dialog._limitFiat = ''
+            return
+        }
+        var n = Daemon.currentWallet.lightningCanSend
+        dialog._limitSat = n.satsInt
+        dialog._limitText = qsTranslate('AmountLimit', 'Can send: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
+        dialog._limitFiat = Daemon.fx.enabled && Daemon.fx.rateKnown
+            ? '\u2248 ' + m3.styledText(Daemon.fx.fiatValue(n, false) + '\u00a0' + Daemon.fx.fiatCurrency) : ''
+    }
+    function _putLimit() {
+        var v = Math.min(Daemon.currentWallet.lightningCanSend.satsInt, dialog._maxSat)
+        if (v > 0 && v >= dialog._minSat)
+            amountBtc.text = Config.formatSatsForEditing(v)
+    }
+    Connections {
+        target: Daemon.currentWallet
+        function onBalanceChanged() { dialog._refreshLimit() }
+    }
+    Connections {
+        target: Config
+        function onBaseUnitChanged() { dialog._refreshLimit() }
+        function onThousandsSeparatorChanged() { dialog._refreshLimit() }
+    }
+    Connections {
+        target: Daemon.fx
+        function onEnabledUpdated() { dialog._refreshLimit() }
+        function onQuotesUpdated() { dialog._refreshLimit() }
+    }
+    on_LimitShownChanged: _refreshLimit()
+    Component.onCompleted: _refreshLimit()
+
     // the dialog never grows past the free zone (keyboard included): the content scrolls instead
     // (centered: the same margin above and below, clear of the status bar and of the navigation bar; while the
     // keyboard is open the navigation bar is under it and the margin is smaller, the height is short then;
@@ -84,6 +132,24 @@ M3Dialog {
                 onTextAsSatsChanged: {
                     invoiceParser.amountOverride = textAsSats
                 }
+                belowShown: dialog._limitShown
+                below: [
+                    M3AmountLimit {
+                        objectName: 'amountLimitSend'
+                        text: dialog._limitText
+                        enabled: dialog._limitTappable
+                        onClicked: dialog._putLimit()
+                    }
+                ]
+                fiatBelowShown: dialog._limitShown && dialog._limitFiat !== ''
+                fiatBelow: [
+                    M3AmountLimit {
+                        objectName: 'amountLimitSendFiat'
+                        text: dialog._limitFiat
+                        enabled: dialog._limitTappable
+                        onClicked: dialog._putLimit()
+                    }
+                ]
             }
 
             M3Text {

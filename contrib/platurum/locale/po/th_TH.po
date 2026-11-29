@@ -8662,6 +8662,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "“แช่แข็ง” บนหน้า (%1): ช่องด้านบนที่ระบุว่า “แช่แข็ง”"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "สามารถรับ: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "ช่องนี้ตอนนี้"
@@ -8837,6 +8842,11 @@ msgstr "ใบแจ้งหนี้ On-chain"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "ใบแจ้งหนี้ Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "สามารถส่ง: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9655,6 +9665,11 @@ msgstr "ที่อยู่ On-chain"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "สร้างใบแจ้งหนี้"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "สามารถรับ: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

@@ -431,6 +431,10 @@ ApplicationWindow {
             rows: find(f.contentItem, 'explainRow', []).map(rowOf), fee: one('explainFee') ? rowOf(find(f.contentItem, 'explainFee', [])[0]) : null,
             total: rowOf(find(f.contentItem, 'explainTotal', [])[0]),
             next: one('explainNext'), none: one('explainNone'), allOut: one('explainAllOut'), link: one('explainLink'),
+            // BR-273 (amounts-tile D4): the «Can receive» link of the "Lightning" window, the button and its text
+            receiveLink: one('explainReceiveLink'), receiveLinkText: one('explainReceiveLinkText'),
+            receiveLinkH: find(f.contentItem, 'explainReceiveLink', []).length ? find(f.contentItem, 'explainReceiveLink', [])[0].height : -1,
+            nowSpacing: find(f.contentItem, 'explainReceiveLink', []).length ? find(f.contentItem, 'explainReceiveLink', [])[0].parent.spacing : -1,
             jump: one('explainJump'), now: one('explainNow'),
             foot: one('explainFrozenFoot'), backups: rowOf(find(f.contentItem, 'explainBackups', [])[0]), nowY: find(f.contentItem, 'explainNow', [])[0].y,
             // BR-163: the parts per topic and a channel's window
@@ -471,6 +475,11 @@ ApplicationWindow {
         if (a.do === 'link') {
             var l = find(s.contentItem, 'explainLink', [])[0]
             l.clicked()
+            return JSON.stringify({ replaced: app._explainSheet !== s, topic: app._explainSheet ? app._explainSheet.topic : '' })
+        }
+        if (a.do === 'receiveLink') {   // BR-273: the «Can receive» link of the "Lightning" window
+            var rl = find(s.contentItem, 'explainReceiveLink', [])[0]
+            rl.clicked()
             return JSON.stringify({ replaced: app._explainSheet !== s, topic: app._explainSheet ? app._explainSheet.topic : '' })
         }
         if (a.do === 'again') {

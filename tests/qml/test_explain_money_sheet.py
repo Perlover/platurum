@@ -109,6 +109,13 @@ class TestSheetDrawsTheMap(_Maps):
                     if fig['frozen']:
                         self.assertEqual(fig['frozen'], digits(r['foot']['text'].split('(')[1].split(')')[0]))
                     self.assertEqual(fig['canSend'] < fig['lightning'], r['link']['visible'])
+                    # BR-273 (amounts-tile D4, S7): the last row «Can receive: N ›» always, N the page's «Can receive»
+                    # figure (QEWallet.lightningCanReceive, recorded beside the maps)
+                    self.assertEqual((True, True), (r['receiveLink']['visible'], r['receiveLinkText']['visible']))
+                    self.assertEqual(fig['canReceive'], digits(r['receiveLinkText']['text']))
+                    self.assertTrue(r['receiveLinkText']['text'].startswith('Can receive: '), r['receiveLinkText'])
+                if r['topic'] == 'canSend':   # (a part of the "Lightning" window only)
+                    self.assertFalse(r['receiveLink']['visible'])
                 self.check_case(r)
 
     def check_case(self, r):
@@ -192,9 +199,14 @@ class TestOneWindow(_Maps):
             dict(name='3', topic='canSend', maps=maps['3'], actions=[{'do': 'tap', 'at': [180, 40]}]),   # the scrim
             dict(name='3', topic='canSend', maps=maps['3'],
                  actions=[{'do': 'reopenTap', 'topic': 'canSend', 'at': [180, 40]}]),
+            # BR-273 (amounts-tile D4, S7): the «Can receive» link replaces the "Lightning" window by "Can receive"
+            dict(name='3', topic='lightning', maps=maps['3'], actions=[{'do': 'receiveLink'}, {'do': 'state'}]),
         ]
         out = run_sheet(jobs)
         runs = out['runs']
+        self.assertEqual({'replaced': True, 'topic': 'canReceive'}, runs[-1]['after'][0])
+        st = runs[-1]['after'][1]
+        self.assertEqual((False, 1, 'canReceive', True), (st['visible'], st['n'], st['top'], st['topIsCurrent']))
         # S3: a row's second open is ignored; the link replaces the window with "Can send", and the replaced one is
         # closed: exactly one window open, the new one (review B, I4)
         self.assertEqual({'same': True}, runs[0]['after'][0])

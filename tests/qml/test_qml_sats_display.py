@@ -252,15 +252,16 @@ _CALLS = {
     # BR-156 (explain-money-a plan v2 §7): every call alone (m3.satsMarkupLine / m3.satsSpaces) or in a sentence
     # BR-163 (explain-money-b plan v2 §7 row 3): + 2 alone, + 6 in a sentence; BR-164 (explain-next plan v1
     # expected-red 2): + 26 in a sentence (the sentences of the sheets 'pay' and 'onchain', the two links)
-    'ExplainMoneySheet.qml': (44, 4, 40),
-    'HomeTab.qml': (3, 0, 0),
-    'InvoicePage.qml': (4, 2, 0),
-    'LnurlPayDialog.qml': (2, 0, 2),
+    # BR-273 (amounts-tile plan v1 §4 row 1): + 1 in a sentence (the «Can receive» link of the "Lightning" window)
+    'ExplainMoneySheet.qml': (45, 4, 41),
+    'HomeTab.qml': (5, 0, 0),   # BR-273: + 2, the «Can send» / «Can receive» rows of the Lightning part
+    'InvoicePage.qml': (5, 2, 1),   # BR-273: + 1 in a sentence, «Can send: %1» under the amount
+    'LnurlPayDialog.qml': (3, 0, 3),   # BR-273: + 1 in a sentence, «Can send: %1»
     'LnurlWithdrawDialog.qml': (6, 0, 6),
     'NostrSwapServersDialog.qml': (3, 3, 0),
     'PaymentFlow.qml': (1, 0, 1),
     'ReceivePage.qml': (2, 2, 0),
-    'ReceiveRequestDialog.qml': (1, 0, 1),
+    'ReceiveRequestDialog.qml': (2, 0, 2),   # BR-273: + 1 in a sentence, «Can receive: %1»
     'SwapDialog.qml': (4, 0, 0),
     'WalletDetailsPage.qml': (1, 1, 0),
     'controls/M3AddressDelegate.qml': (1, 0, 0),

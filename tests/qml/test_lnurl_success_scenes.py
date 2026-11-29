@@ -85,6 +85,7 @@ qmlRegisterType(QEInvoice, 'org.electrum', 1, 0, 'Invoice')
 qmlRegisterType(QELnPaymentDetails, 'org.electrum', 1, 0, 'LnPaymentDetails')
 
 class Fx(QObject):
+    enabledUpdated = pyqtSignal()   # (as qefx.py: the invoice page listens to it since BR-273)
     @pyqtProperty(bool, constant=True)
     def enabled(self): return False
     @pyqtProperty(str, constant=True)

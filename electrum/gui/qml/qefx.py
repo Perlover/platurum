@@ -108,6 +108,15 @@ class QEFX(QObject, QtEventListener):
             self.fx.set_enabled(enable)
             self.enabledUpdated.emit()
 
+    # Platurum (BR-273, plan amounts-tile F2): a spot rate of the fiat currency is known now (fiatValue gives a figure,
+    # not «No data»); read afresh on every read (a quote goes stale without a signal), notified on new quotes
+    @pyqtProperty(bool, notify=quotesUpdated)
+    def rateKnown(self):
+        try:
+            return not self.fx.exchange_rate().is_nan()
+        except Exception:
+            return False
+
     @pyqtSlot(str, result=str)
     @pyqtSlot(str, bool, result=str)
     @pyqtSlot(QEAmount, result=str)

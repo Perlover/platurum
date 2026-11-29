@@ -11,6 +11,9 @@
 - HttpStatus: the session under Network.async_send_http_on_proxy replaced (electrum.network.make_aiohttp_session).
   The REAL async_send_http_on_proxy and its default on_finish run, and aiohttp's OWN ClientResponse.ok and
   raise_for_status decide on the status of the answer; the request is recorded.
+- run_what_was_started: the cell's counting window stays open while the loop runs on, so that a lookup the code
+  STARTED and did not await (a task of its own: on a path that never yields it would run only after `with Dns()` had
+  closed, and be counted by nobody) is counted all the same (review-1 F1).
 """
 import asyncio
 import contextlib
@@ -26,6 +29,13 @@ import yarl
 
 from electrum import dnssec
 from electrum.network import Network
+
+
+async def run_what_was_started(steps: int = 50) -> None:
+    """inside `with Dns()`, after the call under test: the loop runs `steps` more steps (Electrum's OpenAlias task,
+    started and not awaited, reaches dnssec.query in its first step)"""
+    for _ in range(steps):
+        await asyncio.sleep(0)
 
 
 class Dns(contextlib.ExitStack):

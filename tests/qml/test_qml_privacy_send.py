@@ -20,12 +20,12 @@ server and makes no DNS query for a recipient.
   the search); the rows of the Advanced section are those of the base 354780333 (its SettingsTab.qml, read there by
   hand) without it.
 - TestTheResolver (BR-249 and its F2): the app's resolver of the «Send» field (QEPIResolver), real, over a real
-  wallet with real Contacts; the network of LNURL and every way to DNS replaced and counted
-  (tests/privacy_send_helpers.py). On Android `pay@coffee.example` goes to its LNURL-pay server only and a bare
-  domain asks nobody; a server that answers the first request with an error gives the «Error» dialog its reason
-  (the text components_m3/PaymentFlow.qml, PIResolver.onResolveError, shows). Off Android (the desktop's way, the
-  control of the DNS counter) the OpenAlias query goes out, and an error of the first step stays «Could not resolve
-  address».
+  wallet with real Contacts; the network of LNURL and every way to DNS replaced and counted, also while the loop runs
+  on after the resolution has ended (tests/privacy_send_helpers.py). On Android `pay@coffee.example` goes to its
+  LNURL-pay server only and a bare domain asks nobody; a server that answers the first request with an error gives
+  the «Error» dialog its reason (the text components_m3/PaymentFlow.qml, PIResolver.onResolveError, shows). Off
+  Android (the desktop's way, the control of the DNS counter) the OpenAlias query goes out, and an error of the first
+  step stays «Could not resolve address».
 Expected values: literals by hand (the URLs of the label server's API, of LUD-16 and of the OA standard; the rows
 of the tab; the sentences of tests/test_lnurl_error.py).
 """
@@ -52,7 +52,7 @@ from electrum.gui.qml.qewallet import QEWallet
 from electrum.payment_identifier import PaymentIdentifierState, PaymentIdentifierType
 
 from .. import ElectrumTestCase
-from ..privacy_send_helpers import Dns, NetHttp, HttpStatus
+from ..privacy_send_helpers import Dns, NetHttp, HttpStatus, run_what_was_started
 from ..test_lnurl_error import (PAY_REQUEST, FIRST_STEP_URL, PAY_ERROR, RECORDED_SHOWN, NO_REASON)
 from .qt_util import create_qcoreapplication, delete_qobject
 from .test_qml_full_log import _Scenes
@@ -313,6 +313,7 @@ class TestTheResolver(_Labels):
                 if not resolver.busy:
                     break
                 await asyncio.sleep(0)
+            await run_what_was_started()  # a lookup started and not awaited is counted too
         self.assertFalse(resolver.busy)  # the resolution has ended
         return errors, invoices, dns_.calls, net.calls
 

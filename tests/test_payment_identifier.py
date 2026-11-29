@@ -452,14 +452,15 @@ class TestPaymentIdentifier(ElectrumTestCase):
 # Google's server past the proxy (dnssec.query). PaymentIdentifier(..., openalias=False) — what the app passes
 # (tests/qml/test_qml_privacy_send.py drives the app's resolver) — sends `name@domain` to its LNURL-pay server only,
 # and finds nothing for a bare domain; the default (the desktop) still asks DNS. Stand-ins: the network of LNURL
-# (privacy_send_helpers.NetHttp) and every way to DNS (privacy_send_helpers.Dns, counted). The cell's wallet holds
+# (privacy_send_helpers.NetHttp) and every way to DNS (privacy_send_helpers.Dns, counted, also while the loop runs
+# on after the resolution: privacy_send_helpers.run_what_was_started). The cell's wallet holds
 # real Contacts, so that Electrum's OpenAlias lookup reaches DNS (without contacts it stops before). Expected values by
 # hand: the LNURL-pay address of LUD-16, the OpenAlias name of the OA standard ('@' becomes '.'), the data of the
 # payRequest of tests/test_lnurl_error.py.
 
 from dns.rdatatype import TXT
 
-from .privacy_send_helpers import Dns, NetHttp
+from .privacy_send_helpers import Dns, NetHttp, run_what_was_started
 from .test_lnurl_error import PAY_REQUEST, FIRST_STEP_URL, CALLBACK_URL
 
 
@@ -489,6 +490,7 @@ class TestNoOpenAlias(ElectrumTestCase):
         self.assertEqual(PaymentIdentifierState.NEED_RESOLVE, pi.state)
         with Dns() as dns_, NetHttp(reply) as http:
             await pi._do_resolve()
+            await run_what_was_started()  # a lookup started and not awaited is counted too
         return pi, dns_.calls, http.calls
 
     def assertLightningAddress(self, pi):
@@ -536,5 +538,6 @@ class TestNoOpenAlias(ElectrumTestCase):
         pi = PaymentIdentifier(self.wallet, 'coffee.example')  # the keyword left out
         with Dns() as dns_, NetHttp({}) as http:
             await pi._do_resolve()
+            await run_what_was_started()
         self.assertEqual(([('dnssec.query', 'coffee.example', TXT)], [], PaymentIdentifierState.NOT_FOUND),
                          (dns_.calls, http.calls, pi.state))

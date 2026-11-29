@@ -315,6 +315,7 @@ M3Page {
                     visible: root._rows.length > 0 && root.backup && !root.backup.noKeys
                     leadingIconName: 'add'
                     headline: qsTranslate('ChannelBackup', 'Add another file')
+                    headlineMaxLines: 3   // BR-294: wraps at a large text size (de, el ×1.5), never cut
                     onClicked: root.backup.addFile()
                 }
 
@@ -348,10 +349,11 @@ M3Page {
                     enabled: root.backup && root.backup.hasPackage
                     leadingIconName: 'share'
                     headline: qsTranslate('ChannelBackup', 'Share the backup')
+                    headlineMaxLines: 3   // BR-294: el wraps even at 100 %, never cut
                     supporting: root.backup && root.backup.hasPackage
                         ? qsTranslate('ChannelBackup', 'A file, a string or a QR code, to any app. Does not count as saved.')
                         : qsTranslate('ChannelBackup', 'No channels yet: there is nothing to back up.')
-                    supportingMaxLines: 3
+                    supportingMaxLines: 6   // BR-294: ru, uk, de, el take more than 3 lines at ×1.5; never cut
                     onClicked: shareDialog.createObject(app).open()
                 }
             }

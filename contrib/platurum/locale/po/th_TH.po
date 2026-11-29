@@ -4947,6 +4947,12 @@ msgstr "เกิดข้อผิดพลาดในการแยกวิ
 msgid "Openalias address invalid"
 msgstr "ที่อยู่ OpenAlias ไม่ถูกต้อง"
 
+msgid "The recipient's server answered with an error:"
+msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด:"
+
+msgid "The recipient's server answered with an error."
+msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด"
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4959,9 +4965,6 @@ msgstr "แอปไม่รู้จักคำตอบประเภทน
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "คำตอบของบริการเสียหาย"
-
-msgid "The recipient's server answered with an error:"
-msgstr "เซิร์ฟเวอร์ของผู้รับตอบกลับด้วยข้อผิดพลาด:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "เซิร์ฟเวอร์ของผู้รับไม่ได้ส่งใบแจ้งหนี้มา"
@@ -9961,10 +9964,6 @@ msgid "Advanced"
 msgstr "ขั้นสูง"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "ซิงค์ป้ายกำกับ"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "ผู้ลงนามร่วมผ่าน Nostr"
 
@@ -11514,6 +11513,10 @@ msgstr "ข้อกำหนดและเงื่อนไข"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "สามารถนำเข้าในกระเป๋าเงิน Electrum อื่นที่ใช้ Seed เดียวกันได้"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "ซิงค์ป้ายกำกับ"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "โหนดอื่นได้เปิดช่องมายังกระเป๋าเงิน “{}” ของคุณ โปรดเปิดกระเป๋าเงินนี้เพื่อบันทึกข้อมูลสำรองของช่อง"

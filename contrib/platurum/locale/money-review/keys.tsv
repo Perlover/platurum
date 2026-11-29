@@ -479,10 +479,11 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	Error parsing LNURL	0	agent		parse error
 	Error parsing URI	0	agent		parse error
 	Openalias address invalid	0	agent		address validation
+	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
+	The recipient's server answered with an error.	0	agent	the first request of a Lightning address (BR-249 F2)	the recipient's server answered the first request with an error and gave no reason; no amount, no direction of money
 SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
 SuccessAction	The app does not know this kind of reply.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
-	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
 	The recipient's server sent no invoice.	1	regex		MONEY_RE: sent
 	Error parsing Lightning invoice	1	regex		MONEY_RE: invoice
 	Invoice requires unknown or incompatible Lightning feature	1	regex		MONEY_RE: Invoice
@@ -1530,7 +1531,6 @@ Preferences|	Create recoverable channels	0	agent		channel backup setting
 Preferences|	Are you sure?	0	agent		generic confirmation
 Preferences|	This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups.	1	regex		MONEY_RE: funds
 Preferences|	Advanced	0	agent		advanced section
-Preferences|	Synchronize labels	0	agent		label sync setting
 Preferences|	Nostr Cosigner	0	agent		plugin setting
 Preferences|	Enable debug logs (for developers)	0	agent		debug log setting
 Preferences|	Write a log file, to send it to the developers if something goes wrong	1	regex		MONEY_RE: send

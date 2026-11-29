@@ -123,8 +123,12 @@ class PaymentIdentifier(Logger):
         * lightning address
     """
 
-    def __init__(self, wallet: Optional['Abstract_Wallet'], text: str):
+    def __init__(self, wallet: Optional['Abstract_Wallet'], text: str, *, openalias: bool = True):
+        """`openalias` (Platurum, BR-249): False never looks up OpenAlias, whose DNS query goes to 8.8.8.8 past the
+        proxy (dnssec.query): `name@domain` goes to its LNURL-pay server only, a bare domain is not found. The Android
+        app passes False (qepiresolver.py); the default is Electrum's."""
         Logger.__init__(self)
+        self._openalias = openalias
         self._state = PaymentIdentifierState.EMPTY
         self.wallet = wallet
         self.contacts = wallet.contacts if wallet is not None else None
@@ -150,6 +154,9 @@ class PaymentIdentifier(Logger):
         # Platurum (BR-193, plan lnurl-success D2): the parsed LUD-09/10 successAction of the payRequest callback's reply
         # (lnurl.parse_success_action), set by _do_finalize next to `bolt11`; None: nothing to show after paying
         self.lnurl_success_action = None  # type: Optional[dict]
+        # Platurum (BR-249 F2): the words for a Lightning address whose server answered the FIRST request with an error
+        # (set, as `error` too, only where OpenAlias is not looked up); None otherwise
+        self.server_error = None  # type: Optional[str]
 
         self.parse(text)
 
@@ -321,7 +328,9 @@ class PaymentIdentifier(Logger):
     @log_exceptions
     async def _do_resolve(self, *, on_finished: Callable[['PaymentIdentifier'], None] = None):
         try:
-            if self.emaillike or self.domainlike:
+            if (self.emaillike or self.domainlike) and not self._openalias:
+                await self._resolve_lightning_address()
+            elif self.emaillike or self.domainlike:
                 openalias_key = self.emaillike if self.emaillike else self.domainlike
                 openalias_task = asyncio.create_task(self.resolve_openalias(openalias_key))
 
@@ -372,6 +381,34 @@ class PaymentIdentifier(Logger):
         finally:
             if on_finished:
                 on_finished(self)
+
+    async def _resolve_lightning_address(self) -> None:
+        """Platurum (BR-249): without OpenAlias. `name@domain` is asked of its LNURL-pay server (HTTPS, through the
+        proxy) and of nothing else: no DNS query is made here. A bare domain, or a server that gives no LNURL-pay
+        answer, is not found. A server that answers the first request with an error (the error status of LUD-06 in
+        any letter case, or an HTTP error status) is shown with its reason, as the second step shows it (BR-271)."""
+        lnurl = lightning_address_to_url(self.emaillike) if self.emaillike else None
+        try:
+            lnurl_result = await try_resolve_lnurlpay(lnurl, server_errors=True)
+        except LNURLServerError as e:
+            self.error = self.server_error = self._first_step_error(e.reason)
+            self.set_state(PaymentIdentifierState.ERROR)
+            return
+        if lnurl_result is None:
+            self.set_state(PaymentIdentifierState.NOT_FOUND)
+            return
+        self._type = PaymentIdentifierType.LNADDR
+        self.lnurl = lnurl
+        self.lnurl_data = lnurl_result
+        self.set_state(PaymentIdentifierState.LNURLP_FINALIZE)
+
+    @staticmethod
+    def _first_step_error(reason: Optional[str]) -> str:
+        """Platurum (BR-249 F2): the recipient's server answered the first request with an error: its reason (as
+        lnurl.safe_server_reason shows it) after the sentence of the second step (BR-271), our words without one"""
+        if reason:
+            return _("The recipient's server answered with an error:") + '\n' + reason
+        return _("The recipient's server answered with an error.")
 
     def finalize(
         self,

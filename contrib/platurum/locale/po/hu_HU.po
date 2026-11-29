@@ -4947,6 +4947,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Érvénytelen OpenAlias cím"
 
+msgid "The recipient's server answered with an error:"
+msgstr "A címzett szervere hibával válaszolt:"
+
+msgid "The recipient's server answered with an error."
+msgstr "A címzett szervere hibával válaszolt."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4959,9 +4965,6 @@ msgstr "Az alkalmazás nem ismeri ezt a választípust."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "A szolgáltató válasza sérült."
-
-msgid "The recipient's server answered with an error:"
-msgstr "A címzett szervere hibával válaszolt:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "A címzett szervere nem küldött fizetési kérelmet."
@@ -9961,10 +9964,6 @@ msgstr ""
 
 msgctxt "Preferences|"
 msgid "Advanced"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Synchronize labels"
 msgstr ""
 
 msgctxt "Preferences|"

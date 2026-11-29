@@ -4941,6 +4941,12 @@ msgstr "Kesalahan saat membaca URI"
 msgid "Openalias address invalid"
 msgstr "Alamat OpenAlias tidak valid"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Server penerima menjawab dengan kesalahan:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Server penerima menjawab dengan kesalahan."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4953,9 +4959,6 @@ msgstr "Aplikasi tidak mengenali jenis balasan ini."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Balasan layanan rusak."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Server penerima menjawab dengan kesalahan:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Server penerima tidak mengirim tagihan."
@@ -9955,10 +9958,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Sinkronkan label"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Cosigner Nostr"
 
@@ -11508,6 +11507,10 @@ msgstr "Syarat dan ketentuan"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "Cadangan ini dapat diimpor ke dompet Electrum lain dengan benih yang sama."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Sinkronkan label"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Node lain membuka saluran ke dompet Anda “{}”. Buka dompet ini untuk menyimpan cadangan saluran tersebut."

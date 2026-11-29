@@ -4947,6 +4947,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Indirizzo Openalias non valido"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Il server del destinatario ha risposto con un errore:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Il server del destinatario ha risposto con un errore."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4959,9 +4965,6 @@ msgstr "L'app non conosce questo tipo di risposta."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "La risposta del servizio è danneggiata."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Il server del destinatario ha risposto con un errore:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Il server del destinatario non ha inviato alcuna fattura."
@@ -9945,10 +9948,6 @@ msgstr ""
 
 msgctxt "Preferences|"
 msgid "Advanced"
-msgstr ""
-
-msgctxt "Preferences|"
-msgid "Synchronize labels"
 msgstr ""
 
 msgctxt "Preferences|"

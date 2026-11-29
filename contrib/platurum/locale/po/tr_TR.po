@@ -4958,6 +4958,12 @@ msgstr "URI ayrıştırılırken hata"
 msgid "Openalias address invalid"
 msgstr "Openalias adresi geçersiz"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Alıcının sunucusu bir hatayla yanıt verdi:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Alıcının sunucusu bir hatayla yanıt verdi."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4970,9 +4976,6 @@ msgstr "Uygulama bu tür yanıtı tanımıyor."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Hizmetin yanıtı bozuk."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Alıcının sunucusu bir hatayla yanıt verdi:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Alıcının sunucusu fatura göndermedi."
@@ -10001,10 +10004,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Etiketleri senkronize et"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr ortak imzalayan"
 
@@ -11559,6 +11558,10 @@ msgstr "Şartlar ve koşullar"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "Aynı tohuma sahip başka bir Electrum cüzdanına içe aktarılabilir."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Etiketleri senkronize et"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Başka bir düğüm “{}” cüzdanınıza bir kanal açtı. Kanalın yedeğini kaydetmek için bu cüzdanı açın."

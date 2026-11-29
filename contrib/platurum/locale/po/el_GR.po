@@ -4958,6 +4958,12 @@ msgstr "Σφάλμα ανάλυσης URI"
 msgid "Openalias address invalid"
 msgstr "Μη έγκυρη διεύθυνση OpenAlias"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4970,9 +4976,6 @@ msgstr "Η εφαρμογή δεν γνωρίζει αυτό το είδος α�
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Η απάντηση της υπηρεσίας είναι αλλοιωμένη."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Ο διακομιστής του παραλήπτη απάντησε με σφάλμα:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Ο διακομιστής του παραλήπτη δεν έστειλε παραστατικό."
@@ -9999,10 +10002,6 @@ msgstr "Αυτή η επιλογή σας επιτρέπει να ανακτήσ
 msgctxt "Preferences|"
 msgid "Advanced"
 msgstr "Για προχωρημένους"
-
-msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr ""
 
 msgctxt "Preferences|"
 msgid "Nostr Cosigner"

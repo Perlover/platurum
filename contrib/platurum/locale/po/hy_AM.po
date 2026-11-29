@@ -4958,6 +4958,12 @@ msgstr "URI-ն մշակելիս սխալ"
 msgid "Openalias address invalid"
 msgstr "OpenAlias հասցեն անվավեր է"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Ստացողի սերվերը պատասխանեց սխալով:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Ստացողի սերվերը պատասխանեց սխալով։"
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4970,9 +4976,6 @@ msgstr "Հավելվածը չի ճանաչում պատասխանի այս տե�
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Ծառայության պատասխանը վնասված է։"
-
-msgid "The recipient's server answered with an error:"
-msgstr "Ստացողի սերվերը պատասխանեց սխալով:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Ստացողի սերվերը հաշիվ-ֆակտուրա չուղարկեց։"
@@ -10001,10 +10004,6 @@ msgid "Advanced"
 msgstr "Ընդլայնված"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Համաժամեցնել պիտակները"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr համաստորագրող"
 
@@ -11559,6 +11558,10 @@ msgstr "Պայմաններ և դրույթներ"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "Այն կարելի է ներմուծել նույն սերմով մեկ այլ Electrum դրամապանակ։"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Համաժամեցնել պիտակները"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Այլ հանգույց ալիք է բացել դեպի ձեր «{}» դրամապանակը։ Բացեք այս դրամապանակը՝ ալիքի պահուստային պատճենը պահպանելու համար։"

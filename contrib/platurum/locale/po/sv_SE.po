@@ -4958,6 +4958,12 @@ msgstr "Fel vid tolkning av URI"
 msgid "Openalias address invalid"
 msgstr "Ogiltig OpenAlias-adress"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Mottagarens server svarade med ett fel:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Mottagarens server svarade med ett fel."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4970,9 +4976,6 @@ msgstr "Appen känner inte till den här typen av svar."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Tjänstens svar är skadat."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Mottagarens server svarade med ett fel:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Mottagarens server skickade ingen faktura."
@@ -10001,10 +10004,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Synkronisera etiketter"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr-medsignerare"
 
@@ -11559,6 +11558,10 @@ msgstr "Villkor"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "Den kan importeras i en annan Electrum-plånbok med samma ordfras."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Synkronisera etiketter"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "En annan nod har öppnat en kanal till din plånbok ”{}”. Öppna den här plånboken för att spara kanalsäkerhetskopian."

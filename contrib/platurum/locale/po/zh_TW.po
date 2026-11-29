@@ -4949,6 +4949,12 @@ msgstr "解析 URI 時發生錯誤"
 msgid "Openalias address invalid"
 msgstr "Openalias 位址無效"
 
+msgid "The recipient's server answered with an error:"
+msgstr "收款方的伺服器傳回錯誤："
+
+msgid "The recipient's server answered with an error."
+msgstr "收款方的伺服器傳回錯誤。"
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4961,9 +4967,6 @@ msgstr "應用程式無法辨識此類回覆。"
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "服務的回覆已損毀。"
-
-msgid "The recipient's server answered with an error:"
-msgstr "收款方的伺服器傳回錯誤："
 
 msgid "The recipient's server sent no invoice."
 msgstr "收款方的伺服器沒有傳送發票。"
@@ -9963,10 +9966,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "同步標籤"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr 共同簽署者"
 
@@ -11516,6 +11515,10 @@ msgstr "條款與細則"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "它可以匯入至使用相同種苗的另一個 Electrum 錢包。"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "同步標籤"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "另一個節點已向您的錢包「{}」開啟通道。請開啟此錢包以儲存該通道的備份。"

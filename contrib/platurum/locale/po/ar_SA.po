@@ -4992,6 +4992,12 @@ msgstr "خطأ في تحليل URI"
 msgid "Openalias address invalid"
 msgstr "عنوان OpenAlias غير صالح"
 
+msgid "The recipient's server answered with an error:"
+msgstr "ردّ خادم المستلم بخطأ:"
+
+msgid "The recipient's server answered with an error."
+msgstr "ردّ خادم المستلم بخطأ."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -5004,9 +5010,6 @@ msgstr "لا يعرف التطبيق هذا النوع من الردود."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "رد الخدمة تالف."
-
-msgid "The recipient's server answered with an error:"
-msgstr "ردّ خادم المستلم بخطأ:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "لم يرسل خادم المستلم أي فاتورة."
@@ -10148,10 +10151,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "مزامنة التسميات"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "شريك التوقيع عبر Nostr"
 
@@ -11726,6 +11725,10 @@ msgstr "الشروط والأحكام"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "يمكن استيرادها في محفظة Electrum أخرى لها عبارة الاسترداد نفسها."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "مزامنة التسميات"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "فتحت عقدة أخرى قناة إلى محفظتك «{}». افتح هذه المحفظة لحفظ النسخة الاحتياطية للقناة."

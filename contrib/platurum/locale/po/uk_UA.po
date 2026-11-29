@@ -4967,6 +4967,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Недійсна адреса OpenAlias"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Сервер одержувача відповів помилкою:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Сервер одержувача відповів помилкою."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4979,9 +4985,6 @@ msgstr "Такий вид відповіді застосунку невідом
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Відповідь сервісу пошкоджена."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Сервер одержувача відповів помилкою:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Сервер одержувача не надіслав рахунок."
@@ -10030,10 +10033,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Синхронізувати мітки"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Співпідписант через Nostr"
 
@@ -11593,6 +11592,10 @@ msgstr "Умови та положення"
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "It may be imported in another Electrum wallet with the same seed."
 #~ msgstr "Її можна імпортувати в інший гаманець Electrum з тією самою сід-фразою."
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Синхронізувати мітки"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Інший вузол відкрив канал до вашого гаманця «{}». Відкрийте цей гаманець, щоб зберегти резервну копію каналу."

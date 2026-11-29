@@ -45,12 +45,12 @@ Item {
     // Values without a change signal (the plugin state; Config.setMaxBrightnessOnQrDisplay, whose
     // setter emits nothing) are kept here and read again after a write and whenever the tab is
     // shown (a page over it, e.g. Wallet details, may have changed them).
-    property bool _labelsEnabled: false
+    // Platurum (BR-276): no «Synchronize labels» here: the app does not send labels to Electrum's server (the
+    // `labels` plugin is switched off on Android at startup, electrum/gui/qml/__init__.py)
     property bool _psbtNostrEnabled: false
     property bool _maxBrightness: false
 
     function _readUnsignalled() {
-        _labelsEnabled = AppController.isPluginEnabled('labels')
         _psbtNostrEnabled = AppController.isPluginEnabled('psbt_nostr')
         _maxBrightness = Config.setMaxBrightnessOnQrDisplay
     }
@@ -496,13 +496,6 @@ Item {
 
             M3ListGroup {
                 Layout.fillWidth: true
-
-                M3SwitchRow {
-                    headline: qsTranslate('Preferences', 'Synchronize labels')
-                    headlineMaxLines: 2
-                    checked: root._labelsEnabled
-                    onUserToggled: (checked) => root._setPlugin('labels', checked)
-                }
 
                 M3SwitchRow {
                     headline: qsTranslate('Preferences', 'Nostr Cosigner')

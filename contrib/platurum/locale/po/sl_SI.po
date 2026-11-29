@@ -4847,6 +4847,12 @@ msgstr "Napaka pri razčlenjevanju URI"
 msgid "Openalias address invalid"
 msgstr "Naslov Openalias ni veljaven"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Strežnik prejemnika je odgovoril z napako:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Strežnik prejemnika je odgovoril z napako."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4859,9 +4865,6 @@ msgstr "Aplikacija te vrste odgovora ne pozna."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Odgovor storitve je poškodovan."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Strežnik prejemnika je odgovoril z napako:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Strežnik prejemnika ni poslal računa."
@@ -9964,10 +9967,6 @@ msgid "Advanced"
 msgstr "Napredno"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Sinhroniziraj oznake"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Sopodpisnik Nostr"
 
@@ -11516,6 +11515,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Sinhroniziraj oznake"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Drugo vozlišče je odprlo kanal do vaše denarnice „{}“. Odprite to denarnico, da shranite varnostno kopijo kanala."

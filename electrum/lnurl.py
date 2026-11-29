@@ -241,13 +241,21 @@ async def request_lnurl(url: str) -> LNURLData:
     raise UntrustedLNURLError(f"Unknown subtype of lnurl. tag={tag}")
 
 
-async def try_resolve_lnurlpay(lnurl: Optional[str]) -> Optional[LNURL6Data]:
+async def try_resolve_lnurlpay(lnurl: Optional[str], *, server_errors: bool = False) -> Optional[LNURL6Data]:
+    """None when the lnurl gives no LNURL-pay answer. `server_errors` (Platurum, BR-249 F2): a server that answers with
+    an error — the error status of LUD-06 in any letter case, or an HTTP error status (aiohttp raises for 400 and
+    above; the reason is then «HTTP <code>») — raises LNURLServerError instead, for a caller that shows its reason"""
     if lnurl:
         try:
             result = await request_lnurl(lnurl)
             assert isinstance(result, LNURL6Data), f"lnurl result is not LNURL-pay response: {result=}"
             return result
         except Exception as request_error:
+            if server_errors and isinstance(request_error, LNURLServerError):
+                raise
+            http_error = request_error.__cause__  # _request_lnurl: the LNURLError of a client error is raised from it
+            if server_errors and isinstance(http_error, aiohttp.client_exceptions.ClientResponseError):
+                raise LNURLServerError(f'HTTP {http_error.status}') from request_error
             _logger.debug(f"Error resolving lnurl: {request_error!r}")
     return None
 

@@ -4831,6 +4831,12 @@ msgstr "خطا در تجزیهٔ URI"
 msgid "Openalias address invalid"
 msgstr "آدرس OpenAlias نامعتبر است"
 
+msgid "The recipient's server answered with an error:"
+msgstr "سرور گیرنده با خطا پاسخ داد:"
+
+msgid "The recipient's server answered with an error."
+msgstr "سرور گیرنده با خطا پاسخ داد."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4843,9 +4849,6 @@ msgstr "برنامه این نوع پاسخ را نمی‌شناسد."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "پاسخ سرویس خراب است."
-
-msgid "The recipient's server answered with an error:"
-msgstr "سرور گیرنده با خطا پاسخ داد:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "سرور گیرنده هیچ صورت‌حسابی نفرستاد."
@@ -9890,10 +9893,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "همگام‌سازی برچسب‌ها"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "هم‌امضاکنندهٔ Nostr"
 
@@ -11432,6 +11431,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "همگام‌سازی برچسب‌ها"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "گره دیگری کانالی به سوی کیف پول «{}» شما باز کرد. این کیف پول را باز کنید تا پشتیبان کانال را ذخیره کنید."

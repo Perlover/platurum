@@ -4831,6 +4831,12 @@ msgstr "URI-ди талдоодо ката"
 msgid "Openalias address invalid"
 msgstr "Openalias дареги туура эмес"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Алуучунун сервери ката менен жооп берди:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Алуучунун сервери ката менен жооп берди."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4843,9 +4849,6 @@ msgstr "Колдонмо мындай жооп түрүн билбейт."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Кызматтын жообу бузулган."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Алуучунун сервери ката менен жооп берди:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Алуучунун сервери эсеп жөнөткөн жок."
@@ -9890,10 +9893,6 @@ msgid "Advanced"
 msgstr "Кошумча"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Белгилерди синхрондоштуруу"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr кошо кол коюучу"
 
@@ -11432,6 +11431,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Белгилерди синхрондоштуруу"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Башка түйүн сиздин «{}» капчыгыңызга канал ачты. Каналдын камдык көчүрмөсүн сактоо үчүн бул капчыкты ачыңыз."

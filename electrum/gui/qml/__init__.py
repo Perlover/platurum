@@ -24,6 +24,7 @@ except Exception as e:
 from PyQt6.QtCore import (Qt, QCoreApplication, QLocale, QTimer, QT_VERSION_STR, PYQT_VERSION_STR)
 from PyQt6.QtGui import QGuiApplication
 
+from electrum import platform
 from electrum.plugin import run_hook
 from electrum.util import profiler
 from electrum.logging import Logger, get_logger
@@ -40,11 +41,33 @@ from . import qeapp
 from .qeapp import ElectrumQmlApplication, Exception_Hook, LaunchSplash
 
 
+# Platurum (BR-276): the plugin that sends the wallet's labels to Electrum's server (labels.electrum.org)
+LABEL_SYNC_PLUGIN = 'labels'
+
+
+def switch_off_label_sync_on_android(plugins: 'Plugins') -> bool:
+    """Platurum (BR-276): on Android the `labels` plugin is off. A config of an earlier build where the user switched
+    it on gets the write the old Settings switch made when switched off (Plugins.disable: plugins.labels.enabled =
+    false, the loaded plugin closed and out of every hook). Called before any hook of the plugin can run: before
+    init_qml and before a wallet is loaded (both start its first request); loading the plugin sent nothing.
+    A config that never had it on is not written. The plugin's code and the desktop are untouched.
+    Returns whether it switched the plugin off."""
+    if not platform.is_android():
+        return False
+    if not (plugins.config.is_plugin_enabled(LABEL_SYNC_PLUGIN) or plugins.get(LABEL_SYNC_PLUGIN)):
+        return False
+    plugins.disable(LABEL_SYNC_PLUGIN)
+    return True
+
+
 class ElectrumGui(BaseElectrumGui, Logger):
     @profiler
     def __init__(self, config: 'SimpleConfig', daemon: 'Daemon', plugins: 'Plugins'):
         BaseElectrumGui.__init__(self, config=config, daemon=daemon, plugins=plugins)
         Logger.__init__(self)
+
+        if switch_off_label_sync_on_android(plugins):
+            self.logger.info('label sync (the labels plugin) switched off: the app does not use it on Android')
 
         # uncomment to debug plugin and import tracing
         # os.environ['QML_IMPORT_TRACE'] = '1'

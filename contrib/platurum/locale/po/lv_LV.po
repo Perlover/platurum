@@ -4836,6 +4836,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Nederīga Openalias adrese"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Saņēmēja serveris atbildēja ar kļūdu:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Saņēmēja serveris atbildēja ar kļūdu."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4848,9 +4854,6 @@ msgstr "Lietotne nepazīst šāda veida atbildi."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Pakalpojuma atbilde ir bojāta."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Saņēmēja serveris atbildēja ar kļūdu:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Saņēmēja serveris nenosūtīja rēķinu."
@@ -9921,10 +9924,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Sinhronizēt etiķetes"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr Cosigner"
 
@@ -11468,6 +11467,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Sinhronizēt etiķetes"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Cits mezgls atvēra kanālu ar jūsu maciņu „{}“. Atveriet šo maciņu, lai saglabātu kanāla rezerves kopiju."

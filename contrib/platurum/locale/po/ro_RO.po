@@ -4839,6 +4839,12 @@ msgstr "Eroare la analizarea URI"
 msgid "Openalias address invalid"
 msgstr "Adresă OpenAlias nevalidă"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Serverul destinatarului a răspuns cu o eroare:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Serverul destinatarului a răspuns cu o eroare."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4851,9 +4857,6 @@ msgstr "Aplicația nu cunoaște acest tip de răspuns."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Răspunsul serviciului e corupt."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Serverul destinatarului a răspuns cu o eroare:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Serverul destinatarului nu a trimis nicio factură."
@@ -9927,10 +9930,6 @@ msgid "Advanced"
 msgstr "Avansat"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Sincronizează etichetele"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Cosemnatar Nostr"
 
@@ -11474,6 +11473,10 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Sincronizează etichetele"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Alt nod a deschis un canal către portofelul tău „{}”. Deschide acest portofel ca să salvezi copia de rezervă a canalului."

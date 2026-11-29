@@ -4823,6 +4823,12 @@ msgstr "Lỗi khi phân tích URI"
 msgid "Openalias address invalid"
 msgstr "Địa chỉ Openalias không hợp lệ"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4835,9 +4841,6 @@ msgstr "Ứng dụng không biết loại phản hồi này."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Phản hồi của dịch vụ bị hỏng."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Máy chủ của người nhận đã trả lời bằng một lỗi:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Máy chủ của người nhận không gửi hoá đơn nào."
@@ -9853,10 +9856,6 @@ msgid "Advanced"
 msgstr "Nâng cao"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Đồng bộ nhãn"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Người đồng kí Nostr"
 
@@ -11390,6 +11389,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Đồng bộ nhãn"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Hãy mở ví này để lưu bản sao lưu kênh."

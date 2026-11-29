@@ -445,3 +445,96 @@ class TestPaymentIdentifier(ElectrumTestCase):
             invoice_from_payment_identifier(pi, wallet2, '!')
         invoice = invoice_from_payment_identifier(pi, wallet2, 1)
         self.assertEqual(1000, invoice.amount_msat)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Platurum, track privacy-send (board item BR-249): the Android app does not look up OpenAlias, whose DNS query goes to
+# Google's server past the proxy (dnssec.query). PaymentIdentifier(..., openalias=False) — what the app passes
+# (tests/qml/test_qml_privacy_send.py drives the app's resolver) — sends `name@domain` to its LNURL-pay server only,
+# and finds nothing for a bare domain; the default (the desktop) still asks DNS. Stand-ins: the network of LNURL
+# (privacy_send_helpers.NetHttp) and every way to DNS (privacy_send_helpers.Dns, counted). The cell's wallet holds
+# real Contacts, so that Electrum's OpenAlias lookup reaches DNS (without contacts it stops before). Expected values by
+# hand: the LNURL-pay address of LUD-16, the OpenAlias name of the OA standard ('@' becomes '.'), the data of the
+# payRequest of tests/test_lnurl_error.py.
+
+from dns.rdatatype import TXT
+
+from .privacy_send_helpers import Dns, NetHttp
+from .test_lnurl_error import PAY_REQUEST, FIRST_STEP_URL, CALLBACK_URL
+
+
+class _ContactsDb(dict):
+    """what Contacts reads and writes of a wallet's db"""
+    def put(self, key, value):
+        self[key] = value
+
+
+class _WalletWithContacts:
+    def __init__(self, electrum_path, contacts):
+        from electrum.contacts import Contacts
+        self.config = SimpleConfig({'electrum_path': electrum_path})
+        self.contacts = Contacts(_ContactsDb(contacts=contacts))
+
+
+class TestNoOpenAlias(ElectrumTestCase):
+    # saved contacts of type openalias: a Lightning-address-like alias and a bare domain
+    CONTACTS = {'pay@coffee.example': ('openalias', 'Coffee shop'), 'coffee.example': ('openalias', 'Bakery')}
+
+    def setUp(self):
+        super().setUp()
+        self.wallet = _WalletWithContacts(self.electrum_path, self.CONTACTS)
+
+    async def resolve(self, text, *, openalias, reply=PAY_REQUEST):
+        pi = PaymentIdentifier(self.wallet, text, openalias=openalias)
+        self.assertEqual(PaymentIdentifierState.NEED_RESOLVE, pi.state)
+        with Dns() as dns_, NetHttp(reply) as http:
+            await pi._do_resolve()
+        return pi, dns_.calls, http.calls
+
+    def assertLightningAddress(self, pi):
+        self.assertEqual((PaymentIdentifierType.LNADDR, PaymentIdentifierState.LNURLP_FINALIZE, FIRST_STEP_URL,
+                          LNURL6Data(callback_url=CALLBACK_URL, max_sendable_sat=1000000, min_sendable_sat=1,
+                                     metadata_plaintext='coffee', comment_allowed=2000), None),
+                         (pi.type, pi.state, pi.lnurl, pi.lnurl_data, pi.error))
+
+    async def test_a_lightning_address_goes_to_its_lnurl_server_only(self):
+        for text in ('pay@coffee.example', 'lightning:pay@coffee.example', 'Pay@Coffee.Example'):
+            with self.subTest(text=text):
+                pi, dns_calls, http_calls = await self.resolve(text, openalias=False)
+                self.assertEqual(([], [('get', FIRST_STEP_URL, None)]), (dns_calls, http_calls))
+                self.assertLightningAddress(pi)
+
+    async def test_a_bare_domain_is_not_found_without_asking_anyone(self):
+        pi, dns_calls, http_calls = await self.resolve('coffee.example', openalias=False)
+        self.assertEqual(([], [], PaymentIdentifierType.DOMAINLIKE, PaymentIdentifierState.NOT_FOUND, None, None),
+                         (dns_calls, http_calls, pi.type, pi.state, pi.error, pi.openalias_data))
+
+    async def test_a_server_that_is_not_lnurl_pay_is_not_found(self):
+        for reply in ({'tag': 'withdrawRequest'}, {'tag': 'payRequest'}, ['x'], {}):
+            with self.subTest(reply=reply):
+                pi, dns_calls, http_calls = await self.resolve('pay@coffee.example', openalias=False, reply=reply)
+                self.assertEqual(([], [('get', FIRST_STEP_URL, None)], PaymentIdentifierType.EMAILLIKE,
+                                  PaymentIdentifierState.NOT_FOUND, None, None),
+                                 (dns_calls, http_calls, pi.type, pi.state, pi.error, pi.server_error))
+
+    async def test_saved_openalias_contacts(self):
+        # the contact's alias is a Lightning address: asked of its LNURL-pay server, never of DNS
+        pi, dns_calls, http_calls = await self.resolve('Coffee shop', openalias=False)
+        self.assertEqual(([], [('get', FIRST_STEP_URL, None)]), (dns_calls, http_calls))
+        self.assertLightningAddress(pi)
+        # the contact's alias is a bare domain: not found, nobody asked
+        pi, dns_calls, http_calls = await self.resolve('Bakery', openalias=False)
+        self.assertEqual(([], [], PaymentIdentifierType.EMAILLIKE, PaymentIdentifierState.NOT_FOUND, None),
+                         (dns_calls, http_calls, pi.type, pi.state, pi.error))
+
+    async def test_the_default_still_asks_dns(self):
+        """the desktop's behaviour, as in Electrum: the OpenAlias query goes out next to the LNURL request"""
+        pi, dns_calls, http_calls = await self.resolve('pay@coffee.example', openalias=True)
+        self.assertEqual(([('dnssec.query', 'pay.coffee.example', TXT)], [('get', FIRST_STEP_URL, None)]),
+                         (dns_calls, http_calls))
+        self.assertLightningAddress(pi)
+        pi = PaymentIdentifier(self.wallet, 'coffee.example')  # the keyword left out
+        with Dns() as dns_, NetHttp({}) as http:
+            await pi._do_resolve()
+        self.assertEqual(([('dnssec.query', 'coffee.example', TXT)], [], PaymentIdentifierState.NOT_FOUND),
+                         (dns_.calls, http.calls, pi.state))

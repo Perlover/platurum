@@ -11,7 +11,8 @@ decimals) by msat() below — the inverse of the formatter, not the formatter.
 
 - S-r  "Can receive" in every recorded case, sat and BTC: the total is the page's figure, it is the largest row and that
        row is marked once; the Lightning-only parts and the send-only parts are hidden; the five items; the example;
-       the words of the rows out of the calculation (receive: "the node has"); {} still draws the example.
+       the words of the rows out of the calculation (receive: "the node has"); {} still draws the example. BR-293: with
+       no open channel (none at all, or channel backups only) the first sentence is its own, without "up to 0 sat".
 - S-ch the channel windows: title, the first sentence by the status (the reason word for offline, connecting, opening,
        frozen, frozen for receiving), the card (rows by the hold; drawn amounts == the map's exact msat;
        side − in flight − reserve − fees = by balance; the total == the page's figure), the line under it; the
@@ -115,10 +116,16 @@ class TestReceiveWindow(_Maps):
                 self.assertEqual([], r['overflow'])
                 self.assertEqual('Can receive', r['title'])
                 self.assertEqual(('Can receive', fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
-                self.assertEqual(
-                    'Right now a payment of up to # fits into one of your channels without splitting.',
-                    re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
-                self.assertEqual([fig], numbers(r['lead']['text']))
+                if r['job'] in ('0', 'backups'):
+                    # BR-293: no open channel (none at all, or channel backups only): a sentence of its own, no "0 sat"
+                    self.assertEqual('Right now you cannot receive over Lightning: there are no open channels.',
+                                     r['lead']['text'])
+                    self.assertEqual([], numbers(r['lead']['text']))
+                else:
+                    self.assertEqual(
+                        'Right now a payment of up to # fits into one of your channels without splitting.',
+                        re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
+                    self.assertEqual([fig], numbers(r['lead']['text']))
                 self.assertTrue(r['head']['visible'])
                 self.assertEqual(len(ITEMS_RECV), len(r['items']['texts']))
                 for term, text in zip(ITEMS_RECV, r['items']['texts']):

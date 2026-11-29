@@ -8461,6 +8461,10 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 — ձեր միջոցներն են Lightning ալիքներում՝ ձեր մասը ամեն ալիքում, կապի մեջ է այն, թե ոչ։ Փակվող ալիքը այս գումարից անմիջապես դուրս չի գալիս: ներքևում նրա տողում նշված է՝ արդյոք դեռ ներառված է։"
 
+msgctxt "ExplainMoney|"
+msgid "Right now you cannot receive over Lightning: there are no open channels."
+msgstr "Հիմա Lightning-ով ստանալ չեք կարող: բաց ալիքներ չկան։"
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Right now a payment of up to %1 fits into one of your channels without splitting."

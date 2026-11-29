@@ -27,6 +27,59 @@ M3Dialog {
     property int expiry: _expiryChoices[0].value
     property bool isLightning: false
 
+    // Platurum (BR-273, plan amounts-tile D8, F3, check E4): under the amount «⚡ Can receive: N sat» and under the fiat
+    // amount (while a rate is known) «⚡ ≈ N CZK», each followed by the on-chain chain icon and «∞» (on-chain takes any
+    // amount); a Lightning wallet only. An amount above N turns them to the error colour. The Lightning button takes an
+    // amount on the channels by the core's rule (wallet.py: N > 0 and amount <= N): an amount above N is red and not
+    // taken; at N = 0 nothing is taken, while the line stays grey until an amount is typed. A tap opens «Can
+    // receive» (the field gives up its focus and the keyboard goes first: the window is at the bottom of the screen).
+    // N is the wallet's «Can receive» (the total of that window); the texts are calls, refreshed on the events that
+    // change them. Every sat figure here is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps; review 1,
+    // F1)
+    readonly property bool _limitShown: Daemon.currentWallet !== null && Daemon.currentWallet.isLightning
+    property real _limitSat: 0
+    property string _limitText
+    property string _limitFiat
+    readonly property real _amountSat: amountBtc.textAsSats ? amountBtc.textAsSats.satsInt : 0
+    // the channels take this amount (F3: as the core, an amount equal to N included)
+    readonly property bool _channelsTake: Daemon.currentWallet.isLightning
+        && Daemon.currentWallet.lightningCanReceive.satsInt > 0
+        && Daemon.currentWallet.lightningCanReceive.satsInt >= _amountSat
+    readonly property bool _limitWarn: _amountSat > _limitSat
+    function _refreshLimit() {
+        if (!dialog._limitShown) {
+            dialog._limitSat = 0
+            dialog._limitText = ''
+            dialog._limitFiat = ''
+            return
+        }
+        var n = Daemon.currentWallet.lightningCanReceive
+        dialog._limitSat = n.satsInt
+        dialog._limitText = qsTranslate('AmountLimit', 'Can receive: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
+        dialog._limitFiat = Daemon.fx.enabled && Daemon.fx.rateKnown
+            ? '\u2248 ' + m3.styledText(Daemon.fx.fiatValue(n, false) + '\u00a0' + Daemon.fx.fiatCurrency) : ''
+    }
+    function _explainLimit() {
+        amountBtc.btcfield.focus = false
+        amountBtc.fiatfield.focus = false
+        Qt.inputMethod.hide()
+        app.explainMoney('canReceive', false)
+    }
+    Connections {
+        target: Daemon.currentWallet
+        function onBalanceChanged() { dialog._refreshLimit() }
+    }
+    Connections {
+        target: Config
+        function onBaseUnitChanged() { dialog._refreshLimit() }
+        function onThousandsSeparatorChanged() { dialog._refreshLimit() }
+    }
+    Connections {
+        target: Daemon.fx
+        function onEnabledUpdated() { dialog._refreshLimit() }
+        function onQuotesUpdated() { dialog._refreshLimit() }
+    }
+
     // RequestExpiryComboBox.qml:16-20
     readonly property var _expiryChoices: [
         { text: qsTranslate('RequestExpiryComboBox', '10 minutes'), value: 10*60 },
@@ -72,6 +125,26 @@ M3Dialog {
             M3AmountField {
                 id: amountBtc
                 Layout.fillWidth: true
+                belowShown: dialog._limitShown
+                below: [
+                    M3AmountLimit {
+                        objectName: 'amountLimitReceive'
+                        text: dialog._limitText
+                        warn: dialog._limitWarn
+                        onchainAny: true
+                        onClicked: dialog._explainLimit()
+                    }
+                ]
+                fiatBelowShown: dialog._limitShown && dialog._limitFiat !== ''
+                fiatBelow: [
+                    M3AmountLimit {
+                        objectName: 'amountLimitReceiveFiat'
+                        text: dialog._limitFiat
+                        warn: dialog._limitWarn
+                        onchainAny: true
+                        onClicked: dialog._explainLimit()
+                    }
+                ]
             }
 
             M3SelectRow {
@@ -95,12 +168,12 @@ M3Dialog {
     buttons: [
         M3Button {
             variant: 'tonal'
-            enabled: Daemon.currentWallet.isLightning && (Daemon.currentWallet.lightningCanReceive.satsInt
-                        > amountBtc.textAsSats.satsInt || Daemon.currentWallet.canGetZeroconfChannel)
+            // (Platurum BR-273 F3: the channels take an amount equal to «Can receive» too, as the core; was `>`)
+            enabled: Daemon.currentWallet.isLightning && (dialog._channelsTake || Daemon.currentWallet.canGetZeroconfChannel)
             text: qsTranslate('ReceiveDetailsDialog', 'Lightning')
             iconName: 'bolt'
             onClicked: {
-                if (Daemon.currentWallet.lightningCanReceive.satsInt > amountBtc.textAsSats.satsInt) {
+                if (dialog._channelsTake) {
                     // can receive on existing channel
                     dialog.isLightning = true
                     doAccept()
@@ -142,6 +215,7 @@ M3Dialog {
 
     // RequestExpiryComboBox.qml:21-27
     Component.onCompleted: {
+        _refreshLimit()
         for (let i = 0; i < _expiryChoices.length; i++) {
             if (_expiryChoices[i].value == Config.requestExpiry) {
                 dialog.expiry = _expiryChoices[i].value

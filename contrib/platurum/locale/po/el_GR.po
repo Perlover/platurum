@@ -8909,6 +8909,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "«Παγωμένο» στη σελίδα (%1): κανάλια παραπάνω με «παγωμένο»."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Μπορείτε να λάβετε: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Αυτό το κανάλι τώρα"
@@ -9080,6 +9085,11 @@ msgstr "Παραστατικό εντός αλυσίδας"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Παραστατικό Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Μπορείτε να στείλετε: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9905,6 +9915,11 @@ msgstr "Διεύθυνση εντός αλυσίδας"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Δημιουργία παραστατικού"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Μπορείτε να λάβετε: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

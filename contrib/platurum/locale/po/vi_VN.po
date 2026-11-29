@@ -8869,6 +8869,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "“Đã đóng băng” trên trang (%1): các kênh ở trên có ghi “đóng băng”."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Có thể nhận: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Kênh này hiện tại"
@@ -9040,6 +9045,11 @@ msgstr "Hoá đơn on-chain"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Hoá đơn Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Có thể gửi: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9858,6 +9868,11 @@ msgstr "Địa chỉ on-chain"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Tạo hoá đơn"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Có thể nhận: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

@@ -8861,6 +8861,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "“Dibekukan” di halaman (%1): saluran di atas yang bertanda “dibekukan”."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Dapat menerima: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Saluran ini sekarang"
@@ -9032,6 +9037,11 @@ msgstr "Tagihan on-chain"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Tagihan Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Dapat mengirim: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9850,6 +9860,11 @@ msgstr "Alamat on-chain"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Buat tagihan"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Dapat menerima: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

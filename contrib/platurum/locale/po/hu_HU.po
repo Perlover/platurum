@@ -8875,6 +8875,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "„Befagyasztott” az oldalon (%1): a fenti, „befagyasztva” jelölésű csatornák."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Fogadhat: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Ez a csatorna most"
@@ -9046,6 +9051,11 @@ msgstr ""
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr ""
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Küldhet: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9868,6 +9878,11 @@ msgstr ""
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Fizetési kérelem létrehozása"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Fogadhat: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

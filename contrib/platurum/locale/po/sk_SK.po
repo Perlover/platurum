@@ -8940,6 +8940,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "„Zmrazené“ na stránke (%1): kanály vyššie s označením „zmrazený“."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Môže prijímať: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Tento kanál teraz"
@@ -9111,6 +9116,11 @@ msgstr "On-chain faktúra"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Faktúra Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Môže odosielať: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9943,6 +9953,11 @@ msgstr "On-chain adresa"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Vytvoriť faktúru"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Môže prijímať: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

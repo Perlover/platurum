@@ -238,9 +238,10 @@ def explain_next_limits(rows: list, shown: list):
     return None
 
 
-def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list) -> dict:
+def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list, can_receive_sat: int = 0) -> dict:
     """The map of the "Lightning" window from one lightning_breakdown(). O2 in two pools: the frozen rows add up to
-    the page's "Frozen" figure, the others to the rest of the page's "Lightning" figure (plan v2, finding 4)."""
+    the page's "Frozen" figure, the others to the rest of the page's "Lightning" figure (plan v2, finding 4).
+    BR-273 (plan amounts-tile D4): `canReceive`, the "Can receive" figure of the same snapshot, for the window's link."""
     total, frozen = int(bd.total), int(bd.frozen_total)
     rows = sorted(bd.rows, key=lambda r: (not r.sending, -r.local_msat))
     frz = [r for r in rows if r.frozen]
@@ -259,7 +260,8 @@ def explain_lightning(bd, *, can_send_sat: int, names: dict, order: list) -> dic
                  reason=r.reason, hold='', closingNote=False, frozenMark='',
                  L=_sat_floor(r.local_msat), P=0, R=0, F=0, N=0)
         items.append((d['id'], d))
-    return dict(kind='lightning', total=total, frozen=frozen, canSend=can_send_sat, rows=_explain_order(items, order),
+    return dict(kind='lightning', total=total, frozen=frozen, canSend=can_send_sat, canReceive=can_receive_sat,
+                rows=_explain_order(items, order),
                 backups=bd.backups, channels=len(bd.rows) + len(bd.out_rows))
 
 
@@ -949,7 +951,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             lightning_sat = int(snap.lightning.total)
             can_send_sat = int(snap.can_send.total)
             if kind == 'lightning':
-                m = explain_lightning(snap.lightning, can_send_sat=can_send_sat, names=names, order=order)
+                m = explain_lightning(snap.lightning, can_send_sat=can_send_sat, names=names, order=order,
+                                      can_receive_sat=int(snap.can_receive.total))
             elif kind == 'canReceive':
                 m = explain_can_receive(snap.can_receive, names=names, order=order)
             else:

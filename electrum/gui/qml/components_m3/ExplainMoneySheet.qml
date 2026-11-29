@@ -1302,6 +1302,36 @@ M3BottomSheet {
                         }
                         onClicked: app.explainMoney('canSend', true)
                     }
+                    // BR-273 (plan amounts-tile D4): the last row of the "Lightning" window — «Can receive: %1 ›» opens the
+                    // "Can receive" window as the link above opens "Can send" (replace); always, its figure from the same
+                    // snapshot as this window (at 0 that window says why)
+                    AbstractButton {
+                        id: receiveLink
+                        objectName: 'explainReceiveLink'
+                        visible: root._ln && root._known
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(48, receiveLinkText.implicitHeight + m3.space8)
+                        contentItem: RowLayout {
+                            spacing: 2
+                            M3Text {
+                                id: receiveLinkText
+                                objectName: 'explainReceiveLinkText'
+                                Layout.fillWidth: true
+                                role: 'labelLarge'
+                                color: m3.primary
+                                wrapMode: Text.Wrap
+                                textFormat: Text.StyledText
+                                text: root._t(qsTranslate('ExplainMoney', 'Can receive: %1')).arg(m3.styledText(Config.formatSats(root.m.canReceive || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
+                            }
+                            M3Icon {
+                                iconName: 'chevron_right'
+                                size: 18
+                                mono: true
+                                color: m3.primary
+                            }
+                        }
+                        onClicked: app.explainMoney('canReceive', true)
+                    }
                 }
             }
 

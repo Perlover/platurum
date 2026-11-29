@@ -929,3 +929,6 @@ ChannelBackup|	Request closing	both	8cd6121d3766a8f4baa93eefb4d350ecbff50e7c5d14
 ChannelBackup|	The network fee is taken from the channel funds. Your part comes to the balance of this wallet.	both	79377e43ee58a0a544f37e54adf9c598dcf8db3772bbbf026ad8c4e1d4d95fd9	fork	OK		The network fee will be deducted from the channel funds. Your part will come to this wallet's balance.
 ChannelBackup|	The backup is loaded. Nothing was sent.	both	2dbb78189653f1ab3bae5eefd79be2976c902fcf3ea609aa1efa3c50db2bb88d	fork	OK		Copy loaded. Nothing sent.
 ChannelBackup	{} will be asked to close the channel. The request cannot be undone.	both	d46134e5b2cff6afa98a0c20f3772f9a40ced77868bc2853c1d7fc2a3eb54723	fork	OK	the step «Get your Lightning funds back» (BR-259 restore-lightning)	The request to close the channel will be received by: {}. The request cannot be cancelled.
+ExplainMoney|	Can receive: %1	both	c18ba08eefe4b79afa2c674a350dd6c1c1ede913f1b25cd8446e42988bda7abd	fork	OK		Can be received: %1
+AmountLimit|	Can send: %1	both	1ae20fafa041752598bc4908f635be812ec3c426f0902beff324da3755d3006b	fork	OK		Can be sent: %1
+AmountLimit|	Can receive: %1	both	c18ba08eefe4b79afa2c674a350dd6c1c1ede913f1b25cd8446e42988bda7abd	fork	OK		Can be received: %1

@@ -931,3 +931,6 @@ ChannelBackup|	Both the backup and the seed only ask the other node to close the
 ChannelBackup|	Request closing	both	15006d8ab6ba916434b1834a768efe4710568ad48991172cf4aaf5e51c13a179	fork	OK	the step «Get your Lightning funds back» (BR-259 restore-lightning)	Request the closing
 ChannelBackup|	The network fee is taken from the channel funds. Your part comes to the balance of this wallet.	both	ce22af46138ba160ef1baadc6b5e284a318db72e79be8dbbb8bea44171d41f2f	fork	OK		The network fees are taken from the channel funds. Your share arrives in this wallet's balance.
 ChannelBackup|	The backup is loaded. Nothing was sent.	both	042519f6204e7a8c946f8a993dd145c6136f1b57fa284bbb72a0dea0276929ae	fork	OK		The backup is loaded. Nothing was sent.
+ExplainMoney|	Can receive: %1	both	2e3d960fc66a89445752841c0d9a469f20cba33db6338c511a2bfc13fea16a3c	fork	OK		Can receive: %1
+AmountLimit|	Can send: %1	both	8b1cd7def801b0e52f2e6d7d4230dffda195e6591ca8882d9f0dfb28ef69eb30	fork	OK		Can send: %1
+AmountLimit|	Can receive: %1	both	2e3d960fc66a89445752841c0d9a469f20cba33db6338c511a2bfc13fea16a3c	fork	OK		Can receive: %1

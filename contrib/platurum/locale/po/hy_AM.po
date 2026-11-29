@@ -8909,6 +8909,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "«Սառեցված» էջում (%1): վերևում «սառեցված» նշումով ալիքները։"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Կարող եք ստանալ: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Այս ալիքը հիմա"
@@ -9080,6 +9085,11 @@ msgstr "Շղթայական հաշիվ-ֆակտուրա"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Lightning հաշիվ-ֆակտուրա"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Կարող եք ուղարկել: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9905,6 +9915,11 @@ msgstr "Շղթայական հասցե"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Հաշիվ-ֆակտուրայի ստեղծում"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Կարող եք ստանալ: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

@@ -934,3 +934,6 @@ ChannelBackup|	Request closing	both	1287afa3360039aff2fda72ce27cf7c4e44e4dd7906b
 ChannelBackup|	The network fee is taken from the channel funds. Your part comes to the balance of this wallet.	both	9c10a274ab1c27ff104a263dd3026cb559d48b3f0694bface41220e3a447aef1	fork	OK		The network fee is taken from the channel funds. Your part goes into this wallet's balance.
 ChannelBackup|	The backup is loaded. Nothing was sent.	both	d469c6e39a116ebafb4a76ca39ee0812e3874faebecef3922240849155a9e440	fork	OK		Backup loaded. Nothing was sent.
 ChannelBackup|	If this wallet had Lightning channels, their backup helps you get the funds back to this phone.	both	6f98679ec7af924df43adc510ce95ec5fbb643be64e49b5b0a40eb210f67bb3a	fork	OK		If this wallet used to have Lightning channels, its backup helps you get the funds back to this phone.
+ExplainMoney|	Can receive: %1	both	aea1421986a25647a8a3a3561d89e77facdf8f18b414e8c275cf16d21b15fa97	fork	OK		Can receive: %1
+AmountLimit|	Can send: %1	both	95bf9fb4392cb5f7ed752b9f500d3829cef3dd629dfd0e2e2e5e936a96d1bc1f	fork	OK		Can send: %1
+AmountLimit|	Can receive: %1	both	aea1421986a25647a8a3a3561d89e77facdf8f18b414e8c275cf16d21b15fa97	fork	OK		Can receive: %1

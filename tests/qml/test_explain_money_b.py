@@ -94,6 +94,15 @@ class TestReceiveFigure(_Kit):
         largest = [r for r in m['rows'] if r['largest']]
         self.assertEqual([(self.a.channel_id.hex(), figure)], [(r['id'], r['amount']) for r in largest])
 
+    async def test_r1_the_lightning_window_link_one_snapshot(self):
+        # BR-273 (amounts-tile plan v1 D4, S6): the "Lightning" window's map carries the «Can receive» figure of its link
+        # from the SAME snapshot as the "Can receive" window's total and the page's figure
+        ln = self.qw.explainMoney('lightning', [])
+        recv = self.qw.explainMoney('canReceive', [])
+        self.assertEqual(1, self.qw._money_computes)
+        self.assertEqual(350_000, ln['canReceive'])    # by hand, as test_r1: alice's side 360 000 less our reserve 10 000
+        self.assertEqual((ln['canReceive'], ln['canReceive']), (recv['total'], self.qw.lightningCanReceive.satsInt))
+
     async def test_r2_a_miss_from_the_window_writes_the_page(self):
         held = self.qw.lightningCanReceive
         self.assertEqual(350_000, held.satsInt)
@@ -201,7 +210,8 @@ class TestChannelPageConfig(_Kit):
 # part A's maps (its plan v2 D4 + the code of its fix round 1): the keys of the default windows, written out
 CAN_SEND_KEYS = {'kind', 'total', 'lightning', 'fee', 'rows', 'backups', 'channels', 'counted', 'anyOpen', 'next',
                  'trampoline', 'feePercent', 'feeCutoff', 'example', 'gen'}
-LIGHTNING_KEYS = {'kind', 'total', 'frozen', 'canSend', 'rows', 'backups', 'channels', 'gen'}
+# BR-273 (amounts-tile plan v1 D4): + canReceive, the "Can receive" figure of the same snapshot (the window's last link)
+LIGHTNING_KEYS = {'kind', 'total', 'frozen', 'canSend', 'canReceive', 'rows', 'backups', 'channels', 'gen'}
 ROW_KEYS = {'id', 'name', 'amount', 'right', 'reason', 'hold', 'closingNote', 'frozenMark', 'L', 'P', 'R', 'F', 'N'}
 EXAMPLE_KEYS = {'aL', 'a', 'bL', 'bR', 'bF', 'b', 'ln', 'fee', 'total'}
 GENERAL_KEYS = {'trampoline', 'feePercent', 'feeCutoff', 'example'}

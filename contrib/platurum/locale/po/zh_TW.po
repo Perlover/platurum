@@ -8869,6 +8869,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "頁面上的「已凍結」（%1）：即上方標有「凍結」的通道。"
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "可接收：%1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "此通道目前"
@@ -9040,6 +9045,11 @@ msgstr "鏈上發票"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Lightning 發票"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "可發送：%1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9858,6 +9868,11 @@ msgstr "鏈上位址"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "建立發票"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "可接收：%1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

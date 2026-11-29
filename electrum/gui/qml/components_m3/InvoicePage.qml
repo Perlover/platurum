@@ -55,6 +55,49 @@ M3Page {
     // the amount is shown as a figure only when it is a real amount (InvoiceDialog.qml:166-214)
     readonly property bool _amountValid: !_invoice_amount.isMax && !_invoice_amount.isEmpty
     property bool _editmode: false
+    // Platurum (BR-273, plan amounts-tile D7, check E3, N6): a Lightning invoice without amount — «⚡ Can send: N sat»
+    // under the amount being entered (and «≈ N CZK» under the fiat amount while a rate is known); a tap puts N, read from
+    // the wallet at the tap, into the field. Never on an on-chain invoice (its edit mode is entered too) nor without
+    // Lightning; disabled with the editor (expired), at N = 0, while paying and when paid. The old «Can send» row is hidden
+    // while this line is shown. N is the wallet's «Can send» (the total of that window); the texts are calls, refreshed
+    // on the events that change them. N is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps; review 1,
+    // F2)
+    readonly property bool _limitShown: _editmode && _isLightning && Daemon.currentWallet !== null
+        && Daemon.currentWallet.isLightning
+    property real _limitSat: 0
+    property string _limitText
+    property string _limitFiat
+    readonly property bool _limitTappable: _limitSat > 0 && !_inProgress && !_paid
+    function _refreshLimit() {
+        if (!root._limitShown) {
+            root._limitSat = 0
+            root._limitText = ''
+            root._limitFiat = ''
+            return
+        }
+        var n = Daemon.currentWallet.lightningCanSend
+        root._limitSat = n.satsInt
+        root._limitText = qsTranslate('AmountLimit', 'Can send: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
+        root._limitFiat = Daemon.fx.enabled && Daemon.fx.rateKnown
+            ? '\u2248 ' + m3.styledText(Daemon.fx.fiatValue(n, false) + '\u00a0' + Daemon.fx.fiatCurrency) : ''
+    }
+    function _putLimit() {
+        if (!root._limitShown || root._inProgress || root._paid)
+            return
+        var v = Daemon.currentWallet.lightningCanSend.satsInt
+        if (v > 0)
+            amountBtc.text = Config.formatSatsForEditing(v)
+    }
+    on_LimitShownChanged: _refreshLimit()
+    Connections {
+        target: Config
+        function onBaseUnitChanged() { root._refreshLimit() }
+        function onThousandsSeparatorChanged() { root._refreshLimit() }
+    }
+    Connections {
+        target: Daemon.fx
+        function onEnabledUpdated() { root._refreshLimit() }
+    }
     readonly property bool _wide: root.width >= 600
     // Platurum (BR-68): the lines an address may take above 100 %: more than any address needs (x4, 360 dp)
     readonly property int _addressMaxLines: 100
@@ -360,6 +403,24 @@ M3Page {
                                 if (!amountMax.checked)
                                     invoice.amountOverride.copyFrom(textAsSats)
                             }
+                            belowShown: root._limitShown
+                            below: [
+                                M3AmountLimit {
+                                    objectName: 'amountLimitSend'
+                                    text: root._limitText
+                                    enabled: root._limitTappable
+                                    onClicked: root._putLimit()
+                                }
+                            ]
+                            fiatBelowShown: root._limitShown && root._limitFiat !== ''
+                            fiatBelow: [
+                                M3AmountLimit {
+                                    objectName: 'amountLimitSendFiat'
+                                    text: root._limitFiat
+                                    enabled: root._limitTappable
+                                    onClicked: root._putLimit()
+                                }
+                            ]
                             Connections {
                                 target: invoice.amountOverride
                                 function onSatsIntChanged() {
@@ -628,7 +689,8 @@ M3Page {
                             : ''
                     }
                     InfoItem {
-                        visible: root._isLightning && Daemon.currentWallet.isLightning
+                        // (BR-273: hidden while the line under the amount being entered says it)
+                        visible: root._isLightning && Daemon.currentWallet.isLightning && !root._limitShown
                         headline: qsTranslate('BalanceDetails', 'Can send')
                         // the amount wraps, never ends with "…" (a large text size: the digits on two lines, the unit
                         // on a third)
@@ -819,13 +881,19 @@ M3Page {
 
     Connections {
         target: Daemon.fx
-        function onQuotesUpdated() { root.setFiatValue() }
+        function onQuotesUpdated() {
+            root.setFiatValue()
+            root._refreshLimit()
+        }
     }
 
     // Platurum (BR-164, design 4.5): the page re-checks itself when the wallet's balance changes — while it shows the
     // refusal, or for an on-chain invoice (QEInvoice.recheckOnBalance decides; a «Payment failed: ...» line stays)
     Connections {
         target: Daemon.currentWallet
-        function onBalanceChanged() { root.invoice.recheckOnBalance() }
+        function onBalanceChanged() {
+            root.invoice.recheckOnBalance()
+            root._refreshLimit()
+        }
     }
 }

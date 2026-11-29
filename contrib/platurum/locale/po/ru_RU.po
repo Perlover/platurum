@@ -8949,6 +8949,11 @@ msgctxt "ExplainMoney|"
 msgid "“Frozen” on the page (%1): the channels marked “frozen” above."
 msgstr "«Заморожено» на странице (%1) — каналы выше с пометкой «заморожен»."
 
+#, qt-format
+msgctxt "ExplainMoney|"
+msgid "Can receive: %1"
+msgstr "Можно получить: %1"
+
 msgctxt "ExplainMoney|"
 msgid "This channel right now"
 msgstr "Этот канал сейчас"
@@ -9120,6 +9125,11 @@ msgstr "Ончейн-счёт"
 msgctxt "InvoiceDialog|"
 msgid "Lightning Invoice"
 msgstr "Счёт Lightning"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can send: %1"
+msgstr "Можно отправить: %1"
 
 msgctxt "InvoiceDialog|"
 msgid "All on-chain funds"
@@ -9952,6 +9962,11 @@ msgstr "Ончейн-адрес"
 msgctxt "ReceiveDetailsDialog|"
 msgid "Create Invoice"
 msgstr "Создать счёт"
+
+#, qt-format
+msgctxt "AmountLimit|"
+msgid "Can receive: %1"
+msgstr "Можно получить: %1"
 
 msgctxt "RequestExpiryComboBox|"
 msgid "10 minutes"

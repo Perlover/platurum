@@ -543,6 +543,8 @@ class TestTermsNotAskedAgain(ElectrumTestCase):
         config.TERMS_OF_USE_ACCEPTED = 1
         qc = QEConfig(config)
         self.addCleanup(delete_qobject, qc)
+        # the singleton's class attribute too: a later QEConfig() of this process must not refuse (track open-gate, round 2)
+        self.addCleanup(setattr, QEConfig, 'instance', None)
         self.assertIs(True, qc.termsOfUseAccepted)
 
 

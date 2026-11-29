@@ -189,6 +189,34 @@ ChannelDetails	Channel Backup	0	implementer		channel type name of a backup chann
 	It may be imported in another wallet with the same seed.	0	agent		channel backup advice
 	Close Lightning channel?	1	agent	action	close channel with funds
 	Could not close channel: 	1	agent	action	close channel failure
+ChannelBackup	Opening cancelled. Your funds have not moved.	1	regex		MONEY_RE: funds
+ChannelBackup	The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved.	1	regex		MONEY_RE: sent
+ChannelBackup	Channel backup	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row: a label
+ChannelBackup	First choose where to keep it. Until then you cannot connect or open a channel.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.none: nothing opens until a place is chosen
+ChannelBackup	No access to {}	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.noaccess: a place that does not work (no promise about funds)
+ChannelBackup	Opening will wait until the backup is written. Check the place or choose another.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.noaccess.sub: the opening waits until the backup is written
+ChannelBackup	Share manually · you send it after opening	1	regex		MONEY_RE: send
+ChannelBackup	{} · updates by itself · and manually	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.mixed: the place
+ChannelBackup	{} · updates by itself	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.auto: the place
+ChannelBackup	{} and {} more · updates by itself	1	regex		MONEY_RE: more
+ChannelBackup	No access to the file.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.why.noaccess: why a place failed
+ChannelBackup	{} does not answer.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.why.offline: why a place failed
+ChannelBackup	Writing takes too long.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.why.timeout: why a place failed
+ChannelBackup	The channel with {} is ready, but its backup could not be written to {}.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.fail.text: the backup could not be written
+ChannelBackup	The opening transaction has not been sent yet: your funds have not moved.	1	regex		MONEY_RE: sent
+ChannelBackup	Cancel opening	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.cancel: the button that deletes the opening
+ChannelBackup	Yes, open the channel	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.asksent.yes: the button that sends the opening transaction
+ChannelBackup	No	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.asksent.no: the button that sends nothing
+ChannelBackup	The opening transaction goes to the network only after your “Yes”.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.asksent.text: the transaction goes only after «Yes»
+ChannelBackup	Saving the channel backup…	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.saving: a progress title
+ChannelBackup	The opening transaction goes to the network once the backup is written to {}.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.saving.text: the transaction goes once the backup is written
+ChannelBackup	Backup not saved	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.fail.title: the backup is not saved
+ChannelBackup	Did you send the backup?	1	regex		MONEY_RE: send
+ChannelBackup	The channel with {} is waiting for its backup	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	card.gate: the channel waits for its backup
+ChannelBackup	First choose where to keep the channel backup: the “Channel backup” line at the top.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	note.choose: where to choose the place
+ChannelBackup	This channel can also be found from your seed. Its backup is written in the background.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.recoverable: the channel is found from the seed
+ChannelBackup	Channel backup written: {}.	1	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.written: the backup is written
+ChannelBackup	Send the channel backup: it now holds the new channel.	1	regex		MONEY_RE: Send
 	No node in the network map meets the conditions yet. You can paste the address of a node.	0	agent		node map selection
 	The map of the Lightning Network is still loading.	0	agent		network map loading
 	Could not read the map of the Lightning Network. Try again.	0	agent		network map error
@@ -263,6 +291,7 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	You are offline.	0	agent		offline notice
 	Confirm Lightning swap?	1	regex		MONEY_RE: swap
 	Invalid transaction	0	agent		transaction parse error
+ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: sent
 	removed	1	agent	status	transaction status in details
 	Transaction not found	0	agent		transaction lookup error
 	Are you sure you want to remove this transaction?	1	agent	action	remove transaction affects balance
@@ -977,10 +1006,6 @@ ChannelOpenProgressDialog|	Opening Channel...	1	agent	action	opening channel com
 ChannelOpenProgressDialog|	Success!	0	agent		generic success
 ChannelOpenProgressDialog|	Problem opening channel	1	agent	action	channel opening failure
 ChannelOpenProgressDialog|	Ok	0	agent		generic button
-ChannelOpenProgressDialog|	Save Channel Backup	0	agent		backup action
-ChannelOpenProgressDialog|	The channel you created is not recoverable from seed.	0	agent		backup note
-ChannelOpenProgressDialog|	To prevent fund losses, please save this backup on another device.	1	regex		MONEY_RE: fund
-ChannelOpenProgressDialog|	It may be imported in another Electrum wallet with the same seed.	0	agent		backup note
 Channels|	Do you want to create your first channel?	1	agent	action	open first channel
 ChannelsTab|	This wallet has no Lightning	0	agent		feature disabled
 ChannelsTab|	Lightning can be enabled in Wallet details.	0	agent		feature hint

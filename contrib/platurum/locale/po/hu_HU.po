@@ -683,6 +683,129 @@ msgstr ""
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Megnyitás megszakítva. A pénzed nem mozdult el."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "A megnyitó tranzakció nem lett elküldve: ez a csatorna már nem nyitható meg. Szakítsd meg a megnyitást: a pénzed nem mozdult el."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Előbb válaszd ki, hol tárold. Addig se csatlakozni, se csatornát nyitni nem tudsz."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Nincs hozzáférés: {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "A megnyitás megvárja a biztonsági mentés kiírását. Ellenőrizd a helyet, vagy válassz másikat."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Megosztás kézzel · a megnyitás után te küldöd el"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · magától frissül · és kézzel"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · magától frissül"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} és még {} · magától frissül"
+msgstr[1] "{} és még {} · magától frissül"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Nincs hozzáférés a fájlhoz."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} nem válaszol."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "A kiírás túl sokáig tart."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "A csatorna ({}) kész, de a biztonsági mentését nem sikerült kiírni ide: {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "A megnyitó tranzakció még nincs elküldve: a pénzed nem mozdult el."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Megnyitás megszakítása"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Igen, csatorna megnyitása"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "A megnyitó tranzakció csak az „Igen” után kerül a hálózatra."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Csatorna biztonsági mentés kiírása…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "A megnyitó tranzakció akkor kerül a hálózatra, amikor a biztonsági mentés kiíródott ide: {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "A biztonsági mentés nincs elmentve"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Elküldted a biztonsági mentést?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "A csatorna ({}) a biztonsági mentésére vár"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Előbb válaszd ki, hol tárold a csatorna biztonsági mentést: fent a „Csatorna biztonsági mentés” sor."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Ez a csatorna a magodból is megtalálható. A biztonsági mentése a háttérben íródik ki."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Csatorna biztonsági mentés kiírva: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Küldd el a csatorna biztonsági mentést: már benne van az új csatorna."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "A hálózati térképen még egyetlen csomópont sem felel meg a feltételeknek. Beillesztheted egy csomópont címét."
 
@@ -918,6 +1041,10 @@ msgstr ""
 
 msgid "Invalid transaction"
 msgstr "Érvénytelen tranzakció"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Csatorna biztonsági mentésre vár: még nincs elküldve."
 
 msgid "removed"
 msgstr "eltávolítva"
@@ -7627,22 +7754,6 @@ msgstr ""
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr ""
 
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"

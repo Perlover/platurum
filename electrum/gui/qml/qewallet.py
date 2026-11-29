@@ -487,12 +487,16 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         # Platurum (BR-259, plan v2 Р-П): the wallet's channel backup, made at once (not lazily) so that a channel opened
         # to a loaded wallet that is not the current one is written too
         self._channelBackup = None
+        self._channelGate = None
         self._make_channel_backup()
 
     def _make_channel_backup(self):
         if self._channelBackup is None and self.wallet.lnworker is not None:
             try:
                 self._channelBackup = QEChannelBackup(self.wallet, parent=self)
+                # Platurum (BR-259, track open-gate): an own opening waits for the backup (made with it, stopped with it)
+                from .qechannelgate import QEChannelGate
+                self._channelGate = QEChannelGate(self.wallet, self._channelBackup, parent=self)
             except Exception:
                 self._logger.exception('could not start the channel backup')
             self.channelBackupChanged.emit()
@@ -501,6 +505,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @pyqtProperty(QObject, notify=channelBackupChanged)  # QObject: a class Qt does not know reaches QML as undefined
     def channelBackup(self):
         return self._channelBackup
+
+    @pyqtProperty(QObject, notify=channelBackupChanged)
+    def channelGate(self):
+        return self._channelGate
 
     synchronizingChanged = pyqtSignal()
     @pyqtProperty(bool, notify=synchronizingChanged)
@@ -608,6 +616,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if self not in QEWallet.__instances:
             return
         QEWallet.__instances.remove(self)
+        if self._channelGate is not None:
+            self._channelGate.stop()  # track open-gate: no send after this wallet is gone
         if self._channelBackup is not None:
             self._channelBackup.stop()  # no write after this wallet is gone (edit E3: the object's own guard too)
         if self._money_config is not None:

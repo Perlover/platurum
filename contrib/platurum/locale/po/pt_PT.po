@@ -691,6 +691,129 @@ msgstr "Fechar canal Lightning?"
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Abertura cancelada. Os seus fundos não foram movimentados."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "A transação de abertura não foi enviada: este canal já não pode ser aberto. Cancele a abertura: os seus fundos não foram movimentados."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Escolha primeiro onde a guardar. Até lá, não pode conectar nem abrir um canal."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Sem acesso a {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "A abertura aguardará até a cópia de segurança ser escrita. Verifique o local ou escolha outro."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Partilhar manualmente · envia-a após a abertura"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · atualiza-se sozinha · e manualmente"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · atualiza-se sozinha"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} e mais {} · atualiza-se sozinha"
+msgstr[1] "{} e mais {} · atualiza-se sozinha"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Sem acesso ao ficheiro."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} não responde."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "A escrita está a demorar demasiado."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "O canal com {} está pronto, mas não foi possível escrever a cópia de segurança dele em {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "A transação de abertura ainda não foi enviada: os seus fundos não foram movimentados."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Cancelar abertura"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Sim, abrir o canal"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "A transação de abertura só segue para a rede depois do seu «Sim»."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "A guardar a cópia de segurança dos canais…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "A transação de abertura segue para a rede assim que a cópia de segurança for escrita em {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Cópia de segurança não guardada"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Enviou a cópia de segurança?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "O canal com {} aguarda a cópia de segurança"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Escolha primeiro onde guardar a cópia de segurança dos canais: a linha «Cópia de segurança dos canais» no topo."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Este canal também pode ser encontrado a partir da sua semente. A cópia de segurança dele é escrita em segundo plano."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Cópia de segurança dos canais escrita: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Envie a cópia de segurança dos canais: agora contém o novo canal."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Ainda nenhum nó do mapa da rede cumpre as condições. Pode colar o endereço de um nó."
 
@@ -926,6 +1049,10 @@ msgstr "Confirmar swap Lightning?"
 
 msgid "Invalid transaction"
 msgstr "Transação inválida"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "A aguardar a cópia de segurança dos canais: ainda não enviada."
 
 msgid "removed"
 msgstr "removida"
@@ -7662,22 +7789,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Guardar cópia de segurança do canal"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "O canal que criou não é recuperável a partir da semente."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Para evitar perdas de fundos, por favor guarde esta cópia de segurança noutro dispositivo."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Pode ser importada noutra carteira Electrum com a mesma semente."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
@@ -11431,6 +11542,22 @@ msgstr "Pedir segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termos e condições"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Guardar cópia de segurança do canal"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "O canal que criou não é recuperável a partir da semente."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Para evitar perdas de fundos, por favor guarde esta cópia de segurança noutro dispositivo."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Pode ser importada noutra carteira Electrum com a mesma semente."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Synchronize labels"

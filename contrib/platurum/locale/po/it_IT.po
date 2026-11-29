@@ -683,6 +683,129 @@ msgstr ""
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Apertura annullata. I tuoi fondi non si sono mossi."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "La transazione di apertura non è stata inviata: questo canale non può più essere aperto. Annulla l'apertura: i tuoi fondi non si sono mossi."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Prima scegli dove conservarlo. Fino ad allora non puoi connetterti né aprire un canale."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Nessun accesso a {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "L'apertura attenderà che il backup sia scritto. Controlla la posizione o scegline un'altra."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Condividi manualmente · lo invii tu dopo l'apertura"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · si aggiorna da solo · e manualmente"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · si aggiorna da solo"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} e {} altra · si aggiorna da solo"
+msgstr[1] "{} e altre {} · si aggiorna da solo"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Nessun accesso al file."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} non risponde."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "La scrittura richiede troppo tempo."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Il canale con {} è pronto, ma non è stato possibile scriverne il backup in {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "La transazione di apertura non è ancora stata inviata: i tuoi fondi non si sono mossi."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Annulla apertura"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Sì, apri il canale"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "La transazione di apertura va in rete solo dopo il tuo «Sì»."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Salvataggio del backup dei canali…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "La transazione di apertura va in rete appena il backup è scritto in {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Backup non salvato"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Hai inviato il backup?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Il canale con {} attende il suo backup"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Prima scegli dove conservare il backup dei canali: la riga «Backup dei canali» in alto."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Questo canale si può ritrovare anche dal tuo seed. Il suo backup viene scritto in secondo piano."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Backup dei canali scritto: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Invia il backup dei canali: ora contiene il nuovo canale."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Nessun nodo nella mappa della rete soddisfa ancora le condizioni. Puoi incollare l'indirizzo di un nodo."
 
@@ -918,6 +1041,10 @@ msgstr ""
 
 msgid "Invalid transaction"
 msgstr "Transazione non valida"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "In attesa del backup dei canali: non ancora inviata."
 
 msgid "removed"
 msgstr ""
@@ -7611,22 +7738,6 @@ msgstr ""
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr ""
 
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"

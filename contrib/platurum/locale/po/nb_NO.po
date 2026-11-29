@@ -691,6 +691,129 @@ msgstr "Lukke Lightning-kanalen?"
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Åpningen er avbrutt. Midlene dine er ikke flyttet."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Åpningstransaksjonen ble ikke sendt: denne kanalen kan ikke lenger åpnes. Avbryt åpningen: midlene dine er ikke flyttet."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Velg først hvor den skal ligge. Før det kan du ikke koble til eller åpne en kanal."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Ingen tilgang til {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Åpningen venter til sikkerhetskopien er skrevet. Sjekk stedet eller velg et annet."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Del manuelt · du sender den etter åpningen"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · oppdateres selv · og manuelt"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · oppdateres selv"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} og {} til · oppdateres selv"
+msgstr[1] "{} og {} til · oppdateres selv"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Ingen tilgang til filen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} svarer ikke."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Skrivingen tar for lang tid."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Kanalen med {} er klar, men sikkerhetskopien kunne ikke skrives til {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Åpningstransaksjonen er ikke sendt ennå: midlene dine er ikke flyttet."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Avbryt åpningen"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Ja, åpne kanalen"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Åpningstransaksjonen sendes til nettverket først etter ditt «Ja»."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Lagrer kanalsikkerhetskopien…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Åpningstransaksjonen sendes til nettverket når sikkerhetskopien er skrevet til {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Sikkerhetskopien er ikke lagret"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Sendte du sikkerhetskopien?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Kanalen med {} venter på sikkerhetskopien sin"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Velg først hvor kanalsikkerhetskopien skal ligge: linjen «Kanalsikkerhetskopi» øverst."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Denne kanalen kan også finnes fra seeden din. Sikkerhetskopien skrives i bakgrunnen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Kanalsikkerhetskopi skrevet: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Send kanalsikkerhetskopien: den inneholder nå den nye kanalen."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Ingen node i nettverkskartet oppfyller betingelsene ennå. Du kan lime inn adressen til en node."
 
@@ -926,6 +1049,10 @@ msgstr "Bekrefte Lightning-bytte?"
 
 msgid "Invalid transaction"
 msgstr "Ugyldig transaksjon"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Venter på kanalsikkerhetskopien: ikke sendt ennå."
 
 msgid "removed"
 msgstr "fjernet"
@@ -7662,22 +7789,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Lagre kanalsikkerhetskopi"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Kanalen du opprettet, kan ikke gjenopprettes fra seed."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "For å unngå tap av midler bør du lagre denne sikkerhetskopien på en annen enhet."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Den kan importeres i en annen Electrum-lommebok med samme seed."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "Vil du opprette din første kanal?"
@@ -11431,6 +11542,22 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Lagre kanalsikkerhetskopi"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Kanalen du opprettet, kan ikke gjenopprettes fra seed."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "For å unngå tap av midler bør du lagre denne sikkerhetskopien på en annen enhet."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Den kan importeres i en annen Electrum-lommebok med samme seed."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Synchronize labels"

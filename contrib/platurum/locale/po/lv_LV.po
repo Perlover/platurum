@@ -696,6 +696,130 @@ msgstr ""
 msgid "Could not close channel: "
 msgstr "Neizdevās aizvērt kanālu: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Atvēršana atcelta. Jūsu līdzekļi nav pārvietoti."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Atvēršanas transakcija netika nosūtīta: šo kanālu vairs nevar atvērt. Atceliet atvēršanu: jūsu līdzekļi nav pārvietoti."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Vispirms izvēlieties, kur to glabāt. Līdz tam nevar savienoties vai atvērt kanālu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Nav piekļuves: {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Atvēršana gaidīs, līdz rezerves kopija būs ierakstīta. Pārbaudiet vietu vai izvēlieties citu."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Dalīties manuāli · jūs to nosūtāt pēc atvēršanas"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · atjauninās pati · un manuāli"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · atjauninās pati"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} un vēl {} · atjauninās pati"
+msgstr[1] "{} un vēl {} · atjauninās pati"
+msgstr[2] "{} un vēl {} · atjauninās pati"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Nav piekļuves failam."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} neatbild."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Ierakstīšana aizņem pārāk ilgu laiku."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Kanāls ar {} ir gatavs, bet tā rezerves kopiju neizdevās ierakstīt: {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Atvēršanas transakcija vēl nav nosūtīta: jūsu līdzekļi nav pārvietoti."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Atcelt atvēršanu"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Jā, atvērt kanālu"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Atvēršanas transakcija nonāks tīklā tikai pēc jūsu „Jā“."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Notiek kanālu rezerves kopijas saglabāšana…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Atvēršanas transakcija nonāks tīklā, kad rezerves kopija būs ierakstīta: {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Rezerves kopija nav saglabāta"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Vai nosūtījāt rezerves kopiju?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Kanāls ar {} gaida savu rezerves kopiju"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Vispirms izvēlieties, kur glabāt kanālu rezerves kopiju: rinda „Kanālu rezerves kopija“ augšpusē."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Šo kanālu var atrast arī pēc jūsu sēklas. Tā rezerves kopija tiek ierakstīta fonā."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Kanālu rezerves kopija ierakstīta: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Nosūtiet kanālu rezerves kopiju: tagad tajā ir jaunais kanāls."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Tīkla kartē pagaidām neviens mezgls neatbilst nosacījumiem. Varat ielīmēt mezgla adresi."
 
@@ -932,6 +1056,10 @@ msgstr "Apstiprināt Lightning apmaiņu?"
 
 msgid "Invalid transaction"
 msgstr "Nederīga transakcija"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Gaida kanālu rezerves kopiju: vēl nav nosūtīta."
 
 msgid "removed"
 msgstr "noņemta"
@@ -7680,22 +7808,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "Labi"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Saglabāt kanāla rezerves kopiju"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Jūsu izveidoto kanālu nevar atgūt no sēklas."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Lai nezaudētu līdzekļus, lūdzu, saglabājiet šo rezerves kopiju citā ierīcē."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "To var importēt citā Electrum maciņā ar to pašu sēklu."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
@@ -11467,6 +11579,22 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Saglabāt kanāla rezerves kopiju"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Jūsu izveidoto kanālu nevar atgūt no sēklas."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Lai nezaudētu līdzekļus, lūdzu, saglabājiet šo rezerves kopiju citā ierīcē."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "To var importēt citā Electrum maciņā ar to pašu sēklu."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Synchronize labels"

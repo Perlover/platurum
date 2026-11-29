@@ -180,7 +180,9 @@ class _OpenerCase(unittest.TestCase):
             wallet=types.SimpleNamespace(config=self.config, lnworker=self.lnworker,
                                          get_spendable_coins=lambda *a, **kw: [],
                                          network=types.SimpleNamespace(proxy=None, is_proxy_tor=None)),
-            password='pw')
+            password='pw',
+            # track open-gate (plan v2 §5): a place of the channel backup is chosen, no gate
+            channelBackup=types.SimpleNamespace(place_chosen=lambda: True), channelGate=types.SimpleNamespace())
         self.opener = QEChannelOpener()
         self.opener._wallet = self.wallet
         self.connecting_changes = []
@@ -691,6 +693,52 @@ class TestOpenStillWorks(_OpenerCase):  # edit E5: the guards leave the opening 
         self.opener.authProceed()
         self.settle(lambda: len(self.open_calls) == 1, 'open_channel to be called')
         self.assertEqual(TARGET, self.open_calls[0]['connect_str'])
+        self.open_release.set()
+        self.settle(lambda: not self.opener.opening, 'the opening to end')
+
+
+class TestTheBackupPlaceFirst(_OpenerCase):
+    """track open-gate (design v2 §2.1, plan v2 Р1, Р11; Ц14 / V14): Connect and "Open Channel..." refuse until a place
+    of the channel backup is chosen — the Python slots too, so no QML can go round the badge; once chosen, the wallet's
+    gate reaches lnworker.open_channel"""
+
+    def chosen(self, value):
+        self.wallet.channelBackup = types.SimpleNamespace(place_chosen=lambda: value)
+
+    def test_refused_without_a_place(self):
+        mgr = self.use(FakePeerMgr(peer=self.peer(init=True)))
+        self.opener.amount = QEAmount(amount_sat=300_000)
+        made = []
+        self.opener.finalizerChanged.connect(lambda: made.append(1))
+        events = []
+        self.opener.channelOpenError.connect(lambda message: events.append(message))
+        got = {}
+        for name, backup, gate in (('no place', types.SimpleNamespace(place_chosen=lambda: False), object()),
+                                   ('no backup', None, object()),
+                                   ('no gate (fix round 1, A N1)', types.SimpleNamespace(place_chosen=lambda: True), None)):
+            self.wallet.channelBackup = backup
+            self.wallet.channelGate = gate
+            self.opener.connectPeer()
+            with mock.patch(MOD + '.QETxFinalizer', _FakeFinalizer):
+                self.opener.openChannel()
+            self.opener.do_open_channel(_FakeTx(), TARGET, 'pw')
+            self.opener.authProceed()
+            QCoreApplication.processEvents()
+            got[name] = (len(mgr.calls), len(made), len(self.open_calls), self.opener.connecting, self.opener.opening)
+        self.assertEqual({'no place': (0, 0, 0, False, False), 'no backup': (0, 0, 0, False, False),
+                          'no gate (fix round 1, A N1)': (0, 0, 0, False, False)}, got)
+        self.assertEqual(['First choose where to keep the channel backup: the “Channel backup” line at the top.'] * 3,
+                         events)
+
+    def test_with_a_place_the_gate_reaches_the_core(self):
+        self.use(FakePeerMgr(peer=self.peer(init=True)))
+        gate = object()
+        self.chosen(True)
+        self.wallet.channelGate = gate
+        self.opener.do_open_channel(_FakeTx(), TARGET, 'pw')
+        self.opener.authProceed()
+        self.settle(lambda: len(self.open_calls) == 1, 'open_channel to be called')
+        self.assertIs(gate, self.open_calls[0]['gate'])
         self.open_release.set()
         self.settle(lambda: not self.opener.opening, 'the opening to end')
 

@@ -2028,6 +2028,28 @@ class LNWallet(Logger):
         return (self.can_have_recoverable_channels()
                 and self.config.LIGHTNING_USE_RECOVERABLE_CHANNELS)
 
+    def is_truly_recoverable(self, chan: Channel) -> bool:
+        """Platurum (BR-259, track open-gate, plan v2 Р6): whether a NEW phone with only the seed finds this channel and
+        its node without a channel backup: the channel was opened with the data for the seed (has_onchain_backup: the
+        setting, an Electrum seed and not listening, at the time of the opening) AND the node announced at least one
+        address that is not onion in the map of the network. Not get_node_addresses: it also holds the addresses this
+        phone connected to itself (ChannelDB.add_recent_peer), which a new phone does not have. No map, no
+        announcement, or one that does not parse: False (the opening waits for the backup)."""
+        if not chan.has_onchain_backup():
+            return False
+        channel_db = self.channel_db
+        if channel_db is None:
+            return False
+        try:
+            from .channel_db import NodeInfo
+            info = channel_db.get_node_info_for_node_id(chan.node_id)
+            if info is None or not info.raw:
+                return False
+            _info, addrs = NodeInfo.from_raw_msg(info.raw)
+            return any(not addr.is_onion() for addr in addrs)
+        except Exception:
+            return False
+
     def has_anchor_channels(self) -> bool:
         """Returns True if any active channel is an anchor channel."""
         return any(chan.has_anchors() and not chan.is_closed()
@@ -2574,6 +2596,47 @@ class LNWallet(Logger):
         self.lnwatcher.adb.remove_transaction(chan.funding_outpoint.txid)
         self.remove_channel(chan.channel_id)
 
+    async def finish_held_opening(self, chan: Channel, *, send: bool,
+                                  mark_sent: Optional[Callable[[], None]] = None) -> bool:
+        """Platurum (BR-259, track open-gate, plan v2 Р9 + edits F2, F3, E3): the ONE way a held opening ends, for the
+        live gate and after a restart alike.
+        send=True: the checks first; refused -> False and nothing written; else mark_sent() (the
+        caller's persisted mark "a send was attempted"; an exception there sends nothing), then the broadcast.
+        send=False (the caller has checked that no send was ever attempted): the channel and the local funding tx are
+        removed and the db saved BEFORE anything is said to the node; then a best-effort `error` for the channel
+        (send_error would raise GracefulDisconnect before the removal). The gate's mark is cleared by the caller."""
+        txid = chan.funding_outpoint.txid
+        if send:
+            # still ours and OPENING; the wallet holds the COMPLETE tx with the channel's txid; no other tx spends one
+            # of its inputs
+            if self._channels.get(chan.channel_id) is not chan or chan.get_state() != ChannelState.OPENING:
+                return False
+            tx = self.wallet.db.get_transaction(txid)
+            if tx is None or not tx.is_complete() or tx.txid() != txid:
+                return False
+            for txin in tx.inputs():
+                spender = self.wallet.db.get_spent_outpoint(txin.prevout.txid.hex(), txin.prevout.out_idx)
+                if spender is not None and spender != txid:
+                    return False
+            if mark_sent is not None:
+                mark_sent()
+            await self.network.try_broadcasting(tx, 'open_channel')
+            return True
+        if self.wallet.adb.get_tx_height(txid).height() != TX_HEIGHT_LOCAL:
+            raise Exception("must not delete the channel if its funding transaction has been seen")
+        chan.set_state(ChannelState.REDEEMED, force=True)
+        self.wallet.adb.remove_transaction(txid)
+        self.remove_channel(chan.channel_id)
+        self.wallet.save_db()
+        peer = self.lnpeermgr.get_peer_by_pubkey(chan.node_id) if self.lnpeermgr else None
+        if peer is not None:
+            try:
+                data = b'opening cancelled'
+                peer.send_message('error', channel_id=chan.channel_id, data=data, len=len(data))
+            except Exception:
+                self.logger.info('could not tell the node that the opening was cancelled', exc_info=True)
+        return True
+
     @log_exceptions
     async def open_channel_with_peer(
             self, peer, funding_sat, *,
@@ -2628,7 +2691,10 @@ class LNWallet(Logger):
             zeroconf=False,
             opening_fee=None,
             password: Optional[str],
+            gate=None,
     ) -> Tuple[Channel, PartialTransaction]:
+        """gate: Platurum (BR-259, track open-gate, plan v2 Р1/Р2): passed ONLY by the Android opening window (an object
+        of gui/qml/qechannelgate.py); CLI, JIT, desktop pass None and the opening goes as upstream's"""
 
         if funding_sat > self.config.LIGHTNING_MAX_FUNDING_SAT:
             raise Exception(
@@ -2644,6 +2710,33 @@ class LNWallet(Logger):
             opening_fee=opening_fee,
             temp_channel_id=crandom.get_rand_bytes(32))
         chan, funding_tx = await util.wait_for2(coro, LN_P2P_NETWORK_TIMEOUT)
+        if gate is not None and not zeroconf:
+            # Platurum (BR-259, track open-gate, plan v2 Р2 + edits E1, E2): the gate's mark is saved BEFORE the funding
+            # tx enters the wallet (an exception of begin() ends here: the tx never enters it); the unsigned tx, the
+            # signature, the SIGNED tx in its place; a truly recoverable channel is sent at once (its backup is written
+            # in the background), any other waits in gate.hold(), which ends through finish_held_opening. Whatever
+            # happens after begin(), gate.end() releases the opening (one still held then shows on the Channels tab).
+            gate.begin(chan)
+            try:
+                util.trigger_callback('channels_updated', self.wallet)
+                self.wallet.adb.add_transaction(funding_tx)  # save tx as local into the wallet
+                self.wallet.sign_transaction(funding_tx, password)
+                if not funding_tx.is_complete():
+                    gate.abandon(chan)  # no keys to sign: nothing to hold, as upstream ("sign and broadcast")
+                    return chan, funding_tx
+                self.wallet.adb.add_transaction(funding_tx)  # the signed tx replaces the unsigned copy in the db
+                # amendment A1 of plan v2 (brief item 2, design §10 Д1): the SIGNED tx is saved before anything waits or
+                # is sent — the regtest stand (R5) killed in `saving` found the mark on disk but no funding tx, since
+                # no other save followed (slice 1 had reserved the package's number before the tx was added)
+                self.wallet.save_db()
+                if self.is_truly_recoverable(chan):
+                    if not await self.finish_held_opening(chan, send=True, mark_sent=lambda: gate.mark_sent(chan)):
+                        gate.refused(chan)  # raises
+                else:
+                    await gate.hold(chan, funding_tx)
+                return chan, funding_tx
+            finally:
+                gate.end(chan)
         util.trigger_callback('channels_updated', self.wallet)
         self.wallet.adb.add_transaction(funding_tx)  # save tx as local into the wallet
         self.wallet.sign_transaction(funding_tx, password)
@@ -2840,11 +2933,12 @@ class LNWallet(Logger):
             push_amt_sat: int,
             public: bool = False,
             password: str | None = None,
+            gate=None,
     ) -> Tuple[Channel, PartialTransaction]:
         with self._counting_open():  # Platurum (BR-141): from its add_peer on
             return self._open_channel(
                 connect_str=connect_str, funding_tx=funding_tx, funding_sat=funding_sat, push_amt_sat=push_amt_sat,
-                public=public, password=password)
+                public=public, password=password, gate=gate)
 
     def _open_channel(
             self, *,
@@ -2854,6 +2948,7 @@ class LNWallet(Logger):
             push_amt_sat: int,
             public: bool,
             password: str | None,
+            gate=None,  # Platurum (BR-259, track open-gate): only the Android opening window passes one
     ) -> Tuple[Channel, PartialTransaction]:
         fut = asyncio.run_coroutine_threadsafe(self.lnpeermgr.add_peer(connect_str), get_asyncio_loop())
         try:
@@ -2866,7 +2961,8 @@ class LNWallet(Logger):
             funding_sat=funding_sat,
             push_sat=push_amt_sat,
             public=public,
-            password=password)
+            password=password,
+            gate=gate)
         fut = asyncio.run_coroutine_threadsafe(coro, get_asyncio_loop())
         try:
             chan, funding_tx = fut.result()

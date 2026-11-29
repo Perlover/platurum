@@ -144,8 +144,6 @@ KEPT_ELECTRUM_STRINGS = {
     ('electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml', 'Electrum'),
     ('electrum/gui/qml/components_m3/wizard/WCHaveSeed.qml',
      'Not an Electrum seed. If it comes from another wallet, choose BIP39.'),
-    ('electrum/gui/qml/components_m3/ChannelOpenProgressDialog.qml',
-     'It may be imported in another Electrum wallet with the same seed.'),
     ('electrum/gui/qml/components_m3/OpenChannelDialog.qml',
      'Your channels cannot be recovered from seed, because they were created with an old version of Electrum.'),
     ('electrum/gui/qml/components_m3/OpenChannelDialog.qml',

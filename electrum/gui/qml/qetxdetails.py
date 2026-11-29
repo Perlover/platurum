@@ -57,6 +57,7 @@ class QETxDetails(QObject, QtEventListener):
         self._can_save_as_local = False
         self._can_remove = False
         self._can_sign = False
+        self._gated = False  # Platurum (BR-259, track open-gate): the funding tx of an opening that waits
         self._is_unrelated = False
         self._is_complete = False
         self._is_mined = False
@@ -273,6 +274,31 @@ class QETxDetails(QObject, QtEventListener):
     def canRemove(self):
         return self._can_remove
 
+    def _is_gated(self) -> bool:
+        if not self._is_lightning_funding_tx or not self._txid:
+            return False
+        try:
+            from .qechannelgate import held_funding_txids
+            return self._txid in held_funding_txids(self._wallet.wallet)
+        except Exception:
+            self._logger.exception('channel gate: the transaction page')
+            return True  # unknown: withheld (the safe side)
+
+    def _refuse_gated(self, what: str) -> bool:
+        """the slots refuse too (a QML that shows an action anyway cannot bypass the gate)"""
+        if self._wallet is not None and self._tx is not None and self._is_gated():
+            self._logger.info(f'{what}: refused, the opening waits for its channel backup')
+            return True
+        return False
+
+    @pyqtProperty(bool, notify=detailsChanged)
+    def gated(self):
+        return self._gated
+
+    @pyqtProperty(str, notify=detailsChanged)
+    def gateText(self):
+        return _('Waiting for the channel backup: not sent yet.', context='ChannelBackup') if self._gated else ''
+
     @pyqtProperty(bool, notify=detailsChanged)
     def canSign(self):
         return self._can_sign
@@ -418,6 +444,11 @@ class QETxDetails(QObject, QtEventListener):
             and self._wallet.wallet.can_sign(self._tx)
             and not self._sighash_danger.needs_reject()
         )
+        # Platurum (BR-259, track open-gate, plan v2 Р10, design §10 Д2): the funding tx of an own opening that waits
+        # for its channel backup: Sign, Sign and broadcast, Broadcast, Share/export and Remove are all withheld
+        self._gated = self._is_gated()
+        if self._gated:
+            self._can_sign = self._can_broadcast = self._can_remove = False
 
         self.detailsChanged.emit()
 
@@ -444,6 +475,8 @@ class QETxDetails(QObject, QtEventListener):
         self._sign(broadcast=False)
 
     def _sign(self, broadcast):
+        if self._refuse_gated('sign'):
+            return
         # TODO: connecting/disconnecting signal handlers here is hmm
         try:
             if broadcast:
@@ -469,6 +502,8 @@ class QETxDetails(QObject, QtEventListener):
     @pyqtSlot()
     def broadcast(self):
         assert self._tx.is_complete()
+        if self._refuse_gated('broadcast'):
+            return
 
         try:
             self._wallet.broadcastFailed.disconnect(self.onBroadcastFailed)
@@ -511,6 +546,8 @@ class QETxDetails(QObject, QtEventListener):
     @pyqtSlot()
     @pyqtSlot(bool)
     def removeLocalTx(self, confirm=False):
+        if self._refuse_gated('remove'):
+            return
         assert self._can_remove, 'cannot remove'
         txid = self._txid
         assert txid, 'txid unset'
@@ -546,6 +583,8 @@ class QETxDetails(QObject, QtEventListener):
 
     @pyqtSlot(result='QVariantList')
     def getSerializedTx(self):
+        if self._refuse_gated('export'):
+            return []
         txqr = self._tx.to_qr_data()
         label = ""
         if txid := self._tx.txid():

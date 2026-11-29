@@ -691,6 +691,129 @@ msgstr "Lightning சேனலை மூடவா?"
 msgid "Could not close channel: "
 msgstr "சேனலை மூட முடியவில்லை: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "திறப்பு ரத்து செய்யப்பட்டது. உங்கள் நிதி நகரவில்லை."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "திறப்புப் பரிவர்த்தனை அனுப்பப்படவில்லை: இந்தச் சேனலை இனி திறக்க முடியாது. திறப்பை ரத்து செய்யவும்: உங்கள் நிதி நகரவில்லை."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "முதலில் அதை எங்கே வைத்திருப்பது என்பதைத் தேர்ந்தெடுக்கவும். அதுவரை இணைக்கவோ சேனலைத் திறக்கவோ முடியாது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "அணுகல் இல்லை: {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "காப்புப்பிரதி எழுதப்படும் வரை திறப்பு காத்திருக்கும். இடத்தைச் சரிபார்க்கவும் அல்லது வேறொன்றைத் தேர்ந்தெடுக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "கைமுறையாகப் பகிர் · திறந்த பிறகு நீங்களே அனுப்புவீர்கள்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · தானாகப் புதுப்பிக்கப்படும் · கைமுறையாகவும்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · தானாகப் புதுப்பிக்கப்படும்"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} மற்றும் இன்னும் {} · தானாகப் புதுப்பிக்கப்படும்"
+msgstr[1] "{} மற்றும் இன்னும் {} · தானாகப் புதுப்பிக்கப்படும்"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "கோப்பிற்கு அணுகல் இல்லை."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} பதிலளிக்கவில்லை."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "எழுதுவதற்கு மிக அதிக நேரம் ஆகிறது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "{} உடனான சேனல் தயார், ஆனால் அதன் காப்புப்பிரதியை {} இல் எழுத முடியவில்லை."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "திறப்புப் பரிவர்த்தனை இன்னும் அனுப்பப்படவில்லை: உங்கள் நிதி நகரவில்லை."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "திறப்பை ரத்து செய்"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "ஆம், சேனலைத் திற"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "நீங்கள் “ஆம்” என்ற பிறகே திறப்புப் பரிவர்த்தனை நெட்வொர்க்குக்குச் செல்லும்."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "சேனல் காப்புப்பிரதியைச் சேமிக்கிறது…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "காப்புப்பிரதி {} இல் எழுதப்பட்டதும் திறப்புப் பரிவர்த்தனை நெட்வொர்க்குக்குச் செல்லும்."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "காப்புப்பிரதி சேமிக்கப்படவில்லை"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "காப்புப்பிரதியை அனுப்பினீர்களா?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "{} உடனான சேனல் அதன் காப்புப்பிரதிக்காகக் காத்திருக்கிறது"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "முதலில் சேனல் காப்புப்பிரதியை எங்கே வைத்திருப்பது என்பதைத் தேர்ந்தெடுக்கவும்: மேலே உள்ள “சேனல் காப்புப்பிரதி” வரி."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "இந்தச் சேனலை உங்கள் சீட் மூலமும் கண்டறியலாம். அதன் காப்புப்பிரதி பின்னணியில் எழுதப்படுகிறது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "சேனல் காப்புப்பிரதி எழுதப்பட்டது: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "சேனல் காப்புப்பிரதியை அனுப்பவும்: அதில் இப்போது புதிய சேனல் உள்ளது."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "நெட்வொர்க் வரைபடத்தில் உள்ள எந்த நோடும் இன்னும் நிபந்தனைகளைப் பூர்த்தி செய்யவில்லை. ஒரு நோட்டின் முகவரியை ஒட்டலாம்."
 
@@ -926,6 +1049,10 @@ msgstr "Lightning ஸ்வாப்பை உறுதிப்படுத்�
 
 msgid "Invalid transaction"
 msgstr "தவறான பரிவர்த்தனை"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "சேனல் காப்புப்பிரதிக்காகக் காத்திருக்கிறது: இன்னும் அனுப்பப்படவில்லை."
 
 msgid "removed"
 msgstr "நீக்கப்பட்டது"
@@ -7662,22 +7789,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "சரி"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "சேனல் காப்புப்பிரதியைச் சேமி"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "நீங்கள் உருவாக்கிய சேனலை சீட் மூலம் மீட்டெடுக்க முடியாது."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "நிதி இழப்பைத் தவிர்க்க, தயவுசெய்து இந்தக் காப்புப்பிரதியை வேறொரு சாதனத்தில் சேமிக்கவும்."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "அதே சீட் கொண்ட மற்றொரு Electrum வாலட்டில் இதை இறக்குமதி செய்யலாம்."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "உங்கள் முதல் சேனலை உருவாக்க விரும்புகிறீர்களா?"
@@ -11431,6 +11542,22 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "சேனல் காப்புப்பிரதியைச் சேமி"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "நீங்கள் உருவாக்கிய சேனலை சீட் மூலம் மீட்டெடுக்க முடியாது."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "நிதி இழப்பைத் தவிர்க்க, தயவுசெய்து இந்தக் காப்புப்பிரதியை வேறொரு சாதனத்தில் சேமிக்கவும்."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "அதே சீட் கொண்ட மற்றொரு Electrum வாலட்டில் இதை இறக்குமதி செய்யலாம்."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Synchronize labels"

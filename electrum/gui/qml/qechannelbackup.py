@@ -273,11 +273,16 @@ def rollback_warning(place: dict, now: float) -> bool:
 
 
 def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[str], locked: bool,
-                 node_alias: Callable[[bytes], str], now: Optional[float] = None) -> StateView:
-    """plan v2 §3.2 (+ edit E2: nothing says "written" before the place's first verification in this process)"""
+                 node_alias: Callable[[bytes], str], now: Optional[float] = None,
+                 gated: Sequence[StateView] = ()) -> StateView:
+    """plan v2 §3.2 (+ edit E2: nothing says "written" before the place's first verification in this process);
+    `gated`: the rows of state 1 an own opening waiting for its backup shows (track open-gate, plan v2 Р13 — made by
+    qechannelgate.QEChannelGate.gated_rows), first of all"""
     now = time.time() if now is None else now
     if package.hash is None:
         return StateView(0, 'calm', '', [], [])
+    if gated:
+        return gated[0]
     places = [p for p in store['places'] if p.get('kind') == 'file']
     if nokeys:
         return StateView(7, 'warn', _('This wallet does not back up its channels by itself', context='ChannelBackup'),
@@ -1299,7 +1304,8 @@ class QEChannelBackup(QObject):
     def state_view(self, *, store: Optional[dict] = None) -> StateView:
         store = self._store() if store is None else store
         return backup_state(store, self.package(), nokeys=self.nokeys(), verified=set(self._verified),
-                            locked=self._locked, node_alias=self._node_alias)
+                            locked=self._locked, node_alias=self._node_alias,
+                            gated=getattr(self, 'gated_rows', lambda: [])())  # track open-gate (plan v2 Р13)
 
     def refresh_package(self) -> None:
         """the GUI thread's own look at the package (the state row before the first round)"""
@@ -1462,9 +1468,11 @@ class QEChannelBackup(QObject):
         return len(self.shareString) <= QR_MAX_CHARS
 
     @pyqtSlot()
-    def share(self):
+    def share(self, on_return: Optional[Callable[[], None]] = None):
         """the system "Share" with the package as a file (Downloads + ACTION_SEND; below Android 10 as text); the return
-        to the app records "sent manually" (the plain documents: at once)"""
+        to the app records "sent manually" (the plain documents: at once). With `on_return` (track open-gate, plan v2
+        Р5: «Save manually» of an opening that waits) the return calls it INSTEAD and records nothing: the gate asks
+        "Did you send the backup?" and records only its «Yes»."""
         try:
             text = self.share_text()
         except InvalidPassword:
@@ -1474,7 +1482,10 @@ class QEChannelBackup(QObject):
         ids = self.package().ids
         from electrum import platform
         if not platform.is_android():
-            self.record_shared(ids)
+            if on_return is not None:
+                on_return()
+            else:
+                self.record_shared(ids)
             self.shareRequested.emit()
             return
         from . import qeapp
@@ -1489,6 +1500,7 @@ class QEChannelBackup(QObject):
             _logger.exception('channel backup: share')
             return
         self._share_pending = ids
+        self._share_on_return = on_return
         if not getattr(self, '_follows_state', False):
             self._follows_state = qeapp.follow_application_state(self._on_app_state)
         self.shareRequested.emit()
@@ -1496,10 +1508,17 @@ class QEChannelBackup(QObject):
     def _on_app_state(self, state):
         if state == Qt.ApplicationState.ApplicationActive and self._share_pending is not None:
             ids, self._share_pending = self._share_pending, None
-            try:
-                self.record_shared(ids)
-            except WalletStopped:
-                pass
+            on_return, self._share_on_return = getattr(self, '_share_on_return', None), None
+            if on_return is not None:  # track open-gate: the gate asks, only its «Yes» records
+                try:
+                    on_return()
+                except Exception:
+                    _logger.exception('channel backup: the return from Share')
+            else:
+                try:
+                    self.record_shared(ids)
+                except WalletStopped:
+                    pass
             self.verify_if_stale()
 
     # --- the sheet's draft and Settings (Р-И) ---

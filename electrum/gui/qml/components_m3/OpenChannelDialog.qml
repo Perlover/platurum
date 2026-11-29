@@ -30,8 +30,27 @@ import "controls"
 // rows show no capacity (BR-47); the search lists names starting with the typed text first, shows the rest of the
 // first one pale in the field, and Enter takes it (BR-50).
 // Strings keep the translation context of the classic file (qsTranslate('OpenChannelDialog', ...)).
+// Platurum (BR-259, track open-gate, design v2 §2.1): the badge "Channel backup" is the first item of the content: amber
+// until a place of the backup is chosen (the one way: the badge opens the places sheet), then a calm line with the
+// place; Connect and "Open Channel..." are disabled until then (QEChannelOpener refuses too), the note above the bar
+// says why. Its texts come from the wallet's QEChannelGate (context ChannelBackup).
 M3FullScreenDialog {
     id: root
+
+    readonly property var _gate: Daemon.currentWallet ? Daemon.currentWallet.channelGate : null
+    readonly property var _badge: root._gate ? root._gate.badge : ({ chosen: false, tone: 'none', title: '', line: '', sub: '' })
+    readonly property bool _placeChosen: root._badge.chosen === true
+
+    function _openPlacesSheet() {
+        var component = Qt.createComponent(Qt.resolvedUrl('ChannelBackupSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load ChannelBackupSheet.qml')
+            return
+        }
+        var sheet = component.createObject(app, { backup: Daemon.currentWallet.channelBackup })
+        if (sheet)
+            sheet.open()
+    }
 
     title: qsTranslate('OpenChannelDialog', 'Open Lightning Channel')
     iconName: 'bolt'
@@ -94,6 +113,67 @@ M3FullScreenDialog {
                 y: m3.space16
                 width: Math.min(m3.maxContentWidth, flickable.width - 2 * margin)
                 spacing: m3.space16
+
+                // Platurum (BR-259, track open-gate): the badge, one target -> the places sheet
+                M3Card {
+                    id: backupBadge
+                    objectName: 'channelBackupBadge'
+                    Layout.fillWidth: true
+                    clickable: true
+                    color: root._badge.tone === 'none' ? m3.tertiaryContainer
+                        : root._badge.tone === 'noaccess' ? m3.errorContainer : m3.surfaceContainerLow
+                    contentColor: root._badge.tone === 'none' ? m3.tertiaryContainerOn
+                        : root._badge.tone === 'noaccess' ? m3.errorContainerOn : m3.surfaceOn
+                    onClicked: root._openPlacesSheet()
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: m3.space12
+                        M3Icon {
+                            Layout.alignment: Qt.AlignTop
+                            iconName: 'backup'
+                            size: 20
+                            color: backupBadge.contentColor
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: m3.space4
+                            M3Text {
+                                objectName: 'channelBackupBadgeTitle'
+                                Layout.fillWidth: true
+                                role: 'titleSmall'
+                                color: backupBadge.contentColor
+                                wrapMode: Text.Wrap
+                                text: root._badge.title || ''
+                            }
+                            M3Text {
+                                objectName: 'channelBackupBadgeLine'
+                                Layout.fillWidth: true
+                                role: 'bodyMedium'
+                                color: backupBadge.contentColor
+                                // the calm line with the place: one line, "…" at its end; the others wrap
+                                wrapMode: root._badge.tone === 'calm' ? Text.NoWrap : Text.Wrap
+                                elide: root._badge.tone === 'calm' ? Text.ElideRight : Text.ElideNone
+                                text: root._badge.line || ''
+                            }
+                            M3Text {
+                                objectName: 'channelBackupBadgeSub'
+                                Layout.fillWidth: true
+                                visible: text !== ''
+                                role: 'bodyMedium'
+                                color: backupBadge.contentColor
+                                wrapMode: Text.Wrap
+                                text: root._badge.sub || ''
+                            }
+                        }
+                        M3Icon {
+                            Layout.alignment: Qt.AlignVCenter
+                            iconName: 'chevron_right'
+                            size: 20
+                            color: backupBadge.contentColor
+                        }
+                    }
+                }
 
                 M3InfoText {
                     Layout.fillWidth: true
@@ -221,7 +301,9 @@ M3FullScreenDialog {
                             text: channelopener.connecting
                                 ? qsTranslate('OpenChannelDialog', 'Connecting…')
                                 : qsTranslate('OpenChannelDialog', 'Connect')
+                            // Platurum (BR-259, track open-gate): and only once a place of the backup is chosen
                             enabled: channelopener.connectStrValid && !channelopener.connecting && !channelopener.opening
+                                && root._placeChosen
                             onClicked: {
                                 channelopener.connectPeer()
                                 AppController.askNotificationPermissionOnce()
@@ -505,7 +587,9 @@ M3FullScreenDialog {
                 width: fundingNoteBox.width
                 compact: true
                 textFormat: Text.PlainText
-                text: Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''
+                // Platurum (BR-259, track open-gate): first why the backup's place is needed, then the funds
+                text: [root._gate ? root._gate.noteChoose : '',
+                       Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''].filter(function(t) { return t !== '' }).join('\n')
             }
 
             // shown all the time the note scrolls; Qt writes `active` itself when the box stops moving (false), which
@@ -529,7 +613,9 @@ M3FullScreenDialog {
             iconName: 'check'
             // Platurum (BR-30): the dialog opens without funds too; opening waits for confirmed funds
             // Platurum (BR-39): and not while Connect runs from this window
+            // Platurum (BR-259, track open-gate): and only once a place of the backup is chosen
             enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0 && !channelopener.connecting
+                && root._placeChosen
             onClicked: channelopener.openChannel()
         }
     }
@@ -587,6 +673,7 @@ M3FullScreenDialog {
         onChannelOpening: (peer) => {
             console.log('Channel is opening')
             app.channelOpenProgressDialog.resetDialog()
+            app.channelOpenProgressDialog.gate = root._gate  // Platurum (BR-259, track open-gate): saving / failed / asked
             app.channelOpenProgressDialog.peer = peer
             app.channelOpenProgressDialog.open()
         }
@@ -602,11 +689,16 @@ M3FullScreenDialog {
                 message = message + '\n\n' + qsTranslate('OpenChannelDialog', 'Please sign and broadcast the funding transaction.')
                 channelopener.wallet.historyModel.initModel(true) // local tx doesn't trigger model update
             }
+            // Platurum (BR-259, track open-gate, design v2 §2.4/§2.5): what happened to the backup; with "Share
+            // manually" ticked the window offers "Share the backup" (the single-channel backup window is gone)
+            if (tx_complete && root._gate) {
+                var lines = root._gate.outcomeLines(cid)
+                if (lines.length)
+                    message = message + '\n\n' + lines.join('\n')
+                app.channelOpenProgressDialog.shareBackup = root._gate.manualTicked
+            }
             app.channelOpenProgressDialog.state = 'success'
             app.channelOpenProgressDialog.info = message
-            if (!has_onchain_backup) {
-                app.channelOpenProgressDialog.channelBackup = channelopener.channelBackup(cid)
-            }
             // TODO: handle incomplete TX
             root.close()
         }

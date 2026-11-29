@@ -41,7 +41,9 @@ M3Page {
 
     // the conditions of Share..., Save, Remove... (TxDetails.qml:444, 476, 485); the menu items and the overflow
     // button use them (the visible property of an item in a closed menu is false)
-    readonly property bool _showShare: !txdetails.error
+    // Platurum (BR-259, track open-gate, design §10 Д2): no Share/export of the funding tx of an opening that waits
+    // for its channel backup (Sign, Broadcast and Remove follow canSign / canBroadcast / canRemove, false then)
+    readonly property bool _showShare: !txdetails.error && !txdetails.gated
     readonly property bool _showSave: txdetails.canSaveAsLocal
     readonly property bool _showRemove: txdetails.canRemove
 
@@ -188,6 +190,16 @@ M3Page {
                     visible: text
                     text: root._broadcastText
                     iconStyle: root._broadcastIconStyle
+                }
+
+                // Platurum (BR-259, track open-gate): [tx.gate]
+                M3InfoText {
+                    objectName: 'txGateLine'
+                    Layout.fillWidth: true
+                    visible: txdetails.gated
+                    textFormat: Text.PlainText
+                    text: txdetails.gateText
+                    iconStyle: M3InfoText.IconStyle.Warn
                 }
 
                 // --- amount (TxDetails.qml:108-125) ---

@@ -678,6 +678,128 @@ msgstr "Tutup saluran Lightning?"
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Pembukaan dibatalkan. Dana Anda tidak berpindah."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Transaksi pembukaan tidak dikirim: saluran ini tidak bisa dibuka lagi. Batalkan pembukaan: dana Anda tidak berpindah."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Pilih dulu tempat menyimpannya. Sampai saat itu, Anda tidak bisa terhubung atau membuka saluran."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Tidak ada akses ke {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Pembukaan akan menunggu sampai cadangan ditulis. Periksa tempatnya atau pilih tempat lain."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Bagikan manual · Anda kirim sendiri setelah pembukaan"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · diperbarui otomatis · dan manual"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · diperbarui otomatis"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} dan {} lainnya · diperbarui otomatis"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Tidak ada akses ke file."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} tidak merespons."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Penulisan terlalu lama."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Saluran dengan {} sudah siap, tetapi cadangannya tidak dapat ditulis ke {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Transaksi pembukaan belum dikirim: dana Anda tidak berpindah."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Batalkan pembukaan"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Ya, buka saluran"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Transaksi pembukaan baru masuk ke jaringan setelah “Ya” dari Anda."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Menyimpan cadangan saluran…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Transaksi pembukaan masuk ke jaringan setelah cadangan ditulis ke {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Cadangan tidak tersimpan"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Apakah Anda sudah mengirim cadangan?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Saluran dengan {} menunggu cadangannya"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Pilih dulu tempat menyimpan cadangan saluran: baris “Cadangan saluran” di bagian atas."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Saluran ini juga bisa ditemukan dari benih Anda. Cadangannya ditulis di latar belakang."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Cadangan saluran ditulis: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Kirim cadangan saluran: sekarang berisi saluran baru."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Belum ada node di peta jaringan yang memenuhi syarat. Anda dapat menempelkan alamat sebuah node."
 
@@ -912,6 +1034,10 @@ msgstr "Konfirmasi swap Lightning?"
 
 msgid "Invalid transaction"
 msgstr "Transaksi tidak valid"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Menunggu cadangan saluran: belum dikirim."
 
 msgid "removed"
 msgstr "dihapus"
@@ -7630,22 +7756,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "Oke"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Simpan cadangan saluran"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Saluran yang Anda buat tidak dapat dipulihkan dari benih."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Untuk mencegah kehilangan dana, harap simpan cadangan ini di perangkat lain."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Cadangan ini dapat diimpor ke dompet Electrum lain dengan benih yang sama."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "Apakah Anda ingin membuat saluran pertama Anda?"
@@ -11381,6 +11491,22 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Simpan cadangan saluran"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Saluran yang Anda buat tidak dapat dipulihkan dari benih."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Untuk mencegah kehilangan dana, harap simpan cadangan ini di perangkat lain."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Cadangan ini dapat diimpor ke dompet Electrum lain dengan benih yang sama."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Synchronize labels"

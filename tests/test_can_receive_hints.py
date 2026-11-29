@@ -127,6 +127,47 @@ class TestActiveFirst(_Kit):
         self.assertEqual([False, True], calls)
         self.assertEqual(self.ids(a, b, x), got)
 
+    async def test_h7_a_channel_coming_back_between_the_two_reads(self):
+        """H7 (review A N2, fix round 1): a channel the first read (active only) sees offline and the second read sees
+        active again (its peer came back in between; lnpeer writes peer_state outside lnworker.lock) stays in the
+        hints. At 100 000 every channel can take it in one part, so the old list is x 1 000 000, a 400 000, b 300 000;
+        the active picks were a alone (b offline then), so b and x come from the old list: {a, b, x}"""
+        a = self.chan(0, 400_000)
+        b = self.chan(1, 300_000, peer_state=DISC)
+        x = self.chan(2, 1_000_000, peer_state=DISC)
+        real = type(self.me).get_channels_for_receiving
+        calls = []
+
+        def back(me, *, amount_msat=None, include_disconnected=False):
+            calls.append(include_disconnected)
+            if include_disconnected:
+                b.peer_state = PeerState.GOOD
+            return real(me, amount_msat=amount_msat, include_disconnected=include_disconnected)
+        with mock.patch.object(type(self.me), 'get_channels_for_receiving', back):
+            got = self.hinted(100_000 * SAT)
+        self.assertEqual([False, True], calls)
+        self.assertIn(id(b), got, 'the channel whose peer came back between the two reads is not in the hints')
+        self.assertEqual(self.ids(a, b, x), got)
+
+    async def test_h8_no_channel_active_the_set_of_today(self):
+        """H8 (review A N6, fix round 1; the docstring's «or none»): every channel offline — 1 000 000, 1 000 000,
+        500 000, 300 000, 50 000 — the figure is 0 and the hints are the old list, by hand (sorted by amount; a channel
+        that cannot take the amount in one part and is below 0.2 x the running sum ends the list):
+        - 600 000: 1M, 1M (each can take it), 500 000 (not below 0.2 x 2 000 000 = 400 000), then 300 000 < 0.2 x
+          2 500 000 = 500 000 ends it: {1M, 1M, 500k};
+        - None (an infinite amount): the same three, by the same sums;
+        - 60 000: 1M, 1M, 500k, 300k (each can take it), then 50 000 < 0.2 x 2 800 000 ends it: four;
+        - 40 000: all five (50 000 can take it in one part)."""
+        x, y = self.chan(0, 1_000_000, peer_state=DISC), self.chan(1, 1_000_000, peer_state=DISC)
+        c = self.chan(2, 500_000, peer_state=DISC)
+        d = self.chan(3, 300_000, peer_state=DISC)
+        e = self.chan(0, 50_000, peer_state=DISC)
+        self.assertEqual(Decimal(0), self.me.num_sats_can_receive())
+        self.assertEqual(self.ids(x, y, c), self.hinted(600_000 * SAT))
+        self.assertEqual(self.ids(x, y, c), self.hinted(None))
+        self.assertEqual(self.ids(x, y, c, d), self.hinted(60_000 * SAT))
+        self.assertEqual(self.ids(x, y, c, d, e), self.hinted(40_000 * SAT))
+
     async def test_h6_explicit_channels_and_the_jit_branch(self):
         """H6: `channels=[c]` (rebalance passes its channel) names exactly c, offline crowd or not; the JIT branch (a
         zeroconf provider set, an amount above the figure) gives the one LSP hint, as before"""

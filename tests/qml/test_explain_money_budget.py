@@ -22,7 +22,8 @@ language must be covered, else the cell fails. Without it the languages the imag
 The bound is a guard, 4.0 screens for every window in every mode (the owner's word 25.11: a longer window is fine,
 it opens only when the user wants to know — «пускай будет больше»; it was the brief's 3.0, then 3.5; batch chan-batch,
 BR-180, raised it when the rewritten «Limit per payment.» item took «Can receive» in hy_AM and ta_IN over 3.5, the
-numbers in its report); the cell prints every measured value.
+numbers in its report) — and 4.3 for hy_AM and ta_IN in the «Can receive» window (track can-receive, BR-275: its
+«One channel.» item; BUDGET_OVER below); the cell prints every measured value.
 """
 import os
 

@@ -7,7 +7,9 @@ as QEWallet (the notify of `lightningCanReceive` is `balanceChanged`).
   Withdraw button hands 3 000 000 000 to the slot (a `pyqtSlot(int)` received -1 294 967 296; measured by the plan
   checker in Docker, plan-check v1 F3);
 - a new «Can receive» after opening (the wallet's balanceChanged) refreshes the limit; while the request is busy it does
-  not (the classic's rule).
+  not (the classic's rule);
+- the provider's minimum above 2^31 (review A P1, fix round 1; a second run of the same scene): a fixed voucher of
+  2 500 000 000 sat (min = max) stays fixed and its minimum is the one «Too little incoming liquidity» compares.
 
 The expected values are the literals the cell gives the stand-ins (never read back from the code under test).
 """
@@ -36,6 +38,7 @@ from electrum.gui.qml.qetypes import QEAmount
 from electrum.gui.qml.qerequestdetails import QERequestDetails
 
 M3 = os.path.join(os.getcwd(), 'electrum', 'gui', 'qml', 'components_m3')
+P = json.loads(sys.argv[1])   # the run: the provider's min / max, the wallet's can-receive on opening, the steps
 
 class Dummy(QObject):
     pass
@@ -70,7 +73,7 @@ class Wallet(QObject):  # shaped as QEWallet: lightningCanReceive notifies with 
     balanceChanged = pyqtSignal()
     def __init__(self):
         super().__init__()
-        self._can = QEAmount(amount_sat=3_000_000_000)
+        self._can = QEAmount(amount_sat=P['can'])
     @pyqtProperty(QObject, notify=balanceChanged)
     def lightningCanReceive(self): return self._can
     @pyqtSlot('qint64')
@@ -106,7 +109,7 @@ def create_request(*, amount_sat, message, exp_delay, address):
     asked.append(amount_sat)
     raise Stop('the cell stops here')
 details = QERequestDetails()
-details._lnurlData = {'min_withdrawable_sat': 1000, 'max_withdrawable_sat': 4_000_000_000, 'domain': 'example.org',
+details._lnurlData = {'min_withdrawable_sat': P['min'], 'max_withdrawable_sat': P['max'], 'domain': 'example.org',
                       'default_description': 'test', 'callback_url': 'https://example.org/cb', 'k1': '00'}
 details._wallet = SimpleNamespace(wallet=SimpleNamespace(create_request=create_request), name='w')
 errors = []
@@ -151,11 +154,38 @@ ApplicationWindow {
         if (item.contentItem && item.contentItem !== item) return findField(item.contentItem)
         return null
     }
-    function withdraw() {
-        var bs = dlg.buttons
+    function findNotice(item, prefix) {
+        if (!item) return null
+        if (item.iconStyle !== undefined && item.compact !== undefined && typeof item.text === 'string'
+                && item.text.indexOf(prefix) === 0) return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) { var r = findNotice(kids[i], prefix); if (r) return r }
+        if (item.contentItem && item.contentItem !== item) return findNotice(item.contentItem, prefix)
+        return null
+    }
+    function withdrawButton() {
+        var bs = dlg ? dlg.buttons : []
         for (var i = 0; i < bs.length; i++)
-            if (bs[i].text === 'Withdraw...') { bs[i].clicked(); return true }
-        return false
+            if (bs[i].text === 'Withdraw...') return bs[i]
+        return null
+    }
+    function withdraw() {
+        var b = withdrawButton()
+        if (!b) return false
+        b.clicked()
+        return true
+    }
+    function limits() {
+        var f = findField(dlg ? dlg.contentItem : null)
+        var n = findNotice(dlg ? dlg.contentItem : null, 'Amount must be between')
+        var b = withdrawButton()
+        return JSON.stringify({ pmin: dlg ? dlg.providerMinWithdrawable : null,
+                                pmax: dlg ? dlg.providerMaxWithdrawable : null,
+                                emin: dlg ? dlg.effectiveMinWithdrawable : null,
+                                emax: dlg ? dlg.effectiveMaxWithdrawable : null,
+                                insufficient: dlg ? dlg.insufficientLiquidity : null,
+                                readOnly: f ? f.btcfield.readOnly : null, between: n ? n.visible : null,
+                                enabled: b ? b.enabled : null })
     }
     function state() {
         var f = findField(dlg ? dlg.contentItem : null)
@@ -174,24 +204,19 @@ if w is None:
     os._exit(0)
 pump(300)
 
-def state():
-    r = QMetaObject.invokeMethod(w, 'state', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'))
+def call(name):
+    r = QMetaObject.invokeMethod(w, name, Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'))
     return json.loads(r.toVariant() if hasattr(r, 'toVariant') else r)
 
-out = {'opened': state()}
-daemon.currentWallet.setCanReceive(2_500_000_000)
-pump(100)
-out['refreshed'] = state()
-details._busy = True
-details.busyChanged.emit()
-daemon.currentWallet.setCanReceive(1_000_000)
-pump(100)
-out['busy'] = state()
-details._busy = False
-details.busyChanged.emit()
-daemon.currentWallet.setCanReceive(3_000_000_000)
-pump(100)
-out['again'] = state()
+out = {'opened': call('state'), 'limits': {'opened': call('limits')}}
+for name, can, busy in P['steps']:
+    if details._busy != busy:
+        details._busy = busy
+        details.busyChanged.emit()
+    daemon.currentWallet.setCanReceive(can)
+    pump(100)
+    out[name] = call('state')
+    out['limits'][name] = call('limits')
 r = QMetaObject.invokeMethod(w, 'withdraw', Qt.ConnectionType.DirectConnection, Q_RETURN_ARG('QVariant'))
 pump(100)
 out['pressed'] = r.toVariant() if hasattr(r, 'toVariant') else r
@@ -203,10 +228,10 @@ os._exit(0)
 '''
 
 
-def _run():
+def _run(params):
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material')
-    proc = subprocess.run([sys.executable, '-c', _SCRIPT], capture_output=True, text=True, env=env, cwd=ROOT,
-                          timeout=300)
+    proc = subprocess.run([sys.executable, '-c', _SCRIPT, json.dumps(params)], capture_output=True, text=True, env=env,
+                          cwd=ROOT, timeout=300)
     lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
     if proc.returncode != 0 or not lines:
         raise AssertionError(f'subprocess failed (exit {proc.returncode}): {proc.stdout[-3000:]} {proc.stderr[-3000:]}')
@@ -220,7 +245,10 @@ class TestLnurlWithdrawAbove21Btc(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.out = _run()
+        # opened at 3 000 000 000; then 2 500 000 000; busy: 1 000 000 (not taken); not busy: 3 000 000 000; Withdraw
+        cls.out = _run({'min': 1000, 'max': 4_000_000_000, 'can': 3_000_000_000,
+                        'steps': [['refreshed', 2_500_000_000, False], ['busy', 1_000_000, True],
+                                  ['again', 3_000_000_000, False]]})
 
     def test_30_btc_held_as_the_limit_and_in_the_field(self):
         # the wallet can receive 3 000 000 000, the service offers 4 000 000 000: the limit is the wallet's
@@ -239,3 +267,36 @@ class TestLnurlWithdrawAbove21Btc(unittest.TestCase):
         self.assertEqual(True, self.out['pressed'])
         self.assertEqual([3_000_000_000], self.out['asked'])
         self.assertEqual(['lnurl'], self.out['errors'])   # the stand-in's create_request stops the request there
+
+
+class TestLnurlFixedVoucherAbove21Btc(unittest.TestCase):
+    """review A P1 (fix round 1): the provider's MINIMUM above 2^31 — a fixed voucher of 25 BTC (min = max =
+    2 500 000 000 sat; a QML `int` wraps it to 2 500 000 000 - 4 294 967 296 = -1 794 967 296, and the minimum becomes 1).
+    By hand: the effective minimum is max(2 500 000 000, 1) = 2 500 000 000; with can-receive 3 000 000 000 the limit is
+    min(2 500 000 000, 3 000 000 000) = 2 500 000 000, it fits (2 500 000 000 > 3 000 000 000 is false), the amount is
+    fixed (min = max: the field read-only, no «between» notice); with can-receive 2 200 000 000 the limit is 2 200 000 000
+    and the minimum does not fit (2 500 000 000 > 2 200 000 000): «Too little incoming liquidity», Withdraw disabled."""
+
+    @classmethod
+    def setUpClass(cls):
+        # opened at 3 000 000 000; then 2 200 000 000 (too little); then 3 000 000 000 again; Withdraw
+        cls.out = _run({'min': 2_500_000_000, 'max': 2_500_000_000, 'can': 3_000_000_000,
+                        'steps': [['short', 2_200_000_000, False], ['back', 3_000_000_000, False]]})
+
+    FITS = {'pmin': 2_500_000_000, 'pmax': 2_500_000_000, 'emin': 2_500_000_000, 'emax': 2_500_000_000,
+            'insufficient': False, 'readOnly': True, 'between': False, 'enabled': True}
+
+    def test_25_btc_minimum_held_the_amount_fixed(self):
+        self.assertEqual(self.FITS, self.out['limits']['opened'])
+        self.assertEqual(2_500_000_000, self.out['opened']['sats'])
+        self.assertEqual(self.FITS, self.out['limits']['back'])
+
+    def test_too_little_liquidity_for_the_25_btc_minimum(self):
+        self.assertEqual({'pmin': 2_500_000_000, 'pmax': 2_500_000_000, 'emin': 2_500_000_000, 'emax': 2_200_000_000,
+                          'insufficient': True, 'readOnly': True, 'between': False, 'enabled': False},
+                         self.out['limits']['short'])
+
+    def test_withdraw_hands_the_slot_25_btc(self):
+        self.assertEqual(True, self.out['pressed'])
+        self.assertEqual([2_500_000_000], self.out['asked'])
+        self.assertEqual(['lnurl'], self.out['errors'])

@@ -277,7 +277,17 @@ class TestWriting(_Case):
         await self.rewritten(lw, path, second)
         ids = {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in self.records_in(lw, path).records}
         self.assertEqual({a.channel_id}, ids)
+        # track restore-lightning (plan v2 Р15.3, edit E2): REDEEMED that the wallet did not see finish (no closing
+        # mined, no funding inputs to prove a double spend) is no tombstone ...
+        self.assertNotIn(b_chan.channel_id.hex(), self.store(lw)['gone_ids'])
+        self.assertEqual(frozenset(), self.records_in(lw, path).gone)
+        # ... and once its closing is mined it is one: in gone_ids, and the file is written again with it (TLV 3)
+        third = sha(path)
+        b_chan.storage['closing_height'] = ('cc' * 32, 105, None)
+        util.trigger_callback('channel', lw.wallet, b_chan)
+        await self.rewritten(lw, path, third)
         self.assertIn(b_chan.channel_id.hex(), self.store(lw)['gone_ids'])  # E7: from the facts of the round
+        self.assertEqual(frozenset([b_chan.channel_id]), self.records_in(lw, path).gone)
 
     async def test_an_incoming_channel_is_written_in_the_background(self):  # Ц9
         lw = self.alice()
@@ -636,7 +646,8 @@ class TestStates(_Case):
         self.assertNotIn('The new channel has not been sent yet.', sent.lines)
         self.assertEqual('protect', sent.buttons[0]['action'])
         diverged = self.view([dict(id='f1', name='a.txt', error='diverged')])
-        self.assertEqual((5, []), (diverged.number, diverged.buttons))  # Н2: no "View" in slice 1
+        # track restore-lightning (plan v2 Р11, acceptance 12): «View» of a stopped place leads to the restore page
+        self.assertEqual((5, [{'action': 'found', 'text': 'View', 'place': 'f1'}]), (diverged.number, diverged.buttons))
 
 
 class TestDotAndNotification(_Case):
@@ -1010,8 +1021,16 @@ class TestTheReviewsRound1(_Case):
         # one read per look, a complete package only (not the empty moment of a write)
         await self.until(lambda: (pkg := self.complete_package(lw, path)) is not None and
                          cid not in {ImportedChannelBackupStorage.from_bytes(r).channel_id() for r in pkg.records})
-        self.assertEqual((True, True, False, True),
+        # track restore-lightning (plan v2 Р15.2, edit E2): set REDEEMED by hand, with no closing seen mined — no tombstone
+        self.assertEqual((True, True, False, False),
                          (in_first, closed_kept, cid in ids_in_file(), cid.hex() in self.store(lw)['gone_ids']))
+        # its closing mined: the listener's tombstone, and the file carries it
+        without = sha(path)
+        cb.storage['closing_height'] = ('dd' * 32, 120, None)
+        util.trigger_callback('channel', lw.wallet, cb)
+        await self.rewritten(lw, path, without)
+        self.assertEqual((True, frozenset([cid])),
+                         (cid.hex() in self.store(lw)['gone_ids'], self.records_in(lw, path).gone))
 
     async def test_in_state_3_the_dot_does_not_come_back_by_itself(self):  # item 6 (B F6 = A N3, its p5)
         lw = self.alice()

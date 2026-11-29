@@ -690,6 +690,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} neatbildēja. Mēģiniet vēlāk vēlreiz."
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -864,6 +869,143 @@ msgstr "Atvērt Lightning kanālu?"
 
 msgid "Could not connect to channel peer"
 msgstr "Neizdevās savienoties ar kanāla dalībnieku"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Šī rezerves kopija ir no cita maciņa vai citiem papildu vārdiem, vai arī fails ir bojāts."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Šo rezerves kopiju izveidoja jaunāka lietotnes versija. Atjauniniet lietotni un atveriet rezerves kopiju vēlreiz."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Maciņš nav atbloķēts: atbloķējiet to un mēģiniet vēlreiz."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Šī nav kanālu rezerves kopija."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "Neizdevās nolasīt {} ierakstu: atjauniniet lietotni un atveriet šo rezerves kopiju vēlreiz."
+msgstr[1] "Neizdevās nolasīt {} ierakstus: atjauniniet lietotni un atveriet šo rezerves kopiju vēlreiz."
+msgstr[2] "Neizdevās nolasīt {} ierakstus: atjauniniet lietotni un atveriet šo rezerves kopiju vēlreiz."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} kanāls pievienots, bet šī rezerves kopija ir pārāk veca, lai atgūtu tā līdzekļus. Izveidojiet jaunu rezerves kopiju vecajā tālrunī, ja tas jums vēl ir."
+msgstr[1] "{} kanāli pievienoti, bet šī rezerves kopija ir pārāk veca, lai atgūtu to līdzekļus. Izveidojiet jaunu rezerves kopiju vecajā tālrunī, ja tas jums vēl ir."
+msgstr[2] "{} kanāli pievienoti, bet šī rezerves kopija ir pārāk veca, lai atgūtu to līdzekļus. Izveidojiet jaunu rezerves kopiju vecajā tālrunī, ja tas jums vēl ir."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Pievienots vai atjaunināts: {}"
+msgstr[1] "Pievienoti vai atjaunināti: {}"
+msgstr[2] "Pievienoti vai atjaunināti: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Jau ir šajā maciņā kā darbojošs kanāls: {}"
+msgstr[1] "Jau ir šajā maciņā kā darbojoši kanāli: {}"
+msgstr[2] "Jau ir šajā maciņā kā darbojoši kanāli: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Jau ielādēts iepriekš: {}"
+msgstr[1] "Jau ielādēti iepriekš: {}"
+msgstr[2] "Jau ielādēti iepriekš: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Šim maciņam jau ir jaunāka {} kanāla rezerves kopija: tā tiek saglabāta."
+msgstr[1] "Šim maciņam jau ir jaunāka {} kanālu rezerves kopija: tā tiek saglabāta."
+msgstr[2] "Šim maciņam jau ir jaunāka {} kanālu rezerves kopija: tā tiek saglabāta."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} kanāls rezerves kopijā"
+msgstr[1] "{} kanāli rezerves kopijā"
+msgstr[2] "{} kanāli rezerves kopijā"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Aizvērt {} kanālu un atgūt līdzekļus…"
+msgstr[1] "Aizvērt {} kanālus un atgūt līdzekļus…"
+msgstr[2] "Aizvērt {} kanālus un atgūt līdzekļus…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Pieprasīt {} kanāla aizvēršanu?"
+msgstr[1] "Pieprasīt {} kanālu aizvēršanu?"
+msgstr[2] "Pieprasīt {} kanālu aizvēršanu?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} saņems pieprasījumu aizvērt kanālu. Pieprasījumu nevar atsaukt."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Jau ir šajā maciņā"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Jau aizvērts · līdzekļi pienāks paši"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Pārbauda maciņa vēsturi"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Tiek aizvērts · gaida tīklu"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Atrasts pēc sēklas"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Atvērts · vajadzīgs aizvēršanas pieprasījums"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Jau aizvērts · līdzekļi pienāk pēc kanāla aiztures"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Viena sēkla — Lightning vienā ierīcē"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Šos kanālus atvēra citas ierīces ar to pašu sēklu Lightning mezgls."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Pieprasīt aizvēršanu"
 
 msgid "File not found"
 msgstr ""
@@ -4839,8 +4981,8 @@ msgstr "[NEUZTICIETIES ŠIM ZIŅOJUMAM]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL serveris atbildēja ar kļūdu:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Šis maciņš nevar atvērt šo kanāla rezerves kopiju: to izveidoja maciņš ar citu sēklu, citu paroles frāzi vai citu atvasinājuma ceļu, vai arī tā tika mainīta pēc izveides."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Šis maciņš nevar atvērt šo kanālu rezerves kopiju: to izveidoja maciņš ar citu sēklu, citiem papildu vārdiem vai citu atvasinājuma ceļu, vai arī tā tika mainīta pēc izveides."
 
 msgid "Destination node"
 msgstr "Galamērķa mezgls"
@@ -4935,9 +5077,6 @@ msgstr "Importēto kanāla rezerves kopiju nevar izmantot, lai pieprasītu piesp
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Importētās kanālu rezerves kopijas: {} no {}."
-
-msgid "Please enable gossip"
-msgstr "Lūdzu, aktivizējiet tenkošanu"
 
 msgid "The server returned an error."
 msgstr ""
@@ -7599,6 +7738,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Kanālu vēl nav: nav ko saglabāt."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Atgūt līdzekļus no rezerves kopijas"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Fails, virkne vai QR kods"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7610,6 +7757,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Pārāk daudz kanālu vienam QR kodam: dalieties ar to kā failu vai virkni."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Atgūt Lightning līdzekļus"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Skenēt rezerves kopijas QR kodu"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Ja šajā maciņā bija Lightning kanāli, to rezerves kopija palīdz atgūt līdzekļus šajā tālrunī."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Pievienot vēl vienu rezerves kopiju"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Atvērt rezerves kopijas failu"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Ielīmēt rezerves kopijas virkni"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Rezerves kopiju atver tikai šis maciņš: tā pati sēkla un tie paši papildu vārdi, ja tos pievienojāt. Tā neaizstāj sēklu."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Kā līdzekļi atgriežas"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Vecā tālruņa kanālus nevar turpināt: tos var tikai aizvērt. Maciņš lūdz mezglu aizvērt kanālu, un jūsu daļa pienāk šī maciņa parastajā bilancē."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Cik pienāks, būs redzams pēc aizvēršanas: rezerves kopijā nav pašreizējo summu. Tīkla komisijas maksa tiek ņemta no kanāla līdzekļiem. Līdzekļi pienāk, kad mezgls aizver kanālu un tīkls to apstiprina."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Gan rezerves kopija, gan sēkla tikai lūdz otru mezglu aizvērt kanālu. Ja mezgls ir nesaistē, pieprasījums to nesasniedz: mēģiniet vēlāk vēlreiz. Līdzekļi pienāk arī tad, ja mezgls aizver kanālu pats."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Vēlāk"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Pie šī varat atgriezties sadaļā Iestatījumi → „Kanālu rezerves kopija“."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Pieprasīt aizvēršanu"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Tīkla komisijas maksa tiek ņemta no kanāla līdzekļiem. Jūsu daļa pienāk šī maciņa bilancē."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Rezerves kopija ielādēta. Nekas netika nosūtīts."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7772,6 +7991,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Kanāla aizvēršanas transakcija"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7923,10 +8146,6 @@ msgid_plural "Channel closed. You may need to wait at least %1 blocks, because o
 msgstr[0] "Kanāls slēgts. Iespējams, CSV aizkaves dēļ būs jāgaida vismaz %1 bloks"
 msgstr[1] "Kanāls slēgts. Iespējams, CSV aizkaves dēļ būs jāgaida vismaz %1 bloki"
 msgstr[2] "Kanāls slēgts. Iespējams, CSV aizkaves dēļ būs jāgaida vismaz %1 bloki"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8787,10 +9006,6 @@ msgstr "Dalīties ar pilnu žurnāla failu"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Failā būs žurnāls bez aizstāšanām, ko veic “Dalīties ar žurnāla failu”. Tajā redzamas jūsu adreses, transakcijas un summas, mezgli un kanāli, rēķini ar to aprakstiem, saites, kuras esat atvēris, jūsu maciņu nosaukumi, serveri, ar kuriem savienojaties, un jūsu tālruņa modelis. Ikviens, kurš saņem failu, var redzēt jūsu maksājumus un atlikumus. Dalieties ar to tikai ar izstrādātāju, kuram uzticaties. Platurum pats neko neaugšupielādē: tiek atvērts sistēmas logs “Dalīties”, un jūs izvēlaties, kurš saņems failu. Android 10 un jaunākās versijās kopija paliek arī mapē Lejupielādes, līdz to izdzēšat."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11579,6 +11794,9 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Lūdzu, aktivizējiet tenkošanu"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

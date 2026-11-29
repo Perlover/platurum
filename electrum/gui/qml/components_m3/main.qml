@@ -897,8 +897,12 @@ ApplicationWindow
         let warnings = Daemon.currentWallet.startupWarnings
         // show the warnings one after another, as the dialogs are not modal
         function showWarning(i) {
-            if (i >= warnings.length)
+            if (i >= warnings.length) {
+                // Platurum (BR-259, track restore-lightning, plan v2 Р8): what waits for the end of the warnings
+                if (typeof app.startupWarningsDone === 'function')
+                    app.startupWarningsDone()
                 return
+            }
             let dialog = app.messageDialog.createObject(app, {
                 title: warnings[i].title,
                 iconName: 'warning',
@@ -913,6 +917,34 @@ ApplicationWindow
             dialog.open()
         }
         showWarning(0)
+    }
+
+    // Platurum (BR-259, track restore-lightning, plan v2 Р8): the step «Get your Lightning funds back» of a wallet
+    // restored from words — once per process and wallet, after the chain of the startup warnings, or when its Lightning
+    // is switched on (a BIP39 wallet); never for a wallet without Lightning
+    property var _restoreStepShown: ({})
+    function startupWarningsDone() {
+        // later, not now: the Wallets page answers the same walletLoaded after this handler and pops itself only while
+        // it is on top (E9: a page pushed now left the Wallets list under it)
+        Qt.callLater(maybeShowRestoreStep)
+    }
+    function maybeShowRestoreStep() {
+        var w = Daemon.currentWallet
+        if (!w || !w.isLightning || !w.channelBackup || !w.channelBackup.restorePending)
+            return false
+        var key = w.name || ''
+        if (app._restoreStepShown[key])
+            return false
+        app._restoreStepShown[key] = true
+        app.pushPage(app.routes.channelBackupRestore, { firstRun: true })
+        return true
+    }
+    Connections {
+        target: Daemon.currentWallet
+        ignoreUnknownSignals: true
+        function onIsLightningChanged() {
+            app.maybeShowRestoreStep()
+        }
     }
 
     Connections {

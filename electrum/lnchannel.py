@@ -360,6 +360,12 @@ class AbstractChannel(Logger, ABC):
                 # to protect ourselves against a server lying by omission,
                 # we check that funding_inputs have been double spent and deeply mined
                 inputs = self.storage.get('funding_inputs', [])
+                if not inputs and self.is_backup() and getattr(self, 'is_imported', False):
+                    # Platurum (BR-259, track restore-lightning, plan v2 Р15.1 + edit E1): an IMPORTED backup has no
+                    # funding inputs to prove a double spend with, and its funding tx may only be missing from the
+                    # history yet (an import before the sync): it stays as it is, and reaches FUNDED once the tx comes.
+                    # One whose funding never comes stays OPENING and can be deleted by the person (can_be_deleted).
+                    return
                 if not inputs:
                     self.logger.info(f'channel funding inputs are not provided')
                     self.set_state(ChannelState.REDEEMED)

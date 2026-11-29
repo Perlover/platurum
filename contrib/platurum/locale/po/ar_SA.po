@@ -703,6 +703,11 @@ msgstr "لتجنّب ذلك، يُرجى حفظ هذه النسخة الاحتي
 msgid "It may be imported in another wallet with the same seed."
 msgstr "يمكن استيرادها في محفظة أخرى بعبارة الاسترداد نفسها."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} لم يستجب. حاول مرة أخرى لاحقًا."
+
 msgid "Close Lightning channel?"
 msgstr "إغلاق قناة Lightning؟"
 
@@ -880,6 +885,170 @@ msgstr "فتح قناة Lightning؟"
 
 msgid "Could not connect to channel peer"
 msgstr "تعذّر الاتصال بالطرف الآخر في القناة"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "هذه النسخة الاحتياطية من محفظة أخرى أو من كلمات مخصصة أخرى، أو أن الملف تالف."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من التطبيق. حدّث التطبيق وافتحها مرة أخرى."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "لم يُلغَ قفل المحفظة: ألغِ قفلها وحاول مرة أخرى."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "هذه ليست نسخة احتياطية للقنوات."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "تعذّرت قراءة {} عنصر: حدّث التطبيق وافتح هذه النسخة الاحتياطية مرة أخرى."
+msgstr[1] "تعذّرت قراءة {} عنصر: حدّث التطبيق وافتح هذه النسخة الاحتياطية مرة أخرى."
+msgstr[2] "تعذّرت قراءة {} عنصرين: حدّث التطبيق وافتح هذه النسخة الاحتياطية مرة أخرى."
+msgstr[3] "تعذّرت قراءة {} عناصر: حدّث التطبيق وافتح هذه النسخة الاحتياطية مرة أخرى."
+msgstr[4] "تعذّرت قراءة {} عنصرًا: حدّث التطبيق وافتح هذه النسخة الاحتياطية مرة أخرى."
+msgstr[5] "تعذّرت قراءة {} عنصر: حدّث التطبيق وافتح هذه النسخة الاحتياطية مرة أخرى."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "أُضيفت {} قناة، لكن هذه النسخة الاحتياطية أقدم من أن تُستعاد بها أموالها. أنشئ نسخة احتياطية جديدة على الهاتف القديم إن كان لا يزال لديك."
+msgstr[1] "أُضيفت {} قناة، لكن هذه النسخة الاحتياطية أقدم من أن تُستعاد بها أموالها. أنشئ نسخة احتياطية جديدة على الهاتف القديم إن كان لا يزال لديك."
+msgstr[2] "أُضيفت {} قناتان، لكن هذه النسخة الاحتياطية أقدم من أن تُستعاد بها أموالهما. أنشئ نسخة احتياطية جديدة على الهاتف القديم إن كان لا يزال لديك."
+msgstr[3] "أُضيفت {} قنوات، لكن هذه النسخة الاحتياطية أقدم من أن تُستعاد بها أموالها. أنشئ نسخة احتياطية جديدة على الهاتف القديم إن كان لا يزال لديك."
+msgstr[4] "أُضيفت {} قناة، لكن هذه النسخة الاحتياطية أقدم من أن تُستعاد بها أموالها. أنشئ نسخة احتياطية جديدة على الهاتف القديم إن كان لا يزال لديك."
+msgstr[5] "أُضيفت {} قناة، لكن هذه النسخة الاحتياطية أقدم من أن تُستعاد بها أموالها. أنشئ نسخة احتياطية جديدة على الهاتف القديم إن كان لا يزال لديك."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "أُضيفت أو حُدِّثت: {}"
+msgstr[1] "أُضيفت أو حُدِّثت: {}"
+msgstr[2] "أُضيفتا أو حُدِّثتا: {}"
+msgstr[3] "أُضيفت أو حُدِّثت: {}"
+msgstr[4] "أُضيفت أو حُدِّثت: {}"
+msgstr[5] "أُضيفت أو حُدِّثت: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "موجودة بالفعل في هذه المحفظة كقنوات عاملة: {}"
+msgstr[1] "موجودة بالفعل في هذه المحفظة كقناة عاملة: {}"
+msgstr[2] "موجودتان بالفعل في هذه المحفظة كقناتين عاملتين: {}"
+msgstr[3] "موجودة بالفعل في هذه المحفظة كقنوات عاملة: {}"
+msgstr[4] "موجودة بالفعل في هذه المحفظة كقنوات عاملة: {}"
+msgstr[5] "موجودة بالفعل في هذه المحفظة كقنوات عاملة: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "حُمِّلت من قبل: {}"
+msgstr[1] "حُمِّلت من قبل: {}"
+msgstr[2] "حُمِّلتا من قبل: {}"
+msgstr[3] "حُمِّلت من قبل: {}"
+msgstr[4] "حُمِّلت من قبل: {}"
+msgstr[5] "حُمِّلت من قبل: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "لدى هذه المحفظة بالفعل نسخة احتياطية أحدث لـ{} قناة: يُحتفظ بها."
+msgstr[1] "لدى هذه المحفظة بالفعل نسخة احتياطية أحدث لـ{} قناة: يُحتفظ بها."
+msgstr[2] "لدى هذه المحفظة بالفعل نسخة احتياطية أحدث لـ{} قناتين: يُحتفظ بها."
+msgstr[3] "لدى هذه المحفظة بالفعل نسخة احتياطية أحدث لـ{} قنوات: يُحتفظ بها."
+msgstr[4] "لدى هذه المحفظة بالفعل نسخة احتياطية أحدث لـ{} قناة: يُحتفظ بها."
+msgstr[5] "لدى هذه المحفظة بالفعل نسخة احتياطية أحدث لـ{} قناة: يُحتفظ بها."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} قناة في النسخة الاحتياطية"
+msgstr[1] "{} قناة في النسخة الاحتياطية"
+msgstr[2] "{} قناتان في النسخة الاحتياطية"
+msgstr[3] "{} قنوات في النسخة الاحتياطية"
+msgstr[4] "{} قناة في النسخة الاحتياطية"
+msgstr[5] "{} قناة في النسخة الاحتياطية"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "إغلاق {} قناة واستعادة الأموال…"
+msgstr[1] "إغلاق {} قناة واستعادة الأموال…"
+msgstr[2] "إغلاق {} قناتين واستعادة الأموال…"
+msgstr[3] "إغلاق {} قنوات واستعادة الأموال…"
+msgstr[4] "إغلاق {} قناة واستعادة الأموال…"
+msgstr[5] "إغلاق {} قناة واستعادة الأموال…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "طلب إغلاق {} قناة؟"
+msgstr[1] "طلب إغلاق {} قناة؟"
+msgstr[2] "طلب إغلاق {} قناتين؟"
+msgstr[3] "طلب إغلاق {} قنوات؟"
+msgstr[4] "طلب إغلاق {} قناة؟"
+msgstr[5] "طلب إغلاق {} قناة؟"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "سيُطلب من {} إغلاق القناة. لا يمكن التراجع عن الطلب."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "موجودة بالفعل في هذه المحفظة"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "مغلقة بالفعل · ستصل الأموال من تلقاء نفسها"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "أُرسل الطلب"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "جارٍ التحقق من سجل المحفظة"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "قيد الإغلاق · في انتظار الشبكة"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "عُثر عليها من عبارة الاسترداد"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "مفتوحة · تحتاج إلى طلب إغلاق"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "مغلقة بالفعل · تصل الأموال بعد مهلة القناة"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "مجموعة كلمات واحدة — Lightning على جهاز واحد"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "فتحت هذه القنوات عقدة Lightning لجهاز آخر بعبارة الاسترداد نفسها."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "طلب الإغلاق"
 
 msgid "File not found"
 msgstr "الملف غير موجود"
@@ -4864,8 +5033,8 @@ msgstr "[لا تثق بهذه الرسالة]:"
 msgid "The LNURL server answered with an error:"
 msgstr "ردّ خادم LNURL بخطأ:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "لا يمكن لهذه المحفظة فتح هذه النسخة الاحتياطية للقناة: فقد أُنشئت بمحفظة ذات عبارة استرداد مختلفة أو عبارة سرية مختلفة أو مسار اشتقاق مختلف، أو عُدِّلت بعد إنشائها."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "لا يمكن لهذه المحفظة فتح هذه النسخة الاحتياطية للقنوات: فقد أُنشئت بمحفظة ذات عبارة استرداد مختلفة أو كلمات مخصصة مختلفة أو مسار اشتقاق مختلف، أو عُدِّلت بعد إنشائها."
 
 msgid "Destination node"
 msgstr "العقدة الوجهة"
@@ -4960,9 +5129,6 @@ msgstr "النسخة الاحتياطية للقناة التي استوردته
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "النسخ الاحتياطية للقنوات التي تم استيرادها: {} من {}."
-
-msgid "Please enable gossip"
-msgstr "يُرجى تفعيل خريطة شبكة Lightning"
 
 msgid "The server returned an error."
 msgstr "أعاد الخادم خطأً."
@@ -7675,6 +7841,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "لا توجد قنوات بعد: لا شيء لنسخه احتياطيًا."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "استعادة الأموال من نسخة احتياطية"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "ملف أو نص أو رمز QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7686,6 +7860,78 @@ msgstr "مشاركة"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "القنوات أكثر من أن يتسع لها رمز QR واحد: شارك النسخة الاحتياطية كملف أو نص."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "استعادة أموال Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "مسح رمز QR لنسخة احتياطية"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "إذا كانت لهذه المحفظة قنوات Lightning، فستساعدك نسختها الاحتياطية على استعادة الأموال إلى هذا الهاتف."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "إضافة نسخة احتياطية أخرى"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "فتح ملف نسخة احتياطية"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "لصق نص نسخة احتياطية"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "لا يفتح النسخة الاحتياطية إلا هذه المحفظة: بعبارة الاسترداد نفسها والكلمات المخصصة نفسها، إن كنت أضفتها. وهي لا تغني عن عبارة الاسترداد."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "كيف تعود الأموال"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "لا يمكن مواصلة القنوات من الهاتف القديم: يمكن إغلاقها فقط. تطلب المحفظة من العقدة إغلاق القناة، ويصل نصيبك إلى الرصيد العادي لهذه المحفظة."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "يظهر المبلغ الذي سيصل بعد الإغلاق: لا تحتوي النسخة الاحتياطية على مبالغ حالية. تُقتطع رسوم الشبكة من أموال القناة. تصل الأموال بعد أن تغلق العقدة القناة وتؤكد الشبكة ذلك."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "النسخة الاحتياطية وعبارة الاسترداد كلتاهما تطلبان فقط من العقدة الأخرى إغلاق القناة. إذا كانت العقدة غير متصلة، فلن يصلها الطلب: حاول مرة أخرى لاحقًا. تصل الأموال أيضًا عندما تغلق العقدة القناة بنفسها."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "لاحقًا"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "يمكنك العودة إلى هذا من الإعدادات → «النسخة الاحتياطية للقنوات»."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "طلب الإغلاق"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "تُقتطع رسوم الشبكة من أموال القناة. يصل نصيبك إلى رصيد هذه المحفظة."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "حُمِّلت النسخة الاحتياطية. لم يُرسَل شيء."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7848,6 +8094,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "حوالة إغلاق القناة"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "نسخة احتياطية"
@@ -8005,10 +8255,6 @@ msgstr[2] "أُغلقت القناة. قد تحتاج إلى الانتظار %1
 msgstr[3] "أُغلقت القناة. قد تحتاج إلى الانتظار %1 كتل على الأقل بسبب تأخيرات CSV"
 msgstr[4] "أُغلقت القناة. قد تحتاج إلى الانتظار %1 كتلةً على الأقل بسبب تأخيرات CSV"
 msgstr[5] "أُغلقت القناة. قد تحتاج إلى الانتظار %1 كتلة على الأقل بسبب تأخيرات CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "أُرسل الطلب"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8881,10 +9127,6 @@ msgstr "مشاركة ملف السجل الكامل"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "سيحتوي الملف على السجل دون الاستبدالات التي تُجريها «مشاركة ملف السجل». يُظهر عناوينك وحوالاتك ومبالغك، والعُقد والقنوات، والفواتير مع أوصافها، والروابط التي فتحتها، وأسماء محافظك، والخوادم التي تتصل بها وطراز هاتفك. من يحصل على الملف يستطيع رؤية مدفوعاتك وأرصدتك. شاركه فقط مع مطوّر تثق به. Platurum لا يرفع شيئًا من تلقاء نفسه: تُفتح نافذة «مشاركة» الخاصة بالنظام، وأنت تختار من يحصل على الملف. على Android 10 والإصدارات الأحدث، تبقى نسخة أيضًا في مجلد التنزيلات إلى أن تحذفها."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11709,6 +11951,9 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "يُرجى تفعيل خريطة شبكة Lightning"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

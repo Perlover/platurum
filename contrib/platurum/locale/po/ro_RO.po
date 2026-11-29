@@ -690,6 +690,11 @@ msgstr "Ca să previi asta, te rugăm să salvezi această copie de rezervă a c
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Ea poate fi importată în alt portofel cu aceeași frază secretă."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} nu a răspuns. Încearcă din nou mai târziu."
+
 msgid "Close Lightning channel?"
 msgstr "Vrei să închizi canalul Lightning?"
 
@@ -864,6 +869,143 @@ msgstr "Vrei să deschizi canalul Lightning?"
 
 msgid "Could not connect to channel peer"
 msgstr "Nu s-a putut conecta la partenerul canalului"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Această copie de rezervă este de la alt portofel sau de la alte cuvinte personalizate, ori fișierul este deteriorat."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Această copie de rezervă a fost creată de o versiune mai nouă a aplicației. Actualizează aplicația și deschide copia din nou."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Portofelul nu este deblocat: deblochează-l și încearcă din nou."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Aceasta nu este o copie de rezervă a canalelor."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} înregistrare nu a putut fi citită: actualizează aplicația și deschide din nou această copie de rezervă."
+msgstr[1] "{} înregistrări nu au putut fi citite: actualizează aplicația și deschide din nou această copie de rezervă."
+msgstr[2] "{} de înregistrări nu au putut fi citite: actualizează aplicația și deschide din nou această copie de rezervă."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} canal adăugat, dar această copie de rezervă este prea veche pentru a-i recupera fondurile. Fă o copie de rezervă nouă pe telefonul vechi, dacă îl mai ai."
+msgstr[1] "{} canale adăugate, dar această copie de rezervă este prea veche pentru a le recupera fondurile. Fă o copie de rezervă nouă pe telefonul vechi, dacă îl mai ai."
+msgstr[2] "{} de canale adăugate, dar această copie de rezervă este prea veche pentru a le recupera fondurile. Fă o copie de rezervă nouă pe telefonul vechi, dacă îl mai ai."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Adăugat sau actualizat: {}"
+msgstr[1] "Adăugate sau actualizate: {}"
+msgstr[2] "Adăugate sau actualizate: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Deja în acest portofel ca un canal funcțional: {}"
+msgstr[1] "Deja în acest portofel ca un canal funcțional: {}"
+msgstr[2] "Deja în acest portofel ca un canal funcțional: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Deja încărcat anterior: {}"
+msgstr[1] "Deja încărcate anterior: {}"
+msgstr[2] "Deja încărcate anterior: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Acest portofel are deja o copie de rezervă mai nouă pentru {} canal: aceasta este păstrată."
+msgstr[1] "Acest portofel are deja o copie de rezervă mai nouă pentru {} canale: aceasta este păstrată."
+msgstr[2] "Acest portofel are deja o copie de rezervă mai nouă pentru {} de canale: aceasta este păstrată."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} canal în copia de rezervă"
+msgstr[1] "{} canale în copia de rezervă"
+msgstr[2] "{} de canale în copia de rezervă"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Închide {} canal și recuperează fondurile…"
+msgstr[1] "Închide {} canale și recuperează fondurile…"
+msgstr[2] "Închide {} de canale și recuperează fondurile…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Vrei să ceri închiderea a {} canal?"
+msgstr[1] "Vrei să ceri închiderea a {} canale?"
+msgstr[2] "Vrei să ceri închiderea a {} de canale?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "Cererea de a închide canalul va fi trimisă către {}. Cererea nu poate fi anulată."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Deja în acest portofel"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Deja închis · fondurile vor veni singure"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Cerere trimisă"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Se verifică în istoricul portofelului"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Se închide · așteaptă rețeaua"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Găsit din fraza secretă"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Deschis · necesită o cerere de închidere"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Deja închis · fondurile vin după întârzierea canalului"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Un set de cuvinte — Lightning pe un dispozitiv"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Aceste canale au fost deschise de nodul Lightning al altui dispozitiv cu aceeași frază secretă."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Cere închiderea"
 
 msgid "File not found"
 msgstr "Fișierul nu a fost găsit"
@@ -4842,8 +4984,8 @@ msgstr "[NU AVEA ÎNCREDERE ÎN ACEST MESAJ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Serverul LNURL a răspuns cu o eroare:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Acest portofel nu poate deschide această copie de rezervă a canalului: a fost creată de un portofel cu o altă frază secretă, o altă frază de acces sau o altă cale de derivare ori a fost modificată după creare."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Acest portofel nu poate deschide această copie de rezervă a canalelor: a fost creată de un portofel cu alte cuvinte secrete, alte cuvinte personalizate sau altă cale de derivare ori a fost modificată după creare."
 
 msgid "Destination node"
 msgstr "Nod de destinație"
@@ -4938,9 +5080,6 @@ msgstr "Copia de rezervă a canalului pe care ai importat-o nu poate fi folosit�
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Copii de rezervă ale canalelor importate: {} din {}."
-
-msgid "Please enable gossip"
-msgstr "Te rugăm să activezi gossip"
 
 msgid "The server returned an error."
 msgstr "Serverul a returnat o eroare."
@@ -7605,6 +7744,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Încă nu există canale: nu ai ce copia."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Recuperează fonduri dintr-o copie de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Un fișier, un text sau un cod QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7616,6 +7763,78 @@ msgstr "Partajează"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Prea multe canale pentru un singur cod QR: partajeaz-o ca fișier sau text."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Recuperează fondurile Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Scanează codul QR al unei copii de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Dacă acest portofel avea canale Lightning, copia lor de rezervă te ajută să recuperezi fondurile pe acest telefon."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Adaugă altă copie de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Deschide un fișier cu copia de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Lipește textul unei copii de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Doar acest portofel deschide copia de rezervă: aceeași frază secretă și aceleași cuvinte personalizate, dacă le-ai adăugat. Ea nu înlocuiește fraza secretă."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Cum revin fondurile"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Canalele de pe telefonul vechi nu pot continua: pot fi doar închise. Portofelul cere nodului să închidă canalul, iar partea ta ajunge în soldul obișnuit al acestui portofel."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Cât ajunge se vede după închidere: copia de rezervă nu conține sumele actuale. Comisionul de rețea se ia din fondurile canalului. Fondurile ajung după ce nodul închide canalul și rețeaua confirmă închiderea."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Atât copia de rezervă, cât și fraza secretă doar cer celuilalt nod să închidă canalul. Dacă nodul este offline, cererea nu ajunge la el: încearcă din nou mai târziu. Fondurile ajung și atunci când nodul închide singur canalul."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Mai târziu"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Poți reveni la asta în Setări → „Copie de rezervă a canalelor”."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Cere închiderea"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Comisionul de rețea se ia din fondurile canalului. Partea ta ajunge în soldul acestui portofel."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Copia de rezervă este încărcată. Nu s-a trimis nimic."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7778,6 +7997,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Tranzacția de închidere a canalului"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Copie de rezervă"
@@ -7929,10 +8152,6 @@ msgid_plural "Channel closed. You may need to wait at least %1 blocks, because o
 msgstr[0] "Canal închis. Poate fi nevoie să aștepți cel puțin %1 bloc, din cauza întârzierilor CSV"
 msgstr[1] "Canal închis. Poate fi nevoie să aștepți cel puțin %1 blocuri, din cauza întârzierilor CSV"
 msgstr[2] "Canal închis. Poate fi nevoie să aștepți cel puțin %1 de blocuri, din cauza întârzierilor CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Cerere trimisă"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8793,10 +9012,6 @@ msgstr "Partajează fișierul jurnal complet"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Fișierul va conține jurnalul fără înlocuirile pe care le face „Partajează fișierul jurnal”. În el se văd adresele, tranzacțiile și sumele tale, nodurile și canalele, facturile cu descrierile lor, linkurile pe care le-ai deschis, numele portofelelor tale, serverele la care te conectezi și modelul telefonului tău. Oricine primește fișierul îți poate vedea plățile și soldurile. Partajează-l doar cu un dezvoltator în care ai încredere. Platurum nu încarcă nimic de la sine: se deschide fereastra „Partajează” a sistemului, iar tu alegi cine primește fișierul. Pe Android 10 și versiunile ulterioare, o copie rămâne și în Descărcări până când o ștergi."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11585,6 +11800,9 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Te rugăm să activezi gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

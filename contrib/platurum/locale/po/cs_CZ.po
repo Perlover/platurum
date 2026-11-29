@@ -682,6 +682,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} neodpověděl. Zkuste to znovu později."
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -856,6 +861,143 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Tato záloha je z jiné peněženky nebo z jiných vlastních slov, nebo je soubor poškozený."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Tuto zálohu vytvořila novější verze aplikace. Aktualizujte aplikaci a otevřete zálohu znovu."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Peněženka není odemčena: odemkněte ji a zkuste to znovu."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Toto není záloha kanálů."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} záznam se nepodařilo přečíst: aktualizujte aplikaci a otevřete tuto zálohu znovu."
+msgstr[1] "{} záznamy se nepodařilo přečíst: aktualizujte aplikaci a otevřete tuto zálohu znovu."
+msgstr[2] "{} záznamů se nepodařilo přečíst: aktualizujte aplikaci a otevřete tuto zálohu znovu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "Přidán {} kanál, ale tato záloha je příliš stará na to, aby šly získat zpět jeho prostředky. Pokud ještě máte starý telefon, vytvořte na něm novou zálohu."
+msgstr[1] "Přidány {} kanály, ale tato záloha je příliš stará na to, aby šly získat zpět jejich prostředky. Pokud ještě máte starý telefon, vytvořte na něm novou zálohu."
+msgstr[2] "Přidáno {} kanálů, ale tato záloha je příliš stará na to, aby šly získat zpět jejich prostředky. Pokud ještě máte starý telefon, vytvořte na něm novou zálohu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Přidáno nebo aktualizováno: {}"
+msgstr[1] "Přidáno nebo aktualizováno: {}"
+msgstr[2] "Přidáno nebo aktualizováno: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Už v této peněžence jako funkční kanál: {}"
+msgstr[1] "Už v této peněžence jako funkční kanály: {}"
+msgstr[2] "Už v této peněžence jako funkční kanály: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Už načteno dříve: {}"
+msgstr[1] "Už načteno dříve: {}"
+msgstr[2] "Už načteno dříve: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Tato peněženka už má novější zálohu {} kanálu: ta zůstává."
+msgstr[1] "Tato peněženka už má novější zálohu {} kanálů: ta zůstává."
+msgstr[2] "Tato peněženka už má novější zálohu {} kanálů: ta zůstává."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} kanál v záloze"
+msgstr[1] "{} kanály v záloze"
+msgstr[2] "{} kanálů v záloze"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Zavřít {} kanál a získat prostředky zpět…"
+msgstr[1] "Zavřít {} kanály a získat prostředky zpět…"
+msgstr[2] "Zavřít {} kanálů a získat prostředky zpět…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Požádat o zavření {} kanálu?"
+msgstr[1] "Požádat o zavření {} kanálů?"
+msgstr[2] "Požádat o zavření {} kanálů?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "Žádost o zavření kanálu se odešle na {}. Žádost nelze vzít zpět."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Už je v této peněžence"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Už uzavřen · prostředky přijdou samy"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Kontrola historie peněženky"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Zavírá se · čeká na síť"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Nalezen ze seedu"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Otevřen · je třeba požádat o zavření"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Už uzavřen · prostředky přijdou po zpoždění kanálu"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Jedna sada slov — Lightning na jednom zařízení"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Tyto kanály otevřel Lightning uzel jiného zařízení se stejným seedem."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Požádat o zavření"
 
 msgid "File not found"
 msgstr ""
@@ -4831,8 +4973,8 @@ msgstr "[NEDŮVĚŘUJTE TÉTO ZPRÁVĚ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Server LNURL odpověděl chybou:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Tato peněženka nemůže tuto zálohu kanálu otevřít: byla vytvořena peněženkou s jiným seedem, jinou bezpečnostní frází nebo jinou cestou derivace, nebo byla po vytvoření změněna."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Tato peněženka nemůže tuto zálohu kanálů otevřít: vytvořila ji peněženka s jiným seedem, jinými vlastními slovy nebo jinou cestou derivace, nebo byla po vytvoření změněna."
 
 msgid "Destination node"
 msgstr ""
@@ -4927,9 +5069,6 @@ msgstr "Importovanou zálohu kanálu nelze použít k žádosti o vynucené uzav
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Importované zálohy kanálů: {} z {}."
-
-msgid "Please enable gossip"
-msgstr ""
 
 msgid "The server returned an error."
 msgstr ""
@@ -7555,6 +7694,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Zatím žádné kanály: není co zálohovat."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Získat zpět prostředky ze zálohy"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Soubor, text nebo QR kód"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7566,6 +7713,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Příliš mnoho kanálů pro jeden QR kód: sdílejte zálohu jako soubor nebo text."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Získat zpět prostředky Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Naskenovat QR kód zálohy"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Pokud tato peněženka měla Lightning kanály, jejich záloha vám pomůže získat prostředky zpět do tohoto telefonu."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Přidat další zálohu"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Otevřít soubor zálohy"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Vložit text zálohy"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Zálohu otevře jen tato peněženka: stejný seed a stejná vlastní slova, pokud jste je přidali. Seed nenahrazuje."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Jak se prostředky vrátí"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Kanály ze starého telefonu nemohou pokračovat: lze je jen zavřít. Peněženka požádá uzel o zavření kanálu a vaše část přijde na běžný zůstatek této peněženky."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Kolik přijde, bude vidět po zavření: záloha neobsahuje aktuální částky. Síťový poplatek se strhne z prostředků kanálu. Prostředky přijdou, jakmile uzel kanál zavře a síť to potvrdí."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Záloha i seed jen žádají druhý uzel o zavření kanálu. Pokud je uzel offline, žádost se k němu nedostane: zkuste to znovu později. Prostředky přijdou i tehdy, když uzel zavře kanál sám."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Později"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Vrátit se k tomu můžete v Nastavení → „Záloha kanálů“."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Požádat o zavření"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Síťový poplatek se strhne z prostředků kanálu. Vaše část přijde na zůstatek této peněženky."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Záloha je načtena. Nic nebylo odesláno."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7728,6 +7947,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7879,10 +8102,6 @@ msgid_plural "Channel closed. You may need to wait at least %1 blocks, because o
 msgstr[0] "Kanál je uzavřen. Kvůli zpožděním CSV možná budete muset počkat alespoň %1 blok"
 msgstr[1] "Kanál je uzavřen. Kvůli zpožděním CSV možná budete muset počkat alespoň %1 bloky"
 msgstr[2] "Kanál je uzavřen. Kvůli zpožděním CSV možná budete muset počkat alespoň %1 bloků"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8743,10 +8962,6 @@ msgstr "Sdílet úplný soubor logu"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Soubor bude obsahovat log bez nahrazení, která provádí „Sdílet soubor logu“. Jsou v něm vidět vaše adresy, transakce a částky, uzly a kanály, faktury s jejich popisy, odkazy, které jste otevřeli, názvy vašich peněženek, servery, ke kterým se připojujete, a model vašeho telefonu. Kdo soubor dostane, uvidí vaše platby a zůstatky. Sdílejte jej pouze s vývojářem, kterému důvěřujete. Platurum sám nic nenahrává: otevře se systémové okno „Sdílet“ a vy zvolíte, kdo soubor dostane. V systému Android 10 a novějším zůstane kopie také ve složce Stažené soubory, dokud ji nesmažete."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"

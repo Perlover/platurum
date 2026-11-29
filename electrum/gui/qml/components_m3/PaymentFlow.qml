@@ -251,8 +251,16 @@ Item {
                 yesno: true
             })
             dialog.accepted.connect(function() {
-                Daemon.currentWallet.importChannelBackup(data)
                 closeSendDialog()
+                // Platurum (BR-259, track restore-lightning, plan v2 Р12): the batch import, its outcome in a dialog
+                var component = Qt.createComponent(Qt.resolvedUrl('ChannelBackupRestoreDialog.qml'))
+                if (component.status !== Component.Ready) {
+                    console.log('M3: cannot load ChannelBackupRestoreDialog.qml')
+                    return
+                }
+                var result = component.createObject(app, { data: data })
+                if (result)
+                    result.open()
             })
             dialog.rejected.connect(function() {
                 closeSendDialog()
@@ -615,14 +623,6 @@ Item {
                 title: qsTranslate('WalletMainView', 'Error'),
                 iconName: 'warning',
                 text: message ? message : qsTranslate('WalletMainView', 'Payment failed')
-            })
-            dialog.open()
-        }
-        function onImportChannelBackupFailed(message) {
-            var dialog = app.messageDialog.createObject(app, {
-                title: qsTranslate('WalletMainView', 'Error'),
-                iconName: 'warning',
-                text: message
             })
             dialog.open()
         }

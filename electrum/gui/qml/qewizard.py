@@ -85,6 +85,14 @@ class QENewWalletWizard(NewWalletWizard, QEAbstractWizard):
             'wallet_password': {'gui': 'WCWalletPassword'}
         })
 
+    def prepare_new_wallet_db(self, db, data: dict) -> None:
+        """Platurum (BR-259, track restore-lightning, plan v2 Р1): a wallet restored from words (Electrum, BIP39,
+        SLIP39) waits for the step «Get your Lightning funds back»; the mark is in its db before the first write, so a
+        kill between the wizard and the load keeps it (no wallet yet: no guard, no save — create_storage writes)"""
+        if data.get('keystore_type') == 'haveseed' and data.get('wallet_type') == 'standard':
+            from .qechannelbackup import mark_restore_pending
+            mark_restore_pending(db)
+
     pathChanged = pyqtSignal()
     @pyqtProperty(str, notify=pathChanged)
     def path(self):

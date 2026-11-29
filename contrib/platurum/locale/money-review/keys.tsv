@@ -187,6 +187,7 @@ ChannelDetails	Channel Backup	0	implementer		channel type name of a backup chann
 	During that time, funds will not be recoverable from your seed, and may be lost if you lose your device.	1	regex		MONEY_RE: funds
 	To prevent that, please save this channel backup.	0	agent		channel backup advice
 	It may be imported in another wallet with the same seed.	0	agent		channel backup advice
+ChannelBackup	{} did not answer. Try again later.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.offline: the close request did not reach the node
 	Close Lightning channel?	1	agent	action	close channel with funds
 	Could not close channel: 	1	agent	action	close channel failure
 ChannelBackup	Opening cancelled. Your funds have not moved.	1	regex		MONEY_RE: funds
@@ -230,6 +231,31 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	Connected to {}. No channel was opened.	1	agent	status	incoming channel not opened
 	Open Lightning channel?	1	agent	action	open funded channel
 	Could not connect to channel peer	0	agent		peer connection error
+ChannelBackup	This backup is from another wallet or from other custom words, or the file is damaged.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.foreign: the backup is not this wallet’s — the person may give up on the funds
+ChannelBackup	This backup was made by a newer version of the app. Update the app and open it again.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.pkg.newer: the records exist, update the app
+ChannelBackup	The wallet is not unlocked: unlock it and try again.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.locked: unlock and retry (no promise about funds)
+ChannelBackup	This is not a channel backup.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.notbackup: not a backup at all
+ChannelBackup	{} record could not be read: update the app and open this backup again.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.out.unreadable: records not read — never hidden
+ChannelBackup	{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it.	1	regex		MONEY_RE: funds
+ChannelBackup	Added or updated: {}	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.out.added: what was loaded
+ChannelBackup	Already in this wallet as a working channel: {}	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.out.live: not a loss
+ChannelBackup	Already loaded before: {}	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.out.present: not a loss
+ChannelBackup	This wallet already has a newer backup of {} channel: it is kept.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.out.older: the newer record is kept
+ChannelBackup	{} channel in the backup	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.found: a count of channels
+ChannelBackup	Close {} channel and get the funds back…	1	regex		MONEY_RE: funds
+ChannelBackup	Request to close {} channel?	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.confirm.title: the close request
+ChannelBackup	{} will be asked to close the channel. The request cannot be undone.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.confirm.text: cannot be undone
+ChannelBackup	Already in this wallet	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.have: a working channel, nothing to do
+ChannelBackup	Already closed · the funds will come by themselves	1	regex		MONEY_RE: funds
+CloseChannelDialog|	Request sent	1	regex		MONEY_RE: sent
+ChannelBackup	Checking the wallet’s history	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.st.checking: not closed, not lost — not seen yet
+ChannelBackup	Closing · waiting for the network	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.st.closing
+ChannelBackup	Found from the seed	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.st.seed: where the channel was found
+ChannelBackup	Open · needs a request to close	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.st.open: a request is needed
+ChannelBackup	Already closed · the funds come after the channel delay	1	regex		MONEY_RE: funds
+ChannelBackup	One set of words — Lightning on one device	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.othernode: one seed, Lightning on one device
+ChannelBackup	These channels were opened by the Lightning node of another device with the same seed.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.othernode.sub: who opened these channels
+ChannelBackup	Request closing	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	the auth message of the close request
 	File not found	0	agent		file error
 	Could not read/write file	0	agent		file error
 	Could not open wallet: {}	0	agent		wallet open error
@@ -439,7 +465,7 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	This seed cannot be shown as words. Keep the seed phrase the wallet was restored from.	0	agent		seed notice
 	[DO NOT TRUST THIS MESSAGE]:	0	agent		untrusted message prefix
 	The LNURL server answered with an error:	0	implementer		BR-271: the LNURL server's error status, its reason follows; no amount, no direction of money
-	This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made.	0	implementer		channel backup import refusal (BR-258)
+	This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	lnutil: this wallet cannot open the backup (the term Н7)
 	Destination node	0	agent		routing node label
 	No path found	1	agent	status	payment failed, no path
 	Fee budget exceeded	1	regex		MONEY_RE: Fee
@@ -471,7 +497,6 @@ ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: s
 	You already have a newer version of this backup in your wallet.	0	agent		backup import notice
 	The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub.	0	agent		backup import notice
 	{} of {} channel backups were imported.	0	implementer		a count of imported channel backups, no amount (BR-258)
-	Please enable gossip	0	agent		gossip setting
 	The server returned an error.	0	agent		server error
 	Disconnected	0	agent		connection status
 	Connecting	0	agent		connection status
@@ -954,9 +979,29 @@ ChannelBackup|	The file is written to the chosen place. If the backup has not le
 ChannelBackup|	Share the backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	A file, a string or a QR code, to any app. Does not count as saved.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	No channels yet: there is nothing to back up.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Get funds back from a backup	1	regex		MONEY_RE: funds
+ChannelBackup|	A file, a string or a QR code	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	settings.restore.sub: the kinds of source
 GenericShareDialog|	Copy	0	agent		generic copy button
 GenericShareDialog|	Share	0	agent		generic share button
 ChannelBackup|	Too many channels for one QR code: share it as a file or a string.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Get your Lightning funds back	1	regex		MONEY_RE: funds
+ChannelBackup|	Close	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	a dialog button
+ChannelBackup|	Scan a backup QR code	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.scan: a source
+ChannelBackup|	If this wallet had Lightning channels, their backup helps you get the funds back to this phone.	1	regex		MONEY_RE: funds
+ChannelBackup|	Add another backup	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.add: a source
+ChannelBackup|	Open a backup file	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.file: a source
+ChannelBackup|	Paste a backup string	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.paste: a source
+ChannelBackup|	Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.note: only this wallet opens it; it does not replace the seed
+ChannelBackup|	How the funds come back	1	regex		MONEY_RE: funds
+ChannelBackup|	Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet.	1	regex		MONEY_RE: balance
+ChannelBackup|	How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it.	1	regex		MONEY_RE: amounts
+ChannelBackup|	Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself.	1	regex		MONEY_RE: funds
+ChannelBackup|	Later	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.later
+ChannelBackup|	You can come back to this in Settings → “Channel backup”.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.later.note: where to come back
+main|	Cancel	0	agent		generic cancel
+ChannelBackup|	Request closing	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.confirm.go: the close request
+ChannelBackup|	The network fee is taken from the channel funds. Your part comes to the balance of this wallet.	1	regex		MONEY_RE: fee
+ChannelBackup|	The backup is loaded. Nothing was sent.	1	regex		MONEY_RE: sent
 ChannelBackup|	Where to keep the channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone.	1	regex		MONEY_RE: funds
 ChannelBackup|	You can tick several places.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -997,6 +1042,7 @@ ChannelDetails|	Funding Outpoint	0	agent		technical property
 TxDetails|	On-chain Transaction	0	agent		page title
 ChannelDetails|	Closing transaction	0	agent		transaction id label
 ChannelDetails|	Channel close transaction	0	agent		transaction id label
+ChannelBackup|	Retry	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	a button: retry the close request
 ChannelDetails|	Backup	0	agent		backup button
 ChannelDetails|	Close channel	1	agent	action	close channel with funds
 ChannelDetails|	Delete channel	1	agent	action	delete channel
@@ -1033,7 +1079,6 @@ CloseChannelDialog|	Closing...	1	agent	action	channel closing in progress
 CloseChannelDialog|	Close channel	1	agent	action	close channel with funds
 CloseChannelDialog|	Save channel backup and force close	1	agent	action	force close channel
 CloseChannelDialog|	Channel closed. You may need to wait at least %1 block, because of CSV delays	1	regex		MONEY_RE: at least
-CloseChannelDialog|	Request sent	1	regex		MONEY_RE: sent
 CloseChannelDialog|	Channel closed	1	agent	status	channel closed status
 ConfirmTxDialog|	Transaction Fee	1	regex		MONEY_RE: Fee
 ConfirmTxDialog|	Amount to send	1	regex		MONEY_RE: Amount
@@ -1232,7 +1277,6 @@ ExportTxDialog|	Copied!	0	agent		copy feedback
 ExportTxDialog|	Share	0	agent		generic button
 Preferences|	Share full log file	0	implementer		the name of the Settings row, of its consent window and of the button that shares the full log file: no amount, unit, fee or direction of money
 Preferences|	The file will contain the log without the replacements that "Share log file" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system "Share" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it.	1	regex		MONEY_RE: amounts
-main|	Cancel	0	agent		generic cancel
 HelpDialog|	Close	0	agent		generic button
 History|	No transactions in this wallet yet	0	agent		empty history
 BalanceSummary|	Balance	1	regex		MONEY_RE: Balance

@@ -685,6 +685,11 @@ msgstr "Por eviti tion, bonvolu konservi ĉi tiun kanalan savkopion."
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Ĝi povas esti importita en alian monujon kun la sama semo."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} ne respondis. Reprovu poste."
+
 msgid "Close Lightning channel?"
 msgstr "Ĉu fermi la Lightning-kanalon?"
 
@@ -858,6 +863,134 @@ msgstr "Ĉu malfermi Lightning-kanalon?"
 
 msgid "Could not connect to channel peer"
 msgstr "Ne eblis konektiĝi al la kanala kunulo"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Ĉi tiu savkopio estas de alia monujo aŭ de aliaj propraj vortoj, aŭ la dosiero estas difektita."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Ĉi tiun savkopion kreis pli nova versio de la aplikaĵo. Ĝisdatigu la aplikaĵon kaj malfermu la savkopion denove."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "La monujo ne estas malŝlosita: malŝlosu ĝin kaj reprovu."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Ĉi tio ne estas kanala savkopio."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} registro ne legeblis: ĝisdatigu la aplikaĵon kaj malfermu ĉi tiun savkopion denove."
+msgstr[1] "{} registroj ne legeblis: ĝisdatigu la aplikaĵon kaj malfermu ĉi tiun savkopion denove."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} kanalo aldoniĝis, sed ĉi tiu savkopio estas tro malnova por rehavi ĝiajn monrimedojn. Faru novan savkopion en la malnova telefono, se vi ankoraŭ havas ĝin."
+msgstr[1] "{} kanaloj aldoniĝis, sed ĉi tiu savkopio estas tro malnova por rehavi iliajn monrimedojn. Faru novan savkopion en la malnova telefono, se vi ankoraŭ havas ĝin."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Aldonita aŭ ĝisdatigita: {}"
+msgstr[1] "Aldonitaj aŭ ĝisdatigitaj: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Jam en ĉi tiu monujo kiel funkcianta kanalo: {}"
+msgstr[1] "Jam en ĉi tiu monujo kiel funkciantaj kanaloj: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Jam ŝargita antaŭe: {}"
+msgstr[1] "Jam ŝargitaj antaŭe: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Ĉi tiu monujo jam havas pli novan savkopion de {} kanalo: ĝi estas konservata."
+msgstr[1] "Ĉi tiu monujo jam havas pli novan savkopion de {} kanaloj: ĝi estas konservata."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} kanalo en la savkopio"
+msgstr[1] "{} kanaloj en la savkopio"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Fermi {} kanalon kaj rehavi la monrimedojn…"
+msgstr[1] "Fermi {} kanalojn kaj rehavi la monrimedojn…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Peti fermon de {} kanalo?"
+msgstr[1] "Peti fermon de {} kanaloj?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} ricevos peton fermi la kanalon. La peto ne malfareblas."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Jam en ĉi tiu monujo"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Jam fermita · la monrimedoj venos per si mem"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Peto sendita"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Kontrolado de la historio de la monujo"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Fermiĝas · atendas la reton"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Trovita per la semo"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Malfermita · necesas peto fermi"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Jam fermita · la monrimedoj venos post la kanala prokrasto"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Unu aro da vortoj — Lightning en unu aparato"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Ĉi tiujn kanalojn malfermis la Lightning-nodo de alia aparato kun la sama semo."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Peti fermon"
 
 msgid "File not found"
 msgstr "Dosiero ne trovita"
@@ -4834,8 +4967,8 @@ msgstr "[NE FIDU ĈI TIUN MESAĜON]:"
 msgid "The LNURL server answered with an error:"
 msgstr "La LNURL-servilo respondis per eraro:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Ĉi tiu monujo ne povas malfermi ĉi tiun kanalan savkopion: ĝin kreis monujo kun aliaj semvortoj, alia pasfrazo aŭ alia derivada vojo, aŭ ĝi estis ŝanĝita post sia kreado."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Ĉi tiu monujo ne povas malfermi ĉi tiun kanalan savkopion: ĝin kreis monujo kun aliaj semvortoj, aliaj propraj vortoj aŭ alia derivada vojo, aŭ ĝi estis ŝanĝita post sia kreado."
 
 msgid "Destination node"
 msgstr "Cela nodo"
@@ -4930,9 +5063,6 @@ msgstr "La kanala savkopio, kiun vi importis, ne povas esti uzata por peti perfo
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "{} el {} kanalaj savkopioj estis importitaj."
-
-msgid "Please enable gossip"
-msgstr "Bonvolu ŝalti klaĉon"
 
 msgid "The server returned an error."
 msgstr "La servilo resendis eraron."
@@ -7580,6 +7710,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Ankoraŭ neniuj kanaloj: estas nenio por savkopii."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Rehavi monrimedojn el savkopio"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Dosiero, teksto aŭ QR-kodo"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr "Kopii"
@@ -7591,6 +7729,78 @@ msgstr "Kunhavigi"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Tro da kanaloj por unu QR-kodo: kunhavigu la savkopion kiel dosieron aŭ tekston."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Rehavi viajn Lightning-monrimedojn"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Skani QR-kodon de savkopio"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Se ĉi tiu monujo havis Lightning-kanalojn, ilia savkopio helpas vin rehavi la monrimedojn en ĉi tiu telefono."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Aldoni plian savkopion"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Malfermi savkopian dosieron"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Alglui savkopian tekston"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Nur ĉi tiu monujo malfermas la savkopion: la sama semo kaj la samaj propraj vortoj, se vi aldonis ilin. Ĝi ne anstataŭas la semon."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Kiel la monrimedoj revenas"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Kanaloj el la malnova telefono ne povas daŭri: ili povas esti nur fermitaj. La monujo petas la nodon fermi la kanalon, kaj via parto venas al la ordinara bilanco de ĉi tiu monujo."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Kiom venos, videblas post la fermo: la savkopio ne enhavas aktualajn sumojn. La reta honorario estas prenata el la monrimedoj de la kanalo. La monrimedoj venas, kiam la nodo fermas la kanalon kaj la reto konfirmas tion."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Kaj la savkopio kaj la semo nur petas la alian nodon fermi la kanalon. Se la nodo estas senkonekta, la peto ne atingas ĝin: reprovu poste. La monrimedoj venas ankaŭ, kiam la nodo mem fermas la kanalon."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Poste"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Vi povas reveni al tio en Agordoj → “Kanala savkopio”."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Peti fermon"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "La reta honorario estas prenata el la monrimedoj de la kanalo. Via parto venas al la bilanco de ĉi tiu monujo."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "La savkopio estas ŝargita. Nenio estis sendita."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7963,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Transakcio de kanala fermo"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Savkopio"
@@ -7902,10 +8116,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Kanalo fermita. Eble vi devos atendi almenaŭ %1 blokon pro CSV-prokrastoj"
 msgstr[1] "Kanalo fermita. Eble vi devos atendi almenaŭ %1 blokojn pro CSV-prokrastoj"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Peto sendita"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8762,10 +8972,6 @@ msgstr "Kunhavigi la plenan protokolan dosieron"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "La dosiero enhavos la protokolon sen la anstataŭigoj, kiujn faras «Kunhavigi la protokolan dosieron». Ĝi montras viajn adresojn, transakciojn kaj sumojn, nodojn kaj kanalojn, fakturojn kun iliaj priskriboj, ligilojn, kiujn vi malfermis, la nomojn de viaj monujoj, la servilojn, al kiuj vi konektiĝas, kaj la modelon de via telefono. Kiu ajn ricevas la dosieron, povas vidi viajn pagojn kaj saldojn. Kunhavigu ĝin nur kun programisto, kiun vi fidas. Platurum mem alŝutas nenion: malfermiĝas la sistema fenestro «Kunhavigi», kaj vi elektas, kiu ricevos la dosieron. En Android 10 kaj pli novaj, kopio ankaŭ restas en Elŝutoj, ĝis vi forigos ĝin."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11542,6 +11748,9 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Bonvolu ŝalti klaĉon"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

@@ -154,6 +154,11 @@ Item {
                                 gate.act(action, place)
                             return
                         }
+                        // Platurum (BR-259, track restore-lightning, plan v2 Р11): «View» of a stopped place
+                        if (action === 'found') {
+                            app.pushPage(app.routes.channelBackupRestore, { place: place })
+                            return
+                        }
                         if (action === 'share')
                             backup.share()
                         else if (action === 'retry' || action === 'savenow')

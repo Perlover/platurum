@@ -677,6 +677,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} nem válaszolt. Próbáld újra később."
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -850,6 +855,134 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Ez a biztonsági mentés egy másik tárcához vagy más saját szavakhoz tartozik, vagy a fájl sérült."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Ezt a biztonsági mentést az alkalmazás egy újabb verziója készítette. Frissítsd az alkalmazást, és nyisd meg újra a mentést."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "A tárca nincs feloldva: oldd fel, és próbáld újra."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Ez nem csatorna biztonsági mentés."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} rekordot nem sikerült beolvasni: frissítsd az alkalmazást, és nyisd meg újra ezt a biztonsági mentést."
+msgstr[1] "{} rekordot nem sikerült beolvasni: frissítsd az alkalmazást, és nyisd meg újra ezt a biztonsági mentést."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} csatorna hozzáadva, de ez a biztonsági mentés túl régi ahhoz, hogy visszaszerezd vele a csatorna pénzét. Készíts új biztonsági mentést a régi telefonon, ha még megvan."
+msgstr[1] "{} csatorna hozzáadva, de ez a biztonsági mentés túl régi ahhoz, hogy visszaszerezd vele a csatornák pénzét. Készíts új biztonsági mentést a régi telefonon, ha még megvan."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Hozzáadva vagy frissítve: {}"
+msgstr[1] "Hozzáadva vagy frissítve: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Már működő csatornaként van ebben a tárcában: {}"
+msgstr[1] "Már működő csatornaként van ebben a tárcában: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Korábban már betöltve: {}"
+msgstr[1] "Korábban már betöltve: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Ennek a tárcának már van újabb biztonsági mentése {} csatornáról: az megmarad."
+msgstr[1] "Ennek a tárcának már van újabb biztonsági mentése {} csatornáról: az megmarad."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} csatorna a biztonsági mentésben"
+msgstr[1] "{} csatorna a biztonsági mentésben"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "{} csatorna lezárása és a pénz visszaszerzése…"
+msgstr[1] "{} csatorna lezárása és a pénz visszaszerzése…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Kéred {} csatorna lezárását?"
+msgstr[1] "Kéred {} csatorna lezárását?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} kérést kap a csatorna lezárására. A kérés nem vonható vissza."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Már ebben a tárcában van"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Már lezárva · a pénz magától megérkezik"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "A tárca előzményeinek ellenőrzése"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Lezárás alatt · a hálózatra vár"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "A magból megtalálva"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Nyitva · lezárási kérés szükséges"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Már lezárva · a pénz a csatorna késleltetése után érkezik"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Egy mag — Lightning egy eszközön"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Ezeket a csatornákat egy másik, ugyanezzel a maggal rendelkező eszköz Lightning csomópontja nyitotta."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Lezárás kérése"
 
 msgid "File not found"
 msgstr ""
@@ -4823,8 +4956,8 @@ msgstr "[NE BÍZZ MEG EBBEN AZ ÜZENETBEN]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Az LNURL-szerver hibával válaszolt:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Ez a tárca nem tudja megnyitni ezt a csatorna biztonsági mentést: más magszavakkal, más kulcsszöveggel vagy más származtatási útvonallal rendelkező tárca készítette, vagy a készítése után megváltoztatták."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Ez a tárca nem tudja megnyitni ezt a csatorna biztonsági mentést: más magszavakkal, más saját szavakkal vagy más származtatási útvonallal rendelkező tárca készítette, vagy a készítése után megváltoztatták."
 
 msgid "Destination node"
 msgstr ""
@@ -4919,9 +5052,6 @@ msgstr "Az importált csatorna biztonsági mentéssel nem kérhető kényszerít
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Importált csatorna biztonsági mentések: {} / {}."
-
-msgid "Please enable gossip"
-msgstr ""
 
 msgid "The server returned an error."
 msgstr ""
@@ -7546,6 +7676,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Még nincsenek csatornák: nincs mit menteni."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Pénz visszaszerzése biztonsági mentésből"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Fájl, szöveg vagy QR-kód"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7557,6 +7695,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Túl sok csatorna egy QR-kódhoz: oszd meg fájlként vagy szövegként."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Lightning pénzed visszaszerzése"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Biztonsági mentés QR-kódjának beolvasása"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Ha ebben a tárcában Lightning csatornák voltak, a biztonsági mentésük segít visszaszerezni a pénzt erre a telefonra."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Másik biztonsági mentés hozzáadása"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Biztonsági mentés fájljának megnyitása"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Biztonsági mentés szövegének beillesztése"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "A biztonsági mentést csak ez a tárca nyitja meg: ugyanaz a mag és ugyanazok a saját szavak, ha hozzáadtad őket. A magot nem helyettesíti."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Hogyan érkezik vissza a pénz"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "A régi telefon csatornái nem folytathatók: csak lezárni lehet őket. A tárca megkéri a csomópontot, hogy zárja le a csatornát, és a te részed ennek a tárcának a szokásos egyenlegére érkezik."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Hogy mennyi érkezik, az a lezárás után látszik: a biztonsági mentés nem tartalmaz aktuális összegeket. A hálózati díjat a csatorna pénzéből vonják le. A pénz akkor érkezik meg, amikor a csomópont lezárja a csatornát, és a hálózat megerősíti."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "A biztonsági mentés és a mag is csak kéri a másik csomópontot, hogy zárja le a csatornát. Ha a csomópont nem elérhető, a kérés nem jut el hozzá: próbáld újra később. A pénz akkor is megérkezik, ha a csomópont magától zárja le a csatornát."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Később"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Ide később visszatérhetsz: Beállítások → „Csatorna biztonsági mentés”."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Lezárás kérése"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "A hálózati díjat a csatorna pénzéből vonják le. A te részed ennek a tárcának az egyenlegére érkezik."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "A biztonsági mentés betöltve. Semmi nem lett elküldve."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7719,6 +7929,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7868,10 +8082,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Csatorna lezárva. Lehet, hogy a CSV késleltetés miatt legalább %1 blokkot várnod kell"
 msgstr[1] "Csatorna lezárva. Lehet, hogy a CSV késleltetés miatt legalább %1 blokkot várnod kell"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8728,10 +8938,6 @@ msgstr "Teljes naplófájl megosztása"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "A fájl a naplót tartalmazza, azok nélkül a helyettesítések nélkül, amelyeket a „Naplófájl megosztása” végez. Látszanak benne a címeid, tranzakcióid és összegeid, a csomópontok és csatornák, a fizetési kérelmek a leírásukkal, az általad megnyitott hivatkozások, a tárcáid neve, a szerverek, amelyekhez csatlakozol, és a telefonod típusa. Aki megkapja a fájlt, láthatja a fizetéseidet és az egyenlegeidet. Csak olyan fejlesztővel oszd meg, akiben megbízol. A Platurum magától semmit sem tölt fel: megnyílik a rendszer „Megosztás” ablaka, és te választod ki, ki kapja meg a fájlt. Android 10 és újabb rendszeren egy másolat a Letöltések mappában is megmarad, amíg nem törlöd."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"

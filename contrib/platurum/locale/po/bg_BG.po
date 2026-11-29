@@ -4831,6 +4831,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Невалиден OpenAlias адрес"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Сървърът на получателя отговори с грешка:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Сървърът на получателя отговори с грешка."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4843,9 +4849,6 @@ msgstr "Приложението не познава такъв вид отго�
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Отговорът на услугата е повреден."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Сървърът на получателя отговори с грешка:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Сървърът на получателя не изпрати фактура."
@@ -9890,10 +9893,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Синхронизиране на етикетите"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr съподписващ"
 
@@ -11432,6 +11431,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Синхронизиране на етикетите"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Друг възел отвори канал към вашия портфейл „{}“. Отворете този портфейл, за да запазите резервното копие на канала."

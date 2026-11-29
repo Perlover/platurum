@@ -239,12 +239,13 @@ class TestSettingsRows(_RealSettings):
 # (SettingsTab.qml, read by hand, in the order of the tab; select rows, switch rows and the rows with their own
 # onClicked). Not shown there, so not in the list: the rows SettingsTab shows on Android only («Update the network
 # graph in the background», «Update every», «Only on unmetered networks (Wi-Fi)», «Only while charging» — with the
-# gossip on as well —, «Write a log file…», «Share log file», «Share full log file»).
+# gossip on as well —, «Write a log file…», «Share log file», «Share full log file»). Not there since track privacy-send
+# (BR-276): «Synchronize labels», between «Create recoverable channels» and «Nostr Cosigner».
 EVERY_ROW = ['Theme', 'Icon theme', 'Text size', 'Language', 'Increase brightness when displaying QR codes',
              'Base unit', 'Fiat Currency', 'Currency', 'Historic rates', 'Exchange rate provider',
              'Request authentication for payments', 'Biometric authentication', 'Protect secrets from screenshots',
              'Spend unconfirmed', 'Avoid spending from used addresses',
-             'Create recoverable channels', 'Synchronize labels', 'Nostr Cosigner',
+             'Create recoverable channels', 'Nostr Cosigner',
              'Enable debug logs (for developers)', 'Network', 'About']
 
 

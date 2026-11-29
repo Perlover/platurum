@@ -4839,6 +4839,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Neplatná adresa OpenAlias"
 
+msgid "The recipient's server answered with an error:"
+msgstr "Server príjemcu odpovedal chybou:"
+
+msgid "The recipient's server answered with an error."
+msgstr "Server príjemcu odpovedal chybou."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4851,9 +4857,6 @@ msgstr "Tento druh odpovede aplikácia nepozná."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "Odpoveď služby je poškodená."
-
-msgid "The recipient's server answered with an error:"
-msgstr "Server príjemcu odpovedal chybou:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "Server príjemcu neposlal žiadnu faktúru."
@@ -9918,10 +9921,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Synchronizovať menovky"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr Cosigner"
 
@@ -11465,6 +11464,10 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Synchronizovať menovky"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Iný uzol otvoril kanál do vašej peňaženky „{}“. Otvorte túto peňaženku, aby ste uložili zálohu kanála."

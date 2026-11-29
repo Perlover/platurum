@@ -4820,6 +4820,12 @@ msgstr ""
 msgid "Openalias address invalid"
 msgstr "Dirección Openalias no válida"
 
+msgid "The recipient's server answered with an error:"
+msgstr "El servidor del destinatario respondió con un error:"
+
+msgid "The recipient's server answered with an error."
+msgstr "El servidor del destinatario respondió con un error."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4832,9 +4838,6 @@ msgstr "La aplicación desconoce este tipo de respuesta."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "La respuesta del servicio está dañada."
-
-msgid "The recipient's server answered with an error:"
-msgstr "El servidor del destinatario respondió con un error:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "El servidor del destinatario no envió ninguna factura."
@@ -9856,10 +9859,6 @@ msgid "Advanced"
 msgstr ""
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Sincronizar etiquetas"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr Cosigner"
 
@@ -11398,6 +11397,10 @@ msgstr "Solicitar secreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Sincronizar etiquetas"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Otro nodo ha abierto un canal hacia su cartera «{}». Abra esta cartera para guardar la copia de seguridad del canal."

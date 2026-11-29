@@ -19,10 +19,13 @@ words — never «Invalid bech32 checksum».
 - E7 an answer that is valid JSON but not an object (a list, a string, null, a number): an LNURLError «Invalid response
   from LNURL server» in both steps, as for a text that is not JSON — in the pay step and in the first step of a bare
   LNURL too — never Python's «'list' object has no attribute 'get'».
-(The mobile dialog's text, QEInvoiceParser.lnurlError: tests/qml/test_lnurl_error_qe.py.)
+- F2 (track privacy-send, below): the FIRST request of a Lightning address where OpenAlias is not looked up.
+(The mobile dialog's text, QEInvoiceParser.lnurlError: tests/qml/test_lnurl_error_qe.py; of the first step,
+QEPIResolver.resolveError: tests/qml/test_qml_privacy_send.py.)
 Expected values: literals written by hand (the sentences of the track in English and Russian, the quotes and escapes
 Python's repr puts around the server's text, worked out by hand).
 """
+import json
 from unittest import mock
 
 from electrum import lnurl
@@ -256,3 +259,100 @@ class TestNotAnObject(_Finalize):
                 with mock.patch.object(Network, 'async_send_http_on_proxy', new=http):
                     await pi._do_resolve()
                 self.assertEqual((PaymentIdentifierState.ERROR, INVALID, 1), (pi.state, pi.error, len(http.calls)))
+
+
+# Platurum, track privacy-send (board item BR-249, F2 of the review of lnurl-error): the FIRST request of a Lightning
+# address, where OpenAlias is not looked up (the Android app: PaymentIdentifier(..., openalias=False)). A server that
+# answers it with an error shows its reason after the sentence of the second step, through the same filter; a server
+# that gives no reason, our sentence that ends there; an HTTP error status, «HTTP <code>» as its reason. Where
+# OpenAlias is looked up (the default, the desktop) nothing changes: the address is not found, without words.
+# Stand-ins: Network.async_send_http_on_proxy (tests/test_lnurl_success.py _Http) for an answer; for an HTTP status,
+# the session under the real async_send_http_on_proxy, aiohttp's own raise_for_status deciding
+# (privacy_send_helpers.HttpStatus). Expected values: literals by hand (the sentences in English and Russian, the
+# quotes Python's repr puts around the server's text).
+NO_REASON = "The recipient's server answered with an error."
+NO_REASON_RU = 'Сервер получателя ответил ошибкой.'
+
+
+class _FirstStep(ElectrumTestCase):
+
+    def lightning_address(self, *, openalias=False):
+        pi = PaymentIdentifier(None, 'pay@coffee.example', openalias=openalias)
+        self.assertEqual((PaymentIdentifierType.EMAILLIKE, PaymentIdentifierState.NEED_RESOLVE),
+                         (pi.type, pi.state))
+        return pi
+
+    async def answer(self, reply, *, openalias=False):
+        pi = self.lightning_address(openalias=openalias)
+        http = _Http(reply)
+        with mock.patch.object(Network, 'async_send_http_on_proxy', new=http):
+            await pi._do_resolve()
+        self.assertEqual([('get', FIRST_STEP_URL, None)], http.calls)
+        return pi
+
+    async def status(self, code, reason):
+        from .privacy_send_helpers import HttpStatus
+        pi = self.lightning_address()
+        with HttpStatus(code, reason, body=json.dumps(PAY_REQUEST)) as http:
+            await pi._do_resolve()
+        self.assertEqual([('get', FIRST_STEP_URL, None)], http.calls)
+        return pi
+
+    def assertShown(self, pi, text):
+        self.assertEqual((PaymentIdentifierState.ERROR, PaymentIdentifierType.EMAILLIKE, text, text, None),
+                         (pi.state, pi.type, pi.error, pi.server_error, pi.lnurl_data))
+
+
+class TestFirstStepOfALightningAddress(_FirstStep):
+    """F2"""
+
+    async def test_an_error_status_in_any_letter_case(self):
+        for status in ('ERROR', 'Error', 'error', 'eRrOr', ' Error\n'):
+            with self.subTest(status=status):
+                pi = await self.answer({'status': status, 'reason': "Couldn't create invoice."})
+                self.assertShown(pi, PAY_ERROR + '\n' + RECORDED_SHOWN)
+
+    async def test_a_tricking_reason_stays_quoted_and_on_one_line(self):
+        pi = await self.answer({'status': 'Error', 'reason': 'Update at\n\n   evil.example‮'})
+        self.assertShown(pi, PAY_ERROR + "\n'Update at evil.example\\\\u202e'")
+
+    async def test_an_empty_reason(self):
+        for reply in ({'status': 'Error'}, {'status': 'ERROR', 'reason': ''}, {'status': 'error', 'reason': ' \n'},
+                      {'status': 'Error', 'reason': None}, {'status': 'Error', 'reason': 7}):
+            with self.subTest(reply=reply):
+                self.assertShown(await self.answer(reply), NO_REASON)
+
+    async def test_an_http_error_status(self):
+        for code, reason, shown in ((404, 'Not Found', "'HTTP 404'"), (500, 'Internal Server Error', "'HTTP 500'"),
+                                    (503, 'Service Unavailable', "'HTTP 503'")):
+            with self.subTest(code=code):
+                self.assertShown(await self.status(code, reason), PAY_ERROR + '\n' + shown)
+
+    async def test_a_good_answer_still_resolves(self):
+        """the controls of the stand-ins: the same answer with HTTP 200 resolves (aiohttp's raise_for_status lets it
+        pass), and so does the answer without an error status"""
+        for pi in (await self.status(200, 'OK'), await self.answer(PAY_REQUEST)):
+            self.assertEqual((PaymentIdentifierState.LNURLP_FINALIZE, PaymentIdentifierType.LNADDR, None, None),
+                             (pi.state, pi.type, pi.error, pi.server_error))
+
+    async def test_where_openalias_is_looked_up_nothing_changes(self):
+        """the default (the desktop): the address is not found, without words, as before (OpenAlias finds nothing:
+        the cell's identifier has no wallet, so no contacts to ask)"""
+        for reply in ({'status': 'Error', 'reason': "Couldn't create invoice."}, {'status': 'Error'}):
+            with self.subTest(reply=reply):
+                pi = await self.answer(reply, openalias=True)
+                self.assertEqual((PaymentIdentifierState.NOT_FOUND, None, None), (pi.state, pi.error, pi.server_error))
+
+
+class TestFirstStepInRussian(LoaderStateMixin, _FirstStep):
+    """F2, the Russian sentences from the shipped catalog"""
+
+    def setUp(self):
+        super().setUp()
+        self.install_shipped_fork('ru_RU')
+
+    async def test_the_three_answers(self):
+        self.assertShown(await self.answer({'status': 'Error', 'reason': "Couldn't create invoice."}),
+                         PAY_RU + '\n' + RECORDED_SHOWN)
+        self.assertShown(await self.answer({'status': 'Error'}), NO_REASON_RU)
+        self.assertShown(await self.status(404, 'Not Found'), PAY_RU + "\n'HTTP 404'")

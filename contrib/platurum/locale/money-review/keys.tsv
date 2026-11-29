@@ -134,8 +134,6 @@ ChannelBackup	Share	0	agent	the channel backup (BR-259)	a label, a place or a st
 ChannelBackup	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The channel from {} is not protected yet	1	agent	the channel backup (BR-259)	in.notprotected: an unprotected channel
 ChannelBackup	Until it is saved outside this phone, the funds in this channel can be lost with the phone; recovery from the words alone is not guaranteed.	1	regex		MONEY_RE: funds
-ChannelBackup	{}: no access · the wallet will retry	1	agent	the channel backup (BR-259)	in.place: why a channel is unprotected
-ChannelBackup	Retry	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Save manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{}: this wallet cannot open the file, so it does not overwrite it by itself.	1	agent	the channel backup (BR-259)	card.damaged.sub: the file is not overwritten
 ChannelBackup	The backup is written to {}. {}: no access.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -161,11 +159,13 @@ ChannelBackup	Backup only on this phone	1	agent	the channel backup (BR-259)	card
 ChannelBackup	Checking the file…	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} and {} more place	1	regex		MONEY_RE: more
 ChannelBackup	Channel backup written	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Choose a place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Write again	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{}: no access · the wallet will retry	1	agent	the channel backup (BR-259)	in.place: why a channel is unprotected
+ChannelBackup	Retry	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file.	1	agent	the channel backup (BR-259)	card.othernode: another device writes the file
 ChannelBackup	The backup file is damaged or not this wallet’s	1	agent	the channel backup (BR-259)	card.damaged: the backup file is damaged
-ChannelBackup	Write again	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	No access to the backup place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	Choose a place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	No access: the file is gone or no longer allowed	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Could not write to this file: {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	This file holds the backup of another wallet. Choose another file.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -450,10 +450,11 @@ OpenChannelDialog	Invalid node-id or connect string	0	agent		node id validation
 	Error parsing LNURL	0	agent		parse error
 	Error parsing URI	0	agent		parse error
 	Openalias address invalid	0	agent		address validation
+	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
+	The recipient's server answered with an error.	0	agent	the first request of a Lightning address (BR-249 F2)	the recipient's server answered the first request with an error and gave no reason; no amount, no direction of money
 SuccessAction	{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know.	1	regex		MONEY_RE: sent
 SuccessAction	The app does not know this kind of reply.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
 SuccessAction	The reply of the service is damaged.	0	implementer		BR-193: the reply block / snackbar / refusal reason: a header, a button, an icon name, a link warning or a reason; no amount
-	The recipient's server answered with an error:	0	implementer		BR-271: the recipient's server answered the invoice request with an error, its reason follows; no amount, no direction of money
 	The recipient's server sent no invoice.	1	regex		MONEY_RE: sent
 	Error parsing Lightning invoice	1	regex		MONEY_RE: invoice
 	Invoice requires unknown or incompatible Lightning feature	1	regex		MONEY_RE: Invoice
@@ -912,6 +913,9 @@ ChannelBackup|	A file you choose	0	agent	the channel backup (BR-259)	a label, a 
 ChannelBackup|	This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.	1	agent	the channel backup (BR-259)	opt.nokeys: no automatic backup
 ChannelBackup|	For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.	1	agent	the channel backup (BR-259)	opt.file.sub: which folders protect against losing the phone
 ChannelBackup|	“%1”	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?	1	agent	the channel backup (BR-259)	opt.local.q: decides what protects the funds
+ChannelBackup|	Yes, it is copied	1	agent	the channel backup (BR-259)	opt.local.yes: the answer that makes a file count as a protection
+ChannelBackup|	No	1	agent	the channel backup (BR-259)	opt.local.no: the answer
 ChannelBackup|	Syncthing or another app copies this folder	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	Add another file	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -926,9 +930,6 @@ GenericShareDialog|	Share	0	agent		generic share button
 ChannelBackup|	Too many channels for one QR code: share it as a file or a string.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	Where to keep the channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone.	1	regex		MONEY_RE: funds
-ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?	1	agent	the channel backup (BR-259)	opt.local.q: decides what protects the funds
-ChannelBackup|	Yes, it is copied	1	agent	the channel backup (BR-259)	opt.local.yes: the answer that makes a file count as a protection
-ChannelBackup|	No	1	agent	the channel backup (BR-259)	opt.local.no: the answer
 ChannelBackup|	You can tick several places.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	You can change this later in Settings.	1	regex		MONEY_RE: change
 ChannelBackup|	Done	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -1505,7 +1506,6 @@ Preferences|	Create recoverable channels	0	agent		channel backup setting
 Preferences|	Are you sure?	0	agent		generic confirmation
 Preferences|	This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups.	1	regex		MONEY_RE: funds
 Preferences|	Advanced	0	agent		advanced section
-Preferences|	Synchronize labels	0	agent		label sync setting
 Preferences|	Nostr Cosigner	0	agent		plugin setting
 Preferences|	Enable debug logs (for developers)	0	agent		debug log setting
 Preferences|	Write a log file, to send it to the developers if something goes wrong	1	regex		MONEY_RE: send

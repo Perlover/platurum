@@ -1522,6 +1522,11 @@ class QEAppController(BaseCrashReporter, QObject):
 
     @pyqtSlot(str, bool)
     def setPluginEnabled(self, plugin: str, enabled: bool):
+        if enabled and plugin == 'labels' and platform.is_android():
+            # Platurum (BR-276): on Android the app does not send labels to Electrum's server (labels.electrum.org);
+            # the plugin stays off, whoever asks (electrum/gui/qml/__init__.py switches it off at startup)
+            self.logger.warning('refused to enable the labels plugin on Android')
+            return
         if enabled:
             self._plugins.enable(plugin)
             # note: all enabled plugins will receive this hook:

@@ -4831,6 +4831,12 @@ msgstr "Eraro dum analizo de URI"
 msgid "Openalias address invalid"
 msgstr "Nevalida Openalias-adreso"
 
+msgid "The recipient's server answered with an error:"
+msgstr "La servilo de la ricevonto respondis per eraro:"
+
+msgid "The recipient's server answered with an error."
+msgstr "La servilo de la ricevonto respondis per eraro."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4843,9 +4849,6 @@ msgstr "La aplikaĵo ne konas tian respondotipon."
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "La serva respondo difektiĝis."
-
-msgid "The recipient's server answered with an error:"
-msgstr "La servilo de la ricevonto respondis per eraro:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "La servilo de la ricevonto sendis neniun fakturon."
@@ -9890,10 +9893,6 @@ msgid "Advanced"
 msgstr "Altnivelaj"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "Sinkronigi etikedojn"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr-kunsubskribanto"
 
@@ -11432,6 +11431,10 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "Sinkronigi etikedojn"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Alia nodo malfermis kanalon al via monujo “{}”. Malfermu ĉi tiun monujon por konservi la savkopion de la kanalo."

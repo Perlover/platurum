@@ -3,6 +3,7 @@ from typing import Optional
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QTimer, QVariant
 
+from electrum import platform
 from electrum.logging import get_logger
 from electrum.i18n import _
 from electrum.payment_identifier import PaymentIdentifier, PaymentIdentifierState, PaymentIdentifierType
@@ -42,7 +43,9 @@ class QEPIResolver(QObject):
             return
         self._recipient = recipient
         self.recipientChanged.emit()
-        self._pi = PaymentIdentifier(self._wallet.wallet, recipient)
+        # Platurum (BR-249): on Android no OpenAlias lookup (its DNS query goes to 8.8.8.8 past the proxy, and finds
+        # nothing there anyway): `name@domain` goes to its LNURL-pay server only
+        self._pi = PaymentIdentifier(self._wallet.wallet, recipient, openalias=not platform.is_android())
         if self._pi.need_resolve():
             self.resolve_pi()
         else:
@@ -74,7 +77,8 @@ class QEPIResolver(QObject):
 
             if pi.is_error():
                 if pi.type in [PaymentIdentifierType.EMAILLIKE, PaymentIdentifierType.DOMAINLIKE]:
-                    msg = _('Could not resolve address')
+                    # Platurum (BR-249 F2): the recipient's server answered the first request with an error: its reason
+                    msg = pi.server_error or _('Could not resolve address')
                 elif pi.type == PaymentIdentifierType.LNURL:
                     msg = _('Could not resolve LNURL') + "\n\n" + pi.get_error()
                 else:

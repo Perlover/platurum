@@ -4831,6 +4831,12 @@ msgstr "URI-ஐப் பாகுபடுத்துவதில் பிழ
 msgid "Openalias address invalid"
 msgstr "OpenAlias முகவரி தவறானது"
 
+msgid "The recipient's server answered with an error:"
+msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது:"
+
+msgid "The recipient's server answered with an error."
+msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது."
+
 #, python-brace-format
 msgctxt "SuccessAction"
 msgid "{} sent a reply that the app cannot show. So that you do not pay for nothing, the payment was not sent and no money left your wallet. Let the recipient or the service know."
@@ -4843,9 +4849,6 @@ msgstr "இந்த வகைப் பதில் செயலிக்கு
 msgctxt "SuccessAction"
 msgid "The reply of the service is damaged."
 msgstr "சேவையின் பதில் சேதமடைந்துள்ளது."
-
-msgid "The recipient's server answered with an error:"
-msgstr "பெறுநரின் சர்வர் பிழையுடன் பதிலளித்தது:"
 
 msgid "The recipient's server sent no invoice."
 msgstr "பெறுநரின் சர்வர் எந்த விலைப்பட்டியலையும் அனுப்பவில்லை."
@@ -9890,10 +9893,6 @@ msgid "Advanced"
 msgstr "மேம்பட்டவை"
 
 msgctxt "Preferences|"
-msgid "Synchronize labels"
-msgstr "லேபிள்களை ஒத்திசை"
-
-msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr "Nostr இணை கையொப்பமிடுபவர்"
 
@@ -11432,6 +11431,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "Preferences|"
+#~ msgid "Synchronize labels"
+#~ msgstr "லேபிள்களை ஒத்திசை"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "மற்றொரு நோட் உங்கள் “{}” வாலட்டுக்கு ஒரு சேனலைத் திறந்துள்ளது. சேனலின் காப்புப்பிரதியைச் சேமிக்க இந்த வாலட்டைத் திறக்கவும்."

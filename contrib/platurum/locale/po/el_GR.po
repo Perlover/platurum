@@ -989,6 +989,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Αυτά τα κανάλια τα άνοιξε ο κόμβος Lightning άλλης συσκευής με τις ίδιες λέξεις κλειδιά."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Το πορτοφόλι σταμάτησε πριν φορτωθεί το αντίγραφο ασφαλείας. Ανοίξτε το πορτοφόλι και προσθέστε ξανά το αντίγραφο."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Αίτημα κλεισίματος"
 

@@ -981,6 +981,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Diese Kanäle hat der Lightning-Knoten eines anderen Geräts mit demselben Seed geöffnet."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Die Geldbörse wurde beendet, bevor das Backup geladen war. Öffnen Sie die Geldbörse und fügen Sie das Backup erneut hinzu."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Schließen anfordern"
 

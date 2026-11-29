@@ -974,6 +974,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "這些通道由另一部使用相同種苗的裝置上的 Lightning 節點開啟。"
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "備份載入完成前錢包已停止。請開啟錢包並再次加入備份。"
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "請求關閉"
 

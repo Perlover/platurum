@@ -966,6 +966,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "これらのチャネルは、同じシードを持つ別のデバイスのライトニングノードがオープンしたものです。"
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "バックアップの読み込みが終わる前にウォレットが停止しました。ウォレットを開いて、バックアップをもう一度追加してください。"
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "クローズを要求"
 

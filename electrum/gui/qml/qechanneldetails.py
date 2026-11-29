@@ -42,6 +42,10 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        # fix round 1 (review B F3): the close dialog has a QEChannelDetails of its own — the page's object hears
+        # every new outcome of a close request of its channel (its «… did not answer» / «Retry» go after a Retry)
+        from .qechannelrestore import relay
+        relay().requestNoted.connect(self._on_request_noted)
 
         self._wallet = None  # type: Optional[QEWallet]
         self._channelid = None  # type: Optional[str]
@@ -327,6 +331,13 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     @pyqtProperty(str, notify=backupRequestChanged)
     def backupOfflineText(self):
         return self._offline_text()
+
+    @pyqtSlot(str, str)
+    def _on_request_noted(self, path, cid_hex):
+        if self._channel is None or self._wallet is None or not self.isBackup:
+            return
+        if cid_hex == self._channel.channel_id.hex() and path == (self._wallet_path() or ''):
+            self.backupRequestChanged.emit()
 
     def _wallet_path(self):
         storage = getattr(self._wallet.wallet, 'storage', None)

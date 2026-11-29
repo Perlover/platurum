@@ -6100,16 +6100,19 @@ class LNWallet(Logger):
         elif channel_id in tombstones:
             return self.CB_REDEEMED  # finished for good: never imported as open (N6)
         self.logger.info(f'importing channel backup: {channel_id.hex()}')
+        cb = ChannelBackup(cb_storage, lnworker=self)
+        # fix round 1 (review A A1 / B F2): under db.lock ONLY the alive-check, the record + its number and the save —
+        # never the wallet's lock (set_reserved_state_of_address) nor this lnworker's lock under it: the history sync
+        # takes wallet.lock → db.lock and remove_channel lnworker.lock → db.lock; the rest after, in the base's order
         with self.db.lock:
             if alive is not None and not alive():
                 raise ChannelBackupImportStopped()
             d[channel_id.hex()] = cb_blob.hex()
             meta[channel_id.hex()] = new_meta
-            with self.lock:
-                cb = ChannelBackup(cb_storage, lnworker=self)
-                self._channel_backups[channel_id] = cb
-            self.wallet.set_reserved_addresses_for_chan(cb, reserved=True)
             self.wallet.save_db()
+        with self.lock:
+            self._channel_backups[channel_id] = cb
+        self.wallet.set_reserved_addresses_for_chan(cb, reserved=True)
         util.trigger_callback('channels_updated', self.wallet)
         self.lnwatcher.remove_callback(cb.funding_outpoint.to_str())
         self.lnwatcher.add_channel(cb)
@@ -6202,7 +6205,10 @@ class LNWallet(Logger):
         channel_db = None if self.uses_trampoline() else self.network.channel_db
         if channel_db is None:
             raise ChannelBackupPeerUnreachable(cb.node_id if imported else None)
-        node_id = cb.node_id if imported else channel_db.get_node_by_prefix(cb.node_id_prefix)
+        try:
+            node_id = cb.node_id if imported else channel_db.get_node_by_prefix(cb.node_id_prefix)
+        except Exception:  # fix round 1 (review B F6): the map does not know the node (it raises 'node not found')
+            raise ChannelBackupPeerUnreachable(None)
         addresses_from_gossip = channel_db.get_node_addresses(node_id) if node_id else []
         if not addresses_from_gossip:
             raise ChannelBackupPeerUnreachable(node_id)

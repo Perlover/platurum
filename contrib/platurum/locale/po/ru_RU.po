@@ -1004,6 +1004,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Эти каналы открыл узел Lightning другого устройства с той же сид-фразой."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Кошелёк остановился до того, как копия была загружена. Откройте кошелёк и добавьте копию снова."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Запросить закрытие"
 

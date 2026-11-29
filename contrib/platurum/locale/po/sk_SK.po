@@ -1004,6 +1004,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Tieto kanály otvoril uzol Lightning iného zariadenia s rovnakým seedom."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Peňaženka sa zastavila skôr, než sa záloha načítala. Otvorte peňaženku a pridajte zálohu znova."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Požiadať o zatvorenie"
 

@@ -972,6 +972,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "ช่องเหล่านี้เปิดโดยโหนด Lightning ของอุปกรณ์อื่นที่ใช้ Seed เดียวกัน"
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "กระเป๋าเงินหยุดทำงานก่อนที่จะโหลดข้อมูลสำรองเสร็จ เปิดกระเป๋าเงินแล้วเพิ่มข้อมูลสำรองอีกครั้ง"
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "ขอให้ปิด"
 

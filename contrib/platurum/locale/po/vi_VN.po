@@ -974,6 +974,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Các kênh này được mở bởi nút Lightning của một thiết bị khác cùng hạt giống."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Ví đã dừng trước khi bản sao lưu được tải xong. Hãy mở ví và thêm lại bản sao lưu."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Yêu cầu đóng"
 

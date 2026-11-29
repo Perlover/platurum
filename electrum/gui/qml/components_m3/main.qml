@@ -932,7 +932,7 @@ ApplicationWindow
         var w = Daemon.currentWallet
         if (!w || !w.isLightning || !w.channelBackup || !w.channelBackup.restorePending)
             return false
-        var key = w.name || ''
+        var key = w.channelBackup.walletPath || w.name || ''  // once per process and wallet file (plan v2 Р8; review B N4)
         if (app._restoreStepShown[key])
             return false
         app._restoreStepShown[key] = true

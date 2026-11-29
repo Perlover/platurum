@@ -1019,6 +1019,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Te kanale je odprlo vozlišče Lightning druge naprave z istim semenom."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Denarnica se je ustavila, preden je bila varnostna kopija naložena. Odprite denarnico in kopijo dodajte znova."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Zahtevaj zaprtje"
 

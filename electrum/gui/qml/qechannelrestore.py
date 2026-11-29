@@ -15,7 +15,8 @@ import time
 import weakref
 from typing import TYPE_CHECKING, Optional, Dict, List, Tuple, FrozenSet, Set
 
-from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QVariant
+from PyQt6 import sip
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QVariant, QCoreApplication
 
 from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
@@ -40,9 +41,61 @@ _requests: Dict[Tuple[str, str], str] = {}
 _requests_lock = threading.Lock()
 
 
+class _Relay(QObject):
+    """fix round 1 (review B F1, F3): the ONE way a worker thread reaches an object of this module — never deleted (made
+    at import, on the GUI thread), it delivers on the GUI thread, and only to an object that still lives. A thread that
+    emitted a signal of the object itself crashed the app when the page had been left meanwhile (SIGSEGV: the emit went
+    to freed memory). `requestNoted` tells every channel page that the last request of a channel changed (F3)."""
+    deliver = pyqtSignal(object, str, object)   # a weak reference to the object, the name of its method, the arguments
+    requestNoted = pyqtSignal(str, str)         # wallet path, channel id (hex)
+
+    def __init__(self):
+        QObject.__init__(self)
+        self.deliver.connect(self._deliver, Qt.ConnectionType.QueuedConnection)
+
+    @pyqtSlot(object, str, object)
+    def _deliver(self, ref, name, args):
+        obj = ref()
+        if obj is None or sip.isdeleted(obj):
+            return
+        getattr(obj, name)(*args)
+
+
+_relay = None  # type: Optional[_Relay]
+_relay_lock = threading.Lock()
+
+
+def relay() -> _Relay:
+    """the relay, made again if Qt deleted it (a test's QCoreApplication goes with its class), always living on the
+    application's thread"""
+    global _relay
+    with _relay_lock:
+        if _relay is None or sip.isdeleted(_relay):
+            _relay = _Relay()
+            app = QCoreApplication.instance()
+            if app is not None and _relay.thread() is not app.thread():
+                _relay.moveToThread(app.thread())
+        return _relay
+
+
+def _post(ref, name: str, *args) -> None:
+    """from any thread: obj.name(*args) on the GUI thread, if obj still lives then"""
+    relay().deliver.emit(ref, name, args)
+
+
 def note_request(path: Optional[str], cid: bytes, state: str) -> None:
     with _requests_lock:
         _requests[(path or '', cid.hex())] = state
+    relay().requestNoted.emit(path or '', cid.hex())
+
+
+def same_node(a: bytes, b: bytes) -> bool:
+    """review A N2: a channel found from the seed knows only the prefix of its node, an imported record the whole id"""
+    return bool(a) and bool(b) and (a.startswith(b) or b.startswith(a))
+
+
+# the outcomes of an import that bring something the person can use (review A N7: only these pass the step)
+USABLE = ('imported', 'replaced', 'imported_cannot_sweep', 'already_present', 'live_channel', 'older_than_present')
 
 
 def request_state(path: Optional[str], cid: bytes) -> str:
@@ -113,9 +166,6 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     changed = pyqtSignal()
     walletChanged = pyqtSignal()
     requestsDone = pyqtSignal()
-    _textRead = pyqtSignal(object, bool, str)       # data, legacy, error kind ('' = read)
-    _rebuild = pyqtSignal()
-    _requestDone = pyqtSignal(str, str)             # cid hex, state
 
     def __init__(self, parent=None):
         QObject.__init__(self, parent)
@@ -129,9 +179,9 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         self._origin = {}    # cid -> the node of the package its record came from (None: legacy / no node)
         self._imported = set()  # type: Set[bytes]  # channels whose record this visit wrote
         self._stopped = False
-        self._textRead.connect(self._on_text_read, Qt.ConnectionType.QueuedConnection)
-        self._rebuild.connect(self._on_rebuild, Qt.ConnectionType.QueuedConnection)
-        self._requestDone.connect(self._on_request_done, Qt.ConnectionType.QueuedConnection)
+        self._sent = set()   # type: Set[bytes]  # channels whose request reached the node in this visit (review B F4)
+        self._ref = weakref.ref(self)
+        relay()  # made here, on the GUI thread, before any worker thread needs it
         # the registry keeps weak references: held here
         self._cb_channels = self._on_core_event
         register_callback(self._cb_channels, ['channels_updated', 'channel'])
@@ -148,7 +198,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     def _on_core_event(self, wallet, *args):
         w = self._wallet
         if w is not None and wallet is w.wallet:
-            self._rebuild.emit()
+            _post(self._ref, '_on_rebuild')
 
     @pyqtSlot()
     def _on_rebuild(self):
@@ -182,6 +232,15 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     @pyqtProperty(str, notify=changed)
     def phase(self):
         return self._phase
+
+    @pyqtProperty(bool, notify=changed)
+    def stepDone(self):
+        """fix round 1 (review B N6): the step is passed — «Later» becomes «Close»"""
+        backup = self.backup
+        try:
+            return backup is not None and backup._store()['restore'] == 'done'
+        except Exception:
+            return False
 
     @pyqtProperty(str, notify=changed)
     def sourceError(self):
@@ -322,7 +381,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         t = self.tombstones()
         out = []
         for cid in self._visit_ids() + [c for c in self._seed_found_ids() if c not in self._visit_ids()]:
-            if cid in t or lw.get_channel_by_id(cid) is not None:
+            if cid in t or cid in self._sent or lw.get_channel_by_id(cid) is not None:
                 continue
             cb = lw.channel_backups.get(cid)
             if cb is not None and self._requestable_backup(cb):
@@ -422,8 +481,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         self._busy = True
         self._error = ''
         self.changed.emit()
-        signal = self._textRead
-        holder = weakref.ref(self)
+        ref = self._ref
 
         def task():
             data, error = b'', ''
@@ -436,14 +494,9 @@ class QEChannelBackupRestore(AuthMixin, QObject):
                 error = 'notbackup'
             finally:
                 docs.thread_done()
-            if holder() is not None:
-                try:
-                    signal.emit(data, legacy, error)
-                except RuntimeError:  # the object was deleted meanwhile
-                    pass
+            _post(ref, '_on_text_read', data, legacy, error)  # nothing, if the page was left meanwhile
         threading.Thread(target=task, name='channel-restore-read', daemon=True).start()
 
-    @pyqtSlot(object, bool, str)
     def _on_text_read(self, data, legacy, error):
         self._busy = False
         if error:
@@ -477,25 +530,32 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         try:
             results = lw.import_channel_backup_packages(packages, tombstones=self.tombstones(), alive=backup.alive)
         except ChannelBackupImportStopped:
-            self._stopped = True
-            self.changed.emit()
-            return False
+            return self._stopped_now(packages)
         for _index, cid, outcome in results:
             if cid is not None and outcome in lw.CB_WRITTEN:
                 self._imported.add(cid)
         own = self._own_node()
         seq = max([p.seq for p in packages if p.node is None or p.node == own] or [0])
         gone = self._visit_tombstones() - self._held_ids()
+        usable = any(outcome in USABLE for _i, _c, outcome in results)
         try:
-            backup.note_import(seq=seq, gone=gone)
+            backup.note_import(seq=seq, gone=gone, done=usable)
         except WalletStopped:
-            self._stopped = True
-            self.changed.emit()
-            return False
+            return self._stopped_now(packages)
         self._summary = summary_lines(results)
         self._phase = 'found'
         self.changed.emit()
         return True
+
+    def _stopped_now(self, packages) -> bool:
+        """review B N2: the wallet stopped during this source — a line on the screen, and its packages do not count"""
+        self._stopped = True
+        if packages:
+            del self._packages[-len(packages):]
+        self._error = _('The wallet stopped before the backup was loaded. Open the wallet and add the backup again.',
+                        context='ChannelBackup')
+        self.changed.emit()
+        return False
 
     @pyqtSlot()
     def later(self):
@@ -519,7 +579,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         self.changed.emit()
         network = lw.wallet.network
         path = self._path()
-        signal = self._requestDone
+        ref = self._ref
         nodes = {cid: self._node_of(cid) for cid in cids}
         gap, retry_after, sleep = self.SAME_NODE_GAP, self.RETRY_AFTER, self._sleep
 
@@ -538,28 +598,23 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             # and refuses a new one from the same node id (LNPeerManager._add_peer_from_transport) — a pause between
             # two requests to the same node, and one retry when a request to a node that answered in this batch did not
             # reach it; requests to different nodes are not delayed
-            last_to = {}       # node -> index of the last request sent to it
-            answered = set()   # nodes a request of this batch reached
-            for i, cid in enumerate(cids):
+            # (review A N2: one node is the same whether a record knows its whole id or a seed-found channel its prefix)
+            sent_to = []    # the nodes a request of this batch went to
+            answered = []   # the nodes a request of this batch reached
+            for cid in cids:
                 node = nodes[cid]
-                if node in last_to:
+                if any(same_node(node, n) for n in sent_to):
                     sleep(gap)
                 state = one(cid)
-                if state == REQUEST_OFFLINE and node in answered:
+                if state == REQUEST_OFFLINE and any(same_node(node, n) for n in answered):
                     sleep(retry_after)
                     state = one(cid)
-                last_to[node] = i
+                sent_to.append(node)
                 if state == REQUEST_SENT:
-                    answered.add(node)
+                    answered.append(node)
                 note_request(path, cid, state)
-                try:
-                    signal.emit(cid.hex(), state)
-                except RuntimeError:
-                    pass
-            try:
-                signal.emit('', '')
-            except RuntimeError:
-                pass
+                _post(ref, '_on_request_done', cid.hex(), state)  # nothing, if the page was left meanwhile
+            _post(ref, '_on_request_done', '', '')
         threading.Thread(target=task, name='channel-restore-request', daemon=True).start()
 
     # amendment A1 (the coordinator): the pause between two requests to the same node and the wait before the one
@@ -572,8 +627,9 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         cb = self.lnworker.channel_backups.get(cid)
         return bytes(cb.node_id) if cb is not None else b''
 
-    @pyqtSlot(str, str)
     def _on_request_done(self, cid_hex, state):
+        if cid_hex and state == REQUEST_SENT:
+            self._sent.add(bytes.fromhex(cid_hex))
         if not cid_hex:
             self._requesting = False
             self.requestsDone.emit()

@@ -255,6 +255,7 @@ ChannelBackup	Open · needs a request to close	1	agent	the step «Get your Light
 ChannelBackup	Already closed · the funds come after the channel delay	1	regex		MONEY_RE: funds
 ChannelBackup	One set of words — Lightning on one device	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.othernode: one seed, Lightning on one device
 ChannelBackup	These channels were opened by the Lightning node of another device with the same seed.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.othernode.sub: who opened these channels
+ChannelBackup	The wallet stopped before the backup was loaded. Open the wallet and add the backup again.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning, fix round 1)	a source not finished because the wallet stopped: no promise about funds
 ChannelBackup	Request closing	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	the auth message of the close request
 	File not found	0	agent		file error
 	Could not read/write file	0	agent		file error

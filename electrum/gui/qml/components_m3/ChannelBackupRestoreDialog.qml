@@ -22,10 +22,12 @@ M3Dialog {
 
     ChannelBackupRestore {
         id: restore
-        wallet: Daemon.currentWallet
     }
 
-    Component.onCompleted: restore.addText(dialog.data)
+    Component.onCompleted: {
+        restore.wallet = Daemon.currentWallet  // bound once (review A N3)
+        restore.addText(dialog.data)
+    }
     Component.onDestruction: restore.stop()
 
     buttons: [
@@ -35,8 +37,10 @@ M3Dialog {
             visible: restore.phase === 'found'
             text: qsTranslate('ChannelBackup', 'Get your Lightning funds back')
             onClicked: {
+                var text = dialog.data
                 dialog.close()
-                app.pushPage(app.routes.channelBackupRestore)
+                // review B N1: the page opens with the same string added (its list and its button at once)
+                app.pushPage(app.routes.channelBackupRestore, { text: text })
             }
         },
         M3Button {

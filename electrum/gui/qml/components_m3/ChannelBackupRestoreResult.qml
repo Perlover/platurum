@@ -45,21 +45,60 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.restore ? root.restore.channels.length > 0 : false
         Repeater {
+            // not a visible child of the group: M3ListGroup draws a divider above every visible child but the first,
+            // and the Repeater itself counted as the first one (a stray line above the first row, seen on E9). Its rows
+            // are children of the group's column, not of the Repeater, so they stay visible.
+            visible: false
             model: root.restore ? root.restore.channels : []
-            M3ListItem {
+            Loader {
                 required property var modelData
-                objectName: modelData.kind === 'header' ? 'channelBackupRestoreOtherNode' : 'channelBackupRestoreRow'
-                headlineMaxLines: 3
-                supportingMaxLines: 4
-                headline: modelData.kind === 'header' ? modelData.state : modelData.name
-                supporting: modelData.kind === 'header' ? modelData.sub : modelData.state
-                leadingIconName: modelData.kind === 'header' ? 'info' : 'bolt'
-                // a row opens its channel (its state, «Retry» after a request the node did not answer)
-                onClicked: {
-                    if (modelData.kind === 'row')
-                        root.rowClicked(modelData.cid)
-                }
+                Layout.fillWidth: true
+                sourceComponent: modelData.kind === 'header' ? headerRow : channelRow
             }
+        }
+    }
+
+    // the group of another node: a heading, not a control (fix round 1, review B N5)
+    Component {
+        id: headerRow
+        ColumnLayout {
+            objectName: 'channelBackupRestoreOtherNode'
+            readonly property var entry: parent ? parent.modelData : ({})
+            spacing: m3.space4
+            M3Text {
+                Layout.fillWidth: true
+                Layout.topMargin: m3.space12
+                Layout.leftMargin: m3.space16
+                Layout.rightMargin: m3.space16
+                role: 'titleSmall'
+                wrapMode: Text.Wrap
+                text: parent.entry.state || ''
+            }
+            M3Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: m3.space16
+                Layout.rightMargin: m3.space16
+                Layout.bottomMargin: m3.space12
+                role: 'bodyMedium'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: parent.entry.sub || ''
+            }
+        }
+    }
+
+    Component {
+        id: channelRow
+        M3ListItem {
+            objectName: 'channelBackupRestoreRow'
+            readonly property var entry: parent ? parent.modelData : ({})
+            headlineMaxLines: 3
+            supportingMaxLines: 4
+            headline: entry.name || ''
+            supporting: entry.state || ''
+            leadingIconName: 'bolt'
+            // a row opens its channel (its state, «Retry» after a request the node did not answer)
+            onClicked: root.rowClicked(entry.cid)
         }
     }
 }

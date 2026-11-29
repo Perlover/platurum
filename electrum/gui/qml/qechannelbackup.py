@@ -66,7 +66,7 @@ STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all walle
 TEMPORARY = ('io', 'timeout', 'locked', 'package')
 PERMANENT = ('no_access', 'gone', 'unreadable', 'other_node', 'second_device', 'diverged', 'nokeys')
 FAILED = ('no_access', 'gone', 'unreadable', 'other_node')   # states 3 / 4
-STOPPED = ('second_device', 'diverged')                       # state 5: «View» → the restore page (slice 3)
+STOPPED = ('second_device', 'diverged')                       # state 5; «View» → the restore page only for diverged
 
 PLACE_DEFAULTS = {
     'id': '', 'kind': 'file', 'uri': '', 'name': '', 'provider': '', 'local': False, 'synced': None,
@@ -175,16 +175,20 @@ def clear_gate(db, channel_id: bytes, wallet=None) -> None:
     update_store(db, fn, wallet=wallet)
 
 
-def note_import(db, *, seq: int, gone: Sequence[bytes], wallet=None, alive: Optional[Callable[[], bool]] = None) -> None:
+def note_import(db, *, seq: int, gone: Sequence[bytes], wallet=None, alive: Optional[Callable[[], bool]] = None,
+                done: bool = True) -> None:
     """slice 3 (track restore-lightning, plan v2 Р5): after an import, in ONE store write — the counter becomes the
     highest number this node's packages carried, the tombstones of the packages join gone_ids (the caller filtered out
-    the live channels and the records of this wallet), and the step is done. WalletStopped: nothing written."""
+    the live channels and the records of this wallet), and the step is done — only when the source brought something
+    the person can use (fix round 1, review A N7: a package of unreadable records only leaves the step pending).
+    WalletStopped: nothing written."""
     def fn(store):
         store['package_seq'] = max(int(store['package_seq'] or 0), int(seq or 0))
         for cid in sorted(bytes(x) for x in gone):
             if cid.hex() not in store['gone_ids']:
                 store['gone_ids'].append(cid.hex())
-        store['restore'] = 'done'
+        if done:
+            store['restore'] = 'done'
     update_store(db, fn, wallet=wallet, alive=alive)
 
 
@@ -376,9 +380,16 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             where = _('{} · last written {}', context='ChannelBackup').format(p.get('name'), _fmt_time(p['written_ts']))
         else:
             where = _('{} · {}', context='ChannelBackup').format(p.get('name'), _('Waiting to be written', context='ChannelBackup'))
-        # track restore-lightning (plan v2 Р11): a stopped place leads to the restore page, which reads that file
-        buttons = ([{'action': 'found', 'text': _('View', context='ChannelBackup'), 'place': p.get('id')}]
-                   if err in STOPPED else [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}])
+        # track restore-lightning (plan v2 Р11; fix round 1, review A A2 — the coordinator's decision): only the stop
+        # «diverged» leads to the restore page (design v2 §10: «расхождение» … «Посмотреть» → «Найдено»); a file of a
+        # second device with this wallet is never imported from a «View» (the owner's rule §10 (1): do not overwrite,
+        # warn) — its text says how to add its channels on purpose
+        if err == 'diverged':
+            buttons = [{'action': 'found', 'text': _('View', context='ChannelBackup'), 'place': p.get('id')}]
+        elif err in STOPPED:
+            buttons = []
+        else:
+            buttons = [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}]
         return StateView(5, 'progress', _('Changes waiting to be saved', context='ChannelBackup'),
                          [sub, where] + rollback_lines, buttons)
     if not written_outside:
@@ -1442,6 +1453,11 @@ class QEChannelBackup(QObject):
     def restorePending(self):
         return self._store()['restore'] == 'pending'
 
+    @pyqtProperty(str, constant=True)
+    def walletPath(self):
+        """fix round 1 (review B N4): the step is shown once per process and wallet FILE (plan v2 Р8), not per name"""
+        return self._path or ''
+
     @pyqtSlot()
     def skipRestore(self):
         """«Later» / back on the step: pending → skipped; nothing else is touched (no place, no round)"""
@@ -1451,11 +1467,11 @@ class QEChannelBackup(QObject):
         except WalletStopped:
             return
 
-    def note_import(self, *, seq: int, gone: Sequence[bytes]) -> None:
+    def note_import(self, *, seq: int, gone: Sequence[bytes], done: bool = True) -> None:
         """after an import (plan v2 Р5): one store write, then the cached package is dropped UNDER the lock that
         _text_for holds for its whole section (edit E4: else a section under way stores the old number back), then a
         round at once. Raises WalletStopped (nothing shown as done)."""
-        note_import(self.wallet.db, seq=seq, gone=gone, wallet=self.wallet, alive=self.alive)
+        note_import(self.wallet.db, seq=seq, gone=gone, wallet=self.wallet, alive=self.alive, done=done)
         with self._lock:
             self._cache = None
             self._pending_seq = {}

@@ -539,7 +539,8 @@ class TestTheOutcome(_Case):
         lw = self.phone()
         path = self.file(content=(text + '\n').encode())
         self.add_place(lw, path)
-        update_store(lw.wallet.db, lambda st: st['places'][0].update(error='second_device'))
+        # fix round 1 (review A A2, the coordinator's decision): «View» → the restore page only for «diverged»
+        update_store(lw.wallet.db, lambda st: st['places'][0].update(error='diverged'))
         b = self.make(lw)
         self.pair(lw, own=True, seed=b'\x51' * 32)
         b.refresh_package()
@@ -643,6 +644,112 @@ class TestTheListener(_Case):
         self.assertEqual(frozenset(), pkg.gone)
 
 
+class TestFixRound1(_Case):
+    """fix round 1 of the track (reviews A and B): the items with no cell of the reviewers"""
+
+    async def test_a_second_device_place_offers_no_import(self):  # A A2 (the owner's rule §10 (1))
+        _old, chans, text = self.old_phone(channels=1, seq=9)
+        lw = self.phone()
+        path = self.file(content=(text + '\n').encode())
+        self.add_place(lw, path)
+        update_store(lw.wallet.db, lambda st: st['places'][0].update(error='second_device'))
+        b = self.make(lw)
+        self.pair(lw, own=True, seed=b'\x52' * 32)
+        b.refresh_package()
+        st = b.state_view()
+        self.assertEqual((5, []), (st.number, st.buttons))
+        self.assertIn('Its channels can be added with “Get your Lightning funds back”.', ' '.join(st.lines))
+
+    async def test_one_source_older_and_newer_tombstone(self):  # A N1
+        old, chans, text_x = self.old_phone(channels=1, seq=5)
+        x = chans[0].channel_id
+        other = self.pair(old, own=True, seed=b'\x53' * 32)
+        rec_other = old.create_channel_backup(other.channel_id).to_bytes()
+        text_newer = old.export_channel_backup_records([rec_other], seq=7, node=old.node_keypair.pubkey, gone=[x])
+        lw = self.phone()
+        r = self.restore(lw, self.make(lw))
+        self.assertTrue(r.add(text_x + '\n' + text_newer, legacy=True))  # ONE source carrying both packages
+        rows = {row['cid']: row['state'] for row in r.channels if row['kind'] == 'row'}
+        self.assertEqual((False, True, T_CLOSED, [T_ADDED.format(1)]),
+                         (x in lw.channel_backups, other.channel_id in lw.channel_backups, rows[x.hex()],
+                          [line['text'] for line in r.summary]))
+
+    async def test_a_seed_found_and_an_imported_record_of_one_node(self):  # A N2 (the A1 amendment)
+        _old, chans, text = self.old_phone(channels=1, seq=7)
+        lw = self.phone()
+        r = self.restore(lw, self.make(lw))
+        self.assertTrue(r.add(text, legacy=True))
+        imported = chans[0].channel_id
+        cb = lw.channel_backups[imported]
+        cb._state = ChannelState.FUNDED
+        rec = ImportedChannelBackupStorage.from_bytes(bytes.fromhex(V.RECORD))
+        onchain = OnchainChannelBackupStorage(node_id_prefix=bytes(cb.node_id)[:4], funding_txid=rec.funding_txid,
+                                              funding_index=rec.funding_index, funding_address=rec.funding_address,
+                                              is_initiator=True)
+        found = ChannelBackup(onchain, lnworker=lw)
+        lw._channel_backups[found.channel_id] = found
+        found._state = ChannelState.FUNDED
+        cids = r.requestable()
+        self.assertEqual([imported, found.channel_id], cids)
+        sleeps, calls, refused = [], [], {found.channel_id}
+        r._sleep = lambda sec: sleeps.append(sec)
+
+        async def fake_request(cid, **kw):
+            calls.append(cid)
+            if cid in refused:
+                refused.discard(cid)
+                raise ChannelBackupPeerUnreachable(None)
+        with mock.patch.object(lw, 'request_force_close', fake_request), \
+                mock.patch.object(lw.wallet.network, 'run_from_another_thread',
+                                  lambda coro: asyncio.new_event_loop().run_until_complete(coro), create=True):
+            r.do_request_close.__wrapped__(r)
+            await self.until(lambda: not r.busy)
+        # the same node by its prefix: the pause before the second, and its one retry
+        self.assertEqual(([imported, found.channel_id, found.channel_id], [5.0, 10.0]), (calls, sleeps))
+
+    async def test_nothing_usable_leaves_the_step_pending(self):  # A N7
+        lw = self.phone()
+        mark_restore_pending(lw.wallet.db)
+        from electrum.lnutil import encrypt_channel_backup_package
+        text = encrypt_channel_backup_package([b'\x09\x00' + b'\x00' * 40], lw._channel_backup_key(), seq=3,
+                                              node=lw.node_keypair.pubkey)
+        r = self.restore(lw, self.make(lw))
+        self.assertTrue(r.add(text, legacy=True))
+        self.assertEqual(('pending', [T_UNREADABLE_1], 3),
+                         (self.store(lw)['restore'], [line['text'] for line in r.summary], self.store(lw)['package_seq']))
+
+    async def test_a_stopped_import_says_so_and_counts_nothing(self):  # B N2
+        _old, chans, text = self.old_phone(channels=2, seq=7)
+        lw = self.phone()
+        b = self.make(lw)
+        r = self.restore(lw, b)
+        with mock.patch.object(b, 'alive', lambda: False):
+            self.assertFalse(r.add(text, legacy=True))
+        self.assertEqual(('The wallet stopped before the backup was loaded. Open the wallet and add the backup again.',
+                          '0 channels in the backup', 0, 'find'),
+                         (r.sourceError, r.foundTitle, r.requestCount, r.phase))
+
+    async def test_the_page_and_the_dialog(self):
+        """linter: reads ChannelBackupRestorePage.qml, ChannelBackupRestoreDialog.qml and ChannelBackupRestoreResult.qml
+        as text. Falsifier: the visit bound to the CURRENT wallet (A N3), the old path's page opened without its string
+        (B N1), «Later» kept after the step is done (B N6), the header of another node made of a pressable list item
+        (B N5)"""
+        def read(name):
+            with open(os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3', name), encoding='utf-8') as f:
+                return f.read()
+        page, dialog, result = (read('ChannelBackupRestorePage.qml'), read('ChannelBackupRestoreDialog.qml'),
+                                read('ChannelBackupRestoreResult.qml'))
+        self.assertEqual((0, 0), (page.count('wallet: Daemon.currentWallet'), dialog.count('wallet: Daemon.currentWallet')))
+        self.assertEqual((1, 1), (page.count('restore.wallet = Daemon.currentWallet'),
+                                  dialog.count('restore.wallet = Daemon.currentWallet')))
+        self.assertIn('app.pushPage(app.routes.channelBackupRestore, { text: text })', dialog)
+        self.assertIn('restore.addText(root.text)', page)
+        self.assertIn("restore.stepDone ? qsTranslate('ChannelBackup', 'Close') : qsTranslate('ChannelBackup', 'Later')",
+                      page)
+        header = result[result.index('id: headerRow'):result.index('id: channelRow')]
+        self.assertEqual((0, True), (header.count('M3ListItem'), 'ColumnLayout' in header))
+
+
 class TestTheLinters(_Case):
 
     async def test_the_old_path_is_the_dialog(self):
@@ -673,7 +780,7 @@ var calls = [];
 var closedHandlers = [];
 var later = [];
 var Qt = { callLater: function (f) { calls.push('callLater'); later.push(f) } };
-var wallet = { name: 'w1', isLightning: LN, channelBackup: { restorePending: PENDING },
+var wallet = { name: 'w1', isLightning: LN, channelBackup: { restorePending: PENDING, walletPath: '/wallets/w1' },
                startupWarnings: [{title: 'w1', message: 'm', key: 'k'}], acknowledgeWarning: function () {} };
 var Daemon = { currentWallet: wallet };
 var app = {
@@ -688,15 +795,18 @@ var app = {
     startupWarningsDone: function () { startupWarningsDone() }
 };
 '''
-        for ln, pending, expected in (('true', 'true', 'dialog:w1,callLater,handlers-done,push:restore:true,again:false'),
-                                      ('false', 'true', 'dialog:w1,callLater,handlers-done,again:false'),
-                                      ('true', 'false', 'dialog:w1,callLater,handlers-done,again:false')):
+        # fix round 1 (review B N4): «once per process» is keyed by the wallet's FILE (plan v2 Р8), not its name
+        for ln, pending, expected in (('true', 'true',
+                                       'dialog:w1,callLater,handlers-done,push:restore:true,again:false,key:/wallets/w1'),
+                                      ('false', 'true', 'dialog:w1,callLater,handlers-done,again:false,key:'),
+                                      ('true', 'false', 'dialog:w1,callLater,handlers-done,again:false,key:')):
             with self.subTest(lightning=ln, pending=pending):
                 engine = QJSEngine()
                 result = engine.evaluate(
                     '(function () {\n' + stands.replace('LN', ln).replace('PENDING', pending) + code
                     + '\nshowStartupWarnings();\nwhile (closedHandlers.length) closedHandlers.shift()();\n'
                     + "calls.push('handlers-done');\nwhile (later.length) later.shift()();\n"
-                    + "calls.push('again:' + maybeShowRestoreStep());\nreturn calls.join(',');\n})()")
+                    + "calls.push('again:' + maybeShowRestoreStep());\n"
+                    + "calls.push('key:' + Object.keys(app._restoreStepShown).join('|'));\nreturn calls.join(',');\n})()")
                 self.assertFalse(result.isError(), result.toString())
                 self.assertEqual(expected, result.toString())

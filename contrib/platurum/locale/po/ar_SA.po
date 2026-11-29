@@ -1047,6 +1047,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "فتحت هذه القنوات عقدة Lightning لجهاز آخر بعبارة الاسترداد نفسها."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "توقفت المحفظة قبل تحميل النسخة الاحتياطية. افتح المحفظة وأضف النسخة الاحتياطية مرة أخرى."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "طلب الإغلاق"
 

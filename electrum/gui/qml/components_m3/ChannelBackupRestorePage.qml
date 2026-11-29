@@ -19,22 +19,32 @@ M3Page {
 
     property bool firstRun: false
     property string place: ''
+    property string text: ''   // the old path (Send → paste): the string is added at once (fix round 1, review B N1)
 
     title: qsTranslate('ChannelBackup', 'Get your Lightning funds back')
 
     ChannelBackupRestore {
         id: restore
-        wallet: Daemon.currentWallet
+        // no binding (fix round 1, review A N3): the visit stays with the wallet it was opened for, whatever wallet
+        // becomes the current one meanwhile
         onAuthRequired: (method, authMessage) => {
-            app.handleAuthRequired(restore, method, authMessage)
+            // review B N3: the confirmation window of this page IS the confirmation; with payment authentication off
+            // the app would ask «Request closing» a second time — only a real authentication is asked for
+            if (method === 'payment_auth' && !Config.paymentAuthentication)
+                restore.authProceed()
+            else
+                app.handleAuthRequired(restore, method, authMessage)
         }
     }
 
     property bool _adding: false
 
     Component.onCompleted: {
+        restore.wallet = Daemon.currentWallet
         if (root.place)
             restore.openPlace(root.place)
+        else if (root.text)
+            restore.addText(root.text)
     }
     Component.onDestruction: {
         restore.later()  // pending → skipped (back, Later); done stays done
@@ -94,6 +104,7 @@ M3Page {
                 Layout.fillWidth: true
                 visible: restore.phase === 'found' && !root._adding
                 leadingIconName: 'add'
+                headlineMaxLines: 2
                 headline: qsTranslate('ChannelBackup', 'Add another backup')
                 onClicked: root._adding = true
             }
@@ -105,6 +116,7 @@ M3Page {
                 M3ListItem {
                     objectName: 'channelBackupRestoreFile'
                     leadingIconName: 'open_in_new'
+                    headlineMaxLines: 2  // review B F5: wrapped, never cut at 150 % on 360 dp
                     headline: qsTranslate('ChannelBackup', 'Open a backup file')
                     onClicked: {
                         root._adding = false
@@ -114,12 +126,14 @@ M3Page {
                 M3ListItem {
                     objectName: 'channelBackupRestorePaste'
                     leadingIconName: 'content_paste'
+                    headlineMaxLines: 2
                     headline: qsTranslate('ChannelBackup', 'Paste a backup string')
                     onClicked: root._paste()
                 }
                 M3ListItem {
                     objectName: 'channelBackupRestoreScan'
                     leadingIconName: 'qr_code_scanner'
+                    headlineMaxLines: 2
                     headline: qsTranslate('ChannelBackup', 'Scan a backup QR code')
                     onClicked: root._scan()
                 }
@@ -199,7 +213,8 @@ M3Page {
                 objectName: 'channelBackupRestoreLater'
                 Layout.fillWidth: true
                 variant: 'text'
-                text: qsTranslate('ChannelBackup', 'Later')
+                // review B N6: once the step is passed there is nothing «later» about it
+                text: restore.stepDone ? qsTranslate('ChannelBackup', 'Close') : qsTranslate('ChannelBackup', 'Later')
                 onClicked: app.stack.pop()
             }
             M3Text {

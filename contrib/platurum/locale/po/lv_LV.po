@@ -1004,6 +1004,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Šos kanālus atvēra citas ierīces ar to pašu sēklu Lightning mezgls."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Maciņš apstājās, pirms rezerves kopija tika ielādēta. Atveriet maciņu un pievienojiet rezerves kopiju vēlreiz."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Pieprasīt aizvēršanu"
 

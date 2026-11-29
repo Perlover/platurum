@@ -981,6 +981,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Ezeket a csatornákat egy másik, ugyanezzel a maggal rendelkező eszköz Lightning csomópontja nyitotta."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "A tárca leállt, mielőtt a biztonsági mentés betöltődött volna. Nyisd meg a tárcát, és add hozzá újra a mentést."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Lezárás kérése"
 

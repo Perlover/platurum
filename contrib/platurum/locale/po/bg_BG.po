@@ -989,6 +989,10 @@ msgid "These channels were opened by the Lightning node of another device with t
 msgstr "Тези канали са отворени от Lightning възела на друго устройство със същия сийд."
 
 msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Портфейлът спря, преди резервното копие да бъде заредено. Отворете портфейла и добавете резервното копие отново."
+
+msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Поискай затваряне"
 

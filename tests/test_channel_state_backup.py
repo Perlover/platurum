@@ -12,7 +12,8 @@ per_commitment_secret, ctn counted from the transitions the cell makes, frozen c
 - TestTheReaders (C3, C4): every oddity of field 4 → states_unknown, never an exception, the static records intact; the
   readers of 67dfb1aab, of d4a4f883a and of BR-258 on a package with field 4.
 - TestCalm (C6, C7, C9, C10, C12 and E7): every calm clause the only false one in a real state; the kinds; read-only.
-- TestTheEquality (C8): the clean record signed with the static record's multisig key == chan.force_close_tx().
+- TestTheEquality (C8): the clean record signed with the static record's multisig key == chan.force_close_tx();
+  TestTheEqualityNoAnchors (fix round 1, review A N5): the same on a static-remotekey channel without anchors.
 """
 import dataclasses
 import hashlib
@@ -446,6 +447,7 @@ class TestTheEquality(_Case):
     async def test_the_clean_record_is_the_force_close(self):  # C8 (acceptance 2)
         lw = self.alice()
         mine, theirs = self.pair(lw)
+        self.assertEqual((True, self.TEST_ANCHOR_CHANNELS), (mine.is_static_remotekey_enabled(), mine.has_anchors()))
         preimage = b'\x04' * 32
         a_id, b_id = pay_alice_to_bob(mine, theirs, preimage)
         theirs.settle_htlc(preimage, b_id)
@@ -468,3 +470,8 @@ class TestTheEquality(_Case):
                                  sig=ecc.ecdsa_der_sig_from_ecdsa_sig64(r.remote_sig) + Sighash.to_sigbytes(Sighash.ALL))
         self.assertTrue(tx.is_complete())
         self.assertEqual(mine.force_close_tx().serialize(), tx.serialize())
+
+
+class TestTheEqualityNoAnchors(TestTheEquality):  # fix round 1, review A N5: C8 on the other channel type a wallet
+    assert TestTheEquality.TEST_ANCHOR_CHANNELS is True  # opens (TEST_LN_OPEN_SRK_CHANNELS, as test_lnchannel does)
+    TEST_ANCHOR_CHANNELS = False

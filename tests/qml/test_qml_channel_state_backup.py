@@ -12,14 +12,24 @@ makes, the English texts of design v2 §4.1 (§11 for [card.state_ahead]) typed 
   without states, `final`, Б2, the listener inside save_channel.
 - TestTheGrace (W9, W9b, W9c, C12b, C15): state 5 after 30 s only, anchored when the place fell behind, a failed round.
 - TestTheTexts (W10, W11): the channel page's second line; a store of v42; the seed of the stamps.
+
+Fix round 1 (reviews A and B of tip baea08a73; B's probes P1-P4 taken as cells):
+- TestTheGrace W9d, W9e, P1, P1c (A F1 = B F1): a place behind only in the BYTES of a state record (the same (ctn, kind)
+  of every channel — a `stale` record that gained the other node's revocation secret) is in its grace too, also after
+  an outdated job of the same pair lands (R1).
+- TestTheRounds P2 (MA): a channel leaving calm DURING the pause after a calm event is written at once; P3 (MB): a newer
+  `stale` / `final` in the place is kept; W15 (A F5): state_conflict through the real writer and the shipped digest.
+- TestTheNode P4, W16 (B N2 = A N1): the node of [card.state_ahead] / [card.state_conflict] in the sheet and in state 2.
+- TestTheTexts W10b (B N4): _fmt_when with expected strings typed here.
 """
 import asyncio
+import dataclasses
 import os
 import threading
 import time
 from unittest import mock
 
-from PyQt6.QtCore import QCoreApplication, QThread
+from PyQt6.QtCore import QCoreApplication, QThread, QDate, QDateTime, QTime, QLocale
 
 from electrum import util
 from electrum.lnchannel import ChannelState
@@ -51,7 +61,21 @@ def reading(ids=(), h=H1, seq=1, node=NODE_A, states=None, unknown=False):
 
 AHEAD_EN = ('{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close '
             'the channel from this phone: ask the node to close it.')
+CONFLICT_EN = '{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.'
 PENDING_STATE_EN = 'The channel state after the last payment is not written yet. The wallet will retry by itself.'
+
+
+class Flaky(qesaf.PlainDocuments):
+    """a provider that fails on demand (review B's probes)"""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.fail = False
+
+    def write_truncate(self, uri, data):
+        if self.fail:
+            raise qesaf.DocumentIOError('no')
+        return super().write_truncate(uri, data)
 
 
 class TestRuleG(_Case):
@@ -155,6 +179,22 @@ class _StateCase(_Case):
         payee.settle_htlc(preimage, payee_id)
         payer.receive_htlc_settle(preimage, payer_id)
         force_state_transition(payee, payer)
+
+    @staticmethod
+    def our_htlc_signed(mine, theirs, tag: bytes):
+        """lnpeer :212: our HTLC signed, commitment_signed not answered yet — `stale` of our ctn 0"""
+        htlc = UpdateAddHtlc(payment_hash=sha256(tag * 32), amount_msat=50_000_000, cltv_abs=5, timestamp=0)
+        mine.add_htlc(htlc)
+        theirs.receive_htlc(htlc)
+        theirs.receive_new_commitment(*mine.sign_next_commitment())
+
+    def a_file_with_our_record_and(self, lw, state: ChannelStateRecord, name: str):
+        """a place holding our static record and `state` as its field 4, number 3 below our counter 5 (so no
+        second_device): what another copy of this wallet could have written"""
+        update_store(lw.wallet.db, lambda st: st.update(package_seq=5))
+        records = [r for _c, r in lw.wallet_channel_backup_records()]
+        text = lw.export_channel_backup_records(records, seq=3, node=lw.node_keypair.pubkey, states=[state.to_bytes()])
+        return self.file(name=name, content=(text + '\n').encode())
 
 
 class TestTheRounds(_StateCase):
@@ -423,6 +463,64 @@ class TestTheRounds(_StateCase):
         self.assertEqual([{mine.channel_id: True}], seen)
         self.assertEqual({mine.channel_id: True}, b._calm_seen)
 
+    async def test_p2_leaving_calm_during_the_pause(self):  # fix round 1, review B P2 (MA): the pause wakes on _urgent
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw)
+        await self.written(lw, path)
+        await self.until(lambda: 'f1' in b._verified)
+        b.debounce = 60.0
+        util.trigger_callback('channel', lw.wallet, mine)  # calm → calm: not urgent; the coordinator pauses 60 s
+        await asyncio.sleep(0.5)
+        pay_alice_to_bob(mine, theirs, b'\x5b' * 32)  # leaves calm during the pause: our ctn 1 with the HTLC
+        util.trigger_callback('channel', lw.wallet, mine)
+        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].kind == 'stale',
+                         timeout=10.0)
+        r = (self.complete_states(lw, path) or {}).get(mine.channel_id)
+        self.assertEqual(('stale', 1), (r.kind if r else None, r.ctn if r else None))
+
+    async def test_p3_a_newer_stale_or_final_is_kept(self):  # fix round 1, review B P3 (MB): (г) for every kind
+        for kind in ('stale', 'final'):  # the place's record read through the real reader
+            with self.subTest(kind):
+                lw = self.alice()
+                mine, _theirs = self.pair(lw, own=True)
+                ours = mine.state_backup_record(lambda *a: 50)
+                self.assertEqual(('clean', 0), (ours.kind, ours.ctn))
+                newer = dataclasses.replace(ours, kind=kind, ctn=ours.ctn + 2, saved_at=60, commitment=None,
+                                            remote_sig=None)
+                path = self.a_file_with_our_record_and(lw, newer, f'b-{kind}.txt')
+                self.add_place(lw, path, pid='f1')
+                before = (sha(path), os.stat(path).st_mtime_ns)
+                b = self.make(lw)
+                await self.until(lambda: self.place(lw)['error'] is not None or self.place(lw)['written_hash'])
+                await asyncio.sleep(0.3)
+                p = self.place(lw)
+                self.assertEqual(('state_ahead', mine.channel_id.hex(), before),
+                                 (p['error'], p['error_cid'], (sha(path), os.stat(path).st_mtime_ns)))
+                b.stop(join=3)
+
+    async def test_w15_a_conflict_through_the_real_writer(self):  # fix round 1, review A F5: the shipped digests
+        lw = self.alice()
+        mine, _theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        self.assertEqual(('clean', 0), (ours.kind, ours.ctn))
+        other = bytearray(ours.commitment)
+        other[-1] ^= 0x01  # the last byte of nLockTime: another commitment of the same ctn, still a transaction
+        path = self.a_file_with_our_record_and(lw, dataclasses.replace(ours, commitment=bytes(other)), 'c.txt')
+        self.add_place(lw, path)
+        before = (sha(path), os.stat(path).st_mtime_ns)
+        b = self.make(lw)
+        await self.until(lambda: self.place(lw)['error'] is not None or self.place(lw)['written_hash'])
+        await asyncio.sleep(0.3)
+        p = self.place(lw)
+        self.assertEqual(('state_conflict', mine.channel_id.hex(), mine.node_id.hex(), before),
+                         (p['error'], p['error_cid'], p['error_node'], (sha(path), os.stat(path).st_mtime_ns)))
+        QCoreApplication.processEvents()
+        self.assertEqual((5, [], CONFLICT_EN.format('c.txt', mine.node_id.hex()[:16])),
+                         (b.state_view().number, b.state_view().buttons, b.state_view().lines[0]))
+
 
 class TestTheGrace(_StateCase):
 
@@ -430,8 +528,8 @@ class TestTheGrace(_StateCase):
         return Package(full, frozenset([CID1]), frozenset(), frozenset([CID1]), 1, static_hash=static,
                        states={CID1: s(ctn, kind, saved_at=int(saved_at))})
 
-    def gplace(self, *, error=None, ctn=2, static=H1):
-        ws = {'hash': b'\x99'.hex() * 32, 'static': static.hex(), 'states': {CID1.hex(): [ctn, 'clean', 900]}}
+    def gplace(self, *, error=None, ctn=2, static=H1, kind='clean'):
+        ws = {'hash': b'\x99'.hex() * 32, 'static': static.hex(), 'states': {CID1.hex(): [ctn, kind, 900]}}
         return dict(cbm.PLACE_DEFAULTS, id='f1', name='a.txt', written_hash=ws['hash'], written_seq=2, written_ts=900,
                     written_ids=[CID1.hex()], error=error, written_state=ws)
 
@@ -467,9 +565,11 @@ class TestTheGrace(_StateCase):
         self.assertEqual([5, 5, 5], [self.view(p, later, anchors, t).number for t in (1031.0, 1045.0, 1069.0)])
         line = channel_state_line(CID1, later, [dict(p, error=None)], {'f1'}, anchors, 1069.0)
         self.assertEqual('State not written since ' + cbm._fmt_when(1000), line)
-        # caught up: no anchor any more
-        b._update_anchors([dict(p, written_state={'hash': p['written_hash'], 'static': H1.hex(),
-                                                  'states': {CID1.hex(): [4, 'clean', 1040]}})], later)
+        # caught up: no anchor any more. Fix round 1 (A F1): «caught up» is the place holding the package's own hash —
+        # the same pairs under another hash are a place behind in the states' bytes (W9d)
+        b._update_anchors([dict(p, written_hash=H2.hex(), written_state={'hash': H2.hex(), 'static': H1.hex(),
+                                                                         'states': {CID1.hex(): [4, 'clean', 1040]}})],
+                          later)
         self.assertEqual({}, b.anchors())
 
     async def test_w9c_an_outdated_job_lands(self):  # W9c (R1): no flash of state 5 after a good write
@@ -519,6 +619,120 @@ class TestTheGrace(_StateCase):
         store = load_store(lw.wallet.db)
         self.assertEqual(5, backup_state(store, b.package(), nokeys=False, verified=set(b._verified), locked=False,
                                          node_alias=lambda c: 'n', now=j2_pair + 31, anchors=b.anchors()).number)
+
+    async def test_w9d_the_same_pair_other_bytes(self):  # fix round 1 (A F1 = B F1): D6, behind in the bytes only
+        lw = self.alice()
+        b = self.make(lw, start=False)
+        for error in (None, 'io'):
+            with self.subTest(error=error):
+                b._drop_anchor('f1')
+                # the place holds (8, stale) under its hash, the package (8, stale) of the same stamp under another
+                p = self.gplace(error=error, ctn=8, kind='stale')
+                pkg = self.pkg(ctn=8, kind='stale', saved_at=900.0)
+                t0 = time.time()
+                b._update_anchors([p], pkg)
+                t1 = time.time()
+                anchors = b.anchors()
+                self.assertEqual(['f1'], sorted(anchors))
+                a = anchors['f1']
+                self.assertTrue(t0 <= a <= t1, (t0, a, t1))  # when it was seen behind — not the pair's saved_at 900
+                v10, v31 = (self.view(p, pkg, anchors, a + d) for d in (10.0, 31.0))
+                self.assertEqual((8, 5, PENDING_STATE_EN), (v10.number, v31.number, v31.lines[0]))
+
+    async def test_w9e_an_outdated_job_of_the_same_pair_lands(self):  # fix round 1 (A F1): W9c's same-pair variant (R1)
+        gate = threading.Event()
+        flags = {'block': False, 'fail': False}
+
+        class Slow(qesaf.PlainDocuments):
+            def write_truncate(self, uri, data):
+                if flags['fail']:
+                    raise qesaf.DocumentIOError('no')
+                if flags['block']:
+                    flags['block'] = False
+                    gate.wait(15)
+                    flags['fail'] = True  # the job after this one fails
+                return super().write_truncate(uri, data)
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        b = self.make(lw, Slow(self.dir))
+        await self.written(lw, path)
+        await self.until(lambda: 'f1' in b._verified)
+        flags['block'] = True
+        self.our_htlc_signed(mine, theirs, b'\x5c')
+        util.trigger_callback('channel', lw.wallet, mine)  # J1: the stale of ctn 0, blocked in its write
+        await self.until(lambda: b.package().states and b.package().states[mine.channel_id].kind == 'stale')
+        j1 = b.package().hash
+        await asyncio.sleep(0.3)
+        mine.receive_revocation(theirs.revoke_current_commitment())  # a new secret of the other node; our ctn stays 0
+        util.trigger_callback('channel', lw.wallet, mine)  # J2: the same pair (0, stale), other bytes, waiting
+        await self.until(lambda: b.package().hash != j1)
+        s2 = b.package().states[mine.channel_id]
+        self.assertEqual((0, 'stale'), (s2.ctn, s2.kind))
+        seen = []
+        t0 = time.time()
+        gate.set()
+        end = time.monotonic() + 3
+        while time.monotonic() < end:
+            QCoreApplication.processEvents()
+            seen.append(b.state_view().number)
+            if self.place(lw)['error'] == 'io':
+                break
+            await asyncio.sleep(0.01)
+        for _i in range(20):
+            QCoreApplication.processEvents()
+            seen.append(b.state_view().number)
+            await asyncio.sleep(0.01)
+        t1 = time.time()
+        anchors = b.anchors()
+        self.assertEqual(('io', [], ['f1']), (self.place(lw)['error'], [n for n in seen if n == 5], sorted(anchors)))
+        self.assertTrue(t0 <= anchors['f1'] <= t1, (t0, anchors['f1'], t1))  # J1's write: R1's reset
+        store = load_store(lw.wallet.db)
+        self.assertEqual(5, backup_state(store, b.package(), nokeys=False, verified=set(b._verified), locked=False,
+                                         node_alias=lambda c: 'n', now=anchors['f1'] + 31, anchors=anchors).number)
+
+    async def _stale_written(self):  # review B's probes P1 / P1c: a stale of ctn 0 written, the place verified, row 8
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        path = self.file()
+        self.add_place(lw, path)
+        docs = Flaky(self.dir)
+        b = self.make(lw, docs)
+        await self.written(lw, path)
+        await self.until(lambda: 'f1' in b._verified)
+        self.our_htlc_signed(mine, theirs, b'\x5a')
+        util.trigger_callback('channel', lw.wallet, mine)
+        await self.until(lambda: (st := self.complete_states(lw, path)) and st[mine.channel_id].kind == 'stale')
+        await self.until(lambda: self.place(lw)['written_hash'] == b.package().hash.hex())
+        await self.until(lambda: b.state_view().number == 8)
+        self.assertEqual(8, b.state_view().number)
+        return lw, mine, theirs, path, docs, b
+
+    async def _after(self, lw, mine, b, old_hash):
+        util.trigger_callback('channel', lw.wallet, mine)
+        await self.until(lambda: b.package().hash != old_hash and self.place(lw)['error'] == 'io')
+        for _i in range(5):
+            QCoreApplication.processEvents()
+            await asyncio.sleep(0.02)
+        s = b.package().states[mine.channel_id]
+        return (s.ctn, s.kind), self.place(lw)['error'], b.state_view().number, sorted(b.anchors())
+
+    async def test_p1_bytes_only_change_of_a_stale(self):  # fix round 1, review B P1 (A F1): E1 / D6
+        # a place behind only in the states, with a TEMPORARY error, is not state 5 before 30 s
+        lw, mine, theirs, path, docs, b = await self._stale_written()
+        old_hash = b.package().hash
+        docs.fail = True
+        mine.receive_revocation(theirs.revoke_current_commitment())  # a new revocation secret; LOCAL ctn stays 0
+        self.assertEqual(((0, 'stale'), 'io', 8, ['f1']), await self._after(lw, mine, b, old_hash))
+
+    async def test_p1c_a_pair_change_keeps_the_grace(self):  # review B P1c: P1's positive control
+        lw, mine, theirs, path, docs, b = await self._stale_written()
+        old_hash = b.package().hash
+        docs.fail = True
+        mine.receive_revocation(theirs.revoke_current_commitment())
+        mine.receive_new_commitment(*theirs.sign_next_commitment())  # LOCAL ctn 1: the pair changes
+        self.assertEqual(((1, 'stale'), 'io', 8, ['f1']), await self._after(lw, mine, b, old_hash))
 
     async def test_c12b_a_failed_round(self):  # C12b (E3, R2)
         lw = self.alice()
@@ -620,3 +834,49 @@ class TestTheTexts(_StateCase):
         b = self.make(lw, start=False)
         self.assertEqual({(CID1, 5, 'clean'): 200, (CID2, 1, 'stale'): 50, (CID1, 6, 'stale'): 400}, b._stamp_seed)
         self.assertEqual((200, 400), (b._saved_at_for(CID1, 5, 'clean'), b._saved_at_for(CID1, 6, 'stale')))
+
+    async def test_w10b_fmt_when_typed_here(self):  # fix round 1, review B N4 (К16): expected strings typed by hand
+        saved = QLocale()
+        QLocale.setDefault(QLocale('en_GB'))  # as ElectrumGui sets it for the whole process
+        try:
+            today = QDateTime(QDate.currentDate(), QTime(14, 5)).toSecsSinceEpoch()  # local time, as _fmt_when reads it
+            another_day = QDateTime(QDate(2001, 3, 7), QTime(9, 4)).toSecsSinceEpoch()
+            self.assertEqual(('14:05', '07/03/2001 09:04'), (cbm._fmt_when(today), cbm._fmt_when(another_day)))
+        finally:
+            QLocale.setDefault(saved)
+
+
+class TestTheNode(_StateCase):
+    """fix round 1 (review B N2 = A N1): the {node} of [card.state_ahead] / [card.state_conflict] — the node of the
+    file's own static record of the channel, by its alias, wherever the line is shown"""
+    maxDiff = None  # a red shows the whole line
+
+    async def test_p4_a_chosen_file_with_a_newer_state_names_the_node(self):  # review B P4: the sheet, never «?»
+        lw = self.alice()
+        mine, _theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        path = self.a_file_with_our_record_and(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), 'n.txt')
+        b = self.make(lw)
+        await self.until(lambda: b.rounds_run > 0 and b.package().states is not None)
+        b.beginEdit()
+        b.documents.next_create = lambda name: qesaf.PlainDocuments.uri_for(path)
+        b.addFile()
+        await self.until(lambda: b._draft and not b._draft['places'][-1].get('checking'))
+        p = b._draft['places'][-1]
+        row = b.draftPlaces[-1]
+        # the mock node has no alias in the wallet's view: the alias resolver's fallback, its id's first 16 hex
+        self.assertEqual(('state_ahead', mine.channel_id.hex(), mine.node_id.hex(),
+                          AHEAD_EN.format('n.txt', mine.node_id.hex()[:16])),
+                         (p['error'], p['error_cid'], p['error_node'], row['status']))
+
+    async def test_w16_state_2_names_the_node_by_its_alias(self):  # state 2's failing-place line, as state 5's
+        names = {NODE_B: 'Kestrel Mountain Lightning Node'}
+        for error, text in (('state_ahead', AHEAD_EN), ('state_conflict', CONFLICT_EN)):
+            with self.subTest(error):
+                place = dict(cbm.PLACE_DEFAULTS, id='f1', kind='file', name='a.txt', error=error, error_cid=CID1.hex(),
+                             error_node=NODE_B.hex())
+                # an incoming channel no place holds, every place in error: state 2
+                pkg = Package(H1, frozenset([CID1]), frozenset([CID1]), frozenset(), 1)
+                v = backup_state(dict(cbm.default_store(), places=[place]), pkg, nokeys=False, verified=set(),
+                                 locked=False, node_alias=lambda c: 'Peer', node_name=lambda n: names.get(n, '?'))
+                self.assertEqual((2, text.format('a.txt', 'Kestrel Mountain Lightning Node')), (v.number, v.lines[1]))

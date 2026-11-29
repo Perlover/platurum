@@ -385,6 +385,18 @@ def behind_pairs(place: dict, package: Package) -> List[int]:
     return out
 
 
+def behind_since(place: dict, package: Package, now: float) -> List[float]:
+    """when the place fell behind in the channel states (plan v2 D6; fix round 1, reviews A F1 = B F1): the saved_at
+    of the package's pairs the place does not hold; none such while the place is still behind in the states (the
+    same (ctn, kind) of every channel, other bytes — a `stale` record that gained the other node's revocation secret,
+    Ф5, or another stamp of a recurring pair, D4) → `now`: the pair's saved_at is when the pair began, not when its
+    bytes changed. "Behind in the states" is the full hash, as for the row (state_only_behind): no second notion"""
+    behind = [float(t) for t in behind_pairs(place, package)]
+    if not behind and state_only_behind(place, package):
+        behind = [float(now)]
+    return behind
+
+
 def place_written(place: dict, package: Package, verified: Set[str]) -> bool:
     if not package.hash or place.get('error'):
         return False
@@ -479,7 +491,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     if places and unprotected and not locked and all(p.get('error') and p.get('error') != 'locked' for p in places):
         cid = sorted(unprotected)[0]
         failing = places[0]
-        line, action = _failing_place_line(failing)
+        line, action = _failing_place_line(failing, node_name)  # fix round 1 (B N2 = A N1): the node's alias
         return StateView(2, 'warn', _('The channel from {} is not protected yet', context='ChannelBackup').format(node_alias(cid)),
                          [_('Until it is saved outside this phone, the funds in this channel can be lost with the phone; '
                             'recovery from the words alone is not guaranteed.', context='ChannelBackup'), line],
@@ -573,9 +585,9 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     return StateView(8, 'calm', _('Channel backup written', context='ChannelBackup'), [when] + rollback_lines, [])
 
 
-def _failing_place_line(p: dict) -> Tuple[str, Optional[dict]]:
+def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> Tuple[str, Optional[dict]]:
     """state 2 (review B F8): the line of the failing place and its button, by the kind of its error — "the wallet will
-    retry" only for an error the wallet retries by itself"""
+    retry" only for an error the wallet retries by itself; `node_name`: the {node} of a stop of rule (г), as state 5"""
     err, name = p.get('error'), p.get('name')
     if err in ('no_access', 'gone'):
         return (_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
@@ -594,9 +606,9 @@ def _failing_place_line(p: dict) -> Tuple[str, Optional[dict]]:
         return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
                  'with “Get your Lightning funds back”.', context='ChannelBackup').format(name), None
     if err == 'state_ahead':
-        return _state_ahead_text(p), None
+        return _state_ahead_text(p, node_name), None
     if err == 'state_conflict':
-        return _state_conflict_text(p), None
+        return _state_conflict_text(p, node_name), None
     return (_('{}: no access · the wallet will retry', context='ChannelBackup').format(name),
             {'action': 'retry', 'text': _('Retry', context='ChannelBackup')})
 
@@ -1536,7 +1548,7 @@ class QEChannelBackup(QObject):
         # R1: a job that was already writing when a newer round came lands here outdated — the place is still behind
         # the current package from that newer pair on, never "caught up" (no flash of state 5 after a good write)
         place = dict(PLACE_DEFAULTS, id=place_id, written_hash=job.hash.hex(), written_state=written_state)
-        self._set_anchor(place_id, behind_pairs(place, self.package()), reset=True)
+        self._set_anchor(place_id, behind_since(place, self.package(), time.time()), reset=True)  # fix round 1 F1
         self._retry.pop(place_id, None)
         self._stalled.discard(place_id)
         self._place_verified(place_id)
@@ -1545,10 +1557,10 @@ class QEChannelBackup(QObject):
 
     # --- BR-267 (plan v2 D6 + R1, R6, R8): when a place fell behind in the channel states ---
 
-    def _set_anchor(self, place_id: str, behind: List[int], *, reset: bool) -> None:
-        """`behind`: the saved_at of the pairs the place lacks. Not behind → no anchor; behind → the anchor stays where it
-        is (it marks when the place FELL behind), or — `reset`, after a write — the earliest of these pairs. A leaf lock,
-        held only for the dict operation."""
+    def _set_anchor(self, place_id: str, behind: List[float], *, reset: bool) -> None:
+        """`behind` (behind_since): the saved_at of the pairs the place lacks, or the time it was seen behind in the
+        states' bytes only. Not behind → no anchor; behind → the anchor stays where it is (it marks when the place FELL
+        behind), or — `reset`, after a write — the earliest of these. A leaf lock, held only for the dict operation."""
         with self._anchor_lock:
             if not behind:
                 self._anchors.pop(place_id, None)
@@ -1556,8 +1568,9 @@ class QEChannelBackup(QObject):
                 self._anchors[place_id] = float(min(behind))
 
     def _update_anchors(self, places: List[dict], package: Package) -> None:
+        now = time.time()
         for p in places:
-            self._set_anchor(p['id'], behind_pairs(p, package), reset=False)
+            self._set_anchor(p['id'], behind_since(p, package, now), reset=False)
 
     def _drop_anchor(self, place_id: str) -> None:
         with self._anchor_lock:
@@ -2107,7 +2120,7 @@ class QEChannelBackup(QObject):
         self.draftChanged.emit()
         self._classify(place)
 
-    _classified = pyqtSignal(str, object)
+    _classified = pyqtSignal(str, object, object)  # place id, error, (channel hex, node hex) of a stop of rule (г)
 
     def _classify(self, place: dict) -> None:
         """read the file (only read) and judge it as a new place, on a thread of its own"""
@@ -2121,12 +2134,16 @@ class QEChannelBackup(QObject):
 
         def task():
             error = None
+            stop = None
             try:
                 data = docs.read(place['uri'], MAX_READ)
                 reading = None if len(data) > MAX_READ else self._read_place(data)
                 verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
                                 package_seq=seq, states=package.states)  # BR-267 fork 12 (None before a round)
                 error = verdict.error
+                # fix round 1 (B N2 = A N1): the channel and its node of a stop of rule (г), from the file's own static
+                # record (as the writer does, plan v2 D5) — the sheet's line names the node, never «?»
+                stop = (verdict.channel.hex() if verdict.channel else None, verdict.node.hex() if verdict.node else None)
             except qesaf.DocumentGone:
                 error = 'gone'
             except qesaf.DocumentNoAccess:
@@ -2138,17 +2155,19 @@ class QEChannelBackup(QObject):
                 error = 'io'
             finally:
                 docs.thread_done()
-            self._classified.emit(place['id'], error)
+            self._classified.emit(place['id'], error, stop)
         threading.Thread(target=task, name='channel-backup-classify', daemon=True).start()
 
-    @pyqtSlot(str, object)
-    def _on_classified(self, place_id, error):
+    @pyqtSlot(str, object, object)
+    def _on_classified(self, place_id, error, stop=None):
         if self._draft is None:
             return
         for p in self._draft['places']:
             if p['id'] == place_id:
                 p['checking'] = False
                 p['error'] = error if error in PERMANENT else None
+                cid, node = stop if stop and p['error'] in ('state_ahead', 'state_conflict') else (None, None)
+                p['error_cid'], p['error_node'] = cid, node
                 p['checked_ts'] = int(time.time())
         self.draftChanged.emit()
         self.classified.emit()

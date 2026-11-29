@@ -181,3 +181,41 @@ class TestActiveFirst(_Kit):
                 mock.patch.object(type(self.me), 'get_static_jit_scid_alias', lambda me: b'\x01' * 8):
             hints = self.me.calc_routing_hints_for_invoice(400_000 * SAT)
         self.assertEqual([(lsp, b'\x01' * 8, 0, 0, 144)], [h[1][0] for h in hints])
+
+
+class TestActiveFirstBeyondTheFirst(_Kit):
+    """Review B cells (can-receive round 2, 29.11.2026; red under the breaks review B ran: the shuffle moved before the cap, active computed with no amount, active[:9]): plan v3 D1 / order 1(b) «active channels rank before offline
+ones» beyond the first active channel, in the crowded shape where the cap of 10 binds. Hand values (ChannelKit, reserves
+0, node side = receive amount):
+- P1: ten offline 1 000 000 + active 300 000 + active 20 000, amount 10 000. Active-only list at 10 000: 300 000, then
+  20 000 (it can take 10 000 in one part, so the cut-off does not apply) -> both active named, then 8 offline = 10.
+  (At an INFINITE amount the 20 000 is cut: 20 000 < 0.2 x 300 000 = 60 000; the old mixed list at 10 000 is the ten
+  offline ones, cap reached before either active one.)
+- P2: ten active 100 000 ... 190 000 (10 000 apart) + ten offline 1 000 000, amount 1 000: all ten active named (each can
+  take 1 000 in one part), 0 offline (the cap)."""
+
+
+    async def test_p1_every_active_channel_that_can_take_the_amount_before_the_crowd(self):
+        offline = [self.chan(0, 1_000_000, peer_state=DISC) for _ in range(10)]
+        big, small = self.chan(1, 300_000), self.chan(2, 20_000)
+        got = self.hinted(10_000 * SAT)
+        self.assertEqual(10, len(got))
+        self.assertEqual(self.ids(big, small), got - self.ids(*offline))
+
+    async def test_p3_h1_with_an_adversarial_shuffle(self):
+        """H1 with random.shuffle replaced by a reversal: the set the cell sees does not depend on the shuffle when the
+        shuffle comes after the cap (as shipped); a shuffle placed BEFORE the cap reverses [active] + 10 offline and
+        the cap drops the active channel every time"""
+        from unittest import mock
+        offline = [self.chan(0, 1_000_000, peer_state=DISC) for _ in range(10)]
+        active = self.chan(1, 300_000)
+        with mock.patch('electrum.lnworker.random.shuffle', lambda seq: seq.reverse()):
+            got = self.hinted(300_000 * SAT)
+        self.assertIn(id(active), got)
+        self.assertEqual(9, len(got & self.ids(*offline)))
+
+    async def test_p2_ten_active_fill_the_cap_before_the_crowd(self):
+        active = [self.chan(i % 4, 100_000 + 10_000 * i) for i in range(10)]
+        for _ in range(10):
+            self.chan(0, 1_000_000, peer_state=DISC)
+        self.assertEqual(self.ids(*active), self.hinted(1 * SAT))

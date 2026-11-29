@@ -1,5 +1,7 @@
 import dataclasses
 import logging
+import threading
+import types
 import os
 import asyncio
 import time
@@ -2205,3 +2207,278 @@ class TestIncomingChannelAllowances(unittest.TestCase):
         a.set(self.X, True)
         self.assertIsNone(a.take(self.Y))
         self.assertIsNotNone(a.take(self.X))
+
+
+# ------------------------------------------------------------------------------------------------- track open-gate
+
+class _RecordingGate:
+    """the core's side of the gate (gui/qml/qechannelgate.py has the real one): every call recorded; hold() waits for
+    the cell's decision and ends through the ONE helper of the core, as the real gate does"""
+
+    def __init__(self, log, lw=None, *, begin_raises=None):
+        self.log = log
+        self.lw = lw
+        self.begin_raises = begin_raises
+        self.decision = None
+        self.held = None
+
+    def begin(self, chan):
+        self.log.append('begin')
+        if self.begin_raises is not None:
+            raise self.begin_raises
+
+    def abandon(self, chan):
+        self.log.append('abandon')
+
+    def mark_sent(self, chan):
+        self.log.append('mark_sent')
+
+    def refused(self, chan):
+        self.log.append('refused')
+        raise RuntimeError('refused')
+
+    def end(self, chan):
+        self.log.append('end')
+
+    async def hold(self, chan, funding_tx):
+        self.log.append('hold')
+        self.held = (chan, funding_tx)
+        if self.lw is None:
+            return
+        self.decision = asyncio.get_running_loop().create_future()
+        kind = await self.decision
+        if kind == 'send':
+            self.log.append(('sent', await self.lw.finish_held_opening(chan, send=True,
+                                                                         mark_sent=lambda: self.mark_sent(chan))))
+        else:
+            self.log.append(('cancelled', await self.lw.finish_held_opening(chan, send=False)))
+
+
+class TestOpenGateCoroutine(ElectrumTestCase):
+    """track open-gate (plan v2 Р1, Р2 + edits E1, E2): _open_channel_coroutine with and without the gate — every branch
+    and the order of its side effects, read from a recorder (the peer's flow, the wallet, the network replaced)"""
+
+    async def run_open(self, *, gate=True, complete=True, recoverable=False, zeroconf=False, begin_raises=None,
+                       sends=True):
+        log = []
+        state = {'complete': False}
+        tx = mock.Mock()
+        tx.is_complete = lambda: state['complete']
+        chan = mock.Mock()
+
+        async def flow(**kw):
+            return chan, tx
+
+        def add_transaction(t):
+            log.append('add(signed)' if t.is_complete() else 'add(unsigned)')
+
+        def sign(t, password):
+            log.append('sign')
+            state['complete'] = complete
+
+        async def try_broadcasting(t, name):
+            log.append('broadcast')
+            return True
+
+        async def finish(c, *, send, mark_sent=None):
+            log.append('finish(send)' if send else 'finish(cancel)')
+            if send and sends:
+                mark_sent()
+                log.append('broadcast')
+            return sends
+        me = types.SimpleNamespace(
+            config=types.SimpleNamespace(LIGHTNING_MAX_FUNDING_SAT=10 ** 8),
+            wallet=types.SimpleNamespace(adb=types.SimpleNamespace(add_transaction=add_transaction),
+                                         sign_transaction=sign, save_db=lambda: log.append('save_db')),
+            network=types.SimpleNamespace(try_broadcasting=try_broadcasting),
+            is_truly_recoverable=lambda c: recoverable,
+            finish_held_opening=finish,
+            logger=mock.Mock())
+        g = _RecordingGate(log, begin_raises=begin_raises) if gate else None
+        peer = types.SimpleNamespace(channel_establishment_flow=flow)
+        try:
+            await lnworker.LNWallet._open_channel_coroutine(
+                me, peer=peer, funding_tx=tx, funding_sat=100_000, push_sat=0, public=False, zeroconf=zeroconf,
+                password=None, gate=g)
+        except Exception as e:
+            log.append(f'raised {type(e).__name__}')
+        return log
+
+    async def test_every_branch_and_its_order(self):  # Ц2 (V2) + Ц4 (V4), the core's part
+        got = {
+            'held': await self.run_open(),
+            'truly recoverable': await self.run_open(recoverable=True),
+            'recoverable, the send refused': await self.run_open(recoverable=True, sends=False),
+            'not complete (no keys)': await self.run_open(complete=False),
+            'zeroconf': await self.run_open(zeroconf=True),
+            'no gate (CLI, JIT, desktop)': await self.run_open(gate=False),
+            'begin raises': await self.run_open(begin_raises=RuntimeError('stopped')),
+        }
+        self.assertEqual({
+            # amendment A1: the signed tx is saved (save_db) before anything waits or is sent
+            'held': ['begin', 'add(unsigned)', 'sign', 'add(signed)', 'save_db', 'hold', 'end'],
+            'truly recoverable': ['begin', 'add(unsigned)', 'sign', 'add(signed)', 'save_db', 'finish(send)',
+                                  'mark_sent', 'broadcast', 'end'],
+            'recoverable, the send refused': ['begin', 'add(unsigned)', 'sign', 'add(signed)', 'save_db',
+                                              'finish(send)', 'refused', 'end', 'raised RuntimeError'],
+            'not complete (no keys)': ['begin', 'add(unsigned)', 'sign', 'abandon', 'end'],
+            'zeroconf': ['add(unsigned)', 'sign'],
+            'no gate (CLI, JIT, desktop)': ['add(unsigned)', 'sign', 'broadcast'],
+            'begin raises': ['begin', 'raised RuntimeError'],
+        }, got)
+
+    async def test_open_channel_hands_the_gate_down(self):  # Р1: the pass-through of open_channel / _open_channel
+        seen = {}
+
+        async def coro(**kw):
+            seen.update(kw)
+            return 'chan', 'tx'
+        me = types.SimpleNamespace(lnpeermgr=types.SimpleNamespace(add_peer=mock.AsyncMock(return_value='peer')),
+                                   _open_channel_coroutine=coro, _counting_open=lnworker.LNWallet._counting_open,
+                                   _opens_lock=threading.Lock(), _opens=0)
+        gate = object()
+        result = await asyncio.get_running_loop().run_in_executor(None, lambda: lnworker.LNWallet._open_channel(
+            me, connect_str='x', funding_tx='tx', funding_sat=1, push_amt_sat=0, public=False, password=None,
+            gate=gate))
+        self.assertEqual((('chan', 'tx'), gate), (result, seen['gate']))
+
+    def test_truly_recoverable(self):  # Ц3 (V3): plan v2 Р6 + N1
+        pub = bytes([2]) + b'\x07' * 32
+        ip = LNPeerAddr('5.9.0.1', 9735, pub)
+        onion = LNPeerAddr('pg6mmjiyjmcrsslvykfwnntlaru7p5svn6y2ymmju6nubxndf4pscryd.onion', 9735, pub)
+
+        def judge(*, backup=True, db=True, info=True, raw=b'raw', addrs=(ip,), raises=False):
+            chan = types.SimpleNamespace(has_onchain_backup=lambda: backup, node_id=pub)
+            node_info = types.SimpleNamespace(raw=raw) if info else None
+            # `_addresses` (the phone's own connections) is never asked: the stub has none to give
+            channel_db = types.SimpleNamespace(get_node_info_for_node_id=lambda n: node_info) if db else None
+            me = types.SimpleNamespace(channel_db=channel_db)
+
+            def from_raw(r):
+                if raises:
+                    raise ValueError('cannot parse')
+                return node_info, list(addrs)
+            with mock.patch('electrum.channel_db.NodeInfo.from_raw_msg', from_raw):
+                return lnworker.LNWallet.is_truly_recoverable(me, chan)
+        self.assertEqual({
+            'announced with an address': True,
+            'announced, an onion and an address': True,
+            'announced, onion only': False,
+            'not announced (only the phone connected to it)': False,
+            'an announcement without raw': False,
+            'no data for the seed (has_onchain_backup False)': False,
+            'no map of the network': False,
+            'the announcement does not parse': False,
+            'announced without any address': False,
+        }, {
+            'announced with an address': judge(),
+            'announced, an onion and an address': judge(addrs=(onion, ip)),
+            'announced, onion only': judge(addrs=(onion,)),
+            'not announced (only the phone connected to it)': judge(info=False),
+            'an announcement without raw': judge(raw=None),
+            'no data for the seed (has_onchain_backup False)': judge(backup=False),
+            'no map of the network': judge(db=False),
+            'the announcement does not parse': judge(raises=True),
+            'announced without any address': judge(addrs=()),
+        })
+
+
+class TestOpenGateOnTheToyServer(ToyServerTestCase):
+    """track open-gate (plan v2 Р2, Р9 + edits F2, F3): a real own opening between two LNWallets over a real transport and
+    the toy Electrum server; what reaches the server is read from its mempool (spender of the funding inputs)"""
+    FUNDING_SAT = 2_000_000
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.alice_instance = await self.create_instance("alice")
+        self.bob_instance = await self.create_instance("bob")
+        self.bob_instance.config.LIGHTNING_LISTEN = f"127.0.0.1:{find_free_port()}"
+        self.bob = self.create_wallet("bob", instance=self.bob_instance, gap_limit=10, gap_limit_for_change=10)
+        await self.wait_until(lambda: self.bob.lnworker.lnpeermgr.listen_server is not None)
+
+    def create_config(self, name: Optional[str] = None) -> SimpleConfig:
+        config = super().create_config(name)
+        config.LIGHTNING_USE_RECOVERABLE_CHANNELS = False
+        return config
+
+    async def held_opening(self):
+        alice = self.create_wallet("alice", instance=self.alice_instance, gap_limit=10, gap_limit_for_change=10)
+        await self.pay_to_address(alice.get_receiving_address(), 1 * COIN)
+        await self.mine_blocks(1)
+        bob_id = self.bob.lnworker.node_keypair.pubkey
+        peer = await alice.lnworker.lnpeermgr.add_peer(f"{bob_id.hex()}@{self.bob.config.LIGHTNING_LISTEN}")
+        await asyncio.wait_for(peer.initialized, 10)
+        from electrum.fee_policy import FeePolicy
+        funding_tx = alice.lnworker.mktx_for_open_channel(
+            coins=alice.get_spendable_coins(None), funding_sat=self.FUNDING_SAT, node_id=peer.pubkey,
+            fee_policy=FeePolicy(alice.config.FEE_POLICY))
+        log = []
+        gate = _RecordingGate(log, alice.lnworker)
+        task = asyncio.ensure_future(alice.lnworker._open_channel_coroutine(
+            peer=peer, funding_tx=funding_tx, funding_sat=self.FUNDING_SAT, push_sat=0, public=False, password=None,
+            gate=gate))
+        await self.wait_until(lambda: gate.decision is not None)
+        chan, tx = gate.held
+        prevouts = [txin.prevout for txin in tx.inputs()]
+        return alice, peer, gate, task, chan, tx, prevouts, log
+
+    async def test_held_then_sent(self):  # Ц1 (V1) + Ц16 (V16)
+        alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
+        txid = chan.funding_outpoint.txid
+        self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
+        stored = alice.db.get_transaction(txid)
+        self.assertEqual((True, txid), (stored.is_complete(), stored.txid()))  # the SIGNED tx is in the wallet
+        spendable = {c.prevout for c in alice.get_spendable_coins(None)}
+        self.assertEqual(set(), spendable & set(prevouts))  # the gate's coins are not spent by another payment
+        gate.decision.set_result('send')
+        await asyncio.wait_for(task, 10)
+        spender = await self.wait_for_spender_of(prevouts[0])
+        self.assertEqual(txid, spender.txid())
+        self.assertEqual(['hold', 'mark_sent', ('sent', True), 'end'], [x for x in log if x != 'begin'])
+
+    async def test_cancel_with_the_peer_connected(self):  # Ц17 (V17) — edit F2
+        alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
+        txid = chan.funding_outpoint.txid
+        cid = chan.channel_id
+        said = []
+        real_send = peer.send_message
+
+        def send_message(name, **kw):
+            if name == 'error':  # what the wallet held when it spoke: the removal comes first
+                said.append((name, kw.get('channel_id'), cid in alice.lnworker.channels,
+                             alice.db.get_transaction(txid) is None))
+            return real_send(name, **kw)
+        peer.send_message = send_message
+        gate.decision.set_result('cancel')
+        await asyncio.wait_for(task, 10)
+        self.assertEqual([('error', cid, False, True)], said)
+        self.assertNotIn(cid, alice.lnworker.channels)
+        self.assertNotIn(cid.hex(), alice.db.get_dict('channels'))
+        self.assertIsNone(alice.adb.get_transaction(txid))
+        spendable = {c.prevout for c in alice.get_spendable_coins(None)}
+        self.assertEqual(set(prevouts), spendable & set(prevouts))  # the coins are free again
+        self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
+        self.assertEqual([('cancelled', True), 'end'], log[-2:])
+
+    async def test_the_send_is_refused_before_anything_is_written(self):  # Ц10 (V10) — edit F3
+        alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
+        lw = alice.lnworker
+        txid = chan.funding_outpoint.txid
+        other = '33' * 32
+        refusals = {}
+        marks = []
+        for name, patch in (
+                ('an input spent by another tx', mock.patch.object(alice.db, 'get_spent_outpoint',
+                                                                   lambda h, n: other)),
+                ('the tx is not complete', mock.patch.object(
+                    alice.db, 'get_transaction', lambda h: types.SimpleNamespace(is_complete=lambda: False, txid=lambda: txid))),
+                ('another tx under the txid', mock.patch.object(
+                    alice.db, 'get_transaction', lambda h: types.SimpleNamespace(is_complete=lambda: True, txid=lambda: other))),
+                ('no longer OPENING', mock.patch.object(chan, 'get_state', lambda: ChannelState.FORCE_CLOSING))):
+            with patch:
+                refusals[name] = await lw.finish_held_opening(chan, send=True, mark_sent=lambda: marks.append(name))
+        self.assertEqual({k: False for k in refusals}, refusals)
+        self.assertEqual([], marks)
+        self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
+        gate.decision.set_result('cancel')
+        await asyncio.wait_for(task, 10)

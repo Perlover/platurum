@@ -691,6 +691,129 @@ msgstr ""
 msgid "Could not close channel: "
 msgstr "Каналът не можа да бъде затворен: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Отварянето е отменено. Средствата ви не са преместени."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Транзакцията за отваряне не е изпратена: този канал вече не може да бъде отворен. Отменете отварянето: средствата ви не са преместени."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Първо изберете къде да се пази. Дотогава не можете да се свържете или да отворите канал."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Няма достъп до {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Отварянето ще изчака записа на копието. Проверете мястото или изберете друго."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Ръчно споделяне · изпращате го сами след отварянето"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · обновява се автоматично · и ръчно"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · обновява се автоматично"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} и още {} място · обновява се автоматично"
+msgstr[1] "{} и още {} места · обновява се автоматично"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Няма достъп до файла."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} не отговаря."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Записът отнема твърде дълго."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Каналът с {} е готов, но резервното му копие не можа да се запише в {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Транзакцията за отваряне още не е изпратена: средствата ви не са преместени."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Отмени отварянето"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Да, отвори канала"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Транзакцията за отваряне ще отиде в мрежата само след вашето „Да“."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Запазване на резервното копие на каналите…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Транзакцията за отваряне ще отиде в мрежата, щом копието бъде записано в {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Копието не е запазено"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Изпратихте ли копието?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Каналът с {} чака резервното си копие"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Първо изберете къде да се пази резервното копие на каналите: редът „Резервно копие на каналите“ най-горе."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Този канал може да бъде намерен и по вашия сийд. Резервното му копие се записва във фонов режим."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Резервното копие на каналите е записано: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Изпратете резервното копие на каналите: в него вече е новият канал."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Все още няма възел в картата на мрежата, който да отговаря на условията. Можете да поставите адреса на възел."
 
@@ -926,6 +1049,10 @@ msgstr "Потвърждаване на Lightning размяната?"
 
 msgid "Invalid transaction"
 msgstr "Невалидна транзакция"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Чака резервното копие на каналите: още не е изпратена."
 
 msgid "removed"
 msgstr "премахнато"
@@ -7659,22 +7786,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "ОК"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Запазване на резервно копие на канала"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Каналът, който създадохте, не може да бъде възстановен от сийда."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "За да предотвратите загуба на средства, моля, запазете това резервно копие на друго устройство."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "То може да бъде импортирано в друг портфейл на Electrum със същия сийд."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
@@ -11432,6 +11543,22 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Запазване на резервно копие на канала"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Каналът, който създадохте, не може да бъде възстановен от сийда."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "За да предотвратите загуба на средства, моля, запазете това резервно копие на друго устройство."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "То може да бъде импортирано в друг портфейл на Electrum със същия сийд."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Друг възел отвори канал към вашия портфейл „{}“. Отворете този портфейл, за да запазите резервното копие на канала."

@@ -678,6 +678,128 @@ msgstr ""
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "オープンをキャンセルしました。資金は移動していません。"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "オープンのトランザクションは送信されていません：このチャネルはもうオープンできません。オープンをキャンセルしてください：資金は移動していません。"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "まず保存先を選んでください。それまでは接続もチャネルのオープンもできません。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "{}にアクセスできません"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "オープンはバックアップの書き込みを待ちます。保存先を確認するか、別の保存先を選んでください。"
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "手動で共有 · オープン後にご自身で送信"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · 自動更新 · 手動でも"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · 自動更新"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{}と他{}か所 · 自動更新"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "ファイルにアクセスできません。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{}が応答しません。"
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "書き込みに時間がかかりすぎています。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "{}とのチャネルは準備できましたが、バックアップを{}に書き込めませんでした。"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "オープンのトランザクションはまだ送信されていません：資金は移動していません。"
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "オープンをキャンセル"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "はい、チャネルをオープン"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "オープンのトランザクションは、あなたの「はい」の後にだけネットワークへ送信されます。"
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "チャネルのバックアップを保存中…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "オープンのトランザクションは、バックアップが{}に書き込まれるとネットワークへ送信されます。"
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "バックアップは保存されていません"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "バックアップを送信しましたか？"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "{}とのチャネルはバックアップを待っています"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "まずチャネルのバックアップの保存先を選んでください：上部の「チャネルのバックアップ」の行です。"
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "このチャネルはシードからも見つけられます。バックアップはバックグラウンドで書き込まれます。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "チャネルのバックアップを書き込みました：{}。"
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "チャネルのバックアップを送信してください：今は新しいチャネルも含まれています。"
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "ネットワークマップ内に条件を満たすノードがまだありません。ノードのアドレスを貼り付けることができます。"
 
@@ -912,6 +1034,10 @@ msgstr ""
 
 msgid "Invalid transaction"
 msgstr "無効なトランザクション"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "チャネルのバックアップ待ち：まだ送信されていません。"
 
 msgid "removed"
 msgstr "削除済み"
@@ -7595,22 +7721,6 @@ msgstr ""
 msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr ""
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr ""
 
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"

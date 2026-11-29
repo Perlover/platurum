@@ -1348,3 +1348,439 @@ class TestTheAndroidDocuments(_Case):
                           ('the document is gone', 'write'): 'gone', ('the document is gone', 'read'): 'gone',
                           ('the permission is gone', 'write'): 'no_access', ('the permission is gone', 'read'): 'no_access',
                           ('the provider is down', 'write'): 'io', ('the provider is down', 'read'): 'io'}, got)
+
+
+# ------------------------------------------------------------------------------------------------- track open-gate
+
+from electrum.gui.qml import qechannelgate as gm
+from electrum.gui.qml.qechannelgate import QEChannelGate, ChannelOpeningCancelled, GateStopped
+
+
+class _Docs(qesaf.PlainDocuments):
+    """plain documents with switches: a write that hangs until released, a write that fails, and a log of writes"""
+
+    def __init__(self, root, log=None):
+        super().__init__(root)
+        self.log = log if log is not None else []
+        self.hang = threading.Event()
+        self.hang.set()
+        self.fail = set()  # file names whose write raises DocumentNoAccess
+
+    def write_truncate(self, uri, data):
+        name = os.path.basename(self.path_of(uri))
+        self.hang.wait(30)
+        if name in self.fail:
+            raise qesaf.DocumentNoAccess('gone')
+        super().write_truncate(uri, data)
+        self.log.append('write:' + name)
+
+
+class TestTheOpenGate(_Case):
+    """track open-gate (plan v2 + edits E1-E3): an own opening of the Android window waits for the backup of its channel.
+    The real QEChannelGate over the real QEChannelBackup (plain files); the core's ONE end of a held opening
+    (lnworker.finish_held_opening, measured on the toy server in tests/test_lnwallet.py) is replaced by a recorder:
+    'broadcast' / 'cancel' / 'refused' are the calls the gate made. Waits are hang guards; every assertion reads the
+    recorder, the store or the gate's view."""
+
+    def recorder(self, lw, log, *, ok=True):
+        async def finish(c, *, send, mark_sent=None):
+            if send:
+                if not ok:
+                    log.append('refused')
+                    return False
+                if mark_sent is not None:
+                    mark_sent()
+                log.append('broadcast')
+                return True
+            log.append('cancel')
+            return True
+        lw.finish_held_opening = finish
+
+    def gate(self, lw, b, wait):
+        g = QEChannelGate(lw.wallet, b)
+        g.gate_wait = wait
+        self.addCleanup(g.stop)
+        return g
+
+    async def opening(self, lw, *, places=('backup.txt',), manual=False, wait=0.4, ok=True):
+        """the wallet is loaded (its backup's first round ran), then the channel of a new own opening arrives (OPENING,
+        as the core leaves it after funding_signed)"""
+        log = []
+        for i, name in enumerate(places):
+            self.add_place(lw, self.file(name), pid=f'f{i + 1}')
+        if manual:
+            update_store(lw.wallet.db, lambda st: st.update(manual=True))
+        docs = _Docs(self.dir, log)
+        b = self.make(lw, docs)
+        await self.until(lambda: b.rounds_run >= 1 and b._first_round_done)
+        g = self.gate(lw, b, wait)
+        chan, _t = self.pair(lw, own=True)
+        chan.set_state(ChannelState.OPENING, force=True)
+        real_save = lw.wallet.save_db
+
+        def save_db():
+            mark = load_store(lw.wallet.db)['gate'].get(chan.channel_id.hex())
+            log.append('save_db(sent)' if mark and mark.get('sent') else 'save_db(gate)' if mark else 'save_db')
+            real_save()
+        lw.wallet.save_db = save_db
+        self.recorder(lw, log, ok=ok)
+        return chan, b, g, docs, log
+
+    def ends(self, log):
+        return [x for x in log if x in ('broadcast', 'cancel', 'refused')]
+
+    async def live(self, g, chan):
+        """the core's calls of a live opening: begin, then hold as a task, end() as the core's `finally`"""
+        g.begin(chan)
+
+        async def run():
+            try:
+                await g.hold(chan, None)
+            finally:
+                g.end(chan)
+        return asyncio.ensure_future(run())
+
+    async def test_the_order_mark_write_sent_broadcast(self):  # Ц4 (V4), the gate's part
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw)
+        task = await self.live(g, chan)
+        await asyncio.wait_for(task, 10)
+        seq = [x for x in log if x in ('save_db(gate)', 'write:backup.txt', 'save_db(sent)', 'broadcast')]
+        firsts = [x for i, x in enumerate(seq) if x not in seq[:i]]
+        self.assertEqual(['save_db(gate)', 'write:backup.txt', 'save_db(sent)', 'broadcast'], firsts)
+        self.assertEqual(1, log.count('broadcast'))
+        self.assertIsInstance(self.store(lw)['gate'][chan.channel_id.hex()].get('sent'), int)
+        self.assertEqual([chan.channel_id.hex()], self.place(lw)['written_ids'])
+
+    async def test_two_files_one_fails_nothing_is_sent(self):  # Ц5 (V5, R14)
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw, places=('a.txt', 'b.txt'))
+        docs.fail.add('b.txt')
+        task = await self.live(g, chan)
+        await self.until(lambda: g.live_view()['state'] == 'backup_failed')
+        view = g.live_view()
+        self.assertEqual([], self.ends(log))
+        alias = b._node_alias(chan.channel_id)
+        self.assertEqual([f'The channel with {alias} is ready, but its backup could not be written to b.txt.',
+                          'No access to the file.',
+                          'The opening transaction has not been sent yet: your funds have not moved.'], view['lines'])
+        self.assertEqual(['retry', 'manual', 'cancel'], [x['action'] for x in view['buttons']])
+        g.act('cancel', '')
+        with self.assertRaises(ChannelOpeningCancelled):
+            await asyncio.wait_for(task, 10)
+        self.assertEqual(['cancel'], self.ends(log))
+        self.assertNotIn(chan.channel_id.hex(), self.store(lw)['gate'])
+
+    async def test_retry_writes_only_the_failed_place(self):  # Р4 [own.retry]
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw, places=('a.txt', 'b.txt'))
+        docs.fail.add('b.txt')
+        task = await self.live(g, chan)
+        await self.until(lambda: g.live_view()['state'] == 'backup_failed')
+        calls_a = b._writers['f1'].io_calls
+        docs.fail.clear()
+        g.act('retry', '')
+        await asyncio.wait_for(task, 10)
+        self.assertEqual((['broadcast'], calls_a), (self.ends(log), b._writers['f1'].io_calls))
+
+    async def test_15_seconds_are_the_gates_own_then_a_late_success_sends(self):  # Ц8 (V8, R3)
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw, wait=0.3)
+        docs.hang.clear()
+        task = await self.live(g, chan)
+        await self.until(lambda: g.live_view()['state'] == 'backup_failed')
+        self.assertEqual('Writing takes too long.', g.live_view()['lines'][1])
+        self.assertEqual([], self.ends(log))
+        docs.hang.set()  # the write ends later: the opening goes by itself
+        await asyncio.wait_for(task, 10)
+        self.assertEqual(['broadcast'], self.ends(log))
+
+    async def test_resolved_once(self):  # Ц7 (V7): the racing pairs
+        cases = {}
+        lw = self.alice()  # late success × «Cancel»: cancelled first, the late write sends nothing
+        chan, b, g, docs, log = await self.opening(lw, wait=0.2, places=('c.txt',))
+        docs.hang.clear()
+        task = await self.live(g, chan)
+        await self.until(lambda: g.live_view()['state'] == 'backup_failed')
+        g.act('cancel', '')
+        await asyncio.gather(task, return_exceptions=True)
+        docs.hang.set()
+        await self.until(lambda: self.place(lw, 'f1')['written_ids'] == [chan.channel_id.hex()])
+        await asyncio.sleep(0.2)
+        cases['late success after cancel'] = self.ends(log)
+        for name, fname, late_fails in (('yes then late success', 'y1.txt', False),
+                                        ('yes then late failure', 'y2.txt', True)):
+            lw2 = wallet_from_text(self, ELECTRUM_WORDS, passphrase='g-' + name)
+            chan2, b2, g2, docs2, log2 = await self.opening(lw2, wait=0.2, places=(fname,))
+            docs2.hang.clear()
+            task2 = await self.live(g2, chan2)
+            await self.until(lambda: g2.live_view()['state'] == 'backup_failed')
+            g2.act('manual', '')  # off Android the return from "Share" is at once
+            await self.until(lambda: g2.live_view()['state'] == 'ask_sent')
+            g2.act('yes', '')
+            await asyncio.wait_for(task2, 10)
+            if late_fails:
+                docs2.fail.add(fname)
+            docs2.hang.set()
+            await asyncio.sleep(0.4)
+            cases[name] = self.ends(log2)
+        lw3 = wallet_from_text(self, ELECTRUM_WORDS, passphrase='g-sent')  # «Cancel» after the send started: refused
+        chan3, b3, g3, docs3, log3 = await self.opening(lw3, places=('s.txt',))
+        task3 = await self.live(g3, chan3)
+        await asyncio.wait_for(task3, 10)
+        g3.act('cancel', chan3.channel_id.hex())
+        await asyncio.sleep(0.2)
+        cases['cancel after the send'] = self.ends(log3)
+        self.assertEqual({'late success after cancel': ['cancel'], 'yes then late success': ['broadcast'],
+                          'yes then late failure': ['broadcast'], 'cancel after the send': ['broadcast']}, cases)
+
+    async def test_yes_only_after_the_return_from_share(self):  # Ц9 (V9)
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw)
+        docs.fail.add('backup.txt')
+        task = await self.live(g, chan)
+        await self.until(lambda: g.live_view()['state'] == 'backup_failed')
+        g.act('yes', '')  # no "Share" yet: «Yes» does nothing
+        await asyncio.sleep(0.1)
+        self.assertEqual(('backup_failed', []), (g.live_view()['state'], self.ends(log)))
+        g.act('manual', '')
+        await self.until(lambda: g.live_view()['state'] == 'ask_sent')
+        self.assertNotIn(chan.channel_id.hex(), self.store(lw)['shared_ids'])
+        g.act('no', '')
+        await self.until(lambda: g.live_view()['state'] == 'backup_failed')
+        self.assertEqual([], self.ends(log))
+        g.act('manual', '')
+        await self.until(lambda: g.live_view()['state'] == 'ask_sent')
+        g.act('yes', '')
+        await asyncio.wait_for(task, 10)
+        self.assertEqual(['broadcast'], self.ends(log))
+        self.assertIn(chan.channel_id.hex(), self.store(lw)['shared_ids'])
+
+    async def test_only_share_manually_has_no_saving(self):  # design v2 §2.4, plan v2 Р3
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw, places=(), manual=True)
+        states = []
+        g.liveChanged.connect(lambda: states.append(g.live_view()['state']))
+        task = await self.live(g, chan)
+        await asyncio.wait_for(task, 10)
+        QCoreApplication.processEvents()
+        self.assertEqual(['broadcast'], self.ends(log))
+        self.assertNotIn('saving', states)
+        self.assertEqual(['Send the channel backup: it now holds the new channel.'],
+                         g.outcomeLines(chan.channel_id.hex()))
+
+    async def test_a_refused_send_shows_the_row_at_once(self):  # Ц10 (V10) + edit E2
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw, ok=False)
+        task = await self.live(g, chan)
+        with self.assertRaises(gm.ChannelOpeningNotSent):
+            await asyncio.wait_for(task, 10)
+        self.assertEqual(['refused'], self.ends(log))
+        self.assertNotIn('sent', self.store(lw)['gate'][chan.channel_id.hex()])
+        await self.until(lambda: b.state_view().number == 1)  # no restart: the row of this very process
+        view = b.state_view()
+        self.assertEqual((1, ['gate_cancel']), (view.number, [x['action'] for x in view.buttons]))
+        self.assertTrue(gm.held(lw.wallet, chan, self.store(lw)))
+
+    async def test_a_stopped_wallet_never_sends(self):  # Ц15 (V15)
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw)
+        with mock.patch.object(b, 'alive', lambda: False):
+            with self.assertRaises(GateStopped):
+                g.begin(chan)
+        self.assertNotIn(chan.channel_id.hex(), self.store(lw)['gate'])
+        docs.hang.clear()
+        task = await self.live(g, chan)
+        await asyncio.sleep(0.05)
+        g.stop()  # the wallet goes while the opening waits
+        with self.assertRaises(GateStopped):
+            await asyncio.wait_for(task, 10)
+        docs.hang.set()
+        self.assertEqual([], self.ends(log))
+        with mock.patch.object(b, 'alive', lambda: False):  # `sent` is written under alive(): a stopped wallet raises
+            with self.assertRaises(WalletStopped):
+                g.mark_sent(chan)
+        self.assertNotIn('sent', self.store(lw)['gate'][chan.channel_id.hex()])
+
+    async def restart(self, lw, *, since_ago, places=('backup.txt',), state=ChannelState.OPENING, mark=True,
+                      sent=False, blocks=10, complete=True, unspent=True):
+        """a wallet loaded again with an own opening that waited: the mark as it was saved, the places writable"""
+        chan, _t = self.pair(lw, own=True)
+        chan.set_state(state, force=True)
+        chan.storage['init_height'] = 1000
+        cid = chan.channel_id.hex()
+        for i, name in enumerate(places):
+            self.add_place(lw, self.file(f'{cid[:8]}-{name}'), pid=f'f{i + 1}')
+        if mark:
+            m = {'since': int(time.time() - since_ago)}
+            if sent:
+                m['sent'] = int(time.time() - since_ago)
+            update_store(lw.wallet.db, lambda st: st['gate'].__setitem__(cid, m))
+        log = []
+        self.recorder(lw, log)
+        patches = [mock.patch.object(gm, '_complete_tx', lambda w, c: object() if complete else None),
+                   mock.patch.object(gm, '_inputs_unspent', lambda w, tx: unspent),
+                   mock.patch.object(lw.wallet.adb, 'get_local_height', lambda: 1000 + blocks)]
+        for p in patches:
+            p.start()
+        b = self.make(lw, _Docs(self.dir, log))
+        g = self.gate(lw, b, 0.5)
+        return chan, b, g, log, patches
+
+    async def test_r8_after_a_restart(self):  # Ц11 (V11) — the cases of plan v2 Р8 (case 8 is F12's)
+        self.maxDiff = None
+        H = 3600
+        cases = [  # name, the state saved, the sends, the row, its buttons, held afterwards
+            ('1 marked 1 h, written', dict(since_ago=H), ['broadcast'], 0, None, False),
+            ('2 marked 25 h, written', dict(since_ago=25 * H), [], 1, ['gate_retry', 'gate_manual', 'gate_cancel'], True),
+            ('3 older than 1000 blocks', dict(since_ago=H, blocks=1001), [], 1, ['gate_cancel'], True),
+            ('4 no complete tx', dict(since_ago=H, complete=False), [], 1, ['gate_cancel'], True),
+            ('5 an input spent elsewhere', dict(since_ago=H, unspent=False), [], 1, ['gate_cancel'], True),
+            ('6 no longer OPENING', dict(since_ago=H, state=ChannelState.SHUTDOWN), [], 1, ['gate_cancel'], True),
+            ('7 no mark (an older build)', dict(since_ago=H, mark=False), [], 0, None, False),
+            ('8 sent, still LOCAL, 1 h', dict(since_ago=H, sent=True), ['broadcast'], 0, None, False),
+            ('9 sent, 25 h', dict(since_ago=25 * H, sent=True), [], 0, None, False),
+        ]
+        got, expected = {}, {}
+        for i, (name, kw, ends, row, buttons, still_held) in enumerate(cases):
+            lw = wallet_from_text(self, ELECTRUM_WORDS, passphrase=f'r8-{i}')
+            chan, b, g, log, patches = await self.restart(lw, **kw)
+            try:
+                await asyncio.sleep(1.2)
+                QCoreApplication.processEvents()
+                view = b.state_view()
+                got[name] = (self.ends(log), 1 if view.number == 1 else 0,
+                             [x['action'] for x in view.buttons] if view.number == 1 else None,
+                             gm.held(lw.wallet, chan, self.store(lw)))
+            finally:
+                for p in reversed(patches):
+                    p.stop()
+            expected[name] = (ends, row, buttons, still_held)
+        self.assertEqual(expected, got)
+
+    async def test_a_restart_trusts_no_old_write(self):  # Ц6 (V6): П needs a round of the gate in this process
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=3600, places=())
+        try:
+            path = self.file('gone.txt')
+            self.add_place(lw, path)
+            cid = chan.channel_id.hex()
+
+            def written_before(st):  # the store says the last process wrote the channel; the file is gone since
+                st['places'][0].update(written_ids=[cid], written_hash='00' * 32, written_ts=1, error=None)
+            update_store(lw.wallet.db, written_before)
+            os.unlink(path)
+            g2 = self.gate(lw, b, 0.5)
+            g2._scan()
+            await self.until(lambda: self.place(lw)['error'] == 'gone')
+            await asyncio.sleep(0.5)
+            self.assertEqual([], self.ends(log))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_the_restart_looks_once_the_wallet_says_it_is_synced(self):  # Р8: the event the wallet fires last
+        # the regtest stand (R5) found it: the wallet sets its own "up to date" in its handler of adb_set_up_to_date and
+        # fires wallet_updated after; a gate that listened to adb_set_up_to_date alone never looked
+        lw = self.alice()
+        synced = {'v': False}
+        lw.wallet.is_up_to_date = lambda: synced['v']
+        chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)
+        try:
+            util.trigger_callback('adb_set_up_to_date', lw.wallet.adb)  # the wallet still says no
+            await asyncio.sleep(0.8)
+            before = b.state_view().number
+            synced['v'] = True
+            util.trigger_callback('wallet_updated', lw.wallet)
+            await self.until(lambda: b.state_view().number == 1)
+            self.assertEqual((False, 1), (before == 1, b.state_view().number))  # no row of state 1 before
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_the_dot_once_per_process(self):  # Ц20 (V19)
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)
+        try:
+            await self.until(lambda: b.state_view().number == 1)
+            self.assertTrue(self.store(lw)['dot'])
+            b.dotSeen()
+            g._scan()
+            await asyncio.sleep(0.3)
+            self.assertFalse(self.store(lw)['dot'])
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_the_rows_of_state_1(self):  # Р13: the three forms
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)
+        try:
+            await self.until(lambda: b.state_view().number == 1)
+            v = b.state_view()
+            alias = b._node_alias(chan.channel_id)
+            self.assertEqual((f'The channel with {alias} is waiting for its backup', 'error'), (v.title, v.tone))
+            self.assertEqual([chan.channel_id.hex()] * 3, [x['place'] for x in v.buttons])
+            g.act('gate_manual', chan.channel_id.hex())
+            await self.until(lambda: [x['action'] for x in b.state_view().buttons] == ['gate_yes', 'gate_no'])
+            self.assertEqual(['Did you send the backup?',
+                              'The opening transaction goes to the network only after your “Yes”.'], b.state_view().lines)
+            g.act('gate_yes', chan.channel_id.hex())
+            await self.until(lambda: self.ends(log) == ['broadcast'])
+            self.assertEqual(['broadcast'], self.ends(log))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_restart_never_takes_a_live_opening(self):  # Ц19 (V18) + edit E1
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw, wait=5)
+        docs.hang.clear()
+        task = await self.live(g, chan)
+        other = self.gate(lw, b, 5)  # a second object of the same wallet (a QEWallet made again)
+        other._scan()
+        await asyncio.sleep(0.2)
+        self.assertIsNone(other._gate(chan.channel_id))
+        g.stop()  # the first one goes: its release wakes the other one's evaluation
+        await asyncio.gather(task, return_exceptions=True)
+        await self.until(lambda: other._gate(chan.channel_id) is not None)
+        self.assertFalse(other._gate(chan.channel_id).live)
+        docs.hang.set()
+
+    async def test_a_channel_closed_while_it_waited_keeps_its_tx_withheld(self):  # Ц13 (V13)
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=3600, state=ChannelState.SHUTDOWN)
+        try:
+            self.assertTrue(gm.held(lw.wallet, chan, self.store(lw)))
+            self.assertEqual({chan.funding_outpoint.txid: chan.channel_id}, gm.held_funding_txids(lw.wallet))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_the_badge(self):  # design v2 §2.1, every row of its table
+        st = cbm.default_store()
+        one = dict(st, places=[dict(cbm.PLACE_DEFAULTS, id='f1', name='a.txt')])
+        rows = {
+            'none': gm.badge_view(st, nokeys=False),
+            'manual': gm.badge_view(dict(st, manual=True), nokeys=False),
+            'one': gm.badge_view(one, nokeys=False),
+            'three': gm.badge_view(dict(st, places=[dict(cbm.PLACE_DEFAULTS, id=f'f{i}', name=f'{i}.txt')
+                                                    for i in range(3)]), nokeys=False),
+            'mixed': gm.badge_view(dict(one, manual=True), nokeys=False),
+            'noaccess': gm.badge_view(dict(st, places=[dict(cbm.PLACE_DEFAULTS, id='f1', name='a.txt', error='gone')]),
+                                      nokeys=False),
+            'nokeys, a file ticked once': gm.badge_view(one, nokeys=True),
+            'nokeys, manual': gm.badge_view(dict(one, manual=True), nokeys=True),
+        }
+        none_line = 'First choose where to keep it. Until then you cannot connect or open a channel.'
+        self.assertEqual({
+            'none': (False, 'none', none_line, ''),
+            'manual': (True, 'calm', 'Share manually · you send it after opening', ''),
+            'one': (True, 'calm', 'a.txt · updates by itself', ''),
+            'three': (True, 'calm', '0.txt and 2 more · updates by itself', ''),
+            'mixed': (True, 'calm', 'a.txt · updates by itself · and manually', ''),
+            'noaccess': (True, 'noaccess', 'No access to a.txt',
+                         'Opening will wait until the backup is written. Check the place or choose another.'),
+            'nokeys, a file ticked once': (False, 'none', none_line, ''),
+            'nokeys, manual': (True, 'calm', 'Share manually · you send it after opening', ''),
+        }, {k: (v['chosen'], v['tone'], v['line'], v['sub']) for k, v in rows.items()})

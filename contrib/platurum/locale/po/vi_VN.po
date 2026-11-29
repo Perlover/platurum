@@ -686,6 +686,128 @@ msgstr "Đóng kênh Lightning?"
 msgid "Could not close channel: "
 msgstr "Không thể đóng kênh: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Đã huỷ mở kênh. Tiền của bạn không bị di chuyển."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Giao dịch mở kênh không được gửi: không thể mở kênh này nữa. Hãy huỷ mở kênh: tiền của bạn không bị di chuyển."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Trước tiên hãy chọn nơi lưu. Cho đến lúc đó, bạn không thể kết nối hay mở kênh."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Không có quyền truy cập {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Việc mở kênh sẽ chờ đến khi bản sao lưu được ghi. Hãy kiểm tra nơi lưu hoặc chọn nơi khác."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Chia sẻ thủ công · bạn tự gửi sau khi mở kênh"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · tự cập nhật · và thủ công"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · tự cập nhật"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} và {} nơi khác · tự cập nhật"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Không có quyền truy cập tệp."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} không phản hồi."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Việc ghi mất quá nhiều thời gian."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Kênh với {} đã sẵn sàng, nhưng không ghi được bản sao lưu của kênh vào {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Giao dịch mở kênh chưa được gửi: tiền của bạn không bị di chuyển."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Huỷ mở kênh"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Có, mở kênh"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Giao dịch mở kênh chỉ được gửi lên mạng sau khi bạn chọn “Có”."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Đang lưu bản sao lưu kênh…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Giao dịch mở kênh sẽ được gửi lên mạng khi bản sao lưu đã được ghi vào {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Không thể lưu bản sao lưu"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Bạn đã gửi bản sao lưu chưa?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Kênh với {} đang chờ bản sao lưu"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Trước tiên hãy chọn nơi lưu bản sao lưu kênh: dòng “Bản sao lưu kênh” ở trên cùng."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Kênh này cũng có thể được tìm lại từ hạt giống của bạn. Bản sao lưu của kênh được ghi trong nền."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Đã ghi bản sao lưu kênh: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Hãy gửi bản sao lưu kênh: giờ đây nó có chứa kênh mới."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Chưa có nút nào trong bản đồ mạng đáp ứng các điều kiện. Bạn có thể dán địa chỉ của một nút."
 
@@ -920,6 +1042,10 @@ msgstr "Xác nhận hoán đổi Lightning?"
 
 msgid "Invalid transaction"
 msgstr "Giao dịch không hợp lệ"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Đang chờ bản sao lưu kênh: chưa được gửi."
 
 msgid "removed"
 msgstr "đã xoá"
@@ -7635,22 +7761,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Lưu bản sao lưu kênh"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Kênh bạn đã tạo không thể khôi phục từ hạt giống."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Để tránh mất tiền, vui lòng lưu bản sao lưu này trên một thiết bị khác."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Có thể nhập bản sao lưu này vào một ví Electrum khác có cùng hạt giống."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "Bạn có muốn tạo kênh đầu tiên không?"
@@ -11390,6 +11500,22 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Lưu bản sao lưu kênh"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Kênh bạn đã tạo không thể khôi phục từ hạt giống."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Để tránh mất tiền, vui lòng lưu bản sao lưu này trên một thiết bị khác."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Có thể nhập bản sao lưu này vào một ví Electrum khác có cùng hạt giống."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Một nút khác đã mở kênh tới ví “{}” của bạn. Hãy mở ví này để lưu bản sao lưu kênh."

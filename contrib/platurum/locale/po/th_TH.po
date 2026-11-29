@@ -684,6 +684,128 @@ msgstr "ปิดช่อง Lightning?"
 msgid "Could not close channel: "
 msgstr "ไม่สามารถปิดช่องได้: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "ยกเลิกการเปิดช่องแล้ว เงินของคุณยังอยู่ที่เดิม"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "ไม่ได้ส่งธุรกรรมเปิดช่อง: เปิดช่องนี้ไม่ได้อีกแล้ว ยกเลิกการเปิดช่อง: เงินของคุณยังอยู่ที่เดิม"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "เลือกที่เก็บก่อน จนกว่าจะเลือก คุณจะเชื่อมต่อหรือเปิดช่องไม่ได้"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "เข้าถึง {} ไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "การเปิดช่องจะรอจนกว่าจะเขียนข้อมูลสำรองเสร็จ ตรวจสอบที่เก็บหรือเลือกที่อื่น"
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "แชร์ด้วยตนเอง · คุณส่งเองหลังเปิดช่อง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · อัปเดตเอง · และด้วยตนเอง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · อัปเดตเอง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} และอีก {} ที่ · อัปเดตเอง"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "เข้าถึงไฟล์ไม่ได้"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} ไม่ตอบสนอง"
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "การเขียนใช้เวลานานเกินไป"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "ช่องกับ {} พร้อมแล้ว แต่เขียนข้อมูลสำรองของช่องไปที่ {} ไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "ยังไม่ได้ส่งธุรกรรมเปิดช่อง: เงินของคุณยังอยู่ที่เดิม"
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "ยกเลิกการเปิดช่อง"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "ใช่ เปิดช่อง"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "ธุรกรรมเปิดช่องจะส่งเข้าเครือข่ายหลังจากคุณตอบ “ใช่” เท่านั้น"
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "กำลังบันทึกข้อมูลสำรองของช่อง…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "ธุรกรรมเปิดช่องจะส่งเข้าเครือข่ายเมื่อเขียนข้อมูลสำรองไปที่ {} แล้ว"
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "ไม่ได้บันทึกข้อมูลสำรอง"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "คุณส่งข้อมูลสำรองแล้วหรือยัง?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "ช่องกับ {} กำลังรอข้อมูลสำรอง"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "เลือกที่เก็บข้อมูลสำรองของช่องก่อน: บรรทัด “ข้อมูลสำรองของช่อง” ด้านบน"
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "ช่องนี้ค้นหาได้จาก Seed ของคุณด้วย ข้อมูลสำรองกำลังเขียนอยู่เบื้องหลัง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "เขียนข้อมูลสำรองของช่องแล้ว: {}"
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "ส่งข้อมูลสำรองของช่อง: ตอนนี้มีช่องใหม่อยู่ในนั้นแล้ว"
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "ยังไม่มีโหนดในแผนที่เครือข่ายที่ตรงตามเงื่อนไข คุณสามารถวางที่อยู่ของโหนดได้"
 
@@ -918,6 +1040,10 @@ msgstr ""
 
 msgid "Invalid transaction"
 msgstr "ธุรกรรมไม่ถูกต้อง"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "รอข้อมูลสำรองของช่อง: ยังไม่ได้ส่ง"
 
 msgid "removed"
 msgstr "ถูกลบแล้ว"
@@ -7633,22 +7759,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "ตกลง"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "บันทึกข้อมูลสำรองของช่อง"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "ช่องที่คุณสร้างไม่สามารถกู้คืนจาก Seed ได้"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "เพื่อป้องกันการสูญเสียเงิน โปรดบันทึกข้อมูลสำรองนี้ไว้บนอุปกรณ์อื่น"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "สามารถนำเข้าในกระเป๋าเงิน Electrum อื่นที่ใช้ Seed เดียวกันได้"
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
@@ -11388,6 +11498,22 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "บันทึกข้อมูลสำรองของช่อง"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "ช่องที่คุณสร้างไม่สามารถกู้คืนจาก Seed ได้"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "เพื่อป้องกันการสูญเสียเงิน โปรดบันทึกข้อมูลสำรองนี้ไว้บนอุปกรณ์อื่น"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "สามารถนำเข้าในกระเป๋าเงิน Electrum อื่นที่ใช้ Seed เดียวกันได้"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "โหนดอื่นได้เปิดช่องมายังกระเป๋าเงิน “{}” ของคุณ โปรดเปิดกระเป๋าเงินนี้เพื่อบันทึกข้อมูลสำรองของช่อง"

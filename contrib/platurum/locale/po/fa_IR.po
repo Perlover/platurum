@@ -691,6 +691,129 @@ msgstr "کانال Lightning بسته شود؟"
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "باز کردن کانال لغو شد. وجوه شما جابه‌جا نشده است."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "تراکنش باز کردن کانال ارسال نشد: این کانال دیگر قابل باز کردن نیست. باز کردن را لغو کنید: وجوه شما جابه‌جا نشده است."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "ابتدا انتخاب کنید کجا نگهداری شود. تا آن زمان نمی‌توانید متصل شوید یا کانال باز کنید."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "بدون دسترسی به {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "باز کردن کانال تا نوشته شدن پشتیبان منتظر می‌ماند. مکان را بررسی کنید یا مکان دیگری انتخاب کنید."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "اشتراک‌گذاری دستی · پس از باز کردن، خودتان می‌فرستید"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · خودکار به‌روز می‌شود · و دستی"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · خودکار به‌روز می‌شود"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} و {} مکان دیگر · خودکار به‌روز می‌شود"
+msgstr[1] "{} و {} مکان دیگر · خودکار به‌روز می‌شود"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "بدون دسترسی به فایل."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} پاسخ نمی‌دهد."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "نوشتن بیش از حد طول می‌کشد."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "کانال با {} آماده است، اما پشتیبان آن در {} نوشته نشد."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "تراکنش باز کردن کانال هنوز ارسال نشده است: وجوه شما جابه‌جا نشده است."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "لغو باز کردن"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "بله، باز کردن کانال"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "تراکنش باز کردن کانال فقط پس از «بله» شما به شبکه می‌رود."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "در حال ذخیرهٔ پشتیبان کانال‌ها…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "تراکنش باز کردن کانال وقتی به شبکه می‌رود که پشتیبان در {} نوشته شود."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "پشتیبان ذخیره نشد"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "پشتیبان را فرستادید؟"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "کانال با {} منتظر پشتیبان خود است"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "ابتدا انتخاب کنید پشتیبان کانال‌ها کجا نگهداری شود: سطر «پشتیبان کانال‌ها» در بالا."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "این کانال از روی سید شما هم پیدا می‌شود. پشتیبان آن در پس‌زمینه نوشته می‌شود."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "پشتیبان کانال‌ها نوشته شد: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "پشتیبان کانال‌ها را بفرستید: اکنون کانال جدید در آن است."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "هنوز هیچ گرهی در نقشهٔ شبکه با این شرایط مطابقت ندارد. می‌توانید آدرس یک گره را جای‌گذاری کنید."
 
@@ -926,6 +1049,10 @@ msgstr "سواپ Lightning تأیید شود؟"
 
 msgid "Invalid transaction"
 msgstr "تراکنش نامعتبر"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "در انتظار پشتیبان کانال‌ها: هنوز ارسال نشده است."
 
 msgid "removed"
 msgstr "حذف‌شده"
@@ -7659,22 +7786,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "تأیید"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "ذخیرهٔ پشتیبان کانال"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "کانالی که ایجاد کردید از روی سید قابل بازیابی نیست."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "برای جلوگیری از از دست رفتن وجوه، لطفاً این پشتیبان را در دستگاه دیگری ذخیره کنید."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "می‌توان آن را در کیف پول Electrum دیگری با همان سید وارد کرد."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
@@ -11432,6 +11543,22 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "ذخیرهٔ پشتیبان کانال"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "کانالی که ایجاد کردید از روی سید قابل بازیابی نیست."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "برای جلوگیری از از دست رفتن وجوه، لطفاً این پشتیبان را در دستگاه دیگری ذخیره کنید."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "می‌توان آن را در کیف پول Electrum دیگری با همان سید وارد کرد."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "گره دیگری کانالی به سوی کیف پول «{}» شما باز کرد. این کیف پول را باز کنید تا پشتیبان کانال را ذخیره کنید."

@@ -7,18 +7,21 @@ import org.electrum 1.0
 import "controls"
 
 // Progress of a channel opening in the Material 3 GUI: the one instance app.channelOpenProgressDialog (main.qml),
-// driven by the ChannelOpener handlers of the Material 3 OpenChannelDialog and also of the classic one (still
-// reachable through the classic fallback pages).
+// driven by the ChannelOpener handlers of the Material 3 OpenChannelDialog.
 // repeats: components/ChannelOpenProgressDialog.qml:10-129: the API (writable `state` '' / 'success' /
-// 'failed', `error`, `info`, `peer`, `channelBackup`, resetDialog(), open()); no closing until the outcome
-// (allowClose false, true in both outcome states); the spinner while opening, the outcome text, the peer, the
-// error (failed) or the info (success) in plain text; on close with a channel backup, the "Save Channel Backup"
-// share dialog with its help.
+// 'failed', `error`, `info`, `peer`, resetDialog(), open()); no closing until the outcome (allowClose false, true in
+// both outcome states); the spinner while opening, the outcome text, the peer, the error (failed) or the info
+// (success) in plain text.
 // Look: an M3Dialog; the headline and the icon above it follow the state ("Opening Channel..."
 // with a spinner below, "Success!" with check_circle, "Problem opening channel" with error); after the outcome an
 // "Ok" button closes the dialog (besides the Android back button and a tap outside, as allowClose allows).
 // resetDialog() is the classic one (it does not clear `info`, which is shown only after success sets it).
 // Strings keep the translation context of the classic file (qsTranslate('ChannelOpenProgressDialog', ...)).
+// Platurum (BR-259, track open-gate, design v2 §2.4): an own opening waits for the channel backup — while the opening
+// window's `gate` (the wallet's QEChannelGate) holds it, its `live` view drives three more states: `saving`
+// (spinner), `backup_failed` (Retry / Save manually / Cancel opening), `ask_sent` ("Did you send the backup?" Yes / No);
+// none of them closes. The single-channel "Save Channel Backup" window after success is gone: with "Share manually"
+// ticked the success state offers "Share the backup" (the wallet's one package, QEChannelBackup.share).
 M3Dialog {
     id: dialog
 
@@ -26,23 +29,29 @@ M3Dialog {
 
     allowClose: false
 
-    property alias state: s.state
     property alias error: errorText.text
     property alias info: infoText.text
     property alias peer: peerText.text
 
-    property string channelBackup
+    // the outcome states the opener's handlers write ('' while opening, 'success', 'failed')
+    property string state: ''
+    // Platurum (BR-259, track open-gate)
+    property var gate: null
+    property bool shareBackup: false
+    readonly property var _live: dialog.gate && dialog.state === '' ? dialog.gate.live : null
+    readonly property string _gateState: dialog._live ? (dialog._live.state || '') : ''
 
     function resetDialog() {
         state = ''
         errorText.text = ''
         peerText.text = ''
-        channelBackup = ''
+        shareBackup = false
+        gate = null
     }
 
     Item {
         id: s
-        state: ''
+        state: dialog.state !== '' ? dialog.state : dialog._gateState
         states: [
             State {
                 name: 'success'
@@ -57,6 +66,19 @@ M3Dialog {
                 PropertyChanges { target: dialog; title: qsTranslate('ChannelOpenProgressDialog', 'Problem opening channel') }
                 PropertyChanges { target: dialog; iconName: 'error' }
                 PropertyChanges { target: errorText; visible: true }
+            },
+            State {
+                name: 'saving'
+                PropertyChanges { target: dialog; title: dialog._live ? dialog._live.title : '' }
+            },
+            State {
+                name: 'backup_failed'
+                PropertyChanges { target: dialog; title: dialog._live ? dialog._live.title : '' }
+                PropertyChanges { target: dialog; iconName: 'warning' }
+            },
+            State {
+                name: 'ask_sent'
+                PropertyChanges { target: dialog; title: dialog._live ? dialog._live.title : '' }
             }
         ]
     }
@@ -69,7 +91,7 @@ M3Dialog {
             Layout.preferredWidth: 48
             Layout.preferredHeight: 48
             running: visible
-            visible: s.state == ''
+            visible: s.state == '' || s.state == 'saving'
         }
 
         Rectangle {
@@ -90,6 +112,21 @@ M3Dialog {
             }
         }
 
+        // Platurum (BR-259, track open-gate): the lines of the state the gate shows
+        Repeater {
+            model: s.state === 'saving' || s.state === 'backup_failed' || s.state === 'ask_sent'
+                ? (dialog._live.lines || []) : []
+            M3Text {
+                required property string modelData
+                objectName: 'channelGateLine'
+                Layout.fillWidth: true
+                role: 'bodyMedium'
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: modelData
+            }
+        }
+
         M3InfoText {
             id: errorText
             Layout.fillWidth: true
@@ -104,9 +141,40 @@ M3Dialog {
             visible: false
             textFormat: Text.PlainText
         }
+
+        // the gate's buttons, one above the other (design v2 §3.5: long labels wrap inside the button)
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: m3.space8
+            visible: gateButtons.count > 0
+            Repeater {
+                id: gateButtons
+                model: s.state === 'backup_failed' || s.state === 'ask_sent' ? (dialog._live.buttons || []) : []
+                M3Button {
+                    required property var modelData
+                    required property int index
+                    objectName: 'channelGateButton'
+                    Layout.fillWidth: true
+                    variant: index === 0 ? 'filled' : 'outlined'
+                    text: modelData.text
+                    onClicked: dialog.gate.act(modelData.action, dialog._live.cid || '')
+                }
+            }
+        }
     }
 
     buttons: [
+        M3Button {
+            objectName: 'channelBackupShareButton'
+            variant: 'text'
+            visible: dialog.allowClose && s.state === 'success' && dialog.shareBackup
+            text: qsTranslate('ChannelBackup', 'Share the backup')
+            onClicked: {
+                var b = Daemon.currentWallet ? Daemon.currentWallet.channelBackup : null
+                if (b)
+                    b.share()
+            }
+        },
         M3Button {
             variant: 'text'
             visible: dialog.allowClose
@@ -114,18 +182,4 @@ M3Dialog {
             onClicked: dialog.close()
         }
     ]
-
-    onClosed: {
-        if (!dialog.channelBackup)
-            return
-
-        var sharedialog = app.genericShareDialog.createObject(app, {
-            title: qsTranslate('ChannelOpenProgressDialog', 'Save Channel Backup'),
-            text_qr: dialog.channelBackup,
-            text_help: qsTranslate('ChannelOpenProgressDialog', 'The channel you created is not recoverable from seed.')
-            + ' ' + qsTranslate('ChannelOpenProgressDialog', 'To prevent fund losses, please save this backup on another device.')
-            + ' ' + qsTranslate('ChannelOpenProgressDialog', 'It may be imported in another Electrum wallet with the same seed.')
-        })
-        sharedialog.open()
-    }
 }

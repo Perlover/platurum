@@ -691,6 +691,129 @@ msgstr "Ĉu fermi la Lightning-kanalon?"
 msgid "Could not close channel: "
 msgstr "Ne eblis fermi la kanalon: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Malfermo nuligita. Viaj monrimedoj ne moviĝis."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "La malferma transakcio ne estis sendita: ĉi tiu kanalo ne plu malfermeblas. Nuligu la malfermon: viaj monrimedoj ne moviĝis."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Unue elektu, kie konservi ĝin. Ĝis tiam vi povas nek konekti nek malfermi kanalon."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Neniu aliro al {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "La malfermo atendos, ĝis la savkopio estos skribita. Kontrolu la lokon aŭ elektu alian."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Kunhavigi permane · vi sendas ĝin post la malfermo"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · ĝisdatiĝas mem · kaj permane"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · ĝisdatiĝas mem"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} kaj {} plia loko · ĝisdatiĝas mem"
+msgstr[1] "{} kaj {} pliaj lokoj · ĝisdatiĝas mem"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Neniu aliro al la dosiero."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} ne respondas."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "La skribado daŭras tro longe."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "La kanalo kun {} pretas, sed ĝia savkopio ne povis esti skribita al {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "La malferma transakcio ankoraŭ ne estas sendita: viaj monrimedoj ne moviĝis."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Nuligi la malfermon"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Jes, malfermi la kanalon"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "La malferma transakcio iros al la reto nur post via “Jes”."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Konservado de la kanala savkopio…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "La malferma transakcio iros al la reto, kiam la savkopio estos skribita al {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Savkopio ne konservita"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Ĉu vi sendis la savkopion?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "La kanalo kun {} atendas sian savkopion"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Unue elektu, kie konservi la kanalan savkopion: la linio “Kanala savkopio” supre."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Ĉi tiu kanalo troveblas ankaŭ per via semo. Ĝia savkopio skribiĝas fone."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Kanala savkopio skribita: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Sendu la kanalan savkopion: ĝi nun enhavas la novan kanalon."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Ankoraŭ neniu nodo en la reta mapo plenumas la kondiĉojn. Vi povas alglui la adreson de nodo."
 
@@ -926,6 +1049,10 @@ msgstr "Ĉu konfirmi la Lightning-interŝanĝon?"
 
 msgid "Invalid transaction"
 msgstr "Nevalida transakcio"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Atendas la kanalan savkopion: ankoraŭ ne sendita."
 
 msgid "removed"
 msgstr "forigita"
@@ -7659,22 +7786,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "Bone"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Konservi kanalan savkopion"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "La kanalo, kiun vi kreis, ne estas restarigebla el la semo."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Por eviti perdon de monrimedoj, bonvolu konservi ĉi tiun savkopion en alia aparato."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Ĝi povas esti importita en alian Electrum-monujon kun la sama semo."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "Ĉu vi volas krei vian unuan kanalon?"
@@ -11432,6 +11543,22 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Konservi kanalan savkopion"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "La kanalo, kiun vi kreis, ne estas restarigebla el la semo."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Por eviti perdon de monrimedoj, bonvolu konservi ĉi tiun savkopion en alia aparato."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Ĝi povas esti importita en alian Electrum-monujon kun la sama semo."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Alia nodo malfermis kanalon al via monujo “{}”. Malfermu ĉi tiun monujon por konservi la savkopion de la kanalo."

@@ -51,6 +51,13 @@ M3Page {
     function doAction(action, place) {
         if (!backup)
             return
+        // Platurum (BR-259, track open-gate, plan v2 Р13): state 1, an own opening waits for its backup
+        if (action.indexOf('gate_') === 0) {
+            var gate = Daemon.currentWallet ? Daemon.currentWallet.channelGate : null
+            if (gate)
+                gate.act(action, place)
+            return
+        }
         if (action === 'share')
             backup.share()
         else if (action === 'retry' || action === 'savenow')

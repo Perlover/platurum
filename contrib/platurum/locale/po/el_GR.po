@@ -691,6 +691,129 @@ msgstr "Κλείσιμο του καναλιού Lightning;"
 msgid "Could not close channel: "
 msgstr "Δεν ήταν δυνατό το κλείσιμο του καναλιού: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Το άνοιγμα ακυρώθηκε. Τα κεφάλαιά σας δεν μετακινήθηκαν."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Η συναλλαγή ανοίγματος δεν στάλθηκε: αυτό το κανάλι δεν μπορεί πλέον να ανοίξει. Ακυρώστε το άνοιγμα: τα κεφάλαιά σας δεν μετακινήθηκαν."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Επιλέξτε πρώτα πού θα φυλάσσεται. Μέχρι τότε δεν μπορείτε να συνδεθείτε ή να ανοίξετε κανάλι."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Χωρίς πρόσβαση στο {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Το άνοιγμα θα περιμένει την εγγραφή του αντιγράφου. Ελέγξτε την τοποθεσία ή επιλέξτε άλλη."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Χειροκίνητη κοινοποίηση · το στέλνετε μετά το άνοιγμα"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · ενημερώνεται μόνο του · και χειροκίνητα"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · ενημερώνεται μόνο του"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} και {} ακόμη τοποθεσία · ενημερώνεται μόνο του"
+msgstr[1] "{} και {} ακόμη τοποθεσίες · ενημερώνεται μόνο του"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Χωρίς πρόσβαση στο αρχείο."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} δεν απαντά."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Η εγγραφή αργεί πολύ."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Το κανάλι με {} είναι έτοιμο, αλλά δεν ήταν δυνατή η εγγραφή του αντιγράφου του στο {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Η συναλλαγή ανοίγματος δεν έχει σταλεί ακόμη: τα κεφάλαιά σας δεν μετακινήθηκαν."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Ακύρωση ανοίγματος"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Ναι, άνοιγμα καναλιού"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Η συναλλαγή ανοίγματος θα σταλεί στο δίκτυο μόνο μετά το «Ναι» σας."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Αποθήκευση αντιγράφου ασφαλείας καναλιών…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Η συναλλαγή ανοίγματος θα σταλεί στο δίκτυο μόλις το αντίγραφο γραφτεί στο {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Το αντίγραφο δεν αποθηκεύτηκε"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Στείλατε το αντίγραφο;"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Το κανάλι με {} περιμένει το αντίγραφό του"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Επιλέξτε πρώτα πού θα φυλάσσεται το αντίγραφο ασφαλείας καναλιών: η γραμμή «Αντίγραφο ασφαλείας καναλιών» στην κορυφή."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Αυτό το κανάλι βρίσκεται και από τις λέξεις κλειδιά σας. Το αντίγραφό του γράφεται στο παρασκήνιο."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Το αντίγραφο ασφαλείας καναλιών γράφτηκε: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Στείλτε το αντίγραφο ασφαλείας καναλιών: τώρα περιέχει το νέο κανάλι."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Κανένας κόμβος στον χάρτη του δικτύου δεν πληροί ακόμη τις προϋποθέσεις. Μπορείτε να επικολλήσετε τη διεύθυνση ενός κόμβου."
 
@@ -926,6 +1049,10 @@ msgstr "Επιβεβαίωση ανταλλαγής Lightning;"
 
 msgid "Invalid transaction"
 msgstr "Μη έγκυρη συναλλαγή"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Αναμονή για το αντίγραφο ασφαλείας καναλιών: δεν έχει σταλεί ακόμη."
 
 msgid "removed"
 msgstr "αφαιρέθηκε"
@@ -7659,22 +7786,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "ΟΚ"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Αποθήκευση αντιγράφου ασφαλείας καναλιού"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Το κανάλι που δημιουργήσατε δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Για να αποφύγετε απώλεια κεφαλαίων, αποθηκεύστε αυτό το αντίγραφο ασφαλείας σε άλλη συσκευή."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Μπορεί να εισαχθεί σε άλλο πορτοφόλι Electrum με τις ίδιες λέξεις κλειδιά."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr ""
@@ -11432,6 +11543,22 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Αποθήκευση αντιγράφου ασφαλείας καναλιού"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Το κανάλι που δημιουργήσατε δεν μπορεί να ανακτηθεί από τις λέξεις κλειδιά."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Για να αποφύγετε απώλεια κεφαλαίων, αποθηκεύστε αυτό το αντίγραφο ασφαλείας σε άλλη συσκευή."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Μπορεί να εισαχθεί σε άλλο πορτοφόλι Electrum με τις ίδιες λέξεις κλειδιά."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Ένας άλλος κόμβος άνοιξε κανάλι προς το πορτοφόλι σας «{}». Ανοίξτε αυτό το πορτοφόλι για να αποθηκεύσετε το αντίγραφο ασφαλείας του καναλιού."

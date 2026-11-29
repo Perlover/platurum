@@ -12,7 +12,7 @@ from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QVariant
 from electrum.i18n import _
 from electrum.gui import messages
 from electrum.gui.common_qt.util import ignore_if_destroyed
-from electrum.util import bfh, get_asyncio_loop, NotEnoughFunds
+from electrum.util import get_asyncio_loop, NotEnoughFunds
 from electrum.lnutil import MIN_FUNDING_SAT
 from electrum.lntransport import extract_nodeid, split_host_port, ConnStringFormatError, LNPeerAddr
 from electrum.bitcoin import DummyAddress
@@ -525,6 +525,8 @@ class QEChannelOpener(QObject, AuthMixin):
         # (1) refused without any effect
         if self._connecting or self._opening or not self.connectStrValid:
             return
+        if not self._place_chosen():  # Platurum (BR-259, track open-gate): first the place of the channel backup
+            return
         lnworker = self._wallet.wallet.lnworker
         if not lnworker:
             return
@@ -629,6 +631,8 @@ class QEChannelOpener(QObject, AuthMixin):
             return
         if self._connecting:
             return  # Platurum (BR-39): not while Connect runs from this window
+        if not self._place_chosen():
+            return  # Platurum (BR-259, track open-gate): first the place of the channel backup (the badge)
 
         self._logger.debug(f'Connect String: {self._connect_str!r}')
 
@@ -675,9 +679,16 @@ class QEChannelOpener(QObject, AuthMixin):
             self.channelOpening.emit(conn_str)
             self.channelOpenError.emit(_('Could not connect to channel peer'))
             return
+        if not self._place_chosen():
+            # Platurum (BR-259, track open-gate): the place was removed after "Open Channel...": nothing is opened
+            self.channelOpening.emit(conn_str)
+            self.channelOpenError.emit(_('First choose where to keep the channel backup: the “Channel backup” line '
+                                         'at the top.', context='ChannelBackup'))
+            return
         # read funding_sat from tx; converts '!' to int value
         funding_sat = funding_tx.output_value_for_address(DummyAddress.CHANNEL)
         lnworker = self._wallet.wallet.lnworker
+        gate = getattr(self._wallet, 'channelGate', None)  # Platurum (BR-259, track open-gate, plan v2 Р1)
 
         @ignore_if_destroyed(self)
         def open_thread():
@@ -688,7 +699,8 @@ class QEChannelOpener(QObject, AuthMixin):
                     funding_tx=funding_tx,
                     funding_sat=funding_sat,
                     push_amt_sat=0,
-                    password=password)
+                    password=password,
+                    gate=gate)
                 self._logger.debug('opening channel succeeded')
                 self.channelOpenSuccess.emit(chan.channel_id.hex(), chan.has_onchain_backup(),
                                              chan.constraints.funding_txn_minimum_depth, funding_tx.is_complete())
@@ -720,9 +732,16 @@ class QEChannelOpener(QObject, AuthMixin):
         self.channelOpening.emit(conn_str)
         threading.Thread(target=open_thread, daemon=True).start()
 
-    @pyqtSlot(str, result=str)
-    def channelBackup(self, cid):
-        return self._wallet.wallet.lnworker.export_channel_backup(bfh(cid))
+    def _place_chosen(self) -> bool:
+        """Platurum (BR-259, track open-gate, design v2 §2.1): Connect and Open Channel... wait until a place of the
+        channel backup is chosen (a wallet without private keys: "Share manually"); no backup object: refused too"""
+        backup = getattr(self._wallet, 'channelBackup', None) if self._wallet is not None else None
+        if backup is None:
+            return False
+        try:
+            return bool(backup.place_chosen())
+        except Exception:
+            return False
 
     @pyqtSlot()
     def updateMaxAmount(self):

@@ -102,11 +102,7 @@ class TestTheExports(_Case):
         self.assertEqual(0x81, first_byte(s))
         self.assertEqual(V.CHANNEL_ID, self.opens(s))
 
-    async def test_the_channel_opener(self):  # K11: qechannelopener.py channelBackup
-        lw = self.wallet('alice')
-        chan = open_channel(self, lw)
-        opener = self.qobject(QEChannelOpener())
-        opener.wallet = self.qewallet(lw)
-        s = opener.channelBackup(chan.channel_id.hex())
-        self.assertEqual(0x81, first_byte(s))
-        self.assertEqual(V.CHANNEL_ID, self.opens(s))
+    def test_the_channel_opener_has_no_single_channel_backup(self):
+        # track open-gate (brief item 6): the opener's single-channel export left with the "Save Channel Backup" window;
+        # the wallet's one package (qechannelbackup.py) is what a person shares now
+        self.assertFalse(hasattr(QEChannelOpener, 'channelBackup'))

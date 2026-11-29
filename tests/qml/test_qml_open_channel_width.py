@@ -35,12 +35,13 @@ class Dummy(QObject):
 class Config(QObject):
     m3TextScaleChanged = pyqtSignal()
 
-    def __init__(self, scale):
+    def __init__(self, scale, theme='light'):
         super().__init__()
         self._scale = scale
+        self._theme = theme
 
     @pyqtProperty(str, constant=True)
-    def m3Theme(self): return 'light'
+    def m3Theme(self): return self._theme
 
     @pyqtProperty(int, notify=m3TextScaleChanged)
     def m3TextScale(self): return self._scale
@@ -104,9 +105,10 @@ class Network(QObject):
 app = QGuiApplication(sys.argv[:1])
 qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
 m3dir, scene, setting, phone = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4])
+theme = sys.argv[5] if len(sys.argv) > 5 else 'light'
 engine = QQmlEngine()
 ctx = engine.rootContext()
-objs = [Config(setting), AppController(phone), Daemon(), Network()]
+objs = [Config(setting, theme), AppController(phone), Daemon(), Network()]
 for name, o in zip(('Config', 'AppController', 'Daemon', 'Network'), objs):
     ctx.setContextProperty(name, o)
 ctx.setContextProperty('FixedFont', 'monospace')
@@ -171,6 +173,11 @@ _HEAD = r'''ApplicationWindow {
         width: parent.width
         height: 2000
         property string _trampolineNode
+        // track open-gate: the badge's data as QEChannelGate.badge gives it (the cell sets the texts)
+        property var _badge: ({ "chosen": true, "tone": "calm", "title": "Channel backup", "line": "backup.txt \u00b7 updates by itself", "sub": "" })  // BADGE
+        property bool _placeChosen: _badge.chosen
+        property var _gate: null
+        function _openPlacesSheet() {}
 %NODE_DETAILS%
         function _pickSearchResult(i) {}
         function _acceptSearch() {}
@@ -213,8 +220,34 @@ _TAIL = r'''
             }
         }
         edges(nodeChoice)
+        // track open-gate: the badge and every visible item in it inside the content column
+        var badgeOutside = []
+        var b = backupBadge.mapToItem(content, 0, 0)
+        if (b.x < -0.5 || b.x + backupBadge.width > content.width + 0.5)
+            badgeOutside.push({ type: 'badge', x: b.x, w: backupBadge.width })
+        function badgeEdges(item) {
+            for (var i = 0; i < item.children.length; i++) {
+                var c = item.children[i]
+                if (!c.visible || c.width <= 0)
+                    continue
+                var p = c.mapToItem(content, 0, 0)
+                if (p.x < -0.5 || p.x + c.width > content.width + 0.5)
+                    badgeOutside.push({ type: ('' + c).split('(')[0], x: p.x, w: c.width,
+                                        text: c.text !== undefined ? ('' + c.text).slice(0, 40) : '' })
+                badgeEdges(c)
+            }
+        }
+        badgeEdges(backupBadge)
+        var first = null
+        for (var k = 0; k < content.children.length; k++) {
+            if (content.children[k].visible) { first = content.children[k]; break }
+        }
         return JSON.stringify({ contentWidth: content.width, nodeChoiceWidth: nodeChoice.width,
-                                searchFieldWidth: searchField.width, outside: outside, kids: kids })
+                                searchFieldWidth: searchField.width, outside: outside, kids: kids,
+                                badgeOutside: badgeOutside, badgeFirst: first === backupBadge,
+                                badgeColor: '' + backupBadge.color, tertiary: '' + m3.tertiaryContainer,
+                                errorColor: '' + m3.errorContainer, calm: '' + m3.surfaceContainerLow,
+                                badgeHeight: backupBadge.height })
     }
 }
 '''
@@ -248,12 +281,17 @@ def _node_details():
     return _block(_source(), '    function _nodeDetails(node)', '_nodeDetails')
 
 
-def measure(setting, phone):
+def measure(setting, phone, badge=None, theme='light'):
     scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
     try:
-        scene.write(_HEAD.replace('%NODE_DETAILS%', _node_details()) + _content_column() + _TAIL)
+        head = _HEAD.replace('%NODE_DETAILS%', _node_details())
+        if badge is not None:  # the default line of _HEAD (other cells build their scene from _HEAD as it is)
+            start = head.index('        property var _badge: (')
+            end = head.index('// BADGE\n', start) + len('// BADGE\n')
+            head = head[:start] + '        property var _badge: (' + json.dumps(badge) + ')\n' + head[end:]
+        scene.write(head + _content_column() + _TAIL)
         scene.close()
-        proc = subprocess.run([sys.executable, '-c', _RUN, M3, scene.name, str(setting), str(phone)],
+        proc = subprocess.run([sys.executable, '-c', _RUN, M3, scene.name, str(setting), str(phone), theme],
                               capture_output=True, text=True, env=dict(os.environ, QT_QPA_PLATFORM='offscreen'),
                               timeout=180)
     finally:
@@ -279,6 +317,149 @@ class TestOpenChannelWindowWidth(unittest.TestCase):
                 self.assertEqual(out['searchFieldWidth'], 328)
                 # and nothing inside it runs past the column (a row of buttons that does not wrap would)
                 self.assertEqual(out['outside'], [])
+
+
+# design v2 §3.1 (EN / RU), the longest texts of the badge — literals of the design, not read from the code
+_BADGES = {
+    'none en': {'chosen': False, 'tone': 'none', 'title': 'Channel backup',
+                'line': 'First choose where to keep it. Until then you cannot connect or open a channel.', 'sub': ''},
+    'none ru': {'chosen': False, 'tone': 'none', 'title': 'Копия каналов',
+                'line': 'Сначала выберите, где её хранить. До этого подключиться и открыть канал нельзя.', 'sub': ''},
+    'noaccess ru': {'chosen': True, 'tone': 'noaccess', 'title': 'Копия каналов',
+                    'line': 'Нет доступа к platurum-channels-0a1b2c3d4e5f.txt',
+                    'sub': 'Открытие подождёт записи копии. Проверьте место или выберите другое.'},
+    'calm ru, a long name': {'chosen': True, 'tone': 'calm', 'title': 'Копия каналов',
+                             'line': 'platurum-channels-0a1b2c3d4e5f.txt и ещё 2 · обновляется сама · и вручную',
+                             'sub': ''},
+}
+
+
+class TestTheBackupBadge(unittest.TestCase):
+    """track open-gate (design v2 §2.1, brief item 8): the badge is the first item of the window, amber
+    (tertiaryContainer) until a place is chosen, errorContainer when the place does not work, calm after; at 360 dp,
+    light and dark, 100 % and 150 % neither it nor anything in it reaches past the content column.
+    linter (the scene is built from OpenChannelDialog.qml read as text, as the cell above)"""
+
+    def test_the_badge_fits_and_is_first(self):
+        for name, badge in _BADGES.items():
+            for setting, theme in ((100, 'light'), (150, 'dark')):
+                with self.subTest(badge=name, setting=setting, theme=theme):
+                    out = measure(setting, 1.0, badge, theme)
+                    want = {'none': out['tertiary'], 'noaccess': out['errorColor'], 'calm': out['calm']}[badge['tone']]
+                    self.assertEqual((True, [], want, 328),
+                                     (out['badgeFirst'], out['badgeOutside'], out['badgeColor'], out['contentWidth']))
+                    self.assertEqual(out['outside'], [])
+
+
+
+_PROGRESS_SCENE = r"""ApplicationWindow {
+    id: app
+    width: 360
+    height: 800
+    visible: true
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property alias keyboardFreeZone: _kfz
+    Item {  // as main.qml: the first child of the overlay, the dialogs' parent
+        id: _kfz
+        parent: Overlay.overlay
+        width: parent.width
+        height: parent.height
+    }
+
+    QtObject {
+        id: gateStub
+        property var live: (%LIVE%)
+        function act(action, cid) {}
+    }
+
+    ChannelOpenProgressDialog {
+        id: dlg
+    }
+    Component.onCompleted: Qt.callLater(function() {
+        dlg.gate = gateStub
+        dlg.peer = '033cb14bb7e2bf74@203.0.113.11:9735'
+        dlg.open()
+    })
+
+    function measure() {
+        var outside = []
+        var buttons = []
+        function walk(item) {
+            var kids = item.children || []
+            for (var i = 0; i < kids.length; i++) {
+                var c = kids[i]
+                if (!c.visible || c.width <= 0 || c.height <= 0) continue
+                var p = c.mapToItem(null, 0, 0)
+                if (c.objectName === 'channelGateButton') buttons.push('' + c.text)
+                if (p.x < -0.5 || p.x + c.width > app.width + 0.5)
+                    outside.push({ type: ('' + c).split('(')[0], x: p.x, w: c.width,
+                                   text: c.text !== undefined ? ('' + c.text).slice(0, 40) : '' })
+                walk(c)
+            }
+        }
+        walk(dlg.contentItem.parent)
+        var top = dlg.contentItem.mapToItem(null, 0, 0)
+        return JSON.stringify({ outside: outside, buttons: buttons, allowClose: dlg.allowClose, title: dlg.title,
+                                shown: dlg.visible && dlg.contentItem.visible && dlg.contentItem.width > 0,
+                                fitsHeight: top.y >= 0 && top.y + dlg.contentItem.height <= app.height + 0.5 })
+    }
+}
+"""
+
+# design v2 §3.1 RU (and v1 §7 for own.fail.title / own.fail.funds / own.retry / own.manual / own.cancel): the longest
+# forms, literals of the design
+_LIVE = {
+    'saving': {'state': 'saving', 'cid': '01', 'title': 'Сохраняем копию каналов…', 'buttons': [],
+               'lines': ['Транзакция открытия уйдёт в сеть, когда копия будет записана в '
+                         'platurum-channels-0a1b2c3d4e5f.txt и ещё 2 места.']},
+    'backup_failed': {'state': 'backup_failed', 'cid': '01', 'title': 'Копия не сохранена',
+                      'lines': ['Канал с Kestrel Mountain готов, но его копию не удалось записать в '
+                                'platurum-channels-0a1b2c3d4e5f.txt.', 'Нет доступа к файлу.',
+                                'Транзакция открытия ещё не отправлена — средства на месте.'],
+                      'buttons': [{'action': 'retry', 'text': 'Повторить'},
+                                  {'action': 'manual', 'text': 'Сохранить вручную'},
+                                  {'action': 'cancel', 'text': 'Отменить открытие'}]},
+    'ask_sent': {'state': 'ask_sent', 'cid': '01', 'title': 'Копию отправили?',
+                 'lines': ['Транзакция открытия уйдёт в сеть только после вашего «Да».'],
+                 'buttons': [{'action': 'yes', 'text': 'Да, открыть канал'}, {'action': 'no', 'text': 'Нет'}]},
+}
+
+
+def measure_progress(live, setting, theme):
+    scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
+    try:
+        scene.write(_PROGRESS_SCENE.replace('%LIVE%', json.dumps(live)))
+        scene.close()
+        proc = subprocess.run([sys.executable, '-c', _RUN, M3, scene.name, str(setting), '1.0', theme],
+                              capture_output=True, text=True, env=dict(os.environ, QT_QPA_PLATFORM='offscreen'),
+                              timeout=180)
+    finally:
+        os.unlink(scene.name)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'scene failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-3000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'])
+    return out
+
+
+class TestTheProgressWindowWhileTheOpeningWaits(unittest.TestCase):
+    """track open-gate (design v2 §2.4, brief item 8): the REAL ChannelOpenProgressDialog.qml (loaded as it ships) driven
+    by a stand-in of QEChannelGate.live in `saving`, `backup_failed`, `ask_sent`: at 360 dp, 100 % light and 150 % dark
+    nothing reaches past the window, the dialog does not close, its title is the gate's, the buttons are the gate's"""
+
+    def test_the_three_states(self):
+        for name, live in _LIVE.items():
+            for setting, theme in ((100, 'light'), (150, 'dark')):
+                with self.subTest(state=name, setting=setting, theme=theme):
+                    out = measure_progress(live, setting, theme)
+                    self.assertEqual((True, [], False, live['title'], [b['text'] for b in live['buttons']], True),
+                                     (out['shown'], out['outside'], out['allowClose'], out['title'], out['buttons'],
+                                      out['fitsHeight']))
 
 
 if __name__ == '__main__':

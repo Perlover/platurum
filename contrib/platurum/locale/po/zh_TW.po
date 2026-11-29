@@ -686,6 +686,128 @@ msgstr "要關閉 Lightning 通道嗎？"
 msgid "Could not close channel: "
 msgstr "無法關閉通道： "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "已取消開啟通道。您的資金未被轉出。"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "開啟通道的交易未傳送：此通道已無法再開啟。請取消開啟：您的資金未被轉出。"
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "請先選擇存放位置。在此之前，無法連線或開啟通道。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "無法存取 {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "開啟通道會等到備份寫入完成。請檢查該位置或選擇其他位置。"
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "手動分享 · 開啟後由您傳送"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · 自動更新 · 並可手動分享"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · 自動更新"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} 及另外 {} 個位置 · 自動更新"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "無法存取檔案。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} 沒有回應。"
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "寫入時間過長。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "與 {} 的通道已就緒，但其備份無法寫入 {}。"
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "開啟通道的交易尚未傳送：您的資金未被轉出。"
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "取消開啟"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "是，開啟通道"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "只有在您按下「是」之後，開啟通道的交易才會傳送到網路。"
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "正在儲存通道備份…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "備份寫入 {} 後，開啟通道的交易就會傳送到網路。"
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "備份未儲存"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "您傳送備份了嗎？"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "與 {} 的通道正在等待備份"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "請先選擇通道備份的存放位置：頂端的「通道備份」一行。"
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "此通道也可以透過您的種苗找回。其備份會在背景寫入。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "通道備份已寫入：{}。"
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "請傳送通道備份：其中現已包含新通道。"
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "網路地圖中目前還沒有符合條件的節點。您可以貼上節點的位址。"
 
@@ -920,6 +1042,10 @@ msgstr "要確認 Lightning 交換嗎？"
 
 msgid "Invalid transaction"
 msgstr "無效的交易"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "正在等待通道備份：尚未傳送。"
 
 msgid "removed"
 msgstr "已移除"
@@ -7635,22 +7761,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "確定"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "儲存通道備份"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "您建立的通道無法從種苗復原。"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "為避免資金損失，請將此備份儲存在另一台裝置上。"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "它可以匯入至使用相同種苗的另一個 Electrum 錢包。"
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "要建立您的第一個通道嗎？"
@@ -11390,6 +11500,22 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "儲存通道備份"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "您建立的通道無法從種苗復原。"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "為避免資金損失，請將此備份儲存在另一台裝置上。"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "它可以匯入至使用相同種苗的另一個 Electrum 錢包。"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "另一個節點已向您的錢包「{}」開啟通道。請開啟此錢包以儲存該通道的備份。"

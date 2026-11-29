@@ -181,7 +181,7 @@ class TestPlaces(unittest.TestCase):
     PLACES = [
         (C + 'ChannelOpenProgressDialog.qml', ['Layout.alignment: Qt.AlignHCenter', 'Layout.preferredWidth: 48',
                                                'Layout.preferredHeight: 48', 'running: visible',
-                                               "visible: s.state == ''"]),
+                                               "visible: s.state == '' || s.state == 'saving'"]),
         (C + 'CloseChannelDialog.qml', ['Layout.preferredWidth: 32', 'Layout.preferredHeight: 32',
                                         'running: channeldetails.isClosing']),
         (C + 'InvoicePage.qml', ['Layout.preferredWidth: 24', 'Layout.preferredHeight: 24',

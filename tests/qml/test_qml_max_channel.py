@@ -117,6 +117,9 @@ class _MaxCase(ElectrumTestCase):
         self.qewallet = QEWallet(self.wallet)
         self.addCleanup(delete_qobject, self.qewallet)
         self.addCleanup(self.qewallet.unregister_callbacks)
+        # track open-gate (plan v2 §5): "Open Channel..." waits for a place of the channel backup: "Share manually"
+        from electrum.gui.qml.qechannelbackup import update_store
+        update_store(self.wallet.db, lambda st: st.update(manual=True))
         self.opener = QEChannelOpener()
         self.addCleanup(delete_qobject, self.opener)
         self.opener.wallet = self.qewallet

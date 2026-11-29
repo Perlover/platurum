@@ -696,6 +696,130 @@ msgstr "Zatvoriť kanál Lightning?"
 msgid "Could not close channel: "
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Otvorenie zrušené. Vaše prostriedky neboli presunuté."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Otváracia transakcia nebola odoslaná: tento kanál už nemožno otvoriť. Zrušte otvorenie: vaše prostriedky neboli presunuté."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Najprv vyberte, kde ju uchovávať. Dovtedy sa nedá pripojiť ani otvoriť kanál."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Žiadny prístup k {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Otvorenie počká, kým sa záloha zapíše. Skontrolujte miesto alebo vyberte iné."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Zdieľať ručne · odošlete ju sami po otvorení"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · aktualizuje sa sama · a ručne"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · aktualizuje sa sama"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} a ešte {} · aktualizuje sa sama"
+msgstr[1] "{} a ešte {} · aktualizuje sa sama"
+msgstr[2] "{} a ešte {} · aktualizuje sa sama"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Žiadny prístup k súboru."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} neodpovedá."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Zápis trvá príliš dlho."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "Kanál s {} je pripravený, ale jeho zálohu sa nepodarilo zapísať do {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Otváracia transakcia ešte nebola odoslaná: vaše prostriedky neboli presunuté."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Zrušiť otvorenie"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Áno, otvoriť kanál"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Otváracia transakcia sa odošle do siete až po vašom „Áno“."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Ukladá sa záloha kanálov…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Otváracia transakcia sa odošle do siete, keď sa záloha zapíše do {}."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Záloha sa neuložila"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Odoslali ste zálohu?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "Kanál s {} čaká na svoju zálohu"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Najprv vyberte, kde uchovávať zálohu kanálov: riadok „Záloha kanálov“ hore."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Tento kanál sa dá nájsť aj podľa vášho seedu. Jeho záloha sa zapisuje na pozadí."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Záloha kanálov zapísaná: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Odošlite zálohu kanálov: teraz obsahuje nový kanál."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Podmienky zatiaľ nespĺňa žiadny uzol v mape siete. Môžete vložiť adresu uzla."
 
@@ -932,6 +1056,10 @@ msgstr "Potvrdiť swap Lightning?"
 
 msgid "Invalid transaction"
 msgstr "Neplatná transakcia"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Čaká na zálohu kanálov: ešte neodoslaná."
 
 msgid "removed"
 msgstr "odstránené"
@@ -7674,22 +7802,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "OK"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Uložiť zálohu kanála"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Kanál, ktorý ste vytvorili, nie je možné obnoviť zo seedu."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Aby ste predišli strate prostriedkov, uložte si túto zálohu na inom zariadení."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Môžete ju importovať do inej peňaženky Electrum s rovnakým seedom."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "Chcete vytvoriť svoj prvý kanál?"
@@ -11465,6 +11577,22 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Uložiť zálohu kanála"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Kanál, ktorý ste vytvorili, nie je možné obnoviť zo seedu."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Aby ste predišli strate prostriedkov, uložte si túto zálohu na inom zariadení."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Môžete ju importovať do inej peňaženky Electrum s rovnakým seedom."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Iný uzol otvoril kanál do vašej peňaženky „{}“. Otvorte túto peňaženku, aby ste uložili zálohu kanála."

@@ -691,6 +691,129 @@ msgstr "Lightning каналы жабылсынбы?"
 msgid "Could not close channel: "
 msgstr "Каналды жабуу мүмкүн болгон жок: "
 
+msgctxt "ChannelBackup"
+msgid "Opening cancelled. Your funds have not moved."
+msgstr "Ачуу жокко чыгарылды. Каражатыңыз ордунан жылган жок."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction was not sent: this channel cannot be opened any more. Cancel the opening: your funds have not moved."
+msgstr "Ачуу транзакциясы жөнөтүлгөн жок: бул каналды мындан ары ачуу мүмкүн эмес. Ачууну жокко чыгарыңыз: каражатыңыз ордунан жылган жок."
+
+msgctxt "ChannelBackup"
+msgid "Channel backup"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep it. Until then you cannot connect or open a channel."
+msgstr "Адегенде аны кайда сактоону тандаңыз. Ага чейин туташууга да, канал ачууга да болбойт."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "No access to {}"
+msgstr "Кирүү мүмкүнчүлүгү жок: {}"
+
+msgctxt "ChannelBackup"
+msgid "Opening will wait until the backup is written. Check the place or choose another."
+msgstr "Ачуу камдык көчүрмө жазылганча күтөт. Жерди текшериңиз же башкасын тандаңыз."
+
+msgctxt "ChannelBackup"
+msgid "Share manually · you send it after opening"
+msgstr "Кол менен бөлүшүү · ачкандан кийин өзүңүз жөнөтөсүз"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself · and manually"
+msgstr "{} · өзү жаңырат · жана кол менен"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} · updates by itself"
+msgstr "{} · өзү жаңырат"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} and {} more · updates by itself"
+msgid_plural "{} and {} more · updates by itself"
+msgstr[0] "{} жана дагы {} · өзү жаңырат"
+msgstr[1] "{} жана дагы {} · өзү жаңырат"
+
+msgctxt "ChannelBackup"
+msgid "No access to the file."
+msgstr "Файлга кирүү мүмкүнчүлүгү жок."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer."
+msgstr "{} жооп бербей жатат."
+
+msgctxt "ChannelBackup"
+msgid "Writing takes too long."
+msgstr "Жазуу өтө узакка созулуп жатат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is ready, but its backup could not be written to {}."
+msgstr "{} менен канал даяр, бирок анын камдык көчүрмөсүн жазуу мүмкүн болгон жок: {}."
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction has not been sent yet: your funds have not moved."
+msgstr "Ачуу транзакциясы али жөнөтүлө элек: каражатыңыз ордунан жылган жок."
+
+msgctxt "ChannelBackup"
+msgid "Cancel opening"
+msgstr "Ачууну жокко чыгаруу"
+
+msgctxt "ChannelBackup"
+msgid "Yes, open the channel"
+msgstr "Ооба, каналды ачуу"
+
+msgctxt "ChannelBackup"
+msgid "No"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network only after your “Yes”."
+msgstr "Ачуу транзакциясы тармакка сиздин «Ооба» дегениңизден кийин гана кетет."
+
+msgctxt "ChannelBackup"
+msgid "Saving the channel backup…"
+msgstr "Каналдардын камдык көчүрмөсү сакталууда…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The opening transaction goes to the network once the backup is written to {}."
+msgstr "Ачуу транзакциясы камдык көчүрмө {} ичине жазылгандан кийин тармакка кетет."
+
+msgctxt "ChannelBackup"
+msgid "Backup not saved"
+msgstr "Камдык көчүрмө сакталган жок"
+
+msgctxt "ChannelBackup"
+msgid "Did you send the backup?"
+msgstr "Камдык көчүрмөнү жөнөттүңүзбү?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel with {} is waiting for its backup"
+msgstr "{} менен канал камдык көчүрмөсүн күтүүдө"
+
+msgctxt "ChannelBackup"
+msgid "First choose where to keep the channel backup: the “Channel backup” line at the top."
+msgstr "Адегенде каналдардын камдык көчүрмөсүн кайда сактоону тандаңыз: жогору жактагы «Каналдардын камдык көчүрмөсү» сабы."
+
+msgctxt "ChannelBackup"
+msgid "This channel can also be found from your seed. Its backup is written in the background."
+msgstr "Бул канал Seed аркылуу да табылат. Анын камдык көчүрмөсү фондо жазылат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Channel backup written: {}."
+msgstr "Каналдардын камдык көчүрмөсү жазылды: {}."
+
+msgctxt "ChannelBackup"
+msgid "Send the channel backup: it now holds the new channel."
+msgstr "Каналдардын камдык көчүрмөсүн жөнөтүңүз: анда эми жаңы канал бар."
+
 msgid "No node in the network map meets the conditions yet. You can paste the address of a node."
 msgstr "Тармак картасындагы бир да түйүн азырынча шарттарга жооп бербейт. Түйүндүн дарегин чаптасаңыз болот."
 
@@ -926,6 +1049,10 @@ msgstr "Lightning свопу тастыкталсынбы?"
 
 msgid "Invalid transaction"
 msgstr "Транзакция туура эмес"
+
+msgctxt "ChannelBackup"
+msgid "Waiting for the channel backup: not sent yet."
+msgstr "Каналдардын камдык көчүрмөсүн күтүүдө: али жөнөтүлө элек."
 
 msgid "removed"
 msgstr "өчүрүлдү"
@@ -7659,22 +7786,6 @@ msgctxt "ChannelOpenProgressDialog|"
 msgid "Ok"
 msgstr "Жарайт"
 
-msgctxt "ChannelOpenProgressDialog|"
-msgid "Save Channel Backup"
-msgstr "Каналдын камдык көчүрмөсүн сактоо"
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "The channel you created is not recoverable from seed."
-msgstr "Сиз түзгөн каналды Seed аркылуу калыбына келтирүүгө болбойт."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "To prevent fund losses, please save this backup on another device."
-msgstr "Каражат жоголбошу үчүн бул камдык көчүрмөнү башка түзмөккө сактаңыз."
-
-msgctxt "ChannelOpenProgressDialog|"
-msgid "It may be imported in another Electrum wallet with the same seed."
-msgstr "Аны ошол эле Seed менен башка Electrum капчыгына импорттоого болот."
-
 msgctxt "Channels|"
 msgid "Do you want to create your first channel?"
 msgstr "Биринчи каналыңызды түзгүңүз келеби?"
@@ -11432,6 +11543,22 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "Save Channel Backup"
+#~ msgstr "Каналдын камдык көчүрмөсүн сактоо"
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "The channel you created is not recoverable from seed."
+#~ msgstr "Сиз түзгөн каналды Seed аркылуу калыбына келтирүүгө болбойт."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "To prevent fund losses, please save this backup on another device."
+#~ msgstr "Каражат жоголбошу үчүн бул камдык көчүрмөнү башка түзмөккө сактаңыз."
+
+#~ msgctxt "ChannelOpenProgressDialog|"
+#~ msgid "It may be imported in another Electrum wallet with the same seed."
+#~ msgstr "Аны ошол эле Seed менен башка Electrum капчыгына импорттоого болот."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Башка түйүн сиздин «{}» капчыгыңызга канал ачты. Каналдын камдык көчүрмөсүн сактоо үчүн бул капчыкты ачыңыз."

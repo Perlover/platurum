@@ -734,9 +734,10 @@ class QEChannelOpener(QObject, AuthMixin):
 
     def _place_chosen(self) -> bool:
         """Platurum (BR-259, track open-gate, design v2 §2.1): Connect and Open Channel... wait until a place of the
-        channel backup is chosen (a wallet without private keys: "Share manually"); no backup object: refused too"""
+        channel backup is chosen (a wallet without private keys: "Share manually"); no backup object, or no gate object
+        (fix round 1, A N1: an opening without the gate would go the upstream way): refused too"""
         backup = getattr(self._wallet, 'channelBackup', None) if self._wallet is not None else None
-        if backup is None:
+        if backup is None or getattr(self._wallet, 'channelGate', None) is None:
             return False
         try:
             return bool(backup.place_chosen())

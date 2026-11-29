@@ -182,7 +182,7 @@ class _OpenerCase(unittest.TestCase):
                                          network=types.SimpleNamespace(proxy=None, is_proxy_tor=None)),
             password='pw',
             # track open-gate (plan v2 §5): a place of the channel backup is chosen, no gate
-            channelBackup=types.SimpleNamespace(place_chosen=lambda: True), channelGate=None)
+            channelBackup=types.SimpleNamespace(place_chosen=lambda: True), channelGate=types.SimpleNamespace())
         self.opener = QEChannelOpener()
         self.opener._wallet = self.wallet
         self.connecting_changes = []
@@ -713,8 +713,11 @@ class TestTheBackupPlaceFirst(_OpenerCase):
         events = []
         self.opener.channelOpenError.connect(lambda message: events.append(message))
         got = {}
-        for name, backup in (('no place', types.SimpleNamespace(place_chosen=lambda: False)), ('no backup', None)):
+        for name, backup, gate in (('no place', types.SimpleNamespace(place_chosen=lambda: False), object()),
+                                   ('no backup', None, object()),
+                                   ('no gate (fix round 1, A N1)', types.SimpleNamespace(place_chosen=lambda: True), None)):
             self.wallet.channelBackup = backup
+            self.wallet.channelGate = gate
             self.opener.connectPeer()
             with mock.patch(MOD + '.QETxFinalizer', _FakeFinalizer):
                 self.opener.openChannel()
@@ -722,8 +725,9 @@ class TestTheBackupPlaceFirst(_OpenerCase):
             self.opener.authProceed()
             QCoreApplication.processEvents()
             got[name] = (len(mgr.calls), len(made), len(self.open_calls), self.opener.connecting, self.opener.opening)
-        self.assertEqual({'no place': (0, 0, 0, False, False), 'no backup': (0, 0, 0, False, False)}, got)
-        self.assertEqual(['First choose where to keep the channel backup: the “Channel backup” line at the top.'] * 2,
+        self.assertEqual({'no place': (0, 0, 0, False, False), 'no backup': (0, 0, 0, False, False),
+                          'no gate (fix round 1, A N1)': (0, 0, 0, False, False)}, got)
+        self.assertEqual(['First choose where to keep the channel backup: the “Channel backup” line at the top.'] * 3,
                          events)
 
     def test_with_a_place_the_gate_reaches_the_core(self):

@@ -376,6 +376,8 @@ class QEChannelGate(QObject):
         with self._lock:
             g = self._gates[cid]
             g.future = loop.create_future()
+        if self._stopping:  # fix round 1 (A N2): stop() ran before the future existed — it could not cancel it
+            raise GateStopped()
         if not _places(self._store()):
             self._resolve(g, 'written')  # only "Share manually" (or no keys): no saving (design v2 §2.4)
         else:
@@ -575,6 +577,8 @@ class QEChannelGate(QObject):
     def _maybe_rebroadcast(self, chan, store) -> None:
         """plan v2 Р8: a send was attempted and the tx is still LOCAL: one more send under the same freshness rule"""
         cid = chan.channel_id
+        if not self._alive():  # fix round 1 (A N4): a stopped wallet never broadcasts (brief item 7)
+            return
         if cid in self._rebroadcast or funding_height(self.wallet, chan) != TX_HEIGHT_LOCAL:
             return
         if not self._fresh(store, cid):
@@ -582,6 +586,8 @@ class QEChannelGate(QObject):
         self._rebroadcast.add(cid)
 
         async def again():
+            if not self._alive():
+                return
             try:
                 await self.lnworker.finish_held_opening(chan, send=True)
             except Exception:
@@ -590,7 +596,13 @@ class QEChannelGate(QObject):
 
     async def _finish_restart(self, g: _Gate, kind: str) -> None:
         try:
-            if kind in ('written', 'yes'):
+            if kind in ('written', 'yes') and self._cancel_only(g.chan):
+                # fix round 1 (A N3): the ~1000 blocks (or a spent input) crossed while the row waited: nothing is sent
+                with self._lock:
+                    g.phase = 'cancel_only'
+                    g.resolution = None
+                self._show(g)
+            elif kind in ('written', 'yes'):
                 ok = await self.lnworker.finish_held_opening(g.chan, send=True, mark_sent=lambda: self.mark_sent(g.chan))
                 if ok:
                     with self._lock:
@@ -651,7 +663,7 @@ class QEChannelGate(QObject):
 
     def _asked(self, cid: bytes, ids) -> None:
         g = self._gate(cid)
-        if g is None or g.resolution is not None:
+        if g is None or g.resolution is not None or g.phase == 'cancel_only':  # fix round 1 (A N3)
             return
         with self._lock:
             g.share_ids = frozenset(ids)
@@ -705,9 +717,12 @@ class QEChannelGate(QObject):
 
     def _fail_lines(self, g: _Gate, store) -> List[str]:
         places = {p['id']: p for p in _places(store)}
-        failing = [(pid, r.error) for pid, r in g.results.items() if not r.ok and pid in places]
-        if not failing and g.timed_out:
-            failing = [(pid, 'timeout') for pid in places if pid not in g.results]
+        with self._lock:  # fix round 1 (B N1): the asyncio thread writes g.results; this runs on the GUI thread
+            results = dict(g.results)
+            timed_out = g.timed_out
+        failing = [(pid, r.error) for pid, r in results.items() if not r.ok and pid in places]
+        if not failing and timed_out:
+            failing = [(pid, 'timeout') for pid in places if pid not in results]
         lines = []
         if failing:
             pid, err = failing[0]

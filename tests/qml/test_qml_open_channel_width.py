@@ -12,6 +12,7 @@ reach past it (the buttons included). Before the cure the two buttons in one Row
 widened that column past the screen at x2.
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -461,6 +462,209 @@ class TestTheProgressWindowWhileTheOpeningWaits(unittest.TestCase):
                                      (out['shown'], out['outside'], out['allowClose'], out['title'], out['buttons'],
                                       out['fitsHeight']))
 
+
+# ---- track open-gate, fix round 1: review B's probe (I3, I4), adopted
+
+LONG = 'platurum-channels-0a1b2c3d4e5f.txt'
+SUCCESS_INFO = ('Канал установлен. Канал можно будет использовать после 3 подтверждений\n\n'
+                f'Копия каналов записана: {LONG} и ещё 2 места.\n'
+                'Отправьте копию каналов — в ней теперь новый канал.')
+CANCELLED = 'Открытие отменено. Средства на месте.'
+
+
+def _outcome_scene(state, info, error, share):
+    s = _PROGRESS_SCENE.replace('%LIVE%', json.dumps({'state': '', 'cid': '', 'title': '', 'lines': [], 'buttons': []}))
+    s = s.replace("        dlg.open()\n    })",
+                  "        dlg.open()\n        dlg.state = %s\n        dlg.info = %s\n        dlg.error = %s\n"
+                  "        dlg.shareBackup = %s\n    })" % (json.dumps(state), json.dumps(info), json.dumps(error),
+                                                       'true' if share else 'false'))
+    s = s.replace("        walk(dlg.contentItem.parent)\n",
+                  "        walk(dlg.contentItem.parent)\n        if (dlg.footer) walk(dlg.footer)\n"
+                  "        var fb = []\n        function fwalk(item) { var k = item.children || [];"
+                  " for (var i = 0; i < k.length; i++) { var c = k[i]; if (!c.visible) continue;"
+                  " if (('' + c).indexOf('M3Button') === 0) fb.push('' + c.text); fwalk(c) } }\n"
+                  "        if (dlg.footer) fwalk(dlg.footer)\n")
+    s = s.replace("return JSON.stringify({ outside: outside,", "return JSON.stringify({ footerButtons: fb, outside: outside,")
+    assert 'dlg.state =' in s and 'footerButtons' in s and 'fwalk' in s
+    return s
+
+
+def _run_scene(scene_text, setting, theme):
+    scene = tempfile.NamedTemporaryFile('w', suffix='.qml', delete=False, encoding='utf-8')
+    try:
+        scene.write(scene_text)
+        scene.close()
+        proc = subprocess.run([sys.executable, '-c', _RUN, M3, scene.name, str(setting), '1.0', theme],
+                              capture_output=True, text=True, env=dict(os.environ, QT_QPA_PLATFORM='offscreen'),
+                              timeout=180)
+    finally:
+        os.unlink(scene.name)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        raise AssertionError(f'scene failed (exit {proc.returncode}): {proc.stdout[-2000:]} {proc.stderr[-3000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'])
+    return out
+
+
+def _cut_backup_row():
+    src = open(os.path.join(M3, 'ChannelsTab.qml'), encoding='utf-8').read()
+    start = src.index('M3Card {\n                    id: backupRow')
+    depth = 0
+    for i in range(start, len(src)):
+        if src[i] == '{':
+            depth += 1
+        elif src[i] == '}':
+            depth -= 1
+            if depth == 0:
+                return src[start:i + 1].replace('Daemon.currentWallet.channelBackup', 'backupStub').replace('var gate = Daemon.currentWallet ? Daemon.currentWallet.channelGate : null', 'var gate = gateStub')
+    raise AssertionError('no end of backupRow')
+
+
+_ROW_SCENE = r'''ApplicationWindow {
+    id: app
+    width: 360
+    height: 2400
+    visible: true
+    property int statusBarHeight: 0
+    property QtObject m3: M3Theme {}
+    property var routes: ({ channelBackup: '' })
+    function pushPageOnRoot(x) {}
+    QtObject {
+        id: backupStub
+        property var state: (%STATE%)
+        function share() {}
+        function saveNow() {}
+        function writeAgain(p) {}
+    }
+    Item { id: root; property bool _lightning: true }
+    QtObject {
+        id: gateStub
+        property var calls: []
+        function act(a, p) { calls = calls.concat([a + ':' + p]) }
+    }
+    ColumnLayout {
+        id: col
+        x: 16
+        width: 328
+%ROW%
+    }
+    function measure() {
+        var outside = []
+        var buttons = []
+        function walk(item) {
+            var kids = item.children || []
+            for (var i = 0; i < kids.length; i++) {
+                var c = kids[i]
+                if (!c.visible || c.width <= 0 || c.height <= 0) continue
+                var p = c.mapToItem(null, 0, 0)
+                if (c.objectName === 'channelBackupStateButton') buttons.push({ text: '' + c.text, x: p.x, y: p.y, w: c.width, h: c.height })
+                if (p.x < col.x - 0.5 || p.x + c.width > col.x + col.width + 0.5)
+                    outside.push({ type: ('' + c).split('(')[0], x: p.x, w: c.width,
+                                   text: c.text !== undefined ? ('' + c.text).slice(0, 40) : '' })
+                walk(c)
+            }
+        }
+        walk(backupRow)
+        var pressed = []
+        function press(item) {
+            var kids = item.children || []
+            for (var i = 0; i < kids.length; i++) {
+                if (kids[i].objectName === 'channelBackupStateButton' && kids[i].visible) kids[i].clicked()
+                press(kids[i])
+            }
+        }
+        press(backupRow)
+        var overlaps = []
+        for (var a = 0; a < buttons.length; a++)
+            for (var b = a + 1; b < buttons.length; b++) {
+                var A = buttons[a], B = buttons[b]
+                if (A.x < B.x + B.w - 0.5 && B.x < A.x + A.w - 0.5 && A.y < B.y + B.h - 0.5 && B.y < A.y + A.h - 0.5)
+                    overlaps.push([A.text, B.text])
+            }
+        return JSON.stringify({ shown: backupRow.visible && backupRow.height > 0, outside: outside,
+                                buttons: buttons.map(function(x) { return x.text }), overlaps: overlaps,
+                                rowWidth: backupRow.width, calls: gateStub.calls })
+    }
+}
+'''
+
+TITLE = 'Канал с Kestrel Mountain ждёт копии'
+_ROWS = {
+    '(a) decide': {'number': 1, 'tone': 'error', 'title': TITLE,
+                   'lines': [f'Канал с Kestrel Mountain готов, но его копию не удалось записать в {LONG}.',
+                             'Нет доступа к файлу.', 'Транзакция открытия ещё не отправлена — средства на месте.'],
+                   'buttons': [{'action': 'gate_retry', 'text': 'Повторить', 'place': '01'},
+                               {'action': 'gate_manual', 'text': 'Сохранить вручную', 'place': '01'},
+                               {'action': 'gate_cancel', 'text': 'Отменить открытие', 'place': '01'}]},
+    '(b) ask': {'number': 1, 'tone': 'error', 'title': TITLE,
+                'lines': ['Копию отправили?', 'Транзакция открытия уйдёт в сеть только после вашего «Да».'],
+                'buttons': [{'action': 'gate_yes', 'text': 'Да, открыть канал', 'place': '01'},
+                            {'action': 'gate_no', 'text': 'Нет', 'place': '01'}]},
+    '(c) cancel only': {'number': 1, 'tone': 'error', 'title': TITLE,
+                        'lines': ['Транзакция открытия не отправлена: этот канал уже не открыть. Отмените открытие — '
+                                  'средства на месте.'],
+                        'buttons': [{'action': 'gate_cancel', 'text': 'Отменить открытие', 'place': '01'}]},
+}
+
+
+class TestTheGateRowsAndOutcomes(unittest.TestCase):
+    """track open-gate, fix round 1 (review B I3 / I4, its probe adopted): at 360 dp, 100 % light and 150 % dark —
+    the REAL ChannelOpenProgressDialog.qml in `success` (own.* lines + "Share the backup") and `failed` ([own.cancelled])
+    stays inside the window and offers its buttons; the Channels-tab state row in the three forms of state 1 (cut out of
+    ChannelsTab.qml as TEXT: linter for that part) stays inside its column, its buttons do not overlap, and a press on
+    each reaches the gate with its action; the progress window's buttons reach the gate. Texts: the Russian of the
+    catalogue (the longer of the design's two languages)."""
+
+    def test_progress_success_and_failed(self):
+        for name, (state, info, error, share, want) in {
+                # the scene runs without the app's translator: the button's English (design v1 §7 settings.share)
+                'success + share': ('success', SUCCESS_INFO, '', True, ['Ok', 'Share the backup']),
+                'failed cancelled': ('failed', '', CANCELLED, False, ['Ok'])}.items():
+            for setting, theme in ((100, 'light'), (150, 'dark')):
+                with self.subTest(case=name, setting=setting, theme=theme):
+                    out = _run_scene(_outcome_scene(state, info, error, share), setting, theme)
+                    self.assertEqual((True, [], True), (out['shown'], out['outside'], out['allowClose']))
+                    self.assertEqual(sorted(want), sorted(out['footerButtons']))
+
+    def test_row_of_state_1(self):
+        row = _cut_backup_row()
+        for name, st in _ROWS.items():
+            for setting, theme in ((100, 'light'), (150, 'dark')):
+                with self.subTest(form=name, setting=setting, theme=theme):
+                    scene = _ROW_SCENE.replace('%STATE%', json.dumps(st)).replace('%ROW%', row)
+                    out = _run_scene(scene, setting, theme)
+                    self.assertEqual((True, [], [], [b['text'] for b in st['buttons']],
+                                      [b['action'] + ':01' for b in st['buttons']]),
+                                     (out['shown'], out['outside'], out['overlaps'], out['buttons'], out['calls']))
+
+
+    def test_positive_control_the_row_probe_sees_an_overflow(self):
+        """the scene is live: a button wider than the column (one unbreakable word) IS reported outside"""
+        row = _cut_backup_row()
+        st = dict(_ROWS['(c) cancel only'], buttons=[{'action': 'gate_cancel', 'text': 'Ж' * 60, 'place': '01'}])
+        out = _run_scene(_ROW_SCENE.replace('%STATE%', json.dumps(st)).replace('%ROW%', row), 150, 'dark')
+        self.assertNotEqual([], out['outside'])
+
+
+    def test_progress_buttons_reach_the_gate(self):
+        for name in ('backup_failed', 'ask_sent'):
+            live = _LIVE[name]
+            scene = _PROGRESS_SCENE.replace('%LIVE%', json.dumps(live))
+            scene = scene.replace("        function act(action, cid) {}\n",
+                                  "        property var calls: []\n"
+                                  "        function act(action, cid) { calls = calls.concat([action + ':' + cid]) }\n")
+            scene = scene.replace("        walk(dlg.contentItem.parent)\n",
+                                  "        walk(dlg.contentItem.parent)\n"
+                                  "        function press(item) { var k = item.children || []; for (var i = 0; i < k.length; i++)"
+                                  " { if (k[i].objectName === 'channelGateButton' && k[i].visible) k[i].clicked(); press(k[i]) } }\n"
+                                  "        press(dlg.contentItem.parent)\n")
+            scene = scene.replace("return JSON.stringify({ outside: outside,", "return JSON.stringify({ calls: gateStub.calls, outside: outside,")
+            assert 'gateStub.calls' in scene and 'press(dlg' in scene
+            out = _run_scene(scene, 150, 'dark')
+            with self.subTest(state=name):
+                self.assertEqual([b['action'] + ':01' for b in live['buttons']], out['calls'])
 
 if __name__ == '__main__':
     unittest.main()

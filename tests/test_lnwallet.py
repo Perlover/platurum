@@ -2436,22 +2436,33 @@ class TestOpenGateOnTheToyServer(ToyServerTestCase):
         self.assertEqual(txid, spender.txid())
         self.assertEqual(['hold', 'mark_sent', ('sent', True), 'end'], [x for x in log if x != 'begin'])
 
-    async def test_cancel_with_the_peer_connected(self):  # Ц17 (V17) — edit F2
+    async def test_cancel_with_the_peer_connected(self):  # Ц17 (V17) — edit F2; fix round 1 P3
         alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
         txid = chan.funding_outpoint.txid
         cid = chan.channel_id
         said = []
+        events = []  # fix round 1 (P3): every save and the error, in their order, with what the save carried
         real_send = peer.send_message
+        real_save = alice.save_db
+
+        def save_db():
+            events.append(('save', cid.hex() in alice.db.get_dict('channels'), alice.db.get_transaction(txid) is None))
+            real_save()
+        alice.save_db = save_db
 
         def send_message(name, **kw):
             if name == 'error':  # what the wallet held when it spoke: the removal comes first
                 said.append((name, kw.get('channel_id'), cid in alice.lnworker.channels,
                              alice.db.get_transaction(txid) is None))
+                events.append(('error',))
             return real_send(name, **kw)
         peer.send_message = send_message
         gate.decision.set_result('cancel')
         await asyncio.wait_for(task, 10)
         self.assertEqual([('error', cid, False, True)], said)
+        # P3: the save right before the error already holds neither the channel nor the local funding tx
+        before_error = events[:events.index(('error',))]
+        self.assertEqual(('save', False, True), [e for e in before_error if e[0] == 'save'][-1])
         self.assertNotIn(cid, alice.lnworker.channels)
         self.assertNotIn(cid.hex(), alice.db.get_dict('channels'))
         self.assertIsNone(alice.adb.get_transaction(txid))
@@ -2459,6 +2470,56 @@ class TestOpenGateOnTheToyServer(ToyServerTestCase):
         self.assertEqual(set(prevouts), spendable & set(prevouts))  # the coins are free again
         self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
         self.assertEqual([('cancelled', True), 'end'], log[-2:])
+
+    async def test_the_mark_is_saved_before_the_broadcast(self):  # fix round 1 P1 (review B's cell, adopted)
+        """inside the REAL finish_held_opening the persisted mark "a send was attempted" comes BEFORE the broadcast
+        (plan v2 Р9, F3: a process killed between them must never leave a broadcast tx whose channel still offers
+        «Cancel opening»)"""
+        alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
+        order = []
+        real = alice.network.try_broadcasting
+
+        async def try_broadcasting(t, name):
+            order.append('broadcast')
+            return await real(t, name)
+        alice.network.try_broadcasting = try_broadcasting
+        ok = await alice.lnworker.finish_held_opening(chan, send=True, mark_sent=lambda: order.append('mark_sent'))
+        self.assertEqual((True, ['mark_sent', 'broadcast']), (ok, order))
+        gate.decision.set_result('send')  # the recording gate's own end (the same tx again: harmless)
+        await asyncio.gather(task, return_exceptions=True)
+
+    async def test_a_mark_that_cannot_be_saved_sends_nothing(self):  # fix round 1 P1: `mark_sent` raises
+        from electrum.gui.qml.qechannelbackup import WalletStopped
+        alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
+        order = []
+        real = alice.network.try_broadcasting
+
+        async def try_broadcasting(t, name):
+            order.append('broadcast')
+            return await real(t, name)
+        alice.network.try_broadcasting = try_broadcasting
+
+        def mark_sent():
+            order.append('mark_sent')
+            raise WalletStopped()  # the wallet stopped: the mark cannot be saved
+        with self.assertRaises(WalletStopped):
+            await alice.lnworker.finish_held_opening(chan, send=True, mark_sent=mark_sent)
+        self.assertEqual(['mark_sent'], order)
+        self.assertIsNone(await self.spender_of_within(prevouts[0], timeout=1))
+        gate.decision.set_result('cancel')
+        await asyncio.gather(task, return_exceptions=True)
+
+    async def test_a_seen_funding_tx_is_never_cancelled(self):  # fix round 1 P4: the guard of the cancel
+        alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()
+        txid = chan.funding_outpoint.txid
+        await self.broadcast(tx)  # the server (and so the wallet) has seen the funding tx
+        self.assertNotEqual(TX_HEIGHT_LOCAL, alice.adb.get_tx_height(txid).height())
+        with self.assertRaises(Exception):
+            await alice.lnworker.finish_held_opening(chan, send=False)
+        self.assertIn(chan.channel_id, alice.lnworker.channels)
+        self.assertIsNotNone(alice.adb.get_transaction(txid))
+        gate.decision.set_result('send')
+        await asyncio.gather(task, return_exceptions=True)
 
     async def test_the_send_is_refused_before_anything_is_written(self):  # Ц10 (V10) — edit F3
         alice, peer, gate, task, chan, tx, prevouts, log = await self.held_opening()

@@ -1698,6 +1698,98 @@ class TestTheOpenGate(_Case):
             for p in reversed(patches):
                 p.stop()
 
+    async def test_a_restart_row_resolves_once(self):  # fix round 1 P2 (review B's cell, adopted)
+        """a tap on «Cancel opening» that arrives after «Retry» made every place hold the package (the send started,
+        the row has not redrawn yet) must not end the opening a second time"""
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)
+        try:
+            await self.until(lambda: b.state_view().number == 1)
+            release = asyncio.Event()
+
+            async def finish(c, *, send, mark_sent=None):
+                if send:
+                    if mark_sent is not None:
+                        mark_sent()
+                    await release.wait()  # the broadcast is on its way
+                    log.append('broadcast')
+                    return True
+                log.append('cancel')
+                return True
+            lw.finish_held_opening = finish
+            cid = chan.channel_id.hex()
+            g.act('gate_retry', cid)
+            await self.until(lambda: g._gate(chan.channel_id) is not None
+                             and g._gate(chan.channel_id).resolution == 'written')
+            g.act('gate_cancel', cid)  # the late tap
+            await asyncio.sleep(0.3)
+            release.set()
+            await self.until(lambda: 'broadcast' in log)
+            await asyncio.sleep(0.3)
+            self.assertEqual(['broadcast'], self.ends(log))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_a_stop_between_begin_and_hold_never_waits(self):  # fix round 1 (A N2)
+        lw = self.alice()
+        chan, b, g, docs, log = await self.opening(lw)
+        docs.hang.clear()
+        g.begin(chan)
+        g.stop()  # the wallet goes before hold() made its future
+        task = asyncio.ensure_future(g.hold(chan, None))
+        await asyncio.sleep(0.5)
+        docs.hang.set()
+        error = type(task.exception()).__name__ if task.done() else None
+        self.assertEqual((True, 'GateStopped', []), (task.done(), error, self.ends(log)))
+
+    async def test_a_yes_past_the_age_limit_sends_nothing(self):  # fix round 1 (A N3): «Yes» after the Share sheet
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)
+        try:
+            await self.until(lambda: b.state_view().number == 1)
+            returns = []
+            b.share = lambda on_return=None: returns.append(on_return)  # the person is in the system Share sheet
+            g.act('gate_manual', chan.channel_id.hex())
+            with mock.patch.object(lw.wallet.adb, 'get_local_height', lambda: 1000 + 1001):
+                g._scan()  # meanwhile the opening became older than the ~1000 blocks
+                await self.until(lambda: [x['action'] for x in b.state_view().buttons] == ['gate_cancel'])
+                returns[0]()  # back from Share
+                await asyncio.sleep(0.2)
+                # the row stays «Cancel opening» only: no «Did you send the backup?» over it
+                self.assertEqual(['gate_cancel'], [x['action'] for x in b.state_view().buttons])
+                g.act('gate_yes', chan.channel_id.hex())
+                await asyncio.sleep(0.4)
+                self.assertEqual(([], ['gate_cancel']), (self.ends(log), [x['action'] for x in b.state_view().buttons]))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_a_retry_past_the_age_limit_sends_nothing(self):  # fix round 1 (A N3): the check at the send
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)
+        try:
+            await self.until(lambda: b.state_view().number == 1)
+            with mock.patch.object(lw.wallet.adb, 'get_local_height', lambda: 1000 + 1001):
+                g.act('gate_retry', chan.channel_id.hex())  # no scan in between: the row still offers Retry
+                await self.until(lambda: [x['action'] for x in b.state_view().buttons] == ['gate_cancel'])
+                await asyncio.sleep(0.3)
+                self.assertEqual(([], ['gate_cancel']), (self.ends(log), [x['action'] for x in b.state_view().buttons]))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    async def test_a_stopped_wallet_does_not_send_again(self):  # fix round 1 (A N4), the case 8 of Ц11 stopped
+        lw = self.alice()
+        chan, b, g, log, patches = await self.restart(lw, since_ago=3600, sent=True)
+        try:
+            with mock.patch.object(b, 'alive', lambda: False):  # before the gate's first look (it is posted)
+                await asyncio.sleep(1.0)
+                self.assertEqual([], self.ends(log))
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
     async def test_the_dot_once_per_process(self):  # Ц20 (V19)
         lw = self.alice()
         chan, b, g, log, patches = await self.restart(lw, since_ago=25 * 3600)

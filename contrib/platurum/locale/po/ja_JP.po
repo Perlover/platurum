@@ -419,6 +419,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{}には、{}とのチャネルについて、このスマートフォンより新しい状態があります。何も上書きされていません。このスマートフォンからチャネルを強制クローズしないでください：ノードにクローズを依頼してください。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{}には、{}とのチャネルの別の状態があります：2台のデバイスで使われました。何も上書きされていません。"
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "このウォレットはチャネルを自動でバックアップしません"
@@ -487,6 +497,10 @@ msgstr "このウォレットを使う別のデバイスが{}に書き込んで�
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "新しいチャネルはまだバックアップに入っていません。ウォレットが自動で再試行します。"
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "最後の支払い後のチャネルの状態は、まだ書き込まれていません。ウォレットが自動で再試行します。"
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -645,6 +659,24 @@ msgstr "このスマートフォンのみ"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "まだバックアップにありません"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "保存された状態では、このチャネルを自分でクローズすることはできません"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "支払い中：状態は支払いの完了時に書き込まれます"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "状態を書き込み済み · No. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "{}以降、状態が書き込まれていません"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7573,6 +7605,10 @@ msgid "Channel backup"
 msgstr "チャネルのバックアップ"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "バックアップは、チャネルと一緒に、支払いと支払いの間のチャネルの状態も保持します。相手のノードが長い間（14日以上）いなくなった場合は、その後チャネルを自分でクローズできるようになります。支払い中にスマートフォンを紛失した場合、チャネルをクローズできるのはノードだけです。"
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "保存先"
 
@@ -7612,6 +7648,10 @@ msgstr "このフォルダはSyncthingなどのアプリがコピーします"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "同期アプリが古いコピーを戻しました：そのアプリの設定を確認してください。"
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "このファイルがスマートフォンの外に出たかどうか、ウォレットには分かりません。同期アプリがコピーする前にスマートフォンを紛失すると、保存された状態に最後の支払いが含まれていない可能性があります。"
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

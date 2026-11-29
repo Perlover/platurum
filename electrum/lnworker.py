@@ -80,7 +80,7 @@ from .lnutil import (
     channel_backup_body, is_keyed_channel_backup_body, channel_backup_key_from_xprv,
     encrypt_channel_backup_package, decrypt_channel_backup_package,
     decrypt_channel_backup_package_with_tail, channel_backup_records_hash, ChannelBackupNotForThisWallet,
-    ChannelBackupPackageError, channel_backup_package_hash, channel_backup_tombstones,
+    ChannelBackupPackageError, channel_backup_package_hash, channel_backup_tombstones, ChannelStateRecord,
     OnchainChannelBackupStorage, ln_compare_features, IncompatibleLightningFeatures, PaymentFeeBudget,
     NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE, GossipForwardingMessage, MIN_FUNDING_SAT,
     MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE, MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, RecvMPPResolution, ReceivedMPPStatus,
@@ -1890,6 +1890,10 @@ class ChannelBackupPlaceReading:
     unreadable_records: int = 0
     records: Tuple[bytes, ...] = ()
     gone: FrozenSet[bytes] = frozenset()
+    # BR-267 (track state-write, plan v2 D11): the state records of field 4 as the judge compares them, and a field
+    # this version cannot read (the judge: 'diverged', §11 М8); `hash` includes the state records (plan v2 D3)
+    states: Mapping[bytes, 'ChannelStateSummary'] = dataclasses.field(default_factory=dict)
+    states_unknown: bool = False
 
 
 class ChannelBackupPeerUnreachable(Exception):
@@ -5773,16 +5777,43 @@ class LNWallet(Logger):
             records.append((channel_id, bytes.fromhex(blob)))
         return records
 
+    def wallet_channel_state_records(self, record_ids, saved_at_for) -> List[Tuple[bytes, ChannelStateRecord]]:
+        """Platurum (BR-267, track state-write, plan v2 D2): (channel id, state record) of every live channel whose static
+        record the package carries and that has a state (FUNDED and later, not REDEEMED). Called where the core changes
+        the channels (the asyncio loop). A record that cannot be built raises ChannelBackupPackageIncomplete: a package
+        silently without it would let a place lose that channel's state."""
+        out = []
+        for channel_id in sorted(bytes(x) for x in record_ids):
+            chan = self._channels.get(channel_id)
+            if chan is None:
+                continue  # an imported record: no state of this wallet
+            try:
+                record = chan.state_backup_record(saved_at_for)
+                if record is not None:
+                    ChannelStateRecord.from_bytes(record.to_bytes())  # what a reader of this version reads back
+            except Exception as e:
+                raise ChannelBackupPackageIncomplete(channel_id) from e
+            if record is not None:
+                out.append((channel_id, record))
+        return out
+
     def export_channel_backup_records(self, records: Sequence[bytes], *, seq: int, node: bytes, gone=(),
+                                      states: Optional[Sequence[bytes]] = None, states_omitted: bool = False,
                                       password=None) -> str:
         """the keyed package of the given records with its number, node and tombstones (never the legacy format). A
-        tombstone of a channel whose record the package carries is never written (restore-lightning, plan v2 Р4)."""
+        tombstone of a channel whose record the package carries is never written (restore-lightning, plan v2 Р4).
+        BR-267 (plan v2 D11): `states` (a list, also empty) writes field 4; `states_omitted` writes it with flag bit 0
+        («Share»); None and False — no field (the package of before)."""
         key = self._channel_backup_key(password)
         tombstones = channel_backup_tombstones(records, gone)
-        encrypted = encrypt_channel_backup_package(list(records), key, seq=seq, node=node, gone=tombstones)
+        encrypted = encrypt_channel_backup_package(list(records), key, seq=seq, node=node, gone=tombstones,
+                                                   states=states, states_omitted=states_omitted)
         pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(encrypted), key)
         assert list(records) == pkg.records and pkg.seq == seq and pkg.node == node and pkg.gone == tombstones, \
             "encrypt failed"
+        written = states is not None or states_omitted
+        assert (pkg.states_field == written and not pkg.states_unknown and pkg.states_omitted == bool(states_omitted)
+                and sorted(pkg.states) == sorted(bytes(r) for r in (states or ()))), "encrypt failed"
         return encrypted
 
     def export_wallet_channel_backups(self, *, seq: int, node: bytes, gone=(), password=None) -> Optional[str]:
@@ -5825,9 +5856,14 @@ class LNWallet(Logger):
                 ids.append(ImportedChannelBackupStorage.from_bytes(record).channel_id())
             except Exception:
                 unreadable_records += 1
+        states = {}
+        for record in pkg.states:  # the parser handed over only records it read (a field it cannot read: none)
+            r = ChannelStateRecord.from_bytes(record)
+            states[r.channel_id] = r.summary()
         return ChannelBackupPlaceReading(
-            kind='records', ids=frozenset(ids), hash=channel_backup_package_hash(pkg.records, pkg.gone), seq=pkg.seq,
-            node=pkg.node, unreadable_records=unreadable_records, records=tuple(pkg.records), gone=pkg.gone)
+            kind='records', ids=frozenset(ids), hash=channel_backup_package_hash(pkg.records, pkg.gone, pkg.states),
+            seq=pkg.seq, node=pkg.node, unreadable_records=unreadable_records, records=tuple(pkg.records), gone=pkg.gone,
+            states=states, states_unknown=pkg.states_unknown)
 
     # --- Platurum (BR-259, track restore-lightning, plan v2 Р2): a source the person chose ---
 

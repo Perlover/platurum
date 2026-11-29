@@ -431,6 +431,16 @@ msgstr "Nieprawidłowy typ klucza"
 msgid "Unsupported wallet type"
 msgstr "Nieobsługiwany typ portfela"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} zawiera nowszy stan kanału z węzłem {}, niż ma ten telefon. Nic nie zostało nadpisane. Nie wymuszaj zamknięcia kanału z tego telefonu: poproś węzeł o jego zamknięcie."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} zawiera inny stan kanału z węzłem {}: używały go dwa urządzenia. Nic nie zostało nadpisane."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Ten portfel nie tworzy sam kopii zapasowej kanałów"
@@ -499,6 +509,10 @@ msgstr "Inne urządzenie z tym portfelem zapisuje do {}. Nic nie zostało nadpis
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Nowego kanału nie ma jeszcze w kopii zapasowej. Portfel sam spróbuje ponownie."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Stan kanału po ostatniej płatności nie jest jeszcze zapisany. Portfel sam spróbuje ponownie."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -661,6 +675,24 @@ msgstr "Tylko na tym telefonie"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Jeszcze nie w kopii zapasowej"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Zachowany stan tego kanału nie pozwala zamknąć go samodzielnie"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Trwa płatność: stan zostanie zapisany, gdy się zakończy"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Stan zapisany · nr {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Stan niezapisany od {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7677,6 +7709,10 @@ msgid "Channel backup"
 msgstr "Kopia zapasowa kanałów"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Razem z kanałami kopia zapasowa przechowuje ich stan między płatnościami. Jeśli drugi węzeł zniknie na długo (14 dni lub dłużej), kanał będzie można wtedy zamknąć samodzielnie. Jeśli zgubisz telefon w trakcie płatności, kanał może zamknąć tylko węzeł."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Gdzie ją przechowywać"
 
@@ -7716,6 +7752,10 @@ msgstr "Syncthing lub inna aplikacja kopiuje ten folder"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Aplikacja synchronizacji przywróciła starą kopię: sprawdź jej ustawienia."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Portfel nie widzi, czy ten plik opuścił telefon. Jeśli zgubisz telefon, zanim aplikacja synchronizacji go skopiuje, w zachowanym stanie może brakować ostatnich płatności."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

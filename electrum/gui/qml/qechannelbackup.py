@@ -30,13 +30,13 @@ import concurrent.futures
 import asyncio
 from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Sequence, Set, Tuple, Any, FrozenSet
 
-from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QLocale, QDateTime
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QLocale, QDateTime, QDate, QTimer, QThread
 
 from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
 from electrum.util import register_callback, unregister_callback, trigger_callback, get_asyncio_loop, InvalidPassword
 from electrum.lnchannel import ChannelState
-from electrum.lnutil import channel_backup_package_hash
+from electrum.lnutil import channel_backup_package_hash, ImportedChannelBackupStorage, STATE_CLEAN, STATE_STALE, STATE_FINAL
 
 from . import qesaf
 
@@ -61,18 +61,23 @@ ROLLBACKS_KEPT = 5
 MAX_READ = 1024 * 1024              # bytes: a bigger file is not a backup of this wallet
 QR_MAX_CHARS = 1200                 # characters of the package string a QR code is shown for
 STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all wallets at the app's quit (edit E4)
+STATE_GRACE = 30.0                  # s: BR-267 (plan v2 D6): a place behind only in the channel states is not state 5 yet
 
-# the errors of a place (PlaceResult.error, place['error']); plan v2 §2
+# the errors of a place (PlaceResult.error, place['error']); plan v2 §2; BR-267 (plan v2 D7): the two stops of rule (г)
 TEMPORARY = ('io', 'timeout', 'locked', 'package')
-PERMANENT = ('no_access', 'gone', 'unreadable', 'other_node', 'second_device', 'diverged', 'nokeys')
+PERMANENT = ('no_access', 'gone', 'unreadable', 'other_node', 'second_device', 'diverged', 'nokeys',
+             'state_ahead', 'state_conflict')
 FAILED = ('no_access', 'gone', 'unreadable', 'other_node')   # states 3 / 4
-STOPPED = ('second_device', 'diverged')                       # state 5; «View» → the restore page only for diverged
+STOPPED = ('second_device', 'diverged', 'state_ahead', 'state_conflict')  # state 5; «View» → the restore page only for diverged
 
 PLACE_DEFAULTS = {
     'id': '', 'kind': 'file', 'uri': '', 'name': '', 'provider': '', 'local': False, 'synced': None,
     'written_hash': None, 'written_seq': None, 'written_ts': None, 'written_ids': [],
     'verified_ts': None, 'rollbacks': [], 'checked_ts': None,
     'error': None, 'error_ts': None, 'added_ts': 0,
+    # BR-267 (plan v2 D5): {'hash', 'static', 'states': {cid hex: [ctn, kind, saved_at]}} of the last good write — valid
+    # only while its 'hash' is the place's written_hash; the channel and its node a stop of rule (г) is about (hex)
+    'written_state': None, 'error_cid': None, 'error_node': None,
 }
 
 
@@ -225,27 +230,65 @@ class Verdict:
     error: Optional[str] = None       # one of PERMANENT when not write
     rule: str = ''                    # 'empty' | 'a' | 'v' | the error (for the cells and the log)
     ours_readable: bool = False       # rows 2-5 passed: opens with our key, our node or none, number <= our counter
+    channel: Optional[bytes] = None   # BR-267: the channel a stop of rule (г) is about
+    node: Optional[bytes] = None      # and its node, from the place's own static record of it (plan v2 D5, E5)
+
+
+def _node_of_record(reading, cid: bytes) -> Optional[bytes]:
+    """the node of channel `cid` as the place's static record names it (also a channel this wallet does not hold)"""
+    for record in getattr(reading, 'records', ()) or ():
+        try:
+            cb = ImportedChannelBackupStorage.from_bytes(record)
+        except Exception:
+            continue
+        if cb.channel_id() == cid:
+            return bytes(cb.node_id)
+    return None
 
 
 def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSet[bytes], node: bytes,
-          package_seq: int) -> Verdict:
+          package_seq: int, states: Optional[Dict[bytes, Any]] = None) -> Verdict:
     """plan v2 §3.1, rows 1-8 (row 0, InvalidPassword, is the caller's). `reading` — lnworker.ChannelBackupPlaceReading
-    or None for a file bigger than MAX_READ."""
+    or None for a file bigger than MAX_READ.
+    BR-267 (track state-write, plan v2 D7): a field 4 this version cannot read → diverged (§11 М8); `states` — the state
+    summaries of the package about to be written ({channel id: ChannelStateSummary}); with them, rule (г) before (а) and
+    (в): the place holds a newer state of a channel, or a state of a channel this wallet did not write there →
+    state_ahead; the same ctn, both clean, another commitment → state_conflict. None: rule (г) is not applied (the sheet's
+    look before the first round, the cells' wrapper — a writing job always carries states, plan v2 D10)."""
     if reading is None:
         return Verdict(False, 'unreadable', 'unreadable')
     if reading.kind == 'empty':
         return Verdict(True, None, 'empty')
     if reading.kind == 'unreadable':
         return Verdict(False, 'unreadable', 'unreadable')
-    if reading.kind == 'newer_package' or reading.unreadable_records:
+    if reading.kind == 'newer_package' or reading.unreadable_records or getattr(reading, 'states_unknown', False):
         return Verdict(False, 'diverged', 'diverged')
     if reading.node is not None and reading.node != node:
         return Verdict(False, 'other_node', 'other_node')
     if reading.seq > package_seq:
         return Verdict(False, 'second_device', 'second_device')
+    written_ids = {bytes.fromhex(x) for x in place.get('written_ids') or []}
+    if states is not None:  # rule (г)
+        skip = set(gone_ids) - set(our_ids)  # E10: as channel_backup_tombstones — never a channel of our package
+        for cid in sorted(getattr(reading, 'states', {}) or {}):
+            if cid in skip:
+                continue
+            theirs = reading.states[cid]
+            ours = states.get(cid)
+            if ours is None:
+                if cid in written_ids and cid not in our_ids:
+                    continue  # Б3: it left our package without a tombstone; (в) decides
+                error = 'state_ahead'  # −1 (Ф1: also a channel of our package that has no state of ours)
+            elif theirs.ctn > ours.ctn:
+                error = 'state_ahead'
+            elif theirs.ctn == ours.ctn and theirs.kind == ours.kind == STATE_CLEAN and theirs.digest != ours.digest:
+                error = 'state_conflict'
+            else:
+                continue
+            return Verdict(False, error, error, ours_readable=True, channel=cid, node=_node_of_record(reading, cid))
     if place.get('written_hash') and reading.hash.hex() == place['written_hash']:
         return Verdict(True, None, 'a', ours_readable=True)
-    allowed = set(our_ids) | set(gone_ids) | {bytes.fromhex(x) for x in place.get('written_ids') or []}
+    allowed = set(our_ids) | set(gone_ids) | written_ids
     if set(reading.ids) <= allowed:
         return Verdict(True, None, 'v', ours_readable=True)
     return Verdict(False, 'diverged', 'diverged', ours_readable=True)
@@ -265,12 +308,22 @@ def is_rollback(reading, place: dict, verdict: Verdict) -> bool:
 @dataclasses.dataclass
 class Package:
     """the wallet's package as the last round (or the GUI thread) saw it"""
-    hash: Optional[bytes]             # None: no record at all; else channel_backup_package_hash (records + tombstones)
+    hash: Optional[bytes]             # None: no record at all; else channel_backup_package_hash (records + tombstones
+                                      # + the state records, BR-267)
     ids: FrozenSet[bytes]
     incoming_ids: FrozenSet[bytes]    # live channels another node opened (not closed)
     own_ids: FrozenSet[bytes]         # live channels this wallet opened
     count: int
     gone: FrozenSet[bytes] = frozenset()  # the tombstones it carries (TLV 3): gone_ids minus its own records
+    # BR-267 (plan v2 D3): the hash without the states; the states {channel id: ChannelStateSummary} (None: not computed
+    # — the GUI thread's first look) and their bytes (what field 4 carries)
+    static_hash: Optional[bytes] = None
+    states: Optional[Dict[bytes, Any]] = None
+    state_bytes: Tuple[bytes, ...] = ()
+
+    def __post_init__(self):
+        if self.static_hash is None:  # E2: a package without states — its hash IS the static hash
+            self.static_hash = self.hash
 
 
 @dataclasses.dataclass
@@ -288,12 +341,94 @@ def _fmt_time(ts) -> str:
     return QLocale().toString(QDateTime.fromSecsSinceEpoch(int(ts)), QLocale.FormatType.ShortFormat)
 
 
+def _fmt_when(ts) -> str:
+    """design v2 §4 (К16): the time when it is today, else the date and the time"""
+    if not ts:
+        return ''
+    dt = QDateTime.fromSecsSinceEpoch(int(ts))
+    if dt.date() == QDate.currentDate():
+        return QLocale().toString(dt.time(), QLocale.FormatType.ShortFormat)
+    return QLocale().toString(dt, QLocale.FormatType.ShortFormat)
+
+
 def outside(place: dict) -> bool:
     return not place.get('local') or place.get('synced') is True
 
 
+def valid_written_state(place: dict) -> Optional[dict]:
+    """BR-267 (plan v2 D5): the place's written_state while it belongs to its written_hash (a build without BR-267 that
+    wrote the place since changed written_hash, and so voided it)"""
+    ws = place.get('written_state')
+    if isinstance(ws, dict) and ws.get('hash') and ws.get('hash') == place.get('written_hash'):
+        return ws
+    return None
+
+
+def place_static_hash(place: dict) -> Optional[str]:
+    """the static hash (records + tombstones) of what the place last got from us: a place written before BR-267 has only
+    written_hash, which IS its static hash"""
+    ws = valid_written_state(place)
+    return ws.get('static') if ws else place.get('written_hash')
+
+
+def behind_pairs(place: dict, package: Package) -> List[int]:
+    """the saved_at of the package's state pairs the place does not hold (plan v2 D6)"""
+    if not package.states:
+        return []
+    ws = valid_written_state(place)
+    written = (ws or {}).get('states') or {}
+    out = []
+    for cid, s in package.states.items():
+        w = written.get(cid.hex())
+        if not w or [w[0], w[1]] != [s.ctn, s.kind]:
+            out.append(int(s.saved_at))
+    return out
+
+
+def behind_since(place: dict, package: Package, now: float) -> List[float]:
+    """when the place fell behind in the channel states (plan v2 D6; fix round 1, reviews A F1 = B F1): the saved_at
+    of the package's pairs the place does not hold; none such while the place is still behind in the states (the
+    same (ctn, kind) of every channel, other bytes — a `stale` record that gained the other node's revocation secret,
+    Ф5, or another stamp of a recurring pair, D4) → `now`: the pair's saved_at is when the pair began, not when its
+    bytes changed. "Behind in the states" is the full hash, as for the row (state_only_behind): no second notion"""
+    behind = [float(t) for t in behind_pairs(place, package)]
+    if not behind and state_only_behind(place, package):
+        behind = [float(now)]
+    return behind
+
+
 def place_written(place: dict, package: Package, verified: Set[str]) -> bool:
-    return bool(package.hash) and place.get('written_hash') == package.hash.hex() and not place.get('error')
+    if not package.hash or place.get('error'):
+        return False
+    if package.states is None:  # the states are not known yet (the GUI thread's first look): the static part
+        return place_static_hash(place) == (package.static_hash.hex() if package.static_hash else None)
+    return place.get('written_hash') == package.hash.hex()
+
+
+def in_state_grace(place: dict, package: Package, anchors: Optional[Dict[str, float]], now: float) -> bool:
+    """plan v2 D6 (+ R1): a place behind only in the channel states, without an error or with a temporary one, counts
+    as written until STATE_GRACE after it fell behind (its anchor)"""
+    if not package.hash or package.states is None or not anchors:
+        return False
+    anchor = anchors.get(place.get('id'))
+    if anchor is None:
+        return False
+    if place.get('error') and place.get('error') not in TEMPORARY:
+        return False
+    if place_static_hash(place) != (package.static_hash.hex() if package.static_hash else None):
+        return False
+    return 0 <= now - anchor < STATE_GRACE
+
+
+def shown_written(place: dict, package: Package, verified: Set[str], anchors, now: float) -> bool:
+    return place_written(place, package, verified) or in_state_grace(place, package, anchors, now)
+
+
+def state_only_behind(place: dict, package: Package) -> bool:
+    """the place holds this package's static part, only the channel states are newer"""
+    return (package.states is not None and bool(package.hash)
+            and place_static_hash(place) == (package.static_hash.hex() if package.static_hash else None)
+            and place.get('written_hash') != package.hash.hex())
 
 
 def rollback_warning(place: dict, now: float) -> bool:
@@ -301,12 +436,39 @@ def rollback_warning(place: dict, now: float) -> bool:
     return len(recent) >= ROLLBACK_REPEAT
 
 
+def _node_name_default(node: bytes) -> str:
+    return node.hex()[:16]
+
+
+def _error_node(p: dict, node_name: Optional[Callable[[bytes], str]]) -> str:
+    h = p.get('error_node')
+    if not h:
+        return '?'
+    try:
+        return (node_name or _node_name_default)(bytes.fromhex(h))
+    except Exception:
+        return h[:16]
+
+
+def _state_ahead_text(p: dict, node_name=None) -> str:
+    return _('{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not '
+             'force-close the channel from this phone: ask the node to close it.',
+             context='ChannelBackup').format(p.get('name'), _error_node(p, node_name))
+
+
+def _state_conflict_text(p: dict, node_name=None) -> str:
+    return _('{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.',
+             context='ChannelBackup').format(p.get('name'), _error_node(p, node_name))
+
+
 def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[str], locked: bool,
                  node_alias: Callable[[bytes], str], now: Optional[float] = None,
-                 gated: Sequence[StateView] = ()) -> StateView:
+                 gated: Sequence[StateView] = (), anchors: Optional[Dict[str, float]] = None,
+                 node_name: Optional[Callable[[bytes], str]] = None) -> StateView:
     """plan v2 §3.2 (+ edit E2: nothing says "written" before the place's first verification in this process);
     `gated`: the rows of state 1 an own opening waiting for its backup shows (track open-gate, plan v2 Р13 — made by
-    qechannelgate.QEChannelGate.gated_rows), first of all"""
+    qechannelgate.QEChannelGate.gated_rows), first of all. BR-267 (plan v2 D6): `anchors` — {place id: when it fell
+    behind in the channel states}; such a place counts as written for STATE_GRACE"""
     now = time.time() if now is None else now
     if package.hash is None:
         return StateView(0, 'calm', '', [], [])
@@ -317,7 +479,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         return StateView(7, 'warn', _('This wallet does not back up its channels by itself', context='ChannelBackup'),
                          [_('It has no private keys. Share the backup after each new channel.', context='ChannelBackup')],
                          [{'action': 'share', 'text': _('Share', context='ChannelBackup')}])
-    written = [p for p in places if place_written(p, package, verified)]
+    written = [p for p in places if shown_written(p, package, verified, anchors, now)]
     in_written = set()
     for p in places:
         in_written |= {bytes.fromhex(x) for x in p.get('written_ids') or []}
@@ -329,7 +491,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     if places and unprotected and not locked and all(p.get('error') and p.get('error') != 'locked' for p in places):
         cid = sorted(unprotected)[0]
         failing = places[0]
-        line, action = _failing_place_line(failing)
+        line, action = _failing_place_line(failing, node_name)  # fix round 1 (B N2 = A N1): the node's alias
         return StateView(2, 'warn', _('The channel from {} is not protected yet', context='ChannelBackup').format(node_alias(cid)),
                          [_('Until it is saved outside this phone, the funds in this channel can be lost with the phone; '
                             'recovery from the words alone is not guaranteed.', context='ChannelBackup'), line],
@@ -358,7 +520,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
                         context='ChannelBackup').format(p.get('name'))
         return StateView(4, 'warn', _('One of the places is not reachable', context='ChannelBackup'),
                          [sub] + rollback_lines, [{'action': 'look', 'text': _('View', context='ChannelBackup')}])
-    pending = [p for p in places if not place_written(p, package, verified)]
+    pending = [p for p in places if not shown_written(p, package, verified, anchors, now)]
     if pending:
         p = pending[0]
         err = p.get('error')
@@ -371,8 +533,15 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         elif err == 'second_device':
             sub = _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
                     'with “Get your Lightning funds back”.', context='ChannelBackup').format(p.get('name'))
+        elif err == 'state_ahead':
+            sub = _state_ahead_text(p, node_name)
+        elif err == 'state_conflict':
+            sub = _state_conflict_text(p, node_name)
         elif new_ids:
             sub = _('A new channel is not in the backup yet. The wallet will retry by itself.', context='ChannelBackup')
+        elif state_only_behind(p, package):  # BR-267 [card.pending.state]
+            sub = _('The channel state after the last payment is not written yet. The wallet will retry by itself.',
+                    context='ChannelBackup')
         else:
             sub = _('The backup has changed and is not written yet. The wallet will retry by itself.',
                     context='ChannelBackup')
@@ -416,9 +585,9 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     return StateView(8, 'calm', _('Channel backup written', context='ChannelBackup'), [when] + rollback_lines, [])
 
 
-def _failing_place_line(p: dict) -> Tuple[str, Optional[dict]]:
+def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> Tuple[str, Optional[dict]]:
     """state 2 (review B F8): the line of the failing place and its button, by the kind of its error — "the wallet will
-    retry" only for an error the wallet retries by itself"""
+    retry" only for an error the wallet retries by itself; `node_name`: the {node} of a stop of rule (г), as state 5"""
     err, name = p.get('error'), p.get('name')
     if err in ('no_access', 'gone'):
         return (_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
@@ -436,6 +605,10 @@ def _failing_place_line(p: dict) -> Tuple[str, Optional[dict]]:
     if err == 'second_device':
         return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
                  'with “Get your Lightning funds back”.', context='ChannelBackup').format(name), None
+    if err == 'state_ahead':
+        return _state_ahead_text(p, node_name), None
+    if err == 'state_conflict':
+        return _state_conflict_text(p, node_name), None
     return (_('{}: no access · the wallet will retry', context='ChannelBackup').format(name),
             {'action': 'retry', 'text': _('Retry', context='ChannelBackup')})
 
@@ -461,8 +634,12 @@ def _failed_state(number: int, p: dict) -> StateView:
                      [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
 
 
-def place_status_text(place: dict, package: Package, verified: Set[str], *, in_sheet: bool) -> str:
-    """the line of a file under its name: in the sheet (opt.file.*) or in Settings (settings.file.*)"""
+def place_status_text(place: dict, package: Package, verified: Set[str], *, in_sheet: bool,
+                      anchors: Optional[Dict[str, float]] = None, now: Optional[float] = None,
+                      node_name: Optional[Callable[[bytes], str]] = None) -> str:
+    """the line of a file under its name: in the sheet (opt.file.*) or in Settings (settings.file.*); BR-267: a place
+    in its state grace (plan v2 D6) reads as written"""
+    now = time.time() if now is None else now
     if place.get('checking'):
         return _('Checking the file…', context='ChannelBackup')
     err = place.get('error')
@@ -481,9 +658,13 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
     if err == 'second_device':
         return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
                  'with “Get your Lightning funds back”.', context='ChannelBackup').format(place.get('name'))
+    if err == 'state_ahead':
+        return _state_ahead_text(place, node_name)
+    if err == 'state_conflict':
+        return _state_conflict_text(place, node_name)
     if package.hash is None:
         return _('will be written when the first channel opens', context='ChannelBackup')
-    if place_written(place, package, verified):
+    if shown_written(place, package, verified, anchors, now):
         if place.get('id') not in verified:
             return _('Checking the file…', context='ChannelBackup')
         ts = _fmt_time(place.get('written_ts'))
@@ -540,6 +721,10 @@ class _Job:
     seq: int
     rounds: List[WriteRound] = dataclasses.field(default_factory=list)
     on_finished: List[Callable[[str, PlaceResult], None]] = dataclasses.field(default_factory=list)
+    # BR-267 (plan v2 D10): the package's static hash and its states {channel id: ChannelStateSummary}; a job that has a
+    # text and no states writes nothing (fail closed — rule (г) is never skipped by a job built without them)
+    static_hash: Optional[bytes] = None
+    states: Optional[Dict[bytes, Any]] = None
 
 
 class _IOStuck(Exception):
@@ -677,6 +862,9 @@ class _PlaceWriter:
         place = owner._place(self.place_id)
         if place is None:
             return PlaceResult(False, 'gone')
+        if job.text is not None and job.states is None:  # BR-267 plan v2 D10 (E6, R4): fail closed, and say so
+            owner._set_place_error(self.place_id, 'package')
+            return PlaceResult(False, 'package')
         uri = place['uri']
         docs = owner.documents
         try:
@@ -711,7 +899,8 @@ class _PlaceWriter:
         if job.seq and counter == job.seq and not ours_already:
             counter = job.seq - 1
         verdict = judge(reading, place, our_ids=job.ids, gone_ids=frozenset(bytes.fromhex(x) for x in store['gone_ids']),
-                        node=owner.node_id(), package_seq=counter)
+                        node=owner.node_id(), package_seq=counter,
+                        states=job.states if job.text is not None else None)
         if is_rollback(reading, place, verdict):
             owner._note_rollback(self.place_id)
         if job.purpose == 'verify' and reading is not None and reading.kind == 'records' and verdict.ours_readable \
@@ -720,10 +909,17 @@ class _PlaceWriter:
             return PlaceResult(True, None, place.get('written_ts'))
         force = job.purpose == 'rewrite' and verdict.error == 'unreadable'
         if not verdict.write and not force:
-            owner._set_place_error(self.place_id, verdict.error)
+            # BR-267 (plan v2 D5, E5): the channel and its node of a stop of rule (г), taken from the reading here,
+            # before the store section (nothing of lnworker or gossip is read under the db's lock)
+            owner._set_place_error(self.place_id, verdict.error,
+                                   cid=verdict.channel.hex() if verdict.channel else None,
+                                   node=verdict.node.hex() if verdict.node else None)
             return PlaceResult(False, verdict.error)
         if job.text is None:  # a verification without a package to write: nothing to do
             return PlaceResult(True, None, place.get('written_ts'))
+        # BR-267 (plan v2 D10, acceptance 5): a place the person removed meanwhile is not ours any more
+        if self._stop or owner._place(self.place_id) is None:
+            return PlaceResult(False, 'gone')
         payload = (job.text + '\n').encode('ascii')
         try:
             self._io(lambda: docs.write_truncate(uri, payload))
@@ -799,6 +995,17 @@ class QEChannelBackup(QObject):
         self._share_pending = None
         self._round_seq = 0
         self.rounds_run = 0          # (a cell reads it)
+        # BR-267 (track state-write, plan v2): everything the listener reads exists BEFORE register_callback (D8, E4)
+        self._calm_seen = {}         # channel id -> calm at its last event (the asyncio thread only)
+        self._urgent = threading.Event()  # a channel left calm: the next round without the pause
+        self._stamps = {}            # channel id -> (ctn, kind, saved_at) of the last round (rebound, never mutated; D4)
+        self._stamp_seed = self._seed_stamps()  # (channel id, ctn, kind) -> the earliest saved_at the places hold (R5)
+        self._anchors = {}           # place id -> when it fell behind in the channel states (D6; leaf lock, R6)
+        self._anchor_lock = threading.Lock()
+        self._share_cache = None     # (static hash, seq, text) of «Share» (D9)
+        self._share_pending_seq = {}
+        self._grace_timer = None     # a QTimer of the GUI thread (D6)
+        self.grace_timer_threads = []  # the QThreads the grace timer was made on (a cell reads it)
         self._threadChanged.connect(self._on_thread_changed, Qt.ConnectionType.QueuedConnection)
         # plain callbacks of the core's events (asyncio thread); the registry keeps weak references: held here
         self._cb_channel = self._on_channel_event
@@ -911,9 +1118,11 @@ class QEChannelBackup(QObject):
             return True
         return not chan.is_backup() and bool(chan.storage.get('funding_inputs'))
 
-    def _package_facts(self):
-        """(records, live ids, live ids finished for good, incoming live ids, own live ids, live ids never funded) —
-        on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the first look)"""
+    def _package_facts(self, with_states: bool = True):
+        """(records, live ids, live ids finished for good, incoming live ids, own live ids, live ids never funded,
+        state records) — on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the
+        first look). BR-267 (plan v2 D2, E11): the state records [(channel id, ChannelStateRecord)] of the live channels
+        the package carries; with_states=False (the GUI thread's first look, fork 5): None"""
         lw = self.lnworker
         records = lw.wallet_channel_backup_records()
         live = lw.channels
@@ -924,23 +1133,62 @@ class QEChannelBackup(QObject):
         unfunded = frozenset(cid for cid, c in live.items()
                              if c.get_state() in (ChannelState.PREOPENING, ChannelState.OPENING)
                              and not self._mined(c.storage.get('funding_height')))
-        return records, frozenset(live), finished, incoming, own, unfunded
+        states = None
+        if with_states:
+            states = lw.wallet_channel_state_records(frozenset(cid for cid, _r in records), self._saved_at_for)
+        return records, frozenset(live), finished, incoming, own, unfunded, states
+
+    def _saved_at_for(self, cid: bytes, ctn: int, kind: str) -> int:
+        """Б2 (plan v2 D4, R5): the time a (ctn, kind) pair of a channel was first put together — the last round's, else
+        the earliest one a place holds, else now"""
+        stamp = self._stamps.get(cid)
+        if stamp is not None and stamp[0] == ctn and stamp[1] == kind:
+            return int(stamp[2])
+        seed = self._stamp_seed.get((cid, ctn, kind))
+        if seed is not None:
+            return int(seed)
+        return int(time.time())
+
+    def _seed_stamps(self) -> Dict[Tuple[bytes, int, str], int]:
+        """(channel id, ctn, kind) -> the earliest saved_at of that pair in the places' valid written_state (R5)"""
+        seed = {}
+        try:
+            places = self._store()['places']
+        except Exception:
+            return seed
+        for p in places:
+            ws = valid_written_state(p)
+            for cid_hex, pair in ((ws or {}).get('states') or {}).items():
+                try:
+                    key = (bytes.fromhex(cid_hex), int(pair[0]), str(pair[1]))
+                    ts = int(pair[2])
+                except Exception:
+                    continue
+                if key not in seed or ts < seed[key]:
+                    seed[key] = ts
+        return seed
 
     def _compute_package_here(self) -> Package:
         try:
-            records, _live, _fin, incoming, own, _unf = self._package_facts()
+            records, _live, _fin, incoming, own, _unf, _st = self._package_facts(with_states=False)
             gone = self._store()['gone_ids']
         except Exception:
             return Package(None, frozenset(), frozenset(), frozenset(), 0)
         return self._package_of(records, incoming, own, gone)
 
     @staticmethod
-    def _package_of(records, incoming, own, gone=()) -> Package:
-        """the package of these records; its tombstones: `gone` (hex or bytes) minus its own records (plan v2 Р4)"""
+    def _package_of(records, incoming, own, gone=(), states=None) -> Package:
+        """the package of these records; its tombstones: `gone` (hex or bytes) minus its own records (plan v2 Р4);
+        BR-267 (plan v2 D3): `states` — [(channel id, ChannelStateRecord)] or None (not computed)"""
         ids = frozenset(cid for cid, _r in records)
         tombstones = frozenset(bytes.fromhex(x) if isinstance(x, str) else bytes(x) for x in gone) - ids
-        h = channel_backup_package_hash([r for _cid, r in records], tombstones) if records else None
-        return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones)
+        static = channel_backup_package_hash([r for _cid, r in records], tombstones) if records else None
+        if states is None:
+            return Package(static, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones)
+        state_bytes = tuple(r.to_bytes() for _cid, r in states)
+        h = channel_backup_package_hash([r for _cid, r in records], tombstones, state_bytes) if records else None
+        return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones,
+                       static_hash=static, states={cid: r.summary() for cid, r in states}, state_bytes=state_bytes)
 
     # --- events (asyncio thread) ---
 
@@ -956,6 +1204,15 @@ class QEChannelBackup(QObject):
                     if cid not in store['gone_ids']:
                         store['gone_ids'].append(cid)
                 self._update(fn)
+            elif not chan.is_backup():
+                # BR-267 (plan v2 D8): this runs SYNCHRONOUSLY inside the core's save_channel (lnpeer before sending
+                # commitment_signed, and between the revoke and revoke_and_ack): only cheap reads, inside this try —
+                # nothing raised here may abort the core. A channel that left calm: the next round without the pause.
+                calm = chan.is_calm(signature=False)
+                was = self._calm_seen.get(chan.channel_id, True)
+                self._calm_seen[chan.channel_id] = calm
+                if was and not calm:
+                    self._urgent.set()
         except WalletStopped:
             return
         except Exception:
@@ -982,11 +1239,13 @@ class QEChannelBackup(QObject):
                     break
                 if woke == 'resched':
                     continue
-                if woke == 'dirty' and not first and self._requests.empty():
-                    # the pause after an event (a burst is one round); a request does not wait
-                    if self._stopping.wait(self.debounce):
+                if woke == 'dirty' and not first and self._requests.empty() and not self._urgent.is_set():
+                    # the pause after an event (a burst is one round); a request does not wait, nor a channel that
+                    # left calm (BR-267, plan v2 D8) — also one that leaves it during the pause
+                    if self._debounce_wait():
                         break
                 self._dirty.clear()
+                self._urgent.clear()  # before the compute (E8): an urgent event during the round makes the next urgent
                 first = False
                 try:
                     self._round()
@@ -1001,6 +1260,19 @@ class QEChannelBackup(QObject):
                 writers = list(self._writers.values())
             for w in writers:
                 w.stop()
+
+    def _debounce_wait(self) -> bool:
+        """the pause after an event; ends early on a request or an urgent event; True when the object stops"""
+        end = time.monotonic() + self.debounce
+        while True:
+            if self._stopping.is_set():
+                return True
+            if self._urgent.is_set() or not self._requests.empty():
+                return False
+            left = end - time.monotonic()
+            if left <= 0:
+                return self._stopping.is_set()
+            self._urgent.wait(min(0.05, left))
 
     def _wait(self, timeout: Optional[float]) -> str:
         """'dirty' (an event or a request), 'resched' (only the schedule changed) or 'due' (a retry is due)"""
@@ -1072,11 +1344,19 @@ class QEChannelBackup(QObject):
             self._signal()
             return
         try:
-            records, live, finished, incoming, own, unfunded = self._compute_on_loop()
+            records, live, finished, incoming, own, unfunded, states = self._compute_on_loop()
         except Exception as e:
             _logger.warning(f'channel backup: no package this round: {type(e).__name__}')  # never the whole object
+            # BR-267 (plan v2 D2, E3 + R2): nothing is written, so no place may read "written" — a place without an
+            # error or with a temporary one gets 'package' (its retry is scheduled there); a PERMANENT error stays
             for p in places:
-                self._schedule_retry(p['id'])
+                if not p.get('error') or p.get('error') in TEMPORARY:
+                    try:
+                        self._set_place_error(p['id'], 'package')
+                    except WalletStopped:
+                        raise
+                    except Exception:
+                        _logger.exception('channel backup: marking a place')
             for r, _pids, _f in requests:
                 r.resolve_all(PlaceResult(False, 'package'))
             self._signal()
@@ -1102,8 +1382,11 @@ class QEChannelBackup(QObject):
             self._update(fn)
             store = self._store()
         # ONE snapshot of the store for the hash and the tombstones of this round's package (plan v2 Р4, F8)
-        package = self._package_of(records, incoming, own, store['gone_ids'])
+        package = self._package_of(records, incoming, own, store['gone_ids'], states or [])
         self._package = package
+        # BR-267: the stamps of this round's pairs (rebound, D4) and when each place fell behind in the states (D6)
+        self._stamps = {cid: (s.ctn, s.kind, s.saved_at) for cid, s in (package.states or {}).items()}
+        self._update_anchors(places, package)
         new_incoming = frozenset()
         if self._prev_round_ids is not None:  # edit E5: the first round after a load is the baseline
             new_incoming = package.incoming_ids - self._prev_round_ids
@@ -1149,7 +1432,8 @@ class QEChannelBackup(QObject):
                 'verify' if p.get('written_hash') == package.hash.hex() and not p.get('error') else 'write')
             job = _Job(purpose=purpose, text=text, hash=package.hash, ids=package.ids, seq=seq,
                        rounds=[r for r, pids, _f in requests if pids is None or pid in pids],
-                       on_finished=[finishing.finished])
+                       on_finished=[finishing.finished], static_hash=package.static_hash,
+                       states=dict(package.states or {}))
             self._writer(pid).submit(job)
         self._first_round_done = True
         finishing.armed()
@@ -1187,9 +1471,10 @@ class QEChannelBackup(QObject):
                     return st['package_seq']
                 seq = self._update(fn)  # saved before any write of this package
                 self._pending_seq = {h: seq}
-            try:
+            try:  # BR-267 (fork 9): a writer of this version always writes field 4, also with no state record
                 text = self.lnworker.export_channel_backup_records([r for _cid, r in records], seq=seq,
-                                                                    node=self.node_id(), gone=package.gone)
+                                                                    node=self.node_id(), gone=package.gone,
+                                                                    states=list(package.state_bytes))
             except InvalidPassword:
                 return None, seq
             self._cache = (h, seq, text)
@@ -1213,14 +1498,19 @@ class QEChannelBackup(QObject):
         delay = delays[min(attempts, len(delays) - 1)]
         self._retry[place_id] = (attempts + 1, time.monotonic() + delay)
 
-    def _set_place_error(self, place_id: str, error: str) -> None:
+    def _set_place_error(self, place_id: str, error: str, *, cid: Optional[str] = None,
+                         node: Optional[str] = None) -> None:
+        """`cid` / `node` (hex): the channel and its node of a stop of rule (г) — computed by the caller BEFORE this
+        store section (BR-267 plan v2 D5, E5)"""
         current = self._place(place_id)
-        if not (current is not None and current.get('error') == error and error in ('locked', 'timeout')):
+        if not (current is not None and current.get('error') == error and error in ('locked', 'timeout', 'package')):
             def fn(st):
                 for p in st['places']:
                     if p['id'] == place_id:
                         p['error'] = error
                         p['error_ts'] = int(time.time())
+                        p['error_cid'] = cid
+                        p['error_node'] = node
             self._update(fn)  # (a poll of the same 'locked' writes nothing)
             _logger.info(f'channel backup: place {place_id}: {error}')
         self._err_hash[place_id] = self._package.hash if self._package else None
@@ -1242,18 +1532,53 @@ class QEChannelBackup(QObject):
 
     def _place_written(self, place_id: str, job: _Job) -> int:
         ts = int(time.time())
+        # BR-267 (plan v2 D5): what this write put there — valid while written_hash stays this one
+        written_state = {'hash': job.hash.hex(),
+                         'static': (job.static_hash or job.hash).hex(),
+                         'states': {cid.hex(): [int(s.ctn), str(s.kind), int(s.saved_at)]
+                                    for cid, s in (job.states or {}).items()}}
 
         def fn(st):
             for p in st['places']:
                 if p['id'] == place_id:
                     p.update(written_hash=job.hash.hex(), written_seq=job.seq, written_ts=ts,
-                             written_ids=sorted(cid.hex() for cid in job.ids), error=None, error_ts=None)
+                             written_ids=sorted(cid.hex() for cid in job.ids), error=None, error_ts=None,
+                             written_state=written_state, error_cid=None, error_node=None)
         self._update(fn)
+        # R1: a job that was already writing when a newer round came lands here outdated — the place is still behind
+        # the current package from that newer pair on, never "caught up" (no flash of state 5 after a good write)
+        place = dict(PLACE_DEFAULTS, id=place_id, written_hash=job.hash.hex(), written_state=written_state)
+        self._set_anchor(place_id, behind_since(place, self.package(), time.time()), reset=True)  # fix round 1 F1
         self._retry.pop(place_id, None)
         self._stalled.discard(place_id)
         self._place_verified(place_id)
         _logger.info(f'channel backup: place {place_id} written and read back: number {job.seq}, {len(job.ids)} records')
         return ts
+
+    # --- BR-267 (plan v2 D6 + R1, R6, R8): when a place fell behind in the channel states ---
+
+    def _set_anchor(self, place_id: str, behind: List[float], *, reset: bool) -> None:
+        """`behind` (behind_since): the saved_at of the pairs the place lacks, or the time it was seen behind in the
+        states' bytes only. Not behind → no anchor; behind → the anchor stays where it is (it marks when the place FELL
+        behind), or — `reset`, after a write — the earliest of these. A leaf lock, held only for the dict operation."""
+        with self._anchor_lock:
+            if not behind:
+                self._anchors.pop(place_id, None)
+            elif reset or place_id not in self._anchors:
+                self._anchors[place_id] = float(min(behind))
+
+    def _update_anchors(self, places: List[dict], package: Package) -> None:
+        now = time.time()
+        for p in places:
+            self._set_anchor(p['id'], behind_since(p, package, now), reset=False)
+
+    def _drop_anchor(self, place_id: str) -> None:
+        with self._anchor_lock:
+            self._anchors.pop(place_id, None)
+
+    def anchors(self) -> Dict[str, float]:
+        with self._anchor_lock:
+            return dict(self._anchors)
 
     def _place_verified(self, place_id: str) -> None:
         self._verified.add(place_id)
@@ -1279,10 +1604,35 @@ class QEChannelBackup(QObject):
             for p in self._draft['places']:
                 if p.get('existing') and p['id'] in stored:
                     for k in ('written_hash', 'written_seq', 'written_ts', 'written_ids', 'error', 'error_ts',
-                              'rollbacks', 'checked_ts'):
+                              'rollbacks', 'checked_ts', 'written_state', 'error_cid', 'error_node'):  # Ф2
                         p[k] = stored[p['id']].get(k)
             self.draftChanged.emit()
         self.changed.emit()
+        self._arm_grace_timer()
+
+    def _arm_grace_timer(self) -> None:
+        """BR-267 (plan v2 D6): the GUI thread only — one single-shot at the earliest end of a place's state grace, so
+        that state 5 shows on time without an event"""
+        now = time.time()
+        package = self.package()
+        store = self._store()
+        anchors = self.anchors()
+        ends = [anchors[p['id']] + STATE_GRACE for p in store['places']
+                if p.get('id') in anchors and in_state_grace(p, package, anchors, now)]
+        if not ends:
+            return
+        if self._grace_timer is None:
+            self._grace_timer = QTimer(self)
+            self._grace_timer.setSingleShot(True)
+            self._grace_timer.timeout.connect(self._on_grace_end)
+            self.grace_timer_threads.append(QThread.currentThread())
+        ms = max(0, int((min(ends) - now) * 1000) + 100)
+        if not self._grace_timer.isActive() or self._grace_timer.remainingTime() > ms:
+            self._grace_timer.start(ms)
+
+    def _on_grace_end(self) -> None:
+        self.changed.emit()
+        self._arm_grace_timer()
 
     # --- the notification and the dot (edit E5) ---
 
@@ -1374,7 +1724,17 @@ class QEChannelBackup(QObject):
         store = self._store() if store is None else store
         return backup_state(store, self.package(), nokeys=self.nokeys(), verified=set(self._verified),
                             locked=self._locked, node_alias=self._node_alias,
-                            gated=getattr(self, 'gated_rows', lambda: [])())  # track open-gate (plan v2 Р13)
+                            gated=getattr(self, 'gated_rows', lambda: [])(),  # track open-gate (plan v2 Р13)
+                            anchors=self.anchors(), node_name=self._node_name)  # BR-267 (plan v2 D6, D5)
+
+    def _node_name(self, node: bytes) -> str:
+        """the alias of a node by its id (the {node} of [card.state_ahead] / [card.state_conflict]; never under the db's
+        lock — at text time)"""
+        try:
+            alias = self.lnworker.lnpeermgr.get_node_alias(node)
+            return alias or node.hex()[:16]
+        except Exception:
+            return node.hex()[:16]
 
     def refresh_package(self) -> None:
         """the GUI thread's own look at the package (the state row before the first round)"""
@@ -1424,11 +1784,12 @@ class QEChannelBackup(QObject):
         package = self.package()
         verified = set(self._verified)
         out = []
+        anchors = self.anchors()
         for p in self._store()['places']:
-            out.append(self._row_of(p, package, verified, in_sheet=False))
+            out.append(self._row_of(p, package, verified, in_sheet=False, anchors=anchors, node_name=self._node_name))
         return out
 
-    def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool) -> dict:
+    def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool, anchors=None, node_name=None) -> dict:
         provider = p.get('provider') or ''
         if p.get('local'):
             if p.get('synced') is True:
@@ -1439,7 +1800,8 @@ class QEChannelBackup(QObject):
                 second = ''
         else:
             second = provider
-        status = p.get('status_text') or place_status_text(p, package, verified, in_sheet=in_sheet)
+        status = p.get('status_text') or place_status_text(p, package, verified, in_sheet=in_sheet,
+                                                           anchors=anchors, node_name=node_name)
         return {'id': p.get('id'), 'name': p.get('name'), 'provider': provider, 'second': second,
                 # never None: a None reaches QML as undefined, not null (the emulator, session 2)
                 'status': status, 'local': bool(p.get('local')), 'synced': p.get('synced') is True,
@@ -1475,6 +1837,8 @@ class QEChannelBackup(QObject):
         with self._lock:
             self._cache = None
             self._pending_seq = {}
+            self._share_cache = None  # BR-267 (plan v2 D9)
+            self._share_pending_seq = {}
         self.changed.emit()
         self.request_write(None)
 
@@ -1530,8 +1894,32 @@ class QEChannelBackup(QObject):
             return None
         store = self._store()
         package = self._package_of(records, frozenset(), frozenset(), store['gone_ids'])
-        text, _seq = self._text_for(package, records, store)
+        text, _seq = self._share_text_for(package, records)
         return text
+
+    def _share_text_for(self, package: Package, records) -> Tuple[Optional[str], int]:
+        """BR-267 (plan v2 D9, M10, Д7): «Share»'s own cache by the static hash — the package carries field 4 with flag
+        bit 0 and no state record; numbering as before (the next number on a new static hash), and reading it never
+        evicts the round's cache"""
+        h = package.static_hash
+        with self._lock:
+            if self._share_cache and self._share_cache[0] == h:
+                return self._share_cache[2], self._share_cache[1]
+            seq = self._share_pending_seq.get(h)
+            if seq is None:
+                def fn(st):
+                    st['package_seq'] = int(st['package_seq'] or 0) + 1
+                    return st['package_seq']
+                seq = self._update(fn)
+                self._share_pending_seq = {h: seq}
+            try:
+                text = self.lnworker.export_channel_backup_records([r for _cid, r in records], seq=seq,
+                                                                    node=self.node_id(), gone=package.gone,
+                                                                    states_omitted=True)
+            except InvalidPassword:
+                return None, seq
+            self._share_cache = (h, seq, text)
+            return text, seq
 
     def share_file_name(self) -> str:
         stamp = time.strftime('%Y%m%d-%H%M')
@@ -1648,7 +2036,7 @@ class QEChannelBackup(QObject):
             return []
         package = self.package()
         verified = set(self._verified)
-        return [self._row_of(p, package, verified, in_sheet=True) for p in self._draft['places']]
+        return [self._row_of(p, package, verified, in_sheet=True, anchors=self.anchors(), node_name=self._node_name) for p in self._draft['places']]
 
     @pyqtProperty(bool, notify=draftChanged)
     def draftManual(self):
@@ -1732,7 +2120,7 @@ class QEChannelBackup(QObject):
         self.draftChanged.emit()
         self._classify(place)
 
-    _classified = pyqtSignal(str, object)
+    _classified = pyqtSignal(str, object, object)  # place id, error, (channel hex, node hex) of a stop of rule (г)
 
     def _classify(self, place: dict) -> None:
         """read the file (only read) and judge it as a new place, on a thread of its own"""
@@ -1746,12 +2134,16 @@ class QEChannelBackup(QObject):
 
         def task():
             error = None
+            stop = None
             try:
                 data = docs.read(place['uri'], MAX_READ)
                 reading = None if len(data) > MAX_READ else self._read_place(data)
                 verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
-                                package_seq=seq)
+                                package_seq=seq, states=package.states)  # BR-267 fork 12 (None before a round)
                 error = verdict.error
+                # fix round 1 (B N2 = A N1): the channel and its node of a stop of rule (г), from the file's own static
+                # record (as the writer does, plan v2 D5) — the sheet's line names the node, never «?»
+                stop = (verdict.channel.hex() if verdict.channel else None, verdict.node.hex() if verdict.node else None)
             except qesaf.DocumentGone:
                 error = 'gone'
             except qesaf.DocumentNoAccess:
@@ -1763,17 +2155,19 @@ class QEChannelBackup(QObject):
                 error = 'io'
             finally:
                 docs.thread_done()
-            self._classified.emit(place['id'], error)
+            self._classified.emit(place['id'], error, stop)
         threading.Thread(target=task, name='channel-backup-classify', daemon=True).start()
 
-    @pyqtSlot(str, object)
-    def _on_classified(self, place_id, error):
+    @pyqtSlot(str, object, object)
+    def _on_classified(self, place_id, error, stop=None):
         if self._draft is None:
             return
         for p in self._draft['places']:
             if p['id'] == place_id:
                 p['checking'] = False
                 p['error'] = error if error in PERMANENT else None
+                cid, node = stop if stop and p['error'] in ('state_ahead', 'state_conflict') else (None, None)
+                p['error_cid'], p['error_node'] = cid, node
                 p['checked_ts'] = int(time.time())
         self.draftChanged.emit()
         self.classified.emit()
@@ -1825,6 +2219,7 @@ class QEChannelBackup(QObject):
                 w = self._writers.pop(p['id'], None)
             if w is not None:
                 w.stop()
+            self._drop_anchor(p['id'])  # R8: a new place may get this id again
         self.changed.emit()
         self.request_write(None)
         return True
@@ -1861,6 +2256,13 @@ class QEChannelBackup(QObject):
         package = self.package()
         store = self._store()
         places = [p for p in store['places'] if p.get('kind') == 'file']
+        first = self._details_first(cid, places)
+        if self.nokeys():
+            return first
+        second = channel_state_line(cid, package, places, set(self._verified), self.anchors(), time.time())
+        return first + '\n' + second if second else first
+
+    def _details_first(self, cid: bytes, places: List[dict]) -> str:
         holding = [p for p in places if cid.hex() in (p.get('written_ids') or []) and outside(p)]
         verified = [p for p in holding if p.get('id') in self._verified]
         if verified:
@@ -1871,6 +2273,41 @@ class QEChannelBackup(QObject):
         if not any(outside(p) for p in places):
             return _('Only on this phone', context='ChannelBackup')
         return _('Not in the backup yet', context='ChannelBackup')
+
+
+def channel_state_line(cid: bytes, package: Package, places: List[dict], verified: Set[str],
+                       anchors: Optional[Dict[str, float]], now: float) -> str:
+    """BR-267 (plan v2 D12): the second line of the channel page's backup row — '' when the channel has no state in
+    the package (no round yet, not funded, an import) or there is no file place"""
+    states = package.states
+    if not states or cid not in states or not places:
+        return ''
+    s = states[cid]
+    if s.kind == STATE_FINAL:
+        return _('The saved state of this channel cannot be used to close it yourself', context='ChannelBackup')
+    if s.kind == STATE_STALE:
+        return _('Payment in progress: the state is written when it ends', context='ChannelBackup')
+    holding = []
+    for p in places:
+        ws = valid_written_state(p)
+        w = ((ws or {}).get('states') or {}).get(cid.hex())
+        if w and [w[0], w[1]] == [s.ctn, STATE_CLEAN] and not p.get('error'):
+            holding.append((p, w))
+    for p, w in holding:
+        if p.get('id') in verified:
+            return _('State written · No. {} · {}', context='ChannelBackup').format(s.ctn, _fmt_when(w[2]))
+    if holding:  # written, not verified in this process yet: the first line says «Checking the file…» (edit E2)
+        return ''
+    if any(in_state_grace(p, package, anchors, now) for p in places):
+        return ''
+    lacking = []
+    for p in places:
+        ws = valid_written_state(p)
+        w = ((ws or {}).get('states') or {}).get(cid.hex())
+        if not (w and [w[0], w[1]] == [s.ctn, s.kind]) and anchors and p.get('id') in anchors:
+            lacking.append(anchors[p['id']])
+    since = min(lacking) if lacking else s.saved_at
+    return _('State not written since {}', context='ChannelBackup').format(_fmt_when(since))
 
 
 class _RoundFinish:

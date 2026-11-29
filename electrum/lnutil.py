@@ -669,7 +669,7 @@ def is_keyed_channel_backup_str(data: str) -> bool:
 # The registry of the types (track restore-lightning, plan v2 Р4). There is no "must understand" bit: a field a reader
 # MUST understand needs a new package version (or a format of its own), never a new type here.
 #   1 — the number of the package; 2 — the node that wrote it; 3 — the channels finished for good (below);
-#   4 — channel states, BR-267 (reserved);
+#   4 — the channel states (BR-267, below);
 #   any other type — a later field, skipped by its length (and handed to the caller as is: ChannelBackupPackage.extra).
 CHANNEL_BACKUP_TLV_SEQ = 1   # u64 big-endian: the number of the package, grows with every new package of the wallet
 CHANNEL_BACKUP_TLV_NODE = 2  # 33 bytes: the pubkey of the Lightning node that wrote the package
@@ -679,6 +679,15 @@ CHANNEL_BACKUP_TLV_NODE = 2  # 33 bytes: the pubkey of the Lightning node that w
 # is not "finished" (a backup of the channel STATE, BR-267, needs its own field).
 CHANNEL_BACKUP_TLV_GONE = 3
 _CB_ID_LEN = 32
+# Platurum (BR-267, track state-write, plan v2 D1): the last state of each channel, so that a new phone can close a
+# channel by itself once the other node is gone for long (BR-270). The value, frozen by the first release:
+#   u8 field version (1) || u8 flags || compact_size n || n * (compact_size len || state record), records sorted by bytes
+#   flags: bit 0 = the states are left out ON PURPOSE (the package of «Share», n = 0); bits 1-7 = 0
+# A field this version cannot read (another version, flag bit, record version, a malformed record) never raises: the
+# package is read with states_unknown, its static records stay readable (a writer stops at such a place: 'diverged').
+CHANNEL_BACKUP_TLV_STATES = 4
+CHANNEL_STATES_FIELD_VERSION = 1
+CHANNEL_STATES_OMITTED = 0x01
 
 
 @dataclasses.dataclass(frozen=True)
@@ -688,6 +697,193 @@ class ChannelBackupPackage:
     node: Optional[bytes] = None   # None: no node field
     gone: FrozenSet[bytes] = frozenset()  # the tombstones (type 3); empty: no field
     extra: Mapping[int, bytes] = dataclasses.field(default_factory=dict)  # the types this version does not know, as is
+    # BR-267 (type 4): the state records as they are; states_field: the field is there; states_omitted: flag bit 0;
+    # states_unknown: a field this version cannot read (its records are then not handed over)
+    states: Tuple[bytes, ...] = ()
+    states_field: bool = False
+    states_omitted: bool = False
+    states_unknown: bool = False
+
+
+class ChannelStateRecordUnknown(Exception):
+    """a state record of another version, or one this version cannot parse"""
+
+
+STATE_CLEAN, STATE_STALE, STATE_FINAL = 'clean', 'stale', 'final'
+_STATE_KIND_BYTES = {STATE_CLEAN: 1, STATE_STALE: 2, STATE_FINAL: 3}
+_STATE_KIND_NAMES = {v: k for k, v in _STATE_KIND_BYTES.items()}
+CHANNEL_STATE_RECORD_VERSION = 1
+_REVSTORE_MAX_BUCKETS = 48  # a bucket is the trailing zeros of an index < 2**48 (count_trailing_zeros)
+
+
+class ChannelStateSummary(NamedTuple):
+    """what the judge compares of a state record (plan v2 D7): never saved_at (Б2); digest: of the commitment, clean only"""
+    ctn: int
+    kind: str
+    digest: Optional[bytes]
+    saved_at: int
+
+
+@dataclasses.dataclass(frozen=True)
+class ChannelStateRecord:
+    """Platurum (BR-267, plan v2 D1): one channel's state in the package (field 4). Bytes, version 1:
+      u8 version (1) || 32 channel id || u8 kind (1 clean, 2 stale, 3 final) || u64 BE ctn || u64 BE saved_at ||
+      33 the other node's multisig pubkey || 33 its delayed_basepoint ||
+      u64 BE revocation index || u8 m (<= 48) || m * (u8 bucket || 32 secret || u64 BE element index), buckets ascending ||
+      clean only: compact_size L || our latest commitment without signatures (legacy form) || 64 the other node's signature
+    The secrets of the other node and its signature are in here: never logged."""
+    channel_id: bytes
+    kind: str
+    ctn: int
+    saved_at: int
+    remote_multisig: bytes
+    remote_delayed_basepoint: bytes
+    revocation_index: int
+    revocation_buckets: Tuple[Tuple[int, bytes, int], ...]   # (bucket, secret, element index), ascending
+    commitment: Optional[bytes] = None    # clean only: the unsigned commitment
+    remote_sig: Optional[bytes] = None    # clean only: 64 bytes
+
+    @staticmethod
+    def revocation_store_items(storage) -> Tuple[int, Tuple[Tuple[int, bytes, int], ...]]:
+        """the (index, buckets) of a RevocationStore's storage, without changing it"""
+        buckets = []
+        for k, element in dict(storage.get('buckets') or {}).items():
+            buckets.append((int(k), bytes(element.secret), int(element.index)))
+        return int(storage['index']), tuple(sorted(buckets))
+
+    def commitment_digest(self) -> Optional[bytes]:
+        return hashlib.sha256(self.commitment).digest() if self.commitment is not None else None
+
+    def summary(self) -> 'ChannelStateSummary':
+        return ChannelStateSummary(ctn=self.ctn, kind=self.kind, digest=self.commitment_digest(), saved_at=self.saved_at)
+
+    def to_bytes(self) -> bytes:
+        if len(self.channel_id) != 32 or len(self.remote_multisig) != 33 or len(self.remote_delayed_basepoint) != 33:
+            raise ValueError("a state record: wrong key or id size")
+        if self.kind not in _STATE_KIND_BYTES:
+            raise ValueError("a state record: unknown kind")
+        if len(self.revocation_buckets) > _REVSTORE_MAX_BUCKETS:
+            raise ValueError("a state record: too many buckets")
+        out = bytearray()
+        out += bytes([CHANNEL_STATE_RECORD_VERSION])
+        out += bytes(self.channel_id)
+        out += bytes([_STATE_KIND_BYTES[self.kind]])
+        out += int(self.ctn).to_bytes(8, 'big')
+        out += int(self.saved_at).to_bytes(8, 'big')
+        out += bytes(self.remote_multisig)
+        out += bytes(self.remote_delayed_basepoint)
+        out += int(self.revocation_index).to_bytes(8, 'big')
+        out += bytes([len(self.revocation_buckets)])
+        last = -1
+        for bucket, secret, index in self.revocation_buckets:
+            if not (last < bucket < _REVSTORE_MAX_BUCKETS) or len(secret) != 32:
+                raise ValueError("a state record: buckets not ascending, or a secret not 32 bytes")
+            last = bucket
+            out += bytes([bucket]) + bytes(secret) + int(index).to_bytes(8, 'big')
+        if self.kind == STATE_CLEAN:
+            if self.commitment is None or self.remote_sig is None or len(self.remote_sig) != 64:
+                raise ValueError("a clean state record needs the commitment and the signature")
+            vds = BCDataStream()
+            vds.write_compact_size(len(self.commitment))
+            out += bytes(vds.input) + bytes(self.commitment) + bytes(self.remote_sig)
+        elif self.commitment is not None or self.remote_sig is not None:
+            raise ValueError("only a clean state record carries a commitment")
+        return bytes(out)
+
+    @staticmethod
+    def from_bytes(b: bytes) -> 'ChannelStateRecord':
+        """raises ChannelStateRecordUnknown for anything but a well-formed record of version 1"""
+        b = bytes(b)
+        try:
+            if not b or b[0] != CHANNEL_STATE_RECORD_VERSION:
+                raise ChannelStateRecordUnknown("another record version")
+            if len(b) < 125:
+                raise ChannelStateRecordUnknown("a record too short")
+            channel_id = b[1:33]
+            kind = _STATE_KIND_NAMES.get(b[33])
+            if kind is None:
+                raise ChannelStateRecordUnknown("an unknown kind")
+            ctn = int.from_bytes(b[34:42], 'big')
+            saved_at = int.from_bytes(b[42:50], 'big')
+            remote_multisig = b[50:83]
+            remote_delayed = b[83:116]
+            rev_index = int.from_bytes(b[116:124], 'big')
+            m = b[124]
+            if m > _REVSTORE_MAX_BUCKETS:
+                raise ChannelStateRecordUnknown("too many buckets")
+            pos = 125
+            buckets = []
+            last = -1
+            for _i in range(m):
+                if pos + 41 > len(b):
+                    raise ChannelStateRecordUnknown("the buckets run past the end")
+                bucket = b[pos]
+                if not (last < bucket < _REVSTORE_MAX_BUCKETS):
+                    raise ChannelStateRecordUnknown("buckets not ascending")
+                last = bucket
+                buckets.append((bucket, b[pos + 1:pos + 33], int.from_bytes(b[pos + 33:pos + 41], 'big')))
+                pos += 41
+            commitment = remote_sig = None
+            if kind == STATE_CLEAN:
+                vds = BCDataStream()
+                vds.write(b[pos:])
+                n = vds.read_compact_size()
+                commitment = vds.read_bytes(n)
+                remote_sig = vds.read_bytes(64)
+                if vds.can_read_more():
+                    raise ChannelStateRecordUnknown("bytes after the record")
+            elif pos != len(b):
+                raise ChannelStateRecordUnknown("bytes after the record")
+        except ChannelStateRecordUnknown:
+            raise
+        except Exception as e:  # a SerializationError of a cut record, an IndexError
+            raise ChannelStateRecordUnknown(f"a malformed record: {type(e).__name__}") from e
+        return ChannelStateRecord(channel_id=bytes(channel_id), kind=kind, ctn=ctn, saved_at=saved_at,
+                                  remote_multisig=bytes(remote_multisig), remote_delayed_basepoint=bytes(remote_delayed),
+                                  revocation_index=rev_index, revocation_buckets=tuple(buckets),
+                                  commitment=bytes(commitment) if commitment is not None else None,
+                                  remote_sig=bytes(remote_sig) if remote_sig is not None else None)
+
+
+def _channel_states_field(states: Sequence[bytes], omitted: bool) -> bytes:
+    """the value of TLV 4 (plan v2 D1): sorted records; with `omitted` none and flag bit 0"""
+    records = sorted(bytes(r) for r in states)
+    if omitted and records:
+        raise ValueError("a package that leaves the states out carries none")
+    vds = BCDataStream()
+    vds.write(bytes([CHANNEL_STATES_FIELD_VERSION, CHANNEL_STATES_OMITTED if omitted else 0]))
+    vds.write_compact_size(len(records))
+    for r in records:
+        vds.write_compact_size(len(r))
+        vds.write(r)
+    return bytes(vds.input)
+
+
+def _parse_channel_states_field(value: bytes) -> Tuple[Tuple[bytes, ...], bool, bool]:
+    """(records, omitted, unknown) — never raises: a field this version cannot read is `unknown` (§11 М8)"""
+    try:
+        if len(value) < 2 or value[0] != CHANNEL_STATES_FIELD_VERSION or value[1] & ~CHANNEL_STATES_OMITTED:
+            return (), False, True
+        omitted = bool(value[1] & CHANNEL_STATES_OMITTED)
+        vds = BCDataStream()
+        vds.write(value[2:])
+        n = vds.read_compact_size()
+        if omitted and n:
+            return (), False, True
+        records = []
+        ids = set()
+        for _i in range(n):
+            r = bytes(vds.read_bytes(vds.read_compact_size()))
+            cid = ChannelStateRecord.from_bytes(r).channel_id
+            if cid in ids:
+                return (), False, True
+            ids.add(cid)
+            records.append(r)
+        if vds.can_read_more():
+            return (), False, True
+        return tuple(records), omitted, False
+    except Exception:
+        return (), False, True
 
 
 def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
@@ -701,15 +897,28 @@ def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
     return hashlib.sha256(bytes(vds.input or b'')).digest()
 
 
-def channel_backup_package_hash(records: Sequence[bytes], gone: Iterable[bytes] = ()) -> bytes:
+def channel_backup_package_hash(records: Sequence[bytes], gone: Iterable[bytes] = (),
+                                states: Sequence[bytes] = ()) -> bytes:
     """Platurum (BR-259, track restore-lightning, plan v2 Р4): what "the same package" means for a writer and a reader —
     the same records AND the same tombstones. Without tombstones it IS the records' hash (a place written by slice 1 or
-    2 keeps its written_hash); with them, SHA-256 of the records' hash || the sorted ids."""
+    2 keeps its written_hash); with them, SHA-256 of the records' hash || the sorted ids.
+    BR-267 (track state-write, plan v2 D3): AND the same state records — without any, the hash above; with them,
+    SHA-256(that hash || 0x04 || compact_size n || the sorted records, each after its length). The flags of field 4 are
+    not hashed."""
     h = channel_backup_records_hash(records)
     ids = sorted(bytes(x) for x in gone)
-    if not ids:
+    if ids:
+        h = hashlib.sha256(h + b''.join(ids)).digest()
+    state_records = sorted(bytes(r) for r in states)
+    if not state_records:
         return h
-    return hashlib.sha256(h + b''.join(ids)).digest()
+    vds = BCDataStream()
+    vds.write(h + bytes([CHANNEL_BACKUP_TLV_STATES]))
+    vds.write_compact_size(len(state_records))
+    for r in state_records:
+        vds.write_compact_size(len(r))
+        vds.write(r)
+    return hashlib.sha256(bytes(vds.input)).digest()
 
 
 def channel_backup_tombstones(records: Sequence[bytes], gone: Iterable[bytes]) -> FrozenSet[bytes]:
@@ -725,7 +934,8 @@ def channel_backup_tombstones(records: Sequence[bytes], gone: Iterable[bytes]) -
 
 
 def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes],
-                                 gone: Optional[Iterable[bytes]] = None) -> bytes:
+                                 gone: Optional[Iterable[bytes]] = None,
+                                 states: Optional[Sequence[bytes]] = None, states_omitted: bool = False) -> bytes:
     vds = BCDataStream()
     if seq is not None:
         if not (0 <= seq < 2 ** 64):
@@ -746,14 +956,20 @@ def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes],
         vds.write(bytes([CHANNEL_BACKUP_TLV_GONE]))
         vds.write_compact_size(_CB_ID_LEN * len(ids))
         vds.write(b''.join(ids))
+    if states is not None or states_omitted:  # BR-267: None — no field (a writer of before)
+        value = _channel_states_field(states or (), states_omitted)
+        vds.write(bytes([CHANNEL_BACKUP_TLV_STATES]))
+        vds.write_compact_size(len(value))
+        vds.write(value)
     return bytes(vds.input or b'')
 
 
 def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
                                    seq: Optional[int] = None, node: Optional[bytes] = None,
-                                   gone: Optional[Iterable[bytes]] = None) -> str:
+                                   gone: Optional[Iterable[bytes]] = None,
+                                   states: Optional[Sequence[bytes]] = None, states_omitted: bool = False) -> str:
     """seq, node and the tombstones (Platurum, BR-259) go into the package's tail; without them the package is as BR-258
-    wrote it"""
+    wrote it. BR-267: `states` (a list, also empty) writes field 4; `states_omitted` writes it with flag bit 0."""
     if not records:
         raise ValueError("a channel backup package needs at least one record")
     vds = BCDataStream()
@@ -762,7 +978,7 @@ def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
     for record in records:
         vds.write_compact_size(len(record))
         vds.write(record)
-    tail = _channel_backup_package_tail(seq, node, gone)
+    tail = _channel_backup_package_tail(seq, node, gone, states, states_omitted)
     if tail:
         vds.write(tail)
     nonce = crandom.get_rand_bytes(_CB_NONCE_LEN)
@@ -821,6 +1037,7 @@ def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPacka
     vds = BCDataStream()
     vds.write(package)
     seq, node, gone, extra = 0, None, frozenset(), {}
+    states, states_field, states_omitted, states_unknown = (), False, False, False
     try:
         records = _parse_channel_backup_records(vds)
         while vds.can_read_more():
@@ -838,11 +1055,18 @@ def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPacka
                 if len(value) % _CB_ID_LEN:
                     raise ChannelBackupPackageError("malformed channel backup package: the finished ids are not 32 bytes")
                 gone = frozenset(bytes(value[i:i + _CB_ID_LEN]) for i in range(0, len(value), _CB_ID_LEN))
+            elif field_type == CHANNEL_BACKUP_TLV_STATES:  # BR-267: never raises (plan v2 D1, §11 М8)
+                if states_field:  # a second field 4: not a package of this version's writer
+                    states, states_omitted, states_unknown = (), False, True
+                else:
+                    states, states_omitted, states_unknown = _parse_channel_states_field(bytes(value))
+                states_field = True
             else:  # another type: a later field, skipped by its length (kept as is for a later reader, BR-270)
                 extra[field_type] = bytes(value)
     except transaction.SerializationError as e:
         raise ChannelBackupPackageError(f"malformed channel backup package: {e}") from e
-    return ChannelBackupPackage(records=records, seq=seq, node=node, gone=gone, extra=extra)
+    return ChannelBackupPackage(records=records, seq=seq, node=node, gone=gone, extra=extra, states=states,
+                                states_field=states_field, states_omitted=states_omitted, states_unknown=states_unknown)
 
 class ScriptHtlc(NamedTuple):
     redeem_script: bytes

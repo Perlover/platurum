@@ -431,6 +431,16 @@ msgstr "Tip de cheie greșit"
 msgid "Unsupported wallet type"
 msgstr "Tip de portofel neacceptat"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} conține o stare mai nouă a canalului cu {} decât are acest telefon. Nimic nu este suprascris. Nu închide forțat canalul de pe acest telefon: cere nodului să îl închidă."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} conține o altă stare a canalului cu {}: l-au folosit două dispozitive. Nimic nu este suprascris."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Acest portofel nu face singur copia de rezervă a canalelor"
@@ -499,6 +509,10 @@ msgstr "Un alt dispozitiv cu acest portofel scrie în {}. Nimic nu este suprascr
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Un canal nou nu este încă în copia de rezervă. Portofelul va reîncerca singur."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "Starea canalului după ultima plată nu este încă scrisă. Portofelul va reîncerca singur."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -661,6 +675,24 @@ msgstr "Doar pe acest telefon"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Încă nu este în copia de rezervă"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "Cu starea salvată nu poți închide singur acest canal"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Plată în curs: starea se scrie când plata se termină"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Stare scrisă · nr. {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Stare nescrisă de la {}"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7680,6 +7712,10 @@ msgid "Channel backup"
 msgstr "Copie de rezervă a canalelor"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Împreună cu canalele, copia de rezervă păstrează starea lor între plăți. Dacă celălalt nod dispare mult timp (14 zile sau mai mult), vei putea atunci închide singur un canal. Dacă pierzi telefonul în timpul unei plăți, doar nodul poate închide canalul."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Unde o păstrezi"
 
@@ -7719,6 +7755,10 @@ msgstr "Syncthing sau altă aplicație copiază acest dosar"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "Aplicația de sincronizare a readus o copie veche: verifică-i setările."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "Portofelul nu poate vedea dacă acest fișier a ieșit de pe telefon. Dacă pierzi telefonul înainte ca aplicația de sincronizare să îl copieze, în starea salvată pot lipsi ultimele plăți."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

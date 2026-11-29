@@ -216,13 +216,19 @@ class TestTheTombstones(_Case):
         self.assertEqual('newer', lw.read_channel_backup_source(bad, legacy=True).kind)
         self.assertEqual('newer_package', lw.read_channel_backup_place(bad).kind)
 
-    async def test_an_unknown_field_is_handed_over(self):  # the neighbour's request (BR-270): TLV 4 as is
+    async def test_an_unknown_field_is_handed_over(self):  # the neighbour's request (BR-270): a later TLV as is
+        # track state-write (plan v2 §6 expected red 1): type 4 is the channel states now (BR-267), so the later field
+        # of this cell is type 9; a type 4 this version cannot read is not handed over and never raises (plan v2 D1)
         key = self.key()
-        s = by_hand(key, package_of(RECORD, tail=bytes.fromhex('0403') + b'xyz' + tail_of(seq=4)))
+        s = by_hand(key, package_of(RECORD, tail=bytes.fromhex('0903') + b'xyz' + tail_of(seq=4)))
         pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(s), key)
-        self.assertEqual(({4: b'xyz'}, 4), (dict(pkg.extra), pkg.seq))
+        self.assertEqual(({9: b'xyz'}, 4), (dict(pkg.extra), pkg.seq))
         src = self.alice().read_channel_backup_source(s, legacy=True)
-        self.assertEqual({4: b'xyz'}, dict(src.packages[0].extra))
+        self.assertEqual({9: b'xyz'}, dict(src.packages[0].extra))
+        s4 = by_hand(key, package_of(RECORD, tail=bytes.fromhex('0403') + b'xyz' + tail_of(seq=4)))
+        pkg4 = decrypt_channel_backup_package_with_tail(channel_backup_body(s4), key)
+        self.assertEqual(({}, 4, [RECORD], True, (), True), (dict(pkg4.extra), pkg4.seq, pkg4.records,
+                                                             pkg4.states_unknown, pkg4.states, pkg4.states_field))
 
     async def test_the_package_hash(self):  # Р4
         self.assertEqual(channel_backup_records_hash([RECORD]), channel_backup_package_hash([RECORD], []))

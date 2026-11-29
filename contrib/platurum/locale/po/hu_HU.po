@@ -421,6 +421,16 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} a csatorna ({}) újabb állapotát tartalmazza, mint ami ezen a telefonon van. Semmi sincs felülírva. Ne zárd le kényszerítetten a csatornát erről a telefonról: kérd meg a csomópontot, hogy zárja le."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} a csatorna ({}) egy másik állapotát tartalmazza: két eszköz használta. Semmi sincs felülírva."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "Ez a tárca nem készít magától biztonsági mentést a csatornáiról"
@@ -489,6 +499,10 @@ msgstr "Ezzel a tárcával egy másik eszköz ír ide: {}. Semmi sincs felülír
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "Egy új csatorna még nincs a biztonsági mentésben. A tárca magától újrapróbálja."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "A csatorna állapota az utolsó fizetés után még nincs kiírva. A tárca magától újrapróbálja."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -649,6 +663,24 @@ msgstr "Csak ezen a telefonon"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "Még nincs a biztonsági mentésben"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "A mentett állapottal ezt a csatornát nem zárhatod le magad"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "Fizetés folyamatban: az állapot akkor íródik ki, amikor véget ér"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "Állapot kiírva · {}. sz. · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "Állapot {} óta nincs kiírva"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7612,6 +7644,10 @@ msgid "Channel backup"
 msgstr "Csatorna biztonsági mentés"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "A biztonsági mentés a csatornákkal együtt azok fizetések közötti állapotát is tárolja. Ha a másik csomópont hosszú időre (14 napra vagy tovább) eltűnik, akkor a csatornát magad is lezárhatod. Ha a telefon fizetés közben elvész, csak a csomópont tudja lezárni a csatornát."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Hol tárold"
 
@@ -7651,6 +7687,10 @@ msgstr "Ezt a mappát a Syncthing vagy más alkalmazás másolja"
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "A szinkronizáló alkalmazás egy régi másolatot hozott vissza: ellenőrizd a beállításait."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "A tárca nem látja, hogy ez a fájl elhagyta-e a telefont. Ha a telefon elvész, mielőtt a szinkronizáló alkalmazás átmásolja, a mentett állapotból hiányozhatnak az utolsó fizetések."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

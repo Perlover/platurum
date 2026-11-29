@@ -429,6 +429,16 @@ msgstr "نوع کلید نادرست است"
 msgid "Unsupported wallet type"
 msgstr "نوع کیف پول پشتیبانی نمی‌شود"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
+msgstr "{} وضعیت جدیدتری از کانال با {} نسبت به این گوشی دارد. چیزی بازنویسی نشده است. کانال را از این گوشی به‌صورت اجباری نبندید: از گره بخواهید آن را ببندد."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
+msgstr "{} وضعیت دیگری از کانال با {} دارد: دو دستگاه از آن استفاده کرده‌اند. چیزی بازنویسی نشده است."
+
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
 msgstr "این کیف پول خودش از کانال‌هایش پشتیبان نمی‌گیرد"
@@ -497,6 +507,10 @@ msgstr "دستگاه دیگری با این کیف پول در {} می‌نوی�
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
 msgstr "یک کانال جدید هنوز در پشتیبان نیست. کیف پول خودش دوباره تلاش می‌کند."
+
+msgctxt "ChannelBackup"
+msgid "The channel state after the last payment is not written yet. The wallet will retry by itself."
+msgstr "وضعیت کانال پس از آخرین پرداخت هنوز نوشته نشده است. کیف پول خودش دوباره تلاش می‌کند."
 
 msgctxt "ChannelBackup"
 msgid "The backup has changed and is not written yet. The wallet will retry by itself."
@@ -657,6 +671,24 @@ msgstr "فقط روی این گوشی"
 msgctxt "ChannelBackup"
 msgid "Not in the backup yet"
 msgstr "هنوز در پشتیبان نیست"
+
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel cannot be used to close it yourself"
+msgstr "با وضعیت ذخیره‌شدهٔ این کانال نمی‌توانید خودتان آن را ببندید"
+
+msgctxt "ChannelBackup"
+msgid "Payment in progress: the state is written when it ends"
+msgstr "پرداخت در جریان است: وضعیت پس از پایان آن نوشته می‌شود"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State written · No. {} · {}"
+msgstr "وضعیت نوشته شد · شمارهٔ {} · {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State not written since {}"
+msgstr "وضعیت از {} تاکنون نوشته نشده است"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -7646,6 +7678,10 @@ msgid "Channel backup"
 msgstr "پشتیبان کانال‌ها"
 
 msgctxt "ChannelBackup|"
+msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgstr "پشتیبان همراه با کانال‌ها وضعیت آن‌ها را بین پرداخت‌ها نگه می‌دارد. اگر گرهٔ دیگر مدت طولانی (14 روز یا بیشتر) ناپدید شود، آن وقت می‌توانید خودتان کانال را ببندید. اگر گوشی در حین پرداخت گم شود، فقط گره می‌تواند کانال را ببندد."
+
+msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "محل نگهداری"
 
@@ -7685,6 +7721,10 @@ msgstr "Syncthing یا برنامهٔ دیگری این پوشه را کپی م�
 msgctxt "ChannelBackup|"
 msgid "The sync app brought back an old copy: check its settings."
 msgstr "برنامهٔ همگام‌سازی یک نسخهٔ قدیمی را برگرداند: تنظیمات آن را بررسی کنید."
+
+msgctxt "ChannelBackup|"
+msgid "The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments."
+msgstr "کیف پول نمی‌تواند ببیند که این فایل از گوشی بیرون رفته است یا نه. اگر گوشی پیش از آنکه برنامهٔ همگام‌سازی آن را کپی کند گم شود، ممکن است آخرین پرداخت‌ها در وضعیت ذخیره‌شده نباشند."
 
 msgctxt "ChannelBackup|"
 msgid "Add another file"

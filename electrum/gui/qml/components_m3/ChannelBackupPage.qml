@@ -145,14 +145,155 @@ M3Page {
                 text: root.backup ? root.backup.insideText : ''
             }
 
+            // BR-267 (design v2 §2.4, [settings.state]): the backup keeps the channels' state too
+            M3Text {
+                objectName: 'channelBackupPageStateNote'
+                Layout.fillWidth: true
+                visible: root.backup && root.backup.hasPackage && !root.backup.noKeys
+                role: 'bodySmall'
+                color: m3.surfaceVariantOn
+                wrapMode: Text.Wrap
+                text: qsTranslate('ChannelBackup', 'With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel.')
+            }
+
             M3SectionHeader {
                 Layout.fillWidth: true
                 text: qsTranslate('ChannelBackup', 'Where to keep it')
             }
 
             M3ListGroup {
+                objectName: 'channelBackupPageWhereGroup'
                 Layout.fillWidth: true
 
+                // BR-285: the file rows live in ONE column of their own, a fixed child of the group. M3ListGroup draws a
+                // divider above every visible child but the first, matching dividers to its children by position; a
+                // Repeater among those children (first counted as a visible child itself, then — on the device even with
+                // `visible: false` — its rows inserted in the middle of the list) left a stray line on the group's top
+                // edge (the emulator, E3). The line between two file rows is the row's own (channelBackupPageRowDivider).
+                ColumnLayout {
+                    objectName: 'channelBackupPageFileRows'
+                    Layout.fillWidth: true
+                    visible: root._rows.length > 0
+                    spacing: 0
+
+                    Repeater {
+                        model: root._rows
+
+                        delegate: ColumnLayout {
+                            id: placeRow
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            Rectangle {
+                                objectName: 'channelBackupPageRowDivider'
+                                visible: placeRow.index > 0
+                                Layout.fillWidth: true
+                                Layout.leftMargin: m3.space16
+                                Layout.rightMargin: m3.space16
+                                Layout.preferredHeight: 1
+                                color: m3.surfaceContainerHighest
+                            }
+                            M3CheckRow {
+                                objectName: 'channelBackupPagePlace'
+                                Layout.fillWidth: true
+                                leadingIconName: 'save'
+                                headline: qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
+                                supporting: (placeRow.modelData.second ? placeRow.modelData.second + ' · ' : '') + placeRow.modelData.status
+                                checked: true
+                                onToggled: {
+                                    // the call rebuilds this delegate: everything it needs is taken first
+                                    var backup = root.backup, id = placeRow.modelData.id
+                                    backup.removeDraftPlace(id)
+                                    backup.commitIfValid()
+                                }
+                            }
+                            // the Syncthing question of a new file in the phone's memory (design v2 2.3), as in the sheet;
+                            // once it is answered, the switch below holds the answer (review B2 F-B2-1)
+                            ColumnLayout {
+                                objectName: 'channelBackupPageLocalQuestion'
+                                visible: placeRow.modelData.local && !placeRow.modelData.answered && !placeRow.modelData.checking
+                                Layout.fillWidth: true
+                                Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
+                                Layout.rightMargin: m3.space16
+                                Layout.bottomMargin: m3.space8
+                                spacing: m3.space8
+
+                                M3Text {
+                                    Layout.fillWidth: true
+                                    role: 'bodyMedium'
+                                    wrapMode: Text.Wrap
+                                    text: qsTranslate('ChannelBackup', 'This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?')
+                                }
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: m3.space8
+                                    M3Button {
+                                        objectName: 'channelBackupPageLocalYes'
+                                        variant: 'tonal'
+                                        text: qsTranslate('ChannelBackup', 'Yes, it is copied')
+                                        onClicked: {
+                                            // the call rebuilds this delegate: everything it needs is taken first
+                                            var backup = root.backup, id = placeRow.modelData.id
+                                            backup.answerLocal(id, true)
+                                            backup.commitIfValid()
+                                        }
+                                    }
+                                    M3Button {
+                                        objectName: 'channelBackupPageLocalNo'
+                                        variant: 'outlined'
+                                        text: qsTranslate('ChannelBackup', 'No')
+                                        onClicked: {
+                                            var backup = root.backup, id = placeRow.modelData.id
+                                            backup.answerLocal(id, false)
+                                            backup.commitIfValid()
+                                        }
+                                    }
+                                }
+                            }
+                            M3SwitchRow {
+                                objectName: 'channelBackupPageSynced'
+                                visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
+                                headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
+                                headlineMaxLines: 3
+                                checked: placeRow.modelData.synced === true
+                                onUserToggled: (checked) => {
+                                    // the call rebuilds this delegate: everything it needs is taken first
+                                    var backup = root.backup, id = placeRow.modelData.id
+                                    backup.answerLocal(id, checked)
+                                    backup.commitIfValid()
+                                }
+                            }
+                            M3Text {
+                                visible: placeRow.modelData.rollback
+                                Layout.fillWidth: true
+                                Layout.leftMargin: m3.space16
+                                Layout.rightMargin: m3.space16
+                                role: 'bodySmall'
+                                color: m3.error
+                                wrapMode: Text.Wrap
+                                text: qsTranslate('ChannelBackup', 'The sync app brought back an old copy: check its settings.')
+                            }
+                            // BR-267 ([settings.state.local], design v2 §2.4, Д21): a file in the phone's memory that a sync
+                            // app copies — the wallet sees only that the file is written, not that it left the phone
+                            M3Text {
+                                objectName: 'channelBackupPageStateLocalNote'
+                                visible: placeRow.modelData.local && placeRow.modelData.synced && !placeRow.modelData.checking
+                                Layout.fillWidth: true
+                                Layout.leftMargin: m3.space16
+                                Layout.rightMargin: m3.space16
+                                Layout.bottomMargin: m3.space8
+                                role: 'bodySmall'
+                                color: m3.surfaceVariantOn
+                                wrapMode: Text.Wrap
+                                text: qsTranslate('ChannelBackup', 'The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments.')
+                            }
+                        }
+                    }
+                }
+
+                // shown instead of the file rows (never both), so its place in the group does not matter; it comes after them
                 M3CheckRow {
                     objectName: 'channelBackupPageFileRow'
                     visible: root._rows.length === 0
@@ -166,98 +307,6 @@ M3Page {
                     onToggled: {
                         checked = false
                         root.backup.addFile()
-                    }
-                }
-
-                Repeater {
-                    model: root._rows
-
-                    delegate: ColumnLayout {
-                        id: placeRow
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        M3CheckRow {
-                            objectName: 'channelBackupPagePlace'
-                            Layout.fillWidth: true
-                            leadingIconName: 'save'
-                            headline: qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
-                            supporting: (placeRow.modelData.second ? placeRow.modelData.second + ' · ' : '') + placeRow.modelData.status
-                            checked: true
-                            onToggled: {
-                                // the call rebuilds this delegate: everything it needs is taken first
-                                var backup = root.backup, id = placeRow.modelData.id
-                                backup.removeDraftPlace(id)
-                                backup.commitIfValid()
-                            }
-                        }
-                        // the Syncthing question of a new file in the phone's memory (design v2 2.3), as in the sheet;
-                        // once it is answered, the switch below holds the answer (review B2 F-B2-1)
-                        ColumnLayout {
-                            objectName: 'channelBackupPageLocalQuestion'
-                            visible: placeRow.modelData.local && !placeRow.modelData.answered && !placeRow.modelData.checking
-                            Layout.fillWidth: true
-                            Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
-                            Layout.rightMargin: m3.space16
-                            Layout.bottomMargin: m3.space8
-                            spacing: m3.space8
-
-                            M3Text {
-                                Layout.fillWidth: true
-                                role: 'bodyMedium'
-                                wrapMode: Text.Wrap
-                                text: qsTranslate('ChannelBackup', 'This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?')
-                            }
-                            Flow {
-                                Layout.fillWidth: true
-                                spacing: m3.space8
-                                M3Button {
-                                    objectName: 'channelBackupPageLocalYes'
-                                    variant: 'tonal'
-                                    text: qsTranslate('ChannelBackup', 'Yes, it is copied')
-                                    onClicked: {
-                                        // the call rebuilds this delegate: everything it needs is taken first
-                                        var backup = root.backup, id = placeRow.modelData.id
-                                        backup.answerLocal(id, true)
-                                        backup.commitIfValid()
-                                    }
-                                }
-                                M3Button {
-                                    objectName: 'channelBackupPageLocalNo'
-                                    variant: 'outlined'
-                                    text: qsTranslate('ChannelBackup', 'No')
-                                    onClicked: {
-                                        var backup = root.backup, id = placeRow.modelData.id
-                                        backup.answerLocal(id, false)
-                                        backup.commitIfValid()
-                                    }
-                                }
-                            }
-                        }
-                        M3SwitchRow {
-                            objectName: 'channelBackupPageSynced'
-                            visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
-                            headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
-                            headlineMaxLines: 3
-                            checked: placeRow.modelData.synced === true
-                            onUserToggled: (checked) => {
-                                // the call rebuilds this delegate: everything it needs is taken first
-                                var backup = root.backup, id = placeRow.modelData.id
-                                backup.answerLocal(id, checked)
-                                backup.commitIfValid()
-                            }
-                        }
-                        M3Text {
-                            visible: placeRow.modelData.rollback
-                            Layout.fillWidth: true
-                            Layout.leftMargin: m3.space16
-                            Layout.rightMargin: m3.space16
-                            role: 'bodySmall'
-                            color: m3.error
-                            wrapMode: Text.Wrap
-                            text: qsTranslate('ChannelBackup', 'The sync app brought back an old copy: check its settings.')
-                        }
                     }
                 }
 

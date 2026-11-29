@@ -60,10 +60,11 @@ M3Page {
     // the wallet at the tap, into the field. Never on an on-chain invoice (its edit mode is entered too) nor without
     // Lightning; disabled with the editor (expired), at N = 0, while paying and when paid. The old «Can send» row is hidden
     // while this line is shown. N is the wallet's «Can send» (the total of that window); the texts are calls, refreshed
-    // on the events that change them
+    // on the events that change them. N is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps; review 1,
+    // F2)
     readonly property bool _limitShown: _editmode && _isLightning && Daemon.currentWallet !== null
         && Daemon.currentWallet.isLightning
-    property int _limitSat: 0
+    property real _limitSat: 0
     property string _limitText
     property string _limitFiat
     readonly property bool _limitTappable: _limitSat > 0 && !_inProgress && !_paid

@@ -29,16 +29,18 @@ M3Dialog {
 
     // Platurum (BR-273, plan amounts-tile D8, F3, check E4): under the amount «⚡ Can receive: N sat» and under the fiat
     // amount (while a rate is known) «⚡ ≈ N CZK», each followed by the on-chain chain icon and «∞» (on-chain takes any
-    // amount); a Lightning wallet only. An amount above N turns them to the error colour — exactly when the Lightning
-    // button no longer takes it on the channels (the core's rule, wallet.py: N > 0 and amount <= N). A tap opens «Can
+    // amount); a Lightning wallet only. An amount above N turns them to the error colour. The Lightning button takes an
+    // amount on the channels by the core's rule (wallet.py: N > 0 and amount <= N): an amount above N is red and not
+    // taken; at N = 0 nothing is taken, while the line stays grey until an amount is typed. A tap opens «Can
     // receive» (the field gives up its focus and the keyboard goes first: the window is at the bottom of the screen).
     // N is the wallet's «Can receive» (the total of that window); the texts are calls, refreshed on the events that
-    // change them
+    // change them. Every sat figure here is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps; review 1,
+    // F1)
     readonly property bool _limitShown: Daemon.currentWallet !== null && Daemon.currentWallet.isLightning
-    property int _limitSat: 0
+    property real _limitSat: 0
     property string _limitText
     property string _limitFiat
-    readonly property int _amountSat: amountBtc.textAsSats ? amountBtc.textAsSats.satsInt : 0
+    readonly property real _amountSat: amountBtc.textAsSats ? amountBtc.textAsSats.satsInt : 0
     // the channels take this amount (F3: as the core, an amount equal to N included)
     readonly property bool _channelsTake: Daemon.currentWallet.isLightning
         && Daemon.currentWallet.lightningCanReceive.satsInt > 0

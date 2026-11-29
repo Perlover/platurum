@@ -9,16 +9,19 @@ Behaviour (the REAL product files, offscreen Qt, the app's Material style, the r
 - TestLnurlLine (C5, C7-C10, N4, T1, T2, T4-T6): the real LnurlPayDialog over a stub parser and wallet — «⚡ Can send:
   N sat» under the amount, a tap puts min(N, max) into the field and into the parser's amountOverride, read at the tap;
   disabled at N = 0, below the minimum and when max < min; none for a fixed amount; the fiat line only with fiat on AND
-  a rate, its tap puts the same sat; a focused field keeps its focus; BTC: the exact sat.
+  a rate, its tap puts the same sat; a focused field keeps its focus; BTC: the exact sat; a maximum or a «Can send»
+  above a QML int's range still tappable and put exactly (review 1, F2).
 - TestInvoiceLine (C5, C8, C10, E3, E6, N6, the checker's predicted break): the real InvoicePage over a REAL
-  QEInvoiceParser and QEWallet (its lightningCanSend replaced by a held amount): a Lightning invoice without amount
-  shows the line and hides the old «Can send» row, a tap puts N (msat precision: N x 1000 msat) into the field and the
-  invoice's amountOverride; an invoice with an amount, an ON-CHAIN address without amount and a wallet without
-  Lightning show no line; a payment in flight and an invoice that expires on the page disable it.
+  QEInvoiceParser and QEWallet (its «Can send» replaced by a held amount, its balance and «Can receive» by other
+  figures — review 1, F3): a Lightning invoice without amount shows the line and hides the old «Can send» row, a tap
+  puts N (msat precision: N x 1000 msat) into the field and the invoice's amountOverride; the fiat line only with fiat
+  on AND a rate, its tap puts the same sat; in BTC the exact sat (N1); above a QML int's range (F2); an invoice with an
+  amount, an ON-CHAIN address without amount and a wallet without Lightning show no line; a payment in flight, a paid
+  invoice (N3) and an invoice that expires on the page disable it.
 - TestReceiveLines (C6, C13, F3, E4): the real ReceiveRequestDialog over a stub wallet — the two ⚡ lines with the chain
-  icon and «∞», not red at amount N and the Lightning button enabled (F3), red at N + 1 and the button disabled, a tap
-  on either line opens «Can receive» once (no substitution) after the field gave up its focus; no line without
-  Lightning.
+  icon and «∞», not red at amount N and the Lightning button enabled (F3), red at N + 1 and the button disabled, also
+  above a QML int's range (review 1, F1); a tap on either line opens «Can receive» once (no substitution) after the
+  field gave up its focus; fiat on without a rate: no fiat line (N2); no line without Lightning.
 - TestFieldUnchanged (C11, L2): a bare M3AmountField and one whose slots are not shown are laid out alike, and as the
   base measured (the literals: measured on 3f681455a, this file's scene, with fiat on and off).
 Linter (reads product sources as text): TestTileRowsWhole (C12, E1, E7) — HomeBalancePart and HomeFitAmount cut out of
@@ -231,11 +234,21 @@ if mode == 'invoice':
     loop, stop_loop, loop_thread = util.create_and_start_event_loop()
 
     def held_wallet(w):
-        """the real QEWallet; its Lightning figures are the amount the cell holds (`_held`), not the snapshot's (a
-        subclass overriding the property breaks QML's reading of every QEAmount: measured)"""
+        """the real QEWallet; its «Can send» is the amount the cell holds (`_held`), not the snapshot's, and its other
+        Lightning figures differ from it (a subclass overriding the property breaks QML's reading of every QEAmount:
+        measured)"""
         q = QEWallet(w)
         q._held = QEAmount(amount_sat=0, parent=q)
-        q._money_figure = lambda amount, figure, q=q: (amount.copyFrom(q._held), amount)[1]
+        def held(amount, figure, q=q):
+            # only «Can send» is the held figure: the balance and «Can receive» differ from it (review 1, F3/R1), so a
+            # page reading another Lightning figure than «Can send» shows and puts another number
+            amount.copyFrom(q._held)
+            if amount is q._lightningbalance:
+                amount.satsInt = q._held.satsInt + 111_111
+            elif amount is q._lightningcanreceive:
+                amount.satsInt = q._held.satsInt + 222_222
+            return amount
+        q._money_figure = held
         return q
 
     wallet = restore_wallet_from_text__for_unittest(args['seed'], path=None, config=config)['wallet']
@@ -375,15 +388,20 @@ elif mode == 'receive':
         out['jobs'].append(r)
 elif mode == 'invoice':
     out['jobs'] = []
-    from electrum.invoices import PR_INFLIGHT
+    from electrum.invoices import PR_INFLIGHT, PR_PAID
     from PyQt6.QtCore import QCoreApplication, QEvent
     for job in args['jobs']:
         qw = held[job.get('lightning', True)]
         qw._held.satsInt = job['N']
         daemon.swap(qw)
         invoice.wallet = qw
+        fx._on, fx._rate = job.get('fx', (False, False))   # (review 1, F3/R2: the fiat line of the page)
+        fx.enabledUpdated.emit()
+        qeconfig.baseUnit = job.get('unit', 'sat')         # (review 1, N1: the page in BTC)
         if job.get('inflight'):
             qw.wallet.get_invoice_status = lambda inv: PR_INFLIGHT   # a payment of it is in flight
+        elif job.get('paid'):
+            qw.wallet.get_invoice_status = lambda inv: PR_PAID       # (review 1, N3) it is paid
         else:
             qw.wallet.__dict__.pop('get_invoice_status', None)
         invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(qw.wallet, job['text']))
@@ -407,7 +425,7 @@ elif mode == 'invoice':
                 settle(0.5)
             settle(0.3)
             r['waited'] = st()
-        r['tap'] = tap('amountLimitSend')
+        r['tap'] = tap(job.get('tap', 'amountLimitSend'))
         r['after'] = st()
         r['override'] = [invoice.amountOverride.satsInt, invoice.amountOverride.msatsInt]
         w.hidePage()
@@ -559,7 +577,7 @@ ApplicationWindow {
         var f = fieldOf(dlg.contentItem)
         var ln = dlg.buttons[0]
         return JSON.stringify({ sat: lineOf(dlg.contentItem, 'amountLimitReceive'),
-                                fiat: lineOf(dlg.contentItem, 'amountLimitReceiveFiat'),
+                                fiat: lineOf(dlg.contentItem, 'amountLimitReceiveFiat'), fiatRow: f.fiatVisible,
                                 field: fieldState(f), lightningButton: [ln.text, ln.enabled] })
     }
     function pointOf(name) { return pointIn(dlg.contentItem, name) }
@@ -585,6 +603,7 @@ ApplicationWindow {
         var f = fieldOf(page)
         var old = all(page, function(x) { return x.headline === 'Can send' }, [])
         return JSON.stringify({ send: lineOf(page, 'amountLimitSend'), fiat: lineOf(page, 'amountLimitSendFiat'),
+                                fiatRow: f ? f.fiatVisible : null,
                                 field: f ? fieldState(f) : null, editor: f ? f.parent.visible && f.parent.enabled : false,
                                 oldRow: old.length ? old[0].visible : null, status: TheInvoice.status,
                                 style: statusStyle() })
@@ -738,6 +757,10 @@ class TestLnurlLine(unittest.TestCase):
         ('silent', (1_000, 2_000_000), dict(N=673_287, silent=400_000)),
         ('btc', (1_000, 2_000_000), dict(N=673_287, unit='BTC')),
         ('refresh', (1_000, 2_000_000), dict(N=673_287, emit=1_000, fx=(True, True))),
+        # (review 1, F2: a maximum / a «Can send» above a QML int's range)
+        ('maxAbove', (1_000, 3_000_000_000), dict(N=673_287)),
+        ('maxHuge', (1_000, 2_100_000_000_000_000), dict(N=673_287)),
+        ('nAbove', (1_000, 4_000_000_000), dict(N=3_000_000_000)),
     ]
 
     @classmethod
@@ -817,10 +840,23 @@ class TestLnurlLine(unittest.TestCase):
         self.assertEqual('Can send: 0.00 673 287 BTC', r['before']['send']['text'])
         self.assertEqual((673_287, 673_287_000), (r['after']['field']['sats'], r['after']['field']['msats']))
 
+    def test_f2_above_the_int_range(self):
+        # review 1 (F2): a maximum of 30 BTC, of 21 000 000 BTC, and N = 30 BTC under a maximum of 40 BTC; by hand
+        # v = min(N, max) = 673 287, 673 287, 3 000 000 000 sat, each >= the minimum 1 000: tappable, the tap puts v
+        for name, v in (('maxAbove', 673_287), ('maxHuge', 673_287), ('nAbove', 3_000_000_000)):
+            with self.subTest(job=name):
+                r = self.jobs[name]
+                self.assertEqual((True, True), (r['before']['send']['shown'], r['before']['send']['enabled']))
+                self.assertEqual((v, v * 1000), (r['after']['field']['sats'], r['after']['field']['msats']))
+                self.assertEqual([v, v * 1000], r['override'])
+                self.assertTrue(r['after']['valid'])
+
 
 class TestInvoiceLine(unittest.TestCase):
     """C5, C8, C10, E3, E6, N6 and the checker's predicted break — the real InvoicePage over a real QEInvoiceParser and
-    QEWallet (its lightningCanSend held by the cell)"""
+    QEWallet (its «Can send» held by the cell, its balance and «Can receive» held at other figures: a page reading
+    another figure shows and puts another number — review 1, F3); the fiat line with and without a rate (F3), the page
+    in BTC (N1), «Can send» above a QML int's range (F2), a paid invoice (N3)"""
 
     @classmethod
     def setUpClass(cls):
@@ -843,7 +879,13 @@ class TestInvoiceLine(unittest.TestCase):
                     ('zero', dict(text=no_amount, N=0)),
                     ('inflight', dict(text=no_amount, N=673_287, inflight=True)),
                     ('expiring', dict(text=expiring, N=673_287, wait=40)),
-                    ('refresh', dict(text=no_amount, N=673_287, emit=2_000))]
+                    ('refresh', dict(text=no_amount, N=673_287, emit=2_000)),
+                    # review 1: the fiat line (F3), the page in BTC (N1), above a QML int's range (F2), paid (N3)
+                    ('fiat', dict(text=no_amount, N=673_287, fx=(True, True), tap='amountLimitSendFiat')),
+                    ('noRate', dict(text=no_amount, N=673_287, fx=(True, False))),
+                    ('btc', dict(text=no_amount, N=673_287, unit='BTC')),
+                    ('btcAbove', dict(text=no_amount, N=3_000_000_000, unit='BTC')),
+                    ('paid', dict(text=no_amount, N=673_287, paid=True))]
         out = _run('invoice', _INVOICE_SCENE, jobs=[j for _n, j in cls.JOBS], timeout=int(os.environ.get('TILE_TIMEOUT', '600')))
         cls.errors = out['pythonErrors']
         cls.jobs = {n: r for (n, _j), r in zip(cls.JOBS, out['jobs'])}
@@ -880,6 +922,46 @@ class TestInvoiceLine(unittest.TestCase):
         self.assertEqual(('Can send: 673 287 sat', 'Can send: 2 000 sat'),
                          (r['before']['send']['text'], r['emitted']['send']['text']))
 
+    def test_no_python_errors(self):
+        self.assertEqual([], self.errors)
+
+    def test_c7_t6_fiat_line_and_its_tap(self):
+        # review 1 (F3/R2): «≈ N EUR» under the fiat amount with fiat on and a rate (the stub: 1 sat = 0.0001 EUR, by
+        # hand), its tap puts N sat; fiat on without a rate: the fiat row, no fiat line
+        r = self.jobs['fiat']
+        self.assertEqual((True, True, '≈ 67.33 EUR'),
+                         (r['before']['fiat']['shown'], r['before']['fiat']['enabled'], r['before']['fiat']['text']))
+        self.assertEqual([], r['tap'])
+        self.assertEqual((673_287, 673_287_000), (r['after']['field']['sats'], r['after']['field']['msats']))
+        self.assertEqual([673_287, 673_287_000], r['override'])
+        n = self.jobs['noRate']['before']
+        self.assertEqual((True, True, False), (n['send']['shown'], n['fiatRow'], n['fiat']['shown']))
+
+    def test_n1_btc_exact(self):
+        # review 1 (N1): the page in BTC, msat precision (a Lightning invoice): 673 287 sat = 0.00 673 287 BTC by hand
+        r = self.jobs['btc']
+        self.assertEqual('Can send: 0.00 673 287 BTC', r['before']['send']['text'])
+        self.assertEqual((673_287, 673_287_000), (r['after']['field']['sats'], r['after']['field']['msats']))
+        self.assertEqual([673_287, 673_287_000], r['override'])
+
+    def test_f2_above_the_int_range(self):
+        # review 1 (F2): «Can send» = 30 BTC (3 000 000 000 sat, above a QML int's range), in BTC: tappable, the tap
+        # puts it exactly
+        r = self.jobs['btcAbove']
+        self.assertEqual((True, True), (r['before']['send']['shown'], r['before']['send']['enabled']))
+        self.assertEqual((3_000_000_000, 3_000_000_000_000),
+                         (r['after']['field']['sats'], r['after']['field']['msats']))
+        self.assertEqual([3_000_000_000, 3_000_000_000_000], r['override'])
+
+    def test_n3_paid_disabled(self):
+        # review 1 (N3): a paid invoice without amount (PR_PAID = 3, electrum/invoices.py): the line stays, disabled;
+        # a tap changes nothing
+        r = self.jobs['paid']
+        self.assertEqual(3, r['before']['status'])
+        self.assertEqual((True, False, 'Can send: 673 287 sat'),
+                         (r['before']['send']['shown'], r['before']['send']['enabled'], r['before']['send']['text']))
+        self.assertEqual(r['before']['field']['text'], r['after']['field']['text'])
+
     def test_t3_expired_on_the_page(self):
         r = self.jobs['expiring']
         # PR_UNPAID = 0, PR_EXPIRED = 1 (electrum/invoices.py): unpaid when shown, expired on the page
@@ -895,12 +977,18 @@ class TestReceiveLines(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        wallets = {'ln': [0, 350_000, True], 'zero': [0, 0, True], 'onchain': [0, 0, False], 'refresh': [0, 350_000, True]}
+        wallets = {'ln': [0, 350_000, True], 'zero': [0, 0, True], 'onchain': [0, 0, False],
+                   'refresh': [0, 350_000, True], 'oneBtc': [0, 100_000_000, True],
+                   'fiftyBtc': [0, 5_000_000_000, True]}
         cls.JOBS = [('ln', dict(wallet='ln', amounts=['350000', '350001'])),
                     ('fiat', dict(wallet='ln', fx=(True, True), taps=['amountLimitReceive', 'amountLimitReceiveFiat'])),
                     ('zero', dict(wallet='zero')),
                     ('onchain', dict(wallet='onchain')),
-                    ('refresh', dict(wallet='refresh', emit=120_000, amounts=['200000']))]
+                    ('refresh', dict(wallet='refresh', emit=120_000, amounts=['200000'])),
+                    # review 1: fiat on without a rate (N2); amounts above a QML int's range (F1)
+                    ('noRate', dict(wallet='ln', fx=(True, False))),
+                    ('oneBtc', dict(wallet='oneBtc', amounts=['150000000', '3000000000', '4300000000'])),
+                    ('fiftyBtc', dict(wallet='fiftyBtc', amounts=['5000000000', '5000000001']))]
         out = _run('receive', _RECEIVE_SCENE, wallets=wallets, jobs=[j for _n, j in cls.JOBS])
         cls.errors = out['pythonErrors']
         cls.jobs = {n: r for (n, _j), r in zip(cls.JOBS, out['jobs'])}
@@ -940,6 +1028,24 @@ class TestReceiveLines(unittest.TestCase):
     def test_no_line_without_lightning(self):
         r = self.jobs['onchain']['empty']
         self.assertEqual((False, False), (r['sat']['shown'], r['fiat']['shown']))
+
+    def test_n2_fiat_on_no_rate(self):
+        # review 1 (N2): fiat on, no rate — the sat line and the fiat row, no fiat line
+        r = self.jobs['noRate']['empty']
+        self.assertEqual((True, 'Can receive: 350 000 sat', True, False),
+                         (r['sat']['shown'], r['sat']['text'], r['fiatRow'], r['fiat']['shown']))
+
+    def test_f1_above_the_int_range(self):
+        # review 1 (F1): amounts above a QML int's range. The core's rule by hand (wallet.py: on the channels iff N > 0
+        # and amount <= N; the stub gets no just-in-time channel): N = 1 BTC takes none of 1.5 / 30 / 43 BTC; N = 50 BTC
+        # takes 50 BTC, not 50 BTC + 1 sat. Taken: grey and the Lightning button on; not taken: red and the button off
+        for job, amount, taken in (('oneBtc', '150000000', False), ('oneBtc', '3000000000', False),
+                                   ('oneBtc', '4300000000', False), ('fiftyBtc', '5000000000', True),
+                                   ('fiftyBtc', '5000000001', False)):
+            with self.subTest(job=job, amount=amount):
+                s = self.jobs[job][amount]
+                self.assertEqual(int(amount), s['field']['sats'])   # the field holds the amount typed
+                self.assertEqual((not taken, ['Lightning', taken]), (s['sat']['warn'], s['lightningButton']))
 
     def test_no_python_errors(self):
         self.assertEqual([], self.errors)

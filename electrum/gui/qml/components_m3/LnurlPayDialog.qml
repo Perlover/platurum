@@ -33,15 +33,16 @@ M3Dialog {
     // Platurum (BR-273, plan amounts-tile D7, check N4): «⚡ Can send: N sat» under the amount (and «≈ N CZK» under the
     // fiat amount while a rate is known) when the amount is the user's to choose; a tap puts min(N, the maximum) into the
     // field, read from the wallet at the tap — tappable only when that is at least the minimum. N is the wallet's «Can
-    // send» (the total of that window). The texts are calls, refreshed on the events that change them
-    readonly property int _minSat: parseInt(invoiceParser.lnurlData['min_sendable_sat'])
-    readonly property int _maxSat: parseInt(invoiceParser.lnurlData['max_sendable_sat'])
+    // send» (the total of that window). The texts are calls, refreshed on the events that change them. Every sat figure
+    // here is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps; review 1, F2)
+    readonly property real _minSat: parseInt(invoiceParser.lnurlData['min_sendable_sat'])
+    readonly property real _maxSat: parseInt(invoiceParser.lnurlData['max_sendable_sat'])
     readonly property bool _limitShown: Daemon.currentWallet !== null && Daemon.currentWallet.isLightning
         && invoiceParser.lnurlData['min_sendable_sat'] != invoiceParser.lnurlData['max_sendable_sat']
-    property int _limitSat: 0
+    property real _limitSat: 0
     property string _limitText
     property string _limitFiat
-    readonly property int _limitPut: Math.min(_limitSat, _maxSat)
+    readonly property real _limitPut: Math.min(_limitSat, _maxSat)
     readonly property bool _limitTappable: _limitPut > 0 && _limitPut >= _minSat
     function _refreshLimit() {
         if (!dialog._limitShown) {

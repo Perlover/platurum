@@ -8423,8 +8423,8 @@ msgstr "%1 — τα χρήματά σας στο Lightning: η πλευρά σα
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Τώρα τα κανάλια σας δέχονται έως %1 σε μία εισερχόμενη πληρωμή."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Τώρα μια πληρωμή έως %1 χωράει χωρίς διαχωρισμό σε ένα από τα κανάλια σας."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8648,8 +8648,8 @@ msgid "One channel."
 msgstr "Ένα κανάλι."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Το πορτοφόλι δεν υποθέτει ότι ο αποστολέας θα χωρίσει την πληρωμή: μετράει το μεγαλύτερο κανάλι, όχι το άθροισμα."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Χωρίς διαχωρισμό, μια πληρωμή πρέπει να χωρά ολόκληρη σε ένα κανάλι. Το πορτοφόλι του αποστολέα μπορεί να τη χωρίσει, αλλά δεν μπορείτε να βασιστείτε σε αυτό. Για υπηρεσίες ανάληψης LNURL και πορτοφόλια που δεν χωρίζουν πληρωμές, υπολογίστε με αυτό το ποσό· το αν θα φτάσει μια πληρωμή εξαρτάται και από τη διαδρομή."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11767,6 +11767,14 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Τώρα τα κανάλια σας δέχονται έως %1 σε μία εισερχόμενη πληρωμή."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Το πορτοφόλι δεν υποθέτει ότι ο αποστολέας θα χωρίσει την πληρωμή: μετράει το μεγαλύτερο κανάλι, όχι το άθροισμα."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Ενεργοποιήστε το gossip"

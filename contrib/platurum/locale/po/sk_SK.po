@@ -8451,8 +8451,8 @@ msgstr "%1 sú vaše peniaze v kanáloch Lightning: vaša strana každého kaná
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Teraz vaše kanály prijmú jednou prichádzajúcou platbou najviac %1."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Teraz sa platba do %1 zmestí bez rozdelenia do jedného z vašich kanálov."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8678,8 +8678,8 @@ msgid "One channel."
 msgstr "Jeden kanál."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Peňaženka nerátá s tým, že odosielateľ platbu rozdelí, preto rozhoduje najväčší kanál, nie súčet."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Bez rozdelenia sa platba musí celá zmestiť do jedného kanála. Peňaženka odosielateľa ju môže rozdeliť, ale s tým sa nedá počítať. Pri službách na výber cez LNURL a peňaženkách, ktoré platby nedelia, sa riaďte touto sumou; či platba dorazí, závisí aj od trasy."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11810,6 +11810,14 @@ msgstr "Vyžiadať tajný kľúč OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Zmluvné podmienky"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Teraz vaše kanály prijmú jednou prichádzajúcou platbou najviac %1."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Peňaženka nerátá s tým, že odosielateľ platbu rozdelí, preto rozhoduje najväčší kanál, nie súčet."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Zapnite gossip"

@@ -8376,8 +8376,8 @@ msgstr "%1 é o seu dinheiro em canais Lightning: o seu lado de cada canal, onli
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Agora seus canais podem receber no máximo %1 em um só pagamento."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Agora um pagamento de até %1 cabe sem divisão em um dos seus canais."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8601,8 +8601,8 @@ msgid "One channel."
 msgstr "Um canal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "A carteira não conta com o remetente dividir o pagamento, então vale o maior canal, não a soma."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Sem divisão, um pagamento precisa caber inteiro em um único canal. A carteira do remetente pode dividi-lo, mas não dá para contar com isso. Para serviços de saque LNURL e carteiras que não dividem pagamentos, guie-se por este valor; a chegada de um pagamento também depende da rota."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11717,6 +11717,14 @@ msgstr "Solicitar segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Agora seus canais podem receber no máximo %1 em um só pagamento."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "A carteira não conta com o remetente dividir o pagamento, então vale o maior canal, não a soma."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Outro nó abriu um canal para a sua carteira “{}”. Abra esta carteira para salvar o backup do canal."

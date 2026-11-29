@@ -1,0 +1,142 @@
+"""Platurum, track can-receive (BR-275 narrowed, plan v3 D1 + go-ahead edits E17, E18/V7): the route hints of an invoice
+name the ACTIVE channels first (as "Can receive" counts them), then today's picks among the channels that are not
+active, at most 10 — so for every amount up to the figure the wallet shows, the invoice carries a hint of the channel
+that can take it in one part.
+
+Where the expected values come from (never from the code under test): the kit's own literals (the node's side given to
+each channel: with reserves 0 and the channels opened by us it is the channel's receive amount — the same rule
+test_explain_money_receive_core.py R2 states) and hand arithmetic of the 0.2 cut-off and the cap of 10 written next to
+each case. The hints are compared as SETS of channels (the list is shuffled, `lnworker.py` random.shuffle; V7): a hint's
+`alias_or_scid` maps back to its channel.
+
+Behaviour cells on REAL channels (tests/lnhelpers.create_test_channels between MockLNWallet wallets).
+"""
+from decimal import Decimal
+from unittest import mock
+
+from electrum.lnchannel import PeerState
+
+from . import ElectrumTestCase
+from .explain_money_helpers import ChannelKit
+
+SAT = 1000
+DISC = PeerState.DISCONNECTED
+
+
+class _Kit(ElectrumTestCase):
+    TESTNET = True
+    TEST_ANCHOR_CHANNELS = True
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.kit = ChannelKit(self, n_peers=4)
+        self.me = self.kit.me
+
+    def chan(self, peer, node_side_sat, **kw):
+        return self.kit.chan(peer, local_msat=300_000 * SAT, remote_msat=node_side_sat * SAT, **kw)
+
+    def hinted(self, amount_msat):
+        """the channels named by the invoice's route hints for `amount_msat` (a set; at most 10 hints, asserted)"""
+        hints = self.me.calc_routing_hints_for_invoice(amount_msat)
+        self.assertLessEqual(len(hints), 10)
+        by_scid = {(c.get_remote_scid_alias() or c.short_channel_id): c for c in self.me.channels.values()}
+        got = [by_scid[h[1][0][1]] for h in hints]
+        self.assertEqual(len(got), len(set(id(c) for c in got)))   # no channel named twice
+        return set(id(c) for c in got)
+
+    @staticmethod
+    def ids(*chans):
+        return set(id(c) for c in chans)
+
+
+class TestActiveFirst(_Kit):
+
+    async def _crowded(self):
+        """ten offline channels whose node side is 1 000 000 (peer 0) and one active channel of 300 000 (peer 1)"""
+        offline = [self.chan(0, 1_000_000, peer_state=DISC) for _ in range(10)]
+        active = self.chan(1, 300_000)
+        return offline, active
+
+    async def test_h1_ten_offline_channels_do_not_crowd_out_the_figure(self):
+        """H1 (Codex's case): the figure is the active channel's 300 000 (unchanged core); the old list was the ten
+        offline channels (each can take 300 000 in one part, so the cut-off keeps all of them and the cap of 10 drops
+        the 11th, the active one); now the active channel is named, beside nine of the offline ones."""
+        offline, active = await self._crowded()
+        self.assertEqual(Decimal(300_000), self.me.num_sats_can_receive())
+        got = self.hinted(300_000 * SAT)
+        self.assertIn(id(active), got)
+        self.assertEqual(10, len(got))
+        self.assertEqual(9, len(got & self.ids(*offline)))
+
+    async def test_h1_an_invoice_without_an_amount(self):
+        """H1 with amount_msat=None (go-ahead E17; the M3 Receive screen makes one when the amount field is empty and
+        the figure is > 0): None is an infinite amount, so no channel can take it in one part and the cut-off decides.
+        The old list: six offline channels (the 7th is cut: 1 000 000 < 0.2 x 6 000 000), the active one never reached.
+        Now: the active one (the first of its own list), then those six — 7 hints."""
+        offline, active = await self._crowded()
+        got = self.hinted(None)
+        self.assertIn(id(active), got)
+        self.assertEqual(7, len(got))
+        self.assertEqual(6, len(got & self.ids(*offline)))
+
+    async def test_h1_every_amount_up_to_the_figure(self):
+        """H1/H3's sweep: every amount up to the figure, in 10 000 sat steps, names the active channel"""
+        offline, active = await self._crowded()
+        for amount_sat in range(10_000, 300_001, 10_000):
+            self.assertIn(id(active), self.hinted(amount_sat * SAT), amount_sat)
+
+    async def test_h2_all_active_the_set_of_today(self):
+        """H2: 400 000 / 300 000 / 200 000 / 30 000, all active — the set the old rule gave, by hand: at 500 000 the 30 000
+        is cut (it cannot take 500 000 and 30 000 < 0.2 x 900 000); at 20 000 all four (30 000 can take it in one part)"""
+        a, b, c, d = self.chan(0, 400_000), self.chan(1, 300_000), self.chan(2, 200_000), self.chan(3, 30_000)
+        self.assertEqual(self.ids(a, b, c), self.hinted(500_000 * SAT))
+        self.assertEqual(self.ids(a, b, c, d), self.hinted(20_000 * SAT))
+
+    async def test_h3_active_first_then_the_offline_picks_of_today(self):
+        """H3: active 400 000, 300 000; offline 1 000 000, 1 000 000, 50 000. At 600 000 the old list (all channels
+        sorted by amount) was 1M, 1M (each can take it), 400 000 (400 000 < 0.2 x 2 000 000 is false), then 300 000
+        < 0.2 x 2 400 000 = 480 000 cut it: {1M, 1M, 400k}. Now: the active ones by their own cut-off (300 000 >= 0.2 x
+        400 000) — 400k, 300k — then the offline picks of the old list: 1M, 1M (the 50 000 was not among them)"""
+        a, b = self.chan(0, 400_000), self.chan(1, 300_000)
+        x, y = self.chan(2, 1_000_000, peer_state=DISC), self.chan(2, 1_000_000, peer_state=DISC)
+        self.chan(3, 50_000, peer_state=DISC)
+        self.assertEqual(self.ids(a, b, x, y), self.hinted(600_000 * SAT))
+        for amount_sat in range(10_000, 400_001, 10_000):
+            self.assertIn(id(a), self.hinted(amount_sat * SAT), amount_sat)
+
+    async def test_h4_the_cap_of_ten(self):
+        """H4: 12 active channels of 100 000 ... 210 000 (10 000 apart): 10 hints, the 10 largest (at 1 sat every one can
+        take it in one part, so only the cap decides — as today)"""
+        chans = [self.chan(i % 4, 100_000 + 10_000 * i) for i in range(12)]
+        self.assertEqual(self.ids(*chans[2:]), self.hinted(1 * SAT))
+
+    async def test_h5_a_channel_flipping_between_the_two_reads(self):
+        """H5: a channel the first read (active only) sees active and the second read sees offline is named once"""
+        a, b = self.chan(0, 400_000), self.chan(1, 300_000)
+        x = self.chan(2, 1_000_000, peer_state=DISC)
+        real = type(self.me).get_channels_for_receiving
+        calls = []
+
+        def flip(me, *, amount_msat=None, include_disconnected=False):
+            calls.append(include_disconnected)
+            if include_disconnected:
+                b.peer_state = DISC
+            return real(me, amount_msat=amount_msat, include_disconnected=include_disconnected)
+        with mock.patch.object(type(self.me), 'get_channels_for_receiving', flip):
+            got = self.hinted(100_000 * SAT)
+        self.assertEqual([False, True], calls)
+        self.assertEqual(self.ids(a, b, x), got)
+
+    async def test_h6_explicit_channels_and_the_jit_branch(self):
+        """H6: `channels=[c]` (rebalance passes its channel) names exactly c, offline crowd or not; the JIT branch (a
+        zeroconf provider set, an amount above the figure) gives the one LSP hint, as before"""
+        offline, active = await self._crowded()
+        hints = self.me.calc_routing_hints_for_invoice(300_000 * SAT, channels=[offline[3]])
+        self.assertEqual([offline[3].get_remote_scid_alias() or offline[3].short_channel_id],
+                         [h[1][0][1] for h in hints])
+        lsp = self.kit.peers[2].node_keypair.pubkey
+        self.me.config.ZEROCONF_TRUSTED_NODE = lsp.hex() + '@127.0.0.1:9735'
+        with mock.patch.object(type(self.me), 'receive_requires_jit_channel', lambda me, amount_msat: True), \
+                mock.patch.object(type(self.me), 'get_static_jit_scid_alias', lambda me: b'\x01' * 8):
+            hints = self.me.calc_routing_hints_for_invoice(400_000 * SAT)
+        self.assertEqual([(lsp, b'\x01' * 8, 0, 0, 144)], [h[1][0] for h in hints])

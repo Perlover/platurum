@@ -8410,8 +8410,8 @@ msgstr "%1 jsou vaše peníze v kanálech Lightning: vaše strana každého kan�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Teď vaše kanály přijmou jednou příchozí platbou nejvýše %1."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Teď se platba až %1 vejde bez rozdělení do jednoho z vašich kanálů."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8637,8 +8637,8 @@ msgid "One channel."
 msgstr "Jeden kanál."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Peněženka nespoléhá na to, že odesílatel platbu rozdělí, proto rozhoduje největší kanál, ne součet."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Bez rozdělení se platba musí celá vejít do jednoho kanálu. Peněženka odesílatele ji může rozdělit, ale s tím nelze počítat. U služeb pro výběr přes LNURL a peněženek, které platby nedělí, se řiďte touto částkou; zda platba dorazí, závisí i na trase."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11766,6 +11766,14 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Teď vaše kanály přijmou jednou příchozí platbou nejvýše %1."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Peněženka nespoléhá na to, že odesílatel platbu rozdělí, proto rozhoduje největší kanál, ne součet."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Jiný uzel otevřel kanál k vaší peněžence „{}“. Otevřete tuto peněženku a uložte zálohu kanálu."

@@ -112,7 +112,7 @@ class TestReceiveWindow(_Maps):
                 self.assertEqual('Can receive', r['title'])
                 self.assertEqual(('Can receive', fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
                 self.assertEqual(
-                    'Right now your channels can take at most # in one incoming payment.',
+                    'Right now a payment of up to # fits into one of your channels without splitting.',
                     re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
                 self.assertEqual([fig], numbers(r['lead']['text']))
                 self.assertTrue(r['head']['visible'])

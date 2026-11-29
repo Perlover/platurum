@@ -8389,8 +8389,8 @@ msgstr "%1 es su dinero en canales Lightning: su lado de cada canal, con o sin c
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Ahora sus canales pueden recibir como máximo %1 en un solo pago."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Ahora un pago de hasta %1 cabe sin dividir en uno de sus canales."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8614,8 +8614,8 @@ msgid "One channel."
 msgstr "Un canal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "La cartera no cuenta con que el remitente divida el pago, así que vale el canal mayor, no la suma."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Sin dividirse, un pago debe caber entero en un solo canal. La cartera del remitente puede dividirlo, pero no se puede contar con ello. Para los servicios de retiro LNURL y las carteras que no dividen los pagos, guíese por este importe; que un pago llegue depende también de la ruta."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11733,6 +11733,14 @@ msgstr "Solicitar secreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Ahora sus canales pueden recibir como máximo %1 en un solo pago."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "La cartera no cuenta con que el remitente divida el pago, así que vale el canal mayor, no la suma."
 
 #~ msgctxt "Preferences|"
 #~ msgid "Synchronize labels"

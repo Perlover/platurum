@@ -8370,8 +8370,8 @@ msgstr "%1 is je geld in Lightning-kanalen: jouw kant van elk kanaal, online of 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Je kanalen kunnen nu hoogstens %1 in één inkomende betaling ontvangen."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Een betaling tot %1 past nu zonder splitsen in een van je kanalen."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8595,8 +8595,8 @@ msgid "One channel."
 msgstr "Eén kanaal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "De portemonnee rekent niet op splitsen door de verzender: het grootste kanaal telt, niet de som."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Zonder splitsen moet een betaling helemaal in één kanaal passen. De portemonnee van de verzender kan haar splitsen, maar daar kun je niet op rekenen. Ga bij LNURL-opnamediensten en portemonnees die betalingen niet splitsen uit van dit bedrag; of een betaling aankomt, hangt ook van de route af."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11711,6 +11711,14 @@ msgstr "OTP-geheim opvragen"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Je kanalen kunnen nu hoogstens %1 in één inkomende betaling ontvangen."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "De portemonnee rekent niet op splitsen door de verzender: het grootste kanaal telt, niet de som."
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "Een andere node heeft een kanaal naar je portemonnee “{}” geopend. Open deze portemonnee om de back-up van het kanaal op te slaan."

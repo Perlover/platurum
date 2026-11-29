@@ -8423,8 +8423,8 @@ msgstr "%1 estas via mono en Lightning-kanaloj: via flanko de ĉiu kanalo, konek
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Nun viaj kanaloj povas akcepti maksimume %1 per unu envenanta pago."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Nun pago ĝis %1 eniras sen divido en unu el viaj kanaloj."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8648,8 +8648,8 @@ msgid "One channel."
 msgstr "Unu kanalo."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "La monujo ne kalkulas, ke la sendinto dividos pagon, do validas la plej granda kanalo, ne la sumo."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Sen divido pago devas tute eniri en unu kanalon. La monujo de la sendinto povas dividi ĝin, sed oni ne povas kalkuli je tio. Por LNURL-elprenaj servoj kaj monujoj, kiuj ne dividas pagojn, sekvu ĉi tiun sumon; ĉu pago alvenos, dependas ankaŭ de la vojo."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11767,6 +11767,14 @@ msgstr "Peti OTP-sekreton"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Uzkondiĉoj"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Nun viaj kanaloj povas akcepti maksimume %1 per unu envenanta pago."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "La monujo ne kalkulas, ke la sendinto dividos pagon, do validas la plej granda kanalo, ne la sumo."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Bonvolu ŝalti klaĉon"

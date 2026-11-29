@@ -8423,8 +8423,8 @@ msgstr "%1 — Lightning каналдарындагы акчаңыз: ар би�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Азыр каналдарыңыз аркылуу бир төлөм менен эң көп %1 алууга болот."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Азыр %1 чейинки төлөм бөлүнбөстөн каналдарыңыздын бирине батат."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8648,8 +8648,8 @@ msgid "One channel."
 msgstr "Бир канал."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Капчык жөнөтүүчү төлөмдү бөлөт деп эсептебейт, ошондуктан суммасы эмес, эң чоң канал эсептелет."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Бөлүнбөсө, төлөм толугу менен бир каналга батышы керек. Жөнөтүүчүнүн капчыгы аны бөлүшү мүмкүн, бирок буга таянууга болбойт. LNURL аркылуу чыгаруу кызматтары жана төлөмдү бөлбөгөн капчыктар үчүн ушул суманы эске алыңыз; төлөмдүн жетиши каттамга да байланыштуу."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11767,6 +11767,14 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Азыр каналдарыңыз аркылуу бир төлөм менен эң көп %1 алууга болот."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Капчык жөнөтүүчү төлөмдү бөлөт деп эсептебейт, ошондуктан суммасы эмес, эң чоң канал эсептелет."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Gossip-ти күйгүзүңүз"

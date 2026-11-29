@@ -8460,8 +8460,8 @@ msgstr "%1 — ваши деньги в каналах Lightning: ваша ст�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Через ваши каналы сейчас можно принять одним платежом не больше %1."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Сейчас платёж до %1 без разделения помещается в один из ваших каналов."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8687,8 +8687,8 @@ msgid "One channel."
 msgstr "Один канал."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Кошелёк не рассчитывает, что отправитель разделит платёж, — считается наибольший канал, а не сумма."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Без разделения платёж должен целиком поместиться в один канал. Кошелёк отправителя может его разделить, но рассчитывать на это нельзя. Для сервисов вывода через LNURL и кошельков, которые не разделяют платежи, ориентируйтесь на эту сумму; дойдёт ли платёж, зависит ещё и от маршрута."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11819,6 +11819,14 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Через ваши каналы сейчас можно принять одним платежом не больше %1."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Кошелёк не рассчитывает, что отправитель разделит платёж, — считается наибольший канал, а не сумма."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Включите карту сети Lightning"

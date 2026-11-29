@@ -8423,8 +8423,8 @@ msgstr "%1 — ձեր միջոցներն են Lightning ալիքներում՝ �
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Հիմա ձեր ալիքները մեկ մուտքային վճարումով կարող են ընդունել առավելագույնը %1։"
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Հիմա մինչև %1 վճարումն առանց բաժանման տեղավորվում է ձեր ալիքներից մեկում։"
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8648,8 +8648,8 @@ msgid "One channel."
 msgstr "Մեկ ալիք։"
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Դրամապանակը հույս չի դնում, որ ուղարկողը կբաժանի վճարումը, ուստի հաշվվում է ամենամեծ ալիքը, ոչ թե հանրագումարը։"
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Առանց բաժանման վճարումը պետք է ամբողջությամբ տեղավորվի մեկ ալիքում։ Ուղարկողի դրամապանակը կարող է բաժանել այն, բայց դրա վրա հույս դնել չի կարելի։ LNURL-ով դուրսբերման ծառայությունների և վճարումները չբաժանող դրամապանակների համար հիմք ընդունեք այս գումարը. վճարման հասնելը կախված է նաև երթուղուց։"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11767,6 +11767,14 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Հիմա ձեր ալիքները մեկ մուտքային վճարումով կարող են ընդունել առավելագույնը %1։"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Դրամապանակը հույս չի դնում, որ ուղարկողը կբաժանի վճարումը, ուստի հաշվվում է ամենամեծ ալիքը, ոչ թե հանրագումարը։"
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Խնդրում ենք միացնել gossip-ը"

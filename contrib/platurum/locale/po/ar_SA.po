@@ -8566,8 +8566,8 @@ msgstr "%1 هي أموالك في قنوات Lightning: حصتك من كل قن�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "يمكن لقنواتك الآن استلام %1 على الأكثر في دفعة واردة واحدة."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "يمكن الآن لدفعة تصل إلى %1 أن تدخل في إحدى قنواتك دون تقسيم."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8799,8 +8799,8 @@ msgid "One channel."
 msgstr "قناة واحدة."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "لا تعتمد المحفظة على أن يقسّم المرسل الدفعة، لذا تُحتسب أكبر قناة لا المجموع."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "دون تقسيم، يجب أن تدخل الدفعة كاملةً في قناة واحدة. قد تقسّم محفظة المرسل الدفعة، لكن لا يمكن الاعتماد على ذلك. مع خدمات سحب LNURL والمحافظ التي لا تقسّم الدفعات، اعتمد على هذا المبلغ؛ ووصول الدفعة يتوقف أيضًا على المسار."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11970,6 +11970,14 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "يمكن لقنواتك الآن استلام %1 على الأكثر في دفعة واردة واحدة."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "لا تعتمد المحفظة على أن يقسّم المرسل الدفعة، لذا تُحتسب أكبر قناة لا المجموع."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "يُرجى تفعيل خريطة شبكة Lightning"

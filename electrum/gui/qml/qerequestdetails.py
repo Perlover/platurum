@@ -286,7 +286,7 @@ class QERequestDetails(QObject, QtEventListener):
         else:
             raise NotImplementedError("Cannot request withdrawal for this payment identifier type")
 
-    @pyqtSlot(int)
+    @pyqtSlot('qint64')   # Platurum (BR-289): not `int` (32 bits: 30 BTC arrived as -1 294 967 296)
     def lnurlRequestWithdrawal(self, amount_sat: int) -> None:
         assert self._lnurlData
         self._logger.debug(f'requesting lnurlw: {repr(self._lnurlData)}')

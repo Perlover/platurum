@@ -8451,8 +8451,8 @@ msgstr "%1 — ваші гроші в каналах Lightning: ваша сто�
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Через ваші канали зараз можна отримати одним платежем не більше %1."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Зараз платіж до %1 без розділення вміщується в один із ваших каналів."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8678,8 +8678,8 @@ msgid "One channel."
 msgstr "Один канал."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Гаманець не розраховує, що відправник розділить платіж, — враховується найбільший канал, а не сума."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Без розділення платіж має повністю вміститися в один канал. Гаманець відправника може його розділити, але розраховувати на це не можна. Для сервісів виведення через LNURL і гаманців, які не ділять платежі, орієнтуйтеся на цю суму; чи дійде платіж, залежить ще й від маршруту."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11810,6 +11810,14 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Через ваші канали зараз можна отримати одним платежем не більше %1."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Гаманець не розраховує, що відправник розділить платіж, — враховується найбільший канал, а не сума."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Будь ласка, увімкніть локальну маршрутизацію"

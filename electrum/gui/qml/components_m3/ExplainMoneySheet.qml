@@ -357,7 +357,7 @@ M3BottomSheet {
         : _ln
         ? _t(qsTranslate('ExplainMoney', '%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
         : _recv
-        ? _t(qsTranslate('ExplainMoney', 'Right now your channels can take at most %1 in one incoming payment.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        ? _t(qsTranslate('ExplainMoney', 'Right now a payment of up to %1 fits into one of your channels without splitting.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
         : _chanLead()
 
     // --- BR-164: the sheet 'pay' (design 4.3, table 5.1) ---
@@ -481,7 +481,7 @@ M3BottomSheet {
            [qsTranslate('ExplainMoney', 'Limit per payment.'),
             qsTranslate('ExplainMoney', 'Each side of a channel sets how much money can be on its way through the channel at once — an amount, not a number of payments; each payment to you can be at most the smaller of the two.')],
            [qsTranslate('ExplainMoney', 'One channel.'),
-            qsTranslate('ExplainMoney', 'The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum.')],
+            qsTranslate('ExplainMoney', 'Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route.')],
            [qsTranslate('ExplainMoney', 'Channels left out.'),
             qsTranslate('ExplainMoney', 'Offline, opening, closing, frozen for receiving.')]]
         : _send

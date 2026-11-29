@@ -8423,8 +8423,8 @@ msgstr "%1 er dine penge i Lightning-kanaler: din side af hver kanal, online ell
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Dine kanaler kan lige nu modtage højst %1 i én indgående betaling."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Lige nu kan en betaling på op til %1 være i én af dine kanaler uden at blive delt."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8648,8 +8648,8 @@ msgid "One channel."
 msgstr "Én kanal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Tegnebogen regner ikke med, at afsenderen deler en betaling, så den største kanal tæller, ikke summen."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Uden deling skal en betaling være helt i én kanal. Afsenderens tegnebog kan dele den, men det kan man ikke regne med. Til LNURL-udbetalingstjenester og tegnebøger, der ikke deler betalinger, skal du gå ud fra dette beløb; om en betaling når frem, afhænger også af ruten."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11767,6 +11767,14 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Dine kanaler kan lige nu modtage højst %1 i én indgående betaling."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Tegnebogen regner ikke med, at afsenderen deler en betaling, så den største kanal tæller, ikke summen."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Aktivér venligst gossip"

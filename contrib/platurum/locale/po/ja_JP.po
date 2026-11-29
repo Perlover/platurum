@@ -8347,8 +8347,8 @@ msgstr "%1 はライトニングチャネル内のあなたの資金です：オ
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "現在、あなたのチャネルで1回に受け取れるのは最大 %1 です。"
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "現在、分割しなければ最大 %1 の支払いがあなたのチャネルの1つに収まります。"
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8570,8 +8570,8 @@ msgid "One channel."
 msgstr "1つのチャネル。"
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "ウォレットは送金者による支払いの分割を当てにしないため、合計ではなく最大のチャネルで数えます。"
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "分割しない場合、支払いは丸ごと1つのチャネルに収まる必要があります。送金者のウォレットが分割することもありますが、それは当てにできません。LNURL出金サービスや支払いを分割しないウォレットでは、この金額を目安にしてください。支払いが届くかどうかは経路にも左右されます。"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11673,6 +11673,14 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "現在、あなたのチャネルで1回に受け取れるのは最大 %1 です。"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "ウォレットは送金者による支払いの分割を当てにしないため、合計ではなく最大のチャネルで数えます。"
 
 #~ msgid "Another node opened a channel to your wallet \"{}\". Open this wallet to save the backup of the channel."
 #~ msgstr "他のノードがウォレット「{}」へのチャネルをオープンしました。チャネルのバックアップを保存するには、このウォレットを開いてください。"

@@ -8401,8 +8401,8 @@ msgstr "%1 est votre argent dans les canaux Lightning : votre part de chaque can
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Actuellement, vos canaux peuvent recevoir au plus %1 en un seul paiement."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Actuellement, un paiement jusqu’à %1 tient sans être divisé dans un de vos canaux."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8626,8 +8626,8 @@ msgid "One channel."
 msgstr "Un canal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Le portefeuille ne suppose pas que l'expéditeur divise le paiement : compte le plus grand canal, pas la somme."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Sans division, un paiement doit tenir entièrement dans un seul canal. Le portefeuille de l’expéditeur peut le diviser, mais on ne peut pas compter dessus. Pour les services de retrait LNURL et les portefeuilles qui ne divisent pas les paiements, fiez-vous à ce montant ; l’arrivée d’un paiement dépend aussi de la route."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11745,6 +11745,14 @@ msgstr "Demander le secret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Conditions générales"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Actuellement, vos canaux peuvent recevoir au plus %1 en un seul paiement."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Le portefeuille ne suppose pas que l'expéditeur divise le paiement : compte le plus grand canal, pas la somme."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Veuillez activer le gossip"

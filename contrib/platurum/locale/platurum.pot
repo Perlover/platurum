@@ -6803,19 +6803,19 @@ msgstr ""
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:5713 electrum/wallet.py:3500 electrum/wallet.py:3545
+#: electrum/lnworker.py:5727 electrum/wallet.py:3500 electrum/wallet.py:3545
 msgid "This is a watching-only wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5962
+#: electrum/lnworker.py:5976
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:5968
+#: electrum/lnworker.py:5982
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:5972
+#: electrum/lnworker.py:5986
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
@@ -11246,7 +11246,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:360
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:373
@@ -11518,7 +11518,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:484
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExplainMoneySheet.qml:485
@@ -12326,56 +12326,56 @@ msgctxt "LnurlWithdrawRequestDialog|"
 msgid "LNURL Withdraw request"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:92
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:96
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Too little incoming liquidity to satisfy this withdrawal request."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:94
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:98
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Can receive: %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:97
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:101
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Minimum withdrawal amount: %1"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:100
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:104
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Do a submarine swap in the 'Channels' tab to get more incoming liquidity."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:108
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:112
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Amount must be between %1 and %2 %3"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:118
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:122
 #, qt-format
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "The maximum withdrawable amount (%1) is larger than what your channels can receive (%2)."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:122
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:126
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "You may need to do a submarine swap to increase your incoming liquidity."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:131
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:135
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Provider"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:136
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:140
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Description"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:153
+#: electrum/gui/qml/components_m3/LnurlWithdrawDialog.qml:157
 msgctxt "LnurlWithdrawRequestDialog|"
 msgid "Withdraw..."
 msgstr ""

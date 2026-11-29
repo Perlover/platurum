@@ -8384,8 +8384,8 @@ msgstr "%1 คือเงินของคุณในช่อง Lightning: 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "ตอนนี้ช่องของคุณรับได้สูงสุด %1 ต่อการชำระขาเข้าหนึ่งครั้ง"
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "ตอนนี้การชำระไม่เกิน %1 ใส่ลงในช่องใดช่องหนึ่งของคุณได้โดยไม่ต้องแบ่ง"
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8607,8 +8607,8 @@ msgid "One channel."
 msgstr "ช่องเดียว"
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "กระเป๋าเงินไม่คาดหวังให้ผู้ส่งแบ่งการชำระ จึงนับช่องที่ใหญ่ที่สุด ไม่ใช่ผลรวม"
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "หากไม่แบ่ง การชำระต้องใส่ลงในช่องเดียวได้ทั้งหมด กระเป๋าเงินของผู้ส่งอาจแบ่งการชำระ แต่พึ่งพาสิ่งนั้นไม่ได้ สำหรับบริการถอนผ่าน LNURL และกระเป๋าเงินที่ไม่แบ่งการชำระ ให้ยึดยอดนี้ไว้ และการชำระจะมาถึงหรือไม่ก็ขึ้นกับเส้นทางด้วย"
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11713,6 +11713,14 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "ตอนนี้ช่องของคุณรับได้สูงสุด %1 ต่อการชำระขาเข้าหนึ่งครั้ง"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "กระเป๋าเงินไม่คาดหวังให้ผู้ส่งแบ่งการชำระ จึงนับช่องที่ใหญ่ที่สุด ไม่ใช่ผลรวม"
 
 #~ msgid "Please enable gossip"
 #~ msgstr "โปรดเปิดใช้งาน Gossip"

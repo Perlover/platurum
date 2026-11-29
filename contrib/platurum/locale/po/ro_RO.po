@@ -8460,8 +8460,8 @@ msgstr "%1 sunt banii tăi din canalele Lightning: partea ta din fiecare canal, 
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Acum canalele tale pot primi cel mult %1 într-o singură plată."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Acum o plată de până la %1 încape fără împărțire într-unul dintre canalele tale."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8687,8 +8687,8 @@ msgid "One channel."
 msgstr "Un canal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Portofelul nu se bazează pe împărțirea plății de către expeditor, deci contează cel mai mare canal, nu suma."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Fără împărțire, o plată trebuie să încapă în întregime într-un singur canal. Portofelul expeditorului o poate împărți, dar nu te poți baza pe asta. Pentru serviciile de retragere LNURL și portofelele care nu împart plățile, ia ca reper această sumă; dacă plata ajunge depinde și de rută."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11819,6 +11819,14 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Acum canalele tale pot primi cel mult %1 într-o singură plată."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Portofelul nu se bazează pe împărțirea plății de către expeditor, deci contează cel mai mare canal, nu suma."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Te rugăm să activezi gossip"

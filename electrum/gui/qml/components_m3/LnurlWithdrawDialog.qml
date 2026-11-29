@@ -10,7 +10,7 @@ import "controls"
 // replaces the classic LnurlWithdrawRequestDialog.
 // repeats: components/LnurlWithdrawRequestDialog.qml:10-182 (contract: wallet, requestDetails; the
 // limits: walletCanReceive, provider min / max, effective min / max, insufficientLiquidity, liquidityWarning,
-// amountValid / valid; walletCanReceive taken on completion and on lightningCanReceiveChanged unless busy; the
+// amountValid / valid; walletCanReceive taken on completion and on balanceChanged unless busy; the
 // three notices with their conditions and texts; provider, description; the amount field prefilled with the
 // effective maximum and editable only when the provider's min and max differ; Withdraw... enabled when valid and
 // not busy, it requests the withdrawal of the entered amount and closes).
@@ -27,11 +27,12 @@ M3Dialog {
     property var wallet: Daemon.currentWallet  // type: Wallet
     property var requestDetails  // type: RequestDetails
 
-    property int walletCanReceive: 0
-    property int providerMinWithdrawable: parseInt(requestDetails.lnurlData['min_withdrawable_sat'])
-    property int providerMaxWithdrawable: parseInt(requestDetails.lnurlData['max_withdrawable_sat'])
-    property int effectiveMinWithdrawable: Math.max(providerMinWithdrawable, 1)
-    property int effectiveMaxWithdrawable: Math.min(providerMaxWithdrawable, walletCanReceive)
+    // Platurum (BR-289): every sat sum here is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps)
+    property real walletCanReceive: 0
+    property real providerMinWithdrawable: parseInt(requestDetails.lnurlData['min_withdrawable_sat'])
+    property real providerMaxWithdrawable: parseInt(requestDetails.lnurlData['max_withdrawable_sat'])
+    property real effectiveMinWithdrawable: Math.max(providerMinWithdrawable, 1)
+    property real effectiveMaxWithdrawable: Math.min(providerMaxWithdrawable, walletCanReceive)
     property bool insufficientLiquidity: effectiveMinWithdrawable > walletCanReceive
     property bool liquidityWarning: providerMaxWithdrawable > walletCanReceive
 
@@ -62,8 +63,11 @@ M3Dialog {
 
     Connections {
         // assign walletCanReceive directly to prevent a binding loop
+        // (Platurum BR-289: the notify of lightningCanReceive is balanceChanged, named here; the classic's
+        // onLightningCanReceiveChanged reached the same notify — QML ties on<Property>Changed to the property's
+        // notify signal; measured, track can-receive)
         target: wallet
-        function onLightningCanReceiveChanged() {
+        function onBalanceChanged() {
             if (!requestDetails.busy) {
                 // don't assign while busy to prevent the view from changing while receiving
                 // the incoming payment

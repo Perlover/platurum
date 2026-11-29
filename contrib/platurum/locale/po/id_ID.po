@@ -8378,8 +8378,8 @@ msgstr "%1 ialah uang Anda di saluran Lightning: bagian Anda di tiap saluran, on
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Kini saluran Anda dapat menerima maksimal %1 dalam satu pembayaran."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Kini pembayaran hingga %1 muat tanpa dipecah di salah satu saluran Anda."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8601,8 +8601,8 @@ msgid "One channel."
 msgstr "Satu saluran."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Dompet tidak mengandalkan pengirim memecah pembayaran, jadi yang dihitung saluran terbesar, bukan jumlahnya."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Tanpa dipecah, pembayaran harus muat seluruhnya di satu saluran. Dompet pengirim bisa memecahnya, tetapi itu tidak bisa diandalkan. Untuk layanan penarikan LNURL dan dompet yang tidak memecah pembayaran, berpeganglah pada jumlah ini; sampai atau tidaknya pembayaran juga bergantung pada rutenya."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11707,6 +11707,14 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Kini saluran Anda dapat menerima maksimal %1 dalam satu pembayaran."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Dompet tidak mengandalkan pengirim memecah pembayaran, jadi yang dihitung saluran terbesar, bukan jumlahnya."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Harap aktifkan gossip"

@@ -8454,8 +8454,8 @@ msgstr "%1 ir jūsu nauda Lightning kanālos: jūsu puse katrā kanālā, tiešs
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Jūsu kanāli šobrīd var pieņemt ne vairāk kā %1 vienā ienākošā maksājumā."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Šobrīd maksājums līdz %1 bez sadalīšanas ietilpst vienā no jūsu kanāliem."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8681,8 +8681,8 @@ msgid "One channel."
 msgstr "Viens kanāls."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Maciņš nerēķinās, ka sūtītājs sadalīs maksājumu, tāpēc skaitās lielākais kanāls, nevis summa."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Bez sadalīšanas maksājumam jāietilpst pilnībā vienā kanālā. Sūtītāja maciņš to var sadalīt, bet uz to nevar paļauties. LNURL izņemšanas pakalpojumiem un maciņiem, kas maksājumus nesadala, vadieties pēc šīs summas; vai maksājums pienāks, atkarīgs arī no maršruta."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11813,6 +11813,14 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Jūsu kanāli šobrīd var pieņemt ne vairāk kā %1 vienā ienākošā maksājumā."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Maciņš nerēķinās, ka sūtītājs sadalīs maksājumu, tāpēc skaitās lielākais kanāls, nevis summa."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Lūdzu, aktivizējiet tenkošanu"

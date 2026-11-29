@@ -8497,8 +8497,8 @@ msgstr "%1 je vaš denar v kanalih Lightning: vaša stran vsakega kanala, poveza
 
 #, qt-format
 msgctxt "ExplainMoney|"
-msgid "Right now your channels can take at most %1 in one incoming payment."
-msgstr "Trenutno vaši kanali v enem dohodnem plačilu prejmejo največ %1."
+msgid "Right now a payment of up to %1 fits into one of your channels without splitting."
+msgstr "Trenutno plačilo do %1 brez delitve gre v enega od vaših kanalov."
 
 msgctxt "ExplainMoney|"
 msgid "The invoice can be paid now: close this window and tap “Pay...”."
@@ -8726,8 +8726,8 @@ msgid "One channel."
 msgstr "En kanal."
 
 msgctxt "ExplainMoney|"
-msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
-msgstr "Denarnica ne računa na to, da bo pošiljatelj plačilo razdelil, zato šteje največji kanal, ne vsota."
+msgid "Without splitting, a payment must fit entirely into one channel. The sender’s wallet may split it, but that cannot be counted on. For LNURL-withdraw services and wallets that do not split payments, go by this amount; whether a payment arrives also depends on the route."
+msgstr "Brez delitve mora plačilo v celoti iti v en kanal. Denarnica pošiljatelja ga lahko razdeli, vendar na to ni mogoče računati. Pri storitvah dviga LNURL in denarnicah, ki plačil ne delijo, se ravnajte po tem znesku; ali plačilo prispe, je odvisno tudi od poti."
 
 msgctxt "ExplainMoney|"
 msgid "Channels left out."
@@ -11871,6 +11871,14 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "Right now your channels can take at most %1 in one incoming payment."
+#~ msgstr "Trenutno vaši kanali v enem dohodnem plačilu prejmejo največ %1."
+
+#~ msgctxt "ExplainMoney|"
+#~ msgid "The wallet does not count on the sender splitting a payment, so the largest channel counts, not the sum."
+#~ msgstr "Denarnica ne računa na to, da bo pošiljatelj plačilo razdelil, zato šteje največji kanal, ne vsota."
 
 #~ msgid "Please enable gossip"
 #~ msgstr "Vklopite gossip"

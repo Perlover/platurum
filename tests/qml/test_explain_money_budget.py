@@ -34,6 +34,12 @@ from .qt_util import create_qcoreapplication
 # the owner's word 25.11 (the coordinator's amendment): a guard against silent growth, not a target (was 3.0, then
 # 3.5; 4.0 since chan-batch's addendum, acceptance 5: «пускай будет больше» — the text is not shortened)
 BUDGET = 4.0
+# track can-receive (BR-275, plan v3 D3; the coordinator's answer 29.11 17:20, the owner's word 25.11): the «Can receive»
+# window's honest «One channel.» item (three sentences) takes hy_AM and ta_IN to 4.222 / 4.287 and 4.134 / 4.287 with
+# the phone's fonts (sat / BTC; base 3.738 / 3.738, 3.681 / 3.834 — printed by this cell, measured on d4a4f883a + the
+# track's diff); the texts are not shortened, their guard is 4.3 —
+# for exactly these two languages in that window, every other window and language stays at BUDGET
+BUDGET_OVER = {('hy_AM', 'canReceive'): 4.3, ('ta_IN', 'canReceive'): 4.3}
 # the default "Can send" window whose title takes the page's word since that amendment (item 3): measured and
 # printed beside the base value, not held to it (the coordinator's approval 25.11)
 TITLE_CHANGED = {'bg_BG', 'el_GR', 'hy_AM', 'ta_IN'}
@@ -100,7 +106,8 @@ class TestBudget(ElectrumTestCase):
             with self.subTest(lang=r['lang'], unit=r['unit'], job=r['job'], topic=r['topic']):
                 self.assertEqual(1.5, r['textScale'])
                 self.assertEqual([], r['overflow'])
-                self.assertLessEqual(screens, BUDGET)
+                self.assertLessEqual(screens, BUDGET_OVER.get((r['lang'], r['topic']) if r['job'] == '3' else None,
+                                                              BUDGET))
         print('B1 fonts=%s loaded=%s' % (fonts, out['loadedFonts']))
         for k in sorted(table):
             lang, unit, job, topic = k

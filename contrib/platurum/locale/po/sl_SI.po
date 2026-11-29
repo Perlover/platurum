@@ -695,6 +695,11 @@ msgstr "Da to preprečite, shranite to varnostno kopijo kanala."
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Uvozite jo lahko v drugo denarnico z istim semenom."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "Od {} ni odgovora. Poskusite znova pozneje."
+
 msgid "Close Lightning channel?"
 msgstr "Želite zapreti kanal Lightning?"
 
@@ -870,6 +875,156 @@ msgstr "Želite odpreti kanal Lightning?"
 
 msgid "Could not connect to channel peer"
 msgstr "Povezava s soležnikom kanala ni uspela"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Ta varnostna kopija je iz druge denarnice ali iz drugih besed po meri ali pa je datoteka poškodovana."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "To varnostno kopijo je ustvarila novejša različica aplikacije. Posodobite aplikacijo in kopijo odprite znova."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Denarnica ni odklenjena: odklenite jo in poskusite znova."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "To ni varnostna kopija kanalov."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} zapis ni bil prebran: posodobite aplikacijo in to varnostno kopijo odprite znova."
+msgstr[1] "{} zapisa nista bila prebrana: posodobite aplikacijo in to varnostno kopijo odprite znova."
+msgstr[2] "{} zapisi niso bili prebrani: posodobite aplikacijo in to varnostno kopijo odprite znova."
+msgstr[3] "{} zapisov ni bilo prebranih: posodobite aplikacijo in to varnostno kopijo odprite znova."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "Dodan je {} kanal, vendar je ta varnostna kopija prestara, da bi dobili nazaj njegova sredstva. Naredite novo varnostno kopijo na starem telefonu, če ga še imate."
+msgstr[1] "Dodana sta {} kanala, vendar je ta varnostna kopija prestara, da bi dobili nazaj njuna sredstva. Naredite novo varnostno kopijo na starem telefonu, če ga še imate."
+msgstr[2] "Dodani so {} kanali, vendar je ta varnostna kopija prestara, da bi dobili nazaj njihova sredstva. Naredite novo varnostno kopijo na starem telefonu, če ga še imate."
+msgstr[3] "Dodanih je {} kanalov, vendar je ta varnostna kopija prestara, da bi dobili nazaj njihova sredstva. Naredite novo varnostno kopijo na starem telefonu, če ga še imate."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Dodano ali posodobljeno: {}"
+msgstr[1] "Dodano ali posodobljeno: {}"
+msgstr[2] "Dodano ali posodobljeno: {}"
+msgstr[3] "Dodano ali posodobljeno: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Že v tej denarnici kot delujoč kanal: {}"
+msgstr[1] "Že v tej denarnici kot delujoč kanal: {}"
+msgstr[2] "Že v tej denarnici kot delujoč kanal: {}"
+msgstr[3] "Že v tej denarnici kot delujoč kanal: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Že naloženo prej: {}"
+msgstr[1] "Že naloženo prej: {}"
+msgstr[2] "Že naloženo prej: {}"
+msgstr[3] "Že naloženo prej: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Ta denarnica že ima novejšo varnostno kopijo {} kanala: ta ostane."
+msgstr[1] "Ta denarnica že ima novejšo varnostno kopijo {} kanalov: ta ostane."
+msgstr[2] "Ta denarnica že ima novejšo varnostno kopijo {} kanalov: ta ostane."
+msgstr[3] "Ta denarnica že ima novejšo varnostno kopijo {} kanalov: ta ostane."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} kanal v varnostni kopiji"
+msgstr[1] "{} kanala v varnostni kopiji"
+msgstr[2] "{} kanali v varnostni kopiji"
+msgstr[3] "{} kanalov v varnostni kopiji"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Zapri {} kanal in dobi sredstva nazaj…"
+msgstr[1] "Zapri {} kanala in dobi sredstva nazaj…"
+msgstr[2] "Zapri {} kanale in dobi sredstva nazaj…"
+msgstr[3] "Zapri {} kanalov in dobi sredstva nazaj…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Želite zahtevati zaprtje {} kanala?"
+msgstr[1] "Želite zahtevati zaprtje {} kanalov?"
+msgstr[2] "Želite zahtevati zaprtje {} kanalov?"
+msgstr[3] "Želite zahtevati zaprtje {} kanalov?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "Zahteva za zaprtje kanala bo poslana na: {}. Zahteve ni mogoče preklicati."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Že v tej denarnici"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Že zaprt · sredstva bodo prišla sama"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Zahteva je poslana"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Preverjam v zgodovini denarnice"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Zapira se · čaka na omrežje"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Najden iz semena"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Odprt · potrebna je zahteva za zaprtje"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Že zaprt · sredstva pridejo po zakasnitvi kanala"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "En nabor besed — Lightning na eni napravi"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Te kanale je odprlo vozlišče Lightning druge naprave z istim semenom."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Denarnica se je ustavila, preden je bila varnostna kopija naložena. Odprite denarnico in kopijo dodajte znova."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Zahtevaj zaprtje"
 
 msgid "File not found"
 msgstr "Datoteke ni mogoče najti"
@@ -4850,8 +5005,8 @@ msgstr "[NE ZAUPAJTE TEMU SPOROČILU]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Strežnik LNURL je odgovoril z napako:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Ta denarnica ne more odpreti te varnostne kopije kanala: ustvarila jo je denarnica z drugimi besedami semena, drugo dodatno frazo ali drugo potjo izpeljave ali pa je bila po ustvarjanju spremenjena."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Ta denarnica ne more odpreti te varnostne kopije kanalov: ustvarila jo je denarnica z drugimi besedami semena, drugimi besedami po meri ali drugo potjo izpeljave ali pa je bila po ustvarjanju spremenjena."
 
 msgid "Destination node"
 msgstr "Ciljno vozlišče"
@@ -4946,9 +5101,6 @@ msgstr "Uvožene varnostne kopije kanala ni mogoče uporabiti za zahtevo prisiln
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Uvožene varnostne kopije kanalov: {} od {}."
-
-msgid "Please enable gossip"
-msgstr "Vklopite gossip"
 
 msgid "The server returned an error."
 msgstr "Strežnik je vrnil napako."
@@ -7630,6 +7782,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Kanalov še ni: ničesar ni treba varnostno kopirati."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Povrni sredstva iz varnostne kopije"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Datoteka, niz ali koda QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr "Kopiraj"
@@ -7641,6 +7801,78 @@ msgstr "Deli"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Preveč kanalov za eno kodo QR: delite jo kot datoteko ali niz."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Povrnite si sredstva Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Skeniraj kodo QR varnostne kopije"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Če je imela ta denarnica kanale Lightning, vam njihova varnostna kopija pomaga dobiti sredstva nazaj na ta telefon."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Dodaj še eno varnostno kopijo"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Odpri datoteko varnostne kopije"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Prilepi niz varnostne kopije"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Varnostno kopijo odpre samo ta denarnica: isto seme in iste besede po meri, če ste jih dodali. Semena ne nadomesti."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Kako se sredstva vrnejo"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Kanali s starega telefona se ne morejo nadaljevati: mogoče jih je le zapreti. Denarnica prosi vozlišče, naj zapre kanal, in vaš del pride na običajno stanje te denarnice."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Koliko pride, bo vidno po zaprtju: varnostna kopija ne vsebuje trenutnih zneskov. Omrežna provizija se odšteje od sredstev kanala. Sredstva pridejo, ko vozlišče zapre kanal in omrežje to potrdi."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Tako varnostna kopija kot seme drugo vozlišče le prosita, naj zapre kanal. Če je vozlišče brez povezave, zahteva do njega ne pride: poskusite znova pozneje. Sredstva pridejo tudi, ko vozlišče kanal zapre samo."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Pozneje"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "K temu se lahko vrnete v Nastavitvah → „Varnostna kopija kanalov“."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr "Prekliči"
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Zahtevaj zaprtje"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Omrežna provizija se odšteje od sredstev kanala. Vaš del pride na stanje te denarnice."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Varnostna kopija je naložena. Nič ni bilo poslano."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7803,6 +8035,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Transakcija zaprtja kanala"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Varnostna kopija"
@@ -7956,10 +8192,6 @@ msgstr[0] "Kanal je zaprt. Zaradi zamikov CSV boste morda morali počakati vsaj 
 msgstr[1] "Kanal je zaprt. Zaradi zamikov CSV boste morda morali počakati vsaj %1 bloka"
 msgstr[2] "Kanal je zaprt. Zaradi zamikov CSV boste morda morali počakati vsaj %1 bloke"
 msgstr[3] "Kanal je zaprt. Zaradi zamikov CSV boste morda morali počakati vsaj %1 blokov"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Zahteva je poslana"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8829,10 +9061,6 @@ msgstr "Deli celotno dnevniško datoteko"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Datoteka bo vsebovala dnevnik brez zamenjav, ki jih naredi »Deli dnevniško datoteko«. V njej so vidni vaši naslovi, transakcije in zneski, vozlišča in kanali, računi z opisi, povezave, ki ste jih odprli, imena vaših denarnic, strežniki, s katerimi se povezujete, in model vašega telefona. Kdor dobi datoteko, lahko vidi vaša plačila in stanja. Delite jo samo z razvijalcem, ki mu zaupate. Platurum sam ničesar ne pošilja: odpre se sistemsko okno »Deli« in vi izberete, kdo dobi datoteko. V sistemu Android 10 in novejših kopija ostane tudi v mapi Prenosi, dokler je ne izbrišete."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr "Prekliči"
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11643,6 +11871,9 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Vklopite gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

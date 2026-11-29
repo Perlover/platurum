@@ -27,7 +27,7 @@ from ..channel_backup_helpers import wallet_from_text, open_channel, ELECTRUM_WO
 from .qt_util import create_qcoreapplication, delete_qobject
 
 MSG_OTHER_WALLET = ("This channel backup cannot be opened by this wallet: it was made by a wallet with other seed "
-                    "words, another passphrase or another derivation path, or it was changed after it was made.")
+                    "words, other custom words or another derivation path, or it was changed after it was made.")
 
 
 def first_byte(s: str) -> int:

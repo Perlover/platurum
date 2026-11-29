@@ -678,6 +678,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} ไม่ตอบสนอง โปรดลองอีกครั้งภายหลัง"
+
 msgid "Close Lightning channel?"
 msgstr "ปิดช่อง Lightning?"
 
@@ -850,6 +855,129 @@ msgstr "เปิดช่อง Lightning?"
 
 msgid "Could not connect to channel peer"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "ข้อมูลสำรองนี้มาจากกระเป๋าเงินอื่นหรือจากคำที่กำหนดเองชุดอื่น หรือไฟล์เสียหาย"
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "ข้อมูลสำรองนี้สร้างโดยแอปเวอร์ชันที่ใหม่กว่า อัปเดตแอปแล้วเปิดข้อมูลสำรองอีกครั้ง"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "กระเป๋าเงินยังไม่ได้ปลดล็อก: ปลดล็อกแล้วลองอีกครั้ง"
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "นี่ไม่ใช่ข้อมูลสำรองของช่อง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "อ่านข้อมูลไม่ได้ {} รายการ: อัปเดตแอปแล้วเปิดข้อมูลสำรองนี้อีกครั้ง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "เพิ่ม {} ช่องแล้ว แต่ข้อมูลสำรองนี้เก่าเกินกว่าจะรับเงินของช่องคืนได้ สร้างข้อมูลสำรองใหม่บนโทรศัพท์เครื่องเก่า หากคุณยังมีเครื่องนั้นอยู่"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "เพิ่มหรืออัปเดตแล้ว: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "มีอยู่ในกระเป๋าเงินนี้แล้วในฐานะช่องที่ใช้งานได้: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "โหลดไว้ก่อนหน้านี้แล้ว: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "กระเป๋าเงินนี้มีข้อมูลสำรองที่ใหม่กว่าของ {} ช่องอยู่แล้ว: เก็บข้อมูลนั้นไว้"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "ในข้อมูลสำรองมี {} ช่อง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "ปิด {} ช่องและรับเงินคืน…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "ขอให้ปิด {} ช่องหรือไม่?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} จะได้รับคำขอให้ปิดช่อง ยกเลิกคำขอนี้ไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "มีอยู่ในกระเป๋าเงินนี้แล้ว"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "ปิดแล้ว · เงินจะเข้ามาเอง"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "ส่งคำขอแล้ว"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "กำลังตรวจสอบประวัติของกระเป๋าเงิน"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "กำลังปิด · รอเครือข่าย"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "พบจาก Seed"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "เปิดอยู่ · ต้องส่งคำขอให้ปิด"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "ปิดแล้ว · เงินจะเข้ามาหลังระยะหน่วงของช่อง"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "คำชุดเดียว — Lightning บนอุปกรณ์เดียว"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "ช่องเหล่านี้เปิดโดยโหนด Lightning ของอุปกรณ์อื่นที่ใช้ Seed เดียวกัน"
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "กระเป๋าเงินหยุดทำงานก่อนที่จะโหลดข้อมูลสำรองเสร็จ เปิดกระเป๋าเงินแล้วเพิ่มข้อมูลสำรองอีกครั้ง"
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "ขอให้ปิด"
 
 msgid "File not found"
 msgstr ""
@@ -4824,8 +4952,8 @@ msgstr "[อย่าเชื่อถือข้อความนี้]:"
 msgid "The LNURL server answered with an error:"
 msgstr "เซิร์ฟเวอร์ LNURL ตอบกลับด้วยข้อผิดพลาด:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "กระเป๋าเงินนี้ไม่สามารถเปิดข้อมูลสำรองของช่องนี้ได้: ข้อมูลสำรองนี้สร้างโดยกระเป๋าเงินที่มีคำ Seed ข้อความรหัสผ่าน หรือเส้นทางที่มาที่ต่างกัน หรือถูกแก้ไขหลังจากสร้างขึ้น"
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "กระเป๋าเงินนี้ไม่สามารถเปิดข้อมูลสำรองของช่องนี้ได้: ข้อมูลสำรองนี้สร้างโดยกระเป๋าเงินที่มีคำ Seed คำที่กำหนดเอง หรือเส้นทางที่มาที่ต่างกัน หรือถูกแก้ไขหลังจากสร้างขึ้น"
 
 msgid "Destination node"
 msgstr "โหนดปลายทาง"
@@ -4920,9 +5048,6 @@ msgstr "ข้อมูลสำรองของช่องที่คุณ
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "นำเข้าข้อมูลสำรองของช่องแล้ว {} จาก {} รายการ"
-
-msgid "Please enable gossip"
-msgstr "โปรดเปิดใช้งาน Gossip"
 
 msgid "The server returned an error."
 msgstr "เซิร์ฟเวอร์ส่งข้อผิดพลาดกลับมา"
@@ -7553,6 +7678,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "ยังไม่มีช่อง: ไม่มีอะไรให้สำรอง"
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "รับเงินคืนจากข้อมูลสำรอง"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "ไฟล์ สตริง หรือรหัส QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7564,6 +7697,78 @@ msgstr "แชร์"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "ช่องมากเกินไปสำหรับรหัส QR เดียว: แชร์เป็นไฟล์หรือสตริง"
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "รับเงิน Lightning ของคุณคืน"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "สแกนรหัส QR ของข้อมูลสำรอง"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "หากกระเป๋าเงินนี้เคยมีช่อง Lightning ข้อมูลสำรองของช่องจะช่วยให้คุณรับเงินคืนมายังโทรศัพท์เครื่องนี้"
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "เพิ่มข้อมูลสำรองอีกชุด"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "เปิดไฟล์ข้อมูลสำรอง"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "วางสตริงข้อมูลสำรอง"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "มีเพียงกระเป๋าเงินนี้ที่เปิดข้อมูลสำรองได้: Seed เดียวกันและคำที่กำหนดเองชุดเดียวกัน หากคุณได้เพิ่มไว้ ข้อมูลสำรองใช้แทน Seed ไม่ได้"
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "เงินจะกลับมาอย่างไร"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "ช่องจากโทรศัพท์เครื่องเก่าใช้งานต่อไม่ได้: ทำได้เพียงปิดเท่านั้น กระเป๋าเงินจะขอให้โหนดปิดช่อง และส่วนของคุณจะเข้าสู่ยอดคงเหลือปกติของกระเป๋าเงินนี้"
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "จะได้รับเท่าไรจะเห็นหลังปิดช่อง: ข้อมูลสำรองไม่มีจำนวนเงินปัจจุบัน ค่าธรรมเนียมเครือข่ายจะหักจากเงินในช่อง เงินจะเข้ามาเมื่อโหนดปิดช่องและเครือข่ายยืนยันการปิด"
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "ทั้งข้อมูลสำรองและ Seed ทำได้เพียงขอให้โหนดอีกฝั่งปิดช่อง หากโหนดออฟไลน์ คำขอจะไปไม่ถึง: โปรดลองอีกครั้งภายหลัง เงินจะเข้ามาเช่นกันเมื่อโหนดปิดช่องเอง"
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "ภายหลัง"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "คุณกลับมาที่นี่ได้ในการตั้งค่า → “ข้อมูลสำรองของช่อง”"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "ขอให้ปิด"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "ค่าธรรมเนียมเครือข่ายจะหักจากเงินในช่อง ส่วนของคุณจะเข้าสู่ยอดคงเหลือของกระเป๋าเงินนี้"
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "โหลดข้อมูลสำรองแล้ว ไม่มีการส่งสิ่งใด"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7726,6 +7931,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "ธุรกรรมปิดช่อง"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7873,10 +8082,6 @@ msgctxt "CloseChannelDialog|"
 msgid "Channel closed. You may need to wait at least %1 block, because of CSV delays"
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "ปิดช่องแล้ว คุณอาจต้องรออย่างน้อย %1 บล็อก เนื่องจากการหน่วงเวลา CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "ส่งคำขอแล้ว"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8734,10 +8939,6 @@ msgstr "แชร์ไฟล์บันทึกฉบับเต็ม"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "ไฟล์จะมีบันทึกที่ไม่ได้ผ่านการแทนที่แบบที่ “แชร์ไฟล์บันทึก” ทำ ในไฟล์จะเห็นที่อยู่ ธุรกรรม และจำนวนเงินของคุณ โหนดและช่อง ใบแจ้งหนี้พร้อมคำอธิบาย ลิงก์ที่คุณเปิด ชื่อกระเป๋าเงินของคุณ เซิร์ฟเวอร์ที่คุณเชื่อมต่อ และรุ่นโทรศัพท์ของคุณ ใครก็ตามที่ได้รับไฟล์นี้จะเห็นการชำระเงินและยอดคงเหลือของคุณได้ โปรดแชร์ให้เฉพาะนักพัฒนาที่คุณไว้วางใจเท่านั้น Platurum จะไม่อัปโหลดสิ่งใดด้วยตัวเอง: หน้าต่าง “แชร์” ของระบบจะเปิดขึ้น และคุณเป็นผู้เลือกว่าใครจะได้รับไฟล์ บน Android 10 ขึ้นไป จะมีสำเนาอยู่ในโฟลเดอร์ดาวน์โหลดด้วยจนกว่าคุณจะลบสำเนานั้น"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11512,6 +11713,9 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "โปรดเปิดใช้งาน Gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

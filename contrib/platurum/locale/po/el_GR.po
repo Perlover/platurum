@@ -685,6 +685,11 @@ msgstr "Για να το αποτρέψετε, αποθηκεύστε αυτό �
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Μπορεί να εισαχθεί σε άλλο πορτοφόλι με τις ίδιες λέξεις κλειδιά."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} δεν απάντησε. Δοκιμάστε ξανά αργότερα."
+
 msgid "Close Lightning channel?"
 msgstr "Κλείσιμο του καναλιού Lightning;"
 
@@ -858,6 +863,138 @@ msgstr "Άνοιγμα καναλιού Lightning;"
 
 msgid "Could not connect to channel peer"
 msgstr "Δεν ήταν δυνατή η σύνδεση με τον ομότιμο κόμβο του καναλιού"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Αυτό το αντίγραφο ασφαλείας είναι από άλλο πορτοφόλι ή από άλλες προσαρμοσμένες λέξεις ή το αρχείο είναι κατεστραμμένο."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Αυτό το αντίγραφο ασφαλείας δημιουργήθηκε από νεότερη έκδοση της εφαρμογής. Ενημερώστε την εφαρμογή και ανοίξτε το ξανά."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Το πορτοφόλι δεν είναι ξεκλείδωτο: ξεκλειδώστε το και δοκιμάστε ξανά."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Αυτό δεν είναι αντίγραφο ασφαλείας καναλιών."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} εγγραφή δεν ήταν δυνατό να διαβαστεί: ενημερώστε την εφαρμογή και ανοίξτε ξανά αυτό το αντίγραφο ασφαλείας."
+msgstr[1] "{} εγγραφές δεν ήταν δυνατό να διαβαστούν: ενημερώστε την εφαρμογή και ανοίξτε ξανά αυτό το αντίγραφο ασφαλείας."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "Προστέθηκε {} κανάλι, αλλά αυτό το αντίγραφο ασφαλείας είναι πολύ παλιό για να ανακτηθούν τα κεφάλαιά του. Δημιουργήστε νέο αντίγραφο ασφαλείας στο παλιό τηλέφωνο, αν το έχετε ακόμη."
+msgstr[1] "Προστέθηκαν {} κανάλια, αλλά αυτό το αντίγραφο ασφαλείας είναι πολύ παλιό για να ανακτηθούν τα κεφάλαιά τους. Δημιουργήστε νέο αντίγραφο ασφαλείας στο παλιό τηλέφωνο, αν το έχετε ακόμη."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Προστέθηκε ή ενημερώθηκε: {}"
+msgstr[1] "Προστέθηκαν ή ενημερώθηκαν: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Ήδη σε αυτό το πορτοφόλι ως λειτουργικό κανάλι: {}"
+msgstr[1] "Ήδη σε αυτό το πορτοφόλι ως λειτουργικά κανάλια: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Ήδη φορτωμένο από πριν: {}"
+msgstr[1] "Ήδη φορτωμένα από πριν: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Αυτό το πορτοφόλι έχει ήδη νεότερο αντίγραφο ασφαλείας {} καναλιού: διατηρείται."
+msgstr[1] "Αυτό το πορτοφόλι έχει ήδη νεότερο αντίγραφο ασφαλείας {} καναλιών: διατηρείται."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} κανάλι στο αντίγραφο ασφαλείας"
+msgstr[1] "{} κανάλια στο αντίγραφο ασφαλείας"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Κλείσιμο {} καναλιού και ανάκτηση κεφαλαίων…"
+msgstr[1] "Κλείσιμο {} καναλιών και ανάκτηση κεφαλαίων…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Αίτημα κλεισίματος {} καναλιού;"
+msgstr[1] "Αίτημα κλεισίματος {} καναλιών;"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "Θα ζητηθεί από {} να κλείσει το κανάλι. Το αίτημα δεν μπορεί να αναιρεθεί."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Ήδη σε αυτό το πορτοφόλι"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Ήδη κλειστό · τα κεφάλαια θα έρθουν μόνα τους"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Το αίτημα στάλθηκε"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Έλεγχος ιστορικού πορτοφολιού"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Κλείνει · αναμονή για το δίκτυο"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Βρέθηκε από τις λέξεις κλειδιά"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Ανοιχτό · χρειάζεται αίτημα κλεισίματος"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Ήδη κλειστό · τα κεφάλαια έρχονται μετά την καθυστέρηση του καναλιού"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Ένα σύνολο λέξεων — Lightning σε μία συσκευή"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Αυτά τα κανάλια τα άνοιξε ο κόμβος Lightning άλλης συσκευής με τις ίδιες λέξεις κλειδιά."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Το πορτοφόλι σταμάτησε πριν φορτωθεί το αντίγραφο ασφαλείας. Ανοίξτε το πορτοφόλι και προσθέστε ξανά το αντίγραφο."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Αίτημα κλεισίματος"
 
 msgid "File not found"
 msgstr ""
@@ -4834,8 +4971,8 @@ msgstr "[ΜΗΝ ΕΜΠΙΣΤΕΥΕΣΤΕ ΑΥΤΟ ΤΟ ΜΗΝΥΜΑ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Ο διακομιστής LNURL απάντησε με σφάλμα:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Αυτό το πορτοφόλι δεν μπορεί να ανοίξει αυτό το αντίγραφο ασφαλείας καναλιού: δημιουργήθηκε από πορτοφόλι με άλλες λέξεις κλειδιά, άλλη συνθηματική φράση ή άλλη διαδρομή παραγωγής ή τροποποιήθηκε μετά τη δημιουργία του."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Αυτό το πορτοφόλι δεν μπορεί να ανοίξει αυτό το αντίγραφο ασφαλείας καναλιών: δημιουργήθηκε από πορτοφόλι με άλλες λέξεις κλειδιά, άλλες προσαρμοσμένες λέξεις ή άλλη διαδρομή παραγωγής ή τροποποιήθηκε μετά τη δημιουργία του."
 
 msgid "Destination node"
 msgstr "Κόμβος προορισμού"
@@ -4930,9 +5067,6 @@ msgstr "Το αντίγραφο ασφαλείας καναλιού που ει�
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Αντίγραφα ασφαλείας καναλιών που εισήχθησαν: {} από {}."
-
-msgid "Please enable gossip"
-msgstr "Ενεργοποιήστε το gossip"
 
 msgid "The server returned an error."
 msgstr "Ο διακομιστής επέστρεψε σφάλμα."
@@ -7580,6 +7714,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Δεν υπάρχουν ακόμη κανάλια: δεν υπάρχει τίποτα για αντίγραφο ασφαλείας."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Ανάκτηση κεφαλαίων από αντίγραφο ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Αρχείο, κείμενο ή κωδικός QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7591,6 +7733,78 @@ msgstr "Κοινοποίηση"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Πάρα πολλά κανάλια για έναν κωδικό QR: κοινοποιήστε το ως αρχείο ή κείμενο."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Ανάκτηση κεφαλαίων Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Σάρωση κωδικού QR αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Αν αυτό το πορτοφόλι είχε κανάλια Lightning, το αντίγραφο ασφαλείας τους σας βοηθά να ανακτήσετε τα κεφάλαια σε αυτό το τηλέφωνο."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Προσθήκη άλλου αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Άνοιγμα αρχείου αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Επικόλληση κειμένου αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Μόνο αυτό το πορτοφόλι ανοίγει το αντίγραφο ασφαλείας: με τις ίδιες λέξεις κλειδιά και τις ίδιες προσαρμοσμένες λέξεις, αν τις προσθέσατε. Δεν αντικαθιστά τις λέξεις κλειδιά."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Πώς επιστρέφουν τα κεφάλαια"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Τα κανάλια από το παλιό τηλέφωνο δεν μπορούν να συνεχίσουν: μπορούν μόνο να κλείσουν. Το πορτοφόλι ζητά από τον κόμβο να κλείσει το κανάλι και το μερίδιό σας έρχεται στο κανονικό υπόλοιπο αυτού του πορτοφολιού."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Πόσα θα έρθουν φαίνεται μετά το κλείσιμο: το αντίγραφο ασφαλείας δεν περιέχει τρέχοντα ποσά. Η χρέωση δικτύου αφαιρείται από τα κεφάλαια του καναλιού. Τα κεφάλαια έρχονται μόλις ο κόμβος κλείσει το κανάλι και το δίκτυο το επιβεβαιώσει."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Και το αντίγραφο ασφαλείας και οι λέξεις κλειδιά απλώς ζητούν από τον άλλο κόμβο να κλείσει το κανάλι. Αν ο κόμβος είναι εκτός σύνδεσης, το αίτημα δεν φτάνει σε αυτόν: δοκιμάστε ξανά αργότερα. Τα κεφάλαια έρχονται επίσης όταν ο κόμβος κλείσει το κανάλι μόνος του."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Αργότερα"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Μπορείτε να επιστρέψετε σε αυτό από τις Ρυθμίσεις → «Αντίγραφο ασφαλείας καναλιών»."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Αίτημα κλεισίματος"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Η χρέωση δικτύου αφαιρείται από τα κεφάλαια του καναλιού. Το μερίδιό σας έρχεται στο υπόλοιπο αυτού του πορτοφολιού."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Το αντίγραφο ασφαλείας φορτώθηκε. Δεν στάλθηκε τίποτα."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7967,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Συναλλαγή κλεισίματος καναλιού"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Αντίγραφο ασφαλείας"
@@ -7902,10 +8120,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Το κανάλι έκλεισε. Ίσως χρειαστεί να περιμένετε τουλάχιστον %1 μπλοκ, λόγω των καθυστερήσεων CSV"
 msgstr[1] "Το κανάλι έκλεισε. Ίσως χρειαστεί να περιμένετε τουλάχιστον %1 μπλοκ, λόγω των καθυστερήσεων CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Το αίτημα στάλθηκε"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8767,10 +8981,6 @@ msgstr "Κοινοποίηση πλήρους αρχείου καταγραφή�
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Το αρχείο θα περιέχει την καταγραφή χωρίς τις αντικαταστάσεις που κάνει η «Κοινοποίηση αρχείου καταγραφής». Δείχνει τις διευθύνσεις, τις συναλλαγές και τα ποσά σας, κόμβους και κανάλια, παραστατικά με τις περιγραφές τους, συνδέσμους που ανοίξατε, τα ονόματα των πορτοφολιών σας, τους διακομιστές στους οποίους συνδέεστε και το μοντέλο του τηλεφώνου σας. Όποιος λάβει το αρχείο μπορεί να δει τις πληρωμές και τα υπόλοιπά σας. Κοινοποιήστε το μόνο σε προγραμματιστή που εμπιστεύεστε. Το Platurum δεν ανεβάζει τίποτα από μόνο του: ανοίγει το παράθυρο «Κοινοποίηση» του συστήματος και εσείς επιλέγετε ποιος θα λάβει το αρχείο. Σε Android 10 και νεότερες εκδόσεις, ένα αντίγραφο παραμένει επίσης στις Λήψεις μέχρι να το διαγράψετε."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11557,6 +11767,9 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Ενεργοποιήστε το gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

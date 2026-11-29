@@ -685,6 +685,11 @@ msgstr "Դա կանխելու համար խնդրում ենք պահպանել 
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Այն կարելի է ներմուծել նույն սերմով մեկ այլ դրամապանակ։"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} չպատասխանեց։ Փորձեք ավելի ուշ։"
+
 msgid "Close Lightning channel?"
 msgstr "Փակել Lightning ալիքը?"
 
@@ -858,6 +863,138 @@ msgstr "Բացել Lightning ալիք?"
 
 msgid "Could not connect to channel peer"
 msgstr "Չհաջողվեց միանալ ալիքի գործընկերոջը"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Այս պահուստային պատճենը այլ դրամապանակից է կամ ստեղծվել է այլ հատուկ բառերով, կամ ֆայլը վնասված է։"
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Այս պահուստային պատճենը ստեղծվել է հավելվածի ավելի նոր տարբերակով։ Թարմացրեք հավելվածը և նորից բացեք պատճենը։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Դրամապանակը ապակողպված չէ: ապակողպեք այն և փորձեք կրկին։"
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Սա ալիքների պահուստային պատճեն չէ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} գրառում չհաջողվեց կարդալ: թարմացրեք հավելվածը և նորից բացեք այս պահուստային պատճենը։"
+msgstr[1] "{} գրառում չհաջողվեց կարդալ: թարմացրեք հավելվածը և նորից բացեք այս պահուստային պատճենը։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} ալիք ավելացվեց, բայց այս պահուստային պատճենը չափազանց հին է միջոցները վերադարձնելու համար։ Ստեղծեք նոր պահուստային պատճեն հին հեռախոսում, եթե այն դեռ ունեք։"
+msgstr[1] "{} ալիք ավելացվեց, բայց այս պահուստային պատճենը չափազանց հին է միջոցները վերադարձնելու համար։ Ստեղծեք նոր պահուստային պատճեն հին հեռախոսում, եթե այն դեռ ունեք։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Ավելացվել կամ թարմացվել է: {}"
+msgstr[1] "Ավելացվել կամ թարմացվել է: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Արդեն այս դրամապանակում է որպես գործող ալիք: {}"
+msgstr[1] "Արդեն այս դրամապանակում է որպես գործող ալիք: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Արդեն բեռնվել է նախկինում: {}"
+msgstr[1] "Արդեն բեռնվել է նախկինում: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Այս դրամապանակն արդեն ունի {} ալիքի ավելի նոր պահուստային պատճեն: այն պահպանվում է։"
+msgstr[1] "Այս դրամապանակն արդեն ունի {} ալիքի ավելի նոր պահուստային պատճեն: այն պահպանվում է։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} ալիք պահուստային պատճենում"
+msgstr[1] "{} ալիք պահուստային պատճենում"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Փակել {} ալիք և վերադարձնել միջոցները…"
+msgstr[1] "Փակել {} ալիք և վերադարձնել միջոցները…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Ուղարկել {} ալիքի փակման հարցում?"
+msgstr[1] "Ուղարկել {} ալիքի փակման հարցում?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} կստանա ալիքը փակելու հարցում։ Հարցումը հնարավոր չէ չեղարկել։"
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Արդեն այս դրամապանակում է"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Արդեն փակված է · միջոցները կգան ինքնըստինքյան"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Հարցումն ուղարկված է"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Ստուգվում է դրամապանակի պատմությունը"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Փակվում է · սպասում է ցանցին"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Գտնվել է սերմով"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Բաց է · անհրաժեշտ է փակման հարցում"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Արդեն փակված է · միջոցները կգան ալիքի ուշացումից հետո"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Մեկ սերմ — Lightning մեկ սարքում"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Այս ալիքները բացել է նույն սերմով մեկ այլ սարքի Lightning հանգույցը։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Դրամապանակը կանգ առավ՝ նախքան պահուստային պատճենի բեռնումը։ Բացեք դրամապանակը և նորից ավելացրեք պատճենը։"
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Ուղարկել փակման հարցում"
 
 msgid "File not found"
 msgstr "Ֆայլը չի գտնվել"
@@ -4834,8 +4971,8 @@ msgstr "[ՄԻ ՎՍՏԱՀԵՔ ԱՅՍ ՀԱՂՈՐԴԱԳՐՈՒԹՅԱՆԸ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL սերվերը պատասխանեց սխալով:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Այս դրամապանակը չի կարող բացել ալիքի այս պահուստային պատճենը: այն ստեղծվել է այլ սերմով, այլ գաղտնի արտահայտությամբ կամ այլ ածանցման ուղով դրամապանակի կողմից, կամ փոփոխվել է ստեղծվելուց հետո։"
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Այս դրամապանակը չի կարող բացել ալիքների այս պահուստային պատճենը: այն ստեղծվել է այլ սերմով, այլ հատուկ բառերով կամ այլ ածանցման ուղով դրամապանակի կողմից, կամ փոփոխվել է ստեղծվելուց հետո։"
 
 msgid "Destination node"
 msgstr "Նպատակակետ հանգույց"
@@ -4930,9 +5067,6 @@ msgstr "Ձեր ներմուծած ալիքի պահուստային պատճեն
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Ներմուծված ալիքների պահուստային պատճեններ: {} / {}։"
-
-msgid "Please enable gossip"
-msgstr "Խնդրում ենք միացնել gossip-ը"
 
 msgid "The server returned an error."
 msgstr "Սերվերը սխալ վերադարձրեց։"
@@ -7580,6 +7714,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Դեռ ալիքներ չկան: պահուստավորելու բան չկա։"
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Վերադարձնել միջոցները պահուստային պատճենից"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Ֆայլ, տող կամ QR կոդ"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7591,6 +7733,78 @@ msgstr "Կիսվել"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Մեկ QR կոդի համար ալիքները շատ են: կիսվեք ֆայլով կամ տողով։"
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Վերադարձնել Lightning միջոցները"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Սկանավորել պահուստային պատճենի QR կոդը"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Եթե այս դրամապանակն ունեցել է Lightning ալիքներ, դրանց պահուստային պատճենն օգնում է վերադարձնել միջոցները այս հեռախոսին։"
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Ավելացնել ևս մեկ պահուստային պատճեն"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Բացել պահուստային պատճենի ֆայլ"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Տեղադրել պահուստային պատճենի տող"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Պահուստային պատճենը բացում է միայն այս դրամապանակը՝ նույն սերմը և նույն հատուկ բառերը, եթե դրանք ավելացրել եք։ Այն չի փոխարինում սերմին։"
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Ինչպես են վերադառնում միջոցները"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Հին հեռախոսի ալիքները չեն կարող շարունակել աշխատել: դրանք կարելի է միայն փակել։ Դրամապանակը խնդրում է հանգույցից փակել ալիքը, և ձեր մասը գալիս է այս դրամապանակի սովորական հաշվեկշռին։"
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Որքան կգա, երևում է փակումից հետո: պահուստային պատճենը ընթացիկ գումարներ չի պարունակում։ Ցանցի վճարը վերցվում է ալիքի միջոցներից։ Միջոցները գալիս են, երբ հանգույցը փակում է ալիքը, և ցանցը հաստատում է դա։"
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Թե՛ պահուստային պատճենը, թե՛ սերմը միայն խնդրում են մյուս հանգույցից փակել ալիքը։ Եթե հանգույցն անցանց է, հարցումը նրան չի հասնում: փորձեք ավելի ուշ։ Միջոցները գալիս են նաև, երբ հանգույցն ինքն է փակում ալիքը։"
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Ավելի ուշ"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Դրան կարող եք վերադառնալ Կարգավորումներ → «Ալիքների պահուստային պատճեն» բաժնում։"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Ուղարկել փակման հարցում"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Ցանցի վճարը վերցվում է ալիքի միջոցներից։ Ձեր մասը գալիս է այս դրամապանակի հաշվեկշռին։"
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Պահուստային պատճենը բեռնված է։ Ոչինչ չի ուղարկվել։"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7967,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Ալիքի փակման գործարք"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Պահուստային պատճեն"
@@ -7902,10 +8120,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Ալիքը փակված է։ CSV ուշացումների պատճառով կարող է անհրաժեշտ լինել սպասել առնվազն %1 բլոկ"
 msgstr[1] "Ալիքը փակված է։ CSV ուշացումների պատճառով կարող է անհրաժեշտ լինել սպասել առնվազն %1 բլոկ"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Հարցումն ուղարկված է"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8767,10 +8981,6 @@ msgstr "Կիսվել մատյանի ամբողջական ֆայլով"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Ֆայլը կպարունակի մատյանը՝ առանց այն փոխարինումների, որոնք կատարում է «Կիսվել մատյանի ֆայլով» գործառույթը։ Դրանում երևում են ձեր հասցեները, գործարքները և գումարները, հանգույցներն ու ալիքները, հաշիվ-ֆակտուրաները՝ իրենց նկարագրություններով, ձեր բացած հղումները, ձեր դրամապանակների անունները, սերվերները, որոնց միանում եք, և ձեր հեռախոսի մոդելը։ Ով ստանա ֆայլը, կարող է տեսնել ձեր վճարումներն ու մնացորդները։ Կիսվեք դրանով միայն այն մշակողի հետ, ում վստահում եք։ Platurum-ն ինքնուրույն ոչինչ չի վերբեռնում. բացվում է համակարգի «Կիսվել» պատուհանը, և դուք եք ընտրում, թե ով կստանա ֆայլը։ Android 10-ում և ավելի նոր տարբերակներում պատճենը մնում է նաև «Ներբեռնումներ» թղթապանակում, մինչև այն ջնջեք։"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11557,6 +11767,9 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Խնդրում ենք միացնել gossip-ը"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

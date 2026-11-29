@@ -672,6 +672,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{}が応答しませんでした。後でもう一度お試しください。"
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -844,6 +849,129 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "このバックアップは別のウォレットまたは別の独自の単語のものか、ファイルが破損しています。"
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "このバックアップはアプリの新しいバージョンで作成されています。アプリを更新してから、バックアップをもう一度開いてください。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "ウォレットのロックが解除されていません：ロックを解除してもう一度お試しください。"
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "これはチャネルのバックアップではありません。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{}件の記録を読み込めませんでした：アプリを更新して、このバックアップをもう一度開いてください。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{}チャネルを追加しましたが、このバックアップは古すぎて資金を取り戻せません。古いスマートフォンがまだあれば、そこで新しいバックアップを作成してください。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "追加または更新：{}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "稼働中のチャネルとしてこのウォレットに既にあります：{}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "以前に読み込み済み：{}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "このウォレットには{}チャネルのより新しいバックアップが既にあります：そちらを維持します。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "バックアップ内に{}チャネル"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "{}チャネルをクローズして資金を取り戻す…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "{}チャネルのクローズを要求しますか？"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{}にチャネルのクローズを要求します。この要求は取り消せません。"
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "このウォレットに既にあります"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "クローズ済み · 資金は自動的に届きます"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "ウォレットの履歴を確認中"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "クローズ中 · ネットワーク待ち"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "シードから見つかりました"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "オープン · クローズの要求が必要"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "クローズ済み · 資金はチャネルの遅延期間の後に届きます"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "1つのシード — ライトニングは1台のデバイスで"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "これらのチャネルは、同じシードを持つ別のデバイスのライトニングノードがオープンしたものです。"
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "バックアップの読み込みが終わる前にウォレットが停止しました。ウォレットを開いて、バックアップをもう一度追加してください。"
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "クローズを要求"
 
 msgid "File not found"
 msgstr ""
@@ -4815,8 +4943,8 @@ msgstr "[このメッセージを信頼しないでください]："
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL サーバーがエラーを返しました："
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "このチャネルバックアップは、このウォレットでは開けません：別のシード、別のパスフレーズ、または別の派生パスのウォレットで作成されたか、作成後に変更されています。"
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "このチャネルのバックアップは、このウォレットでは開けません：別のシード、別の独自の単語、または別の派生パスのウォレットで作成されたか、作成後に変更されています。"
 
 msgid "Destination node"
 msgstr ""
@@ -4911,9 +5039,6 @@ msgstr "インポートしたチャネルバックアップは強制クローズ
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "{} 件のチャネルバックアップをインポートしました（全 {} 件中）。"
-
-msgid "Please enable gossip"
-msgstr ""
 
 msgid "The server returned an error."
 msgstr ""
@@ -7516,6 +7641,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "まだチャネルがありません：バックアップするものはありません。"
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "バックアップから資金を取り戻す"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "ファイル、文字列、またはQRコード"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7527,6 +7660,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "チャネルが多すぎて1つのQRコードに収まりません：ファイルまたは文字列で共有してください。"
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "ライトニングの資金を取り戻す"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "バックアップのQRコードをスキャン"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "このウォレットにライトニングチャネルがあった場合、そのバックアップは、このスマートフォンに資金を取り戻すのに役立ちます。"
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "別のバックアップを追加"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "バックアップファイルを開く"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "バックアップの文字列を貼り付け"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "バックアップを開けるのはこのウォレットだけです：同じシードと、追加した場合は同じ独自の単語が必要です。バックアップはシードの代わりにはなりません。"
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "資金が戻る仕組み"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "古いスマートフォンのチャネルは継続できず、クローズするしかありません。ウォレットはノードにチャネルのクローズを依頼し、あなたの分はこのウォレットの通常の残高に届きます。"
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "いくら届くかはクローズ後にわかります：バックアップには現在の金額が含まれていません。ネットワーク手数料はチャネルの資金から差し引かれます。資金は、ノードがチャネルをクローズしてネットワークがそれを承認すると届きます。"
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "バックアップもシードも、相手のノードにチャネルのクローズを依頼するだけです。ノードがオフラインの場合、依頼は届きません：後でもう一度お試しください。ノードが自分でチャネルをクローズした場合も資金は届きます。"
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "後で"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "設定 → 「チャネルのバックアップ」からここに戻れます。"
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "クローズを要求"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "ネットワーク手数料はチャネルの資金から差し引かれます。あなたの分はこのウォレットの残高に届きます。"
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "バックアップを読み込みました。何も送信されていません。"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7689,6 +7894,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
@@ -7836,10 +8045,6 @@ msgctxt "CloseChannelDialog|"
 msgid "Channel closed. You may need to wait at least %1 block, because of CSV delays"
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "チャネルをクローズしました。CSV遅延のため、少なくとも%1ブロック待つ必要がある場合があります"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8697,10 +8902,6 @@ msgstr "完全なログファイルを共有"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "ファイルには、「ログファイルを共有」が行う置き換えをしていないログが含まれます。あなたのアドレス、トランザクションと金額、ノードとチャネル、請求書とその説明、開いたリンク、ウォレット名、接続先のサーバー、スマートフォンの機種が表示されます。ファイルを受け取った人は、あなたの支払いと残高を見ることができます。信頼できる開発者とだけ共有してください。Platurumが勝手に何かをアップロードすることはありません：システムの「共有」画面が開き、ファイルの送り先はあなたが選びます。Android 10以降では、削除するまでコピーが「ダウンロード」にも残ります。"
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"

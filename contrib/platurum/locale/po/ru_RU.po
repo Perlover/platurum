@@ -690,6 +690,11 @@ msgstr "Чтобы этого избежать, сохраните эту рез
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Её можно импортировать в другой кошелёк с той же сид-фразой."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} не ответил. Попробуйте позже."
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -864,6 +869,147 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr "Не удалось подключиться к партнёру по каналу"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Эта копия от другого кошелька или других дополнительных слов, либо файл повреждён."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Эту копию сделала более новая версия приложения. Обновите приложение и откройте её снова."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Кошелёк не разблокирован — разблокируйте его и попробуйте снова."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Это не копия каналов."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "Не удалось прочитать {} запись — обновите приложение и откройте копию снова."
+msgstr[1] "Не удалось прочитать {} записи — обновите приложение и откройте копию снова."
+msgstr[2] "Не удалось прочитать {} записей — обновите приложение и откройте копию снова."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "Добавлен {} канал, но по этой копии средства не вернуть — она слишком старая. Сделайте новую копию на старом телефоне, если он у вас ещё есть."
+msgstr[1] "Добавлено {} канала, но по этой копии средства не вернуть — она слишком старая. Сделайте новую копию на старом телефоне, если он у вас ещё есть."
+msgstr[2] "Добавлено {} каналов, но по этой копии средства не вернуть — она слишком старая. Сделайте новую копию на старом телефоне, если он у вас ещё есть."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Добавлено или обновлено: {}"
+msgstr[1] "Добавлено или обновлено: {}"
+msgstr[2] "Добавлено или обновлено: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Уже есть в этом кошельке как рабочий канал: {}"
+msgstr[1] "Уже есть в этом кошельке как рабочий канал: {}"
+msgstr[2] "Уже есть в этом кошельке как рабочий канал: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Уже загружено раньше: {}"
+msgstr[1] "Уже загружено раньше: {}"
+msgstr[2] "Уже загружено раньше: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "У кошелька уже есть более новая копия {} канала — она оставлена."
+msgstr[1] "У кошелька уже есть более новая копия {} каналов — она оставлена."
+msgstr[2] "У кошелька уже есть более новая копия {} каналов — она оставлена."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "В копии {} канал"
+msgstr[1] "В копии {} канала"
+msgstr[2] "В копии {} каналов"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Закрыть {} канал и вернуть средства…"
+msgstr[1] "Закрыть {} канала и вернуть средства…"
+msgstr[2] "Закрыть {} каналов и вернуть средства…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Запросить закрытие {} канала?"
+msgstr[1] "Запросить закрытие {} каналов?"
+msgstr[2] "Запросить закрытие {} каналов?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "Запрос закрыть канал получат: {}. Отменить запрос нельзя."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Уже есть в этом кошельке"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Уже закрыт · средства придут сами"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Проверяется по истории кошелька"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Закрывается · ждёт сети"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Найден по сид-фразе"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Открыт · нужен запрос закрытия"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Уже закрыт · средства придут после задержки канала"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Один набор слов — Lightning на одном устройстве"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Эти каналы открыл узел Lightning другого устройства с той же сид-фразой."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Кошелёк остановился до того, как копия была загружена. Откройте кошелёк и добавьте копию снова."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Запросить закрытие"
 
 msgid "File not found"
 msgstr ""
@@ -4842,8 +4988,8 @@ msgstr "[НЕ ДОВЕРЯЙТЕ ЭТОМУ СООБЩЕНИЮ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Сервер LNURL ответил ошибкой:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Этот кошелёк не может открыть эту резервную копию канала: она создана кошельком с другой сид-фразой, другой кодовой фразой или другим путём деривации либо была изменена после создания."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Этот кошелёк не может открыть эту копию каналов: её сделал кошелёк с другой сид-фразой, другими дополнительными словами или другим путём деривации, либо её изменили после создания."
 
 msgid "Destination node"
 msgstr "Узел назначения"
@@ -4938,9 +5084,6 @@ msgstr "Импортированную резервную копию канал�
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Импортировано резервных копий каналов: {} из {}."
-
-msgid "Please enable gossip"
-msgstr "Включите карту сети Lightning"
 
 msgid "The server returned an error."
 msgstr ""
@@ -7605,6 +7748,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Каналов пока нет — копировать нечего."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Вернуть средства из копии"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Файл, строка или QR-код"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7616,6 +7767,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Каналов слишком много для одного QR-кода: отправьте копию файлом или строкой."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Вернуть средства Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Сканировать QR-код копии"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Если в этом кошельке были каналы Lightning, их копия поможет вернуть средства на этот телефон."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Добавить ещё копию"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Открыть файл копии"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Вставить строку копии"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Копию открывает только этот кошелёк: та же сид-фраза и те же дополнительные слова, если вы их добавляли. Сид-фразу она не заменяет."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Как вернутся средства"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Каналы со старого телефона нельзя продолжить — их можно только закрыть. Кошелёк попросит узел закрыть канал, и ваша часть придёт на обычный баланс этого кошелька."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Сколько придёт, станет видно после закрытия: в копии нет текущих сумм. Комиссию сети вычтут из средств канала. Средства придут, когда узел закроет канал и сеть подтвердит закрытие."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "И копия, и сид-фраза только просят второй узел закрыть канал. Если узел не в сети, запрос до него не дойдёт — попробуйте позже ещё раз. Средства придут и тогда, когда узел закроет канал сам."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Позже"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Вернуться к этому можно в Настройках → «Копия каналов»."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Запросить закрытие"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Комиссию сети вычтут из средств канала. Ваша часть придёт на баланс этого кошелька."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Копия загружена. Ничего не отправлено."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7778,6 +8001,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Транзакция закрытия канала"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Резервная копия"
@@ -7929,10 +8156,6 @@ msgid_plural "Channel closed. You may need to wait at least %1 blocks, because o
 msgstr[0] "Канал закрыт. Из-за задержки CSV, возможно, придётся подождать не менее %1 блока"
 msgstr[1] "Канал закрыт. Из-за задержки CSV, возможно, придётся подождать не менее %1 блоков"
 msgstr[2] "Канал закрыт. Из-за задержки CSV, возможно, придётся подождать не менее %1 блоков"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8798,10 +9021,6 @@ msgstr "Поделиться полным журналом"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Файл будет содержать журнал без замен, которые делает пункт «Поделиться файлом журнала». В нём видны ваши адреса, транзакции и суммы, узлы и каналы, счета с описаниями, ссылки, которые вы открывали, названия ваших кошельков, серверы, к которым вы подключаетесь, и модель вашего телефона. Тот, кто получит файл, сможет увидеть ваши платежи и балансы. Делитесь им только с разработчиком, которому доверяете. Platurum сам ничего никуда не отправляет: откроется системное окно «Поделиться», и получателя файла выберете вы. На Android 10 и новее копия также остаётся в папке «Загрузки», пока вы её не удалите."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11600,6 +11819,9 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Включите карту сети Lightning"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

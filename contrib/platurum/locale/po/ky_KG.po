@@ -685,6 +685,11 @@ msgstr "Мунун алдын алуу үчүн бул каналдын камд
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Аны ошол эле Seed менен башка капчыкка импорттоого болот."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} жооп берген жок. Кийинчерээк кайра аракет кылыңыз."
+
 msgid "Close Lightning channel?"
 msgstr "Lightning каналы жабылсынбы?"
 
@@ -858,6 +863,138 @@ msgstr "Lightning каналы ачылсынбы?"
 
 msgid "Could not connect to channel peer"
 msgstr "Каналдагы өнөктөшкө туташуу мүмкүн болгон жок"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Бул камдык көчүрмө башка капчыктыкы же башка өз сөздөр менен түзүлгөн, же файл бузулган."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Бул камдык көчүрмөнү колдонмонун жаңыраак версиясы түзгөн. Колдонмону жаңыртып, камдык көчүрмөнү кайра ачыңыз."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Капчыктын кулпусу ачылган эмес: кулпусун ачып, кайра аракет кылыңыз."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Бул каналдардын камдык көчүрмөсү эмес."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} жазуу окулган жок: колдонмону жаңыртып, бул камдык көчүрмөнү кайра ачыңыз."
+msgstr[1] "{} жазуу окулган жок: колдонмону жаңыртып, бул камдык көчүрмөнү кайра ачыңыз."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} канал кошулду, бирок бул камдык көчүрмө өтө эски, андан каражатты кайтаруу мүмкүн эмес. Эски телефон али колуңузда болсо, ошол телефондо жаңы камдык көчүрмө жасаңыз."
+msgstr[1] "{} канал кошулду, бирок бул камдык көчүрмө өтө эски, андан каражатты кайтаруу мүмкүн эмес. Эски телефон али колуңузда болсо, ошол телефондо жаңы камдык көчүрмө жасаңыз."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Кошулду же жаңыртылды: {}"
+msgstr[1] "Кошулду же жаңыртылды: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Бул капчыкта иштеп жаткан канал катары мурунтан эле бар: {}"
+msgstr[1] "Бул капчыкта иштеп жаткан канал катары мурунтан эле бар: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Мурун эле жүктөлгөн: {}"
+msgstr[1] "Мурун эле жүктөлгөн: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Бул капчыкта {} каналдын жаңыраак камдык көчүрмөсү мурунтан эле бар: ал сакталып калат."
+msgstr[1] "Бул капчыкта {} каналдын жаңыраак камдык көчүрмөсү мурунтан эле бар: ал сакталып калат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "Камдык көчүрмөдө {} канал"
+msgstr[1] "Камдык көчүрмөдө {} канал"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "{} каналды жаап, каражатты кайтаруу…"
+msgstr[1] "{} каналды жаап, каражатты кайтаруу…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "{} каналды жабуу суралсынбы?"
+msgstr[1] "{} каналды жабуу суралсынбы?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} каналды жабууга сурам алат. Сурамды жокко чыгарууга болбойт."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Бул капчыкта мурунтан эле бар"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Буга чейин жабылган · каражат өзү келет"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Сурам жөнөтүлдү"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Капчыктын тарыхы текшерилүүдө"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Жабылууда · тармакты күтүүдө"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Seed аркылуу табылган"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Ачык · жабууга сурам керек"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Буга чейин жабылган · каражат каналдын кечиктирүүсүнөн кийин келет"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Бир Seed — Lightning бир түзмөктө"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Бул каналдарды ошол эле Seed менен башка түзмөктүн Lightning түйүнү ачкан."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Камдык көчүрмө жүктөлгөнгө чейин капчык токтоп калды. Капчыкты ачып, камдык көчүрмөнү кайра кошуңуз."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Жабууну суроо"
 
 msgid "File not found"
 msgstr "Файл табылган жок"
@@ -4834,8 +4971,8 @@ msgstr "[БУЛ БИЛДИРҮҮГӨ ИШЕНБЕҢИЗ]:"
 msgid "The LNURL server answered with an error:"
 msgstr "LNURL сервери ката менен жооп берди:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Бул капчык каналдын бул камдык көчүрмөсүн ача албайт: ал башка Seed сөздөрү, башка кошумча сырсөз же башка деривация жолу бар капчык менен түзүлгөн, же түзүлгөндөн кийин өзгөртүлгөн."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Бул капчык каналдардын бул камдык көчүрмөсүн ача албайт: ал башка Seed сөздөрү, башка өз сөздөр же башка деривация жолу бар капчык менен түзүлгөн, же түзүлгөндөн кийин өзгөртүлгөн."
 
 msgid "Destination node"
 msgstr "Максаттуу түйүн"
@@ -4930,9 +5067,6 @@ msgstr "Сиз импорттогон каналдын камдык көчүрм
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Каналдын камдык көчүрмөлөрү импорттолду: {} / {}."
-
-msgid "Please enable gossip"
-msgstr "Gossip-ти күйгүзүңүз"
 
 msgid "The server returned an error."
 msgstr "Сервер ката кайтарды."
@@ -7580,6 +7714,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Азырынча каналдар жок: камдык көчүрмөгө салчу эч нерсе жок."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Камдык көчүрмөдөн каражатты кайтаруу"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Файл, сап же QR-код"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7591,6 +7733,78 @@ msgstr "Бөлүшүү"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Бир QR-код үчүн каналдар өтө көп: аны файл же сап катары бөлүшүңүз."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Lightning каражатын кайтаруу"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Камдык көчүрмөнүн QR-кодун сканерлөө"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Эгер бул капчыкта Lightning каналдары болсо, алардын камдык көчүрмөсү каражатты ушул телефонго кайтарууга жардам берет."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Дагы бир камдык көчүрмө кошуу"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Камдык көчүрмө файлын ачуу"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Камдык көчүрмө сабын чаптоо"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Камдык көчүрмөнү бул капчык гана ачат: ошол эле Seed жана ошол эле өз сөздөр, эгер аларды кошкон болсоңуз. Ал Seed-тин ордун баспайт."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Каражат кантип кайтып келет"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Эски телефондогу каналдарды улантууга болбойт: аларды жабууга гана болот. Капчык түйүндөн каналды жабууну суранат, жана сиздин үлүшүңүз ушул капчыктын кадимки балансына келет."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Канча келери жабылгандан кийин көрүнөт: камдык көчүрмөдө учурдагы суммалар жок. Тармак комиссиясы каналдын каражатынан алынат. Түйүн каналды жапканда жана тармак аны тастыктаганда каражат келет."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Камдык көчүрмө да, Seed да экинчи түйүндөн каналды жабууну гана суранат. Түйүн оффлайн болсо, сурам ага жетпейт: кийинчерээк кайра аракет кылыңыз. Түйүн каналды өзү жапканда да каражат келет."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Кийинчерээк"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Буга Ырастоолор → «Каналдардын камдык көчүрмөсү» бөлүмүнөн кайтсаңыз болот."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Жабууну суроо"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Тармак комиссиясы каналдын каражатынан алынат. Сиздин үлүшүңүз ушул капчыктын балансына келет."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Камдык көчүрмө жүктөлдү. Эч нерсе жөнөтүлгөн жок."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7967,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Каналды жабуу транзакциясы"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Камдык көчүрмө"
@@ -7902,10 +8120,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Канал жабылды. CSV кечигүүлөрүнөн улам жок дегенде %1 блок күтүүгө туура келиши мүмкүн"
 msgstr[1] "Канал жабылды. CSV кечигүүлөрүнөн улам жок дегенде %1 блок күтүүгө туура келиши мүмкүн"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Сурам жөнөтүлдү"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8767,10 +8981,6 @@ msgstr "Толук журнал файлын бөлүшүү"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Файлда журнал «Журнал файлын бөлүшүү» жасаган алмаштырууларсыз болот. Анда даректериңиз, транзакцияларыңыз жана суммаларыңыз, түйүндөр жана каналдар, эсептер сүрөттөмөлөрү менен, сиз ачкан шилтемелер, капчыктарыңыздын аттары, сиз туташкан серверлер жана телефонуңуздун модели көрүнөт. Файлды алган адам төлөмдөрүңүздү жана баланстарыңызды көрө алат. Аны ишенген иштеп чыгуучуңуз менен гана бөлүшүңүз. Platurum өзү эч нерсени эч жакка жөнөтпөйт: системанын «Бөлүшүү» терезеси ачылат жана файлды ким аларын өзүңүз тандайсыз. Android 10 жана андан кийинки версияларда көчүрмөсү сиз өчүрмөйүнчө Жүктөөлөр папкасында да кала берет."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11557,6 +11767,9 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Gossip-ти күйгүзүңүз"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

@@ -32,6 +32,8 @@ QtObject {
     // --- channels ---
     property url channelDetails: Qt.resolvedUrl('ChannelDetailsPage.qml')
     property url channelBackup: Qt.resolvedUrl('ChannelBackupPage.qml')
+    // Platurum (BR-259, track restore-lightning): «Get your Lightning funds back»
+    property url channelBackupRestore: Qt.resolvedUrl('ChannelBackupRestorePage.qml')
 
     // --- network and about ---
     property url networkOverview: Qt.resolvedUrl('NetworkPage.qml')

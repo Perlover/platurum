@@ -334,6 +334,29 @@ M3Page {
             }
         }
 
+        // Platurum (BR-259, track restore-lightning, plan v2 Р9): a close request of a backup the node did not answer
+        ColumnLayout {
+            objectName: 'channelDetailsOffline'
+            Layout.fillWidth: true
+            Layout.leftMargin: m3.screenMargin(root.width)
+            Layout.rightMargin: m3.screenMargin(root.width)
+            visible: channeldetails.isBackup && channeldetails.backupRequestState === 'offline'
+            spacing: m3.space8
+            M3InfoText {
+                Layout.fillWidth: true
+                tone: 'warn'
+                textFormat: Text.PlainText
+                text: channeldetails.backupOfflineText
+            }
+            M3Button {
+                objectName: 'channelDetailsRetry'
+                variant: 'tonal'
+                visible: channeldetails.canRequestForceClose
+                text: qsTranslate('ChannelBackup', 'Retry')
+                onClicked: root.closeChannel()
+            }
+        }
+
         // --- main actions (ChannelDetails.qml:407-437): below the content ---
         Rectangle {
             Layout.fillWidth: true

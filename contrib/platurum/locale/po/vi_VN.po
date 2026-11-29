@@ -680,6 +680,11 @@ msgstr "Để tránh điều đó, vui lòng lưu bản sao lưu kênh này."
 msgid "It may be imported in another wallet with the same seed."
 msgstr "Bản sao lưu có thể được nhập vào một ví khác có cùng hạt giống."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} không phản hồi. Hãy thử lại sau."
+
 msgid "Close Lightning channel?"
 msgstr "Đóng kênh Lightning?"
 
@@ -852,6 +857,129 @@ msgstr "Mở kênh Lightning?"
 
 msgid "Could not connect to channel peer"
 msgstr "Không thể kết nối với nút ngang hàng của kênh"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Bản sao lưu này của một ví khác hoặc dùng từ tuỳ chỉnh khác, hoặc tệp đã bị hỏng."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Bản sao lưu này được tạo bởi phiên bản ứng dụng mới hơn. Hãy cập nhật ứng dụng rồi mở lại bản sao lưu."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Ví chưa được mở khoá: hãy mở khoá ví rồi thử lại."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Đây không phải là bản sao lưu kênh."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "Không đọc được {} bản ghi: hãy cập nhật ứng dụng rồi mở lại bản sao lưu này."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "Đã thêm {} kênh, nhưng bản sao lưu này quá cũ để lấy lại tiền trong kênh. Hãy tạo bản sao lưu mới trên điện thoại cũ, nếu bạn vẫn còn giữ nó."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Đã thêm hoặc cập nhật: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Đã có trong ví này dưới dạng kênh đang hoạt động: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Đã tải trước đó: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Ví này đã có bản sao lưu mới hơn của {} kênh: bản đó được giữ lại."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} kênh trong bản sao lưu"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Đóng {} kênh và lấy lại tiền…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Yêu cầu đóng {} kênh?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "{} sẽ nhận được yêu cầu đóng kênh. Không thể huỷ yêu cầu này."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Đã có trong ví này"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Đã đóng · tiền sẽ tự về"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "Đã gửi yêu cầu"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Đang kiểm tra lịch sử ví"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Đang đóng · chờ mạng"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Tìm thấy từ hạt giống"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Đang mở · cần yêu cầu đóng"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Đã đóng · tiền về sau thời gian trễ của kênh"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Một bộ từ — Lightning trên một thiết bị"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Các kênh này được mở bởi nút Lightning của một thiết bị khác cùng hạt giống."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Ví đã dừng trước khi bản sao lưu được tải xong. Hãy mở ví và thêm lại bản sao lưu."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Yêu cầu đóng"
 
 msgid "File not found"
 msgstr "Không tìm thấy tệp"
@@ -4826,8 +4954,8 @@ msgstr "[ĐỪNG TIN THÔNG ĐIỆP NÀY]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Máy chủ LNURL đã trả lời bằng một lỗi:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Ví này không thể mở bản sao lưu kênh này: bản sao lưu được tạo bởi một ví có các từ hạt giống, cụm mật khẩu hoặc đường dẫn dẫn xuất khác, hoặc đã bị thay đổi sau khi được tạo."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Ví này không thể mở bản sao lưu kênh này: bản sao lưu được tạo bởi một ví có các từ hạt giống, từ tuỳ chỉnh hoặc đường dẫn dẫn xuất khác, hoặc đã bị thay đổi sau khi được tạo."
 
 msgid "Destination node"
 msgstr "Nút đích"
@@ -4922,9 +5050,6 @@ msgstr "Bản sao lưu kênh bạn đã nhập không thể dùng để yêu c�
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Đã nhập {} trên tổng số {} bản sao lưu kênh."
-
-msgid "Please enable gossip"
-msgstr "Vui lòng bật gossip"
 
 msgid "The server returned an error."
 msgstr "Máy chủ trả về lỗi."
@@ -7555,6 +7680,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Chưa có kênh nào: không có gì để sao lưu."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Lấy lại tiền từ bản sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Một tệp, một chuỗi hoặc mã QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7566,6 +7699,78 @@ msgstr "Chia sẻ"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Quá nhiều kênh cho một mã QR: hãy chia sẻ dưới dạng tệp hoặc chuỗi."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Lấy lại tiền Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Quét mã QR của bản sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Nếu ví này từng có kênh Lightning, bản sao lưu của các kênh sẽ giúp bạn lấy lại tiền về điện thoại này."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Thêm bản sao lưu khác"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Mở tệp sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Dán chuỗi sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Chỉ ví này mở được bản sao lưu: cùng hạt giống và cùng từ tuỳ chỉnh, nếu bạn đã thêm. Bản sao lưu không thay thế hạt giống."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Tiền về lại như thế nào"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Các kênh từ điện thoại cũ không thể tiếp tục: chỉ có thể đóng chúng. Ví sẽ yêu cầu nút đóng kênh, và phần của bạn sẽ về số dư thông thường của ví này."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Về bao nhiêu sẽ thấy sau khi đóng: bản sao lưu không chứa số tiền hiện tại. Phí mạng được trừ từ tiền của kênh. Tiền về khi nút đóng kênh và mạng xác nhận việc đóng."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Cả bản sao lưu và hạt giống chỉ yêu cầu nút bên kia đóng kênh. Nếu nút ngoại tuyến, yêu cầu sẽ không đến được: hãy thử lại sau. Tiền cũng sẽ về khi nút tự đóng kênh."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Để sau"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Bạn có thể quay lại mục này trong Cài đặt → “Bản sao lưu kênh”."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Yêu cầu đóng"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Phí mạng được trừ từ tiền của kênh. Phần của bạn sẽ về số dư của ví này."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Đã tải bản sao lưu. Không có gì được gửi."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7728,6 +7933,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "Giao dịch đóng kênh"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Sao lưu"
@@ -7875,10 +8084,6 @@ msgctxt "CloseChannelDialog|"
 msgid "Channel closed. You may need to wait at least %1 block, because of CSV delays"
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Đã đóng kênh. Bạn có thể cần chờ ít nhất %1 khối do độ trễ CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "Đã gửi yêu cầu"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8736,10 +8941,6 @@ msgstr "Chia sẻ tệp nhật kí đầy đủ"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Tệp sẽ chứa nhật kí mà không có các thay thế do “Chia sẻ tệp nhật kí” thực hiện. Tệp cho thấy địa chỉ, giao dịch và số tiền của bạn, các nút và kênh, hoá đơn cùng mô tả của chúng, các liên kết bạn đã mở, tên các ví của bạn, các máy chủ bạn kết nối và kiểu điện thoại của bạn. Bất kì ai nhận được tệp đều có thể thấy các khoản thanh toán và số dư của bạn. Chỉ chia sẻ tệp với nhà phát triển mà bạn tin tưởng. Platurum không tự tải lên bất cứ thứ gì: cửa sổ “Chia sẻ” của hệ thống sẽ mở ra, và bạn chọn ai nhận tệp. Trên Android 10 trở lên, một bản sao cũng nằm lại trong thư mục Tải xuống cho đến khi bạn xoá nó."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11514,6 +11715,9 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "Vui lòng bật gossip"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

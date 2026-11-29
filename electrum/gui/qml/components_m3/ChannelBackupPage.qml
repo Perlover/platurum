@@ -58,6 +58,11 @@ M3Page {
                 gate.act(action, place)
             return
         }
+        // Platurum (BR-259, track restore-lightning, plan v2 Р11): «View» of a stopped place — the restore page reads it
+        if (action === 'found') {
+            app.pushPage(app.routes.channelBackupRestore, { place: place })
+            return
+        }
         if (action === 'share')
             backup.share()
         else if (action === 'retry' || action === 'savenow')
@@ -299,6 +304,19 @@ M3Page {
                         : qsTranslate('ChannelBackup', 'No channels yet: there is nothing to back up.')
                     supportingMaxLines: 3
                     onClicked: shareDialog.createObject(app).open()
+                }
+            }
+
+            // Platurum (BR-259, track restore-lightning, plan v2 Р7): the way back to the step
+            M3ListGroup {
+                Layout.fillWidth: true
+                M3ListItem {
+                    objectName: 'channelBackupPageRestore'
+                    leadingIconName: 'history'
+                    headline: qsTranslate('ChannelBackup', 'Get funds back from a backup')
+                    headlineMaxLines: 2
+                    supporting: qsTranslate('ChannelBackup', 'A file, a string or a QR code')
+                    onClicked: app.pushPage(app.routes.channelBackupRestore)
                 }
             }
         }

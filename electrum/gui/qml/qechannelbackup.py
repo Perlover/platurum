@@ -36,7 +36,7 @@ from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
 from electrum.util import register_callback, unregister_callback, trigger_callback, get_asyncio_loop, InvalidPassword
 from electrum.lnchannel import ChannelState
-from electrum.lnutil import channel_backup_records_hash
+from electrum.lnutil import channel_backup_package_hash
 
 from . import qesaf
 
@@ -66,7 +66,7 @@ STOP_DEADLINE = 5.0                 # s: ONE deadline for the joins of all walle
 TEMPORARY = ('io', 'timeout', 'locked', 'package')
 PERMANENT = ('no_access', 'gone', 'unreadable', 'other_node', 'second_device', 'diverged', 'nokeys')
 FAILED = ('no_access', 'gone', 'unreadable', 'other_node')   # states 3 / 4
-STOPPED = ('second_device', 'diverged')                       # state 5, no button (slice 3 brings "View")
+STOPPED = ('second_device', 'diverged')                       # state 5; «View» → the restore page only for diverged
 
 PLACE_DEFAULTS = {
     'id': '', 'kind': 'file', 'uri': '', 'name': '', 'provider': '', 'local': False, 'synced': None,
@@ -175,6 +175,34 @@ def clear_gate(db, channel_id: bytes, wallet=None) -> None:
     update_store(db, fn, wallet=wallet)
 
 
+def note_import(db, *, seq: int, gone: Sequence[bytes], wallet=None, alive: Optional[Callable[[], bool]] = None,
+                done: bool = True) -> None:
+    """slice 3 (track restore-lightning, plan v2 Р5): after an import, in ONE store write — the counter becomes the
+    highest number this node's packages carried, the tombstones of the packages join gone_ids (the caller filtered out
+    the live channels and the records of this wallet), and the step is done — only when the source brought something
+    the person can use (fix round 1, review A N7: a package of unreadable records only leaves the step pending).
+    WalletStopped: nothing written."""
+    def fn(store):
+        store['package_seq'] = max(int(store['package_seq'] or 0), int(seq or 0))
+        for cid in sorted(bytes(x) for x in gone):
+            if cid.hex() not in store['gone_ids']:
+                store['gone_ids'].append(cid.hex())
+        if done:
+            store['restore'] = 'done'
+    update_store(db, fn, wallet=wallet, alive=alive)
+
+
+def skip_restore(db, wallet=None, alive: Optional[Callable[[], bool]] = None) -> bool:
+    """slice 3: «Later» or the back gesture on the step — pending becomes skipped (a done step stays done); True when
+    the mark changed"""
+    def fn(store):
+        if store['restore'] == 'pending':
+            store['restore'] = 'skipped'
+            return True
+        return False
+    return update_store(db, fn, wallet=wallet, alive=alive)
+
+
 def note_imported_package_seq(db, seq: int, wallet=None) -> None:
     """slice 3: a package this wallet opened carried number `seq`: the wallet's counter continues from the highest number
     it saw (called for EVERY opened package, also when all its records were present)"""
@@ -237,11 +265,12 @@ def is_rollback(reading, place: dict, verdict: Verdict) -> bool:
 @dataclasses.dataclass
 class Package:
     """the wallet's package as the last round (or the GUI thread) saw it"""
-    hash: Optional[bytes]             # None: no record at all
+    hash: Optional[bytes]             # None: no record at all; else channel_backup_package_hash (records + tombstones)
     ids: FrozenSet[bytes]
     incoming_ids: FrozenSet[bytes]    # live channels another node opened (not closed)
     own_ids: FrozenSet[bytes]         # live channels this wallet opened
     count: int
+    gone: FrozenSet[bytes] = frozenset()  # the tombstones it carries (TLV 3): gone_ids minus its own records
 
 
 @dataclasses.dataclass
@@ -351,7 +380,16 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             where = _('{} · last written {}', context='ChannelBackup').format(p.get('name'), _fmt_time(p['written_ts']))
         else:
             where = _('{} · {}', context='ChannelBackup').format(p.get('name'), _('Waiting to be written', context='ChannelBackup'))
-        buttons = [] if err in STOPPED else [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}]
+        # track restore-lightning (plan v2 Р11; fix round 1, review A A2 — the coordinator's decision): only the stop
+        # «diverged» leads to the restore page (design v2 §10: «расхождение» … «Посмотреть» → «Найдено»); a file of a
+        # second device with this wallet is never imported from a «View» (the owner's rule §10 (1): do not overwrite,
+        # warn) — its text says how to add its channels on purpose
+        if err == 'diverged':
+            buttons = [{'action': 'found', 'text': _('View', context='ChannelBackup'), 'place': p.get('id')}]
+        elif err in STOPPED:
+            buttons = []
+        else:
+            buttons = [{'action': 'savenow', 'text': _('Save now', context='ChannelBackup')}]
         return StateView(5, 'progress', _('Changes waiting to be saved', context='ChannelBackup'),
                          [sub, where] + rollback_lines, buttons)
     if not written_outside:
@@ -747,6 +785,7 @@ class QEChannelBackup(QObject):
         self._pending_seq = {}  # hash -> seq reserved (the counter grows once per new package)
         self._prev_round_ids = None  # edit E5: the package of the previous round (None: no round yet, the baseline)
         self._prev_live_ids = None   # edit E7: the live channels of the previous round
+        self._prev_unfunded_ids = frozenset()  # restore-lightning Р15.3: the live channels never funded then
         self._verified = set()       # places verified in this process (edit E2)
         self._verified_at = {}       # place id -> monotonic time (memory only, edit E2)
         self._retry = {}             # place id -> (attempts, due monotonic)
@@ -856,30 +895,52 @@ class QEChannelBackup(QObject):
     def _read_place(self, data: bytes):
         return self.lnworker.read_channel_backup_place(data)
 
+    @staticmethod
+    def _mined(height_info) -> bool:
+        """a stored (txid, height, timestamp) of a transaction the wallet saw mined"""
+        return bool(height_info) and int(height_info[1] or 0) > 0
+
+    @classmethod
+    def finished_for_good(cls, chan) -> bool:
+        """track restore-lightning, plan v2 Р15 (F1): a REDEEMED channel is a tombstone only when the wallet SAW it
+        finish — its closing mined (the funding output spent), or, for a live channel, a proven double spend of its
+        funding inputs (update_unfunded_state). An import before the history sync never gets here (Р15.1)."""
+        if chan.get_state() != ChannelState.REDEEMED:
+            return False
+        if cls._mined(chan.get_closing_height()):
+            return True
+        return not chan.is_backup() and bool(chan.storage.get('funding_inputs'))
+
     def _package_facts(self):
-        """(records, live ids, live REDEEMED ids, incoming live ids, own live ids) — on the thread that may read the
-        core's channels (the asyncio loop, or the GUI thread for the first look)"""
+        """(records, live ids, live ids finished for good, incoming live ids, own live ids, live ids never funded) —
+        on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the first look)"""
         lw = self.lnworker
         records = lw.wallet_channel_backup_records()
         live = lw.channels
-        redeemed = frozenset(cid for cid, c in live.items() if c.get_state() == ChannelState.REDEEMED)
+        finished = frozenset(cid for cid, c in live.items() if self.finished_for_good(c))
         open_states = (ChannelState.OPENING, ChannelState.FUNDED, ChannelState.OPEN)
         incoming = frozenset(cid for cid, c in live.items() if not c.is_initiator() and c.get_state() in open_states)
         own = frozenset(cid for cid, c in live.items() if c.is_initiator() and c.get_state() != ChannelState.REDEEMED)
-        return records, frozenset(live), redeemed, incoming, own
+        unfunded = frozenset(cid for cid, c in live.items()
+                             if c.get_state() in (ChannelState.PREOPENING, ChannelState.OPENING)
+                             and not self._mined(c.storage.get('funding_height')))
+        return records, frozenset(live), finished, incoming, own, unfunded
 
     def _compute_package_here(self) -> Package:
         try:
-            records, _live, _red, incoming, own = self._package_facts()
+            records, _live, _fin, incoming, own, _unf = self._package_facts()
+            gone = self._store()['gone_ids']
         except Exception:
             return Package(None, frozenset(), frozenset(), frozenset(), 0)
-        return self._package_of(records, incoming, own)
+        return self._package_of(records, incoming, own, gone)
 
     @staticmethod
-    def _package_of(records, incoming, own) -> Package:
+    def _package_of(records, incoming, own, gone=()) -> Package:
+        """the package of these records; its tombstones: `gone` (hex or bytes) minus its own records (plan v2 Р4)"""
         ids = frozenset(cid for cid, _r in records)
-        h = channel_backup_records_hash([r for _cid, r in records]) if records else None
-        return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records))
+        tombstones = frozenset(bytes.fromhex(x) if isinstance(x, str) else bytes(x) for x in gone) - ids
+        h = channel_backup_package_hash([r for _cid, r in records], tombstones) if records else None
+        return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones)
 
     # --- events (asyncio thread) ---
 
@@ -887,7 +948,9 @@ class QEChannelBackup(QObject):
         if wallet is not self.wallet or self._stopping.is_set():
             return
         try:
-            if chan.is_backup() and chan.get_state() == ChannelState.REDEEMED:  # edit E7: the listener path of imports
+            # edit E7: the listener path of imports; track restore-lightning (plan v2 Р15.2): only a backup the wallet saw
+            # finish (its closing mined) — never one an import before the history sync left unfunded
+            if chan.is_backup() and self.finished_for_good(chan):
                 cid = chan.channel_id.hex()
                 def fn(store):
                     if cid not in store['gone_ids']:
@@ -1009,7 +1072,7 @@ class QEChannelBackup(QObject):
             self._signal()
             return
         try:
-            records, live, redeemed, incoming, own = self._compute_on_loop()
+            records, live, finished, incoming, own, unfunded = self._compute_on_loop()
         except Exception as e:
             _logger.warning(f'channel backup: no package this round: {type(e).__name__}')  # never the whole object
             for p in places:
@@ -1018,27 +1081,33 @@ class QEChannelBackup(QObject):
                 r.resolve_all(PlaceResult(False, 'package'))
             self._signal()
             return
-        package = self._package_of(records, incoming, own)
-        self._package = package
-        # edit E7: the live ids that left the package by REDEEMED or by leaving _channels (REDEEMED / funding timeout)
-        gone_now = set(redeemed)
+        record_ids = frozenset(cid for cid, _r in records)
+        own_in_package = frozenset(own) & record_ids
+        # edit E7 + track restore-lightning (plan v2 Р15.3): the live ids finished for good, and the ids that left
+        # _channels while they were never funded (a funding timeout, a cancelled opening); a REDEEMED channel the
+        # wallet did not see finish is no tombstone
+        gone_now = set(finished)
         if self._prev_live_ids is not None:
-            gone_now |= set(self._prev_live_ids - live)
+            gone_now |= set((self._prev_live_ids - live) & self._prev_unfunded_ids)
         self._prev_live_ids = live
-        new_incoming = frozenset()
-        if self._prev_round_ids is not None:  # edit E5: the first round after a load is the baseline
-            new_incoming = package.incoming_ids - self._prev_round_ids
-        self._prev_round_ids = package.ids
+        self._prev_unfunded_ids = unfunded
 
         def fn(st):
             for cid in sorted(gone_now):
                 if cid.hex() not in st['gone_ids']:
                     st['gone_ids'].append(cid.hex())
-            if st['restore'] == 'pending' and package.own_ids:  # Д7: an own channel never waits on the mark
+            if st['restore'] == 'pending' and own_in_package:  # Д7: an own channel never waits on the mark
                 st['restore'] = 'skipped'
-        if gone_now or (store['restore'] == 'pending' and package.own_ids):
+        if gone_now or (store['restore'] == 'pending' and own_in_package):
             self._update(fn)
             store = self._store()
+        # ONE snapshot of the store for the hash and the tombstones of this round's package (plan v2 Р4, F8)
+        package = self._package_of(records, incoming, own, store['gone_ids'])
+        self._package = package
+        new_incoming = frozenset()
+        if self._prev_round_ids is not None:  # edit E5: the first round after a load is the baseline
+            new_incoming = package.incoming_ids - self._prev_round_ids
+        self._prev_round_ids = package.ids
         for r, _pids, _f in requests:
             r.package_ids = package.ids
         if store['restore'] == 'pending':
@@ -1120,7 +1189,7 @@ class QEChannelBackup(QObject):
                 self._pending_seq = {h: seq}
             try:
                 text = self.lnworker.export_channel_backup_records([r for _cid, r in records], seq=seq,
-                                                                    node=self.node_id())
+                                                                    node=self.node_id(), gone=package.gone)
             except InvalidPassword:
                 return None, seq
             self._cache = (h, seq, text)
@@ -1378,6 +1447,37 @@ class QEChannelBackup(QObject):
                 'error': p.get('error') or '', 'checking': bool(p.get('checking')),
                 'rollback': rollback_warning(p, time.time()), 'blocking': p.get('error') in ('unreadable', 'other_node')}
 
+    # --- track restore-lightning (plan v2 Р5, Р7): the step «Get your Lightning funds back» ---
+
+    @pyqtProperty(bool, notify=changed)
+    def restorePending(self):
+        return self._store()['restore'] == 'pending'
+
+    @pyqtProperty(str, constant=True)
+    def walletPath(self):
+        """fix round 1 (review B N4): the step is shown once per process and wallet FILE (plan v2 Р8), not per name"""
+        return self._path or ''
+
+    @pyqtSlot()
+    def skipRestore(self):
+        """«Later» / back on the step: pending → skipped; nothing else is touched (no place, no round)"""
+        try:
+            if skip_restore(self.wallet.db, wallet=self.wallet, alive=self.alive):
+                self.changed.emit()
+        except WalletStopped:
+            return
+
+    def note_import(self, *, seq: int, gone: Sequence[bytes], done: bool = True) -> None:
+        """after an import (plan v2 Р5): one store write, then the cached package is dropped UNDER the lock that
+        _text_for holds for its whole section (edit E4: else a section under way stores the old number back), then a
+        round at once. Raises WalletStopped (nothing shown as done)."""
+        note_import(self.wallet.db, seq=seq, gone=gone, wallet=self.wallet, alive=self.alive, done=done)
+        with self._lock:
+            self._cache = None
+            self._pending_seq = {}
+        self.changed.emit()
+        self.request_write(None)
+
     @pyqtSlot()
     def dotSeen(self):
         """the Channels tab was opened: the dot goes, and the notification of an incoming channel with it"""
@@ -1428,8 +1528,9 @@ class QEChannelBackup(QObject):
         records = lw.wallet_channel_backup_records()
         if not records:
             return None
-        package = self._package_of(records, frozenset(), frozenset())
-        text, _seq = self._text_for(package, records, self._store())
+        store = self._store()
+        package = self._package_of(records, frozenset(), frozenset(), store['gone_ids'])
+        text, _seq = self._text_for(package, records, store)
         return text
 
     def share_file_name(self) -> str:

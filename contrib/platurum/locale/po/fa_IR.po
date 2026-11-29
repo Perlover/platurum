@@ -685,6 +685,11 @@ msgstr "برای جلوگیری از این وضعیت، لطفاً این پش�
 msgid "It may be imported in another wallet with the same seed."
 msgstr "می‌توان آن را در کیف پول دیگری با همان سید وارد کرد."
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} پاسخ نداد. بعداً دوباره امتحان کنید."
+
 msgid "Close Lightning channel?"
 msgstr "کانال Lightning بسته شود؟"
 
@@ -858,6 +863,138 @@ msgstr "کانال Lightning باز شود؟"
 
 msgid "Could not connect to channel peer"
 msgstr "اتصال به همتای کانال برقرار نشد"
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "این پشتیبان از کیف پول دیگری یا از کلمات سفارشی دیگری است، یا فایل آسیب دیده است."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "این پشتیبان با نسخهٔ جدیدتری از برنامه ساخته شده است. برنامه را به‌روز کنید و پشتیبان را دوباره باز کنید."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "قفل کیف پول باز نیست: قفل آن را باز کنید و دوباره امتحان کنید."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "این پشتیبان کانال‌ها نیست."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} رکورد خوانده نشد: برنامه را به‌روز کنید و این پشتیبان را دوباره باز کنید."
+msgstr[1] "{} رکورد خوانده نشد: برنامه را به‌روز کنید و این پشتیبان را دوباره باز کنید."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} کانال اضافه شد، اما این پشتیبان برای بازگرداندن وجوه آن بیش از حد قدیمی است. اگر هنوز گوشی قدیمی را دارید، روی آن پشتیبان جدیدی بسازید."
+msgstr[1] "{} کانال اضافه شد، اما این پشتیبان برای بازگرداندن وجوه آن‌ها بیش از حد قدیمی است. اگر هنوز گوشی قدیمی را دارید، روی آن پشتیبان جدیدی بسازید."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "اضافه یا به‌روز شده: {}"
+msgstr[1] "اضافه یا به‌روز شده: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "از قبل در این کیف پول به‌عنوان کانال فعال: {}"
+msgstr[1] "از قبل در این کیف پول به‌عنوان کانال فعال: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "از قبل بارگذاری شده: {}"
+msgstr[1] "از قبل بارگذاری شده: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "این کیف پول از قبل پشتیبان جدیدتری از {} کانال دارد: همان نگه داشته می‌شود."
+msgstr[1] "این کیف پول از قبل پشتیبان جدیدتری از {} کانال دارد: همان نگه داشته می‌شود."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} کانال در پشتیبان"
+msgstr[1] "{} کانال در پشتیبان"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "بستن {} کانال و بازگرداندن وجوه…"
+msgstr[1] "بستن {} کانال و بازگرداندن وجوه…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "درخواست بستن {} کانال؟"
+msgstr[1] "درخواست بستن {} کانال؟"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "از {} خواسته می‌شود کانال را ببندد. این درخواست قابل لغو نیست."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "از قبل در این کیف پول"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "از قبل بسته شده · وجوه خودبه‌خود می‌آیند"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr "درخواست ارسال شد"
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "در حال بررسی تاریخچهٔ کیف پول"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "در حال بسته شدن · در انتظار شبکه"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "یافته‌شده از روی سید"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "باز · نیاز به درخواست بستن"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "از قبل بسته شده · وجوه پس از تأخیر کانال می‌آیند"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "یک مجموعه کلمه — Lightning روی یک دستگاه"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "این کانال‌ها را گرهٔ Lightning دستگاه دیگری با همان سید باز کرده است."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "کیف پول پیش از بارگذاری پشتیبان متوقف شد. کیف پول را باز کنید و پشتیبان را دوباره اضافه کنید."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "درخواست بستن"
 
 msgid "File not found"
 msgstr "فایل پیدا نشد"
@@ -4834,8 +4971,8 @@ msgstr "[به این پیام اعتماد نکنید]:"
 msgid "The LNURL server answered with an error:"
 msgstr "سرور LNURL با خطا پاسخ داد:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "این کیف پول نمی‌تواند این پشتیبان کانال را باز کند: این پشتیبان با کیف پولی ساخته شده که کلمات سید، عبارت عبور یا مسیر اشتقاق دیگری داشته، یا پس از ساخته‌شدن تغییر کرده است."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "این کیف پول نمی‌تواند این پشتیبان کانال‌ها را باز کند: این پشتیبان با کیف پولی ساخته شده که کلمات سید، کلمات سفارشی یا مسیر اشتقاق دیگری داشته، یا پس از ساخته‌شدن تغییر کرده است."
 
 msgid "Destination node"
 msgstr ""
@@ -4930,9 +5067,6 @@ msgstr "از پشتیبان کانالی که وارد کردید نمی‌تو�
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "پشتیبان‌های کانال واردشده: {} از {}."
-
-msgid "Please enable gossip"
-msgstr "لطفاً گاسیپ را فعال کنید"
 
 msgid "The server returned an error."
 msgstr "سرور خطا برگرداند."
@@ -7580,6 +7714,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "هنوز کانالی نیست: چیزی برای پشتیبان‌گیری وجود ندارد."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "بازگرداندن وجوه از پشتیبان"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "یک فایل، یک رشته یا یک کد QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7591,6 +7733,78 @@ msgstr "اشتراک‌گذاری"
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "کانال‌ها برای یک کد QR زیادند: آن را به‌صورت فایل یا رشته به اشتراک بگذارید."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "بازگرداندن وجوه Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "اسکن کد QR پشتیبان"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "اگر این کیف پول کانال‌های Lightning داشته است، پشتیبان آن‌ها به شما کمک می‌کند وجوه را به این گوشی بازگردانید."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "افزودن پشتیبان دیگر"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "باز کردن فایل پشتیبان"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "چسباندن رشتهٔ پشتیبان"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "فقط این کیف پول پشتیبان را باز می‌کند: همان سید و همان کلمات سفارشی، اگر آن‌ها را اضافه کرده‌اید. پشتیبان جای سید را نمی‌گیرد."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "وجوه چگونه برمی‌گردند"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "کانال‌های گوشی قدیمی نمی‌توانند ادامه پیدا کنند: فقط می‌توان آن‌ها را بست. کیف پول از گره می‌خواهد کانال را ببندد و سهم شما به موجودی عادی این کیف پول می‌آید."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "مقداری که می‌آید پس از بسته شدن معلوم می‌شود: پشتیبان هیچ مبلغ فعلی‌ای ندارد. کارمزد شبکه از وجوه کانال کسر می‌شود. وجوه وقتی می‌آیند که گره کانال را ببندد و شبکه آن را تأیید کند."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "هم پشتیبان و هم سید فقط از گرهٔ دیگر می‌خواهند کانال را ببندد. اگر گره آفلاین باشد، درخواست به آن نمی‌رسد: بعداً دوباره امتحان کنید. وجوه همچنین وقتی می‌آیند که گره خودش کانال را ببندد."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "بعداً"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "می‌توانید از تنظیمات → «پشتیبان کانال‌ها» به این بخش برگردید."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "درخواست بستن"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "کارمزد شبکه از وجوه کانال کسر می‌شود. سهم شما به موجودی این کیف پول می‌آید."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "پشتیبان بارگذاری شد. چیزی ارسال نشد."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7753,6 +7967,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr "تراکنش بستن کانال"
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "پشتیبان‌گیری"
@@ -7902,10 +8120,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "کانال بسته شد. به دلیل تأخیرهای CSV ممکن است لازم باشد دست‌کم %1 بلوک صبر کنید"
 msgstr[1] "کانال بسته شد. به دلیل تأخیرهای CSV ممکن است لازم باشد دست‌کم %1 بلوک صبر کنید"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr "درخواست ارسال شد"
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8767,10 +8981,6 @@ msgstr "اشتراک‌گذاری فایل گزارش کامل"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "این فایل شامل گزارش است، بدون جایگزینی‌هایی که «اشتراک‌گذاری فایل گزارش» انجام می‌دهد. در آن آدرس‌ها، تراکنش‌ها و مقادیر شما، گره‌ها و کانال‌ها، صورت‌حساب‌ها همراه با توضیحاتشان، پیوندهایی که باز کرده‌اید، نام کیف پول‌های شما، سرورهایی که به آن‌ها وصل می‌شوید و مدل تلفن شما دیده می‌شود. هر کس این فایل را دریافت کند می‌تواند پرداخت‌ها و موجودی‌های شما را ببیند. آن را فقط با توسعه‌دهنده‌ای که به او اعتماد دارید به اشتراک بگذارید. Platurum خودش چیزی را بارگذاری نمی‌کند: پنجرهٔ «اشتراک‌گذاری» سیستم باز می‌شود و شما انتخاب می‌کنید چه کسی فایل را دریافت کند. در Android 10 و بالاتر، یک نسخه نیز در دانلودها می‌ماند تا زمانی که آن را حذف کنید."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"
@@ -11557,6 +11767,9 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgid "Please enable gossip"
+#~ msgstr "لطفاً گاسیپ را فعال کنید"
 
 #~ msgctxt "ChannelOpenProgressDialog|"
 #~ msgid "Save Channel Backup"

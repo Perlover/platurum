@@ -80,7 +80,7 @@ from .lnutil import (
     channel_backup_body, is_keyed_channel_backup_body, channel_backup_key_from_xprv,
     encrypt_channel_backup_package, decrypt_channel_backup_package,
     decrypt_channel_backup_package_with_tail, channel_backup_records_hash, ChannelBackupNotForThisWallet,
-    ChannelBackupPackageError,
+    ChannelBackupPackageError, channel_backup_package_hash, channel_backup_tombstones,
     OnchainChannelBackupStorage, ln_compare_features, IncompatibleLightningFeatures, PaymentFeeBudget,
     NBLOCK_CLTV_DELTA_TOO_FAR_INTO_FUTURE, GossipForwardingMessage, MIN_FUNDING_SAT,
     MIN_FINAL_CLTV_DELTA_BUFFER_INVOICE, MIN_FINAL_CLTV_DELTA_BUFFER_PAYMENT, RecvMPPResolution, ReceivedMPPStatus,
@@ -1884,11 +1884,53 @@ class ChannelBackupPlaceReading:
     but a package version or a tail this version cannot parse) | 'records'"""
     kind: str
     ids: FrozenSet[bytes] = frozenset()
-    hash: Optional[bytes] = None
+    hash: Optional[bytes] = None      # channel_backup_package_hash: the records and the tombstones (restore-lightning Р4)
     seq: int = 0
     node: Optional[bytes] = None
     unreadable_records: int = 0
     records: Tuple[bytes, ...] = ()
+    gone: FrozenSet[bytes] = frozenset()
+
+
+class ChannelBackupPeerUnreachable(Exception):
+    """Platurum (BR-259, track restore-lightning, plan v2 Р6): a close request from a channel backup did not reach the
+    other node (none of its addresses answered, or none is known)"""
+    def __init__(self, node_id: Optional[bytes]):
+        Exception.__init__(self, f'the node {node_id.hex() if node_id else "?"} could not be reached')
+        self.node_id = node_id
+
+
+class ChannelBackupImportStopped(Exception):
+    """Platurum (BR-259, track restore-lightning, plan v2 §3): the wallet stopped (or the daemon no longer holds it)
+    before a record was written; the records written before stay, each with its number"""
+
+
+@dataclasses.dataclass(frozen=True)
+class ChannelBackupSourcePackage:
+    """one package (or one legacy record) a source holds, opened by this wallet"""
+    records: Tuple[bytes, ...]
+    seq: int = 0
+    node: Optional[bytes] = None
+    gone: FrozenSet[bytes] = frozenset()
+    legacy: bool = False
+    extra: Mapping[int, bytes] = dataclasses.field(default_factory=dict)  # tail types this version does not know
+
+
+@dataclasses.dataclass(frozen=True)
+class ChannelBackupSource:
+    """Platurum (BR-259, track restore-lightning, plan v2 Р2): what a source the person chose (a file, a pasted string,
+    a QR code) holds. kind: 'records' (at least one package of this wallet; 'legacy' when they are all legacy strings) |
+    'locked' | 'nokeys' | 'newer' | 'foreign' | 'notbackup'. The vocabulary leaves room for a later 'state' kind."""
+    kind: str
+    packages: Tuple[ChannelBackupSourcePackage, ...] = ()
+    message: str = ''  # 'nokeys': the wallet's own refusal text
+
+
+_BASE64_CHARS = frozenset('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=')
+
+
+def _is_base64_word(word: str) -> bool:
+    return bool(word) and all(c in _BASE64_CHARS for c in word)
 
 
 class LNWallet(Logger):
@@ -5731,21 +5773,25 @@ class LNWallet(Logger):
             records.append((channel_id, bytes.fromhex(blob)))
         return records
 
-    def export_channel_backup_records(self, records: Sequence[bytes], *, seq: int, node: bytes, password=None) -> str:
-        """the keyed package of the given records with its number and node (never the legacy format)"""
+    def export_channel_backup_records(self, records: Sequence[bytes], *, seq: int, node: bytes, gone=(),
+                                      password=None) -> str:
+        """the keyed package of the given records with its number, node and tombstones (never the legacy format). A
+        tombstone of a channel whose record the package carries is never written (restore-lightning, plan v2 Р4)."""
         key = self._channel_backup_key(password)
-        encrypted = encrypt_channel_backup_package(list(records), key, seq=seq, node=node)
+        tombstones = channel_backup_tombstones(records, gone)
+        encrypted = encrypt_channel_backup_package(list(records), key, seq=seq, node=node, gone=tombstones)
         pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(encrypted), key)
-        assert list(records) == pkg.records and pkg.seq == seq and pkg.node == node, "encrypt failed"
+        assert list(records) == pkg.records and pkg.seq == seq and pkg.node == node and pkg.gone == tombstones, \
+            "encrypt failed"
         return encrypted
 
-    def export_wallet_channel_backups(self, *, seq: int, node: bytes, password=None) -> Optional[str]:
+    def export_wallet_channel_backups(self, *, seq: int, node: bytes, gone=(), password=None) -> Optional[str]:
         """the wallet's one package (wallet_channel_backup_records); None when there is no record (a package of
         none is not allowed)"""
         records = [record for _cid, record in self.wallet_channel_backup_records()]
         if not records:
             return None
-        return self.export_channel_backup_records(records, seq=seq, node=node, password=password)
+        return self.export_channel_backup_records(records, seq=seq, node=node, gone=gone, password=password)
 
     def read_channel_backup_place(self, data, *, password=None) -> 'ChannelBackupPlaceReading':
         """what a place holds, read with this wallet's key and nothing imported. Only the keyed format: a legacy body
@@ -5780,8 +5826,93 @@ class LNWallet(Logger):
             except Exception:
                 unreadable_records += 1
         return ChannelBackupPlaceReading(
-            kind='records', ids=frozenset(ids), hash=channel_backup_records_hash(pkg.records), seq=pkg.seq,
-            node=pkg.node, unreadable_records=unreadable_records, records=tuple(pkg.records))
+            kind='records', ids=frozenset(ids), hash=channel_backup_package_hash(pkg.records, pkg.gone), seq=pkg.seq,
+            node=pkg.node, unreadable_records=unreadable_records, records=tuple(pkg.records), gone=pkg.gone)
+
+    # --- Platurum (BR-259, track restore-lightning, plan v2 Р2): a source the person chose ---
+
+    CHANNEL_BACKUP_SOURCE_MAX = 1024 * 1024  # bytes: a bigger file is not a channel backup
+    _CB_TOKEN_JOIN_MAX = 64                  # words a token wrapped by a mail or a messenger may be split into
+
+    def read_channel_backup_source(self, data, *, legacy: bool, password=None) -> ChannelBackupSource:
+        """every `channel_backup:` token of a file, a pasted text or a QR code, opened with this wallet's key (and, with
+        `legacy`, the xpub of the legacy format). A token is taken up to its first whitespace; only if that does not
+        open is it extended across the whitespace, word by word, and the first join that opens wins (the
+        authentication decides, edit E3 of the plan re-check): a wrapped token is read, words after a token are not
+        glued onto it. InvalidPassword (a locked wallet) is the kind 'locked', not an exception."""
+        if isinstance(data, (bytes, bytearray)):
+            if len(data) > self.CHANNEL_BACKUP_SOURCE_MAX:
+                return ChannelBackupSource(kind='notbackup')
+            try:
+                data = bytes(data).decode('utf-8')
+            except UnicodeDecodeError:
+                return ChannelBackupSource(kind='notbackup')
+        if not isinstance(data, str) or len(data) > self.CHANNEL_BACKUP_SOURCE_MAX:
+            return ChannelBackupSource(kind='notbackup')
+        magic = 'channel_backup:'
+        packages, kinds, message, key_box = [], set(), '', {}
+
+        def key():
+            if 'key' not in key_box:
+                key_box['key'] = self._channel_backup_key(password)
+            return key_box['key']
+
+        for chunk in data.split(magic)[1:]:
+            words = chunk.split()
+            first = None   # the kind the token itself (no join) gets
+            opened = False
+            for k in range(1, min(len(words), self._CB_TOKEN_JOIN_MAX) + 1):
+                if not _is_base64_word(words[k - 1]):
+                    break
+                try:
+                    result = self._open_channel_backup_token(magic + ''.join(words[:k]), key, legacy=legacy)
+                except util.InvalidPassword:
+                    return ChannelBackupSource(kind='locked')
+                except util.UserFacingException as e:  # no private key: it cannot open a keyed backup
+                    first, message = 'nokeys', str(e)
+                    break
+                if isinstance(result, ChannelBackupSourcePackage):
+                    packages.append(result)
+                    opened = True
+                    break
+                if first is None:
+                    first = result
+                if result == 'newer':
+                    break  # authentic: a longer join cannot open
+            if not opened:
+                kinds.add(first or 'notbackup')
+        if packages:
+            return ChannelBackupSource(kind='legacy' if all(p.legacy for p in packages) else 'records',
+                                       packages=tuple(packages))
+        for kind in ('nokeys', 'newer', 'foreign'):
+            if kind in kinds:
+                return ChannelBackupSource(kind=kind, message=message if kind == 'nokeys' else '')
+        return ChannelBackupSource(kind='notbackup')
+
+    def _open_channel_backup_token(self, token: str, key, *, legacy: bool):
+        """a ChannelBackupSourcePackage, or the kind of the failure: 'notbackup' | 'foreign' | 'newer'"""
+        try:
+            body = channel_backup_body(token)
+        except Exception:
+            return 'notbackup'
+        if not body:
+            return 'notbackup'
+        if is_keyed_channel_backup_body(body):
+            try:
+                pkg = decrypt_channel_backup_package_with_tail(body, key())
+            except ChannelBackupNotForThisWallet:
+                return 'foreign'
+            except ChannelBackupPackageError:
+                return 'newer'
+            return ChannelBackupSourcePackage(records=tuple(pkg.records), seq=pkg.seq, node=pkg.node, gone=pkg.gone,
+                                              extra=dict(pkg.extra))
+        if not legacy:
+            return 'foreign'  # a place the wallet reads itself: the keyed format only (BR-258 R9)
+        try:
+            blob = ImportedChannelBackupStorage.decrypt_encrypted_str(token, password=self.wallet.get_fingerprint())
+        except Exception:
+            return 'foreign'
+        return ChannelBackupSourcePackage(records=(blob,), legacy=True)
 
     async def request_force_close(self, channel_id: bytes, *, connect_str=None) -> None:
         if chan := self.get_channel_by_id(channel_id):
@@ -5805,6 +5936,7 @@ class LNWallet(Logger):
     CB_ALREADY_PRESENT = 'already_present'  # the same record is imported already: nothing touched
     CB_OLDER_THAN_PRESENT = 'older_than_present'
     CB_UNREADABLE = 'unreadable'  # a record of an authentic package this version cannot parse
+    CB_REDEEMED = 'redeemed'  # a package of this wallet marks the channel finished: not imported (restore-lightning)
     CB_WRITTEN = (CB_IMPORTED, CB_REPLACED, CB_IMPORTED_CANNOT_SWEEP)
     CB_FAILED_BY_WEIGHT = (CB_UNREADABLE, CB_IMPORTED_CANNOT_SWEEP, CB_OLDER_THAN_PRESENT)  # the heaviest first
 
@@ -5846,42 +5978,141 @@ class LNWallet(Logger):
         return self._import_channel_backups(data, password=password)[0]
 
     def _import_channel_backups(self, data, *, password=None):
-        blobs = self.decrypt_channel_backups(data, password=password)
-        parsed, errors = [], {}
-        for index, blob in enumerate(blobs):  # every record is parsed before the first one is written
-            try:
-                parsed.append((index, blob, ImportedChannelBackupStorage.from_bytes(blob)))
-            except Exception as e:
-                errors[index] = e
-                parsed.append((index, blob, None))
-        results = []
-        for index, blob, cb_storage in parsed:
+        """the wrappers (the desktop, the CLI, the classic QML window): one string, the exceptions of before; the
+        package's number counts (restore-lightning, plan v2 Р3), its tombstones do not (F14: T = ∅)"""
+        return self._import_packages([self._decrypt_channel_backup_package(data, password=password)],
+                                     tombstones=frozenset())
+
+    def _decrypt_channel_backup_package(self, data: str, *, password=None) -> 'ChannelBackupSourcePackage':
+        """one backup string, keyed (with its tail) or legacy; raises as decrypt_channel_backups did (the tail adds
+        ChannelBackupPackageError for a malformed field)"""
+        body = channel_backup_body(data)
+        if is_keyed_channel_backup_body(body):
+            pkg = decrypt_channel_backup_package_with_tail(body, self._channel_backup_key(password))
+            return ChannelBackupSourcePackage(records=tuple(pkg.records), seq=pkg.seq, node=pkg.node, gone=pkg.gone)
+        xpub = self.wallet.get_fingerprint()
+        return ChannelBackupSourcePackage(
+            records=(ImportedChannelBackupStorage.decrypt_encrypted_str(data, password=xpub),), legacy=True)
+
+    def import_channel_backup_packages(self, packages: Sequence['ChannelBackupSourcePackage'], *,
+                                       tombstones: FrozenSet[bytes] = frozenset(),
+                                       alive: Optional[Callable[[], bool]] = None) -> List[Tuple[int, Optional[bytes], str]]:
+        """Platurum (BR-259, track restore-lightning, plan v2 §2): the merge by channel of the packages of one source.
+        Every record is parsed before the first one is written; per channel ONE winner (the record version first, then
+        the package of the node that owns the channel against another node's, then the bigger number within one node,
+        then the later read); a channel in `tombstones` that this wallet holds no record of is not imported
+        ('redeemed'). Returns (the index of the winning record over all the packages, its channel id or None, its
+        outcome) — once per channel, once per unreadable record. `alive` is asked under the db's lock before each
+        write: False raises ChannelBackupImportStopped (the records written before stay)."""
+        return self._import_packages(packages, tombstones=tombstones, alive=alive)[0]
+
+    @staticmethod
+    def _cb_owner(cb_storage: ImportedChannelBackupStorage) -> Optional[bytes]:
+        """the node that owns the channel: the pubkey of the record's node private key"""
+        try:
+            import electrum_ecc as ecc
+            return ecc.ECPrivkey(cb_storage.privkey).get_public_key_bytes(compressed=True)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _cb_rank(new: Tuple[int, Optional[bytes], int], old: Tuple[int, Optional[bytes], int],
+                 owner: Optional[bytes]) -> int:
+        """> 0: `new` (backup_version, node of its package, its number) wins over `old`; 0: they cannot be told apart
+        (the later read wins, as BR-258 did at an equal version); < 0: `old` stays (plan v2 §2 step 2, F2)"""
+        (new_v, new_node, new_seq), (old_v, old_node, old_seq) = new, old
+        if new_v != old_v:
+            return 1 if new_v > old_v else -1
+        if new_node is not None and old_node is not None and new_node != old_node:
+            new_owner, old_owner = new_node == owner, old_node == owner
+            if new_owner != old_owner:
+                return 1 if new_owner else -1
+            return 0  # two other nodes' counters: not comparable
+        return (new_seq > old_seq) - (new_seq < old_seq)
+
+    def _import_packages(self, packages, *, tombstones, alive=None):
+        parsed, errors, index = [], {}, 0
+        for pkg in packages:  # every record is parsed before the first one is written
+            for blob in pkg.records:
+                try:
+                    parsed.append((index, blob, ImportedChannelBackupStorage.from_bytes(blob), pkg))
+                except Exception as e:
+                    errors[index] = e
+                    parsed.append((index, blob, None, pkg))
+                index += 1
+        results, winners, order = [], {}, []
+        for index, blob, cb_storage, pkg in parsed:
             if cb_storage is None:
                 results.append((index, None, self.CB_UNREADABLE))
-            else:
-                results.append((index, cb_storage.channel_id(), self._import_channel_backup_record(blob, cb_storage)))
+                continue
+            cid = cb_storage.channel_id()
+            best = winners.get(cid)
+            if best is None:
+                order.append(cid)
+                winners[cid] = (index, blob, cb_storage, pkg)
+                continue
+            rank = self._cb_rank((cb_storage.backup_version, pkg.node, pkg.seq),
+                                 (best[2].backup_version, best[3].node, best[3].seq), self._cb_owner(cb_storage))
+            if rank >= 0:
+                winners[cid] = (index, blob, cb_storage, pkg)
+        for cid in order:
+            index, blob, cb_storage, pkg = winners[cid]
+            outcome = self._import_channel_backup_record(blob, cb_storage, seq=pkg.seq, node=pkg.node,
+                                                         tombstones=tombstones, alive=alive)
+            results.append((index, cid, outcome))
+        results.sort(key=lambda r: r[0])
         return results, errors
 
-    def _import_channel_backup_record(self, cb_blob: bytes, cb_storage: ImportedChannelBackupStorage) -> str:
+    def _cb_meta(self) -> dict:
+        """Platurum (BR-259, track restore-lightning, plan v2 Р3): per imported record, the package it came from —
+        {'imported_seq': its number, 'imported_node': its node (hex) or None}"""
+        return self.db.get_dict("imported_channel_backup_meta")
+
+    def _import_channel_backup_record(self, cb_blob: bytes, cb_storage: ImportedChannelBackupStorage, *,
+                                      seq: int = 0, node: Optional[bytes] = None,
+                                      tombstones: FrozenSet[bytes] = frozenset(),
+                                      alive: Optional[Callable[[], bool]] = None) -> str:
         channel_id = cb_storage.channel_id()
         if channel_id in self._channels or channel_id.hex() in self.db.get_dict("channels"):
             return self.CB_LIVE_CHANNEL
         d = self.db.get_dict("imported_channel_backups")
+        meta = self._cb_meta()
+        new_meta = {'imported_seq': int(seq or 0), 'imported_node': node.hex() if node else None}
         replaced = False
-        if existing_backup := self._channel_backups.get(channel_id):
-            if existing_backup.is_imported:
-                if d.get(channel_id.hex()) == cb_blob.hex():
-                    return self.CB_ALREADY_PRESENT
-                if existing_backup.cb.backup_version > cb_storage.backup_version:
-                    return self.CB_OLDER_THAN_PRESENT
-                replaced = True
+        existing_backup = self._channel_backups.get(channel_id)
+        if existing_backup is not None and existing_backup.is_imported:
+            stored = meta.get(channel_id.hex()) or {}
+            stored_node = bytes.fromhex(stored['imported_node']) if stored.get('imported_node') else None
+            rank = self._cb_rank((cb_storage.backup_version, node, int(seq or 0)),
+                                 (existing_backup.cb.backup_version, stored_node, int(stored.get('imported_seq') or 0)),
+                                 self._cb_owner(cb_storage))
+            if d.get(channel_id.hex()) == cb_blob.hex():
+                if rank > 0:  # the same record seen in a newer package: its number goes up (plan v2 §2, V8)
+                    with self.db.lock:
+                        if alive is not None and not alive():
+                            raise ChannelBackupImportStopped()
+                        meta[channel_id.hex()] = new_meta
+                        self.wallet.save_db()
+                return self.CB_ALREADY_PRESENT
+            if rank < 0:
+                return self.CB_OLDER_THAN_PRESENT
+            replaced = True
+        elif channel_id in tombstones:
+            return self.CB_REDEEMED  # finished for good: never imported as open (N6)
         self.logger.info(f'importing channel backup: {channel_id.hex()}')
-        d[channel_id.hex()] = cb_blob.hex()
+        cb = ChannelBackup(cb_storage, lnworker=self)
+        # fix round 1 (review A A1 / B F2): under db.lock ONLY the alive-check, the record + its number and the save —
+        # never the wallet's lock (set_reserved_state_of_address) nor this lnworker's lock under it: the history sync
+        # takes wallet.lock → db.lock and remove_channel lnworker.lock → db.lock; the rest after, in the base's order
+        with self.db.lock:
+            if alive is not None and not alive():
+                raise ChannelBackupImportStopped()
+            d[channel_id.hex()] = cb_blob.hex()
+            meta[channel_id.hex()] = new_meta
+            self.wallet.save_db()
         with self.lock:
-            cb = ChannelBackup(cb_storage, lnworker=self)
             self._channel_backups[channel_id] = cb
         self.wallet.set_reserved_addresses_for_chan(cb, reserved=True)
-        self.wallet.save_db()
         util.trigger_callback('channels_updated', self.wallet)
         self.lnwatcher.remove_callback(cb.funding_outpoint.to_str())
         self.lnwatcher.add_channel(cb)
@@ -5907,6 +6138,7 @@ class LNWallet(Logger):
             found = True
         if channel_id.hex() in imported_backups:
             imported_backups.pop(channel_id.hex())
+            self._cb_meta().pop(channel_id.hex(), None)  # its number goes with it (restore-lightning, plan v2 Р3)
             found = True
         if not found:
             raise Exception('Channel not found')
@@ -5945,10 +6177,12 @@ class LNWallet(Logger):
 
         async def _request_fclose(addresses):
             for host, port, timestamp in addresses:
-                peer_addr = LNPeerAddr(host, port, node_id)
-                transport = LNTransport(privkey, peer_addr, e_proxy=ESocksProxy.from_network_settings(self.network))
-                peer = Peer(self, node_id, transport, is_channel_backup=True)
                 try:
+                    if not host:  # a record made while the channel had no address (create_channel_backup): the map
+                        continue
+                    peer_addr = LNPeerAddr(host, port, node_id)
+                    transport = LNTransport(privkey, peer_addr, e_proxy=ESocksProxy.from_network_settings(self.network))
+                    peer = Peer(self, node_id, transport, is_channel_backup=True)
                     async with OldTaskGroup(wait=any) as group:
                         await group.spawn(peer._message_loop())
                         await group.spawn(peer.request_force_close(channel_id))
@@ -5965,16 +6199,22 @@ class LNWallet(Logger):
         success = await _request_fclose(addresses)
         if success:
             return
-        # try with gossip db
-        if self.uses_trampoline():
-            raise Exception(_('Please enable gossip'))
-        node_id = self.network.channel_db.get_node_by_prefix(cb.node_id_prefix)
-        addresses_from_gossip = self.network.channel_db.get_node_addresses(node_id)
+        # try with gossip db. Platurum (BR-259, track restore-lightning, plan v2 Р6): an imported record knows the whole
+        # node id (it has no prefix); every way that does not reach the node is ONE typed outcome
+        imported = isinstance(cb, ImportedChannelBackupStorage)
+        channel_db = None if self.uses_trampoline() else self.network.channel_db
+        if channel_db is None:
+            raise ChannelBackupPeerUnreachable(cb.node_id if imported else None)
+        try:
+            node_id = cb.node_id if imported else channel_db.get_node_by_prefix(cb.node_id_prefix)
+        except Exception:  # fix round 1 (review B F6): the map does not know the node (it raises 'node not found')
+            raise ChannelBackupPeerUnreachable(None)
+        addresses_from_gossip = channel_db.get_node_addresses(node_id) if node_id else []
         if not addresses_from_gossip:
-            raise Exception('Peer not found in gossip database')
+            raise ChannelBackupPeerUnreachable(node_id)
         success = await _request_fclose(addresses_from_gossip)
         if not success:
-            raise Exception('failed to connect')
+            raise ChannelBackupPeerUnreachable(node_id)
 
     def maybe_add_backup_from_tx(self, tx: Transaction):
         """note: currently no support for batched channel opens"""

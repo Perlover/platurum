@@ -677,6 +677,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} não respondeu. Tente novamente mais tarde."
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -850,6 +855,138 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Este backup é de outra carteira ou de outras palavras personalizadas, ou o arquivo está danificado."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Este backup foi feito por uma versão mais nova do app. Atualize o app e abra o backup de novo."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "A carteira não está desbloqueada: desbloqueie-a e tente novamente."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Isto não é um backup dos canais."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} registro não pôde ser lido: atualize o app e abra este backup de novo."
+msgstr[1] "{} registros não puderam ser lidos: atualize o app e abra este backup de novo."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} canal adicionado, mas este backup é antigo demais para recuperar os fundos dele. Faça um novo backup no celular antigo, se ainda o tiver."
+msgstr[1] "{} canais adicionados, mas este backup é antigo demais para recuperar os fundos deles. Faça um novo backup no celular antigo, se ainda o tiver."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Adicionado ou atualizado: {}"
+msgstr[1] "Adicionados ou atualizados: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Já está nesta carteira como canal em funcionamento: {}"
+msgstr[1] "Já está nesta carteira como canal em funcionamento: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Já carregado antes: {}"
+msgstr[1] "Já carregados antes: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Esta carteira já tem um backup mais recente de {} canal: ele é mantido."
+msgstr[1] "Esta carteira já tem um backup mais recente de {} canais: ele é mantido."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} canal no backup"
+msgstr[1] "{} canais no backup"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "Fechar {} canal e recuperar os fundos…"
+msgstr[1] "Fechar {} canais e recuperar os fundos…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Pedir o fechamento de {} canal?"
+msgstr[1] "Pedir o fechamento de {} canais?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "O pedido de fechamento do canal será enviado a {}. Não é possível desfazer o pedido."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Já está nesta carteira"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Já fechado · os fundos virão sozinhos"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Verificando no histórico da carteira"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Fechando · aguardando a rede"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Encontrado pela semente"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Aberto · precisa de um pedido de fechamento"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Já fechado · os fundos virão após o atraso do canal"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Um conjunto de palavras — Lightning em um dispositivo"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Estes canais foram abertos pelo nó Lightning de outro dispositivo com a mesma semente."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "A carteira parou antes de o backup ser carregado. Abra a carteira e adicione o backup de novo."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Pedir fechamento"
 
 msgid "File not found"
 msgstr ""
@@ -4823,8 +4960,8 @@ msgstr "[NÃO CONFIE NESTA MENSAGEM]:"
 msgid "The LNURL server answered with an error:"
 msgstr "O servidor LNURL respondeu com um erro:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Esta carteira não pode abrir este backup de canal: ele foi criado por uma carteira com outra semente, outra frase secreta ou outro caminho de derivação, ou foi alterado depois de ser criado."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Esta carteira não pode abrir este backup dos canais: ele foi criado por uma carteira com outras palavras da semente, outras palavras personalizadas ou outro caminho de derivação, ou foi alterado depois de ser criado."
 
 msgid "Destination node"
 msgstr ""
@@ -4919,9 +5056,6 @@ msgstr "O backup de canal que você importou não pode ser usado para solicitar 
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Backups de canal importados: {} de {}."
-
-msgid "Please enable gossip"
-msgstr ""
 
 msgid "The server returned an error."
 msgstr ""
@@ -7533,6 +7667,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Ainda não há canais: não há nada para fazer backup."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Recuperar fundos de um backup"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Um arquivo, um texto ou um código QR"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7544,6 +7686,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Canais demais para um código QR: compartilhe como arquivo ou texto."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Recuperar fundos Lightning"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Escanear o código QR de um backup"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Se esta carteira tinha canais Lightning, o backup deles ajuda você a recuperar os fundos neste celular."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Adicionar outro backup"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Abrir um arquivo de backup"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Colar o texto de um backup"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Só esta carteira abre o backup: a mesma semente e as mesmas palavras personalizadas, se você as adicionou. Ele não substitui a semente."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Como os fundos voltam"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Os canais do celular antigo não podem continuar: só podem ser fechados. A carteira pede ao nó que feche o canal, e a sua parte vai para o saldo normal desta carteira."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Quanto vai chegar, você vê depois do fechamento: o backup não guarda valores atuais. A taxa da rede é descontada dos fundos do canal. Os fundos chegam assim que o nó fecha o canal e a rede confirma o fechamento."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Tanto o backup quanto a semente apenas pedem ao outro nó que feche o canal. Se o nó estiver offline, o pedido não chega até ele: tente novamente mais tarde. Os fundos também chegam quando o nó fecha o canal por conta própria."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Mais tarde"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Você pode voltar a isso em Configurações → “Backup dos canais”."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Pedir fechamento"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "A taxa da rede é descontada dos fundos do canal. A sua parte vai para o saldo desta carteira."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "O backup foi carregado. Nada foi enviado."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7706,6 +7920,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Backup"
@@ -7855,10 +8073,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Canal fechado. Pode ser necessário esperar pelo menos %1 bloco, devido aos atrasos de CSV"
 msgstr[1] "Canal fechado. Pode ser necessário esperar pelo menos %1 blocos, devido aos atrasos de CSV"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8720,10 +8934,6 @@ msgstr "Compartilhar arquivo de log completo"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "O arquivo conterá o log sem as substituições que “Compartilhar arquivo de log” faz. Ele mostra seus endereços, transações e valores, nós e canais, faturas com suas descrições, links que você abriu, os nomes das suas carteiras, os servidores aos quais você se conecta e o modelo do seu telefone. Quem receber o arquivo pode ver seus pagamentos e saldos. Compartilhe-o apenas com um desenvolvedor em quem você confia. O Platurum não envia nada por conta própria: a janela “Compartilhar” do sistema é aberta, e você escolhe quem recebe o arquivo. No Android 10 e posterior, uma cópia também fica em Downloads até que você a exclua."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"

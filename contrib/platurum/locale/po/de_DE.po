@@ -677,6 +677,11 @@ msgstr ""
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} did not answer. Try again later."
+msgstr "{} hat nicht geantwortet. Versuchen Sie es später erneut."
+
 msgid "Close Lightning channel?"
 msgstr ""
 
@@ -850,6 +855,138 @@ msgstr ""
 
 msgid "Could not connect to channel peer"
 msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "This backup is from another wallet or from other custom words, or the file is damaged."
+msgstr "Dieses Backup gehört zu einer anderen Geldbörse oder zu anderen eigenen Wörtern, oder die Datei ist beschädigt."
+
+msgctxt "ChannelBackup"
+msgid "This backup was made by a newer version of the app. Update the app and open it again."
+msgstr "Dieses Backup wurde von einer neueren Version der App erstellt. Aktualisieren Sie die App und öffnen Sie es erneut."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is not unlocked: unlock it and try again."
+msgstr "Die Geldbörse ist nicht entsperrt: Entsperren Sie sie und versuchen Sie es erneut."
+
+msgctxt "ChannelBackup"
+msgid "This is not a channel backup."
+msgstr "Das ist kein Kanal-Backup."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} record could not be read: update the app and open this backup again."
+msgid_plural "{} records could not be read: update the app and open this backup again."
+msgstr[0] "{} Eintrag konnte nicht gelesen werden: Aktualisieren Sie die App und öffnen Sie dieses Backup erneut."
+msgstr[1] "{} Einträge konnten nicht gelesen werden: Aktualisieren Sie die App und öffnen Sie dieses Backup erneut."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel added, but this backup is too old to get its funds back. Make a new backup on the old phone, if you still have it."
+msgid_plural "{} channels added, but this backup is too old to get their funds back. Make a new backup on the old phone, if you still have it."
+msgstr[0] "{} Kanal hinzugefügt, aber dieses Backup ist zu alt, um sein Guthaben zurückzuholen. Erstellen Sie ein neues Backup auf dem alten Telefon, falls Sie es noch haben."
+msgstr[1] "{} Kanäle hinzugefügt, aber dieses Backup ist zu alt, um ihr Guthaben zurückzuholen. Erstellen Sie ein neues Backup auf dem alten Telefon, falls Sie es noch haben."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Added or updated: {}"
+msgid_plural "Added or updated: {}"
+msgstr[0] "Hinzugefügt oder aktualisiert: {}"
+msgstr[1] "Hinzugefügt oder aktualisiert: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already in this wallet as a working channel: {}"
+msgid_plural "Already in this wallet as a working channel: {}"
+msgstr[0] "Bereits als funktionierender Kanal in dieser Geldbörse: {}"
+msgstr[1] "Bereits als funktionierende Kanäle in dieser Geldbörse: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Already loaded before: {}"
+msgid_plural "Already loaded before: {}"
+msgstr[0] "Bereits früher geladen: {}"
+msgstr[1] "Bereits früher geladen: {}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This wallet already has a newer backup of {} channel: it is kept."
+msgid_plural "This wallet already has a newer backup of {} channels: it is kept."
+msgstr[0] "Diese Geldbörse hat bereits ein neueres Backup von {} Kanal: Es wird beibehalten."
+msgstr[1] "Diese Geldbörse hat bereits ein neueres Backup von {} Kanälen: Es wird beibehalten."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} channel in the backup"
+msgid_plural "{} channels in the backup"
+msgstr[0] "{} Kanal im Backup"
+msgstr[1] "{} Kanäle im Backup"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Close {} channel and get the funds back…"
+msgid_plural "Close {} channels and get the funds back…"
+msgstr[0] "{} Kanal schließen und Guthaben zurückholen…"
+msgstr[1] "{} Kanäle schließen und Guthaben zurückholen…"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Request to close {} channel?"
+msgid_plural "Request to close {} channels?"
+msgstr[0] "Schließen von {} Kanal anfordern?"
+msgstr[1] "Schließen von {} Kanälen anfordern?"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} will be asked to close the channel. The request cannot be undone."
+msgstr "Die Anfrage, den Kanal zu schließen, geht an {}. Die Anfrage kann nicht rückgängig gemacht werden."
+
+msgctxt "ChannelBackup"
+msgid "Already in this wallet"
+msgstr "Bereits in dieser Geldbörse"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds will come by themselves"
+msgstr "Bereits geschlossen · das Guthaben kommt von selbst"
+
+msgctxt "CloseChannelDialog|"
+msgid "Request sent"
+msgstr ""
+
+msgctxt "ChannelBackup"
+msgid "Checking the wallet’s history"
+msgstr "Verlauf der Geldbörse wird geprüft"
+
+msgctxt "ChannelBackup"
+msgid "Closing · waiting for the network"
+msgstr "Wird geschlossen · wartet auf das Netzwerk"
+
+msgctxt "ChannelBackup"
+msgid "Found from the seed"
+msgstr "Über den Seed gefunden"
+
+msgctxt "ChannelBackup"
+msgid "Open · needs a request to close"
+msgstr "Offen · Schließungsanfrage nötig"
+
+msgctxt "ChannelBackup"
+msgid "Already closed · the funds come after the channel delay"
+msgstr "Bereits geschlossen · das Guthaben kommt nach der Kanalverzögerung"
+
+msgctxt "ChannelBackup"
+msgid "One set of words — Lightning on one device"
+msgstr "Ein Satz Wörter — Lightning auf einem Gerät"
+
+msgctxt "ChannelBackup"
+msgid "These channels were opened by the Lightning node of another device with the same seed."
+msgstr "Diese Kanäle hat der Lightning-Knoten eines anderen Geräts mit demselben Seed geöffnet."
+
+msgctxt "ChannelBackup"
+msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
+msgstr "Die Geldbörse wurde beendet, bevor das Backup geladen war. Öffnen Sie die Geldbörse und fügen Sie das Backup erneut hinzu."
+
+msgctxt "ChannelBackup"
+msgid "Request closing"
+msgstr "Schließen anfordern"
 
 msgid "File not found"
 msgstr ""
@@ -4823,8 +4960,8 @@ msgstr "[DIESER NACHRICHT NICHT VERTRAUEN]:"
 msgid "The LNURL server answered with an error:"
 msgstr "Der LNURL-Server hat mit einem Fehler geantwortet:"
 
-msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, another passphrase or another derivation path, or it was changed after it was made."
-msgstr "Diese Geldbörse kann dieses Kanal-Backup nicht öffnen: Es wurde von einer Geldbörse mit anderem Seed, anderer Passphrase oder anderem Ableitungspfad erstellt oder nach der Erstellung verändert."
+msgid "This channel backup cannot be opened by this wallet: it was made by a wallet with other seed words, other custom words or another derivation path, or it was changed after it was made."
+msgstr "Diese Geldbörse kann dieses Kanal-Backup nicht öffnen: Es wurde von einer Geldbörse mit anderem Seed, anderen eigenen Wörtern oder anderem Ableitungspfad erstellt oder nach der Erstellung verändert."
 
 msgid "Destination node"
 msgstr ""
@@ -4919,9 +5056,6 @@ msgstr "Das importierte Kanal-Backup kann nicht verwendet werden, um eine Zwangs
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr "Importierte Kanal-Backups: {} von {}."
-
-msgid "Please enable gossip"
-msgstr ""
 
 msgid "The server returned an error."
 msgstr ""
@@ -7527,6 +7661,14 @@ msgctxt "ChannelBackup|"
 msgid "No channels yet: there is nothing to back up."
 msgstr "Noch keine Kanäle: Es gibt nichts zu sichern."
 
+msgctxt "ChannelBackup|"
+msgid "Get funds back from a backup"
+msgstr "Guthaben aus einem Backup zurückholen"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string or a QR code"
+msgstr "Datei, Text oder QR-Code"
+
 msgctxt "GenericShareDialog|"
 msgid "Copy"
 msgstr ""
@@ -7538,6 +7680,78 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Too many channels for one QR code: share it as a file or a string."
 msgstr "Zu viele Kanäle für einen QR-Code: Teilen Sie das Backup als Datei oder Text."
+
+msgctxt "ChannelBackup|"
+msgid "Get your Lightning funds back"
+msgstr "Lightning-Guthaben zurückholen"
+
+msgctxt "ChannelBackup|"
+msgid "Close"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Scan a backup QR code"
+msgstr "Backup-QR-Code scannen"
+
+msgctxt "ChannelBackup|"
+msgid "If this wallet had Lightning channels, their backup helps you get the funds back to this phone."
+msgstr "Hatte diese Geldbörse Lightning-Kanäle, hilft Ihnen deren Backup, das Guthaben auf dieses Telefon zurückzuholen."
+
+msgctxt "ChannelBackup|"
+msgid "Add another backup"
+msgstr "Weiteres Backup hinzufügen"
+
+msgctxt "ChannelBackup|"
+msgid "Open a backup file"
+msgstr "Backup-Datei öffnen"
+
+msgctxt "ChannelBackup|"
+msgid "Paste a backup string"
+msgstr "Backup-Text einfügen"
+
+msgctxt "ChannelBackup|"
+msgid "Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed."
+msgstr "Nur diese Geldbörse öffnet das Backup: derselbe Seed und dieselben eigenen Wörter, falls Sie welche hinzugefügt haben. Es ersetzt den Seed nicht."
+
+msgctxt "ChannelBackup|"
+msgid "How the funds come back"
+msgstr "Wie das Guthaben zurückkommt"
+
+msgctxt "ChannelBackup|"
+msgid "Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet."
+msgstr "Kanäle vom alten Telefon können nicht weiterlaufen: Sie lassen sich nur schließen. Die Geldbörse bittet den Knoten, den Kanal zu schließen, und Ihr Anteil geht auf das normale Guthaben dieser Geldbörse."
+
+msgctxt "ChannelBackup|"
+msgid "How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it."
+msgstr "Wie viel ankommt, zeigt sich nach dem Schließen: Das Backup enthält keine aktuellen Beträge. Die Netzwerkgebühr wird vom Guthaben des Kanals abgezogen. Das Guthaben kommt, sobald der Knoten den Kanal schließt und das Netzwerk dies bestätigt."
+
+msgctxt "ChannelBackup|"
+msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgstr "Sowohl das Backup als auch der Seed bitten den anderen Knoten nur, den Kanal zu schließen. Ist der Knoten offline, erreicht ihn die Anfrage nicht: Versuchen Sie es später erneut. Das Guthaben kommt auch, wenn der Knoten den Kanal von selbst schließt."
+
+msgctxt "ChannelBackup|"
+msgid "Later"
+msgstr "Später"
+
+msgctxt "ChannelBackup|"
+msgid "You can come back to this in Settings → “Channel backup”."
+msgstr "Darauf können Sie unter Einstellungen → „Kanal-Backup“ zurückkommen."
+
+msgctxt "main|"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Request closing"
+msgstr "Schließen anfordern"
+
+msgctxt "ChannelBackup|"
+msgid "The network fee is taken from the channel funds. Your part comes to the balance of this wallet."
+msgstr "Die Netzwerkgebühr wird vom Guthaben des Kanals abgezogen. Ihr Anteil geht auf das Guthaben dieser Geldbörse."
+
+msgctxt "ChannelBackup|"
+msgid "The backup is loaded. Nothing was sent."
+msgstr "Das Backup ist geladen. Es wurde nichts gesendet."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep the channel backup"
@@ -7700,6 +7914,10 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Retry"
+msgstr ""
+
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr "Backup"
@@ -7849,10 +8067,6 @@ msgid "Channel closed. You may need to wait at least %1 block, because of CSV de
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 msgstr[0] "Kanal geschlossen. Aufgrund von CSV-Verzögerungen müssen Sie möglicherweise mindestens %1 Block warten"
 msgstr[1] "Kanal geschlossen. Aufgrund von CSV-Verzögerungen müssen Sie möglicherweise mindestens %1 Blöcke warten"
-
-msgctxt "CloseChannelDialog|"
-msgid "Request sent"
-msgstr ""
 
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
@@ -8714,10 +8928,6 @@ msgstr "Vollständige Logdatei teilen"
 msgctxt "Preferences|"
 msgid "The file will contain the log without the replacements that \"Share log file\" makes. It shows your addresses, transactions and amounts, nodes and channels, invoices with their descriptions, links you opened, the names of your wallets, the servers you connect to and the model of your phone. Whoever gets the file can see your payments and balances. Share it only with a developer you trust. Platurum uploads nothing by itself: the system \"Share\" window opens, and you choose who gets the file. On Android 10 and later a copy also stays in Downloads until you delete it."
 msgstr "Die Datei enthält das Log ohne die Ersetzungen, die „Logdatei teilen“ vornimmt. Sie zeigt Ihre Adressen, Transaktionen und Beträge, Knoten und Kanäle, Rechnungen mit ihren Beschreibungen, Links, die Sie geöffnet haben, die Namen Ihrer Geldbörsen, die Server, mit denen Sie sich verbinden, und das Modell Ihres Telefons. Wer die Datei erhält, kann Ihre Zahlungen und Guthaben sehen. Teilen Sie sie nur mit einem Entwickler, dem Sie vertrauen. Platurum lädt von sich aus nichts hoch: Das „Teilen“-Fenster des Systems öffnet sich, und Sie wählen, wer die Datei erhält. Unter Android 10 und höher bleibt außerdem eine Kopie in Downloads, bis Sie sie löschen."
-
-msgctxt "main|"
-msgid "Cancel"
-msgstr ""
 
 msgctxt "HelpDialog|"
 msgid "Close"

@@ -294,6 +294,7 @@ def scan_qml(text, wrappers=()):
 ALLOWED_PY = {
     ('qeconfig.py', 'lightningPaymentFeeMaxMillionths'): 'a fee RATE in millionths of the amount, not an amount',
     ('qetxfinalizer.py', 'totalSize'): 'a transaction size in vbytes, not an amount',
+    ('qefx.py', 'fiatPrecision'): 'the count of decimals the fiat currency is shown with (BR-304 fix1), not an amount',
 }
 ALLOWED_QML = {
     ('components_m3/SettingsTab.qml', 'feeIndex', 'S2'): 'an index into the list of fee caps, not an amount',

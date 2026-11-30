@@ -624,12 +624,19 @@ Item {
                          textFormat: Text.StyledText; text: m3.satsMarkup(part.amountText, Config.baseUnit) }
                 M3Text { id: unitProbe; visible: false; role: 'bodySmall'; text: Config.baseUnit }
                 // (not shown) BR-304: the widest «≈» line this part's sats can bring, known WITHOUT the rate — a STRING
-                // (no sum, BR-292): the part's own sats text + «.00», then the code, measured as M3AmountText measures
-                // the fiat value (fiatBelow: its role, one line, 4 dp between). A fiat value has no more whole digits
-                // than the sats while one unit of the currency is worth more than one sat (EUR, RUB, USD...), so the
-                // real line is never wider (`worstNeed`, the card's grid)
+                // (no sum, BR-292): the part's own sats text, a point and as many zeros as the currency shows decimals
+                // (QEFX.fiatPrecision, at least 2: BHD 3, XAU 4, BTC 8...), then the code, measured as M3AmountText
+                // measures the fiat value (fiatBelow: its role, one line, 4 dp between) — the card's grid (`worstNeed`).
+                // It bounds the real line while one unit of the currency is worth MORE than one sat: the fiat value
+                // then has no more whole digits than the sats and no more decimals than the zeros. It does NOT bound
+                // it for a currency whose unit is worth LESS than a sat (more whole digits than the sats: IDR, VND,
+                // KRW, MMK, IRR, LBP, UZS, LAK, SLL...): there, in a band of sums, the parts stay side by side while the
+                // real fiat goes below the sats once the rate is known — the card changes its height by one line, its
+                // columns never (accepted 30.11 by the coordinator, BR-304 fix1 decision 2; shown by
+                // test_qml_home_fiat_tiles.py TestCheapUnit, which turns red when this is cured)
                 M3Text { id: worstAmount; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
-                         text: '\u2248\u00a0' + part.amountText + '.00'
+                         text: '\u2248\u00a0' + part.amountText + '.'
+                               + '0'.repeat(Math.max(2, Daemon.fx.fiatPrecision || 0))
                          readonly property real line: Math.ceil(implicitWidth) + m3.space4
                              + Math.ceil(worstCode.implicitWidth) }
                 M3Text { id: worstCode; visible: false; role: 'bodySmall'; text: part.fiatCurrency }

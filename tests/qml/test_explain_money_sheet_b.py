@@ -11,7 +11,9 @@ decimals) by msat() below — the inverse of the formatter, not the formatter.
 
 - S-r  "Can receive" in every recorded case, sat and BTC: the total is the page's figure, it is the largest row and that
        row is marked once; the Lightning-only parts and the send-only parts are hidden; the five items; the example;
-       the words of the rows out of the calculation (receive: "the node has"); {} still draws the example.
+       the words of the rows out of the calculation (receive: "the node has"); {} still draws the example. BR-293: with
+       no open channel (none at all, channel backups only, one channel still opening, channels closing only) the
+       first sentence is its own, without "up to 0 sat".
 - S-ch the channel windows: title, the first sentence by the status (the reason word for offline, connecting, opening,
        frozen, frozen for receiving), the card (rows by the hold; drawn amounts == the map's exact msat;
        side − in flight − reserve − fees = by balance; the total == the page's figure), the line under it; the
@@ -86,7 +88,8 @@ class _Maps(ElectrumTestCase):
 
     async def maps(self):
         if _Maps._maps is None:
-            m = record_maps(self, cases=('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates', 'inflight'))
+            m = record_maps(self, cases=('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates', 'inflight',
+                                         'opening', 'closing'))
             for name, peers in (('tramp1', (0,)), ('tramp2', (0, 1))):
                 # the 3 channels in trampoline mode, only peer 0 (or 0 and 1) a trampoline node: bob 'tramp' (or
                 # 'tramp_other'), carol offline
@@ -104,7 +107,7 @@ class TestReceiveWindow(_Maps):
         """linter (the scene cuts the factory app.explainMoney out of main.qml as text); the window, its controls
         and the maps are the real ones"""
         maps = await self.maps()
-        cases = ('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates')
+        cases = ('0', '1', '3', '7', 'backups', 'rare', '1off', 'chstates', 'opening', 'closing')
         jobs = [dict(name=c, topic='canReceive', maps=maps[c]) for c in cases]
         out = run_sheet(jobs, units=('sat', 'BTC'))
         self.assertEqual(len(jobs) * 2, len(out['runs']))
@@ -115,10 +118,17 @@ class TestReceiveWindow(_Maps):
                 self.assertEqual([], r['overflow'])
                 self.assertEqual('Can receive', r['title'])
                 self.assertEqual(('Can receive', fig), (r['total']['texts'][0], digits(r['total']['texts'][1])))
-                self.assertEqual(
-                    'Right now a payment of up to # fits into one of your channels without splitting.',
-                    re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
-                self.assertEqual([fig], numbers(r['lead']['text']))
+                if r['job'] in ('0', 'backups', 'opening', 'closing'):
+                    # BR-293: no open channel (none at all, channel backups only, one opening, closing only): a
+                    # sentence of its own, no "0 sat"
+                    self.assertEqual('Right now you cannot receive over Lightning: there are no open channels.',
+                                     r['lead']['text'])
+                    self.assertEqual([], numbers(r['lead']['text']))
+                else:
+                    self.assertEqual(
+                        'Right now a payment of up to # fits into one of your channels without splitting.',
+                        re.sub(r'(?:' + _NUMBER + r')[ \u00a0](?:sat|BTC)', '#', r['lead']['text']))
+                    self.assertEqual([fig], numbers(r['lead']['text']))
                 self.assertTrue(r['head']['visible'])
                 self.assertEqual(len(ITEMS_RECV), len(r['items']['texts']))
                 for term, text in zip(ITEMS_RECV, r['items']['texts']):
@@ -134,13 +144,17 @@ class TestReceiveWindow(_Maps):
                 self.assertFalse(r['card']['visible'])
                 counted = [x for x in r['rows'] if x['texts'][1] not in ('not counted', 'not included')]
                 self.assertEqual(len(m['rows']), len(r['rows']))
+                if r['job'] in ('opening', 'closing'):
+                    # BR-293's states are produced: the case's channels are drawn as rows (by hand: ivan; leo, henry)
+                    self.assertEqual({'opening': 1, 'closing': 2}[r['job']], len(r['rows']))
                 if counted:
                     self.assertEqual(fig, max(digits(x['texts'][1]) for x in counted))
                 else:   # no channel counts (0 channels, backups only, every one out): nothing can come in
                     self.assertEqual(0, fig)
                 self.assertEqual(1 if fig > 0 else 0, r['chips'])
                 self.assertEqual(r['job'] == '0', r['none']['visible'])
-                self.assertEqual(r['job'] == '1off', r['allOut']['visible'])
+                # design-v2 5.5 «all out»: channels, none of them counted (offline; opening; closing)
+                self.assertEqual(r['job'] in ('1off', 'opening', 'closing'), r['allOut']['visible'])
                 for x in r['rows']:
                     for sub in x['texts'][2:]:
                         self.assertNotRegex(sub, r'\d \d', sub)

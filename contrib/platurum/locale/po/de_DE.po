@@ -8408,6 +8408,10 @@ msgctxt "ExplainMoney|"
 msgid "%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in."
 msgstr "%1 ist Ihr Geld in Lightning-Kanälen: Ihre Seite jedes Kanals, online oder nicht. Ein schließender Kanal verlässt diese Summe nicht sofort: Seine Zeile unten zeigt, ob er noch dazugehört."
 
+msgctxt "ExplainMoney|"
+msgid "Right now you cannot receive over Lightning: there are no open channels."
+msgstr "Derzeit kein Empfang über Lightning möglich: keine offenen Kanäle."
+
 #, qt-format
 msgctxt "ExplainMoney|"
 msgid "Right now a payment of up to %1 fits into one of your channels without splitting."

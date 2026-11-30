@@ -747,8 +747,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "Во время проверки найдено более новое сохранённое состояние этого канала. Попробуйте снова: тогда кошелёк возьмёт самое новое."
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "Транзакция закрытия по сохранённой копии уже отправлена. Как она продвигается — видно на странице канала."
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "Транзакция закрытия по сохранённой копии уже создана. Как она продвигается — видно на странице канала."
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -777,10 +777,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "Кошелёк уже проверяет канал с {node}. Попробуйте снова через минуту."
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "Сейчас закрыть канал по сохранённой копии не удалось ({}). Попробуйте позже."
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "Сейчас закрыть канал по сохранённой копии не удалось. Попробуйте позже."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -842,8 +841,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "Транзакция закрытия по сохранённой копии в сети, но {node} показал, что эта копия устарела: узел может забрать всё, что есть в этом канале."
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "Средства этого канала вернулись в этот кошелёк."
+msgid "Your part of this channel is back in this wallet."
+msgstr "Ваша часть этого канала вернулась в этот кошелёк."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "{node} забрал вашу часть этого канала: сохранённая копия устарела."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -852,8 +856,8 @@ msgstr "Кошелёк больше не отправляет свою тран�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда, забрать их некому. Не уверены — подождите: эта возможность останется здесь, а если {node} вернётся, он сам закроет канал, без риска."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — подождите: эта возможность останется здесь, а если {node} вернётся, попросите его закрыть канал («Запрос принудительного закрытия») — без риска."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -869,8 +873,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "Проверяем копию: кошелёк заново читает файлы копии, ещё раз пробует связаться с {node} и смотрит в блокчейн. Это может занять несколько минут."
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "В истории она показана как неотправленная: не нажимайте «Отправить в сеть», кошелёк отправит её сам."
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "В истории она показана как неотправленная: кошелёк отправит её сам."
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8384,8 +8388,8 @@ msgid "no payments in progress"
 msgstr "платежей в пути не было"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "Вернётся в этот кошелёк"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "Вернётся в этот кошелёк за вычетом комиссии сети"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -12081,6 +12085,14 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "Средства этого канала вернулись в этот кошелёк."
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "Вернётся в этот кошелёк"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

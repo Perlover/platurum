@@ -67,7 +67,7 @@ def from_state_reason_text(code: Optional[str], node: str, *, delivered: bool = 
                             context='ChannelBackup'),
         'newer': lambda: _('A newer saved state of this channel was found while checking. Try again: the wallet then '
                            'uses the newest one.', context='ChannelBackup'),
-        'published': lambda: _('The closing transaction from the saved copy is already sent. Its progress is on the '
+        'published': lambda: _('The closing transaction from the saved copy already exists. Its progress is on the '
                                'channel page.', context='ChannelBackup'),
         'no_source': lambda: _('The wallet cannot read the backup file again just now, so it cannot check that this '
                                'copy is the newest. Pick the backup file again on the restore page.', context='ChannelBackup'),
@@ -82,8 +82,8 @@ def from_state_reason_text(code: Optional[str], node: str, *, delivered: bool = 
     }
     if code in texts:
         return texts[code]().format(node=node)
-    return _('The channel could not be closed from the saved copy now ({}). Try again later.',
-             context='ChannelBackup').format(code or '?')
+    # fix1 item 8: no raw code reaches the person (it is in the log of the run)
+    return _('The channel could not be closed from the saved copy now. Try again later.', context='ChannelBackup')
 
 
 def from_state_request_note(outcome) -> Optional[str]:
@@ -139,7 +139,9 @@ def from_state_progress_text(code: str, node: str, *, left: int = 0, reason: str
                             'transaction. Sending it would give the node everything in this channel.', context='ChannelBackup'),
         'proven_seen': lambda: _('The closing transaction from the saved copy is in the network, but {node} showed that '
                                  'this copy is out of date: the node can take everything in this channel.', context='ChannelBackup'),
-        'swept': lambda: _('The funds of this channel are back in this wallet.', context='ChannelBackup'),
+        'swept': lambda: _('Your part of this channel is back in this wallet.', context='ChannelBackup'),
+        'taken': lambda: _('{node} took your part of this channel: the saved copy was out of date.',
+                           context='ChannelBackup'),
         'withdrawn': lambda: _('The wallet no longer sends its closing transaction from the saved copy: {reason}',
                                context='ChannelBackup'),
     }
@@ -154,9 +156,9 @@ def from_state_warning_text(saved_at: int, node: str) -> str:
     return _('This copy was saved on {date} at {time}. If payments were sent or received on the old phone after '
              'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
              'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
-             'everything in this channel, including your part shown above. If {node} is gone for good, nobody '
-             'can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the '
-             'channel itself, without risk.', context='ChannelBackup').format(
+             'everything in this channel, including your part shown above. If {node} is gone for good and has no '
+             'watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, '
+             'ask it to close the channel (Request Force-close), without risk.', context='ChannelBackup').format(
         date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when), node=node)
 
 
@@ -177,8 +179,7 @@ def from_state_busy_text(node: str) -> str:
 
 
 def from_state_broadcast_note() -> str:
-    return _('It shows in the history as not sent: do not press Broadcast, the wallet sends it itself.',
-             context='ChannelBackup')
+    return _('It shows in the history as not sent: the wallet sends it by itself.', context='ChannelBackup')
 
 
 class QEChannelDetails(AuthMixin, QObject, QtEventListener):
@@ -235,6 +236,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self._fs_run = 0
         self._fs_seen_txid = None  # type: Optional[str]
         self._fs_done_text = ''
+        self._fs_to_local_prevout = {}  # our commitment's txid -> its to_local prevout ('' when it has none)
 
         self.channelChanged.connect(self.walletStatusChanged)
         self.channelChanged.connect(self._fs_mark)
@@ -270,6 +272,15 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if qw is None or self._channelid is None:
             return
         if wallet == qw.wallet:
+            self._fsPoke.emit()
+
+    @event_listener
+    def on_event_saved_state(self, wallet, channel_id, outcome):
+        """fix1 item 7 (review A nit): a deadline / retry run of the core changed the entry"""
+        qw = self._wallet
+        if qw is None or self._channelid is None:
+            return
+        if wallet == qw.wallet and bytes(channel_id).hex() == self._channelid:
             self._fsPoke.emit()
 
     @pyqtSlot()
@@ -676,6 +687,35 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def fromStateDoneText(self) -> str:
         return self._fs_done_text
 
+    _FS_REVOKED = ('stale', 'final', 'newer', 'proven')  # withdraw reasons that say our commitment is revoked
+    _FS_FRESH_SEND = 60  # s: a send this recent is `sent` while the server has not reported it (fix1 D-B6)
+
+    def _fs_to_local(self, txid: str) -> Optional[str]:
+        """fix1 F-A2: who spent our commitment's to_local — None (unspent, or not known), 'ours' (a tx paying this
+        wallet), 'foreign' (anything else: the node's revocation spend). The prevout comes from the core's own sweep
+        info of the commitment (cached per txid)"""
+        adb = self._wallet.wallet.adb
+        prevout = self._fs_to_local_prevout.get(txid)
+        if prevout is None:
+            ctx = adb.get_transaction(txid)
+            if ctx is None:
+                return None
+            try:
+                infos = self._channel.create_sweeptxs_for_our_ctx(ctx) or {}
+            except Exception as e:
+                self._logger.info(f'saved state: no sweep info of our commitment: {type(e).__name__}')
+                infos = {}
+            prevout = next((k for k, v in infos.items() if v is not None and v.name == 'our_ctx_to_local'), '')
+            self._fs_to_local_prevout[txid] = prevout
+        if not prevout:
+            return None
+        spender = adb.get_spender(prevout)
+        tx = adb.get_transaction(spender) if spender else None
+        if tx is None:
+            return None
+        wallet = self._wallet.wallet
+        return 'ours' if any(o.address and wallet.is_mine(o.address) for o in tx.outputs()) else 'foreign'
+
     def _fs_progress(self) -> Tuple[str, int, str, bool]:
         """(code, blocks left, reason text, Broadcast note) of the page's progress line (plan v2 D7′ + E1, E7)"""
         check = self._fs_check_now()
@@ -687,15 +727,28 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             closing = ch.get_closing_height() if ch.is_backup() else None
             if self._fs_seen_txid and ch.get_state() == ChannelState.REDEEMED and closing \
                     and closing[0] == self._fs_seen_txid:
-                return 'swept', 0, '', False
+                # fix1 F-A2: REDEEMED only means «nothing left to watch» — who spent our to_local says where it went
+                who = self._fs_to_local(self._fs_seen_txid)
+                if who == 'ours':
+                    return 'swept', 0, '', False
+                if who == 'foreign':
+                    return 'taken', 0, '', False
             return '', 0, '', False
         adb = self._wallet.wallet.adb
         txid, state = pub.get('txid'), pub.get('state')
         proven = check.refusal == 'proven'
         spender = adb.get_spender(ch.funding_outpoint.to_str())
         if spender is not None and spender == txid:
+            # fix1 F-A2: no promise of funds a foreign tx took, nor of a commitment the core withdrew as revoked
+            who = self._fs_to_local(txid)
+            if who == 'foreign':
+                return 'taken', 0, '', False
+            if who == 'ours':
+                return 'swept', 0, '', False
             if proven:
                 return 'proven_seen', 0, '', False
+            if state == 'withdrawn' and pub.get('reason') in self._FS_REVOKED:
+                return 'withdrawn', 0, from_state_reason_text(pub.get('reason'), self._node_name()), False
             conf = adb.get_tx_height(txid).conf
             if conf > 0:
                 left = max(0, int(check.remote_delay or 0) - int(conf))
@@ -711,6 +764,8 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             if auto.get('refusal') and auto['refusal'] != 'not_accepted' \
                     and int(auto.get('ts') or 0) > int(pub.get('last_ts') or 0):
                 return 'held', 0, from_state_reason_text(auto['refusal'], self._node_name()), local
+            if state == 'sent' and time.time() - int(pub.get('last_ts') or 0) < self._FS_FRESH_SEND:
+                return 'sent', 0, '', False  # fix1 D-B6: just sent, the server has not reported it yet
             return ('dropped' if state == 'sent' else state), 0, '', local
         if state == 'withdrawn':
             return 'withdrawn', 0, from_state_reason_text(pub.get('reason'), self._node_name()), False
@@ -883,6 +938,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def _from_state_done(self, run: int, outcome) -> None:
         """GUI thread (the relay): the outcome of the run that set isClosing; an older run's outcome is ignored"""
         if run != self._fs_run:
+            return
+        if self._wallet is None or self._channel is None:  # fix1 item 7 (review B nit): let go meanwhile
+            self._is_closing = False
             return
         self._is_closing = False
         self._fs_dirty = True

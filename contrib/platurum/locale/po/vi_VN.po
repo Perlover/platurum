@@ -739,8 +739,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "Trong lúc kiểm tra đã tìm thấy một trạng thái đã lưu mới hơn của kênh này. Hãy thử lại: khi đó ví sẽ dùng trạng thái mới nhất."
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "Giao dịch đóng kênh từ bản sao đã lưu đã được gửi rồi. Tiến trình của nó có trên trang của kênh."
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "Giao dịch đóng kênh từ bản sao đã lưu đã tồn tại rồi. Tiến trình của nó có trên trang của kênh."
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -769,10 +769,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "Ví đang kiểm tra một kênh của {node} rồi. Hãy thử lại sau một phút."
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "Lúc này không thể đóng kênh từ bản sao đã lưu ({}). Hãy thử lại sau."
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "Lúc này không thể đóng kênh từ bản sao đã lưu. Hãy thử lại sau."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -828,8 +827,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "Giao dịch đóng kênh từ bản sao đã lưu đang ở trong mạng, nhưng {node} đã cho thấy bản sao này đã lỗi thời: nút có thể lấy mọi thứ trong kênh này."
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "Tiền của kênh này đã về lại ví này."
+msgid "Your part of this channel is back in this wallet."
+msgstr "Phần của bạn trong kênh này đã về lại ví này."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "{node} đã lấy phần của bạn trong kênh này: bản sao đã lưu đã lỗi thời."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -838,8 +842,8 @@ msgstr "Ví không còn gửi giao dịch đóng kênh từ bản sao đã lưu 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa kịp rời khỏi điện thoại (ví dụ, khi không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền và phát hiện điều này, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất hẳn, không ai có thể lấy số tiền đó. Không chắc chắn? Hãy chờ: tùy chọn này vẫn ở đây, và nếu {node} quay lại, nút sẽ tự đóng kênh, không có rủi ro."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa kịp rời khỏi điện thoại (ví dụ, khi không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền và phát hiện điều này, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất hẳn và không có dịch vụ giám sát, không ai có thể lấy số tiền đó. Không chắc chắn? Hãy chờ: tùy chọn này vẫn ở đây, và nếu {node} quay lại, hãy yêu cầu nút đóng kênh (“Yêu cầu buộc đóng”), không có rủi ro."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -855,8 +859,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "Đang kiểm tra bản sao: ví đọc lại các tệp sao lưu, thử liên lạc với {node} thêm một lần và xem chuỗi khối. Việc này có thể mất vài phút."
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "Trong lịch sử nó hiện là chưa gửi: đừng nhấn “Phát sóng”, ví sẽ tự gửi nó."
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "Trong lịch sử nó hiện là chưa gửi: ví sẽ tự gửi nó."
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8308,8 +8312,8 @@ msgid "no payments in progress"
 msgstr "không có thanh toán đang diễn ra"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "Về lại ví này"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "Về lại ví này, trừ phí mạng"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -11971,6 +11975,14 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "Tiền của kênh này đã về lại ví này."
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "Về lại ví này"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

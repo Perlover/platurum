@@ -731,8 +731,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "检查时发现了此通道更新的已保存状态。请重试：届时钱包会使用最新的那个。"
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "来自已保存副本的关闭交易已发送。其进度显示在通道页面上。"
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "来自已保存副本的关闭交易已存在。其进度显示在通道页面上。"
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -761,10 +761,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "钱包已在检查与 {node} 的一个通道。请一分钟后重试。"
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "现在未能用已保存的副本关闭通道（{}）。请稍后重试。"
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "现在未能用已保存的副本关闭通道。请稍后重试。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -820,8 +819,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "来自已保存副本的关闭交易在网络中，但 {node} 表明此副本已过时：该节点可以拿走此通道中的一切。"
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "此通道的资金已回到此钱包。"
+msgid "Your part of this channel is back in this wallet."
+msgstr "您在此通道中的那部分回到了此钱包。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "{node} 拿走了您在此通道中的那部分：已保存的副本当时是过时的。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -830,8 +834,8 @@ msgstr "钱包不再发送来自已保存副本的关闭交易：{reason}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "此副本保存于 {date} {time}。如果在那之后旧手机上发送或接收过付款，或者副本当时还没有离开手机（例如没有 Wi-Fi），那么此副本已过时。这时，如果 {node} 在钱包取回资金之前回来并察觉到这一点，它会拿走此通道中的一切，包括上面显示的您的那部分。如果 {node} 永远消失了，谁也拿不走这些资金。不确定？那就等待：此选项会一直留在这里，如果 {node} 回来，它会自行关闭通道，没有风险。"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "此副本保存于 {date} {time}。如果在那之后旧手机上发送或接收过付款，或者副本当时还没有离开手机（例如没有 Wi-Fi），那么此副本已过时。这时，如果 {node} 在钱包取回资金之前回来并察觉到这一点，它会拿走此通道中的一切，包括上面显示的您的那部分。如果 {node} 永远消失了，并且没有监控服务，谁也拿不走这些资金。不确定？那就等待：此选项会一直留在这里，如果 {node} 回来，请让它关闭通道（“请求强制关闭通道”），没有风险。"
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -847,8 +851,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "正在检查副本：钱包会重新读取备份文件，再次尝试联系 {node}，并查看区块链。这可能需要几分钟。"
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "它在历史记录中显示为未发送：请勿点击“广播”，钱包会自行发送它。"
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "它在历史记录中显示为未发送：钱包会自行发送它。"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8256,8 +8260,8 @@ msgid "no payments in progress"
 msgstr "没有进行中的付款"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "将回到此钱包"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "将回到此钱包（扣除网络手续费）"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -11916,6 +11920,14 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "此通道的资金已回到此钱包。"
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "将回到此钱包"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

@@ -309,14 +309,19 @@ class QETxDetails(QObject, QtEventListener):
             lw = self._wallet.wallet.lnworker
             for h, entry in list(lw.db.get_dict('imported_channel_states').items()):
                 pub = (entry or {}).get('published') or {}
-                if pub.get('txid') != self._txid or pub.get('state') not in ('signed', 'sent', 'not_accepted'):
+                # fix1 F-A1: ANY entry of this txid — a commitment the core WITHDREW (its raw cleared) can come back as a
+                # LOCAL tx from a server's mempool; sending it is what the withdraw was for
+                if pub.get('txid') != self._txid:
                     continue
                 cid = bytes.fromhex(h)
+                from .qechanneldetails import from_state_progress_text, from_state_reason_text
+                cb = lw.channel_backups.get(cid)
+                node = (lw.lnpeermgr.get_node_alias(cb.node_id) or cb.node_id.hex()[:16]) if cb else h[:16]
                 if lw.check_close_from_saved_state(cid).refusal == 'proven':
-                    from .qechanneldetails import from_state_progress_text
-                    cb = lw.channel_backups.get(cid)
-                    node = (lw.lnpeermgr.get_node_alias(cb.node_id) or cb.node_id.hex()[:16]) if cb else h[:16]
                     return from_state_progress_text('proven', node)
+                if pub.get('state') not in ('signed', 'sent', 'not_accepted'):
+                    return from_state_progress_text('withdrawn', node,
+                                                    reason=from_state_reason_text(pub.get('reason'), node))
                 return _('This is the closing transaction of a channel from its saved copy: the wallet sends it by '
                          'itself.', context='ChannelBackup')
         except Exception:

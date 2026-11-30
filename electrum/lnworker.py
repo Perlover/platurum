@@ -7255,8 +7255,9 @@ class LNWallet(Logger):
         if self._ss_proven(h):
             # BR-296 K1 (re-review A-2, plan v2 D1′): a proof met while our commitment is published and UNSEEN (dropped
             # from the mempool: LOCAL, or never accepted) withdraws it — the revoked commitment leaves the history, the
-            # retries stop, M7 lifts. A commitment the network has seen stays (our to_local is still due: BR-297)
-            if live_pub and not self.wallet.adb.get_spender(cb.funding_outpoint.to_str()):
+            # retries stop, M7 lifts. A commitment the network has seen stays (our to_local is still due: BR-297).
+            # fix1 F-A3: «seen» is OUR txid as the funding's spender — the node's own close spending it withdraws ours
+            if live_pub and self.wallet.adb.get_spender(cb.funding_outpoint.to_str()) != pub['txid']:
                 self._ss_withdraw(cb, 'proven')
             raise refuse('proven')
         if trigger == 'retry':

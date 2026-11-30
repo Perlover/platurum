@@ -1814,6 +1814,11 @@ class TestK1ProofOverAPublishedCommitment(_Restore):
     async def sent_and_local(self):
         return await TestFix2TheRetryCleansUp.sent_and_local(self)
 
+    def old_phone(self, payments=1):
+        a, mine, theirs = _Restore.old_phone(self, payments)
+        self._theirs_close = theirs.force_close_tx()  # the node's own commitment (fix1 F-A3)
+        return a, mine, theirs
+
     def prove(self, b, mine, clean):
         b.db.get_dict('imported_channel_proofs')[mine.channel_id.hex()] = {'ts': 1, 'nrn': clean.ctn + 1, 'ctn': clean.ctn}
 
@@ -1846,6 +1851,19 @@ class TestK1ProofOverAPublishedCommitment(_Restore):
                     self.assertEqual(('proven', 'withdrawn', None, None, 1),
                                      (out.refusal, pub['state'], pub['raw'], b.wallet.adb.get_transaction(txid),
                                       len(self.broadcast)))
+
+    async def test_k1d_the_node_s_own_close_and_a_proof(self):
+        """fix1 F-A3: the funding is spent by the NODE's own close (not ours) and a proof arrives → ours is withdrawn
+        (M7 lifts); only OUR txid seen as the spender keeps it"""
+        a, mine, b, clean, txid = await self.sent_and_local()
+        a_theirs = self._theirs_close
+        b.wallet.adb.add_transaction(a_theirs)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(a_theirs.txid(), 0)
+        self.assertEqual(a_theirs.txid(), b.wallet.adb.get_spender(mine.funding_outpoint.to_str()))
+        self.prove(b, mine, clean)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('proven', 'withdrawn', 'proven', None), (out.refusal, pub['state'], pub['reason'], pub['raw']))
 
     async def test_k1c_a_seen_commitment_stays(self):
         a, mine, b, clean, txid = await self.sent_and_local()
@@ -1897,15 +1915,17 @@ class TestK2K3EvidenceOverAPublishedCommitment(_Restore):
         return out, b._ss_entry(mine.channel_id.hex())['published']
 
     async def test_k3a_final_withdraws_at_step_3_and_at_step_7(self):
-        for step in (3, 7):
-            with self.subTest(step=step):
+        # fix1 F-A5: `stale` too — found after the attempt (step 7) it withdraws as at step 3
+        for kind in ('final', 'stale'):
+          for step in (3, 7):
+            with self.subTest(kind=kind, step=step):
                 a, mine, theirs, b, clean, txid = await self.sent_and_local()
                 first = list(self.sources)
                 later = [SavedStateReading('file://a', True, ChannelBackupSource(
-                    'records', (self.pkg(a, mine, self.of_kind(clean, 'final').to_bytes(), seq=8),)), False)]
+                    'records', (self.pkg(a, mine, self.of_kind(clean, kind).to_bytes(), seq=8),)), False)]
                 provider, calls = self.at_step(step, first, later)
                 out, pub = await self.retry(b, mine, provider)
-                self.assertEqual(('final', 'withdrawn', 'final', None, None, 1, 2 if step == 7 else 1),
+                self.assertEqual((kind, 'withdrawn', kind, None, None, 1, 2 if step == 7 else 1),
                                  (out.refusal, pub['state'], pub['reason'], pub['raw'],
                                   b.wallet.adb.get_transaction(txid), len(self.broadcast), len(calls)))
 

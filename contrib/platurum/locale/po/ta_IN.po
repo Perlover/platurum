@@ -743,8 +743,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "சரிபார்க்கும்போது இந்தச் சேனலின் புதிய சேமிக்கப்பட்ட நிலை கண்டறியப்பட்டது. மீண்டும் முயலவும்: அப்போது வாலட் மிகப் புதியதைப் பயன்படுத்தும்."
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "சேமிக்கப்பட்ட நகலிலிருந்து மூடல் பரிவர்த்தனை ஏற்கனவே அனுப்பப்பட்டுவிட்டது. அதன் முன்னேற்றம் சேனல் பக்கத்தில் உள்ளது."
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "சேமிக்கப்பட்ட நகலிலிருந்து மூடல் பரிவர்த்தனை ஏற்கனவே உள்ளது. அதன் முன்னேற்றம் சேனல் பக்கத்தில் உள்ளது."
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -773,10 +773,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "வாலட் ஏற்கனவே {node} நோடின் ஒரு சேனலைச் சரிபார்க்கிறது. ஒரு நிமிடத்தில் மீண்டும் முயலவும்."
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "சேமிக்கப்பட்ட நகலிலிருந்து இப்போது சேனலை மூட முடியவில்லை ({}). பின்னர் மீண்டும் முயலவும்."
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "சேமிக்கப்பட்ட நகலிலிருந்து இப்போது சேனலை மூட முடியவில்லை. பின்னர் மீண்டும் முயலவும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -835,8 +834,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "சேமிக்கப்பட்ட நகலிலிருந்து மூடல் பரிவர்த்தனை நெட்வொர்க்கில் உள்ளது, ஆனால் இந்த நகல் காலாவதியானது என்று {node} நோட் காட்டியது: இந்தச் சேனலில் உள்ள அனைத்தையும் நோட் எடுத்துக்கொள்ள முடியும்."
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "இந்தச் சேனலின் நிதி இந்த வாலட்டுக்குத் திரும்பிவிட்டது."
+msgid "Your part of this channel is back in this wallet."
+msgstr "இந்தச் சேனலில் உங்கள் பங்கு இந்த வாலட்டுக்குத் திரும்பிவிட்டது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "{node} நோட் இந்தச் சேனலில் உங்கள் பங்கை எடுத்துக்கொண்டது: சேமிக்கப்பட்ட நகல் காலாவதியானதாக இருந்தது."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -845,8 +849,8 @@ msgstr "வாலட் இனி சேமிக்கப்பட்ட நக
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "இந்த நகல் {date} அன்று {time} மணிக்குச் சேமிக்கப்பட்டது. அந்தத் தருணத்திற்குப் பிறகு பழைய ஃபோனில் பணப்பரிமாற்றங்கள் அனுப்பப்பட்டிருந்தால் அல்லது பெறப்பட்டிருந்தால், அல்லது நகல் இன்னும் ஃபோனை விட்டு வெளியேறாமல் இருந்திருந்தால் (உதாரணமாக, Wi-Fi இல்லாமல்), நகல் காலாவதியானது. அப்போது, வாலட் நிதியை எடுப்பதற்கு முன் {node} நோட் திரும்பி வந்து அதைக் கவனித்தால், மேலே காட்டப்பட்டுள்ள உங்கள் பங்கு உட்பட இந்தச் சேனலில் உள்ள அனைத்தையும் அது எடுத்துக்கொள்ளும். {node} நோட் நிரந்தரமாகப் போய்விட்டால், அவற்றை யாராலும் எடுக்க முடியாது. உறுதியாகத் தெரியவில்லையா? காத்திருங்கள்: இந்த விருப்பம் இங்கேயே இருக்கும், {node} நோட் திரும்பி வந்தால், அது தானே சேனலை ஆபத்தின்றி மூடும்."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "இந்த நகல் {date} அன்று {time} மணிக்குச் சேமிக்கப்பட்டது. அந்தத் தருணத்திற்குப் பிறகு பழைய ஃபோனில் பணப்பரிமாற்றங்கள் அனுப்பப்பட்டிருந்தால் அல்லது பெறப்பட்டிருந்தால், அல்லது நகல் இன்னும் ஃபோனை விட்டு வெளியேறாமல் இருந்திருந்தால் (உதாரணமாக, Wi-Fi இல்லாமல்), நகல் காலாவதியானது. அப்போது, வாலட் நிதியை எடுப்பதற்கு முன் {node} நோட் திரும்பி வந்து அதைக் கவனித்தால், மேலே காட்டப்பட்டுள்ள உங்கள் பங்கு உட்பட இந்தச் சேனலில் உள்ள அனைத்தையும் அது எடுத்துக்கொள்ளும். {node} நோட் நிரந்தரமாகப் போய்விட்டு, அதற்குக் கண்காணிப்புச் சேவையும் இல்லையென்றால், அவற்றை யாராலும் எடுக்க முடியாது. உறுதியாகத் தெரியவில்லையா? காத்திருங்கள்: இந்த விருப்பம் இங்கேயே இருக்கும், {node} நோட் திரும்பி வந்தால், சேனலை மூடுமாறு அதனிடம் கேளுங்கள் (“கட்டாய மூடலைக் கோரு”), ஆபத்தின்றி."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -862,8 +866,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "நகல் சரிபார்க்கப்படுகிறது: வாலட் காப்புப்பிரதிக் கோப்புகளை மீண்டும் படிக்கிறது, {node} நோடை இன்னொரு முறை தொடர்புகொள்ள முயல்கிறது, பிளாக்செயினைப் பார்க்கிறது. இதற்குச் சில நிமிடங்கள் ஆகலாம்."
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "வரலாற்றில் அது அனுப்பப்படாதது எனக் காட்டப்படும்: “ஒளிபரப்பு” என்பதை அழுத்த வேண்டாம், வாலட் தானே அதை அனுப்பும்."
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "வரலாற்றில் அது அனுப்பப்படாதது எனக் காட்டப்படும்: வாலட் தானே அதை அனுப்பும்."
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8346,8 +8350,8 @@ msgid "no payments in progress"
 msgstr "நடந்துகொண்டிருந்த பணப்பரிமாற்றங்கள் இல்லை"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "இந்த வாலட்டுக்குத் திரும்புவது"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "இந்த வாலட்டுக்குத் திரும்புவது, நெட்வொர்க் கட்டணம் கழித்து"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -12026,6 +12030,14 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "இந்தச் சேனலின் நிதி இந்த வாலட்டுக்குத் திரும்பிவிட்டது."
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "இந்த வாலட்டுக்குத் திரும்புவது"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

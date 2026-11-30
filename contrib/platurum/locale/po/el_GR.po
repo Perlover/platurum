@@ -743,8 +743,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "Κατά τον έλεγχο βρέθηκε νεότερη αποθηκευμένη κατάσταση αυτού του καναλιού. Δοκιμάστε ξανά: τότε το πορτοφόλι χρησιμοποιεί την πιο πρόσφατη."
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "Η συναλλαγή κλεισίματος από το αποθηκευμένο αντίγραφο έχει ήδη σταλεί. Η πρόοδός της φαίνεται στη σελίδα του καναλιού."
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "Η συναλλαγή κλεισίματος από το αποθηκευμένο αντίγραφο υπάρχει ήδη. Η πρόοδός της φαίνεται στη σελίδα του καναλιού."
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -773,10 +773,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "Το πορτοφόλι ελέγχει ήδη ένα κανάλι του κόμβου {node}. Δοκιμάστε ξανά σε ένα λεπτό."
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "Το κανάλι δεν μπόρεσε να κλείσει από το αποθηκευμένο αντίγραφο αυτή τη στιγμή ({}). Δοκιμάστε ξανά αργότερα."
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "Το κανάλι δεν μπόρεσε να κλείσει από το αποθηκευμένο αντίγραφο αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -835,8 +834,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "Η συναλλαγή κλεισίματος από το αποθηκευμένο αντίγραφο βρίσκεται στο δίκτυο, αλλά ο κόμβος {node} έδειξε ότι αυτό το αντίγραφο είναι παρωχημένο: ο κόμβος μπορεί να πάρει τα πάντα σε αυτό το κανάλι."
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "Τα κεφάλαια αυτού του καναλιού επέστρεψαν σε αυτό το πορτοφόλι."
+msgid "Your part of this channel is back in this wallet."
+msgstr "Το μερίδιό σας από αυτό το κανάλι επέστρεψε σε αυτό το πορτοφόλι."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "Ο κόμβος {node} πήρε το μερίδιό σας από αυτό το κανάλι: το αποθηκευμένο αντίγραφο ήταν παρωχημένο."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -845,8 +849,8 @@ msgstr "Το πορτοφόλι δεν στέλνει πλέον τη συναλ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "Αυτό το αντίγραφο αποθηκεύτηκε στις {date}, ώρα {time}. Αν μετά από εκείνη τη στιγμή στάλθηκαν ή λήφθηκαν πληρωμές στο παλιό τηλέφωνο ή αν το αντίγραφο δεν είχε φύγει ακόμη από το τηλέφωνο (για παράδειγμα, χωρίς Wi-Fi), το αντίγραφο είναι παρωχημένο. Τότε, αν ο κόμβος {node} επιστρέψει πριν το πορτοφόλι πάρει τα κεφάλαια και το αντιληφθεί, παίρνει τα πάντα σε αυτό το κανάλι, μαζί και το μερίδιό σας που φαίνεται παραπάνω. Αν ο κόμβος {node} έχει χαθεί οριστικά, κανείς δεν μπορεί να τα πάρει. Δεν είστε σίγουροι; Περιμένετε: αυτή η επιλογή μένει εδώ, και αν ο κόμβος {node} επιστρέψει, κλείνει ο ίδιος το κανάλι, χωρίς κίνδυνο."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "Αυτό το αντίγραφο αποθηκεύτηκε στις {date}, ώρα {time}. Αν μετά από εκείνη τη στιγμή στάλθηκαν ή λήφθηκαν πληρωμές στο παλιό τηλέφωνο ή αν το αντίγραφο δεν είχε φύγει ακόμη από το τηλέφωνο (για παράδειγμα, χωρίς Wi-Fi), το αντίγραφο είναι παρωχημένο. Τότε, αν ο κόμβος {node} επιστρέψει πριν το πορτοφόλι πάρει τα κεφάλαια και το αντιληφθεί, παίρνει τα πάντα σε αυτό το κανάλι, μαζί και το μερίδιό σας που φαίνεται παραπάνω. Αν ο κόμβος {node} έχει χαθεί οριστικά και δεν έχει υπηρεσία επιτήρησης, κανείς δεν μπορεί να τα πάρει. Δεν είστε σίγουροι; Περιμένετε: αυτή η επιλογή μένει εδώ, και αν ο κόμβος {node} επιστρέψει, ζητήστε του να κλείσει το κανάλι («Αίτημα αναγκαστικού κλεισίματος»), χωρίς κίνδυνο."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -862,8 +866,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "Έλεγχος του αντιγράφου: το πορτοφόλι διαβάζει ξανά τα αρχεία αντιγράφων ασφαλείας, δοκιμάζει ακόμη μία φορά τον κόμβο {node} και κοιτάζει την αλυσίδα μπλοκ. Αυτό μπορεί να διαρκέσει μερικά λεπτά."
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "Στο ιστορικό εμφανίζεται ως μη απεσταλμένη: μην πατήσετε «Μετάδοση», το πορτοφόλι τη στέλνει μόνο του."
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "Στο ιστορικό εμφανίζεται ως μη απεσταλμένη: το πορτοφόλι τη στέλνει μόνο του."
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8346,8 +8350,8 @@ msgid "no payments in progress"
 msgstr "καμία πληρωμή σε εξέλιξη"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "Επιστρέφει σε αυτό το πορτοφόλι"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "Επιστρέφει σε αυτό το πορτοφόλι, μείον τη χρέωση δικτύου"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -12026,6 +12030,14 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "Τα κεφάλαια αυτού του καναλιού επέστρεψαν σε αυτό το πορτοφόλι."
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "Επιστρέφει σε αυτό το πορτοφόλι"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

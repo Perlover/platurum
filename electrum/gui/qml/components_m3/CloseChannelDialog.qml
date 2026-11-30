@@ -31,6 +31,9 @@ M3FullScreenDialog {
     allowClose: !channeldetails.isClosing
 
     property string _closing_method
+    // fix1 F-B2: the person tapped a way (the chosen one too) — from then on a channel event never moves the choice; a
+    // swipe that starts on a row leaves the row not checkable while it lasts, so it is no choice
+    property bool _personChose: false
 
     ColumnLayout {
         anchors.fill: parent
@@ -99,6 +102,7 @@ M3FullScreenDialog {
                         id: closetypeCoop
                         ButtonGroup.group: closetypegroup
                         property string closetype: 'cooperative'
+                        onClicked: if (checkable) dialog._personChose = true  // a tap, not a swipe (M3SwipeGuard)
                         enabled: !channeldetails.isClosing && channeldetails.canCoopClose
                         text: qsTranslate('CloseChannelDialog', 'Cooperative close')
                     }
@@ -106,6 +110,7 @@ M3FullScreenDialog {
                         id: closetypeRemoteForce
                         ButtonGroup.group: closetypegroup
                         property string closetype: 'remote_force'
+                        onClicked: if (checkable) dialog._personChose = true  // a tap, not a swipe (M3SwipeGuard)
                         enabled: !channeldetails.isClosing && channeldetails.canRequestForceClose
                         text: qsTranslate('CloseChannelDialog', 'Request Force-close')
                     }
@@ -113,6 +118,7 @@ M3FullScreenDialog {
                         id: closetypeLocalForce
                         ButtonGroup.group: closetypegroup
                         property string closetype: 'local_force'
+                        onClicked: if (checkable) dialog._personChose = true  // a tap, not a swipe (M3SwipeGuard)
                         enabled: !channeldetails.isClosing && channeldetails.canLocalForceClose && !channeldetails.isBackup
                         text: qsTranslate('CloseChannelDialog', 'Local Force-close')
                     }
@@ -123,6 +129,7 @@ M3FullScreenDialog {
                         objectName: 'closeFromStateRow'
                         ButtonGroup.group: closetypegroup
                         property string closetype: 'from_state'
+                        onClicked: if (checkable) dialog._personChose = true  // a tap, not a swipe (M3SwipeGuard)
                         visible: channeldetails.fromStateShown
                         enabled: channeldetails.fromStateLive
                         text: qsTranslate('CloseChannelDialog', 'Close now from the saved state')
@@ -177,7 +184,7 @@ M3FullScreenDialog {
                                     role: 'bodySmall'
                                     color: m3.surfaceVariantOn
                                     wrapMode: Text.Wrap
-                                    text: qsTranslate('CloseChannelDialog', 'Comes back to this wallet')
+                                    text: qsTranslate('CloseChannelDialog', 'Comes back to this wallet, less the network fee')
                                 }
                                 M3Amount {
                                     objectName: 'closeFromStateAmount'
@@ -289,6 +296,7 @@ M3FullScreenDialog {
     // BR-296 (plan v2 D3′, F6 b): while the row waits (our network, the history, the node's reach) it is looked at
     // again every few seconds — a reach that ages out or a pause fires no event
     Timer {
+        objectName: 'closeFromStateTimer'
         interval: 5000
         repeat: true
         running: dialog.visible && channeldetails.fromStateWaiting
@@ -330,9 +338,9 @@ M3FullScreenDialog {
         }
 
         onChannelChanged: {
-            // BR-296 (plan v2 D6′, F3): a default only while nothing is checked — a later channel event never moves
-            // the person's choice; never «Close now», never the local force-close of a backup
-            if (closetypegroup.checkedButton !== null || channeldetails.isClosing)
+            // BR-296 (plan v2 D6′, F3; fix1 F-B2): the default follows the channel until the PERSON chose a way (a peer
+            // that becomes good offers cooperative then); never «Close now», never the local force-close of a backup
+            if (dialog._personChose || channeldetails.isClosing)
                 return
 
             // init default choice

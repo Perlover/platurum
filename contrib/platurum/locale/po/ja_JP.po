@@ -731,8 +731,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "確認中に、このチャネルのより新しい保存された状態が見つかりました。もう一度お試しください：その際、ウォレットは最新のものを使用します。"
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "保存されたコピーからのクローズトランザクションはすでに送信されています。進行状況はチャネルのページに表示されます。"
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "保存されたコピーからのクローズトランザクションはすでに存在します。進行状況はチャネルのページに表示されます。"
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -761,10 +761,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "ウォレットはすでに{node}とのチャネルを確認中です。1分後にもう一度お試しください。"
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "今は保存されたコピーからチャネルをクローズできませんでした（{}）。後でもう一度お試しください。"
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "今は保存されたコピーからチャネルをクローズできませんでした。後でもう一度お試しください。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -820,8 +819,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "保存されたコピーからのクローズトランザクションはネットワーク上にありますが、{node}が、このコピーは古いことを示しました：ノードはこのチャネル内のすべてを取ることができます。"
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "このチャネルの資金はこのウォレットに戻りました。"
+msgid "Your part of this channel is back in this wallet."
+msgstr "このチャネルのあなたの分は、このウォレットに戻りました。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "{node}がこのチャネルのあなたの分を取りました：保存されたコピーは古くなっていました。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -830,8 +834,8 @@ msgstr "ウォレットは、保存されたコピーからのクローズトラ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "このコピーは{date}の{time}に保存されました。その後に古いスマートフォンで支払いを送信または受信した場合、またはコピーがまだスマートフォンの外に出ていなかった場合（たとえばWi-Fiがなかったとき）、このコピーは古くなっています。その場合、ウォレットが資金を回収する前に{node}が戻ってそれに気づくと、上に表示されたあなたの分も含めて、このチャネル内のすべてを取ります。{node}が二度と戻らなければ、誰もその資金を取ることはできません。確信が持てませんか？待ちましょう：このオプションはここに残り、{node}が戻れば、リスクなしで自らチャネルをクローズします。"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "このコピーは{date}の{time}に保存されました。その後に古いスマートフォンで支払いを送信または受信した場合、またはコピーがまだスマートフォンの外に出ていなかった場合（たとえばWi-Fiがなかったとき）、このコピーは古くなっています。その場合、ウォレットが資金を回収する前に{node}が戻ってそれに気づくと、上に表示されたあなたの分も含めて、このチャネル内のすべてを取ります。{node}が二度と戻らず、監視サービスも持っていなければ、誰もその資金を取ることはできません。確信が持てませんか？待ちましょう：このオプションはここに残ります。{node}が戻ったら、リスクなしで、ノードにチャネルのクローズを依頼してください（「強制クローズをリクエスト」）。"
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -847,8 +851,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "コピーを確認中：ウォレットはバックアップファイルを再度読み取り、もう一度{node}への接続を試み、ブロックチェーンを確認します。数分かかる場合があります。"
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "履歴には未送信と表示されます：「ブロードキャスト」は押さないでください。ウォレットが自ら送信します。"
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "履歴には未送信と表示されます：ウォレットが自ら送信します。"
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8269,8 +8273,8 @@ msgid "no payments in progress"
 msgstr "進行中の支払いなし"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "このウォレットに戻る額"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "このウォレットに戻る額（ネットワーク手数料を除く）"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -11929,6 +11933,14 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "このチャネルの資金はこのウォレットに戻りました。"
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "このウォレットに戻る額"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

@@ -136,7 +136,7 @@ class Details(QObject):
     messageForceClose = pyqtProperty(str, lambda self: 'If you request a force-close, the other node will be asked to close the channel.', notify=channelChanged)
     messageForceCloseBackup = pyqtProperty(str, lambda self: '', notify=channelChanged)
     toSelfDelay = pyqtProperty(int, lambda self: 1008, notify=channelChanged)
-    isBackup = pyqtProperty(bool, lambda self: True, notify=channelChanged)
+    isBackup = pyqtProperty(bool, lambda self: self.s.get('backup', True), notify=channelChanged)
     canCoopClose = pyqtProperty(bool, lambda self: self.s['coop'], notify=channelChanged)
     canRequestForceClose = pyqtProperty(bool, lambda self: self.s['request'], notify=channelChanged)
     canLocalForceClose = pyqtProperty(bool, lambda self: self.s['local'], notify=channelChanged)
@@ -144,7 +144,7 @@ class Details(QObject):
     isClosing = pyqtProperty(bool, lambda self: self.s['closing'], notify=isClosingChanged)
     fromStateShown = pyqtProperty(bool, lambda self: self.s['shown'], notify=fromStateChanged)
     fromStateLive = pyqtProperty(bool, lambda self: self.s['live'] and not self.s['closing'], notify=fromStateChanged)
-    fromStateWaiting = pyqtProperty(bool, lambda self: False, notify=fromStateChanged)
+    fromStateWaiting = pyqtProperty(bool, lambda self: self.s.get('waiting', False), notify=fromStateChanged)
     fromStateFacts = pyqtProperty(bool, lambda self: self.s['facts'], notify=fromStateChanged)
     fromStateReason = pyqtProperty(str, lambda self: self.s['reason'], notify=fromStateChanged)
     fromStateSaved = pyqtProperty(str, lambda self: '2026-11-28 14:02', notify=fromStateChanged)
@@ -269,6 +269,37 @@ for lang in args['langs']:
     r['s5_refused'] = measure()
     w.closeDialog()
     settle()
+    # fix1 F-B3 (B's P1): ticked, another way chosen, «Close now» chosen again → the ack is cleared, the bar off
+    dialog(LIVE)
+    w.choose('from_state'); settle()
+    w.tickAck(); settle()
+    w.choose('remote_force'); settle()
+    w.choose('from_state'); settle()
+    r['b3_back_to_close_now'] = measure()
+    w.closeDialog(); settle()
+    # fix1 F-B2 (B's P2): an ORDINARY channel opened while only the local force-close is possible, then the peer is
+    # good (a channel event) → the default moves to cooperative while the person has not chosen; once they chose, never
+    d = dialog(dict(LIVE, backup=False, shown=False, live=False, facts=False, coop=False, request=False, local=True))
+    r['b2_opened'] = measure()
+    d.s['coop'] = True
+    d.channelChanged.emit(); settle()
+    r['b2_peer_good'] = measure()
+    w.closeDialog(); settle()
+    d = dialog(dict(LIVE, backup=False, shown=False, live=False, facts=False, coop=False, request=False, local=True))
+    w.choose('local_force'); settle()
+    d.s['coop'] = True
+    d.channelChanged.emit(); settle()
+    r['b2_person_chose'] = measure()
+    w.closeDialog(); settle()
+    # fix1 D-B5: the 5 s timer runs only while the row waits, and not once the dialog is closed
+    d = dialog(dict(LIVE, live=False, waiting=True, reason=cdm.from_state_reason_text('history', NODE)))
+    r['b5_waiting'] = measure()
+    w.closeOnly(); settle()
+    r['b5_closed_timer'] = w.timerRunning()
+    w.closeDialog(); settle()
+    dialog(LIVE)
+    r['b5_live'] = measure()
+    w.closeDialog(); settle()
     out.append(r)
 print('JSON ' + json.dumps(out))
 sys.stdout.flush()
@@ -302,6 +333,13 @@ _SCENE = r'''ApplicationWindow {
         if (component.status !== Component.Ready) console.log('ERR ' + component.errorString())
         _dlg = component.createObject(app, { channelid: 'ab' })
         _dlg.open()
+    }
+    function closeOnly() { if (_dlg) { _dlg.allowClose = true; _dlg.close() } }
+    function timerRunning() {
+        // a Timer is no Item: it sits in the popup's contentData, not among children
+        var d = _dlg.contentData || []
+        for (var i = 0; i < d.length; i++) if (d[i] && d[i].objectName === 'closeFromStateTimer') return d[i].running
+        return null
     }
     function closeDialog() {
         if (_dlg) { _dlg.allowClose = true; _dlg.close(); _dlg.destroy() }
@@ -364,7 +402,8 @@ _SCENE = r'''ApplicationWindow {
             checked: checked, rows: states, barEnabled: bar.enabled, barText: '' + bar.text,
             ackShown: ack.visible, ackChecked: ack.checked, factsShown: facts.visible,
             reasonShown: reason.visible, reason: '' + reason.text, busyShown: busy.visible, busy: '' + busy.text,
-            topShown: top ? top.visible : null, allowClose: _dlg.allowClose, outside: outside, texts: texts
+            topShown: top ? top.visible : null, allowClose: _dlg.allowClose, outside: outside, texts: texts,
+            timer: timerRunning()
         })
     }
 }
@@ -459,6 +498,29 @@ class TestTheCloseDialog(unittest.TestCase):
                                   s['ackShown'], s['rows']['from_state']['checked']))
                 if one['lang'] == 'en_UK':
                     self.assertEqual(STALE_EN, s['reason'])
+
+    def test_b3_another_choice_clears_the_ack(self):
+        """fix1 F-B3: ticked, «Request Force-close» chosen, «Close now» chosen again → unticked, the bar off"""
+        for key, one in self.each():
+            with self.subTest(key=key, lang=one['lang']):
+                s = one['b3_back_to_close_now']
+                self.assertEqual(('from_state', False, False), (s['checked'], s['ackChecked'], s['barEnabled']))
+
+    def test_b2_the_default_follows_until_the_person_chooses(self):
+        """fix1 F-B2: an ordinary channel — local force-close the default at open; the peer good → cooperative; a
+        person who chose local force-close keeps it"""
+        for key, one in self.each():
+            with self.subTest(key=key, lang=one['lang']):
+                self.assertEqual(('local_force', 'cooperative', 'local_force', False),
+                                 (one['b2_opened']['checked'], one['b2_peer_good']['checked'],
+                                  one['b2_person_chose']['checked'], one['b2_opened']['rows']['from_state']['visible']))
+
+    def test_b5_the_timer_runs_only_while_waiting(self):
+        """fix1 D-B5: the row waits → the timer runs; the dialog closed → it stops; the row live → it does not run"""
+        for key, one in self.each():
+            with self.subTest(key=key, lang=one['lang']):
+                self.assertEqual((True, False, False),
+                                 (one['b5_waiting']['timer'], one['b5_closed_timer'], one['b5_live']['timer']))
 
     def test_nothing_past_360_dp(self):
         for key, one in self.each():

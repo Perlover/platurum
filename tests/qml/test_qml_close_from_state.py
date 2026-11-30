@@ -22,6 +22,7 @@ from electrum.lnchannel import ChannelState
 from electrum.lnutil import LOCAL, REMOTE
 from electrum.lnworker import SavedStateOutcome, SavedStateReading, ChannelBackupSource, ChannelBackupPeerUnreachable
 from electrum.util import TxMinedInfo
+from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 from electrum.gui.qml import qechannelrestore as crm
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.gui.qml.qechanneldetails import QEChannelDetails, from_state_reason_text
@@ -50,7 +51,7 @@ T_UNREAD = ('A backup file did not answer in time: it may be out of reach or slo
             'it and try again.')
 T_NEWER = ('A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest '
            'one.')
-T_PUBLISHED = 'The closing transaction from the saved copy is already sent. Its progress is on the channel page.'
+T_PUBLISHED = 'The closing transaction from the saved copy already exists. Its progress is on the channel page.'
 T_NO_SOURCE = ('The wallet cannot read the backup file again just now, so it cannot check that this copy is the '
                'newest. Pick the backup file again on the restore page.')
 T_MAP = "The wallet's map of the Lightning network is still loading. Try again in a few minutes."
@@ -62,7 +63,7 @@ T_IN_PROGRESS = 'The wallet is already checking a channel of Kestrel. Try again 
 
 
 def T_UNKNOWN(code):
-    return f'The channel could not be closed from the saved copy now ({code}). Try again later.'
+    return 'The channel could not be closed from the saved copy now. Try again later.'  # fix1 item 8: no raw code
 
 
 P_SENT = 'The closing transaction from the saved copy is sent: waiting for a block.'
@@ -77,8 +78,10 @@ P_PROVEN = ('Kestrel showed that this copy is out of date: the wallet will not s
             'it would give the node everything in this channel.')
 P_PROVEN_SEEN = ('The closing transaction from the saved copy is in the network, but Kestrel showed that this copy is '
                  'out of date: the node can take everything in this channel.')
-P_SWEPT = 'The funds of this channel are back in this wallet.'
-NOTE = 'It shows in the history as not sent: do not press Broadcast, the wallet sends it itself.'
+P_SWEPT = 'Your part of this channel is back in this wallet.'
+NOTE = 'It shows in the history as not sent: the wallet sends it by itself.'
+P_WITHDRAWN = 'The wallet no longer sends its closing transaction from the saved copy: '
+P_TAKEN = 'Kestrel took your part of this channel: the saved copy was out of date.'
 TX_LINE = 'This is the closing transaction of a channel from its saved copy: the wallet sends it by itself.'
 
 
@@ -275,6 +278,8 @@ class TestTheWindowRun(_Window):
         got = self.outcomes(dialog)
         self.press(dialog)
         await self.until(lambda: got)
+        TestThePageProgress.age(self, b)
+        page._fs_mark()
         await self.until(lambda: page.fromStateProgress == 'dropped', timeout=2)
         self.assertEqual(('dropped', P_DROPPED, NOTE, True),
                          (page.fromStateProgress, page.fromStateProgressText, page.fromStateBroadcastNote, bool(heard)))
@@ -564,12 +569,19 @@ class TestThePageProgress(_Window):
         d._fs_mark()
         return d.fromStateProgress, d.fromStateProgressText, d.fromStateBroadcastNote
 
+    def age(self, b):
+        """fix1 D-B6: the send a minute old (a fresh one reads `sent` while the server has not reported it)"""
+        b._ss_update(self.mine.channel_id.hex(), lambda e: e.__setitem__(
+            'published', {**e['published'], 'last_ts': int(e['published']['last_ts']) - 61}))
+
     async def test_c_p1_p3_sent_dropped_local_and_absent(self):
         b, cb, d = await self.published()
+        self.age(b)
         local = self.read(d)
         b.wallet.adb.add_unverified_or_unconfirmed_tx(self.txid(), 0)
         mempool = self.read(d)
         b2, cb2, d2 = await self.published()
+        self.age(b2)
         b2._ss_remove_local(self.txid())
         absent = self.read(d2)
         self.assertEqual((('dropped', P_DROPPED, NOTE), ('sent', P_SENT, ''), ('dropped', P_DROPPED, '')),
@@ -607,9 +619,11 @@ class TestThePageProgress(_Window):
         self.assertEqual((('mined', P_MINED(delay - 3), ''), ('mined', P_MINED(delay - 3), '')), (mined, withdrawn))
 
     async def test_c_p8_swept_through_the_real_redeem(self):
-        """the page's object saw our commitment live; the watcher's own state update (keep_watching False) takes the
-        backup to REDEEMED and removes it with its entry → swept; an object that never saw it live → nothing"""
+        """the page's object saw our commitment live; our to_local swept to this wallet; the watcher's own state update
+        (keep_watching False) takes the backup to REDEEMED and removes it with its entry → swept; an object that never
+        saw it live → nothing"""
         b, cb, d = await self.published()
+        self.age(b)
         seen = self.read(d)
         never = QEChannelDetails()
         self.addCleanup(delete_qobject, never)
@@ -619,6 +633,11 @@ class TestThePageProgress(_Window):
         never._fs_seen_txid = None
         never._fs_check = None
         tip = b.wallet.adb.get_local_height()
+        # fix1 F-A2: our commitment mined and its to_local swept to THIS wallet's address (as the watcher does)
+        b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 150, timestamp=1, txpos=1,
+                                                              header_hash='00' * 32))
+        TestFix1ThePageProgress.mine_tx(self, b, TestFix1ThePageProgress.to_local_spend(
+            self, b, b.wallet.get_receiving_address()), tip)
         cb.update_onchain_state(funding_txid=self.mine.funding_outpoint.txid,
                                 funding_height=TxMinedInfo(_height=tip - 200, conf=201, timestamp=1, txpos=1),
                                 closing_txid=self.txid(),
@@ -691,8 +710,11 @@ class TestTheTransactionPage(_Window):
         self.assertEqual(((False, TX_LINE, [], []), (False, P_PROVEN)), (plain, (t.canBroadcast, t.savedStateText)))
 
     async def test_c_t2_an_unrelated_local_tx_builds_nothing(self):
-        """E2: three imported backups, an unrelated LOCAL tx's page → no commitment built, Broadcast kept"""
+        """E2 + fix1 F-B4 (B's P3): three imported backups, our commitment published beside it (sent, LOCAL); an
+        unrelated LOCAL tx's page → no commitment built, no line, Broadcast kept, its export whole"""
         b, cb = self.restored()
+        await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        self.assertEqual(TX_HEIGHT_LOCAL, b.wallet.adb.get_tx_height(self.txid()).height())
         for seed in (b'\x62', b'\x63'):
             peer = self.create_mock_lnwallet(name='peer')
             from ..lnhelpers import create_test_channels
@@ -706,4 +728,124 @@ class TestTheTransactionPage(_Window):
         real = b._ss_build
         b._ss_build = lambda *a, **kw: (builds.append(1), real(*a, **kw))[1]
         t = self.tx_page(other.txid())
-        self.assertEqual(('', 0), (t.savedStateText, len(builds)))
+        self.assertEqual(('', 0, True, 4), (t.savedStateText, len(builds), t.canBroadcast, len(t.getSerializedTx())))
+
+    async def test_c_t3_a_withdrawn_commitment_back_in_the_history(self):
+        """F-A1 (A's PA1 inverted): the core WITHDREW our commitment (a proof; a stale state at the re-read) and took its
+        LOCAL copy out; a server re-teaches it and it is LOCAL again — the tx page still offers no Broadcast, no
+        Share/export, the slots refuse, and its line says why"""
+        cases = (('proof', P_PROVEN), ('stale', P_WITHDRAWN + T_STALE))
+        for why, line in cases:
+            with self.subTest(why=why):
+                b, cb = self.restored()
+                await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+                if why == 'proof':
+                    b.db.get_dict('imported_channel_proofs')[self.mine.channel_id.hex()] = {
+                        'ts': 1, 'nrn': self.clean.ctn + 1, 'ctn': self.clean.ctn}
+                else:
+                    stale = _core.TestK2K3EvidenceOverAPublishedCommitment.of_kind(self.clean, 'stale')
+                    self.sources[:] = [SavedStateReading('file://a', True, ChannelBackupSource(
+                        'records', (self.pkg(self.a, self.mine, stale.to_bytes(), seq=8),)), False)]
+                out = await b.close_channel_from_saved_state(self.mine.channel_id, trigger='retry')
+                pub = b._ss_entry(self.mine.channel_id.hex())['published']
+                self.assertEqual((why if why == 'stale' else 'proven', 'withdrawn', None, None),
+                                 (out.refusal, pub['state'], pub['raw'], b.wallet.adb.get_transaction(self.txid())))
+                b.wallet.adb.add_transaction(self.mine.force_close_tx())  # re-learned, then dropped again: LOCAL
+                self.assertEqual(TX_HEIGHT_LOCAL, b.wallet.adb.get_tx_height(self.txid()).height())
+                t = self.tx_page(self.txid())
+                broadcasts = []
+                with mock.patch.object(self.qw, 'broadcast', lambda tx: broadcasts.append(tx)):
+                    t.broadcast()
+                self.assertEqual((False, line, [], []),
+                                 (t.canBroadcast, t.savedStateText, t.getSerializedTx(), broadcasts))
+
+
+class TestFix1ThePageProgress(_Window):
+    """fix1 F-A2, D-B6, item 7: the page's progress never promises funds a foreign tx took; right after a send it says
+    sent; the core's 'saved_state' event marks the snapshot; an outcome after the wallet went away is dropped"""
+
+    published = TestThePageProgress.published
+    read = TestThePageProgress.read
+
+    def to_local_spend(self, b, address):
+        """a tx spending our commitment's to_local output (found by the core's own sweep info) to `address`"""
+        from electrum.transaction import PartialTransaction, PartialTxOutput, Transaction
+        ctx = b.wallet.adb.get_transaction(self.txid())
+        info = next(v for v in self.cb.create_sweeptxs_for_our_ctx(ctx).values()
+                    if v is not None and v.name == 'our_ctx_to_local')
+        txin = info.txin
+        tx = PartialTransaction.from_io([txin], [PartialTxOutput.from_address_and_value(address, txin.value_sats() - 500)],
+                                        locktime=0, version=2)
+        tx.inputs()[0].witness = bytes.fromhex('010100')  # a stand-in witness: only the spend matters here
+        return Transaction(tx.serialize_to_network(include_sigs=True))
+
+    @staticmethod
+    def foreign_address():
+        from electrum import bitcoin
+        return bitcoin.script_to_p2wsh(b'\x51')  # an address of nobody in this wallet
+
+    def mine_tx(self, b, tx, height):
+        b.wallet.adb.add_transaction(tx)
+        b.wallet.adb.add_verified_tx(tx.txid(), TxMinedInfo(_height=height, timestamp=1, txpos=1, header_hash='00' * 32))
+
+    def redeem(self, cb):
+        tip = self.b.wallet.adb.get_local_height()
+        cb.update_onchain_state(funding_txid=self.mine.funding_outpoint.txid,
+                                funding_height=TxMinedInfo(_height=tip - 200, conf=201, timestamp=1, txpos=1),
+                                closing_txid=self.txid(),
+                                closing_height=TxMinedInfo(_height=tip - 150, conf=151, timestamp=2, txpos=1),
+                                keep_watching=False)
+
+    async def test_c_p14_to_local_taken_by_a_foreign_tx(self):
+        """F-A2 (A's PA2 inverted): mined, then a foreign tx spends our to_local → no «can be taken», no «back in this
+        wallet» — the node took it — also across the real redeem"""
+        b, cb, d = await self.published()
+        tip = b.wallet.adb.get_local_height()
+        b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 2, timestamp=1, txpos=1, header_hash='00' * 32))
+        delay = self.mine.config[REMOTE].to_self_delay
+        mined = self.read(d)
+        self.mine_tx(b, self.to_local_spend(b, self.foreign_address()), tip)
+        taken = self.read(d)
+        self.redeem(cb)
+        self.assertEqual(ChannelState.REDEEMED, cb.get_state())
+        self.assertEqual((('mined', P_MINED(delay - 3), ''), ('taken', P_TAKEN, ''), ('taken', P_TAKEN, '')),
+                         (mined, taken, self.read(d)))
+
+    async def test_c_p16_withdrawn_as_revoked_then_mined_promises_nothing(self):
+        """F-A2 sibling: an entry the core withdrew for stale / final / newer / proven whose commitment is then mined →
+        the withdrawn line, never «can be taken»"""
+        got = []
+        for reason, text in (('stale', T_STALE), ('final', T_FINAL), ('newer', T_NEWER), ('proven', T_PROVEN)):
+            b, cb, d = await self.published()
+            b._ss_update(self.mine.channel_id.hex(), lambda e: e.__setitem__(
+                'published', {**e['published'], 'state': 'withdrawn', 'reason': reason, 'raw': None}))
+            tip = b.wallet.adb.get_local_height()
+            b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 2, timestamp=1, txpos=1,
+                                                                  header_hash='00' * 32))
+            got.append(self.read(d))
+        self.assertEqual([('withdrawn', P_WITHDRAWN + t, '') for t in (T_STALE, T_FINAL, T_NEWER, T_PROVEN)], got)
+
+    async def test_c_p15_right_after_the_send_it_is_sent(self):
+        """D-B6: our commitment still LOCAL (the server has not reported it) but sent less than a minute ago → sent, no
+        Broadcast note; the same entry a minute later → dropped + the note"""
+        b, cb, d = await self.published()
+        fresh = self.read(d)
+        b._ss_update(self.mine.channel_id.hex(), lambda e: e.__setitem__(
+            'published', {**e['published'], 'last_ts': int(e['published']['last_ts']) - 61}))
+        self.assertEqual((('sent', P_SENT, ''), ('dropped', P_DROPPED, NOTE)), (fresh, self.read(d)))
+
+    async def test_c_w19_the_saved_state_event_and_a_gone_wallet(self):
+        """item 7: the core's 'saved_state' event (a deadline / retry run) marks the snapshot; an outcome delivered after
+        the object let its wallet go raises nothing and says nothing"""
+        from electrum import util
+        b, cb = self.restored()
+        d = self.details()
+        d.fromStateRow
+        heard = []
+        d.fromStateChanged.connect(lambda: heard.append(1))
+        util.trigger_callback('saved_state', b.wallet, self.mine.channel_id, SavedStateOutcome(refusal='unread'))
+        await self.until(lambda: heard, timeout=2)
+        got = self.outcomes(d)
+        d.wallet = None
+        d._from_state_done(d._fs_run, SavedStateOutcome(refusal='our_network'))
+        self.assertEqual((True, []), (bool(heard), got))

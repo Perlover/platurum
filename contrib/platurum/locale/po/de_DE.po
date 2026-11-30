@@ -735,8 +735,8 @@ msgid "A newer saved state of this channel was found while checking. Try again: 
 msgstr "Bei der Prüfung wurde ein neuerer gespeicherter Zustand dieses Kanals gefunden. Versuchen Sie es erneut: Die Geldbörse verwendet dann den neuesten."
 
 msgctxt "ChannelBackup"
-msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
-msgstr "Die Schließungstransaktion aus der gespeicherten Kopie ist bereits gesendet. Ihr Fortschritt steht auf der Seite des Kanals."
+msgid "The closing transaction from the saved copy already exists. Its progress is on the channel page."
+msgstr "Die Schließungstransaktion aus der gespeicherten Kopie existiert bereits. Ihr Fortschritt steht auf der Seite des Kanals."
 
 msgctxt "ChannelBackup"
 msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
@@ -765,10 +765,9 @@ msgctxt "ChannelBackup"
 msgid "The wallet is already checking a channel of {node}. Try again in a minute."
 msgstr "Die Geldbörse prüft bereits einen Kanal von {node}. Versuchen Sie es in einer Minute erneut."
 
-#, python-brace-format
 msgctxt "ChannelBackup"
-msgid "The channel could not be closed from the saved copy now ({}). Try again later."
-msgstr "Der Kanal konnte jetzt nicht aus der gespeicherten Kopie geschlossen werden ({}). Versuchen Sie es später erneut."
+msgid "The channel could not be closed from the saved copy now. Try again later."
+msgstr "Der Kanal konnte jetzt nicht aus der gespeicherten Kopie geschlossen werden. Versuchen Sie es später erneut."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -827,8 +826,13 @@ msgid "The closing transaction from the saved copy is in the network, but {node}
 msgstr "Die Schließungstransaktion aus der gespeicherten Kopie ist im Netzwerk, aber {node} hat gezeigt, dass diese Kopie veraltet ist: Der Knoten kann alles in diesem Kanal nehmen."
 
 msgctxt "ChannelBackup"
-msgid "The funds of this channel are back in this wallet."
-msgstr "Das Guthaben dieses Kanals ist zurück in dieser Geldbörse."
+msgid "Your part of this channel is back in this wallet."
+msgstr "Ihr Anteil an diesem Kanal ist zurück in dieser Geldbörse."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} took your part of this channel: the saved copy was out of date."
+msgstr "{node} hat Ihren Anteil an diesem Kanal genommen: Die gespeicherte Kopie war veraltet."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -837,8 +841,8 @@ msgstr "Die Geldbörse sendet ihre Schließungstransaktion aus der gespeicherten
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
-msgstr "Diese Kopie wurde am {date} um {time} gespeichert. Wenn nach diesem Zeitpunkt auf dem alten Telefon Zahlungen gesendet oder empfangen wurden oder die Kopie das Telefon noch nicht verlassen hatte (zum Beispiel ohne WLAN), ist die Kopie veraltet. Wenn {node} dann zurückkommt, bevor die Geldbörse das Guthaben abholt, und es bemerkt, nimmt der Knoten alles in diesem Kanal, einschließlich Ihres oben gezeigten Anteils. Ist {node} für immer weg, kann niemand das Guthaben nehmen. Nicht sicher? Warten Sie: Diese Option bleibt hier, und wenn {node} zurückkommt, schließt er den Kanal selbst, ohne Risiko."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+msgstr "Diese Kopie wurde am {date} um {time} gespeichert. Wenn nach diesem Zeitpunkt auf dem alten Telefon Zahlungen gesendet oder empfangen wurden oder die Kopie das Telefon noch nicht verlassen hatte (zum Beispiel ohne WLAN), ist die Kopie veraltet. Wenn {node} dann zurückkommt, bevor die Geldbörse das Guthaben abholt, und es bemerkt, nimmt der Knoten alles in diesem Kanal, einschließlich Ihres oben gezeigten Anteils. Ist {node} für immer weg und hat keinen Überwachungsdienst, kann niemand das Guthaben nehmen. Nicht sicher? Warten Sie: Diese Option bleibt hier, und wenn {node} zurückkommt, bitten Sie ihn, den Kanal zu schließen („Erzwungenes-Schließen anfordern“), ohne Risiko."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -854,8 +858,8 @@ msgid "Checking the copy: the wallet reads the backup files again, tries {node} 
 msgstr "Kopie wird geprüft: Die Geldbörse liest die Backup-Dateien erneut, versucht noch einmal, {node} zu erreichen, und sieht in der Blockchain nach. Das kann einige Minuten dauern."
 
 msgctxt "ChannelBackup"
-msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
-msgstr "Im Verlauf wird sie als nicht gesendet angezeigt: Tippen Sie nicht auf „Übertragen“, die Geldbörse sendet sie selbst."
+msgid "It shows in the history as not sent: the wallet sends it by itself."
+msgstr "Im Verlauf wird sie als nicht gesendet angezeigt: Die Geldbörse sendet sie von selbst."
 
 msgctxt "ChannelDetails"
 msgid "Local"
@@ -8293,8 +8297,8 @@ msgid "no payments in progress"
 msgstr "keine laufenden Zahlungen"
 
 msgctxt "CloseChannelDialog|"
-msgid "Comes back to this wallet"
-msgstr "Kommt zurück in diese Geldbörse"
+msgid "Comes back to this wallet, less the network fee"
+msgstr "Kommt zurück in diese Geldbörse, abzüglich der Netzwerkgebühr"
 
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
@@ -11970,6 +11974,14 @@ msgstr "OTP-Geheimnis anfordern"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "The funds of this channel are back in this wallet."
+#~ msgstr "Das Guthaben dieses Kanals ist zurück in dieser Geldbörse."
+
+#~ msgctxt "CloseChannelDialog|"
+#~ msgid "Comes back to this wallet"
+#~ msgstr "Kommt zurück in diese Geldbörse"
 
 #~ msgctxt "ChannelBackup|"
 #~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."

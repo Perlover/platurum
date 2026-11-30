@@ -1002,6 +1002,58 @@ class TestPrecision(unittest.TestCase):
                 self.assertLessEqual(_line_need(r['steps'][1])[0], need + 0.5)
 
 
+# BR-304 fix1 (re-review A-1, N2): the currencies the person picks one after another in Settings, the sums staying — a
+# 2-decimal code, a 3-decimal one, the 2-decimal one again, an 8-decimal one — and each one's fiat value of 5 sat, by
+# hand: 5 x 87 654.32 / 10^8 = 0.0044 EUR -> «0.00»; 5 x 33 012.345 / 10^8 = 0.00165 BHD -> «0.002»;
+# 5 x 1 / 10^8 = 0.00000005 BTC -> «0.00000005»
+CCY_CHANGE = (('EUR', '0.00'), ('BHD', '0.002'), ('EUR', '0.00'), ('BTC', '0.00000005'))
+
+
+class TestCurrencyChange(unittest.TestCase):
+    """BR-304 fix1 decision 1 («the grid re-decides when the person changes the fiat currency»), re-review A-1 N2: a
+    phone at x1.0, the rate known, the SAME few sat in each part (FLIP_SUMS «dust») at every step of one driver, and
+    ONLY the currency changing (CCY_CHANGE) — no sum's text changes, so only the currency's own signal can re-decide the
+    grid. At each step: the parts' columns those the worst-case line measured apart from the tab gives (_worst_need: a
+    bare text of the fiat value's role with the hand table's decimals — EUR 2, PRECISION — never QEFX's), which puts
+    EUR side by side and BHD / BTC one under the other (the frame's premise, asserted first: else the cell tests no
+    change); the fiat of both parts beside the sats (design v2 §3: every x1.0 frame on a phone); and the card's height
+    the design's table gives for that grid with nothing under the sats (_HEIGHTS at 360 x1.0: side by side, its «0»
+    row; one under the other with the fiat beside, its «21 000» row)"""
+
+    @classmethod
+    def setUpClass(cls):
+        decimals = dict(EUR=2, **PRECISION)
+        frames = [_frame('ccy-%d-%s' % (i, ccy), FLIP_SUMS['dust'], ccy, 360, 'x1.0', decimals=decimals[ccy])
+                  for i, (ccy, _fiat) in enumerate(CCY_CHANGE)]
+        cls.runs = list(zip(frames, _run(frames)))
+        print('FIAT-TILES currency change (sideBySide, the fiat place, card height; worst-case need, half)', json.dumps(
+            {f['name']: [m['sideBySide'], [m['tiles'][t]['fiatWhere'] for t in ('on', 'ln')], m['card']['height'],
+                         _worst_need(m, m['ruler'])] for f, m in cls.runs}))
+
+    def setUp(self):
+        # the steps are what the cell says: the same sats drawn in both parts, the new currency's fiat value by hand
+        self.assertEqual([(('5', '5'), ((APPROX + fiat, ccy),) * 2) for ccy, fiat in CCY_CHANGE],
+                         [(tuple(m['tiles'][t]['sats']['text'] for t in ('on', 'ln')),
+                           tuple(_fiat_text(m['tiles'][t]) for t in ('on', 'ln'))) for _f, m in self.runs])
+        # the columns measured apart from the tab: a half holds the worst-case line (3 dp or more away, else no verdict)
+        self.want = []
+        for _f, m in self.runs:
+            need, half = _worst_need(m, m['ruler'])
+            if abs(need - half) < 3:
+                raise AssertionError('too close to judge: %r %r' % (need, half))
+            self.want.append(need < half)
+        self.assertEqual([True, False, True, False], self.want, 'the premise of the frame')
+
+    def test_the_columns_follow_the_currency(self):
+        self.assertEqual([(w, ['beside', 'beside']) for w in self.want],
+                         [(m['sideBySide'], [m['tiles'][t]['fiatWhere'] for t in ('on', 'ln')]) for _f, m in self.runs])
+
+    def test_the_height_follows_the_currency(self):
+        side, stacked = _HEIGHTS[('0', 'EUR', 360, 'x1.0')], _HEIGHTS[('21k', 'EUR', 360, 'x1.0')]
+        self.assertEqual([side if w else stacked for w in self.want],
+                         [round(m['card']['height']) for _f, m in self.runs])
+
+
 class TestCheapUnit(unittest.TestCase):
     """RECORDED, not a goal: a currency whose unit is worth less than a sat (IDR: more whole digits than the sats) is NOT
     bounded by the worst-case line — accepted 30.11 by the coordinator, BR-304 fix1 decision 2. In its band of sums

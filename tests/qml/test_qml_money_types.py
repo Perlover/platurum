@@ -311,23 +311,12 @@ ALLOWED_QML = {
     ('components_m3/controls/M3AmountField.qml', 'var text = amount.msatPrecision || sats.msatsInt % 1000 != 0', 'S3'): 'display',
     # a string concatenation in a log line, not arithmetic
     ('components_m3/InvoicePage.qml', "console.log('amountOverride satsIntChanged, sats=' + invoice.amountOverride.satsInt)", 'S3'): 'log text',
-    # an on-chain invoice's amount, kept in msat by the sheet's model, shown in sat: a unit for display, not a sum
-    ('components_m3/ExplainMoneySheet.qml', 'formatSats(root.p.A / 1000)', 'S6'): 'display unit',
-    # the same amount alone in its place (the sheet «pay», «Amount to send» of an on-chain invoice): display unit
-    ('components_m3/ExplainMoneySheet.qml', '_alone(root.p.A / 1000)', 'S6'): 'display unit',
-    # the shortfall of an on-chain payment, kept in msat by the sheet's model, shown in sat: display unit
-    ('components_m3/ExplainMoneySheet.qml', '_alone(root.p.D / 1000)', 'S6'): 'display unit',
 }
 # found by the census and not fixed in this batch: (file, name or line text, signature) -> the coordinator files an item
 KNOWN_PY = {}
-KNOWN_QML = {
-    # «Can send»: «%2 less than the Lightning balance» — the difference of two amounts subtracted in QML (BR-292 rule 3)
-    # -> the coordinator files an item (the difference belongs to Python, ExplainMoney's model)
-    ('components_m3/ExplainMoneySheet.qml', 'formatSats((m.lightning || 0) - (m.total || 0))', 'S6'): 'known',
-    # a channel's 'below' card: «you have %1, no more than the reserve %2», %1 = the side less what is in flight, a
-    # difference of millisatoshi subtracted in QML (BR-292 rule 3) -> the coordinator files an item (with the line above)
-    ('components_m3/ExplainMoneySheet.qml', '_msatNum(card.L - card.P)', 'S6'): 'known',
-}
+# (BR-300: the sheet's two differences «less than the Lightning balance» and the 'below' card's «you have %1», and its
+# three on-chain amounts shown in sat, are fields of the Python maps now: no entry of ExplainMoneySheet.qml is left)
+KNOWN_QML = {}
 # the QML functions that hand their first argument, an amount, on to a call that shows it (S6 reads their first
 # argument as it reads Config.formatSats'): (file relative to electrum/gui/qml, function) -> what it shows
 WRAPPERS = {

@@ -32,6 +32,13 @@ Item {
     // snapshot as the windows «Can send» / «Can receive» (their totals), on the same events as the balance
     property string formattedLightningCanSend
     property string formattedLightningCanReceive
+    // Platurum (BR-295, design fiat-tiles v2 §2.1, §2.2): the fiat value of each part — Python's string (QEFX.fiatValue,
+    // the call of the total's fiat value); '' while fiat is off, without a rate and for a part at 0: no fiat in that part
+    property string formattedConfirmedFiat
+    property string formattedLightningFiat
+    // BR-295 (design v2 §3, variant 2): fiat is on and a part holds money — a fiat value is due in the parts (shown once
+    // the rate is known). Only then the grid below may stack the parts for it: fiat off or both parts at 0 — as before
+    property bool partsFiatDue
 
     function setBalances() {
         if (!Daemon.currentWallet)
@@ -41,8 +48,20 @@ Item {
         root.formattedLightningBalance = Config.formatSats(Daemon.currentWallet.lightningBalance)
         root.formattedLightningCanSend = Config.formatSats(Daemon.currentWallet.lightningCanSend)
         root.formattedLightningCanReceive = Config.formatSats(Daemon.currentWallet.lightningCanReceive)
+        // BR-295: the parts' fiat values and the total's «≈» — on the same events and in the same moment as the total's
+        // value; QML only reads the amounts' isEmpty and glues «≈» (BR-292: no arithmetic on amounts here)
+        var fiatShown = Daemon.fx.enabled && Daemon.fx.rateKnown
+        var onchain = Daemon.currentWallet.confirmedBalance
+        var lightning = Daemon.currentWallet.lightningBalance
+        root.formattedConfirmedFiat = fiatShown && !onchain.isEmpty ? Daemon.fx.fiatValue(onchain, false) : ''
+        root.formattedLightningFiat = fiatShown && !lightning.isEmpty ? Daemon.fx.fiatValue(lightning, false) : ''
+        root.partsFiatDue = Daemon.fx.enabled && (!onchain.isEmpty || !lightning.isEmpty)
         if (Daemon.fx.enabled) {
-            root.formattedTotalBalanceFiat = Daemon.fx.fiatValue(Daemon.currentWallet.totalBalance, false)
+            // BR-295 (design v2 §2.4): «≈» before the total's value, as the parts' — only with a rate and a total not 0
+            // (an exact 0 is not «about 0»: «0.00 EUR»; without a rate «No data EUR», both as before)
+            var approx = fiatShown && !Daemon.currentWallet.totalBalance.isEmpty
+            root.formattedTotalBalanceFiat = (approx ? '\u2248\u00a0' : '')
+                + Daemon.fx.fiatValue(Daemon.currentWallet.totalBalance, false)
         }
     }
 
@@ -247,7 +266,19 @@ Item {
                             visible: root._showBalance && root._lightning
                             readonly property bool partsFit: Math.max(onchainPart.needWidth, lightningPart.needWidth)
                                 <= (width - columnSpacing) / 2
-                            columns: root._narrow || !partsFit ? 1 : 2
+                            // BR-295 (design v2 §3, variant 2): with a fiat value due in the parts, side by side only
+                            // where a half holds the amount's line «sats + 12 dp + fiat» at full size (a wide screen);
+                            // due but no rate yet — one under the other too (the rate comes anew after every start: no
+                            // jump of the card on a phone then). Nothing due (fiat off, both parts at 0): as before
+                            readonly property real _innerOne: width - 2 * m3.space12
+                            readonly property real _innerHalf: (width - columnSpacing) / 2 - 2 * m3.space12
+                            readonly property real _lineNeed: Math.max(onchainPart.lineNeed, lightningPart.lineNeed)
+                            readonly property bool _fiatKnown: root.formattedConfirmedFiat !== ''
+                                || root.formattedLightningFiat !== ''
+                            readonly property bool _halfHolds: !root.partsFiatDue || _fiatKnown && _lineNeed <= _innerHalf
+                            columns: root._narrow || !partsFit || !_halfHolds ? 1 : 2
+                            // both parts alike: the fiat beside the sats when the line fits in each part, else below
+                            readonly property bool fiatBeside: _lineNeed <= (columns === 2 ? _innerHalf : _innerOne)
                             rowSpacing: m3.space8
                             columnSpacing: m3.space8
 
@@ -262,6 +293,9 @@ Item {
                                 iconColor: m3.primary
                                 title: qsTranslate('BalanceSummary', 'On-chain')
                                 amountText: root.formattedConfirmedBalance
+                                fiatText: root.formattedConfirmedFiat
+                                fiatCurrency: Daemon.fx.fiatCurrency
+                                fiatBeside: partsGrid.fiatBeside
                                 topic: 'onchain'
                             }
                             HomeBalancePart {
@@ -274,6 +308,9 @@ Item {
                                 iconColor: m3.tertiary
                                 title: qsTranslate('BalanceSummary', 'Lightning')
                                 amountText: root.formattedLightningBalance
+                                fiatText: root.formattedLightningFiat
+                                fiatCurrency: Daemon.fx.fiatCurrency
+                                fiatBeside: partsGrid.fiatBeside
                                 sendText: root.formattedLightningCanSend
                                 receiveText: root.formattedLightningCanReceive
                                 topic: 'lightning'
@@ -489,6 +526,16 @@ Item {
         property string receiveText
         readonly property real needWidth: 18 + m3.space4 + titleLabel.labelImplicitWidth + titleLabel.iconSpace
             + 2 * m3.space12
+        // BR-295 (design v2 §2.3, §3 variant 2): the part's fiat value ('' = none: fiat off, no rate, the part at 0) shown
+        // «≈ N CODE», the «≈» glued by a no-break space (as the fiat lines of the Receive / Send windows); never under
+        // «↗ / ↙». `fiatBeside`: the card's decision, both parts alike; `lineNeed`: the width the amount's line takes at
+        // full size — the sats and their unit, and with a fiat value 12 dp and the fiat value on one line
+        property string fiatText
+        property string fiatCurrency
+        property bool fiatBeside: false
+        readonly property string fiatShown: '\u2248\u00a0' + fiatText
+        readonly property real _satsLine: Math.ceil(satsProbe.implicitWidth) + m3.space4 + Math.ceil(unitProbe.implicitWidth)
+        readonly property real lineNeed: fiatText === '' ? _satsLine : _satsLine + m3.space12 + fiatBelow.implicitWidth
 
         implicitHeight: partLayout.implicitHeight + 2 * m3.space12
         implicitWidth: partLayout.implicitWidth + 2 * m3.space12
@@ -533,15 +580,64 @@ Item {
                     value: part.radius
                 }
             }
-            HomeFitAmount {
+            // BR-295 (design v2 §3, variant 2): the amount's line — the sats at the left, the fiat value at the RIGHT edge of
+            // the part on the baseline of the unit «sat» (`fiatBeside`: the card's decision for both parts, the line fits
+            // at full size in each); else the fiat value on the next line, at the right edge (fiatBelow). HomeFitAmount
+            // sizes itself by its PARENT's width: its parent is the room left of the fiat value
+            Item {
                 Layout.fillWidth: true
-                amountText: part.amountText
-                amountRole: 'titleMedium'
-                unitRole: 'bodySmall'
-                minimumPixelSize: m3.typeScale['labelMedium'].size  // 12 px, the 100 % floor (as the balance above)
-                color: m3.surfaceOn
+                implicitHeight: Math.max(satsBox.implicitHeight, fiatRight.visible ? fiatRight.y + fiatRight.implicitHeight : 0)
+                Item {
+                    id: satsBox
+                    width: fiatRight.visible ? parent.width - fiatRight.width - m3.space12 : parent.width
+                    implicitHeight: amountFit.implicitHeight
+                    HomeFitAmount {
+                        id: amountFit
+                        width: parent.width
+                        amountText: part.amountText
+                        amountRole: 'titleMedium'
+                        unitRole: 'bodySmall'
+                        minimumPixelSize: m3.typeScale['labelMedium'].size  // 12 px, the 100 % floor (as the balance above)
+                        color: m3.surfaceOn
+                        unitColor: m3.surfaceVariantOn
+                        spacing: m3.space4
+                    }
+                }
+                M3AmountText {
+                    id: fiatRight
+                    objectName: 'homeFiatRight'
+                    visible: part.fiatText !== '' && part.fiatBeside
+                    anchors.right: parent.right
+                    width: implicitWidth
+                    // its first line's baseline on the baseline of the unit «sat» of the amount
+                    y: amountFit.unitBaseline - amountItem.y - amountItem.baselineOffset
+                    amountText: part.fiatShown
+                    unitText: part.fiatCurrency
+                    role: 'bodySmall'
+                    fit: true
+                    color: m3.surfaceVariantOn
+                    unitColor: m3.surfaceVariantOn
+                }
+                // (not shown) the amount and its unit on one line at their full size: what the line needs beside the
+                // fiat value (`lineNeed`)
+                M3Text { id: satsProbe; visible: false; role: 'titleMedium'; font.weight: Font.Normal
+                         textFormat: Text.StyledText; text: m3.satsMarkup(part.amountText, Config.baseUnit) }
+                M3Text { id: unitProbe; visible: false; role: 'bodySmall'; text: Config.baseUnit }
+            }
+            M3AmountText {
+                id: fiatBelow
+                objectName: 'homeFiatBelow'
+                // BR-295: no room beside the sats (in this part or the other): the fiat value on its own line, at the
+                // right edge; the money rule of M3AmountText (the currency code below first, then wrapped between groups)
+                visible: part.fiatText !== '' && !part.fiatBeside
+                Layout.alignment: Qt.AlignRight
+                horizontalAlignment: Qt.AlignRight
+                amountText: part.fiatShown
+                unitText: part.fiatCurrency
+                role: 'bodySmall'
+                fit: true
+                color: m3.surfaceVariantOn
                 unitColor: m3.surfaceVariantOn
-                spacing: m3.space4
             }
             // BR-273 (plan amounts-tile D3, check E1): «↗ N», «↙ M» — the icon, then the figure fitted by HomeFitAmount
             // (the money rules) in an item of exactly the width left beside the icon: HomeFitAmount sizes itself by its
@@ -606,6 +702,8 @@ Item {
         property int minimumPixelSize
         property color color
         property color unitColor
+        // BR-295: the baseline of the unit (in this item), the line a fiat value beside the amount stands on
+        readonly property real unitBaseline: unitLabel.y + unitLabel.baselineOffset
 
         readonly property var _style: m3.textStyle(amountRole)
         readonly property var _parts: m3.satsParts(amountText, Config.baseUnit)

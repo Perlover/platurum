@@ -56,6 +56,8 @@ class _Onchain(ElectrumTestCase):
         drawn = m['home'] + m['unconf'] - m['frozenUser'] - m['frozenAuto'] - m['immature'] - m['unconfOff'] \
             - m['reserveHeld']
         self.assertEqual(m['total'], drawn)
+        # BR-303: the «Frozen» row's figure is summed in Python; the window only shows it and compares it with 0
+        self.assertEqual(m['frozenUser'] + m['frozenAuto'], m['frozen'])
         self.assertEqual(self.wallet.get_spendable_balance_sat(), m['total'])
         self.assertEqual(self.qw.confirmedBalance.satsInt, m['home'])
         return m
@@ -68,7 +70,7 @@ class TestBreakdown(_Onchain):
         self.make()
         receive(self.wallet, 50_000, self.addrs[0], height=H - 10)
         receive(self.wallet, 30_000, self.addrs[1], height=H - 5)
-        m = self.check(dict(home=80_000, unconf=0, frozenUser=0, frozenAuto=0, immature=0, unconfOff=0,
+        m = self.check(dict(home=80_000, unconf=0, frozenUser=0, frozenAuto=0, frozen=0, immature=0, unconfOff=0,
                             reserveHeld=R, total=70_000))
         self.assertEqual((R, True, False), (m['reserveRule'], m['anchors'], m['confirmedOnly']))
 
@@ -91,24 +93,25 @@ class TestBreakdown(_Onchain):
         receive(self.wallet, 50_000, self.addrs[0], height=H - 10)
         receive(self.wallet, 30_000, self.addrs[1], height=H - 10)
         self.wallet.set_frozen_state_of_addresses([self.addrs[1]], True)
-        self.check(dict(home=80_000, frozenUser=30_000, frozenAuto=0, reserveHeld=R, total=40_000))
+        self.check(dict(home=80_000, frozenUser=30_000, frozenAuto=0, frozen=30_000, reserveHeld=R, total=40_000))
 
     async def test_frozen_coin(self):
         self.make()
         coin = receive(self.wallet, 50_000, self.addrs[0], height=H - 10)
         receive(self.wallet, 30_000, self.addrs[1], height=H - 10)
         self.wallet.set_frozen_state_of_coins([coin.txid() + ':0'], True)
-        self.check(dict(home=80_000, frozenUser=50_000, frozenAuto=0, reserveHeld=R, total=20_000))
+        self.check(dict(home=80_000, frozenUser=50_000, frozenAuto=0, frozen=50_000, reserveHeld=R, total=20_000))
 
     async def test_small_unconfirmed_frozen_by_the_wallet_and_a_mix(self):
         self.make()
         receive(self.wallet, 50_000, self.addrs[0], height=H - 10)
         receive(self.wallet, 30_000, self.addrs[1], height=H - 10)
         receive(self.wallet, 3_000, self.addrs[2])        # below WALLET_UNCONF_UTXO_FREEZE_THRESHOLD_SAT (5 000)
-        self.check(dict(home=80_000, unconf=3_000, frozenUser=0, frozenAuto=3_000, reserveHeld=R, total=70_000))
+        self.check(dict(home=80_000, unconf=3_000, frozenUser=0, frozenAuto=3_000, frozen=3_000, reserveHeld=R,
+                        total=70_000))
         self.wallet.set_frozen_state_of_addresses([self.addrs[1]], True)
-        self.check(dict(home=80_000, unconf=3_000, frozenUser=30_000, frozenAuto=3_000, reserveHeld=R,
-                        total=40_000))
+        self.check(dict(home=80_000, unconf=3_000, frozenUser=30_000, frozenAuto=3_000, frozen=33_000,
+                        reserveHeld=R, total=40_000))   # both kinds: 30 000 by you + 3 000 by the wallet
 
     async def test_immature(self):
         self.make()
@@ -136,7 +139,7 @@ class TestBreakdown(_Onchain):
         receive(self.wallet, 1_500, self.addrs[1], height=H - 10)
         self.wallet.set_frozen_state_of_addresses([self.addrs[1]], True)
         # 9 500 - 1 500 frozen - 8 000 of the reserve (it holds what is there) = 0
-        m = self.check(dict(home=9_500, frozenUser=1_500, reserveHeld=8_000, total=0))
+        m = self.check(dict(home=9_500, frozenUser=1_500, frozen=1_500, reserveHeld=8_000, total=0))
         self.assertEqual(R, m['reserveRule'])
 
     async def test_without_lightning(self):
@@ -184,7 +187,8 @@ class TestOneHeight(_Onchain):
     async def test_rows_at_the_first_read_height(self):
         self.make()
         self.edge_coins()
-        held = dict(home=75_000, unconf=7_000, frozenAuto=7_000, immature=25_000, reserveHeld=R, total=40_000)
+        held = dict(home=75_000, unconf=7_000, frozenAuto=7_000, frozen=7_000, immature=25_000, reserveHeld=R,
+                    total=40_000)
         self.check(held)   # the height held at H: the hand literals, = get_spendable_balance_sat()
         height, reads = self.growing()
         with mock.patch.object(self.wallet.network, 'get_local_height', height):

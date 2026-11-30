@@ -1,6 +1,7 @@
 """Platurum, track money-qml (BR-300; the owner's money rule of BR-292: sums only in Python, integers, Electrum units;
-QML only shows and compares): the figures of ExplainMoneySheet.qml that QML used to compute are fields of the Python
-maps now, and the window shows them as it did — the same text, character for character.
+QML only shows and compares): the five figures of ExplainMoneySheet.qml that QML used to compute (M1–M3 below) are
+fields of the Python maps now — integers — and the window shows them as it did, the same text, character for character.
+(The on-chain «Frozen» sum, still computed in QML, is board item BR-303 — not this track.)
 
 - M1 «Can send», the first sentence «At most %1 in one payment: %2 less than the Lightning balance (%3).»: %2 is the
      map's `less` (explain_can_send: lightning − total, sat). Maps of the REAL code: QEWallet.explainMoney over real
@@ -132,6 +133,8 @@ class TestSheetFigures(ElectrumTestCase):
         # the map carries the difference (sat)
         self.assertEqual(dict(zero=0, big=3_000_000_123, w3=515_213, neg=-287, huge=2_852_516_351),
                          {k: m['less'] for k, m in maps.items()})
+        # the owner's rule (BR-292): an integer, never a float that happens to look whole
+        self.assertEqual({k: int for k in maps}, {k: type(m['less']) for k, m in maps.items()})
         want = {
             'zero': LEAD % ('0 sat', '0 sat', '0 sat'),
             'big': LEAD % ('0 sat', '30 00 000 123 sat', '30 00 000 123 sat'),
@@ -186,6 +189,7 @@ class TestSheetFigures(ElectrumTestCase):
             ch = plain(qw.explainChannel(cid))
             card = ch[side]['card']
             self.assertEqual(('below', free), (card['hold'], card['free']), name)
+            self.assertIs(int, type(card['free']), name)   # BR-292: an integer (msat)
             jobs.append(dict(name=name, topic='channel.' + field, maps={'channel': ch}, channelid=cid))
         runs = run_sheet(jobs, units=('sat', 'BTC'))['runs']
         self.assertEqual(2 * len(want), len(runs))
@@ -234,6 +238,9 @@ class TestSheetFigures(ElectrumTestCase):
                               fits=('ok', 2_499_990_000, 0, 2_499_990_000)),
                          {k: (v['pay']['map']['code'], v['pay']['map']['Asat'], v['pay']['map']['Dsat'],
                               v['pay']['map']['S']) for k, v in rec.items()})
+        # BR-292: integers (sat), never floats that happen to look whole
+        self.assertEqual({k: (int, int) for k in rec},
+                         {k: (type(v['pay']['map']['Asat']), type(v['pay']['map']['Dsat'])) for k, v in rec.items()})
         lead = 'The invoice is %s, but right now at most %s of your on-chain balance can be spent.'
         want = {
             'big': dict(title='Not enough for this invoice', lead=lead % ('26 00 000 123 sat', '24 99 990 000 sat'),

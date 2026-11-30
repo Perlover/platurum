@@ -19,7 +19,8 @@
   the status card (an invoice with an expiry: errorContainer; an address: secondaryContainer; a failed payment:
   tertiaryContainer), a tap anywhere on the card → app.explainMoney('pay', false, '', invoice), a vertical swipe → no
   call; nothing for «Max». The page's wiring: the wallet's balanceChanged reaches invoice.recheckOnBalance() (a
-  recorder subclass of the parser counts the calls).
+  recorder subclass of the parser counts the calls) — also on a PAYABLE Lightning page (BR-287, review B F1: the
+  recorder holds the figure the gate compares for that one job), which then shows the refusal at once.
 Expected values: literals (the topics, the route, the column counts of design §8, the M3 colour roles by name).
 """
 import json
@@ -181,10 +182,14 @@ class AppController(QObject):
     def haptic(self): pass
 
 class RecParser(QEInvoiceParser):
-    """the real parser; counts the page's calls of recheckOnBalance"""
+    """the real parser; counts the page's calls of recheckOnBalance. `ln_max` (review B, F1): the Lightning figure the
+    gate compares, held by a job (the scene's wallet has no channel); None: the real one"""
     def __init__(self):
         super().__init__()
         self.rechecks = 0
+        self.ln_max = None
+    def get_max_spendable_lightning(self):
+        return self.ln_max if self.ln_max is not None else super().get_max_spendable_lightning()
     @pyqtSlot()
     def recheckOnBalance(self):
         self.rechecks += 1
@@ -295,6 +300,7 @@ else:
             wallet.get_invoice_status = lambda inv: PR_FAILED   # a payment of it failed before
         else:
             wallet.__dict__.pop('get_invoice_status', None)
+        invoice.ln_max = job.get('lnmax')
         print('stage resolve', job['name'], file=sys.stderr, flush=True)
         invoice.fromResolvedPaymentIdentifier(PaymentIdentifier(wallet, job['text']))
         w.showPage(json.dumps({}))
@@ -305,6 +311,14 @@ else:
             settle(0.3)
         print('stage shown', job['name'], file=sys.stderr, flush=True)
         r = dict(json.loads(w.card()), userinfo=invoice.userinfo, insufficient=invoice.insufficient)
+        if job.get('fall') is not None:   # BR-287 (review B, F1): a payable Lightning page, then its figure falls
+            r['payBefore'] = dict(canPay=invoice.canPay, userinfo=invoice.userinfo, insufficient=invoice.insufficient)
+            invoice.ln_max = job['fall']
+            before = invoice.rechecks
+            qw.balanceChanged.emit()
+            settle(0.3)
+            r['fallen'] = dict(json.loads(w.card()), canPay=invoice.canPay, userinfo=invoice.userinfo,
+                               insufficient=invoice.insufficient, rechecks=invoice.rechecks - before)
         if job.get('state'):   # BR-288: what the page reads of the invoice's amount, and the BR-273 line under it
             r['state'] = json.loads(w.amountState())
         if job.get('taps'):
@@ -666,7 +680,8 @@ class TestInvoiceCard(unittest.TestCase):
                 dict(name='addr', text='bitcoin:%s?amount=0.0009' % addr, taps=True),   # secondaryContainer
                 dict(name='failed', text=ln2, failed=True, taps=True),     # tertiaryContainer
                 dict(name='max', text=addr, override=1_000, max=True),     # «Max»: the transient refusal
-                dict(name='noamount', text=ln0, state=True)]                # BR-288: an invoice without an amount
+                dict(name='noamount', text=ln0, state=True),                # BR-288: an invoice without an amount
+                dict(name='payfall', text=ln, lnmax=900_000, fall=700_000)]   # BR-287: payable, then the figure falls
         out = _run('invoice', jobs=jobs)
         cls.jobs = {j['name']: r for j, r in zip(jobs, out['jobs'])}
         cls.errors = out['pythonErrors']
@@ -718,6 +733,17 @@ class TestInvoiceCard(unittest.TestCase):
             self.assertEqual((True, False), (line['visible'], line['enabled']))
         with self.subTest('line text'):
             self.assertEqual('Can send: 0 sat', line['text'].replace('&nbsp;', ' ').replace('\u00a0', ' '))
+
+    def test_br287_a_payable_lightning_page_rechecks_on_the_balance(self):
+        """BR-287 (plan v2 D4; review B, F1): the REAL page over a payable Lightning invoice (800 000 sat, the figure
+        the gate compares held at 900 000); the figure falls to 700 000 and the wallet emits balanceChanged — the
+        page's own wiring re-checks it once: «Insufficient balance» at once, with «Why? ›» on the red card, «Pay» off"""
+        r = self.jobs['payfall']
+        self.assertEqual(dict(canPay=True, userinfo='', insufficient=False), r['payBefore'])
+        f = r['fallen']
+        self.assertEqual((1, False, 'Insufficient balance', True, True, True, 'errorContainer'),
+                         (f['rechecks'], f['canPay'], f['userinfo'], f['insufficient'], f['visible'], f['why'],
+                          f['color']))
 
     def test_s3_no_why_with_max(self):
         r = self.jobs['max']

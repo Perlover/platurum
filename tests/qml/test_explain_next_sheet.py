@@ -190,8 +190,9 @@ class TestPaySheet(ElectrumTestCase):
         with self.subTest('card short'):
             self.assertEqual(['Short by', sat(800_000 - one)], card(r)['explainPayShort'])
         with self.subTest('no why less'):
-            self.assertEqual((None, None), (r['pay']['parts']['explainPayWhyHead'],
-                                            r['pay']['parts']['explainPayWhyLink']))
+            self.assertEqual((None, None, None), (r['pay']['parts']['explainPayWhyHead'],
+                                                  r['pay']['parts']['explainPayWhy'],
+                                                  r['pay']['parts']['explainPayWhyLink']))
         with self.subTest('no block'):
             self.assertFalse(r['now']['visible'])
         with self.subTest('no once-online line'):

@@ -889,8 +889,11 @@ M3Page {
         }
     }
 
-    // Platurum (BR-164, design 4.5): the page re-checks itself when the wallet's balance changes — while it shows the
-    // refusal, or for an on-chain invoice (QEInvoice.recheckOnBalance decides; a «Payment failed: ...» line stays)
+    // Platurum (BR-164, design 4.5; BR-287): the page calls the re-check on EVERY balanceChanged, and
+    // QEInvoice.recheckOnBalance decides: while it shows the refusal, for an on-chain invoice, and for an unpaid
+    // Lightning invoice it can pay (the routing fee setting lowers «Can send» without a channel event); a «Payment
+    // failed: ...» line stays; then the page's «Can send» is read anew. Never call it only while refused or on-chain:
+    // a payable page would stay payable until «Pay».
     Connections {
         target: Daemon.currentWallet
         function onBalanceChanged() {

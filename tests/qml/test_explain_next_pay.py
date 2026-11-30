@@ -748,3 +748,35 @@ class TestOneChannel(_PayKit):
         with mock.patch.object(self.me, 'num_sats_can_send', return_value=Decimal(400_000)):
             p.update_status()
             self.assertEqual(REFUSED, self.page(p))
+
+    def largest_out_of_sending(self, **largest):
+        """review A, A1 (D1's `sending` filter): two sending channels of 30 000 sat each and a LARGER one of 50 000 sat
+        the core cannot send over (`largest`: its peer offline, or the channel frozen for sending) — the one-channel
+        figure counts the sending ones only. By hand (defaults 10 000 ppm, cutoff 10 000 msat): one sending channel
+        30 000 000 - 30 000 000 * 10^6 // 1 010 000 = 297 030 msat -> 298 sat -> 29 702 000 msat (29 702 sat); the
+        larger one would give 50 000 000 - 1000 * ceil(495 050 / 1000) = 49 504 000 msat (49 504 sat); the two sending
+        together 60 000 000 - 1000 * ceil(594 060 / 1000) = 59 405 000 msat (59 405 sat, the wallet's figure)"""
+        kit = ChannelKit(self, n_peers=3)
+        kit.chan(0, local_msat=100_000_000, remote_msat=100_000_000, peer_limit_msat=30_000_000)
+        kit.chan(1, local_msat=100_000_000, remote_msat=100_000_000, peer_limit_msat=30_000_000)
+        out = kit.chan(2, local_msat=100_000_000, remote_msat=100_000_000, peer_limit_msat=50_000_000,
+                       peer_state=largest.get('peer_state', PeerState.GOOD))
+        if largest.get('frozen'):
+            out.set_frozen_for_sending(True)
+        self.adopt(kit)
+        # premises from the core: the larger channel would give 50 000 sat, and it is not among the sending ones
+        self.assertEqual(50_000_000, out.available_to_spend(LOCAL))
+        self.assertEqual([30_000_000, 30_000_000],
+                         sorted(c.available_to_spend(LOCAL) for c in self.me.get_channels_for_sending()))
+        p = self.parser(bolt11(amount_msat=None, mpp=False))
+        self.assertEqual((29_702, 59_405), (p.lightningCanSend.satsInt, self.qw.lightningCanSend.satsInt))
+        page, m = self.both(self.parser(bolt11(amount_msat=29_703 * M, mpp=False)))
+        self.assertEqual(REFUSED, page)
+        self.assertEqual(('short.ln', 29_702, True), (m['code'], m['C'], m['one']))
+
+    async def test_p10_an_offline_largest_channel_is_not_the_figure(self):
+        # the phone right after start, while the peers reconnect one by one (review A, A1)
+        self.largest_out_of_sending(peer_state=PeerState.DISCONNECTED)
+
+    async def test_p10_a_frozen_largest_channel_is_not_the_figure(self):
+        self.largest_out_of_sending(frozen=True)

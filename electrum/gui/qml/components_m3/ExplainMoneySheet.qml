@@ -353,7 +353,7 @@ M3BottomSheet {
         : _send
         ? ((m.total === 0 && !m.anyOpen)
            ? _t(qsTranslate('ExplainMoney', 'Right now there is nothing to send over Lightning: there are no open channels.'))
-           : _t(qsTranslate('ExplainMoney', 'At most %1 in one payment: %2 less than the Lightning balance (%3).')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>').arg(m3.styledText(Config.formatSats((m.lightning || 0) - (m.total || 0), true).replace(/ (?=\S+$)/, '\u00a0'))).arg(m3.styledText(Config.formatSats(m.lightning || 0, true).replace(/ (?=\S+$)/, '\u00a0'))))
+           : _t(qsTranslate('ExplainMoney', 'At most %1 in one payment: %2 less than the Lightning balance (%3).')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>').arg(m3.styledText(Config.formatSats(m.less || 0, true).replace(/ (?=\S+$)/, '\u00a0'))).arg(m3.styledText(Config.formatSats(m.lightning || 0, true).replace(/ (?=\S+$)/, '\u00a0'))))
         : _ln
         ? _t(qsTranslate('ExplainMoney', '%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
         : _recv
@@ -391,7 +391,7 @@ M3BottomSheet {
         case 'noln':
             return root._t(qsTranslate('ExplainMoney', 'This wallet has no Lightning, so the invoice is paid on-chain, to its fallback address, and right now %1 can be spent: too little.')).arg('<b>' + m3.styledText(Config.formatSats(root.p.S, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
         case 'chain':
-            var c = root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but right now at most %2 of your on-chain balance can be spent.')).arg(m3.styledText(Config.formatSats(root.p.A / 1000, true).replace(/ (?=\S+$)/, '\u00a0'))).arg('<b>' + m3.styledText(Config.formatSats(root.p.S, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+            var c = root._t(qsTranslate('ExplainMoney', 'The invoice is %1, but right now at most %2 of your on-chain balance can be spent.')).arg(m3.styledText(Config.formatSats(root.p.Asat, true).replace(/ (?=\S+$)/, '\u00a0'))).arg('<b>' + m3.styledText(Config.formatSats(root.p.S, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
             if (root.p.chainMore)
                 c += ' ' + root._t(qsTranslate('ExplainMoney', '“On-chain” on the home screen is larger (%1), but not all of it can be spent.')).arg(m3.styledText(Config.formatSats(root.p.H, true).replace(/ (?=\S+$)/, '\u00a0')))
             return c
@@ -423,7 +423,7 @@ M3BottomSheet {
     // (InvoicePage: Config.formatMilliSats) whatever pays it — short.noln too, whose kind is 'chain' (the fallback
     // address pays it, its block is the on-chain one) while A is still the invoice's msat (review A1)
     function _payAmount() {
-        return root.p.kind === 'ln' || root.p.code === 'short.noln' ? root._aloneMsat(root.p.A) : root._alone(root.p.A / 1000)
+        return root.p.kind === 'ln' || root.p.code === 'short.noln' ? root._aloneMsat(root.p.A) : root._alone(root.p.Asat)
     }
 
     // --- BR-164: the "On-chain" window (design 4.4) ---
@@ -607,7 +607,7 @@ M3BottomSheet {
             return send ? root._t(qsTranslate('ExplainMoney', 'you have %1; every slot for payments in flight is taken')).arg(L)
                         : root._t(qsTranslate('ExplainMoney', 'the node has %1; every slot for payments in flight is taken')).arg(L)
         case 'below':   // the side without what is in flight is what the reserve holds (review A of part A, F2)
-            L = root._msatNum(card.L - card.P)
+            L = root._msatNum(card.free)
             return send ? root._t(qsTranslate('ExplainMoney', 'you have %1, no more than the reserve %2')).arg(L).arg(root._msatNum(card.R))
                         : root._t(qsTranslate('ExplainMoney', 'the node has %1, no more than the reserve %2')).arg(L).arg(root._msatNum(card.R))
         }
@@ -878,7 +878,7 @@ M3BottomSheet {
                         visible: (root.p.code === 'short.ln' || root.p.code === 'short.chain') && (root.p.D || 0) > 0
                         total: true
                         name: root._t(qsTranslate('ExplainMoney', 'Short by'))
-                        amount: !visible ? '' : payCard.ln ? root._aloneMsat(root.p.D, true) : root._alone(root.p.D / 1000, true)
+                        amount: !visible ? '' : payCard.ln ? root._aloneMsat(root.p.D, true) : root._alone(root.p.Dsat, true)
                     }
                     CalcRow {
                         objectName: 'explainPayEnough'

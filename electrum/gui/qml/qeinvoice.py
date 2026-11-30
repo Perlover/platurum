@@ -479,7 +479,7 @@ class QEInvoice(QObject, QtEventListener):
         check_can_pay_amount (which it never calls nor changes): `code` 'ok' | 'short.ln' | 'short.both' | 'short.noln'
         | 'short.chain' | 'gone' (anything else: the sheet closes; `why` says which), with the figures it is drawn from.
         Amounts: A and D in msat (D = A - C for Lightning, at A's precision; A - S for on-chain), C (the snapshot's "Can
-        send", the page's figure), L, S, H in sat. `next`: the lines under «Short by» (design 4.3)."""
+        send", the page's figure), L, S, H in sat; on-chain also Asat, Dsat (A, D in sat). `next`: under «Short by»."""
         try:
             return self._explain_pay()
         except Exception as e:
@@ -504,13 +504,13 @@ class QEInvoice(QObject, QtEventListener):
         H = c + x
         if self.invoiceType == QEInvoice.Type.OnchainInvoice:
             A_sat = amount.satsInt
-            base = dict(kind='chain', A=A_sat * 1000, aMsat=False, C=0, L=0, S=S, H=H, hasAddress=True,
+            base = dict(kind='chain', A=A_sat * 1000, Asat=A_sat, aMsat=False, C=0, L=0, S=S, H=H, hasAddress=True,
                         connected=True, chainRow='', chainMore=False, lnMore='', next=[], why='')
             if (amount.isMax and S > 0) or S >= A_sat:
-                return dict(base, code='ok', path='chain', lead='ok', D=0)
+                return dict(base, code='ok', path='chain', lead='ok', D=0, Dsat=0)
             if amount.isMax:
                 return gone('max')
-            return dict(base, code='short.chain', path='', lead='chain', D=(A_sat - S) * 1000,
+            return dict(base, code='short.chain', path='', lead='chain', D=(A_sat - S) * 1000, Dsat=A_sat - S,
                         chainMore=H > A_sat)
         A_msat = amount.msatsInt
         A_sat = amount.satsInt

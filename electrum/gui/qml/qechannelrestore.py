@@ -13,7 +13,7 @@ Who does what:
 import threading
 import time
 import weakref
-from typing import TYPE_CHECKING, Optional, Dict, List, Tuple, FrozenSet, Set
+from typing import TYPE_CHECKING, Optional, Dict, List, Tuple, FrozenSet, Set, Callable
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QVariant, QCoreApplication
@@ -23,7 +23,7 @@ from electrum.logging import get_logger
 from electrum.util import register_callback, unregister_callback
 from electrum.lnchannel import ChannelState, ChanCloseOption
 from electrum.lnutil import OnchainChannelBackupStorage
-from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnreachable
+from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnreachable, SavedStateReading
 
 from .auth import AuthMixin, auth_protect
 from . import qesaf
@@ -459,7 +459,16 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     def _on_picked(self, uri: Optional[str]) -> None:
         if uri is None:
             return  # the window was cancelled
-        self._read_document(uri, legacy=True)
+        # BR-270 (track state-restore, plan v4 D8 = Б4): the read permission of the file is kept (read only), so that the
+        # wallet can read it again right before it closes a channel from the saved state; a provider that refuses →
+        # the file is not kept as a restore source
+        persisted = False
+        try:
+            self._documents().persist(uri, write=False)
+            persisted = True
+        except Exception as e:
+            _logger.info(f'channel restore: the read permission of a chosen file is not kept: {type(e).__name__}')
+        self._read_document(uri, legacy=True, source=persisted)
 
     @pyqtSlot(str)
     def openPlace(self, place_id):
@@ -476,7 +485,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         backup = self.backup
         return backup.documents if backup is not None else qesaf.get_documents()
 
-    def _read_document(self, uri: str, *, legacy: bool) -> None:
+    def _read_document(self, uri: str, *, legacy: bool, source: bool = False) -> None:
         docs = self._documents()
         self._busy = True
         self._error = ''
@@ -484,9 +493,14 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         ref = self._ref
 
         def task():
-            data, error = b'', ''
+            data, error, kept = b'', '', None
             try:
                 data = docs.read(uri, MAX_READ + 1)
+                if source:  # BR-270 (Б4): the file's name for the source list, read here (a provider may be slow)
+                    try:
+                        kept = (uri, docs.describe(uri).name)
+                    except Exception:
+                        kept = (uri, '')
             except qesaf.DocumentError:
                 error = 'notbackup'
             except Exception:
@@ -494,16 +508,22 @@ class QEChannelBackupRestore(AuthMixin, QObject):
                 error = 'notbackup'
             finally:
                 docs.thread_done()
-            _post(ref, '_on_text_read', data, legacy, error)  # nothing, if the page was left meanwhile
+            if kept is not None:
+                _post(ref, '_on_text_read', data, legacy, error, kept)  # nothing, if the page was left meanwhile
+            else:
+                _post(ref, '_on_text_read', data, legacy, error)
         threading.Thread(target=task, name='channel-restore-read', daemon=True).start()
 
-    def _on_text_read(self, data, legacy, error):
+    def _on_text_read(self, data, legacy, error, source=None):
         self._busy = False
         if error:
             self._error = kind_text(error)
             self.changed.emit()
             return
-        self.add(data, legacy=legacy)
+        if self.add(data, legacy=legacy) and source is not None:
+            lw = self.lnworker
+            if lw is not None:  # BR-270 (Б4): a file that brought this wallet's packages is a restore source
+                lw.note_saved_state_source(source[0], source[1])
 
     def add(self, data, *, legacy: bool) -> bool:
         """one source: read, merge, import, ONE store write; True when it brought a package of this wallet"""
@@ -634,3 +654,52 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             self._requesting = False
             self.requestsDone.emit()
         self.changed.emit()
+
+
+# --- BR-270 (track state-restore, plan v4 D8, D10): the re-read before the wallet closes a channel from the saved state ---
+
+def saved_state_provider(qewallet, documents=None) -> Callable[[], List[SavedStateReading]]:
+    """the provider of lnworker.set_saved_state_reread: it reads (only reads) every restore source the core keeps and
+    every file place of this wallet's backup store. The core calls it on a thread of its own (a provider may hang);
+    the documents' thread_done() is called here, before that thread ends."""
+    wallet_ref = weakref.ref(qewallet.wallet)
+    backup = getattr(qewallet, 'channelBackup', None)
+    docs_fixed = documents or getattr(backup, 'documents', None)
+
+    def provide() -> List[SavedStateReading]:
+        wallet = wallet_ref()
+        lw = getattr(wallet, 'lnworker', None) if wallet is not None else None
+        if lw is None:
+            return []
+        from .qechannelbackup import load_store
+        docs = docs_fixed or qesaf.get_documents()
+        out = []
+        try:
+            jobs = [(uri, True) for uri in sorted(lw.saved_state_sources())]
+            try:
+                places = [p for p in load_store(wallet.db)['places'] if p.get('kind') == 'file' and p.get('uri')]
+            except Exception:
+                places = []
+            jobs += [(p['uri'], False) for p in places if p['uri'] not in dict(jobs)]
+            for uri, legacy in jobs:
+                try:
+                    data = docs.read(uri, MAX_READ)
+                    if len(data) > MAX_READ:
+                        out.append(SavedStateReading(key=uri, ok=False, is_place=not legacy))
+                        continue
+                    source = lw.read_channel_backup_source(data, legacy=legacy)
+                    out.append(SavedStateReading(key=uri, ok=True, source=source, is_place=not legacy))
+                except Exception as e:
+                    _logger.info(f'saved state: a file did not read: {type(e).__name__}')
+                    out.append(SavedStateReading(key=uri, ok=False, is_place=not legacy))
+        finally:
+            docs.thread_done()
+        return out
+    return provide
+
+
+def install_saved_state(qewallet) -> None:
+    """the provider of this wallet's re-read, once (wallet load, and each return to the screen)"""
+    lw = getattr(qewallet.wallet, 'lnworker', None) if qewallet is not None else None
+    if lw is not None and getattr(lw, '_ss_provider', None) is None:
+        lw.set_saved_state_reread(saved_state_provider(qewallet))

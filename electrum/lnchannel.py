@@ -693,7 +693,22 @@ class ChannelBackup(AbstractChannel):
         return True
 
     def can_be_deleted(self):
+        # Platurum (BR-270, track state-restore, plan v4 D2 = M7): not while our commitment from the saved state is
+        # published and the channel is not REDEEMED — deleting the backup would drop its watcher and lock our to_local
+        if self.is_imported and not self.is_redeemed() and self._saved_state_published():
+            return False
         return self.is_imported or self.is_redeemed()
+
+    def _saved_state_published(self) -> bool:
+        try:
+            entry = self.lnworker.db.get_dict('imported_channel_states').get(self.channel_id.hex()) or {}
+            return (entry.get('published') or {}).get('state') in ('signed', 'sent', 'not_accepted')
+        except Exception:
+            return False
+
+    def can_close_from_saved_state(self) -> bool:
+        """Platurum (BR-270, plan v4 D3): the local guards pass (no network, no re-read): the window's facts"""
+        return self.lnworker.check_close_from_saved_state(self.channel_id).refusal is None
 
     def has_funding_timed_out(self):
         return False

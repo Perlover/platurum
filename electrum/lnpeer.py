@@ -287,6 +287,16 @@ class Peer(Logger, EventListener):
             self.logger.debug(f"Received {message_type.upper()}")
         # only process INIT if we are a backup
         if self.is_channel_backup is True and message_type != 'init':
+            # Platurum (BR-270, track state-restore, plan v4 D11): the node's channel_reestablish is only RECORDED (its
+            # next_revocation_number and our last secret it holds) — the proof that our saved state is revoked; nothing
+            # else is done with it, and every other message is still dropped
+            if message_type == 'channel_reestablish':
+                try:
+                    self.lnworker.note_backup_reestablish(
+                        self.pubkey, payload['channel_id'], payload['next_revocation_number'],
+                        payload['your_last_per_commitment_secret'])
+                except Exception as e:
+                    self.logger.info(f'a channel_reestablish in backup mode not recorded: {type(e).__name__}')
             return
         if message_type in self.ORDERED_MESSAGES:
             chan_id = payload.get('channel_id') or payload["temporary_channel_id"]

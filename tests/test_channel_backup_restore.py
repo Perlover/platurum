@@ -424,6 +424,8 @@ class TestTheCloseRequest(_Case):
         tried = []
 
         class _Peer:
+            _sent_init = False  # as upstream's Peer before its handshake (lnpeer.py:118); state-restore D6 reads it
+
             def __init__(self, lnworker, node_id, transport, is_channel_backup):
                 self.transport = transport
                 tried.append((transport.peer_addr.host, node_id))

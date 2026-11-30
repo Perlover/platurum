@@ -943,6 +943,10 @@ class QEAppController(BaseCrashReporter, QObject):
         if self.isAndroid():
             self._start_away_peers()
 
+        # Platurum (BR-270, track state-restore, plan v4 D7, D10): on each return to the screen the wallets' deadlines
+        # of «close it yourself from the saved state» are looked at — posted to the asyncio loop, nothing waits here
+        follow_application_state(self._on_state_for_saved_state)
+
     def _start_payment_hold(self):
         try:
             from .qepaymenthold import PaymentHold
@@ -984,10 +988,31 @@ class QEAppController(BaseCrashReporter, QObject):
         if self._away_peers is not None:
             self._away_peers.on_app_state(state == Qt.ApplicationState.ApplicationActive)
 
+    def _on_state_for_saved_state(self, state):
+        if state != Qt.ApplicationState.ApplicationActive:
+            return
+        try:
+            from .qechannelrestore import install_saved_state
+            current = QEDaemon.instance.currentWallet if QEDaemon.instance else None
+            if current is not None:
+                install_saved_state(current)
+            daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
+            for wallet in (list(daemon.get_wallets().values()) if daemon else []):
+                lw = getattr(wallet, 'lnworker', None)
+                if lw is not None and hasattr(lw, 'restore_resume'):
+                    asyncio.run_coroutine_threadsafe(lw.restore_resume(), get_asyncio_loop())
+        except Exception:
+            self.logger.exception('saved state: the return to the screen')
+
     def on_wallet_loaded(self):
         qewallet = QEDaemon.instance.currentWallet
         if not qewallet:
             return
+        try:  # Platurum (BR-270, plan v4 D10): the re-read provider of «close it yourself from the saved state»
+            from .qechannelrestore import install_saved_state
+            install_saved_state(qewallet)
+        except Exception:
+            self.logger.exception('saved state: the re-read provider')
 
         # register wallet in Exception_Hook
         Exception_Hook.maybe_setup(wallet=qewallet.wallet)

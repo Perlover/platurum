@@ -935,3 +935,31 @@ class TestFix2TheCoreSaysAnswered(_Wait):
         s.refresh()  # the 5-s timer keeps the verdict
         self.assertEqual(('choose', None, 'none', T_REACHABLE, 'Kestrel answers', False),
                          (before, b._ss_entry(cid.hex())['choice'], s.mode, s.line, s.title, s.canChoose))
+
+
+# --- fix round 3 (re-review B-2 M1: a cell for the `other_failed` clause of depends_kind) ---
+
+class TestFix3AReadableCarrierAndTwoUnreadableFiles(_Wait):
+    """re-review B-2 M1, its probe F shape on the real core: a.txt reads and carries the channel, y.txt and z.txt do not
+    read. A readable carrier is left after removing either failed file, but the OTHER failed file still blocks (`unread`):
+    neither failed row may promise a closing at the deadline (the stuck text), and the removal of z.txt indeed leaves
+    the deadline run refused `unread`, nothing broadcast"""
+
+    async def test_fix3_m1_the_other_failed_file_still_blocks(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        good = self.sources[0]  # 'file://a', carries the channel
+        b.note_saved_state_source('file://y', 'y.txt')
+        b.note_saved_state_source('file://z', 'z.txt')
+        dead = [SavedStateReading('file://y', False), SavedStateReading('file://z', False)]
+        b.set_saved_state_reread(lambda: [x for x in [good, *dead] if x.key in b.saved_state_sources()])
+        b.set_saved_state_choice(cid, '1d', now=int(time.time()) - 86400 - 5)
+        out1 = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        r = self.restore()
+        rows = sorted((x['name'], x['dependsText']) for x in r.sources)
+        r.forgetSource('file://z')
+        out2 = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        self.assertEqual(('unread',
+                          [('a.txt', T_DEP_ONLY), ('y.txt', T_DEP_UNREADABLE_STUCK), ('z.txt', T_DEP_UNREADABLE_STUCK)],
+                          'unread', False, []),
+                         (out1.refusal, rows, out2.refusal, out2.published, self.broadcast))

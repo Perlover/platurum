@@ -13,7 +13,9 @@ Expected values: the English texts typed by hand from the plan's key list (§2),
 The QML scenes of the dialog are in test_qml_close_from_state_scene.py.
 """
 import asyncio
+import dataclasses
 import time
+import unittest
 from unittest import mock
 
 from PyQt6.QtCore import QCoreApplication
@@ -23,6 +25,7 @@ from electrum.lnutil import LOCAL, REMOTE
 from electrum.lnworker import SavedStateOutcome, SavedStateReading, ChannelBackupSource, ChannelBackupPeerUnreachable
 from electrum.util import TxMinedInfo
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
+from electrum.transaction import Transaction
 from electrum.gui.qml import qechannelrestore as crm
 from electrum.gui.qml.qewallet import QEWallet
 from electrum.gui.qml.qechanneldetails import QEChannelDetails, from_state_reason_text
@@ -114,11 +117,26 @@ class _Window(_Restore):
         QCoreApplication.processEvents()
         return cond()
 
-    def restored(self, *, kind='clean', payments=1, state=ChannelState.FUNDED):
+    def restored(self, *, kind='clean', payments=1, state=ChannelState.FUNDED, node_ctx=False, static=None,
+                 records=True):
+        """`node_ctx` (BR-297): the node's commitment after `payments` is kept (`self.old_ctx`), one more payment revokes
+        it, the node's latest is `self.latest_ctx`; `static`: a change of A's static backup before the import (its
+        delays); `records`: False — a package without a saved state"""
         a, mine, theirs = self.old_phone(payments)
+        if node_ctx:
+            from electrum.transaction import Transaction
+            self.old_ctx = Transaction(theirs.force_close_tx().serialize())
+            self.pay(mine, theirs, payments)
+            self.latest_ctx = Transaction(theirs.force_close_tx().serialize())
         clean = self.clean_record(mine)
         rec = clean if kind == 'clean' else _core.TestK2K3EvidenceOverAPublishedCommitment.of_kind(clean, kind)
-        b, cb = self.new_phone(a, mine, self.pkg(a, mine, rec.to_bytes(), seq=7))
+        pkg = self.pkg(a, mine, rec.to_bytes(), seq=7) if records else self.pkg(a, mine, seq=7)
+        if static is not None:
+            import dataclasses
+            from electrum.lnutil import ImportedChannelBackupStorage
+            st = ImportedChannelBackupStorage.from_bytes(pkg.records[0])
+            pkg = dataclasses.replace(pkg, records=(static(st).to_bytes(),))
+        b, cb = self.new_phone(a, mine, pkg)
         cb._state = state
         b.lnpeermgr.get_node_alias = lambda node_id: NODE
         loop = asyncio.get_running_loop()
@@ -767,19 +785,41 @@ class TestFix1ThePageProgress(_Window):
     published = TestThePageProgress.published
     read = TestThePageProgress.read
 
-    def to_local_spend(self, b, address, *, before=None):
-        """a tx spending our commitment's to_local output (found by the core's own sweep info) to `address`; `before`:
-        an address whose output comes FIRST (a batched sweep, fix2 A N1)"""
+    def to_local_spend(self, b, address, *, before=None, branch='delayed', dust_to=None):
+        """a tx spending our commitment's to_local output to `address`, SIGNED by the real signer of its branch (check
+        E4): 'delayed' — the core's own `our_ctx_to_local` sweep input of B (our delayed key); 'revocation' — the node's
+        own justice input: the real peer channel (`theirs`) after one more payment revokes our commitment. `before`: an
+        address whose output comes FIRST (a batched sweep, fix2 A N1); `dust_to`: 330 sat to that address beside the rest
+        (the review's IC)"""
+        from electrum.transaction import Transaction
+        txid = self.txid()
+        ctx = b.wallet.adb.get_transaction(txid)
+        if branch == 'delayed':
+            info = next(v for v in self.cb.create_sweeptxs_for_our_ctx(ctx).values()
+                        if v is not None and v.name == 'our_ctx_to_local')
+        else:
+            self.txid = lambda: txid  # our published commitment stays the one under test
+            self.pay(self.mine, self.theirs, 9)
+            info = next(v for v in self.theirs.create_sweeptxs_for_their_ctx(Transaction(ctx.serialize())).values()
+                        if v is not None and v.name == 'to_local_for_revoked_ctx')
+        return TestFix1ThePageProgress.signed_spend(info.txin, address, before=before, dust_to=dust_to)
+
+    @staticmethod
+    def signed_spend(txin, address, *, before=None, dust_to=None, other_input=None):
+        """a tx spending `txin` (a sweep input with its key and make_witness) as the wallet signs one
+        (Abstract_Wallet.sign_transaction: sign_txin, then make_witness); `other_input`: a signed input put FIRST"""
         from electrum.transaction import PartialTransaction, PartialTxOutput, Transaction
-        ctx = b.wallet.adb.get_transaction(self.txid())
-        info = next(v for v in self.cb.create_sweeptxs_for_our_ctx(ctx).values()
-                    if v is not None and v.name == 'our_ctx_to_local')
-        txin = info.txin
-        outputs = [PartialTxOutput.from_address_and_value(address, txin.value_sats() - 1500)]
+        rest = txin.value_sats() - 1500 - (330 if dust_to else 0)
+        outputs = [PartialTxOutput.from_address_and_value(address, rest)]
+        if dust_to is not None:
+            outputs.append(PartialTxOutput.from_address_and_value(dust_to, 330))
         if before is not None:
             outputs.insert(0, PartialTxOutput.from_address_and_value(before, 1000))
-        tx = PartialTransaction.from_io([txin], outputs, locktime=0, version=2)
-        tx.inputs()[0].witness = bytes.fromhex('010100')  # a stand-in witness: only the spend matters here
+        inputs = ([other_input] if other_input is not None else []) + [txin]
+        tx = PartialTransaction.from_io(inputs, outputs, locktime=0, version=2, BIP69_sort=False)
+        for i, x in enumerate(tx.inputs()):
+            if hasattr(x, 'make_witness'):
+                x.witness = x.make_witness(tx.sign_txin(i, x.privkey))
         return Transaction(tx.serialize_to_network(include_sigs=True))
 
     @staticmethod
@@ -807,7 +847,7 @@ class TestFix1ThePageProgress(_Window):
         b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 2, timestamp=1, txpos=1, header_hash='00' * 32))
         delay = self.mine.config[REMOTE].to_self_delay
         mined = self.read(d)
-        self.mine_tx(b, self.to_local_spend(b, self.foreign_address()), tip)
+        self.mine_tx(b, self.to_local_spend(b, self.foreign_address(), branch='revocation'), tip)
         taken = self.read(d)
         self.redeem(cb)
         self.assertEqual(ChannelState.REDEEMED, cb.get_state())
@@ -866,3 +906,323 @@ class TestFix1ThePageProgress(_Window):
         d.wallet = None
         d._from_state_done(d._fs_run, SavedStateOutcome(refusal='our_network'))
         self.assertEqual((True, [], [False]), (bool(heard), got, closing))  # fix2 item 3: QML hears isClosing cleared
+
+
+# --- track state-justice (BR-297, BR-305, BR-306): plan v1 + check E2-E5 ---
+
+P_MINED_NOW = ('Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it '
+               'is open.')
+P_JUSTICE = ('Kestrel published an old state of the channel. The wallet takes the funds of that state, as the protocol '
+             'allows.')
+P_OFTEN_6 = ('Open the wallet at least every 6 days until the channel is closed: this way it notices if Kestrel publishes '
+             'an old state.')
+P_OFTEN_1 = ('Open the wallet at least every 1 day until the channel is closed: this way it notices if Kestrel publishes '
+             'an old state.')
+
+
+class TestToLocalBranch(unittest.TestCase):
+    """plan v1 D2 (F1): the branch of a to_local spend read from its witness — a hand-written matrix of encodings"""
+
+    SCRIPT = bytes.fromhex('63' + '21' + '02' * 33 + '67' + '02d007' + 'b275' + '21' + '03' * 33 + '68ac')
+    PREVOUT = 'ab' * 32 + ':1'
+
+    def spend(self, witnesses, prevouts=None):
+        """a tx whose inputs spend `prevouts` (default: PREVOUT alone) with `witnesses` (lists of elements)"""
+        from electrum.transaction import PartialTransaction, PartialTxInput, PartialTxOutput, TxOutpoint, Transaction
+        from electrum.bitcoin import construct_witness, script_to_p2wsh
+        prevouts = prevouts or [self.PREVOUT]
+        ins = []
+        for p, w in zip(prevouts, witnesses):
+            txin = PartialTxInput(prevout=TxOutpoint.from_str(p))
+            txin._trusted_value_sats = 10_000
+            txin.script_sig = b''
+            txin.witness = construct_witness(w)
+            ins.append(txin)
+        tx = PartialTransaction.from_io(ins, [PartialTxOutput.from_address_and_value(script_to_p2wsh(b'\x51'), 5000)],
+                                        locktime=0, version=2, BIP69_sort=False)
+        return Transaction(tx.serialize_to_network(include_sigs=True))
+
+    def test_j_b1_the_flag_and_the_shape(self):
+        from electrum.gui.qml.qechanneldetails import to_local_branch
+        sig = b'\x30' * 71
+        cases = [
+            ([sig, b'', self.SCRIPT], 'delayed'), ([sig, b'\x00', self.SCRIPT], 'delayed'),
+            ([sig, b'\x00\x80', self.SCRIPT], 'delayed'), ([sig, b'\x80', self.SCRIPT], 'delayed'),
+            ([sig, b'\x01', self.SCRIPT], 'revocation'), ([sig, b'\x02', self.SCRIPT], 'revocation'),
+            ([sig, b'\x00\x01', self.SCRIPT], 'revocation'), ([sig, b'\x80\x00', self.SCRIPT], 'revocation'),
+            ([b'\x00'], 'unknown'), ([sig, self.SCRIPT], 'unknown'), ([sig, b'', b'', self.SCRIPT], 'unknown'),
+            ([sig, b'', b'\x51'], 'unknown'),
+        ]
+        got = [to_local_branch(self.spend([w]), self.PREVOUT, self.SCRIPT) for w, _ in cases]
+        other = to_local_branch(self.spend([[sig, b'', self.SCRIPT]]), 'cd' * 32 + ':0', self.SCRIPT)
+        self.assertEqual(([want for _, want in cases], None), (got, other))
+
+    def test_j_b2_the_input_is_found_by_its_prevout(self):
+        """a batched spend: input 0 spends another output with a revocation-shaped witness, input 1 is our to_local
+        with the delayed branch → delayed"""
+        from electrum.gui.qml.qechanneldetails import to_local_branch
+        sig = b'\x30' * 71
+        tx = self.spend([[sig, b'\x01', self.SCRIPT], [sig, b'', self.SCRIPT]], ['cd' * 32 + ':0', self.PREVOUT])
+        self.assertEqual('delayed', to_local_branch(tx, self.PREVOUT, self.SCRIPT))
+
+
+class TestBR305WhoSpentOurToLocal(_Window):
+    """BR-305 (plan v1 D3, F1, F2): «came back» / «took» by the witness branch of the spend of our to_local, and only
+    once that spend has a confirmation; the spends are signed by the real signers (check E4)"""
+
+    published = TestThePageProgress.published
+    read = TestThePageProgress.read
+    to_local_spend = TestFix1ThePageProgress.to_local_spend
+    foreign_address = staticmethod(TestFix1ThePageProgress.foreign_address)
+    mine_tx = TestFix1ThePageProgress.mine_tx
+
+    def mempool_tx(self, b, tx):
+        b.wallet.adb.add_transaction(tx)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(tx.txid(), 0)
+
+    async def mined_deep(self):
+        b, cb, d = await self.published()
+        tip = b.wallet.adb.get_local_height()
+        b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 10, timestamp=1, txpos=1, header_hash='00' * 32))
+        return b, cb, d, tip
+
+    async def test_c_p18_the_nodes_revocation_spend_paying_us_dust(self):
+        """the review's IC: the node's revocation spend pays 330 sat to this wallet → in the mempool `proven_seen`, mined
+        `taken` — never «came back»"""
+        b, cb, d, tip = await self.mined_deep()
+        ours = b.wallet.get_receiving_address()
+        spend = self.to_local_spend(b, self.foreign_address(), branch='revocation', dust_to=ours)
+        self.assertEqual([False, True], [b.wallet.is_mine(o.address) for o in spend.outputs()])
+        self.mempool_tx(b, spend)
+        seen = self.read(d)
+        self.mine_tx(b, spend, tip)
+        self.assertEqual((('proven_seen', P_PROVEN_SEEN, ''), ('taken', P_TAKEN, '')), (seen, self.read(d)))
+
+    async def test_c_p19_ours_to_an_address_beyond_the_gap(self):
+        """our other device sweeps our to_local (the delayed branch) to an address this wallet does not know → mined →
+        `swept`"""
+        b, cb, d, tip = await self.mined_deep()
+        self.mine_tx(b, self.to_local_spend(b, self.foreign_address()), tip)
+        self.assertEqual(('swept', P_SWEPT, ''), self.read(d))
+
+    async def test_c_p20_c_p21_ours_unconfirmed_then_confirmed(self):
+        """our delayed-branch sweep in the mempool → the existing «can be taken now» line; mined → `swept`"""
+        b, cb, d, tip = await self.mined_deep()
+        spend = self.to_local_spend(b, b.wallet.get_receiving_address())
+        self.mempool_tx(b, spend)
+        waiting = self.read(d)
+        self.mine_tx(b, spend, tip)
+        self.assertEqual((('mined_now', P_MINED_NOW, ''), ('swept', P_SWEPT, '')), (waiting, self.read(d)))
+
+    async def test_c_p22_the_nodes_spend_unconfirmed_without_a_proof(self):
+        """no proof recorded: the node's revocation spend in the mempool already proves it holds the secret →
+        `proven_seen`, not «can be taken now»"""
+        b, cb, d, tip = await self.mined_deep()
+        self.mempool_tx(b, self.to_local_spend(b, self.foreign_address(), branch='revocation'))
+        self.assertEqual(('proven_seen', P_PROVEN_SEEN, ''), self.read(d))
+
+    async def test_c_p23_redeemed_and_the_spend_back_in_the_mempool(self):
+        """the REDEEMED branch: our sweep reported `swept` while mined; a reorg puts it back in the mempool → no claim"""
+        b, cb, d = await self.published()
+        self.read(d)  # the object sees our commitment live
+        tip = b.wallet.adb.get_local_height()
+        b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 150, timestamp=1, txpos=1, header_hash='00' * 32))
+        spend = self.to_local_spend(b, b.wallet.get_receiving_address())
+        self.mine_tx(b, spend, tip)
+        TestFix1ThePageProgress.redeem(self, cb)
+        self.assertEqual(ChannelState.REDEEMED, cb.get_state())
+        redeemed = self.read(d)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(spend.txid(), 0)
+        self.assertEqual((('swept', P_SWEPT, ''), ('', '', '')), (redeemed, self.read(d)))
+
+
+class TestBR297ThePageLines(_Window):
+    """BR-297 (plan v1 D4, P3, P4 + check E3): [restore.open.often] from the Python property, [restore.justice] in the
+    progress line"""
+
+    read = TestThePageProgress.read
+
+    def open_often(self, d):
+        d._fs_mark()
+        return d.fromStateOpenOften
+
+    async def test_c_o1_open_often_days_from_our_local_delay(self):
+        """d = max(1, ⌊local_delay / 144⌋ − 1) from OUR local_delay (the delay of the node's to_local), never
+        remote_delay: 1008 / 144 → 6 days; 200 / 2016 → 1 day"""
+        got = []
+        for local, remote in ((1008, 144), (200, 2016)):
+            self.restored(static=lambda st: dataclasses.replace(st, local_delay=local, remote_delay=remote))
+            self.assertEqual((local, remote), (self.cb.cb.local_delay, self.cb.cb.remote_delay))
+            got.append(self.open_often(self.details()))
+        self.assertEqual([P_OFTEN_6, P_OFTEN_1], got)
+
+    def test_c_o2_the_formula(self):
+        from electrum.gui.qml.qechanneldetails import open_often_days
+        self.assertEqual([1, 1, 1, 1, 2, 6, 13], [open_often_days(n) for n in (0, 5, 287, 431, 432, 1008, 2016)])
+
+    async def test_c_o3_hidden_without_a_saved_state_and_once_closed(self):
+        got = []
+        self.restored(records=False, static=lambda st: dataclasses.replace(st, local_delay=1008))
+        got.append(self.open_often(self.details()))
+        self.restored(static=lambda st: dataclasses.replace(st, local_delay=1008))
+        d = self.details()
+        got.append(self.open_often(d))
+        self.cb._state = ChannelState.CLOSED
+        got.append(self.open_often(d))
+        self.assertEqual(['', P_OFTEN_6, ''], got)
+
+    def node_old(self):
+        """the node's revoked commitment as the chain sees it, kept by restored(node_ctx=True)"""
+        return self.old_ctx
+
+    def confirm(self, b, tx, height):
+        b.wallet.adb.add_transaction(tx)
+        b.wallet.adb.add_verified_tx(tx.txid(), TxMinedInfo(_height=height, timestamp=1, txpos=1, header_hash='00' * 32))
+
+    def close_state(self, cb, ctx, *, keep_watching):
+        tip = self.b.wallet.adb.get_local_height()
+        cb.update_onchain_state(funding_txid=self.mine.funding_outpoint.txid,
+                                funding_height=TxMinedInfo(_height=tip - 200, conf=201, timestamp=1, txpos=1),
+                                closing_txid=ctx.txid(),
+                                closing_height=TxMinedInfo(_height=tip - 1, conf=2, timestamp=2, txpos=1),
+                                keep_watching=keep_watching)
+
+    async def test_c_j1_the_revoked_commitment_mempool_confirmed_closed_redeemed(self):
+        """the node's revoked commitment: in the mempool → no justice line, open-often shown; confirmed → `justice`
+        (info); CLOSED → open-often gone; our justice sweep mined; REDEEMED (the backup and its entry removed) → the same
+        object still says `justice`"""
+        b, cb = self.restored(node_ctx=True)
+        d = self.details()
+        old = self.node_old()
+        b.wallet.adb.add_transaction(old)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(old.txid(), 0)
+        mempool = (self.read(d), bool(self.open_often(d)))
+        tip = b.wallet.adb.get_local_height()
+        self.confirm(b, old, tip - 1)
+        confirmed = self.read(d)
+        self.close_state(cb, old, keep_watching=True)
+        closed = (cb.get_state(), self.read(d), self.open_often(d))
+        prevout, info = cb.revoked_ctx_sweep(old)
+        sweep = TestFix1ThePageProgress.signed_spend(info.txin, b.wallet.get_receiving_address())
+        self.confirm(b, sweep, tip)
+        swept = self.read(d)
+        self.close_state(cb, old, keep_watching=False)
+        self.assertEqual((ChannelState.REDEEMED, False), (cb.get_state(), self.mine.channel_id in b.channel_backups))
+        self.assertEqual(((('', '', ''), True), ('justice', P_JUSTICE, ''), (ChannelState.CLOSED, ('justice', P_JUSTICE, ''), ''),
+                          ('justice', P_JUSTICE, ''), ('justice', P_JUSTICE, '')),
+                         (mempool, confirmed, closed, swept, self.read(d)))
+
+    async def test_c_j2_the_nodes_latest_commitment_confirmed(self):
+        b, cb = self.restored(node_ctx=True)
+        d = self.details()
+        self.confirm(b, self.latest_ctx, b.wallet.adb.get_local_height())
+        self.assertEqual(('', '', ''), self.read(d))
+
+    async def test_c_j3_the_node_took_its_old_to_local_by_the_delay(self):
+        """plan v1 P4: the node's own delayed spend of its old to_local confirmed (the wallet was not open in time) → no
+        line: «The wallet takes the funds» would be false"""
+        b, cb = self.restored(node_ctx=True)
+        d = self.details()
+        old = self.node_old()
+        tip = b.wallet.adb.get_local_height()
+        self.confirm(b, old, tip - 1)
+        before = self.read(d)
+        info = next(v for v in self.theirs.create_sweeptxs_for_our_ctx(old).values()
+                    if v is not None and v.name == 'our_ctx_to_local')
+        self.confirm(b, TestFix1ThePageProgress.signed_spend(info.txin, self.foreign_address()), tip)
+        self.assertEqual((('justice', P_JUSTICE, ''), ('', '', '')), (before, self.read(d)))
+
+    foreign_address = staticmethod(TestFix1ThePageProgress.foreign_address)
+
+    async def test_c_j4_over_our_withdrawn_commitment(self):
+        """our commitment from the copy was published and withdrawn (the node answered), then the node publishes its
+        revoked commitment and it is confirmed → `justice`, not today's «another tx closed it»"""
+        b, cb = self.restored(node_ctx=True)
+        out = await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        self.assertEqual('sent', out.state)
+        b._ss_withdraw(cb, 'reachable')
+        d = self.details()
+        self.confirm(b, self.node_old(), b.wallet.adb.get_local_height() - 1)
+        self.assertEqual(('justice', P_JUSTICE, ''), self.read(d))
+
+
+class TestTheSignedFloor(_Window):
+    """BR-306 (plan v1 D5): a txid this wallet signed from a copy stays closed on the transaction page after its entry
+    is gone — the backup removed (twice, around a re-import), REDEEMED, a newer signature"""
+
+    tx_page = TestTheTransactionPage.tx_page
+
+    def gated(self, txid):
+        """(canBroadcast, line, export, broadcasts) of the transaction page of `txid`"""
+        t = self.tx_page(txid)
+        broadcasts = []
+        with mock.patch.object(self.qw, 'broadcast', lambda tx: broadcasts.append(tx)):
+            t.broadcast()
+        return t.canBroadcast, t.savedStateText, t.getSerializedTx(), broadcasts
+
+    def floor_signed(self, b):
+        return _core._plain_db(b.db.get_dict('imported_channel_floor')).get(self.mine.channel_id.hex(), {}).get('signed')
+
+    async def test_c_t4_removed_reimported_removed_again(self):
+        """the brief's sequence: withdraw → remove the backup → the server reports the revoked commitment again, it drops
+        to LOCAL → the line names the NODE, Broadcast impossible, export empty; the same after a re-import and a second
+        removal; the floor keeps the txid once"""
+        for why, line in (('proof', P_PROVEN), ('stale', P_WITHDRAWN + T_STALE)):
+            with self.subTest(why=why):
+                b, cb = self.restored()
+                node = bytes(cb.node_id)
+                b.lnpeermgr.get_node_alias = lambda node_id: NODE if bytes(node_id) == node else None
+                await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+                txid = self.txid()
+                if why == 'proof':
+                    b.db.get_dict('imported_channel_proofs')[self.mine.channel_id.hex()] = {
+                        'ts': 1, 'nrn': self.clean.ctn + 1, 'ctn': self.clean.ctn}
+                else:
+                    stale = _core.TestK2K3EvidenceOverAPublishedCommitment.of_kind(self.clean, 'stale')
+                    self.sources[:] = [SavedStateReading('file://a', True, ChannelBackupSource(
+                        'records', (self.pkg(self.a, self.mine, stale.to_bytes(), seq=8),)), False)]
+                await b.close_channel_from_saved_state(self.mine.channel_id, trigger='retry')
+                b.remove_channel_backup(self.mine.channel_id)
+                reason = 'proven' if why == 'proof' else 'stale'
+                kept = [{'txid': txid, 'reason': reason, 'node': node.hex()}]
+                after_first = self.floor_signed(b)
+                b.wallet.adb.add_transaction(self.mine.force_close_tx())  # re-learned, then dropped: LOCAL
+                first = self.gated(txid)
+                b.import_channel_backup_packages([self.pkg(self.a, self.mine, self.clean.to_bytes(), seq=7)])
+                self.assertIsNone(b._ss_entry(self.mine.channel_id.hex())['published'])
+                reimported = self.gated(txid)
+                b.remove_channel_backup(self.mine.channel_id)
+                second = self.gated(txid)
+                want = (False, line, [], [])
+                self.assertEqual((kept, want, want, want, kept),
+                                 (after_first, first, reimported, second, self.floor_signed(b)))
+
+    async def test_c_t5_the_redeemed_removal_keeps_the_txid(self):
+        """the REDEEMED auto-removal pops a LIVE entry: its txid is kept with the reason `closed`"""
+        b, cb = self.restored()
+        await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        txid = self.txid()
+        TestFix1ThePageProgress.redeem(self, cb)
+        self.assertEqual((False, [{'txid': txid, 'reason': 'closed', 'node': bytes(cb.node_id).hex()}]),
+                         (self.mine.channel_id in b.channel_backups, self.floor_signed(b)))
+
+    async def test_c_t7_a_newer_signature_over_a_withdrawn_one(self):
+        """plan v1 P2 (W3): our commitment withdrawn as `newer`, a newer clean state imported and closed again — a new
+        txid; the old one is kept in the floor and its page stays closed"""
+        b, cb = self.restored()
+        await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        old_txid = self.txid()
+        old = Transaction(b._ss_entry(self.mine.channel_id.hex())['published']['raw'])
+        b._ss_withdraw(cb, 'newer')
+        self.pay(self.mine, self.theirs, 7)
+        newer = self.clean_record(self.mine)
+        self.sources[:] = [SavedStateReading('file://a', True, ChannelBackupSource(
+            'records', (self.pkg(self.a, self.mine, newer.to_bytes(), seq=8),)), False)]
+        b.import_channel_backup_packages([self.pkg(self.a, self.mine, newer.to_bytes(), seq=8)])
+        out = await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        self.assertEqual(('sent', self.mine.force_close_tx().txid()), (out.state, out.txid))
+        self.assertNotEqual(old_txid, out.txid)
+        node = bytes(cb.node_id).hex()
+        self.assertEqual([{'txid': old_txid, 'reason': 'newer', 'node': node}], self.floor_signed(b))
+        b.wallet.adb.add_transaction(old)  # the server reports the old one again; LOCAL
+        self.assertEqual((False, P_WITHDRAWN + T_NEWER, [], []), self.gated(old_txid))

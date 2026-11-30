@@ -849,6 +849,11 @@ msgstr "ウォレットは、保存されたコピーからのクローズトラ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node}がチャネルの古い状態を公開しました。プロトコルが認めるとおり、ウォレットはその状態の資金を取得します。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "このコピーは{date}の{time}に保存されました。その後に古いスマートフォンで支払いを送信または受信した場合、またはコピーがまだスマートフォンの外に出ていなかった場合（たとえばWi-Fiがなかったとき）、このコピーは古くなっています。その場合、ウォレットが資金を回収する前に{node}が戻ってそれに気づくと、上に表示されたあなたの分も含めて、このチャネル内のすべてを取ります。{node}が二度と戻らず、監視サービスも持っていなければ、誰もその資金を取ることはできません。確信が持てませんか？代わりに「強制クローズをリクエスト」を選んでください：{node}が応答しない場合、ウォレットは1日または7日待つことを提案し、その間{node}に再び問い合わせます。"
 
@@ -901,6 +906,12 @@ msgstr "コピーを確認中：ウォレットはバックアップファイル
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "履歴には未送信と表示されます：ウォレットが自ら送信します。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "チャネルがクローズされるまで、少なくとも{n}日に1回はウォレットを開いてください。そうすれば、{node}が古い状態を公開したときにウォレットが気づきます。"
 
 msgctxt "ChannelDetails"
 msgid "Local"

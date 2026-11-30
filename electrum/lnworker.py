@@ -6384,7 +6384,7 @@ class LNWallet(Logger):
             d[channel_id.hex()] = cb_blob.hex()
             meta[channel_id.hex()] = new_meta
             if not replaced:  # fix round 1 (review A N4): a fresh import never revives a choice / a publish left behind
-                self._ss_drop_leftover_locked(channel_id.hex())  # (an older build's removal keeps the state entry)
+                self._ss_drop_leftover_locked(channel_id.hex(), bytes(cb.node_id))  # (an older build's removal keeps the state entry)
             self._ss_merge_locked(channel_id.hex(), state_cands, state_nostate)  # BR-270: in the record's section
             self.wallet.save_db()
         with self.lock:
@@ -6420,7 +6420,7 @@ class LNWallet(Logger):
             with self.db.lock:
                 imported_backups.pop(channel_id.hex())
                 self._cb_meta().pop(channel_id.hex(), None)  # its number goes with it (restore-lightning, plan v2 Р3)
-                self._ss_floor_and_pop_locked(channel_id.hex())
+                self._ss_floor_and_pop_locked(channel_id.hex(), bytes(chan.node_id), redeemed=chan.is_redeemed())
             found = True
         if not found:
             raise Exception('Channel not found')
@@ -6663,23 +6663,102 @@ class LNWallet(Logger):
         self._ss_states()[cid_hex] = entry
         return True
 
-    def _ss_drop_leftover_locked(self, cid_hex: str) -> None:
+    def _ss_drop_leftover_locked(self, cid_hex: str, node_id: Optional[bytes] = None) -> None:
         """(under db.lock; fix round 1, review A N4) the channel is imported afresh, yet its state entry is there: an older
         build removed the backup and left the entry. Its records, nostate and contact marks stay (evidence the merge had
-        seen, as the floor keeps); a choice or a published commitment of that earlier life never comes back"""
+        seen, as the floor keeps); a choice or a published commitment of that earlier life never comes back.
+        BR-306 (plan v1 D5, W2): the txid of that commitment goes into the floor's signed list first"""
         states = self._ss_states()
         if cid_hex not in states:
             return
         entry = _plain(states[cid_hex])
         if entry.get('choice') is None and entry.get('published') is None:
             return
+        self._ss_note_signed_locked(cid_hex, entry.get('published'), node_id)
         entry['choice'] = None
         entry['published'] = None
         states[cid_hex] = entry
 
-    def _ss_floor_and_pop_locked(self, cid_hex: str) -> None:
+    @classmethod
+    def _ss_signed_item(cls, pub, node_id: Optional[bytes], *, redeemed: bool = False) -> Optional[dict]:
+        """BR-306 (plan v1 D5): the floor's item of a published commitment, or None: no txid. `reason`: the withdraw
+        reason; a live one popped at REDEEMED → 'closed' (M7 allows a live pop nowhere else); otherwise None"""
+        if not isinstance(pub, dict) or not isinstance(pub.get('txid'), str) or not pub.get('txid'):
+            return None
+        reason = pub.get('reason') if pub.get('state') == 'withdrawn' else None
+        if reason is None and redeemed and pub.get('state') in cls._SS_LIVE:
+            reason = 'closed'
+        return {'txid': str(pub['txid']), 'reason': None if reason is None else str(reason),
+                'node': bytes(node_id).hex() if node_id else None}
+
+    @staticmethod
+    def _ss_signed_merged(signed, item: Optional[dict]) -> list:
+        """the floor's signed list with `item` merged in by txid: nothing is ever removed; a reason replaces None, a node
+        replaces None; sorted by txid"""
+        by_txid = {}
+        for x in list(signed or []) if isinstance(signed, list) else []:
+            if isinstance(x, dict) and isinstance(x.get('txid'), str):
+                by_txid[x['txid']] = {'txid': x['txid'], 'reason': x.get('reason'), 'node': x.get('node')}
+        if item is not None:
+            old = by_txid.get(item['txid'])
+            if old is None:
+                by_txid[item['txid']] = dict(item)
+            else:
+                old['reason'] = item['reason'] if item['reason'] is not None else old['reason']
+                old['node'] = item['node'] if item['node'] is not None else old['node']
+        return [by_txid[t] for t in sorted(by_txid)]
+
+    def _ss_note_signed_locked(self, cid_hex: str, pub, node_id: Optional[bytes], *, redeemed: bool = False) -> None:
+        """(under db.lock) BR-306 (plan v1 D5): a commitment this wallet signed from a copy leaves its entry — its txid is
+        kept in the never-removed floor, so the transaction page keeps Broadcast and Share closed for it"""
+        item = self._ss_signed_item(pub, node_id, redeemed=redeemed)
+        if item is None:
+            return
+        floors = self.db.get_dict('imported_channel_floor')
+        floor = _plain(floors.get(cid_hex)) or {}
+        if not isinstance(floor, dict):
+            floor = {}
+        signed = self._ss_signed_merged(floor.get('signed'), item)
+        if signed != floor.get('signed'):
+            floors[cid_hex] = {**floor, 'signed': signed}
+
+    def saved_state_signed(self, txid: str) -> Optional[dict]:
+        """BR-306 (plan v1 D5): {cid, reason, node} of a txid this wallet signed from a copy, kept in the floor, or None —
+        a snapshot of the floor under db.lock (nothing else is taken under it); malformed items are skipped"""
+        with self.db.lock:
+            floors = _plain(self.db.get_dict('imported_channel_floor'))
+        for cid_hex, floor in (floors or {}).items():
+            if not isinstance(floor, dict) or not isinstance(floor.get('signed'), list):
+                continue
+            for x in floor['signed']:
+                if isinstance(x, dict) and x.get('txid') == txid:
+                    return {'cid': cid_hex, 'reason': x.get('reason'), 'node': x.get('node')}
+        return None
+
+    def saved_state_justice_record(self, channel_id: bytes) -> Optional[ChannelStateRecord]:
+        """BR-297 (plan v1 D1 step 2): the channel's state record with the most revocation secrets (the smallest
+        revocation_index), of any kind, the verdict ignored — a snapshot of the entry under db.lock (nothing else is
+        taken under it), parsed outside. None: no entry, no usable record. Records and secrets are never logged"""
+        with self.db.lock:
+            stored = _plain(self._ss_states().get(channel_id.hex()))
+        if not isinstance(stored, dict):
+            return None
+        best = None
+        for e in stored.get('records') or []:
+            try:
+                rec = ChannelStateRecord.from_bytes(bytes.fromhex(e['r']))
+            except Exception:
+                continue
+            if rec.channel_id != channel_id:
+                continue
+            if best is None or rec.revocation_index < best.revocation_index:
+                best = rec
+        return best
+
+    def _ss_floor_and_pop_locked(self, cid_hex: str, node_id: Optional[bytes] = None, *, redeemed: bool = False) -> None:
         """(under db.lock, E4′) the entry's records (with their provenance) and nostate join the never-removed floor; the
-        entry goes"""
+        entry goes. BR-306 (plan v1 D5, W1): the txid of its published commitment joins the floor's signed list; every
+        other key of the floor (the list of earlier removals included) is carried over"""
         states = self._ss_states()
         if cid_hex not in states:
             return
@@ -6691,8 +6770,10 @@ class LNWallet(Logger):
         ns = dict(floor.get('nostate') or {})
         for node, seq in (entry.get('nostate') or {}).items():
             ns[str(node)] = max(int(seq), int(ns.get(str(node), 0)))
-        new_floor = {'records': saved_state_top(pool), 'nostate': dict(sorted(ns.items()))}
-        if new_floor != floor and (new_floor['records'] or new_floor['nostate']):
+        signed = self._ss_signed_merged(floor.get('signed'),
+                                        self._ss_signed_item(entry.get('published'), node_id, redeemed=redeemed))
+        new_floor = {**floor, 'records': saved_state_top(pool), 'nostate': dict(sorted(ns.items())), 'signed': signed}
+        if new_floor != floor and (new_floor['records'] or new_floor['nostate'] or new_floor['signed']):
             floors[cid_hex] = new_floor
         states.pop(cid_hex, None)
 
@@ -7415,6 +7496,10 @@ class LNWallet(Logger):
                          'state': 'signed', 'reason': None, 'tries': 0, 'last_ts': None}
 
             def fn(e):
+                old = e['published']
+                if old and old.get('txid') != published['txid']:
+                    # BR-306 (plan v1 P2, W3): a withdrawn commitment replaced by a new signature keeps its txid in the floor
+                    self._ss_note_signed_locked(h, old, node_id)
                 e['published'] = published
                 e['choice'] = None
                 e['request_pending'] = False

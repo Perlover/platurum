@@ -871,6 +871,11 @@ msgstr "Maciņš vairs nesūta savu aizvēršanas transakciju no saglabātās ko
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "Mezgls {node} publicēja vecu kanāla stāvokli. Maciņš paņem šī stāvokļa līdzekļus, kā to atļauj protokols."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Šī kopija tika saglabāta {date} plkst. {time}. Ja pēc šī brīža vecajā tālrunī tika nosūtīti vai saņemti maksājumi vai kopija vēl nebija nonākusi ārpus tālruņa (piemēram, bez Wi-Fi), kopija ir novecojusi. Tad, ja mezgls {node} atgriežas, pirms maciņš paņem līdzekļus, un to pamana, tas paņem visu, kas ir šajā kanālā, arī jūsu daļu, kas parādīta augstāk. Ja mezgls {node} ir pazudis uz visiem laikiem un tam nav sargtorņa (watchtower), neviens tos nevar paņemt. Neesat pārliecināti? Labāk izvēlieties „Pieprasīt piespiedu aizvēršanu“: ja mezgls {node} neatbild, maciņš piedāvā gaidīt vienu dienu vai 7 dienas un pa to laiku atkal vēršas pie mezgla {node}."
 
@@ -923,6 +928,14 @@ msgstr "Kopija tiek pārbaudīta: maciņš vēlreiz nolasa rezerves kopijas fail
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Vēsturē tā redzama kā nenosūtīta: maciņš to nosūta pats."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Atveriet maciņu vismaz reizi {n} dienā, līdz kanāls ir aizvērts: tā tas pamanīs, ja mezgls {node} publicēs vecu stāvokli."
+msgstr[1] "Atveriet maciņu vismaz reizi {n} dienās, līdz kanāls ir aizvērts: tā tas pamanīs, ja mezgls {node} publicēs vecu stāvokli."
+msgstr[2] "Atveriet maciņu vismaz reizi {n} dienās, līdz kanāls ir aizvērts: tā tas pamanīs, ja mezgls {node} publicēs vecu stāvokli."
 
 msgctxt "ChannelDetails"
 msgid "Local"

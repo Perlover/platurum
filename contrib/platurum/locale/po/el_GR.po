@@ -864,6 +864,11 @@ msgstr "Το πορτοφόλι δεν στέλνει πλέον τη συναλ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "Ο κόμβος {node} δημοσίευσε μια παλιά κατάσταση του καναλιού. Το πορτοφόλι παίρνει τα κεφάλαια αυτής της κατάστασης, όπως επιτρέπει το πρωτόκολλο."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Αυτό το αντίγραφο αποθηκεύτηκε στις {date}, ώρα {time}. Αν μετά από εκείνη τη στιγμή στάλθηκαν ή λήφθηκαν πληρωμές στο παλιό τηλέφωνο ή αν το αντίγραφο δεν είχε φύγει ακόμη από το τηλέφωνο (για παράδειγμα, χωρίς Wi-Fi), το αντίγραφο είναι παρωχημένο. Τότε, αν ο κόμβος {node} επιστρέψει πριν το πορτοφόλι πάρει τα κεφάλαια και το αντιληφθεί, παίρνει τα πάντα σε αυτό το κανάλι, μαζί και το μερίδιό σας που φαίνεται παραπάνω. Αν ο κόμβος {node} έχει χαθεί οριστικά και δεν έχει υπηρεσία επιτήρησης (watchtower), κανείς δεν μπορεί να τα πάρει. Δεν είστε σίγουροι; Αντί γι’ αυτό, επιλέξτε «Αίτημα αναγκαστικού κλεισίματος»: αν ο κόμβος {node} δεν απαντήσει, το πορτοφόλι προτείνει να περιμένετε μία ημέρα ή 7 ημέρες και στο μεταξύ ρωτά ξανά τον κόμβο {node}."
 
@@ -916,6 +921,13 @@ msgstr "Έλεγχος του αντιγράφου: το πορτοφόλι δι
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Στο ιστορικό εμφανίζεται ως μη απεσταλμένη: το πορτοφόλι τη στέλνει μόνο του."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Ανοίγετε το πορτοφόλι τουλάχιστον μία φορά κάθε {n} ημέρα μέχρι να κλείσει το κανάλι: έτσι θα το καταλάβει αν ο κόμβος {node} δημοσιεύσει μια παλιά κατάσταση."
+msgstr[1] "Ανοίγετε το πορτοφόλι τουλάχιστον μία φορά κάθε {n} ημέρες μέχρι να κλείσει το κανάλι: έτσι θα το καταλάβει αν ο κόμβος {node} δημοσιεύσει μια παλιά κατάσταση."
 
 msgctxt "ChannelDetails"
 msgid "Local"

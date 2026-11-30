@@ -864,6 +864,11 @@ msgstr "Cüzdan, kaydedilen kopyadaki kapanış işlemini artık göndermiyor: {
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} düğümü kanalın eski bir durumunu yayınladı. Cüzdan, protokolün izin verdiği gibi o durumun fonlarını alır."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Bu kopyanın kaydedilme zamanı: {date}, saat {time}. O andan sonra eski telefonda ödeme gönderildiyse veya alındıysa ya da kopya henüz telefondan çıkmadıysa (örneğin Wi-Fi olmadan), kopya güncel değildir. Bu durumda {node} düğümü, cüzdan fonları almadan önce geri döner ve bunu fark ederse, yukarıda gösterilen payınız dahil bu kanaldaki her şeyi alır. {node} düğümü kalıcı olarak gittiyse ve gözetleme kulesi (watchtower) yoksa, fonları kimse alamaz. Emin değil misiniz? Bunun yerine “Zorla kapatma iste” seçeneğini seçin: {node} düğümü yanıt vermezse cüzdan bir gün veya 7 gün beklemeyi önerir ve bu arada {node} düğümüne yeniden sorar."
 
@@ -916,6 +921,13 @@ msgstr "Kopya kontrol ediliyor: cüzdan yedek dosyalarını yeniden okuyor, {nod
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Geçmişte gönderilmemiş olarak görünür: cüzdan işlemi kendiliğinden gönderir."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Kanal kapanana kadar cüzdanı en az {n} günde bir açın: böylece {node} düğümü eski bir durum yayınlarsa cüzdan bunu fark eder."
+msgstr[1] "Kanal kapanana kadar cüzdanı en az {n} günde bir açın: böylece {node} düğümü eski bir durum yayınlarsa cüzdan bunu fark eder."
 
 msgctxt "ChannelDetails"
 msgid "Local"

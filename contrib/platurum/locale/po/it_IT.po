@@ -856,6 +856,11 @@ msgstr "Il portafoglio non invia più la sua transazione di chiusura dalla copia
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} ha pubblicato un vecchio stato del canale. Il portafoglio prende i fondi di quello stato, come consente il protocollo."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Questa copia è stata salvata il {date} alle {time}. Se dopo quel momento sono stati inviati o ricevuti pagamenti sul vecchio telefono, o la copia non aveva ancora lasciato il telefono (per esempio, senza Wi-Fi), la copia è obsoleta. Allora, se {node} torna e se ne accorge prima che il portafoglio recuperi i fondi, prende tutto ciò che c'è in questo canale, compresa la tua parte mostrata sopra. Se {node} è sparito per sempre e non ha un servizio di sorveglianza, nessuno può prenderli. Non sei sicuro? Scegli piuttosto «Richiesta di chiusura forzata»: se {node} non risponde, il portafoglio propone di aspettare un giorno o 7 giorni e nel frattempo contatta di nuovo {node}."
 
@@ -908,6 +913,13 @@ msgstr "Controllo della copia: il portafoglio rilegge i file di backup, prova an
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Nella cronologia appare come non inviata: il portafoglio la invia da sé."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Apri il portafoglio almeno una volta ogni {n} giorno finché il canale non è chiuso: così si accorge se {node} pubblica un vecchio stato."
+msgstr[1] "Apri il portafoglio almeno una volta ogni {n} giorni finché il canale non è chiuso: così si accorge se {node} pubblica un vecchio stato."
 
 msgctxt "ChannelDetails"
 msgid "Local"

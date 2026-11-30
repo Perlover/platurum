@@ -871,6 +871,11 @@ msgstr "Peňaženka už neodosiela svoju zatváraciu transakciu z uloženej kóp
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "Uzol {node} zverejnil starý stav kanála. Peňaženka si berie prostriedky tohto stavu, ako to protokol dovoľuje."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Táto kópia bola uložená {date} o {time}. Ak sa po tomto okamihu na starom telefóne odosielali alebo prijímali platby, alebo ak kópia ešte neopustila telefón (napríklad bez Wi-Fi), kópia je zastaraná. Vtedy, ak sa uzol {node} vráti skôr, ako peňaženka prostriedky prevezme, a všimne si to, vezme si všetko v tomto kanáli vrátane vašej časti uvedenej vyššie. Ak uzol {node} zmizol natrvalo a nemá strážnu vežu (watchtower), nikto si ich nemôže vziať. Nie ste si istí? Radšej zvoľte „Vyžiadať vynútené zatvorenie“: ak uzol {node} neodpovie, peňaženka ponúkne počkať jeden deň alebo 7 dní a medzitým sa znova obráti na uzol {node}."
 
@@ -923,6 +928,14 @@ msgstr "Kontrola kópie: peňaženka znova číta súbory zálohy, ešte raz sk�
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "V histórii sa zobrazuje ako neodoslaná: peňaženka ju odošle sama."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Otvárajte peňaženku aspoň raz za {n} deň, kým kanál nie je zatvorený: tak si všimne, ak uzol {node} zverejní starý stav."
+msgstr[1] "Otvárajte peňaženku aspoň raz za {n} dni, kým kanál nie je zatvorený: tak si všimne, ak uzol {node} zverejní starý stav."
+msgstr[2] "Otvárajte peňaženku aspoň raz za {n} dní, kým kanál nie je zatvorený: tak si všimne, ak uzol {node} zverejní starý stav."
 
 msgctxt "ChannelDetails"
 msgid "Local"

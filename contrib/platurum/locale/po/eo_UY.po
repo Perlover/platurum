@@ -864,6 +864,11 @@ msgstr "La monujo ne plu sendas sian ferman transakcion el la konservita kopio: 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} publikigis malnovan staton de la kanalo. La monujo prenas la monon de tiu stato, kiel la protokolo permesas."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Ĉi tiu kopio estis konservita je {date}, {time}. Se pagoj estis senditaj aŭ ricevitaj en la malnova telefono post tiu momento, aŭ se la kopio ankoraŭ ne estis foririnta el la telefono (ekzemple sen Wi-Fi), la kopio estas malaktuala. Tiam, se {node} revenos, antaŭ ol la monujo prenos la monrimedojn, kaj rimarkos tion, ĝi prenos ĉion en ĉi tiu kanalo, inkluzive de via parto montrita supre. Se {node} malaperis por ĉiam kaj ne havas gardoservon (watchtower), neniu povas preni ilin. Ĉu vi ne certas? Anstataŭe elektu “Peti perfortan fermon”: se {node} ne respondos, la monujo proponos atendi unu tagon aŭ 7 tagojn, kaj intertempe denove demandos {node}."
 
@@ -916,6 +921,13 @@ msgstr "Kontrolo de la kopio: la monujo denove legas la savkopiajn dosierojn, an
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Ĝi aperas en la historio kiel nesendita: la monujo sendas ĝin per si mem."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Malfermu la monujon almenaŭ unufoje en {n} tago, ĝis la kanalo estos fermita: tiel ĝi rimarkos, se {node} publikigos malnovan staton."
+msgstr[1] "Malfermu la monujon almenaŭ unufoje en {n} tagoj, ĝis la kanalo estos fermita: tiel ĝi rimarkos, se {node} publikigos malnovan staton."
 
 msgctxt "ChannelDetails"
 msgid "Local"

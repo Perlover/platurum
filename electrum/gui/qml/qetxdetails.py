@@ -324,6 +324,21 @@ class QETxDetails(QObject, QtEventListener):
                                                     reason=from_state_reason_text(pub.get('reason'), node))
                 return _('This is the closing transaction of a channel from its saved copy: the wallet sends it by '
                          'itself.', context='ChannelBackup')
+            # BR-306 (track state-justice, plan v1 D5): a txid this wallet signed from a copy whose entry no longer holds
+            # it (the backup removed, at REDEEMED, a fresh import, a newer signature) — kept in the floor, closed for good;
+            # the line names the node the floor kept, never the channel id
+            kept = lw.saved_state_signed(self._txid)
+            if kept is not None:
+                from .qechanneldetails import from_state_progress_text, from_state_reason_text
+                node_hex = kept.get('node') or ''
+                try:
+                    alias = lw.lnpeermgr.get_node_alias(bytes.fromhex(node_hex)) if node_hex else None
+                except Exception:
+                    alias = None
+                node = alias or node_hex[:16] or kept['cid'][:16]
+                if kept['cid'] in lw.db.get_dict('imported_channel_proofs'):
+                    return from_state_progress_text('proven', node)
+                return from_state_progress_text('withdrawn', node, reason=from_state_reason_text(kept.get('reason'), node))
         except Exception:
             self._logger.exception('saved state: the transaction page')
             return _('This is the closing transaction of a channel from its saved copy: the wallet sends it by '

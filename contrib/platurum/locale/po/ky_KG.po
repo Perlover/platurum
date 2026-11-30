@@ -864,6 +864,11 @@ msgstr "Капчык сакталган көчүрмө боюнча өзүнүн
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} түйүнү каналдын эски абалын жарыялады. Протокол уруксат бергендей, капчык ошол абалдын каражатын алат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Бул көчүрмө {date} саат {time} сакталган. Эгер ошол учурдан кийин эски телефондо төлөмдөр жөнөтүлсө же алынса, же көчүрмө телефондон али чыга элек болсо (мисалы, Wi-Fi жок болгондо), көчүрмө эскирген. Анда, эгер {node} түйүнү капчык каражатты алганга чейин кайтып келип, муну байкаса, ал бул каналдагы бардык нерсени, анын ичинде жогоруда көрсөтүлгөн сиздин үлүшүңүздү да алат. Эгер {node} түйүнү биротоло жоголгон болсо жана анын көзөмөл кызматы жок болсо, аларды эч ким ала албайт. Ишенимиңиз жокпу? Анын ордуна «Мажбурлап жабууну суроо» дегенди тандаңыз: эгер {node} түйүнү жооп бербесе, капчык бир күн же 7 күн күтүүнү сунуштайт жана ошол убакыт ичинде {node} түйүнүнө кайра кайрылат."
 
@@ -916,6 +921,13 @@ msgstr "Көчүрмө текшерилүүдө: капчык камдык кө�
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Ал тарыхта жөнөтүлбөгөн катары көрүнөт: капчык аны өзү жөнөтөт."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Канал жабылганга чейин капчыкты жок дегенде {n} күндө бир жолу ачып туруңуз: ошондо ал {node} түйүнү эски абалды жарыяласа байкайт."
+msgstr[1] "Канал жабылганга чейин капчыкты жок дегенде {n} күндө бир жолу ачып туруңуз: ошондо ал {node} түйүнү эски абалды жарыяласа байкайт."
 
 msgctxt "ChannelDetails"
 msgid "Local"

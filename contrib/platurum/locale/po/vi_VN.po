@@ -857,6 +857,11 @@ msgstr "Ví không còn gửi giao dịch đóng kênh từ bản sao đã lưu 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} đã công bố một trạng thái cũ của kênh. Ví lấy số tiền của trạng thái đó, như giao thức cho phép."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có khoản thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa rời khỏi điện thoại (ví dụ: không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền về và phát hiện ra điều đó, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất vĩnh viễn và không có watchtower, thì không ai có thể lấy số tiền đó. Không chắc chắn? Thay vào đó hãy chọn “Yêu cầu buộc đóng”: nếu {node} không phản hồi, ví sẽ đề nghị chờ một ngày hoặc 7 ngày, và trong lúc đó hỏi lại {node}."
 
@@ -909,6 +914,12 @@ msgstr "Đang kiểm tra bản sao: ví đọc lại các tệp sao lưu, thử 
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Trong lịch sử nó hiện là chưa gửi: ví sẽ tự gửi nó."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Hãy mở ví ít nhất {n} ngày một lần cho đến khi kênh được đóng: nhờ vậy ví sẽ nhận ra nếu {node} công bố một trạng thái cũ."
 
 msgctxt "ChannelDetails"
 msgid "Local"

@@ -104,6 +104,13 @@ from .trampoline import (
     is_hardcoded_trampoline, decode_routing_info, encode_next_trampolines, decode_next_trampolines
 )
 from .stored_dict import StoredDict
+# Platurum (BR-270, track state-restore): close a channel by itself from the saved state
+from .lnutil import (STATE_CLEAN, ChannelStateRecordUnknown, funding_output_script_from_keys, make_funding_input,
+                     extract_ctn_from_tx_and_chan)
+from .bitcoin import redeem_script_to_address
+from .transaction import Sighash
+from .crypto import sha256d
+import electrum_ecc as ecc
 
 if TYPE_CHECKING:
     from .network import Network
@@ -480,6 +487,14 @@ class LNPeerManager(Logger, EventListener, NetworkRetryManager[LNPeerAddr]):
         return True
 
     def on_peer_successfully_established(self, peer: Peer) -> None:
+        # Platurum (BR-270, track state-restore, plan v4 D6, S6): `init` from this node on ANY peer — ours or responder,
+        # a backup's, a live one, a gossip one — is a reach: no wallet publishes its saved state while the node answers.
+        # Counted before the branch below, keyed by the peer's pubkey; every LNWallet keeps its own counter.
+        for lnwallet in list(_saved_state_wallets):  # not through the callback manager: it keeps dead weak refs counted
+            try:
+                lnwallet._on_ln_node_reached(bytes(peer.pubkey))
+            except Exception:
+                self.logger.exception('saved state: a reach not noted')
         if isinstance(peer.transport, LNTransport):
             peer_addr = peer.transport.peer_addr
             # reset connection attempt count
@@ -1898,10 +1913,13 @@ class ChannelBackupPlaceReading:
 
 class ChannelBackupPeerUnreachable(Exception):
     """Platurum (BR-259, track restore-lightning, plan v2 Р6): a close request from a channel backup did not reach the
-    other node (none of its addresses answered, or none is known)"""
-    def __init__(self, node_id: Optional[bytes]):
+    other node (none of its addresses answered, or none is known). BR-270 (state-restore, plan v4 D3, S7): `handshake`
+    — a Noise handshake with the node finished during the request (on any address of either pass), then `init` failed:
+    the node is online, and the core counts it as reached"""
+    def __init__(self, node_id: Optional[bytes], *, handshake: bool = False):
         Exception.__init__(self, f'the node {node_id.hex() if node_id else "?"} could not be reached')
         self.node_id = node_id
+        self.handshake = bool(handshake)
 
 
 class ChannelBackupImportStopped(Exception):
@@ -1918,6 +1936,166 @@ class ChannelBackupSourcePackage:
     gone: FrozenSet[bytes] = frozenset()
     legacy: bool = False
     extra: Mapping[int, bytes] = dataclasses.field(default_factory=dict)  # tail types this version does not know
+    # BR-270 (track state-restore, plan v4 D14): field 4 as the parser handed it — the records, whether the field is there
+    # (a gap needs «no field» told from «empty field»), flag bit 0 («Share»), a field this version cannot read
+    states: Tuple[bytes, ...] = ()
+    states_field: bool = False
+    states_omitted: bool = False
+    states_unknown: bool = False
+
+
+def _cb_provenance(pkg: 'ChannelBackupSourcePackage') -> Dict[str, int]:
+    """BR-270 (plan v4 D1, rule 6 / S2): {node hex: seq} of a package that can be ordered — a node and a number; a
+    legacy string or a package without the tail fields gives no order at all"""
+    if pkg.node and int(pkg.seq or 0) > 0:
+        return {bytes(pkg.node).hex(): int(pkg.seq)}
+    return {}
+
+
+def saved_state_top(entries: Iterable[Tuple[bytes, Mapping[str, int]]]) -> List[dict]:
+    """BR-270 (plan v4 D1 rules 1-2): the distinct state records of ONE channel at its largest ctn, each
+    {'r': hex, 'seen': {node hex: max seq}} — the provenance of equal bytes merged; a record this version cannot read is
+    left out. Sorted by the bytes, so equal inputs give equal outputs."""
+    by_bytes = {}  # type: Dict[bytes, Tuple[ChannelStateRecord, Dict[str, int]]]
+    for raw, seen in entries:
+        raw = bytes(raw)
+        try:
+            rec = ChannelStateRecord.from_bytes(raw)
+        except ChannelStateRecordUnknown:
+            continue
+        _rec, merged = by_bytes.setdefault(raw, (rec, {}))
+        for node, seq in dict(seen or {}).items():
+            merged[str(node)] = max(int(seq), merged.get(str(node), 0))
+    if not by_bytes:
+        return []
+    top = max(rec.ctn for rec, _s in by_bytes.values())
+    return [{'r': raw.hex(), 'seen': dict(sorted(seen.items()))}
+            for raw, (rec, seen) in sorted(by_bytes.items()) if rec.ctn == top]
+
+
+@dataclasses.dataclass(frozen=True)
+class SavedStateVerdict:
+    """BR-270 (plan v4 D1 rule 7): 'clean' | 'stale' | 'final' | 'gap' | 'conflict' | 'none'. `record`: the winner (a clean
+    identity: its earliest saved_at; stale / final: the smallest revocation index); `ctn`: the largest ctn seen"""
+    verdict: str
+    record: Optional[ChannelStateRecord] = None
+    seen: Mapping[str, int] = dataclasses.field(default_factory=dict)
+    ctn: Optional[int] = None
+
+
+def saved_state_verdict(records: Sequence[Mapping], nostate: Mapping[str, int]) -> SavedStateVerdict:
+    """BR-270 (plan v4 D1, the merge rule; design §3.1.1 corrected by probe §B.2/§C.15 and the plan checks): the verdict
+    of one channel from its candidates at the largest ctn M (saved_state_top) and its gap evidence `nostate`.
+    Identity = (ctn, kind, digest of the commitment — clean only); never saved_at, never the secrets."""
+    parsed = []
+    for e in records:
+        try:
+            parsed.append((ChannelStateRecord.from_bytes(bytes.fromhex(e['r'])), dict(e.get('seen') or {})))
+        except Exception:
+            continue
+    if not parsed:
+        return SavedStateVerdict('none')
+    m = max(rec.ctn for rec, _s in parsed)
+    groups = {}  # (kind, digest or None) -> [(record, seen)]
+    for rec, seen in parsed:
+        if rec.ctn == m:
+            key = (rec.kind, rec.commitment_digest() if rec.kind == STATE_CLEAN else None)
+            groups.setdefault(key, []).append((rec, seen))
+    if sum(1 for kind, _d in groups if kind == STATE_CLEAN) > 1:
+        return SavedStateVerdict('conflict', ctn=m)   # rule 3: two clean commitments at one ctn — two devices (О8)
+    reps = {}
+    for key, members in groups.items():
+        seen = {}
+        for _rec, s in members:
+            for node, seq in s.items():
+                seen[node] = max(int(seq), seen.get(node, 0))
+        if key[0] == STATE_CLEAN:
+            rep = min((rec for rec, _s in members), key=lambda r: (r.saved_at, r.to_bytes()))
+        else:  # rule 5: the smallest index carries the most secrets (the index counts down from START_INDEX)
+            by_index = {}
+            for rec, _s in members:
+                prev = by_index.get(rec.revocation_index)
+                if prev is not None and prev.revocation_buckets != rec.revocation_buckets:
+                    return SavedStateVerdict('conflict', ctn=m)
+                by_index.setdefault(rec.revocation_index, rec)
+            rep = by_index[min(by_index)]
+        reps[key] = (rep, seen)
+    if len(reps) == 1:
+        winner_key = next(iter(reps))
+    else:  # rule 4: the kinds differ — ordered only by the seq of a node common to all, never another node's (M13)
+        common = set.intersection(*(set(seen) for _rep, seen in reps.values()))
+        if not common:
+            return SavedStateVerdict('conflict', ctn=m)
+        winner_key = None
+        for node in sorted(common):
+            ranked = sorted(reps, key=lambda k: reps[k][1][node], reverse=True)
+            if reps[ranked[0]][1][node] == reps[ranked[1]][1][node]:
+                return SavedStateVerdict('conflict', ctn=m)
+            if winner_key is None:
+                winner_key = ranked[0]
+            elif winner_key != ranked[0]:
+                return SavedStateVerdict('conflict', ctn=m)
+    rep, seen = reps[winner_key]
+    for node, seq in dict(nostate or {}).items():  # rule 6: a newer package of that node without a readable field 4
+        if node not in seen or int(seq) > seen[node]:
+            return SavedStateVerdict('gap', rep, seen, m)
+    return SavedStateVerdict(rep.kind, rep, seen, m)
+
+
+@dataclasses.dataclass(frozen=True)
+class SavedStateReading:
+    """BR-270 (plan v4 D8): one file the re-read provider read — `key`: its uri; `ok`: it was read; `source`: what
+    read_channel_backup_source made of it; `is_place`: a place of this wallet (never a restore source for О15)"""
+    key: str
+    ok: bool
+    source: Optional['ChannelBackupSource'] = None
+    is_place: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
+class SavedStateOutcome:
+    """BR-270 (plan v4 D3): what close_channel_from_saved_state did. `published`: the server accepted our commitment;
+    `state`: published.state after the run ('signed' | 'sent' | 'not_accepted' | 'withdrawn') or None; `refusal`: the
+    reason code when nothing was broadcast; `attempted` (fix round 2, review A G1): the run made its fresh attempt to
+    the node (a refusal before it, e.g. the first re-read's `no_source`, made no connection)"""
+    published: bool = False
+    txid: Optional[str] = None
+    refusal: Optional[str] = None
+    state: Optional[str] = None
+    attempted: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
+class SavedStateCheck:
+    """BR-270 (plan v4 D3): the local guards only (no network, no re-read), for display. Amounts in sat (int)."""
+    refusal: Optional[str]
+    verdict: str = 'none'
+    ctn: Optional[int] = None
+    saved_at: Optional[int] = None
+    digest: Optional[str] = None
+    to_local_sat: Optional[int] = None
+    remote_delay: Optional[int] = None
+    choice: Optional[Mapping] = None
+    published: Optional[Mapping] = None
+
+
+class _SavedStateRefused(Exception):
+    def __init__(self, refusal: str):
+        Exception.__init__(self, refusal)
+        self.refusal = refusal
+
+
+# Platurum (BR-270, plan v4 D6): the loaded wallets that count the reaches of a node (LNPeerManager tells each, any manager)
+_saved_state_wallets = weakref.WeakSet()  # type: weakref.WeakSet
+
+
+def _plain(x):
+    """a plain dict / list copy of a stored value (the db's StoredDict / StoredList journal only whole assignments)"""
+    if isinstance(x, dict):
+        return {str(k): _plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(v) for v in x]
+    return x
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1928,6 +2106,9 @@ class ChannelBackupSource:
     kind: str
     packages: Tuple[ChannelBackupSourcePackage, ...] = ()
     message: str = ''  # 'nokeys': the wallet's own refusal text
+    # BR-270 (state-restore, fix round 1, review A F2): next to the packages that opened, a token of this wallet's key
+    # this version cannot read ('newer') — it may hold a newer state of a channel, so the re-read counts the file unread
+    newer: bool = False
 
 
 _BASE64_CHARS = frozenset('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=')
@@ -2017,6 +2198,7 @@ class LNWallet(Logger):
         self.sent_htlcs_info = dict()                   # type: Dict[SentHtlcKey, SentHtlcInfo]
         self.received_mpp_htlcs = self.db.get_dict('received_mpp_htlcs')   # type: Dict[str, ReceivedMPPStatus]  # payment_key -> ReceivedMPPStatus
         self._channel_sending_capacity_lock = asyncio.Lock()
+        self._ss_init()  # Platurum (BR-270): close it yourself from the saved state
 
         # detect inflight payments
         self.inflight_payments = set()  # type: set[str]  # (not persisted) keys of invoices that are in PR_INFLIGHT state
@@ -2240,6 +2422,7 @@ class LNWallet(Logger):
         coros = [
             self.reestablish_peers_and_channels(),
             self.sync_with_remote_watchtower(),
+            self._ss_load_tick(),  # Platurum (BR-270, plan v4 D7): a deadline that passed while the app was closed
         ]
         # Platurum (BR-135): the penalties of our channels, for the check in the background (channel_watch.py)
         from . import channel_watch
@@ -2257,6 +2440,10 @@ class LNWallet(Logger):
             asyncio.run_coroutine_threadsafe(tg_coro, get_asyncio_loop())
 
     async def stop(self):
+        self._ss_stopping = True  # Platurum (BR-270, plan v4 D2): no state write after this
+        _saved_state_wallets.discard(self)
+        for task in list(self._ss_tasks):  # fix round 1 (review A F3): the reach ticks and the resume runs end here
+            task.cancel()
         self.lnpeermgr.stopping_soon = True
         if self.lnpeermgr.listen_server:  # stop accepting new peers
             self.lnpeermgr.listen_server.close()
@@ -5904,6 +6091,7 @@ class LNWallet(Logger):
             return ChannelBackupSource(kind='notbackup')
         magic = 'channel_backup:'
         packages, kinds, message, key_box = [], set(), '', {}
+        newer_seen = False
 
         def key():
             if 'key' not in key_box:
@@ -5931,12 +6119,13 @@ class LNWallet(Logger):
                 if first is None:
                     first = result
                 if result == 'newer':
+                    newer_seen = True  # BR-270 (fix round 1, review A F2)
                     break  # authentic: a longer join cannot open
             if not opened:
                 kinds.add(first or 'notbackup')
         if packages:
             return ChannelBackupSource(kind='legacy' if all(p.legacy for p in packages) else 'records',
-                                       packages=tuple(packages))
+                                       packages=tuple(packages), newer=newer_seen)
         for kind in ('nokeys', 'newer', 'foreign'):
             if kind in kinds:
                 return ChannelBackupSource(kind=kind, message=message if kind == 'nokeys' else '')
@@ -5958,7 +6147,9 @@ class LNWallet(Logger):
             except ChannelBackupPackageError:
                 return 'newer'
             return ChannelBackupSourcePackage(records=tuple(pkg.records), seq=pkg.seq, node=pkg.node, gone=pkg.gone,
-                                              extra=dict(pkg.extra))
+                                              extra=dict(pkg.extra), states=tuple(pkg.states),
+                                              states_field=pkg.states_field, states_omitted=pkg.states_omitted,
+                                              states_unknown=pkg.states_unknown)
         if not legacy:
             return 'foreign'  # a place the wallet reads itself: the keyed format only (BR-258 R9)
         try:
@@ -5968,6 +6159,11 @@ class LNWallet(Logger):
         return ChannelBackupSourcePackage(records=(blob,), legacy=True)
 
     async def request_force_close(self, channel_id: bytes, *, connect_str=None) -> None:
+        # Platurum (BR-270, track state-restore, plan v4 D12 = Б5): ANY request of an imported backup stamps
+        # requested_ts / last_try_ts BEFORE branching — the CLI's connect_str branch skips the backup function below
+        imported = self._ss_is_imported(channel_id)
+        if imported:
+            self._ss_stamp_request(channel_id)
         if chan := self.get_channel_by_id(channel_id):
             peer = self.lnpeermgr.get_peer_by_pubkey(chan.node_id)
             chan.should_request_force_close = True
@@ -5976,8 +6172,18 @@ class LNWallet(Logger):
         elif connect_str:
             peer = await self.lnpeermgr.add_peer(connect_str)
             await peer.request_force_close(channel_id)
+            if imported:
+                self._ss_request_delivered(channel_id)
         elif channel_id in self.channel_backups:
-            await self._request_force_close_from_backup(channel_id)
+            network_ok = imported and self.our_network_refusal() is None
+            try:
+                await self._request_force_close_from_backup(channel_id)
+            except ChannelBackupPeerUnreachable as e:
+                if network_ok and not e.handshake and self.our_network_refusal() is None:
+                    self._ss_note_failure(channel_id)  # a failure that counts: our own network held (D6)
+                raise
+            if imported:
+                self._ss_request_delivered(channel_id)
         else:
             raise Exception(f'Unknown channel {channel_id.hex()}')
 
@@ -6108,10 +6314,12 @@ class LNWallet(Logger):
                                  (best[2].backup_version, best[3].node, best[3].seq), self._cb_owner(cb_storage))
             if rank >= 0:
                 winners[cid] = (index, blob, cb_storage, pkg)
+        evidence = self._ss_import_evidence(parsed)  # BR-270 (plan v4 D14): the state records of every package of the call
         for cid in order:
             index, blob, cb_storage, pkg = winners[cid]
             outcome = self._import_channel_backup_record(blob, cb_storage, seq=pkg.seq, node=pkg.node,
-                                                         tombstones=tombstones, alive=alive)
+                                                         tombstones=tombstones, alive=alive,
+                                                         states=evidence.get(cid, ((), {})))
             results.append((index, cid, outcome))
         results.sort(key=lambda r: r[0])
         return results, errors
@@ -6124,7 +6332,7 @@ class LNWallet(Logger):
     def _import_channel_backup_record(self, cb_blob: bytes, cb_storage: ImportedChannelBackupStorage, *,
                                       seq: int = 0, node: Optional[bytes] = None,
                                       tombstones: FrozenSet[bytes] = frozenset(),
-                                      alive: Optional[Callable[[], bool]] = None) -> str:
+                                      alive: Optional[Callable[[], bool]] = None, states=((), {})) -> str:
         channel_id = cb_storage.channel_id()
         if channel_id in self._channels or channel_id.hex() in self.db.get_dict("channels"):
             return self.CB_LIVE_CHANNEL
@@ -6132,6 +6340,7 @@ class LNWallet(Logger):
         meta = self._cb_meta()
         new_meta = {'imported_seq': int(seq or 0), 'imported_node': node.hex() if node else None}
         replaced = False
+        state_cands, state_nostate = states
         existing_backup = self._channel_backups.get(channel_id)
         if existing_backup is not None and existing_backup.is_imported:
             stored = meta.get(channel_id.hex()) or {}
@@ -6139,16 +6348,22 @@ class LNWallet(Logger):
             rank = self._cb_rank((cb_storage.backup_version, node, int(seq or 0)),
                                  (existing_backup.cb.backup_version, stored_node, int(stored.get('imported_seq') or 0)),
                                  self._cb_owner(cb_storage))
-            if d.get(channel_id.hex()) == cb_blob.hex():
-                if rank > 0:  # the same record seen in a newer package: its number goes up (plan v2 §2, V8)
-                    with self.db.lock:
+            if d.get(channel_id.hex()) == cb_blob.hex() or rank < 0:
+                # BR-270 (plan v4 D14): «already loaded» and «a newer one kept» still merge the state records, in the
+                # meta's section when there is one, else in a section of their own; both ask alive()
+                with self.db.lock:
+                    merged = self._ss_merged_entry_locked(channel_id.hex(), state_cands, state_nostate)
+                    # the same record seen in a newer package: its number goes up (plan v2 §2, V8)
+                    meta_up = rank > 0 and d.get(channel_id.hex()) == cb_blob.hex()
+                    if merged is not None or meta_up:
                         if alive is not None and not alive():
                             raise ChannelBackupImportStopped()
-                        meta[channel_id.hex()] = new_meta
+                        if merged is not None:
+                            self._ss_states()[channel_id.hex()] = merged
+                        if meta_up:
+                            meta[channel_id.hex()] = new_meta
                         self.wallet.save_db()
-                return self.CB_ALREADY_PRESENT
-            if rank < 0:
-                return self.CB_OLDER_THAN_PRESENT
+                return self.CB_ALREADY_PRESENT if d.get(channel_id.hex()) == cb_blob.hex() else self.CB_OLDER_THAN_PRESENT
             replaced = True
         elif channel_id in tombstones:
             return self.CB_REDEEMED  # finished for good: never imported as open (N6)
@@ -6162,6 +6377,9 @@ class LNWallet(Logger):
                 raise ChannelBackupImportStopped()
             d[channel_id.hex()] = cb_blob.hex()
             meta[channel_id.hex()] = new_meta
+            if not replaced:  # fix round 1 (review A N4): a fresh import never revives a choice / a publish left behind
+                self._ss_drop_leftover_locked(channel_id.hex())  # (an older build's removal keeps the state entry)
+            self._ss_merge_locked(channel_id.hex(), state_cands, state_nostate)  # BR-270: in the record's section
             self.wallet.save_db()
         with self.lock:
             self._channel_backups[channel_id] = cb
@@ -6190,8 +6408,13 @@ class LNWallet(Logger):
             onchain_backups.pop(channel_id.hex())
             found = True
         if channel_id.hex() in imported_backups:
-            imported_backups.pop(channel_id.hex())
-            self._cb_meta().pop(channel_id.hex(), None)  # its number goes with it (restore-lightning, plan v2 Р3)
+            # BR-270 (state-restore, coord-edits-v4-final E4′): in the same db.lock section that pops the channel's state
+            # entry — and never under lnworker.lock (taken below) — what the merge had seen goes into the floor, which no
+            # removal pops: a later import of the channel starts from it, as if those packages were read again
+            with self.db.lock:
+                imported_backups.pop(channel_id.hex())
+                self._cb_meta().pop(channel_id.hex(), None)  # its number goes with it (restore-lightning, plan v2 Р3)
+                self._ss_floor_and_pop_locked(channel_id.hex())
             found = True
         if not found:
             raise Exception('Channel not found')
@@ -6228,46 +6451,1133 @@ class LNWallet(Logger):
                 # we will try with gossip (see below)
                 addresses = []
 
+        # Platurum (BR-270, track state-restore, plan v4 D6, D11, S7, S9): one handshake flag across both passes; each
+        # address attempt bounded; the wait for the node's channel_reestablish INSIDE the group (its message loop keeps
+        # running), only for a channel with a stored state record
+        handshake = {'seen': False}
+        imported_cb = isinstance(cb, ImportedChannelBackupStorage)
+        want_proof = imported_cb and bool(self._ss_entry(channel_id.hex())['records'])
+        # fix round 1 (review B minor): one event per request, so that two requests of one channel never pop each other's
+        reest_event = asyncio.Event() if want_proof else None
+        if want_proof:
+            self._ss_reest_events.setdefault((bytes(cb.node_id), bytes(channel_id)), set()).add(reest_event)
+
         async def _request_fclose(addresses):
             for host, port, timestamp in addresses:
+                peer = None
+                # fix round 1 (review A F1 = B F-B1): the request counts as delivered once Peer.request_force_close
+                # returned while this connection's message loop still ran (both messages written to a live connection).
+                # Whatever ends the connection after that — the node closing it as it force-closes, the proof wait's
+                # bound — does not turn a delivered request into «could not be reached»
+                sent = {'delivered': False, 'loop': None}
                 try:
                     if not host:  # a record made while the channel had no address (create_channel_backup): the map
                         continue
                     peer_addr = LNPeerAddr(host, port, node_id)
                     transport = LNTransport(privkey, peer_addr, e_proxy=ESocksProxy.from_network_settings(self.network))
                     peer = Peer(self, node_id, transport, is_channel_backup=True)
-                    async with OldTaskGroup(wait=any) as group:
-                        await group.spawn(peer._message_loop())
-                        await group.spawn(peer.request_force_close(channel_id))
+
+                    async def request_then_wait(peer=peer, sent=sent):
+                        await peer.request_force_close(channel_id)
+                        loop_task = sent['loop']
+                        if loop_task is not None and not loop_task.done():
+                            sent['delivered'] = True
+                        if want_proof and sent['delivered']:  # the wait only while the connection stays up
+                            try:
+                                await util.wait_for2(reest_event.wait(), self.SAVED_STATE_REESTABLISH_WAIT)
+                            except asyncio.TimeoutError:
+                                pass
+                    async with util.async_timeout(self._ss_attempt_bound()):
+                        async with OldTaskGroup(wait=any) as group:
+                            sent['loop'] = await group.spawn(peer._message_loop())
+                            await group.spawn(request_then_wait())
                     async with util.async_timeout(1):
                         peer.transport.close()
                         await peer.transport.writer.wait_closed()  # flush write-buffer
                     return True
                 except Exception as e:
-                    self.logger.info(f'failed to connect {host} {e}')
+                    if sent['delivered']:  # the request reached the node; the connection ended after it
+                        self.logger.info(f'the request reached {host}; then the connection ended: {e!r}')
+                        try:
+                            peer.transport.close()
+                        except Exception:
+                            pass
+                        return True
+                    self.logger.info(f'failed to connect {host} {e!r}')
+                    if peer is not None and peer._sent_init:  # the handshake finished: the node is online (F2)
+                        handshake['seen'] = True
+                        if imported_cb:
+                            self._ss_note_reach(node_id)
                     continue
             else:
                 return False
-        # try first without gossip db
-        success = await _request_fclose(addresses)
-        if success:
-            return
-        # try with gossip db. Platurum (BR-259, track restore-lightning, plan v2 Р6): an imported record knows the whole
-        # node id (it has no prefix); every way that does not reach the node is ONE typed outcome
-        imported = isinstance(cb, ImportedChannelBackupStorage)
-        channel_db = None if self.uses_trampoline() else self.network.channel_db
-        if channel_db is None:
-            raise ChannelBackupPeerUnreachable(cb.node_id if imported else None)
+
         try:
-            node_id = cb.node_id if imported else channel_db.get_node_by_prefix(cb.node_id_prefix)
-        except Exception:  # fix round 1 (review B F6): the map does not know the node (it raises 'node not found')
-            raise ChannelBackupPeerUnreachable(None)
-        addresses_from_gossip = channel_db.get_node_addresses(node_id) if node_id else []
-        if not addresses_from_gossip:
-            raise ChannelBackupPeerUnreachable(node_id)
-        success = await _request_fclose(addresses_from_gossip)
-        if not success:
-            raise ChannelBackupPeerUnreachable(node_id)
+            # try first without gossip db
+            success = await _request_fclose(addresses)
+            if success:
+                return
+            # try with gossip db. Platurum (BR-259, track restore-lightning, plan v2 Р6): an imported record knows the
+            # whole node id (it has no prefix); every way that does not reach the node is ONE typed outcome
+            imported = isinstance(cb, ImportedChannelBackupStorage)
+            channel_db = None if self.uses_trampoline() else self.network.channel_db
+            if channel_db is None:
+                raise ChannelBackupPeerUnreachable(cb.node_id if imported else None, handshake=handshake['seen'])
+            try:
+                node_id = cb.node_id if imported else channel_db.get_node_by_prefix(cb.node_id_prefix)
+            except Exception:  # fix round 1 (review B F6): the map does not know the node (it raises 'node not found')
+                raise ChannelBackupPeerUnreachable(None, handshake=handshake['seen'])
+            addresses_from_gossip = channel_db.get_node_addresses(node_id) if node_id else []
+            if not addresses_from_gossip:
+                raise ChannelBackupPeerUnreachable(node_id, handshake=handshake['seen'])
+            success = await _request_fclose(addresses_from_gossip)
+            if not success:
+                raise ChannelBackupPeerUnreachable(node_id, handshake=handshake['seen'])
+        finally:
+            if want_proof:
+                key = (bytes(cb.node_id), bytes(channel_id))
+                events = self._ss_reest_events.get(key)
+                if events is not None:
+                    events.discard(reest_event)
+                    if not events:
+                        self._ss_reest_events.pop(key, None)
+                self._ss_check_proof(cb.node_id, channel_id)
+
+    # --- Platurum (BR-270, track state-restore, plan v4 + coord-edits-v4-final): close a channel by itself from its
+    # saved state. ONE function signs and broadcasts a record's commitment (close_channel_from_saved_state), for the
+    # person («Close now»), for a deadline the person chose, and for every retry of the broadcast; every guard runs in it.
+    # Stored in the core (wallet DB, lazy keys): imported_channel_states, imported_channel_proofs (never removed),
+    # imported_channel_floor (never removed), imported_channel_sources. Writes: copy → modify → assign the whole entry,
+    # under db.lock only (never wallet.lock / lnworker.lock under it). Records and secrets are never logged.
+
+    SAVED_STATE_DELAYS = {'1d': 86400, '7d': 7 * 86400}
+    SAVED_STATE_ATTEMPT_FRESH = 30      # s: the fresh attempt ended at most this long before signing and broadcasting
+    SAVED_STATE_REESTABLISH_WAIT = 5    # s: the wait for the node's channel_reestablish after init (the proof)
+    SAVED_STATE_TICK_GAP = 240          # s: a channel is handled by a tick at most this often (except at load)
+    SAVED_STATE_RETRY_GAP = 600         # s: a broadcast that was not seen is retried at most this often
+    SAVED_STATE_MAP_WAIT = 120          # s: the wait for the gossip map before an attempt (F4)
+    SAVED_STATE_RESUME_WAIT = 30        # s: the wait for the peers' resume after a return to the screen (F7)
+    SAVED_STATE_REACH_WINDOW = 600      # s: a reach this recent refuses (R7)
+    SAVED_STATE_REREAD_WAIT = 60        # s: the re-read provider's time
+    SAVED_STATE_LOAD_POLL = 5           # s: the load tick's poll for our own network
+    SAVED_STATE_PROVIDER_WAIT = 30      # s: the load tick's wait for the GUI's re-read provider (edit E6)
+    SAVED_STATE_PENDING_TRIES = 3       # (d) requests of a channel before the ordinary gap applies (S5)
+    SAVED_STATE_SAME_NODE_GAP = 5.0     # s: two requests to one node (slice-3 amendment A1)
+    SAVED_STATE_RETRY_AFTER = 10.0      # s: the one retry of a request to a node that answered in this batch (A1)
+    _ss_sleep = staticmethod(asyncio.sleep)
+
+    _SS_DEFAULT = {
+        'records': [], 'nostate': {}, 'requested_ts': None, 'last_try_ts': None, 'last_ok_ts': None,
+        'last_fail_ts': None, 'request_pending': False, 'choice': None, 'published': None, 'auto': None,
+    }
+    _SS_LIVE = ('signed', 'sent', 'not_accepted')  # a published state the person cannot delete the backup in (M7)
+    # fix round 2 (review A G2): refusals that are POSITIVE evidence of a state newer than a published commitment — a
+    # retry withdraws on them; every other refusal (unread, gap, no_source, our_network, …) is transient and keeps it due
+    _SS_NEWER_STATE = ('stale', 'final', 'conflict', 'newer')
+
+    def _ss_init(self):
+        self._ss_stopping = False
+        self._ss_reach = {}        # node id -> (count, monotonic time of the last reach): in-process only
+        self._ss_reach_wall = {}   # node id -> wall time of the last reach
+        self._ss_reest = {}        # (node id, channel id) -> (next_revocation_number, secret) from channel_reestablish
+        self._ss_reest_events = {}  # (node id, channel id) -> {asyncio.Event}: one per request waiting for the answer
+        self._ss_node_locks = {}   # node id -> asyncio.Lock, owned by close_channel_from_saved_state (R4)
+        self._ss_tick_lock = None  # asyncio.Lock, made on the loop
+        self._ss_tick_again = False
+        self._ss_last_tick = {}    # channel id -> monotonic time it was last handled by a tick
+        self._ss_pending_tries = {}  # channel id -> (d) requests while the node only handshakes (S5)
+        self._ss_provider = None   # the re-read provider (D8)
+        self._ss_tasks = set()
+        _saved_state_wallets.add(self)
+
+    # -- storage --
+
+    def _ss_states(self):
+        return self.db.get_dict('imported_channel_states')
+
+    def _ss_entry(self, cid_hex: str) -> dict:
+        """a plain copy of the channel's entry, with every field"""
+        entry = dict(copy.deepcopy(self._SS_DEFAULT))
+        stored = self._ss_states().get(cid_hex)
+        if stored is not None:
+            entry.update(_plain(stored))
+        return entry
+
+    def _ss_put(self, cid_hex: str, entry: dict) -> None:
+        """the whole entry, under db.lock, saved"""
+        with self.db.lock:
+            if self._ss_stopping:
+                return
+            self._ss_states()[cid_hex] = entry
+            self.wallet.save_db()
+
+    def _ss_update(self, cid_hex: str, fn: Callable[[dict], None]) -> dict:
+        """read → change → write the whole entry in ONE db.lock section (F13); returns the entry written"""
+        with self.db.lock:
+            entry = self._ss_entry(cid_hex)
+            fn(entry)
+            if not self._ss_stopping:
+                self._ss_states()[cid_hex] = entry
+                self.wallet.save_db()
+            return entry
+
+    def _ss_merged_entry_locked(self, cid_hex: str, cands, nostate) -> Optional[dict]:
+        """(under db.lock) the entry with `cands` [(record bytes, {node: seq})] and `nostate` merged in, starting from the
+        floor (E4′); None when nothing changes, or when there is nothing to keep"""
+        states = self._ss_states()
+        old = _plain(states[cid_hex]) if cid_hex in states else None
+        floor = _plain(self.db.get_dict('imported_channel_floor').get(cid_hex)) or {}
+        if old is None and not cands and not nostate and not floor:
+            return None
+        entry = dict(copy.deepcopy(self._SS_DEFAULT))
+        if old:
+            entry.update(old)
+        pool = [(bytes.fromhex(e['r']), e.get('seen') or {}) for e in list(entry['records']) + list(floor.get('records') or [])]
+        pool += [(bytes(raw), dict(seen)) for raw, seen in cands]
+        entry['records'] = saved_state_top(pool)
+        ns = dict(entry['nostate'] or {})
+        for src in (floor.get('nostate') or {}, nostate or {}):
+            for node, seq in src.items():
+                ns[str(node)] = max(int(seq), int(ns.get(str(node), 0)))
+        entry['nostate'] = dict(sorted(ns.items()))
+        if old is not None and entry == {**dict(copy.deepcopy(self._SS_DEFAULT)), **old}:
+            return None
+        if old is None and not entry['records'] and not entry['nostate']:
+            return None
+        return entry
+
+    def _ss_merge_locked(self, cid_hex: str, cands, nostate) -> bool:
+        entry = self._ss_merged_entry_locked(cid_hex, cands, nostate)
+        if entry is None:
+            return False
+        self._ss_states()[cid_hex] = entry
+        return True
+
+    def _ss_drop_leftover_locked(self, cid_hex: str) -> None:
+        """(under db.lock; fix round 1, review A N4) the channel is imported afresh, yet its state entry is there: an older
+        build removed the backup and left the entry. Its records, nostate and contact marks stay (evidence the merge had
+        seen, as the floor keeps); a choice or a published commitment of that earlier life never comes back"""
+        states = self._ss_states()
+        if cid_hex not in states:
+            return
+        entry = _plain(states[cid_hex])
+        if entry.get('choice') is None and entry.get('published') is None:
+            return
+        entry['choice'] = None
+        entry['published'] = None
+        states[cid_hex] = entry
+
+    def _ss_floor_and_pop_locked(self, cid_hex: str) -> None:
+        """(under db.lock, E4′) the entry's records (with their provenance) and nostate join the never-removed floor; the
+        entry goes"""
+        states = self._ss_states()
+        if cid_hex not in states:
+            return
+        entry = _plain(states[cid_hex])
+        floors = self.db.get_dict('imported_channel_floor')
+        floor = _plain(floors.get(cid_hex)) or {}
+        pool = [(bytes.fromhex(e['r']), e.get('seen') or {})
+                for e in list(floor.get('records') or []) + list(entry.get('records') or [])]
+        ns = dict(floor.get('nostate') or {})
+        for node, seq in (entry.get('nostate') or {}).items():
+            ns[str(node)] = max(int(seq), int(ns.get(str(node), 0)))
+        new_floor = {'records': saved_state_top(pool), 'nostate': dict(sorted(ns.items()))}
+        if new_floor != floor and (new_floor['records'] or new_floor['nostate']):
+            floors[cid_hex] = new_floor
+        states.pop(cid_hex, None)
+
+    def _ss_is_imported(self, channel_id: bytes) -> bool:
+        cb = self.channel_backups.get(channel_id)
+        return cb is not None and cb.is_imported and channel_id not in self._channels
+
+    def _ss_proven(self, cid_hex: str) -> bool:
+        return cid_hex in self.db.get_dict('imported_channel_proofs')
+
+    def _ss_node_channels(self, node_id: bytes) -> List[bytes]:
+        """the imported backups of one node — read BEFORE any db.lock (channel_backups takes lnworker.lock, R8)"""
+        return sorted(cid for cid, cb in self.channel_backups.items()
+                      if cb.is_imported and bytes(cb.node_id) == bytes(node_id) and cid not in self._channels)
+
+    @staticmethod
+    def _ss_static_ids(pkg) -> FrozenSet[bytes]:
+        out = set()
+        for blob in pkg.records:
+            try:
+                out.add(ImportedChannelBackupStorage.from_bytes(blob).channel_id())
+            except Exception:
+                pass
+        return frozenset(out)
+
+    def _ss_import_evidence(self, parsed) -> Dict[bytes, Tuple[list, dict]]:
+        """(plan v4 D1 rules 1, 6; D14) per channel: the candidates [(record, provenance)] of every package of an import,
+        and its gap evidence {node: seq}. «Share» packages give neither; a package that cannot be ordered gives no
+        order and no gap (S2)."""
+        pkgs, ids = [], {}
+        for _index, _blob, cb_storage, pkg in parsed:
+            if all(p is not pkg for p in pkgs):
+                pkgs.append(pkg)
+            if cb_storage is not None:
+                ids.setdefault(id(pkg), set()).add(cb_storage.channel_id())
+        out = {}  # type: Dict[bytes, Tuple[list, dict]]
+        for pkg in pkgs:
+            if pkg.states_omitted:
+                continue
+            seen = _cb_provenance(pkg)
+            for raw in pkg.states:
+                try:
+                    rec = ChannelStateRecord.from_bytes(raw)
+                except ChannelStateRecordUnknown:
+                    continue
+                out.setdefault(rec.channel_id, ([], {}))[0].append((bytes(raw), dict(seen)))
+            if seen and (not pkg.states_field or pkg.states_unknown):
+                (node, seq), = seen.items()
+                for cid in ids.get(id(pkg), ()):
+                    ns = out.setdefault(cid, ([], {}))[1]
+                    ns[node] = max(seq, ns.get(node, 0))
+        return out
+
+    # -- contact, reach (plan v4 D6, D12) --
+
+    def _ss_stamp_request(self, channel_id: bytes) -> None:
+        now = int(time.time())
+
+        def fn(e):
+            e['requested_ts'] = e['requested_ts'] or now
+            e['last_try_ts'] = now
+        self._ss_update(channel_id.hex(), fn)
+
+    def _ss_note_failure(self, channel_id: bytes) -> None:
+        self._ss_update(channel_id.hex(), lambda e: e.__setitem__('last_fail_ts', int(time.time())))
+
+    def _ss_request_delivered(self, channel_id: bytes) -> None:
+        self._ss_pending_tries.pop(channel_id, None)
+        entry = self._ss_entry(channel_id.hex())
+        if entry['request_pending']:
+            self._ss_update(channel_id.hex(), lambda e: e.__setitem__('request_pending', False))
+
+    def _on_ln_node_reached(self, node_id: bytes) -> None:
+        self._ss_note_reach(bytes(node_id))
+
+    def _ss_note_reach(self, node_id: bytes) -> None:
+        """a reach of the node (init on any peer, or a finished handshake of a backup attempt): the in-process counter
+        moves; every imported channel of the node gets last_ok_ts and loses its choice; a channel whose choice this
+        cleared gets request_pending, and a tick follows for it (R2, S5)"""
+        if getattr(self, '_ss_reach', None) is None:
+            return
+        count, _t = self._ss_reach.get(node_id, (0, 0.0))
+        self._ss_reach[node_id] = (count + 1, time.monotonic())
+        self._ss_reach_wall[node_id] = time.time()
+        cids = self._ss_node_channels(node_id)  # before db.lock (R8)
+        if not cids:
+            return
+        now = int(time.time())
+        cleared = False
+        with self.db.lock:
+            if self._ss_stopping:
+                return
+            states = self._ss_states()
+            for cid in cids:
+                h = cid.hex()
+                if h not in states:
+                    continue
+                e = self._ss_entry(h)
+                e['last_ok_ts'] = now
+                if e['choice']:
+                    e['choice'] = None
+                    e['request_pending'] = True
+                    cleared = True
+                states[h] = e
+            self.wallet.save_db()
+        if cleared:
+            self.logger.info(f'saved state: the node {node_id.hex()[:16]} answered; its waiting choices are cleared')
+            self._ss_spawn(self.restore_tick(reason='reach', bypass=True))
+
+    def _ss_reach_count(self, node_id: bytes) -> int:
+        return self._ss_reach.get(node_id, (0, 0.0))[0]
+
+    def _ss_reached_recently(self, node_id: bytes) -> bool:
+        """R7, S4: a reach within SAVED_STATE_REACH_WINDOW — in-process monotonic time, or the stored last_ok_ts (a
+        stored value later than now is clamped to now and written back)"""
+        _count, t = self._ss_reach.get(node_id, (0, 0.0))
+        if t and time.monotonic() - t < self.SAVED_STATE_REACH_WINDOW:
+            return True
+        now = int(time.time())
+        recent = False
+        for cid in self._ss_node_channels(node_id):
+            ok = self._ss_entry(cid.hex())['last_ok_ts']
+            if ok is None:
+                continue
+            if ok > now:
+                self._ss_update(cid.hex(), lambda e: e.__setitem__('last_ok_ts', now))
+                ok = now
+            if now - ok < self.SAVED_STATE_REACH_WINDOW:
+                recent = True
+        return recent
+
+    def node_reached_since(self, node_id: bytes, ts: float) -> bool:
+        """(plan v4 D3, S7) the node answered — init, or a finished handshake — at or after the WALL-clock time `ts`"""
+        node_id = bytes(node_id)
+        if self._ss_reach_wall.get(node_id, 0) >= ts:
+            return True
+        return any((self._ss_entry(cid.hex())['last_ok_ts'] or 0) >= ts for cid in self._ss_node_channels(node_id))
+
+    def _ss_live_peer_reached(self, node_id: bytes) -> bool:
+        peer = self.lnpeermgr.get_peer_by_pubkey(node_id)
+        return peer is not None and peer.is_initialized()
+
+    def _ss_attempt_bound(self) -> float:
+        return LN_P2P_NETWORK_TIMEOUT + self.SAVED_STATE_REESTABLISH_WAIT + 5
+
+    def our_network_refusal(self) -> Optional[str]:
+        """(plan v4 D6, probe §C.1) None when the failure of an attempt would be the node's silence and not ours: the
+        server connected, the chain tip fresh, the history up to date, the peers not paused (the app is in front)"""
+        network = self.network
+        try:
+            if network is None or not network.is_connected():
+                return 'our_network'
+            if network.blockchain().is_tip_stale():
+                return 'our_network'
+            if not self.wallet.is_up_to_date():
+                return 'our_network'
+            if self.lnpeermgr.paused:
+                return 'our_network'
+        except Exception:
+            return 'our_network'
+        return None
+
+    async def _ss_map_ready(self) -> Optional[str]:
+        """F4: in gossip mode the attempt's second pass reads the map's addresses — empty before the map is loaded"""
+        if self.network is None or self.uses_trampoline():
+            return None
+        channel_db = self.network.channel_db
+        if channel_db is None or channel_db.data_loaded.is_set():
+            return None
+        try:
+            await util.wait_for2(channel_db.data_loaded.wait(), self.SAVED_STATE_MAP_WAIT)
+        except asyncio.TimeoutError:
+            return 'map_not_loaded'
+        return None
+
+    # -- the proof (plan v4 D11) --
+
+    def note_backup_reestablish(self, node_id: bytes, channel_id: bytes, next_revocation_number: int,
+                                secret: bytes) -> None:
+        """called by a backup-mode peer for the node's channel_reestablish (lnpeer): only recorded, nothing done"""
+        key = (bytes(node_id), bytes(channel_id))
+        self._ss_reest[key] = (int(next_revocation_number), bytes(secret))
+        for event in list(self._ss_reest_events.get(key) or ()):  # every request of the channel waiting for it
+            event.set()
+
+    def _ss_check_proof(self, node_id: bytes, channel_id: bytes) -> None:
+        """the node's answer proves our copy revoked: its next_revocation_number − 1 ≥ the largest ctn we hold, and the
+        secret it sends is ours for that number (only the holder of the channel seed knows it). It never approves."""
+        got = self._ss_reest.pop((bytes(node_id), bytes(channel_id)), None)
+        if got is None:
+            return
+        nrn, secret = got
+        if nrn < 1:
+            return
+        h = channel_id.hex()
+        verdict = saved_state_verdict(self._ss_entry(h)['records'], {})
+        cb = self.channel_backups.get(channel_id)
+        if verdict.ctn is None or cb is None or not cb.is_imported or nrn - 1 < verdict.ctn:
+            return
+        try:
+            ours = cb.keys.per_commitment_secret(nrn - 1)
+        except Exception:
+            return
+        if bytes(secret) != ours:
+            return
+        with self.db.lock:
+            proofs = self.db.get_dict('imported_channel_proofs')
+            if h not in proofs:
+                proofs[h] = {'ts': int(time.time()), 'nrn': int(nrn), 'ctn': int(verdict.ctn)}
+                self.wallet.save_db()
+        self.logger.info(f'saved state: the node proved the saved state of {h[:16]} revoked (next number {nrn})')
+
+    # -- the re-read (plan v4 D8) --
+
+    def set_saved_state_reread(self, provider: Optional[Callable[[], Sequence[SavedStateReading]]]) -> None:
+        """the provider reads every restore source and every file place of this wallet (blocking; called on a thread of
+        its own) and returns SavedStateReading per file"""
+        self._ss_provider = provider
+
+    def saved_state_sources(self) -> Dict[str, dict]:
+        return _plain(self.db.get_dict('imported_channel_sources'))
+
+    def note_saved_state_source(self, uri: str, name: str = '') -> None:
+        """Б4: a file the person picked, readable later (its read permission persisted), kept as a restore source"""
+        with self.db.lock:
+            sources = self.db.get_dict('imported_channel_sources')
+            entry = _plain(sources.get(uri)) or {'name': name, 'added_ts': int(time.time()), 'read_ts': None,
+                                                 'ok': None, 'ids': []}
+            entry['name'] = name or entry.get('name') or ''
+            sources[uri] = entry
+            self.wallet.save_db()
+
+    def forget_saved_state_source(self, uri: str) -> None:
+        with self.db.lock:
+            sources = self.db.get_dict('imported_channel_sources')
+            if uri in sources:
+                sources.pop(uri)
+                self.wallet.save_db()
+
+    async def _ss_run_provider(self, wait: Optional[float] = None):
+        """the provider's readings, or 'unread' (it raised, or ran out of time), or None (no provider)"""
+        provider = self._ss_provider
+        if provider is None:
+            return None
+        loop = asyncio.get_running_loop()
+        fut = loop.create_future()
+
+        def deliver(result):
+            if not fut.done():
+                fut.set_result(result)
+
+        def task():
+            try:
+                result = list(provider())
+            except Exception as e:
+                self.logger.info(f'saved state: the re-read failed: {type(e).__name__}')
+                result = 'unread'
+            loop.call_soon_threadsafe(deliver, result)
+        threading.Thread(target=task, name='saved-state-reread', daemon=True).start()
+        try:
+            return await util.wait_for2(fut, self.SAVED_STATE_REREAD_WAIT if wait is None else wait)
+        except asyncio.TimeoutError:
+            return 'unread'
+
+    async def _ss_reread(self, channel_id: bytes, *, wait: Optional[float] = None) -> Optional[str]:
+        """read every source again, merge what they hold into the channel's entry (one db.lock section); a refusal code
+        or None. `wait`: the provider's time (SAVED_STATE_REREAD_WAIT unless given)"""
+        readings = await self._ss_run_provider(wait)
+        if readings is None:
+            return 'no_source'
+        if readings == 'unread':
+            return 'unread'
+        cands, carried, unread = [], False, False
+        # fix round 1 (review A F2; places too by the coordinator's answer to Q2): {node: seq} of the packages — of a
+        # restore source or of a place of this wallet (a newer build of A may write a shared file) — that carry C's static
+        # record and no field 4 this version can read (absent, or states_unknown): a newer package may hold a newer state.
+        # Not stored (plan v4 D8 keeps the re-read out of `nostate`); it refuses this run as rule 6 would (`gap`)
+        gap_seen = {}
+        source_updates = {}
+        now = int(time.time())
+        for reading in readings:
+            source = reading.source
+            good = bool(reading.ok) and source is not None and source.kind in ('records', 'legacy')
+            if good and source.newer:  # fix round 1 (review A F2): a token of this wallet that this version cannot read
+                good = False
+            ids = set()
+            if good:
+                for pkg in source.packages:
+                    pids = self._ss_static_ids(pkg)
+                    ids |= pids
+                    if not pkg.states_omitted:
+                        seen = _cb_provenance(pkg)
+                        for raw in pkg.states:
+                            try:
+                                rec = ChannelStateRecord.from_bytes(raw)
+                            except ChannelStateRecordUnknown:
+                                continue
+                            if rec.channel_id == channel_id:
+                                cands.append((bytes(raw), dict(seen)))
+                        if seen and channel_id in pids and (not pkg.states_field or pkg.states_unknown):
+                            (node, seq), = seen.items()
+                            gap_seen[node] = max(seq, gap_seen.get(node, 0))
+            else:
+                unread = True
+            if not reading.is_place:
+                if good and channel_id in ids:
+                    carried = True
+                source_updates[reading.key] = (good, sorted(x.hex() for x in ids))
+        h = channel_id.hex()
+        gap = False
+        with self.db.lock:
+            if self._ss_stopping:
+                return 'stopping'
+            sources = self.db.get_dict('imported_channel_sources')
+            for key, (good, ids) in source_updates.items():
+                if key in sources:
+                    entry = _plain(sources[key])
+                    entry.update({'read_ts': now, 'ok': good})
+                    if good:
+                        entry['ids'] = ids
+                    sources[key] = entry
+            self._ss_merge_locked(h, cands, {})  # the stored entry gets no gap evidence from a re-read (D8)
+            self.wallet.save_db()
+            if gap_seen:
+                entry = self._ss_entry(h)
+                ns = dict(entry['nostate'])
+                for node, seq in gap_seen.items():
+                    ns[node] = max(int(seq), int(ns.get(node, 0)))
+                gap = (saved_state_verdict(entry['records'], entry['nostate']).verdict == STATE_CLEAN
+                       and saved_state_verdict(entry['records'], ns).verdict == 'gap')
+        if unread:
+            return 'unread'
+        if not carried:
+            return 'no_source'  # О15, per channel (F10)
+        if gap:
+            return 'gap'
+        return None
+
+    # -- the commitment from the record (plan v4 D4) --
+
+    def _ss_funding(self, cb: ChannelBackup) -> Optional[Tuple[int, Optional[str], int]]:
+        """(value sat, address, confirmations) of the funding output, or None when the funding tx is not in this wallet"""
+        adb = self.wallet.adb
+        txid = cb.funding_outpoint.txid
+        tx = adb.get_transaction(txid)
+        if tx is None:
+            return None
+        outputs = tx.outputs()
+        index = cb.funding_outpoint.output_index
+        if index >= len(outputs):
+            return None
+        return outputs[index].value, outputs[index].address, adb.get_tx_height(txid).conf
+
+    def _ss_chain_refusal(self, cb: ChannelBackup, ours: Optional[str] = None) -> Optional[str]:
+        """О10 (F10): the funding tx is known and mined; nothing but our own published tx spends it"""
+        funding = self._ss_funding(cb)
+        if funding is None or funding[2] <= 0:
+            return 'sync'
+        spender = self.wallet.adb.get_spender(cb.funding_outpoint.to_str())
+        if spender and spender != ours:
+            return 'closed'
+        if cb.unconfirmed_closing_txid and cb.unconfirmed_closing_txid != ours:
+            return 'closed'
+        if cb.get_state() >= ChannelState.CLOSED and ours is None:
+            return 'closed'
+        return None
+
+    def _ss_build(self, cb: ChannelBackup, rec: ChannelStateRecord) -> Tuple[PartialTransaction, int]:
+        """the unsigned commitment of a clean record, and our to_local in sat — every integrity check (О9) first; raises
+        _SavedStateRefused('broken' | 'sync')"""
+        def broken(why):
+            self.logger.info(f'saved state: the record of {cb.channel_id.hex()[:16]} is not usable: {why}')
+            return _SavedStateRefused('broken')
+        storage = cb.cb
+        if not isinstance(storage, ImportedChannelBackupStorage) or rec.kind != STATE_CLEAN:
+            raise broken('not a clean record of an imported backup')
+        if rec.channel_id != cb.channel_id:
+            raise broken('another channel')
+        funding = self._ss_funding(cb)
+        if funding is None:
+            raise _SavedStateRefused('sync')
+        value, address, _conf = funding
+        try:
+            our_pub = cb.keys.multisig_key.pubkey
+            unsigned = Transaction(rec.commitment.hex())
+            unsigned.deserialize()
+            inputs = unsigned.inputs()
+        except Exception:
+            raise broken('the commitment does not parse')
+        op = cb.funding_outpoint
+        if len(inputs) != 1 or inputs[0].prevout.txid.hex() != op.txid or inputs[0].prevout.out_idx != op.output_index:
+            raise broken('the input is not the funding outpoint')
+        multisig_address = redeem_script_to_address('p2wsh', funding_output_script_from_keys(our_pub, rec.remote_multisig))
+        if multisig_address != storage.funding_address or multisig_address != address:
+            raise broken('the 2-of-2 address is not the funding address')
+        txin = make_funding_input(our_pub, rec.remote_multisig, op.output_index, op.txid, value)
+        txin.nsequence = inputs[0].nsequence
+        tx = PartialTransaction.from_io([txin], [PartialTxOutput.from_txout(o) for o in unsigned.outputs()],
+                                        locktime=unsigned.locktime, version=unsigned.version, BIP69_sort=False)
+        if tx.txid() != unsigned.txid():
+            raise broken('the rebuilt commitment differs')
+        try:
+            if extract_ctn_from_tx_and_chan(tx, cb) != rec.ctn:
+                raise broken('the ctn inside the commitment differs')
+        except _SavedStateRefused:
+            raise
+        except Exception:
+            raise broken('no ctn')
+        try:
+            sig_ok = ecc.ECPubkey(rec.remote_multisig).ecdsa_verify(rec.remote_sig, sha256d(tx.serialize_preimage(0)))
+        except Exception:
+            sig_ok = False
+        if not sig_ok:
+            raise broken('the signature does not fit')
+        if len(tx.outputs()) > 4:
+            raise broken('more outputs than a calm commitment has')
+        try:
+            sweeps = cb.create_sweeptxs_for_our_ctx(tx)
+        except Exception:
+            sweeps = {}
+        to_local = [prevout for prevout, info in sweeps.items() if getattr(info, 'name', None) == 'our_ctx_to_local']
+        if not to_local:
+            raise broken('no to_local of ours to sweep')
+        to_local_sat = tx.outputs()[int(to_local[0].split(':')[1])].value
+        return tx, int(to_local_sat)
+
+    def _ss_sign(self, cb: ChannelBackup, rec: ChannelStateRecord, tx: PartialTransaction) -> Transaction:
+        keypair = cb.keys.multisig_key
+        tx.sign({keypair.pubkey: keypair.privkey})
+        remote_sig = ecc.ecdsa_der_sig_from_ecdsa_sig64(rec.remote_sig) + Sighash.to_sigbytes(Sighash.ALL)
+        tx.add_signature_to_txin(txin_idx=0, signing_pubkey=rec.remote_multisig, sig=remote_sig)
+        if not tx.is_complete():
+            raise _SavedStateRefused('broken')
+        return tx
+
+    # -- the API for the window (BR-296) --
+
+    def check_close_from_saved_state(self, channel_id: bytes) -> SavedStateCheck:
+        """the local guards only (no network, no re-read): what the window shows"""
+        cb = self.channel_backups.get(channel_id)
+        if cb is None or not self._ss_is_imported(channel_id):
+            return SavedStateCheck('not_backup')
+        h = channel_id.hex()
+        entry = self._ss_entry(h)
+        verdict = saved_state_verdict(entry['records'], entry['nostate'])
+        rec = verdict.record
+
+        def out(refusal, to_local=None):
+            return SavedStateCheck(refusal, verdict.verdict, rec.ctn if rec else verdict.ctn, rec.saved_at if rec else None,
+                                   rec.commitment_digest().hex() if rec is not None and rec.kind == STATE_CLEAN else None,
+                                   to_local, int(cb.cb.remote_delay), entry['choice'], entry['published'])
+        if self._ss_proven(h):
+            return out('proven')
+        if entry['published'] and entry['published'].get('state') in self._SS_LIVE:
+            return out('published')
+        if verdict.verdict != STATE_CLEAN:
+            return out(verdict.verdict)
+        refusal = self._ss_chain_refusal(cb)
+        if refusal:
+            return out(refusal)
+        try:
+            _tx, to_local = self._ss_build(cb, rec)
+        except _SavedStateRefused as e:
+            return out(e.refusal)
+        return out(None, to_local)
+
+    def set_saved_state_choice(self, channel_id: bytes, kind: str, *, now: Optional[float] = None) -> Optional[str]:
+        """«wait 1 day» / «wait 7 days»: the wallet closes by itself at the deadline, after every guard. A deadline is
+        only ever moved later. Returns a refusal code, or None."""
+        if kind not in self.SAVED_STATE_DELAYS:
+            raise ValueError(kind)
+        now = time.time() if now is None else now
+        check = self.check_close_from_saved_state(channel_id)
+        # fix round 1 (review B minor): no choice while any local guard refuses — the verdict, a proof, a publish, and
+        # the chain or the record too (`closed`, `sync`, `broken`)
+        if check.refusal is not None or check.verdict != STATE_CLEAN:
+            return check.refusal or check.verdict
+        deadline = int(now) + int(self.SAVED_STATE_DELAYS[kind])
+        result = {}
+
+        def fn(e):
+            old = e['choice']
+            if old and int(old['deadline_ts']) > deadline:
+                result['refusal'] = 'earlier'
+                return
+            e['choice'] = {'kind': kind, 'ts': int(now), 'deadline_ts': deadline, 'winner_digest': check.digest,
+                           'winner_ctn': check.ctn, 'winner_saved_at': check.saved_at}
+            e['request_pending'] = False
+        self._ss_update(channel_id.hex(), fn)
+        return result.get('refusal')
+
+    @staticmethod
+    def _ss_choice_takes(rec: ChannelStateRecord, digest: str, choice: Mapping) -> bool:
+        """D5: the deadline publishes the winner the person chose on, or a clean one with a bigger ctn that existed
+        before the choice (saved_at ≤ choice.ts). Fix round 1 (review A N2): a stored winner_ctn of 0 stays 0"""
+        if choice.get('winner_digest') == digest:
+            return True
+        winner_ctn = choice.get('winner_ctn')
+        return rec.ctn > (-1 if winner_ctn is None else int(winner_ctn)) and rec.saved_at <= int(choice['ts'])
+
+    def cancel_saved_state_choice(self, channel_id: bytes) -> None:
+        """«do not close by itself»: back to the request only"""
+        if self._ss_entry(channel_id.hex())['choice']:
+            self._ss_update(channel_id.hex(), lambda e: e.__setitem__('choice', None))
+
+    # -- the one function (plan v4 §2) --
+
+    async def close_channel_from_saved_state(self, channel_id: bytes, *, trigger: str = 'person',
+                                             now: Optional[float] = None) -> SavedStateOutcome:
+        """sign and broadcast the commitment of the channel's newest clean saved state — only when the node does not
+        answer, our own network works, every place and source read again just now holds nothing newer, and the chain
+        holds no close. `trigger`: 'person' («Close now»), 'deadline' (a choice of the person), 'retry' (a broadcast that
+        was not seen). Never raises for a refusal: SavedStateOutcome.refusal says why.
+        `now` (fix round 1, review A N3) is a TEST SEAM for the deadline's wall clock (cells, the stand's driver): the
+        window (BR-296) and the driver of this file never pass it — `restore_tick` passes only the `now` it was given."""
+        if trigger not in ('person', 'deadline', 'retry'):
+            raise ValueError(trigger)
+        if self._ss_stopping:  # fix round 1 (review A F3 = B F-B3): the wallet is closing — no new run
+            return SavedStateOutcome(refusal='stopping')
+        cb = self.channel_backups.get(channel_id)
+        if cb is None or not self._ss_is_imported(channel_id):
+            return SavedStateOutcome(refusal='not_backup')
+        node_id = bytes(cb.node_id)
+        lock = self._ss_node_locks.get(node_id)
+        if lock is None:
+            lock = self._ss_node_locks[node_id] = asyncio.Lock()
+        if lock.locked():
+            return SavedStateOutcome(refusal='in_progress')
+        run = {'attempted': False}
+        async with lock:
+            try:
+                outcome = await self._ss_close(cb, trigger, time.time() if now is None else now, run)
+            except _SavedStateRefused as e:
+                outcome = SavedStateOutcome(refusal=e.refusal)
+            outcome = dataclasses.replace(outcome, attempted=run['attempted'])
+        if trigger != 'person':
+            note = {'ts': int(time.time()), 'trigger': trigger, 'refusal': outcome.refusal, 'state': outcome.state}
+            self._ss_update(channel_id.hex(), lambda e: e.__setitem__('auto', note))
+            util.trigger_callback('saved_state', self.wallet, channel_id, outcome)
+        self.logger.info(f'saved state: {trigger} for {channel_id.hex()[:16]}: '
+                         f'{outcome.state or "-"} {outcome.refusal or ""} {outcome.txid or ""}')
+        return outcome
+
+    async def _ss_close(self, cb: ChannelBackup, trigger: str, now: float, run: dict) -> SavedStateOutcome:
+        cid, h, node_id = cb.channel_id, cb.channel_id.hex(), bytes(cb.node_id)
+        refuse = _SavedStateRefused
+        # 1
+        if self._ss_proven(h):
+            raise refuse('proven')
+        entry = self._ss_entry(h)
+        pub = entry['published']
+        live_pub = pub is not None and pub.get('state') in self._SS_LIVE
+        if trigger == 'retry':
+            if not live_pub:
+                raise refuse('no_choice')
+            # fix round 2 (review A G2): a broadcast the mempool dropped stays in the history as a LOCAL tx with
+            # «Broadcast»; every retry takes it out first (it goes back in right before its own broadcast, step 11), so
+            # between tries no local commitment is left, whatever this retry refuses (F15)
+            self._ss_remove_local(pub['txid'])
+        elif live_pub:
+            raise refuse('published')
+        choice = entry['choice']
+        if trigger == 'deadline':
+            if not choice:
+                raise refuse('no_choice')
+            if now < choice['ts'] or now < choice['deadline_ts']:
+                raise refuse('not_due')  # a clock earlier than the choice is not «passed» (probe §C.6)
+        # 2
+        for r in (self.our_network_refusal(), await self._ss_map_ready()):
+            if r:
+                raise refuse(r)
+        # 3 the re-read, the merge, the verdict
+        r = await self._ss_reread(cid)
+        if r:
+            raise refuse(r)
+        entry = self._ss_entry(h)
+        verdict = saved_state_verdict(entry['records'], entry['nostate'])
+        if verdict.verdict != STATE_CLEAN:
+            if live_pub and verdict.verdict in self._SS_NEWER_STATE:
+                self._ss_withdraw(cb, verdict.verdict)  # fix round 2 (review A G2): positive evidence of a newer state
+            raise refuse(verdict.verdict)
+        rec = verdict.record
+        digest = rec.commitment_digest().hex()
+        if trigger == 'deadline' and choice['winner_digest'] != digest:
+            if not self._ss_choice_takes(rec, digest, choice):
+                raise refuse('newer')  # О13: something wrote after the person chose — the choice stays due
+            self.logger.info(f'saved state: {h[:16]}: a newer clean state from before the choice is taken')
+        # 4 the chain (a)
+        r = self._ss_chain_refusal(cb, pub['txid'] if live_pub else None)
+        if r:
+            if live_pub and r == 'closed':
+                self._ss_withdraw(cb, 'closed')
+            raise refuse(r)
+        # 5 the commitment, nothing signed
+        tx, _to_local = self._ss_build(cb, rec)
+        if live_pub and tx.txid() != pub['txid']:
+            self._ss_withdraw(cb, 'newer')
+            raise refuse('newer')
+        # 6 the fresh attempt
+        if self._ss_live_peer_reached(node_id) or self._ss_reached_recently(node_id):
+            if live_pub:
+                self._ss_withdraw(cb, 'reachable')
+            raise refuse('reachable')
+        if live_pub and self.node_reached_since(node_id, pub['ts']):
+            # fix round 1 (review A F4 = Б1): the node answered at any time since our commitment was signed — by any
+            # path, before a restart too — so the retries stop for good, however long ago that was
+            self._ss_withdraw(cb, 'reachable')
+            raise refuse('reachable')
+        count0 = self._ss_reach_count(node_id)
+        attempt_error = False
+        run['attempted'] = True  # fix round 2 (review A G1): from here on the run has contacted (or tried) the node
+        try:
+            await self.request_force_close(cid)
+            reached = True
+        except ChannelBackupPeerUnreachable:
+            reached = False
+        except Exception as e:
+            self.logger.info(f'saved state: the attempt failed: {type(e).__name__}')
+            reached, attempt_error = False, True
+        attempt_end = time.monotonic()
+        if reached or self._ss_reach_count(node_id) != count0:
+            if live_pub:
+                self._ss_withdraw(cb, 'reachable')
+            raise refuse('reachable')
+        if attempt_error:
+            raise refuse('attempt_error')
+        # 6b fix round 1 (review A N5): the files are read again right after the attempt (a file rewritten while it
+        # lasted is seen), bounded by the attempt's freshness — the age check below still holds
+        r = await self._ss_reread(cid, wait=self.SAVED_STATE_ATTEMPT_FRESH)
+        if r:
+            raise refuse(r)
+        # 7 after the attempt
+        if self._ss_proven(h):
+            if live_pub:
+                self._ss_withdraw(cb, 'proven')
+            raise refuse('proven')
+        r = self.our_network_refusal()
+        if r:
+            raise refuse(r)
+        if self._ss_live_peer_reached(node_id):
+            if live_pub:
+                self._ss_withdraw(cb, 'reachable')
+            raise refuse('reachable')
+        r = self._ss_chain_refusal(cb, pub['txid'] if live_pub else None)
+        if r:
+            if live_pub and r == 'closed':
+                self._ss_withdraw(cb, 'closed')
+            raise refuse(r)
+        entry = self._ss_entry(h)
+        again = saved_state_verdict(entry['records'], entry['nostate'])
+        if again.verdict != STATE_CLEAN or again.record.commitment_digest().hex() != digest:
+            r = again.verdict if again.verdict != STATE_CLEAN else 'newer'
+            if live_pub and r in self._SS_NEWER_STATE:
+                self._ss_withdraw(cb, r)  # fix round 2 (review A G2): positive evidence of a newer state
+            raise refuse(r)
+        if trigger == 'deadline':
+            # fix round 1 (review B F-B2): the choice as it is NOW — cancelled, moved later or made again while the run
+            # lasted — is the one that must be due, and the winner must still be the one it takes (D5)
+            fresh = entry['choice']
+            if not fresh:
+                raise refuse('no_choice')
+            if now < fresh['ts'] or now < fresh['deadline_ts']:
+                raise refuse('not_due')
+            if not self._ss_choice_takes(again.record, digest, fresh):
+                raise refuse('newer')
+        if time.monotonic() - attempt_end > self.SAVED_STATE_ATTEMPT_FRESH:
+            raise refuse('attempt_old')
+        if self._ss_stopping:  # fix round 1 (review A F3 = B F-B3): nothing is signed that could not be recorded
+            raise refuse('stopping')
+        # 8 sign; 9 published, the choice consumed
+        if live_pub:
+            signed = Transaction(pub['raw'])
+            if signed.txid() != pub['txid']:
+                self._ss_withdraw(cb, 'broken')
+                raise refuse('broken')
+        else:
+            signed = self._ss_sign(cb, rec, tx)
+            published = {'txid': signed.txid(), 'raw': signed.serialize(), 'ts': int(time.time()), 'trigger': trigger,
+                         'state': 'signed', 'reason': None, 'tries': 0, 'last_ts': None}
+
+            def fn(e):
+                e['published'] = published
+                e['choice'] = None
+                e['request_pending'] = False
+            self._ss_update(h, fn)
+            util.trigger_callback('channel', self.wallet, cb)
+            pub = published
+        return await self._ss_broadcast(cb, signed, count0, attempt_end)
+
+    async def _ss_broadcast(self, cb: ChannelBackup, tx: Transaction, count0: int, attempt_end: float) -> SavedStateOutcome:
+        """steps 10-12: the last checks right before broadcasting (F10 (c), F6), add, broadcast"""
+        h, node_id, txid = cb.channel_id.hex(), bytes(cb.node_id), tx.txid()
+        if self._ss_reach_count(node_id) != count0 or self._ss_live_peer_reached(node_id):
+            self._ss_withdraw(cb, 'reachable')
+            return SavedStateOutcome(txid=txid, refusal='reachable', state='withdrawn')
+        if self._ss_proven(h):
+            self._ss_withdraw(cb, 'proven')
+            return SavedStateOutcome(txid=txid, refusal='proven', state='withdrawn')
+        r = self._ss_chain_refusal(cb, txid)
+        if r == 'closed':
+            self._ss_withdraw(cb, 'closed')
+            return SavedStateOutcome(txid=txid, refusal='closed', state='withdrawn')
+        if r:
+            return SavedStateOutcome(txid=txid, refusal=r, state='signed')
+        if time.monotonic() - attempt_end > self.SAVED_STATE_ATTEMPT_FRESH:
+            return SavedStateOutcome(txid=txid, refusal='attempt_old', state='signed')  # F6: the retry takes over
+        r = self.our_network_refusal()
+        if r:
+            return SavedStateOutcome(txid=txid, refusal=r, state='signed')
+        if self._ss_stopping:  # fix round 1 (review A F3 = B F-B3): what could not be recorded is not broadcast
+            return SavedStateOutcome(txid=txid, refusal='stopping', state='signed')
+        # 11
+        try:
+            added = self.wallet.adb.add_transaction(tx)
+        except UnrelatedTransactionException:
+            added = None  # not a conflict: broadcast without a local copy (as _force_close_channel)
+        if added is False and self.wallet.adb.get_transaction(txid) is None:
+            self._ss_withdraw(cb, 'closed')  # F12: a conflicting tx in the mempool or the chain
+            return SavedStateOutcome(txid=txid, refusal='closed', state='withdrawn')
+        # 12
+        state, reason = 'sent', None
+        try:
+            await self.network.broadcast_transaction(tx)
+        except Exception as e:
+            state, reason = 'not_accepted', type(e).__name__
+            self._ss_remove_local(txid)  # F15: no local commitment with «Broadcast» between tries
+
+        def fn(e):
+            p = dict(e['published'] or {})
+            p.update({'state': state, 'reason': reason, 'tries': int(p.get('tries') or 0) + 1, 'last_ts': int(time.time())})
+            e['published'] = p
+        self._ss_update(h, fn)
+        util.trigger_callback('channel', self.wallet, cb)
+        return SavedStateOutcome(published=state == 'sent', txid=txid, refusal=None if state == 'sent' else 'not_accepted',
+                                 state=state)
+
+    def _ss_remove_local(self, txid: str) -> None:
+        adb = self.wallet.adb
+        if adb.get_transaction(txid) is not None and adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL:
+            adb.remove_transaction(txid)
+
+    def _ss_withdraw(self, cb: ChannelBackup, reason: str) -> None:
+        """Б1: the retries stop for good; the local tx goes"""
+        entry = self._ss_entry(cb.channel_id.hex())
+        pub = entry['published']
+        if not pub or pub.get('state') not in self._SS_LIVE:
+            return
+        self._ss_remove_local(pub['txid'])
+
+        def fn(e):
+            p = dict(e['published'] or {})
+            # fix round 1 (review A N1): the signed commitment goes — it turns revoked once A moves on
+            p.update({'state': 'withdrawn', 'reason': reason, 'last_ts': int(time.time()), 'raw': None})
+            e['published'] = p
+        self._ss_update(cb.channel_id.hex(), fn)
+        util.trigger_callback('channel', self.wallet, cb)
+
+    # -- the deadline driver (plan v4 D7) --
+
+    def _ss_spawn(self, coro) -> None:
+        try:
+            task = asyncio.ensure_future(coro)
+        except RuntimeError:  # no running loop (a cell calling from outside it)
+            coro.close()
+            return
+        self._ss_tasks.add(task)
+        task.add_done_callback(self._ss_tasks.discard)
+
+    def _ss_wants_tick(self) -> bool:
+        for e in _plain(self._ss_states()).values():
+            pub = e.get('published') or {}
+            if e.get('choice') or e.get('request_pending') or pub.get('state') in self._SS_LIVE:
+                return True
+        return False
+
+    async def _ss_load_tick(self) -> None:
+        """at wallet load: once our own network works, one tick (bypassing the gap); nothing to do → nothing at all.
+        It runs in the LN taskgroup: anything it raises is logged here and never ends the group (fix round 1, review B)"""
+        try:
+            if not self._ss_wants_tick():
+                return
+            while self.our_network_refusal() is not None:
+                await asyncio.sleep(self.SAVED_STATE_LOAD_POLL)
+            # edit E6 (coord44): the GUI installs the re-read provider after load_wallet returns — wait for it, bounded;
+            # then tick anyway (no provider → `no_source`, nothing published)
+            waited = 0.0
+            while self._ss_provider is None and waited < self.SAVED_STATE_PROVIDER_WAIT:
+                await asyncio.sleep(0.5)
+                waited += 0.5
+            await self.restore_tick(reason='load')
+        except Exception:
+            self.logger.exception('saved state: the load tick')
+
+    async def restore_resume(self) -> None:
+        """the app came back to the screen (the GUI posts this): wait for the peers' resume, then tick (F7, R5). The run
+        is one of the wallet's own tasks, so stop() ends it (fix round 1, review A F3)"""
+        task = asyncio.current_task()
+        if task is not None:
+            self._ss_tasks.add(task)
+        try:
+            if not self._ss_wants_tick() or self._ss_stopping:
+                return
+            waited = 0.0
+            while self.lnpeermgr.paused and waited < self.SAVED_STATE_RESUME_WAIT:
+                await asyncio.sleep(0.5)
+                waited += 0.5
+            await self.restore_tick(reason='resume')
+        finally:
+            if task is not None:
+                self._ss_tasks.discard(task)
+
+    async def restore_tick(self, now: Optional[float] = None, *, reason: str = 'timer', bypass: bool = False) -> None:
+        """per imported channel with a choice, an unseen broadcast or a queued request — at most one action, at most once
+        per SAVED_STATE_TICK_GAP (not at load; one bypass after a reach that cleared a choice). One tick at a time; a
+        call while one runs makes it run once more. A channel with none of the three is never touched."""
+        if self._ss_tick_lock is None:
+            self._ss_tick_lock = asyncio.Lock()
+        if self._ss_tick_lock.locked():
+            # fix round 1 (review B minor): a load tick that meets a running tick keeps its bypass of the gap
+            self._ss_tick_again = 'load' if reason == 'load' or self._ss_tick_again == 'load' else 'reach'
+            return
+        async with self._ss_tick_lock:
+            await self._ss_tick_once(now, reason=reason, bypass=bypass)
+            while self._ss_tick_again:
+                again, self._ss_tick_again = self._ss_tick_again, False
+                await self._ss_tick_once(None, reason=again, bypass=True)
+
+    async def _ss_tick_once(self, now: Optional[float], *, reason: str, bypass: bool) -> None:
+        states = _plain(self._ss_states())
+        by_node = {}  # node -> [channel id]
+        for h in sorted(states):
+            cid = bytes.fromhex(h)
+            cb = self.channel_backups.get(cid)
+            if cb is None or not self._ss_is_imported(cid):
+                continue
+            by_node.setdefault(bytes(cb.node_id), []).append(cid)
+        for node_id, cids in by_node.items():
+            asked = answered = False
+            for cid in cids:
+                e = self._ss_entry(cid.hex())
+                cb = self.channel_backups.get(cid)
+                if cb is None:
+                    continue
+                pub = e['published'] or {}
+                unseen = pub.get('state') in self._SS_LIVE and not self.wallet.adb.get_spender(cb.funding_outpoint.to_str())
+                if not (e['choice'] or unseen or e['request_pending']):
+                    continue
+                last = self._ss_last_tick.get(cid)
+                pending_only = e['request_pending'] and not e['choice'] and not unseen
+                gap_ok = last is None or time.monotonic() - last >= self.SAVED_STATE_TICK_GAP
+                if not (reason == 'load' or gap_ok or (bypass and pending_only)):
+                    continue
+                if pending_only and not gap_ok and self._ss_pending_tries.get(cid, 0) >= self.SAVED_STATE_PENDING_TRIES:
+                    continue  # S5: a node that only handshakes is not asked in a loop
+                previous_tick = self._ss_last_tick.get(cid)
+                self._ss_last_tick[cid] = time.monotonic()
+                if asked:
+                    await self._ss_sleep(self.SAVED_STATE_SAME_NODE_GAP)
+                asked = True
+                t = time.time() if now is None else now
+                if unseen:
+                    last_try = int(pub.get('last_ts') or 0)
+                    if reason == 'load' or time.time() - last_try >= self.SAVED_STATE_RETRY_GAP:
+                        outcome = await self.close_channel_from_saved_state(cid, trigger='retry', now=t)
+                        self._ss_unstamp_if_no_source(cid, outcome, previous_tick)
+                elif e['choice'] and t >= e['choice']['deadline_ts'] and t >= e['choice']['ts']:
+                    outcome = await self.close_channel_from_saved_state(cid, trigger='deadline', now=t)
+                    self._ss_unstamp_if_no_source(cid, outcome, previous_tick)
+                else:
+                    if pending_only:
+                        self._ss_pending_tries[cid] = self._ss_pending_tries.get(cid, 0) + 1
+                    ok = await self._ss_request(cid)
+                    if not ok and answered:
+                        await self._ss_sleep(self.SAVED_STATE_RETRY_AFTER)
+                        ok = await self._ss_request(cid)
+                    answered = answered or ok
+
+    def _ss_unstamp_if_no_source(self, cid: bytes, outcome: SavedStateOutcome, previous_tick: Optional[float]) -> None:
+        """edit E6: a run refused `no_source` BEFORE any connection attempt to the node does not stamp the gap — skipping
+        the gap then adds no traffic to the node. Fix round 2 (review A G1): the second re-read (step 6b) can refuse
+        `no_source` AFTER the attempt; such a run (`outcome.attempted`) keeps its stamp, as E6 says"""
+        if outcome.refusal != 'no_source' or outcome.attempted:
+            return
+        if previous_tick is None:
+            self._ss_last_tick.pop(cid, None)
+        else:
+            self._ss_last_tick[cid] = previous_tick
+
+    async def _ss_request(self, cid: bytes) -> bool:
+        try:
+            await self.request_force_close(cid)
+            return True
+        except Exception as e:
+            self.logger.info(f'saved state: a request did not reach the node: {type(e).__name__}')
+            return False
 
     def maybe_add_backup_from_tx(self, tx: Transaction):
         """note: currently no support for batched channel opens"""

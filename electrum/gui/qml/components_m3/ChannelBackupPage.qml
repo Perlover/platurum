@@ -256,7 +256,7 @@ M3Page {
                                 objectName: 'channelBackupPageSynced'
                                 visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
                                 headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
-                                headlineMaxLines: 3
+                                headlineMaxLines: 8   // BR-294: whole beside the switch at ×1.5 in every language, never cut
                                 checked: placeRow.modelData.synced === true
                                 onUserToggled: (checked) => {
                                     // the call rebuilds this delegate: everything it needs is taken first
@@ -365,7 +365,7 @@ M3Page {
                     objectName: 'channelBackupPageRestore'
                     leadingIconName: 'history'
                     headline: qsTranslate('ChannelBackup', 'Get funds back from a backup')
-                    headlineMaxLines: 2
+                    headlineMaxLines: 6   // BR-294: wraps whole in every language at ×1.5 (el, hy), never cut
                     supporting: qsTranslate('ChannelBackup', 'A file, a string or a QR code')
                     onClicked: app.pushPage(app.routes.channelBackupRestore)
                 }

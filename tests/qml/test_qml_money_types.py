@@ -10,17 +10,22 @@ the violations found and not yet fixed in KNOWN (each: file, name or line text, 
 An entry of ALLOWED_* or KNOWN that no longer matches the tree fails too, so the lists cannot rot.
 
   S1  Python: pyqtSlot / pyqtProperty / pyqtSignal with an `int` type for an argument, a result or a property whose
-      name is an amount (electrum/gui/qml/*.py)
+      name is an amount (electrum/gui/qml/*.py); `int` = any integer type of NARROW_INT (the Python `int`, the Qt
+      type names of 32 bits or less as strings: 'int', 'uint', 'qint32', ...)
   S2  QML: `property int` with an amount's name (components_m3/**)
   S2b QML: `property int` bound to satsInt / msatsInt, whatever its name (components_m3/**)
   S3  QML: arithmetic (+ - * / %) with satsInt / msatsInt as an operand (components_m3/**)
   S5  QML: a `signal` with an `int` argument named as an amount (components_m3/**)
-  S6  QML: arithmetic (+ - * / %) inside the amount argument of Config.formatSats / formatMilliSats /
-      formatSatsForEditing — a figure computed in QML right where it is shown (components_m3/**)
+  S6  QML: arithmetic (+ - * / %) inside the amount argument (the first) of a call that shows an amount — a figure
+      computed in QML right where it is shown (components_m3/**). The calls: Config.formatSats / formatMilliSats /
+      formatSatsForEditing / satsToUnits, the wallet's explainAmount, and the file's own functions that hand their
+      first argument on to one of them (WRAPPERS, written by hand; a function of a file that does so and is not
+      listed is red, as is a listed one that is gone).
 
 What it cannot see: arithmetic over a JavaScript variable that only holds an amount (`var v = x.satsInt; v - y`), a
-binding that spans lines, and an amount whose name uses none of MONEY_WORDS. The classic `components/` QML is not
-packaged into the app (contrib/android/buildozer_qml.spec) and is not scanned.
+binding that spans lines, an amount whose name uses none of MONEY_WORDS, and a function that formats an amount it
+takes as a later argument than the first. The classic `components/` QML is not packaged into the app
+(contrib/android/buildozer_qml.spec) and is not scanned.
 
 TestScanners feeds the scanners hand-written snippets (no product file), so the guard itself is proven to bite.
 """
@@ -60,9 +65,15 @@ def is_money_name(name):
 
 # ---- S1: the Python side of the border -------------------------------------------------------------------------
 
+# the integer types too narrow for an amount (BR-292 rule 2 admits QEAmount or 'qint64' only): Python's int (a Qt int,
+# signed 32 bits) and the Qt type names of 32 bits or less; 'long' / 'ulong' are C's long, 32 bits on some platforms
+NARROW_INT = frozenset(('int', 'uint', 'qint32', 'quint32', 'short', 'ushort', 'qint16', 'quint16', 'qint8', 'quint8',
+                        'char', 'uchar', 'long', 'ulong'))
+
+
 def _is_int_type(node):
     return (isinstance(node, ast.Name) and node.id == 'int') or \
-        (isinstance(node, ast.Constant) and node.value == 'int')
+        (isinstance(node, ast.Constant) and node.value in NARROW_INT)
 
 
 def _call_name(node):
@@ -123,7 +134,18 @@ _SIGNAL = re.compile(r'^\s*signal\s+\w+\s*\(([^)]*)\)')
 _AMOUNT_FIELD = r'\bm?satsInt\b'
 _ARITH_AFTER = re.compile(_AMOUNT_FIELD + r'\s*[-+*/%](?!=)')
 _ARITH_BEFORE = re.compile(r'(?<![-+=!<>*/%])[-+*/%]\s*\(?\s*[\w.\[\]]*\.m?satsInt\b')
-_FORMAT_CALL = re.compile(r'\bConfig\.(formatSats|formatMilliSats|formatSatsForEditing)\(')
+# the calls that show an amount handed to them as their first argument (S6): Config's formatters, the wallet's amount
+# object of the explanation window; with them, a file's own functions that hand their first argument on (WRAPPERS)
+_CONFIG_SINKS = ('formatSats', 'formatMilliSats', 'formatSatsForEditing', 'satsToUnits')
+_OBJECT_SINKS = ('explainAmount',)
+
+
+def _amount_call(wrappers=()):
+    """the pattern of a call that shows its first argument as an amount: Config.<sink>( or [x.]<name>( for the object
+    sinks and `wrappers`"""
+    names = '|'.join(sorted(set(_OBJECT_SINKS) | set(wrappers), key=lambda n: (-len(n), n)))
+    return re.compile(r'\bConfig\.(?P<config>%s)\(|(?<![\w$])(?:[\w$]+\.)*(?P<name>%s)\('
+                      % ('|'.join(_CONFIG_SINKS), names))
 
 
 def _first_argument(line, start):
@@ -183,10 +205,67 @@ def _strip_comments(text):
     return lines
 
 
-def scan_qml(text):
+_FUNCTION = re.compile(r'\bfunction\s+(\w+)\s*\(\s*(\w+)?')
+_CALLED = re.compile(r'^(?:[\w$]+\.)*(\w+)\((.*)\)$', re.S)
+
+
+def _code_only(line):
+    """the line with its string literals emptied (their braces are not code)"""
+    return re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`", "''", line)
+
+
+def qml_functions(text):
+    """-> [(name, first parameter or None, body)] of every named function of a QML file (the body brace-balanced,
+    comments dropped, string literals emptied)"""
+    code = '\n'.join(_code_only(line) for line in _strip_comments(text))
+    out = []
+    for m in _FUNCTION.finditer(code):
+        i = code.find('{', m.end())
+        if i < 0:
+            continue
+        depth, j = 0, i
+        while j < len(code):
+            if code[j] == '{':
+                depth += 1
+            elif code[j] == '}':
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        out.append((m.group(1), m.group(2), code[i + 1:j]))
+    return out
+
+
+def _hands_on(arg, param, names):
+    """True when the argument `arg` is `param` itself, or a call of one of `names` whose first argument hands it on"""
+    while arg != param:
+        m = _CALLED.match(arg)
+        if not m or m.group(1) not in names:
+            return False
+        arg = _first_argument(m.group(2), 0)
+    return True
+
+
+def amount_wrappers(text):
+    """the functions of a QML file that hand their first parameter, as it is, to a call that shows an amount (S6's
+    sinks, or another such function of the file): their first argument is an amount as well"""
+    funcs = [(n, p, b) for n, p, b in qml_functions(text) if p]
+    found = set()
+    while True:
+        call = _amount_call(found)
+        names = found | set(_CONFIG_SINKS) | set(_OBJECT_SINKS)
+        new = {n for n, p, b in funcs if n not in found
+               and any(_hands_on(_first_argument(b, m.end()), p, names) for m in call.finditer(b))}
+        if not new:
+            return found
+        found |= new
+
+
+def scan_qml(text, wrappers=()):
     """-> [(line, key, signature)]; key = the property / argument name (S2, S2b, S5), the stripped line (S3) or the
-    call with its first argument (S6)"""
+    call with its first argument (S6; the calls: S6's sinks and the file's `wrappers`)"""
     found = []
+    call = _amount_call(wrappers)
     for n, line in enumerate(_strip_comments(text), 1):
         m = _PROPERTY_INT.match(line)
         if m:
@@ -202,10 +281,10 @@ def scan_qml(text):
                     found.append((n, parts[1], 'S5'))
         if _ARITH_AFTER.search(line) or _ARITH_BEFORE.search(line):
             found.append((n, line.strip(), 'S3'))
-        for m in _FORMAT_CALL.finditer(line):
+        for m in call.finditer(line):
             arg = _first_argument(line, m.end())
             if _has_arithmetic(arg):
-                found.append((n, '%s(%s)' % (m.group(1), arg), 'S6'))
+                found.append((n, '%s(%s)' % (m.group('config') or m.group('name'), arg), 'S6'))
     return found
 
 
@@ -234,6 +313,10 @@ ALLOWED_QML = {
     ('components_m3/InvoicePage.qml', "console.log('amountOverride satsIntChanged, sats=' + invoice.amountOverride.satsInt)", 'S3'): 'log text',
     # an on-chain invoice's amount, kept in msat by the sheet's model, shown in sat: a unit for display, not a sum
     ('components_m3/ExplainMoneySheet.qml', 'formatSats(root.p.A / 1000)', 'S6'): 'display unit',
+    # the same amount alone in its place (the sheet «pay», «Amount to send» of an on-chain invoice): display unit
+    ('components_m3/ExplainMoneySheet.qml', '_alone(root.p.A / 1000)', 'S6'): 'display unit',
+    # the shortfall of an on-chain payment, kept in msat by the sheet's model, shown in sat: display unit
+    ('components_m3/ExplainMoneySheet.qml', '_alone(root.p.D / 1000)', 'S6'): 'display unit',
 }
 # found by the census and not fixed in this batch: (file, name or line text, signature) -> the coordinator files an item
 KNOWN_PY = {}
@@ -241,6 +324,26 @@ KNOWN_QML = {
     # «Can send»: «%2 less than the Lightning balance» — the difference of two amounts subtracted in QML (BR-292 rule 3)
     # -> the coordinator files an item (the difference belongs to Python, ExplainMoney's model)
     ('components_m3/ExplainMoneySheet.qml', 'formatSats((m.lightning || 0) - (m.total || 0))', 'S6'): 'known',
+    # a channel's 'below' card: «you have %1, no more than the reserve %2», %1 = the side less what is in flight, a
+    # difference of millisatoshi subtracted in QML (BR-292 rule 3) -> the coordinator files an item (with the line above)
+    ('components_m3/ExplainMoneySheet.qml', '_msatNum(card.L - card.P)', 'S6'): 'known',
+}
+# the QML functions that hand their first argument, an amount, on to a call that shows it (S6 reads their first
+# argument as it reads Config.formatSats'): (file relative to electrum/gui/qml, function) -> what it shows
+WRAPPERS = {
+    ('components_m3/ExplainMoneySheet.qml', '_alone'): 'an amount in sat alone in its place (Config.formatSats)',
+    ('components_m3/ExplainMoneySheet.qml', '_num'): 'an amount in sat inside a sub-line (Config.formatSats)',
+    ('components_m3/ExplainMoneySheet.qml', '_youHave'): '«you have %1» (_num)',
+    ('components_m3/ExplainMoneySheet.qml', '_nodeHas'): '«the node has %1» (_num)',
+    ('components_m3/ExplainMoneySheet.qml', '_amt'): "msat -> the wallet's amount object (explainAmount)",
+    ('components_m3/ExplainMoneySheet.qml', '_aloneMsat'): "a channel's amount in msat alone in its place",
+    ('components_m3/ExplainMoneySheet.qml', '_msatNum'): "a channel's amount in msat inside a sub-line",
+    # the made-up example's figures (design-v2 §6): grouped by the sheet itself, no formatter — listed by hand
+    ('components_m3/ExplainMoneySheet.qml', '_exGroups'): "a figure of the example, its groups",
+    ('components_m3/ExplainMoneySheet.qml', '_exSat'): "a figure of the example in sat",
+    ('components_m3/ExplainMoneySheet.qml', '_exNum'): "a figure of the example inside a sub-line",
+    ('components_m3/controls/M3AmountField.qml', '_shownText'): "the field's text of an amount object",
+    ('components_m3/controls/M3AmountField.qml', '_shown'): "the field's text of an amount object (_shownText)",
 }
 
 
@@ -256,9 +359,22 @@ def tree_qml():
     out = {}
     for path in sorted((QML_DIR / 'components_m3').rglob('*.qml')):
         rel = path.relative_to(QML_DIR).as_posix()
-        for line, key, sig in scan_qml(path.read_text(encoding='utf-8')):
+        text = path.read_text(encoding='utf-8')
+        wrappers = amount_wrappers(text) | {name for f, name in WRAPPERS if f == rel}
+        for line, key, sig in scan_qml(text, wrappers):
             out.setdefault((rel, key, sig), []).append(line)
     return out
+
+
+def tree_wrappers():
+    """-> (the functions that hand their first argument to an amount's call, by the scanner; every named function)"""
+    derived, defined = set(), set()
+    for path in sorted((QML_DIR / 'components_m3').rglob('*.qml')):
+        rel = path.relative_to(QML_DIR).as_posix()
+        text = path.read_text(encoding='utf-8')
+        derived |= {(rel, name) for name in amount_wrappers(text)}
+        defined |= {(rel, name) for name, _p, _b in qml_functions(text)}
+    return derived, defined
 
 
 class TestTreeGuard(unittest.TestCase):
@@ -275,7 +391,7 @@ class TestTreeGuard(unittest.TestCase):
         self.assertEqual(stale, [], 'ALLOWED_PY / KNOWN_PY entries no longer in the tree, remove them: %r' % stale)
 
     def test_qml_has_no_int_amount_and_no_amount_arithmetic(self):
-        """linter: S2, S2b, S3, S5 over components_m3/**.qml"""
+        """linter: S2, S2b, S3, S5, S6 over components_m3/**.qml"""
         places = tree_qml()
         allowed = set(ALLOWED_QML) | set(KNOWN_QML)
         new = sorted('%s:%d %s %s' % (k[0], places[k][0], k[2], k[1]) for k in places if k not in allowed)
@@ -286,6 +402,16 @@ class TestTreeGuard(unittest.TestCase):
         repeated = sorted('%s %s x%d' % (k[0], k[1], len(places[k])) for k in allowed if len(places.get(k, ())) > 1)
         self.assertEqual(repeated, [], 'an allowed line now occurs more than once (a new place copied from it): %r'
                          % repeated)
+
+    def test_qml_amount_wrappers_are_listed(self):
+        """linter: S6's own functions over components_m3/**.qml — every function that hands its first argument on to
+        a call that shows an amount is in WRAPPERS, and every entry of WRAPPERS is still a function of its file"""
+        derived, defined = tree_wrappers()
+        unlisted = sorted(derived - set(WRAPPERS))
+        self.assertEqual(unlisted, [], 'a QML function hands its first argument on to an amount formatter: add it to '
+                                       'WRAPPERS (S6 then reads its calls): %r' % unlisted)
+        stale = sorted(set(WRAPPERS) - defined)
+        self.assertEqual(stale, [], 'WRAPPERS entries no longer a function of their file, remove them: %r' % stale)
 
 
 class TestScanners(unittest.TestCase):
@@ -316,10 +442,19 @@ class TestScanners(unittest.TestCase):
             '    def feeFor(self, key): pass\n'                     # 12: the result
             "    feeChanged = pyqtSignal([str, int], arguments=['key', 'fee_sat'])\n"   # 14: the signal argument
             "    heightChanged = pyqtSignal([int], arguments=['height'])\n"           # no
+            "    @pyqtSlot('uint')\n"
+            '    def setLimit(self, amount_msat): pass\n'           # 16: a Qt name of 32 bits, as a string
+            "    @pyqtProperty('qint32', notify=x)\n"
+            '    def reserveSat(self): pass\n'                      # 18
+            "    @pyqtSlot('short', result='quint32')\n"
+            '    def maxSend(self, fee): pass\n'                    # 20: the argument and the result
+            "    @pyqtSlot('quint64', result='qint64')\n"
+            '    def spendable(self, amount): pass\n'               # no: 64 bits
         )
         self.assertEqual(sorted((line, what) for line, _n, what in scan_python(src)),
                          [(2, 'pyqtSlot(int) argument'), (8, 'pyqtProperty(int)'), (12, 'pyqtSlot(result=int)'),
-                          (14, 'pyqtSignal(int)')])
+                          (14, 'pyqtSignal(int)'), (16, 'pyqtSlot(int) argument'), (18, 'pyqtProperty(int)'),
+                          (20, 'pyqtSlot(int) argument'), (20, 'pyqtSlot(result=int)')])
 
     def test_qml(self):
         qml = (
@@ -338,11 +473,21 @@ class TestScanners(unittest.TestCase):
             "    text: Config.formatSats(a.total - a.fee, true) + ' sat'\n"     # 13 S6
             "    text: Config.formatSats(m.total || 0, true) + ' - ' + x\n"     # no: the argument has no arithmetic
             "    text: Config.formatMilliSats(n.msat * 2)\n"                    # 15 S6
+            '    function _fmt(v) { return Config.formatSats(v) }\n'           # a wrapper
+            "    function _say(x) {\n"
+            "        return '{ has ' + root._fmt(x)\n"                         # a wrapper of the wrapper
+            '    }\n'
+            '    function _label(card) { return root._fmt(card.L) }\n'         # not one: its parameter is not handed on
+            '    text: root._say(a.L - a.P)\n'                                 # 21 S6
+            '    text: root._fmt(a.L) + root._label(a - b)\n'                  # no
+            '    text: Config.satsToUnits(n.sat + 1)\n'                        # 23 S6
+            '    text: wallet.explainAmount(c.msat - c.fee)\n'                 # 24 S6
             '}\n'
         )
-        self.assertEqual([(line, sig) for line, _k, sig in scan_qml(qml)],
+        self.assertEqual({'_fmt', '_say'}, amount_wrappers(qml))
+        self.assertEqual([(line, sig) for line, _k, sig in scan_qml(qml, {'_fmt', '_say'})],
                          [(2, 'S2'), (4, 'S2b'), (5, 'S5'), (7, 'S3'), (10, 'S3'), (11, 'S3'), (13, 'S6'),
-                          (15, 'S6')])
+                          (15, 'S6'), (21, 'S6'), (23, 'S6'), (24, 'S6')])
 
 
 if __name__ == '__main__':

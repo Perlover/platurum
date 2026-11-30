@@ -16,13 +16,16 @@ LNPeerManager.on_peer_successfully_established does), network.is_connected, the 
 """
 import asyncio
 import contextlib
+import dataclasses
+import os
 import threading
 import time
 from unittest import mock
 
 from electrum import util
 from electrum.lnchannel import ChannelState
-from electrum.lnutil import ChannelStateRecord, RevocationStore
+from electrum.lnutil import ChannelStateRecord, RevocationStore, ImportedChannelBackupStorage
+from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 from electrum.lntransport import LightningPeerConnectionClosed
 from electrum.lnworker import (ChannelBackupSourcePackage, ChannelBackupSource, ChannelBackupPeerUnreachable,
                                SavedStateReading, saved_state_top, saved_state_verdict, LNWallet)
@@ -1595,3 +1598,208 @@ class TestFix1TheMinors(_RealRequest):
         gate.set()
         await util.wait_for2(running, 10)
         self.assertEqual(2, len(self.requests))  # the load run handled the channel although its gap had not passed
+
+
+# --- fix round 2 (.track/fix2.md, 30.11.2026): review B2's ready cells (pasted verbatim from
+# .track/review-B2-probes/test_review_b2_probes.py) and the cells of re-review A's G1, G2, G3, G6 ---
+
+class TestB2ChoiceChangedDuringTheSecondReread(_Restore):
+    """fix1 F-B2: the choice is read AFTER the round's own new await (the 6b re-read), not before it"""
+
+    async def _run(self, act):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '1d', now=int(time.time()) - 86400 - 5))
+        loop = asyncio.get_running_loop()
+        calls = []
+
+        def provider():  # the 2nd call is the 6b re-read: the person acts on the GUI while it reads
+            calls.append(1)
+            if len(calls) == 2:
+                loop.call_soon_threadsafe(act, b, mine)
+            return list(self.sources)
+        b.set_saved_state_reread(provider)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='deadline')
+        e = b._ss_entry(mine.channel_id.hex())
+        return out, e, len(calls)
+
+    async def test_cancelled_during_the_second_reread(self):
+        out, e, n = await self._run(lambda b, mine: b.cancel_saved_state_choice(mine.channel_id))
+        self.assertEqual(('no_choice', [], None, 2), (out.refusal, self.broadcast, e['published'], n))
+
+    async def test_moved_later_during_the_second_reread(self):
+        out, e, n = await self._run(lambda b, mine: b.set_saved_state_choice(mine.channel_id, '7d', now=time.time()))
+        self.assertEqual(('not_due', [], None, '7d', 2),
+                         (out.refusal, self.broadcast, e['published'], (e['choice'] or {}).get('kind'), n))
+
+
+class TestB2ReplacedImportKeepsTheEntry(_Restore):
+    """fix1 N4's mirror: only a FRESH import drops a left-over choice / publish; a replaced import (a newer static record of
+    the same channel) keeps the live publish (M7, Б1 retries) and the choice"""
+
+    def newer_static_pkg(self, a, mine, seq):
+        static = a.create_channel_backup(mine.channel_id).to_bytes()
+        changed = dataclasses.replace(ImportedChannelBackupStorage.from_bytes(static), host='203.0.113.5', port=9736).to_bytes()
+        self.assertNotEqual(static, changed)
+        return ChannelBackupSourcePackage(records=(changed,), seq=seq, node=a.node_keypair.pubkey, states=(),
+                                          states_field=True)
+
+    async def test_a_live_publish_survives_a_replaced_import(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+
+        async def refuse(tx):
+            raise RuntimeError('the server said no')
+        b.network.broadcast_transaction = refuse
+        first = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual('not_accepted', first.state)
+        res = b.import_channel_backup_packages([self.newer_static_pkg(a, mine, 9)])
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('not_accepted', first.txid, False),
+                         ((pub or {}).get('state'), (pub or {}).get('txid'), b.channel_backups[mine.channel_id].can_be_deleted()))
+
+    async def test_a_choice_survives_a_replaced_import(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '7d', now=time.time()))
+        b.import_channel_backup_packages([self.newer_static_pkg(a, mine, 9)])
+        self.assertEqual('7d', (b._ss_entry(mine.channel_id.hex())['choice'] or {}).get('kind'))
+
+
+class TestB2GapEvidenceKeepsTheLargestSeq(_Restore):
+    """fix1 F2: of two packages of one node without a readable field 4, the LARGER seq is the evidence, whatever the
+    provider's order"""
+
+    def other(self, a, mine, *, seq, **kw):
+        return ChannelBackupSourcePackage(records=(a.create_channel_backup(mine.channel_id).to_bytes(),), seq=seq,
+                                          node=a.node_keypair.pubkey, **kw)
+
+    async def test_a_newer_place_then_an_older_source(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.sources[:] = [
+            SavedStateReading('file://place', True, ChannelBackupSource('records', (self.other(
+                a, mine, seq=8, states_field=True, states_unknown=True),)), True),  # a newer build of A wrote it
+            SavedStateReading('file://a', True, ChannelBackupSource('records', (
+                self.pkg(a, mine, r.to_bytes(), seq=7), self.other(a, mine, seq=5, states_field=False))), False)]
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('gap', []), (out.refusal, self.broadcast))
+
+
+class TestFix2TheLateNoSource(_Restore):
+    """fix2 row A G1 (edit E6): a `no_source` decided AFTER the fresh attempt (the second re-read, step 6b) keeps the
+    tick's gap stamp; only a refusal before any attempt drops it (TestTheLoadTick's E6 cells)"""
+
+    async def test_a_late_no_source_keeps_the_gap(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '1d', now=int(time.time()) - 86400 - 5))  # due
+        without = ChannelBackupSourcePackage(records=(), seq=8, node=a.node_keypair.pubkey)  # the file lost the channel
+        calls = []
+
+        def provider():  # the first read carries the channel; the second (after the attempt) does not
+            calls.append(1)
+            if len(calls) == 1:
+                return list(self.sources)
+            return [SavedStateReading('file://a', True, ChannelBackupSource('records', (without,)), False)]
+        b.set_saved_state_reread(provider)
+        await b.restore_tick(reason='timer')
+        e = b._ss_entry(mine.channel_id.hex())
+        self.assertEqual(('no_source', 1, 2, True),
+                         (e['auto']['refusal'], len(self.requests), len(calls), mine.channel_id in b._ss_last_tick))
+
+
+class TestFix2TheRetryCleansUp(_Restore):
+    """fix2 row A G2: a retry first takes a dropped broadcast's LOCAL copy out of the history; refused on positive evidence
+    of a newer state it withdraws, refused for a passing reason it stays due — never a local commitment left between tries"""
+
+    async def sent_and_local(self):
+        a, mine, theirs = self.old_phone()
+        clean = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, clean.to_bytes(), seq=7))
+        adb = b.wallet.adb
+        real_add = adb.add_transaction
+        adb.add_transaction = lambda tx, **kw: real_add(tx, allow_unrelated=True)  # B has no history in a cell
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        txid = mine.force_close_tx().txid()
+        # the mempool dropped it: no server ever saw it mined or pending, adb keeps it as a LOCAL tx with «Broadcast»
+        self.assertEqual(('sent', TX_HEIGHT_LOCAL), (out.state, adb.get_tx_height(txid).height()))
+        return a, mine, b, clean, txid
+
+    async def test_a_newer_stale_withdraws_and_removes_the_local_copy(self):
+        a, mine, b, clean, txid = await self.sent_and_local()
+        stale = ChannelStateRecord(**{**clean.__dict__, 'kind': 'stale', 'commitment': None, 'remote_sig': None})
+        self.sources[:] = [SavedStateReading('file://a', True, ChannelBackupSource(
+            'records', (self.pkg(a, mine, stale.to_bytes(), seq=8),)), False)]  # A moved on: found at the re-read
+        retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('stale', 'withdrawn', None, 1),
+                         (retry.refusal, pub['state'], b.wallet.adb.get_transaction(txid), len(self.broadcast)))
+
+    async def test_a_passing_refusal_keeps_it_due_without_a_local_copy(self):
+        a, mine, b, clean, txid = await self.sent_and_local()
+        self.sources[:] = [SavedStateReading('file://a', False)]  # the file does not read just now
+        retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('unread', 'sent', None), (retry.refusal, pub['state'], b.wallet.adb.get_transaction(txid)))
+
+
+class TestFix2TheEntryThroughTheFile(_Restore):
+    """fix2 row A G3 (F11, plan v4 N9): what the core wrote survives a reload from the wallet FILE itself — the full
+    write, or the JSON patches the storage appends — not only from db.dump() (V22 reads memory)"""
+
+    def file_wallet(self, path, *, partial):
+        from .channel_backup_helpers import AnyKeystoreFactory, _config, _finish
+        from . import restore_wallet_from_text__for_unittest
+        config = _config(self, self.TEST_ANCHOR_CHANNELS)
+        config.WALLET_PARTIAL_WRITES = partial
+        wallet = restore_wallet_from_text__for_unittest(
+            ELECTRUM_WORDS, path=path, passphrase='alice', password=None, config=config,
+            wallet_factory=AnyKeystoreFactory, encrypt_file=False)['wallet']
+        return _finish(self, wallet, config, None)
+
+    async def test_a_publish_reloaded_from_the_wallet_file(self):
+        from electrum.storage import WalletStorage
+        from electrum.wallet_db import WalletDB
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        for name, partial in (('full writes (the default)', False), ('partial writes', True)):
+            with self.subTest(name):
+                path = os.path.join(self.electrum_path, f'wallet-b-{int(partial)}')
+                self.wallet = lambda: self.file_wallet(path, partial=partial)
+                b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+                self.assertIsNotNone(b.wallet.db.storage)  # the wallet writes a file
+                out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+                fresh = WalletDB(WalletStorage(path).read(), storage=None, upgrade=True)
+                pub = _plain_db(fresh.get_dict('imported_channel_states'))[mine.channel_id.hex()]['published']
+                self.assertEqual(('sent', 1, mine.force_close_tx().txid()), (pub['state'], pub['tries'], pub['txid']))
+                for key in ('imported_channel_states', 'imported_channel_sources', 'imported_channel_proofs'):
+                    self.assertEqual(_plain_db(b.db.get_dict(key)), _plain_db(fresh.get_dict(key)))
+        del self.wallet
+
+
+class TestFix2TheGapNeedsTheChannel(_Restore):
+    """fix2 row A G6 (F2, the over-refusal side): a newer package with no readable field 4 that does NOT carry this
+    channel's static record is no evidence for it"""
+
+    async def test_a_newer_package_of_another_channel_is_no_gap(self):
+        for name, is_place in (('in a source', False), ('in a place', True)):
+            with self.subTest(name):
+                a, mine, theirs = self.old_phone()
+                r = self.clean_record(mine)
+                b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+                static = ImportedChannelBackupStorage.from_bytes(a.create_channel_backup(mine.channel_id).to_bytes())
+                other = dataclasses.replace(static, funding_txid='ab' * 32)  # another channel of the same node
+                self.assertNotEqual(mine.channel_id, other.channel_id())
+                pkg = ChannelBackupSourcePackage(records=(other.to_bytes(),), seq=8, node=a.node_keypair.pubkey,
+                                                 states_field=False)
+                self.sources[:] = [
+                    SavedStateReading('file://a', True, ChannelBackupSource('records', (self.pkg(a, mine, r.to_bytes(), seq=7),)), False),
+                    SavedStateReading('file://other', True, ChannelBackupSource('records', (pkg,)), is_place)]
+                out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+                self.assertEqual(('sent', None), (out.state, out.refusal))

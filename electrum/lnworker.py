@@ -2056,11 +2056,13 @@ class SavedStateReading:
 class SavedStateOutcome:
     """BR-270 (plan v4 D3): what close_channel_from_saved_state did. `published`: the server accepted our commitment;
     `state`: published.state after the run ('signed' | 'sent' | 'not_accepted' | 'withdrawn') or None; `refusal`: the
-    reason code when nothing was broadcast"""
+    reason code when nothing was broadcast; `attempted` (fix round 2, review A G1): the run made its fresh attempt to
+    the node (a refusal before it, e.g. the first re-read's `no_source`, made no connection)"""
     published: bool = False
     txid: Optional[str] = None
     refusal: Optional[str] = None
     state: Optional[str] = None
+    attempted: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -6569,6 +6571,9 @@ class LNWallet(Logger):
         'last_fail_ts': None, 'request_pending': False, 'choice': None, 'published': None, 'auto': None,
     }
     _SS_LIVE = ('signed', 'sent', 'not_accepted')  # a published state the person cannot delete the backup in (M7)
+    # fix round 2 (review A G2): refusals that are POSITIVE evidence of a state newer than a published commitment — a
+    # retry withdraws on them; every other refusal (unread, gap, no_source, our_network, …) is transient and keeps it due
+    _SS_NEWER_STATE = ('stale', 'final', 'conflict', 'newer')
 
     def _ss_init(self):
         self._ss_stopping = False
@@ -7206,11 +7211,13 @@ class LNWallet(Logger):
             lock = self._ss_node_locks[node_id] = asyncio.Lock()
         if lock.locked():
             return SavedStateOutcome(refusal='in_progress')
+        run = {'attempted': False}
         async with lock:
             try:
-                outcome = await self._ss_close(cb, trigger, time.time() if now is None else now)
+                outcome = await self._ss_close(cb, trigger, time.time() if now is None else now, run)
             except _SavedStateRefused as e:
                 outcome = SavedStateOutcome(refusal=e.refusal)
+            outcome = dataclasses.replace(outcome, attempted=run['attempted'])
         if trigger != 'person':
             note = {'ts': int(time.time()), 'trigger': trigger, 'refusal': outcome.refusal, 'state': outcome.state}
             self._ss_update(channel_id.hex(), lambda e: e.__setitem__('auto', note))
@@ -7219,7 +7226,7 @@ class LNWallet(Logger):
                          f'{outcome.state or "-"} {outcome.refusal or ""} {outcome.txid or ""}')
         return outcome
 
-    async def _ss_close(self, cb: ChannelBackup, trigger: str, now: float) -> SavedStateOutcome:
+    async def _ss_close(self, cb: ChannelBackup, trigger: str, now: float, run: dict) -> SavedStateOutcome:
         cid, h, node_id = cb.channel_id, cb.channel_id.hex(), bytes(cb.node_id)
         refuse = _SavedStateRefused
         # 1
@@ -7231,6 +7238,10 @@ class LNWallet(Logger):
         if trigger == 'retry':
             if not live_pub:
                 raise refuse('no_choice')
+            # fix round 2 (review A G2): a broadcast the mempool dropped stays in the history as a LOCAL tx with
+            # «Broadcast»; every retry takes it out first (it goes back in right before its own broadcast, step 11), so
+            # between tries no local commitment is left, whatever this retry refuses (F15)
+            self._ss_remove_local(pub['txid'])
         elif live_pub:
             raise refuse('published')
         choice = entry['choice']
@@ -7250,6 +7261,8 @@ class LNWallet(Logger):
         entry = self._ss_entry(h)
         verdict = saved_state_verdict(entry['records'], entry['nostate'])
         if verdict.verdict != STATE_CLEAN:
+            if live_pub and verdict.verdict in self._SS_NEWER_STATE:
+                self._ss_withdraw(cb, verdict.verdict)  # fix round 2 (review A G2): positive evidence of a newer state
             raise refuse(verdict.verdict)
         rec = verdict.record
         digest = rec.commitment_digest().hex()
@@ -7280,6 +7293,7 @@ class LNWallet(Logger):
             raise refuse('reachable')
         count0 = self._ss_reach_count(node_id)
         attempt_error = False
+        run['attempted'] = True  # fix round 2 (review A G1): from here on the run has contacted (or tried) the node
         try:
             await self.request_force_close(cid)
             reached = True
@@ -7320,7 +7334,10 @@ class LNWallet(Logger):
         entry = self._ss_entry(h)
         again = saved_state_verdict(entry['records'], entry['nostate'])
         if again.verdict != STATE_CLEAN or again.record.commitment_digest().hex() != digest:
-            raise refuse(again.verdict if again.verdict != STATE_CLEAN else 'newer')
+            r = again.verdict if again.verdict != STATE_CLEAN else 'newer'
+            if live_pub and r in self._SS_NEWER_STATE:
+                self._ss_withdraw(cb, r)  # fix round 2 (review A G2): positive evidence of a newer state
+            raise refuse(r)
         if trigger == 'deadline':
             # fix round 1 (review B F-B2): the choice as it is NOW — cancelled, moved later or made again while the run
             # lasted — is the one that must be due, and the winner must still be the one it takes (D5)
@@ -7544,9 +7561,10 @@ class LNWallet(Logger):
                     answered = answered or ok
 
     def _ss_unstamp_if_no_source(self, cid: bytes, outcome: SavedStateOutcome, previous_tick: Optional[float]) -> None:
-        """edit E6: a run refused `no_source` does not stamp the gap. `no_source` is decided at the re-read (§2 step 3),
-        before any connection attempt to the node (step 6), so skipping the gap adds no traffic to the node"""
-        if outcome.refusal != 'no_source':
+        """edit E6: a run refused `no_source` BEFORE any connection attempt to the node does not stamp the gap — skipping
+        the gap then adds no traffic to the node. Fix round 2 (review A G1): the second re-read (step 6b) can refuse
+        `no_source` AFTER the attempt; such a run (`outcome.attempted`) keeps its stamp, as E6 says"""
+        if outcome.refusal != 'no_source' or outcome.attempted:
             return
         if previous_tick is None:
             self._ss_last_tick.pop(cid, None)

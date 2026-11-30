@@ -394,6 +394,21 @@ msgstr "Другой узел открыл канал с вашим кошель
 msgid "Payment received: {}"
 msgstr "Платёж получен: {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Кошелёк «{wallet}»: канал с {node} закрывается по сохранённой копии. {details} Кошелёк заберёт вашу часть, пока он открыт, — откройте его в это время."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Кошелёк «{wallet}»: транзакция закрытия канала с {node} по сохранённой копии подписана, но сеть её пока не приняла. Кошелёк отправляет её снова при каждом открытии."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
+msgstr "Кошелёк «{wallet}»: канал с {node} не закрыт по сохранённой копии: {reason}"
+
 msgid "Could not collect the log"
 msgstr "Не удалось собрать журнал"
 
@@ -856,8 +871,41 @@ msgstr "Кошелёк больше не отправляет свою тран�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
-msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — подождите: эта возможность останется здесь, а если {node} вернётся, попросите его закрыть канал («Запрос принудительного закрытия») — без риска."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — лучше выберите «Запрос принудительного закрытия»: если {node} не ответит, кошелёк предложит подождать сутки или 7 дней и тем временем снова обратится к {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — лучше подождите: тогда кошелёк, пока открыт, снова обращается к {node}, ничего не закрывает, пока {node} отвечает, и закрывает канал по этой копии только в выбранный вами срок (через сутки или через 7 дней)."
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page."
+msgstr "В одном из файлов копии найдено более новое сохранённое состояние этого канала: им пользовались уже после того, как вы выбрали ожидание. Кошелёк ждёт: добавьте самый новый файл копии или проверьте файлы на странице восстановления."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself."
+msgstr "В настройках сети включён прокси: из-за него работающий узел может казаться молчащим, поэтому кошелёк не закрывает канал сам. Он по-прежнему просит {node} закрыть канал. Выключите прокси или закройте канал сами."
+
+msgctxt "ChannelBackup"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Файл копии — из списка на странице восстановления или собственный файл копии этого кошелька — сейчас не читается. Проверьте доступ к нему или уберите из списка на странице восстановления файл, которого у вас больше нет; кошелёк пробует снова при каждом открытии."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "We will close the channel ourselves {when} ({date}) if {node} does not answer."
+msgstr "Закроем канал сами {when} ({date}), если {node} не ответит."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened."
+msgstr "Срок прошёл, но кошелёк не закрыл канал сам: {reason} Кошелёк пробует снова при каждом открытии."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
+msgstr "Срок прошёл: кошелёк закроет канал по сохранённой копии при следующей проверке, если {node} так и не ответит."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -1228,6 +1276,89 @@ msgstr "Кошелёк остановился до того, как копия �
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Запросить закрытие"
+
+msgctxt "ChannelBackup"
+msgid "Not read yet"
+msgstr "Ещё не прочитан"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Read {date}"
+msgstr "Прочитан {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not be read {date}"
+msgstr "Не удалось прочитать {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State saved {date}"
+msgstr "Состояние сохранено {date}"
+
+msgctxt "ChannelBackup"
+msgid "Comes back the usual way: the wallet asks the node to close the channel"
+msgstr "Вернётся обычным путём: кошелёк попросит узел закрыть канал"
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Этот файл сейчас не читается: пока он в списке, кошелёк не закрывает канал сам, и если убрать его из списка, кошелёк тоже не сможет закрыть канал сам. Добавьте файл копии, который читается, или дайте кошельку доступ к этому."
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Этот файл сейчас не читается: пока он в списке, кошелёк не закрывает канал сам. Без него кошелёк закроет канал, когда наступит срок, не проверив этот файл, — если в файле более новая копия канала, узел может забрать всё в этом канале."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Это единственный файл копии, который кошелёк проверяет, прежде чем закрыть канал сам: без него кошелёк не закроет канал сам, пока вы снова не добавите файл копии."
+
+msgctxt "ChannelBackup"
+msgid "A later deadline is already set: the wallet keeps it."
+msgstr "Уже назначен более поздний срок: кошелёк оставляет его."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} отвечает"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Кошелёк не может определить, отвечает ли {node}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} does not answer"
+msgstr "{node} не отвечает"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
+msgstr "Кошелёк ждёт {node} до срока. Можно закрыть канал сейчас или подождать дольше."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
+msgstr "Кошелёк попросил {node} закрыть канал, но узел не ответил. В копии есть сохранённое состояние канала, поэтому кошелёк может закрыть его по этой копии. Выберите, когда:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr "Время сохранения этих копий указано выше. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — такая копия устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в том канале. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — лучше подождите: тогда кошелёк, пока открыт, снова обращается к {node}, ничего не закрывает, пока {node} отвечает, и закрывает каналы по этим копиям только в выбранный вами срок (через сутки или через 7 дней)."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
+msgstr "Пока включён прокси, кошелёк не закрывает канал сам, когда наступает срок: он только снова обращается к {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
+msgstr "Если {node} ответит до срока, кошелёк попросит его закрыть канал и сам ничего не опубликует. Если не ответит, кошелёк закроет канал по сохранённой копии, когда наступит срок, — если будет открыт в это время, или при следующем открытии."
+
+msgctxt "ChannelBackup"
+msgid "Let the wallet close the channel by itself at the deadline?"
+msgstr "Разрешить кошельку закрыть канал самому в срок?"
 
 msgid "File not found"
 msgstr ""
@@ -7902,8 +8033,8 @@ msgid "Channel backup"
 msgstr "Копия каналов"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
-msgstr "Вместе с каналами копия хранит их состояние между платежами. Если другой узел не отвечает, канал можно закрыть самому по его сохранённому состоянию. Если телефон потерян во время платежа, закрыть канал может только узел."
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Вместе с каналами в копии хранится их состояние между платежами. Если другой узел не отвечает, канал можно закрыть самому по его сохранённому состоянию: сразу или после выбранного вами ожидания. Если телефон потерян во время платежа, закрыть канал может только узел."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -8043,8 +8174,20 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "Сколько придёт, станет видно после закрытия: в копии нет текущих сумм. Комиссию сети вычтут из средств канала. Средства придут, когда узел закроет канал и сеть подтвердит закрытие."
 
 msgctxt "ChannelBackup|"
-msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
-msgstr "Если узел отвечает, кошелёк просит его закрыть канал. Если не отвечает, а в копии есть сохранённое состояние канала, канал можно закрыть самому: «Закрыть канал» на странице канала. Без сохранённого состояния попробуйте позже. Средства придут и тогда, когда узел закроет канал сам."
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "Если узел отвечает, кошелёк просит его закрыть канал. Если не отвечает, а в копии есть сохранённое состояние канала, кошелёк предложит закрыть канал по этой копии: сразу или после выбранного вами ожидания, а пока он снова обращается к узлу. Без сохранённого состояния попробуйте позже. Средства придут и тогда, когда узел закроет канал сам."
+
+msgctxt "ChannelBackup|"
+msgid "Backup files the closing is checked against"
+msgstr "Файлы копии, по которым проверяется закрытие"
+
+msgctxt "ChannelBackup|"
+msgid "Remove from the list"
+msgstr "Убрать из списка"
+
+msgctxt "ChannelBackup|"
+msgid "Add the backup file"
+msgstr "Добавить файл копии"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -8053,6 +8196,10 @@ msgstr "Позже"
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
 msgstr "Вернуться к этому можно в Настройках → «Копия каналов»."
+
+msgctxt "ChannelBackup|"
+msgid "Remove the file from the list?"
+msgstr "Убрать файл из списка?"
 
 msgctxt "main|"
 msgid "Cancel"
@@ -8234,6 +8381,14 @@ msgstr "Транзакция закрытия канала"
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Close now"
+msgstr "Закрыть сейчас"
+
+msgctxt "ChannelBackup|"
+msgid "Do not close by itself"
+msgstr "Не закрывать автоматически"
 
 msgctxt "ChannelDetails|"
 msgid "Backup"
@@ -10315,6 +10470,14 @@ msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
 msgstr "Чтобы открыть этот список с главного экрана, нажмите и удерживайте кнопку «Получить»"
 
+msgctxt "ChannelBackup|"
+msgid "Wait one day"
+msgstr "Подождать сутки"
+
+msgctxt "ChannelBackup|"
+msgid "Wait 7 days"
+msgstr "Подождать 7 дней"
+
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Отсканируйте QR-код."
@@ -12085,6 +12248,26 @@ msgstr "Запросить секретный ключ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Условия использования"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Кошелёк «{wallet}»: канал с {node} закрыт по сохранённой копии. Транзакция закрытия отправлена."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Кошелёк «{wallet}»: канал с {node} закрыт по сохранённой копии, но сеть пока не приняла транзакцию закрытия. Кошелёк отправит её снова сам."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "От этого файла зависит закрытие: без него кошелёк не закроет канал сам."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+#~ msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — подождите: эта возможность останется здесь, а если {node} вернётся, попросите его закрыть канал («Запрос принудительного закрытия») — без риска."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "Если узел отвечает, кошелёк просит его закрыть канал. Если не отвечает, а в копии есть сохранённое состояние канала, канал можно закрыть самому: «Закрыть канал» на странице канала. Без сохранённого состояния попробуйте позже. Средства придут и тогда, когда узел закроет канал сам."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The funds of this channel are back in this wallet."

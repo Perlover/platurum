@@ -941,6 +941,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             return
         if self._wallet is None or self._channel is None:  # fix1 item 7 (review B nit): let go meanwhile
             self._is_closing = False
+            self.isClosingChanged.emit()  # fix2 (review B nit): QML bound to isClosing hears it
             return
         self._is_closing = False
         self._fs_dirty = True

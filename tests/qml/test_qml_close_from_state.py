@@ -767,15 +767,18 @@ class TestFix1ThePageProgress(_Window):
     published = TestThePageProgress.published
     read = TestThePageProgress.read
 
-    def to_local_spend(self, b, address):
-        """a tx spending our commitment's to_local output (found by the core's own sweep info) to `address`"""
+    def to_local_spend(self, b, address, *, before=None):
+        """a tx spending our commitment's to_local output (found by the core's own sweep info) to `address`; `before`:
+        an address whose output comes FIRST (a batched sweep, fix2 A N1)"""
         from electrum.transaction import PartialTransaction, PartialTxOutput, Transaction
         ctx = b.wallet.adb.get_transaction(self.txid())
         info = next(v for v in self.cb.create_sweeptxs_for_our_ctx(ctx).values()
                     if v is not None and v.name == 'our_ctx_to_local')
         txin = info.txin
-        tx = PartialTransaction.from_io([txin], [PartialTxOutput.from_address_and_value(address, txin.value_sats() - 500)],
-                                        locktime=0, version=2)
+        outputs = [PartialTxOutput.from_address_and_value(address, txin.value_sats() - 1500)]
+        if before is not None:
+            outputs.insert(0, PartialTxOutput.from_address_and_value(before, 1000))
+        tx = PartialTransaction.from_io([txin], outputs, locktime=0, version=2)
         tx.inputs()[0].witness = bytes.fromhex('010100')  # a stand-in witness: only the spend matters here
         return Transaction(tx.serialize_to_network(include_sigs=True))
 
@@ -810,6 +813,17 @@ class TestFix1ThePageProgress(_Window):
         self.assertEqual(ChannelState.REDEEMED, cb.get_state())
         self.assertEqual((('mined', P_MINED(delay - 3), ''), ('taken', P_TAKEN, ''), ('taken', P_TAKEN, '')),
                          (mined, taken, self.read(d)))
+
+    async def test_c_p17_swept_in_a_batch_where_ours_is_not_first(self):
+        """fix2 A N1: our to_local swept by a BATCHED tx whose first output pays someone else and the SECOND this wallet
+        → swept «Your part…» (the «pays this wallet» test reads every output)"""
+        b, cb, d = await self.published()
+        tip = b.wallet.adb.get_local_height()
+        b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 2, timestamp=1, txpos=1, header_hash='00' * 32))
+        batch = self.to_local_spend(b, b.wallet.get_receiving_address(), before=self.foreign_address())
+        self.assertEqual((False, True), tuple(b.wallet.is_mine(o.address) for o in batch.outputs()))
+        self.mine_tx(b, batch, tip)
+        self.assertEqual(('swept', P_SWEPT, ''), self.read(d))
 
     async def test_c_p16_withdrawn_as_revoked_then_mined_promises_nothing(self):
         """F-A2 sibling: an entry the core withdrew for stale / final / newer / proven whose commitment is then mined →
@@ -846,6 +860,9 @@ class TestFix1ThePageProgress(_Window):
         util.trigger_callback('saved_state', b.wallet, self.mine.channel_id, SavedStateOutcome(refusal='unread'))
         await self.until(lambda: heard, timeout=2)
         got = self.outcomes(d)
+        closing = []
+        d.isClosingChanged.connect(lambda: closing.append(d.isClosing))
+        d._is_closing = True  # a run in flight (as do_close_from_state sets it)
         d.wallet = None
         d._from_state_done(d._fs_run, SavedStateOutcome(refusal='our_network'))
-        self.assertEqual((True, []), (bool(heard), got))
+        self.assertEqual((True, [], [False]), (bool(heard), got, closing))  # fix2 item 3: QML hears isClosing cleared

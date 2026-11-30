@@ -369,9 +369,11 @@ M3Page {
             visible: channeldetails.isBackup && channeldetails.fromStateProgressText !== ''
             spacing: m3.space8
             M3InfoText {
+                objectName: 'channelDetailsFromStateLine'
                 Layout.fillWidth: true
-                tone: channeldetails.fromStateProgress === 'proven' || channeldetails.fromStateProgress === 'proven_seen'
-                      || channeldetails.fromStateProgress === 'not_accepted' ? 'warn' : 'info'
+                // fix2 (review B N-1): a loss or a withdraw is a warning too, not a neutral card
+                tone: ['proven', 'proven_seen', 'not_accepted', 'taken', 'withdrawn'].indexOf(channeldetails.fromStateProgress) >= 0
+                      ? 'warn' : 'info'
                 textFormat: Text.PlainText
                 text: channeldetails.fromStateProgressText
             }

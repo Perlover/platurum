@@ -619,6 +619,7 @@ def _page_scene():
     function measure() {
         return JSON.stringify({ offline: find(col, 'channelDetailsOffline').visible,
                                 progress: find(col, 'channelDetailsFromState').visible,
+                                tone: find(col, 'channelDetailsFromStateLine') ? find(col, 'channelDetailsFromStateLine').tone : null,
                                 note: find(col, 'channelDetailsBroadcastNote').visible })
     }
     ColumnLayout {
@@ -641,7 +642,10 @@ class TestThePageBlocks(unittest.TestCase):
                  dict(backupRequestState='offline', fromStateProgress='dropped', fromStateProgressText='x',
                       fromStateBroadcastNote='y'),
                  dict(backupRequestState='', fromStateProgress='sent', fromStateProgressText='x',
-                      fromStateBroadcastNote='')]
+                      fromStateBroadcastNote=''),
+                 # fix2 item 2 (B N-1): a loss is a warning, not a neutral card
+                 dict(backupRequestState='', fromStateProgress='taken', fromStateProgressText='x'),
+                 dict(backupRequestState='', fromStateProgress='withdrawn', fromStateProgressText='x')]
         with tempfile.TemporaryDirectory(prefix='close-page-') as d:
             path = os.path.join(d, 'scene.qml')
             with open(path, 'w', encoding='utf-8') as f:
@@ -656,9 +660,11 @@ class TestThePageBlocks(unittest.TestCase):
         self.assertIsNotNone(line, proc.stdout[-2000:] + proc.stderr[-3000:])
         got = json.loads(line[5:])
         self.assertIsInstance(got, list, got)
-        self.assertEqual([{'offline': True, 'progress': False, 'note': False},
-                          {'offline': False, 'progress': True, 'note': True},
-                          {'offline': False, 'progress': True, 'note': False}], got)
+        self.assertEqual([{'offline': True, 'progress': False, 'note': False, 'tone': 'info'},
+                          {'offline': False, 'progress': True, 'note': True, 'tone': 'info'},
+                          {'offline': False, 'progress': True, 'note': False, 'tone': 'info'},
+                          {'offline': False, 'progress': True, 'note': False, 'tone': 'warn'},
+                          {'offline': False, 'progress': True, 'note': False, 'tone': 'warn'}], got)
 
     def test_c_l1b_close_shown_on_the_page(self):
         _scene, src = _page_scene()

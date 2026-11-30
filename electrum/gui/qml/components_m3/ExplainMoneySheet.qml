@@ -441,7 +441,7 @@ M3BottomSheet {
     readonly property var _ocItems: _oc && m.kind === 'onchain'
         ? (m.anchors ? [[qsTranslate('ExplainMoney', 'Channel protection reserve.'),
                          qsTranslate('ExplainMoney', 'While you have Lightning channels, %1 stay on the on-chain balance: without them the money of a channel closed by force could not be taken back.').arg(Config.formatSats(m.reserveRule, true).replace(/ (?=\S+$)/, '\u00a0'))]] : [])
-          .concat(m.frozenUser + m.frozenAuto > 0
+          .concat(m.frozen > 0
                   ? [[qsTranslate('ExplainMoney', 'Frozen.'),
                       qsTranslate('ExplainMoney', 'Coins and addresses you froze are not spent; the wallet also holds back doubtful coins itself, small unconfirmed ones for instance.')]] : [])
           .concat(m.unconf > 0 || m.confirmedOnly
@@ -456,8 +456,8 @@ M3BottomSheet {
         ? [['explainOcHome', qsTranslate('ExplainMoney', 'On-chain (as on the home screen)'), '', m.home, '']]
           .concat(m.unconf > 0 ? [['explainOcUnconf', qsTranslate('ExplainMoney', 'Not confirmed yet'), '+', m.unconf,
                                    qsTranslate('ExplainMoney', 'incoming; “On-chain” counts it once confirmed')]] : [])
-          .concat(m.frozenUser + m.frozenAuto > 0
-                  ? [['explainOcFrozen', qsTranslate('ExplainMoney', 'Frozen'), '−', m.frozenUser + m.frozenAuto,
+          .concat(m.frozen > 0
+                  ? [['explainOcFrozen', qsTranslate('ExplainMoney', 'Frozen'), '−', m.frozen,
                       m.frozenAuto === 0 ? qsTranslate('ExplainMoney', 'by you')
                       : m.frozenUser === 0 ? qsTranslate('ExplainMoney', 'by the wallet')
                       : 'MIX']] : [])

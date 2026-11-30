@@ -72,6 +72,12 @@ class QEFX(QObject, QtEventListener):
             exp += '[0-9]{0,%d}' % decimals
         return QRegularExpression(exp)
 
+    # Platurum (BR-304 fix1): the number of decimals the fiat currency's values are shown with (FxThread.ccy_precision,
+    # CCY_PRECISIONS: 0 for JPY, 3 for BHD, 8 for BTC...) — a count, not money; the home card's worst-case «≈» line
+    @pyqtProperty(int, notify=fiatCurrencyChanged)
+    def fiatPrecision(self):
+        return self.fx.ccy_precision()
+
     historicRatesChanged = pyqtSignal()
     @pyqtProperty(bool, notify=historicRatesChanged)
     def historicRates(self):

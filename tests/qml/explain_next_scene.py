@@ -53,6 +53,8 @@ PAY_SETS = {
 ONCHAIN_SETS = {
     'home': dict(case='3', coins=[(91_000, 10), (4_000, 10)], frozen=[1]),
     'unconf': dict(case='3', coins=[(91_000, 10), (4_000, 10), (20_000, 0), (3_000, 0)], frozen=[1]),
+    # only the wallet holds a coin back (BR-303): a small unconfirmed one, nothing frozen by the person
+    'auto': dict(case='3', coins=[(91_000, 10), (3_000, 0)]),
     # the first day: nothing confirmed, an incoming 100 000, no channel yet (S > H)
     'first': dict(case='0', coins=[(100_000, 0)]),
     # the reserve holds all that is left: 9 500 - 1 500 frozen - 8 000 = 0

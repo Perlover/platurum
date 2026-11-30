@@ -208,8 +208,9 @@ class TestChannelPageConfig(_Kit):
 
 
 # part A's maps (its plan v2 D4 + the code of its fix round 1): the keys of the default windows, written out
-CAN_SEND_KEYS = {'kind', 'total', 'lightning', 'fee', 'rows', 'backups', 'channels', 'counted', 'anyOpen', 'next',
-                 'trampoline', 'feePercent', 'feeCutoff', 'example', 'gen'}
+# BR-300: + less, «%2 less than the Lightning balance» counted by Python (lightning − total, sat)
+CAN_SEND_KEYS = {'kind', 'total', 'lightning', 'less', 'fee', 'rows', 'backups', 'channels', 'counted', 'anyOpen',
+                 'next', 'trampoline', 'feePercent', 'feeCutoff', 'example', 'gen'}
 # BR-273 (amounts-tile plan v1 D4): + canReceive, the "Can receive" figure of the same snapshot (the window's last link)
 LIGHTNING_KEYS = {'kind', 'total', 'frozen', 'canSend', 'canReceive', 'rows', 'backups', 'channels', 'gen'}
 ROW_KEYS = {'id', 'name', 'amount', 'right', 'reason', 'hold', 'closingNote', 'frozenMark', 'L', 'P', 'R', 'F', 'N'}

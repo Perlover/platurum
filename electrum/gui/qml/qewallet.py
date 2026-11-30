@@ -183,8 +183,8 @@ def explain_can_send(bd, *, lightning_sat: int, names: dict, order: list, channe
                  N=None if r.gives_msat is None else _sat_floor(r.gives_msat))
         items.append((d['id'], d))
     rows = _explain_order(items, order)
-    m = dict(kind='canSend', total=total, lightning=lightning_sat, fee=fee, rows=rows,
-             backups=bd.backups, channels=len(bd.rows), counted=len(counted),
+    m = dict(kind='canSend', total=total, lightning=lightning_sat, fee=fee, rows=rows, backups=bd.backups,
+             less=lightning_sat - total, channels=len(bd.rows), counted=len(counted),   # less: BR-300, sat
              anyOpen=any(r.state == ChannelState.OPEN for r in bd.rows),
              next=explain_next_step(bd, total=total, lightning_sat=lightning_sat, rows=counted, shown=shown,
                                     names=names, channel_db=channel_db))
@@ -342,9 +342,9 @@ def channel_field_code(side: str, reason: str) -> str:
 def _card_map(card) -> Optional[dict]:
     if card is None:
         return None
-    return dict(hold=card.hold, gives=card.gives_msat, L=card.committed_msat, P=card.in_flight_msat,
-                R=card.reserve_msat, N=card.limit_msat, B=card.by_balance_msat, F=card.fees_msat,
-                arith=card.by_balance_msat is not None, initiator=card.initiator)
+    return dict(hold=card.hold, initiator=card.initiator, gives=card.gives_msat, L=card.committed_msat,
+                P=card.in_flight_msat, R=card.reserve_msat, N=card.limit_msat, B=card.by_balance_msat, F=card.fees_msat,
+                arith=card.by_balance_msat is not None, free=card.committed_msat - card.in_flight_msat)  # BR-300
 
 
 def explain_channel(snap: 'MoneySnapshot', channel_id: bytes) -> dict:

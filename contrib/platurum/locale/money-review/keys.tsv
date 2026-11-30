@@ -1159,6 +1159,7 @@ ExplainMoney|	A larger invoice needs another channel or a swap.	1	regex		MONEY_R
 ExplainMoney|	Right now there is nothing to send over Lightning: there are no open channels.	1	regex		MONEY_RE: send
 ExplainMoney|	At most %1 in one payment: %2 less than the Lightning balance (%3).	1	regex		MONEY_RE: payment
 ExplainMoney|	%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.	1	regex		MONEY_RE: total
+ExplainMoney|	Right now you cannot receive over Lightning: there are no open channels.	1	regex		MONEY_RE: receive
 ExplainMoney|	Right now a payment of up to %1 fits into one of your channels without splitting.	1	regex		MONEY_RE: payment
 ExplainMoney|	The invoice can be paid now: close this window and tap “Pay...”.	1	regex		MONEY_RE: invoice
 ExplainMoney|	The invoice is %1, but right now at most %2 can be sent over Lightning.	1	regex		MONEY_RE: invoice

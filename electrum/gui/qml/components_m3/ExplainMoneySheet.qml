@@ -357,7 +357,9 @@ M3BottomSheet {
         : _ln
         ? _t(qsTranslate('ExplainMoney', '%1 is your money in Lightning channels: your side of every channel, online or not. A closing channel does not leave this total at once: its row below says whether it is still in.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
         : _recv
-        ? _t(qsTranslate('ExplainMoney', 'Right now a payment of up to %1 fits into one of your channels without splitting.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>')
+        ? ((m.total === 0 && !m.anyOpen)
+           ? _t(qsTranslate('ExplainMoney', 'Right now you cannot receive over Lightning: there are no open channels.'))
+           : _t(qsTranslate('ExplainMoney', 'Right now a payment of up to %1 fits into one of your channels without splitting.')).arg('<b>' + m3.styledText(Config.formatSats(m.total || 0, true).replace(/ (?=\S+$)/, '\u00a0')) + '</b>'))
         : _chanLead()
 
     // --- BR-164: the sheet 'pay' (design 4.3, table 5.1) ---

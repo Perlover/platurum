@@ -256,7 +256,7 @@ M3Page {
                                 objectName: 'channelBackupPageSynced'
                                 visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
                                 headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
-                                headlineMaxLines: 3
+                                headlineMaxLines: 8   // BR-294: whole beside the switch at ×1.5 in every language, never cut
                                 checked: placeRow.modelData.synced === true
                                 onUserToggled: (checked) => {
                                     // the call rebuilds this delegate: everything it needs is taken first
@@ -315,6 +315,7 @@ M3Page {
                     visible: root._rows.length > 0 && root.backup && !root.backup.noKeys
                     leadingIconName: 'add'
                     headline: qsTranslate('ChannelBackup', 'Add another file')
+                    headlineMaxLines: 3   // BR-294: wraps at a large text size (de, el ×1.5), never cut
                     onClicked: root.backup.addFile()
                 }
 
@@ -348,10 +349,11 @@ M3Page {
                     enabled: root.backup && root.backup.hasPackage
                     leadingIconName: 'share'
                     headline: qsTranslate('ChannelBackup', 'Share the backup')
+                    headlineMaxLines: 3   // BR-294: el wraps even at 100 %, never cut
                     supporting: root.backup && root.backup.hasPackage
                         ? qsTranslate('ChannelBackup', 'A file, a string or a QR code, to any app. Does not count as saved.')
                         : qsTranslate('ChannelBackup', 'No channels yet: there is nothing to back up.')
-                    supportingMaxLines: 3
+                    supportingMaxLines: 6   // BR-294: ru, uk, de, el take more than 3 lines at ×1.5; never cut
                     onClicked: shareDialog.createObject(app).open()
                 }
             }
@@ -363,7 +365,7 @@ M3Page {
                     objectName: 'channelBackupPageRestore'
                     leadingIconName: 'history'
                     headline: qsTranslate('ChannelBackup', 'Get funds back from a backup')
-                    headlineMaxLines: 2
+                    headlineMaxLines: 6   // BR-294: wraps whole in every language at ×1.5 (el, hy), never cut
                     supporting: qsTranslate('ChannelBackup', 'A file, a string or a QR code')
                     onClicked: app.pushPage(app.routes.channelBackupRestore)
                 }

@@ -68,6 +68,11 @@ CASES = {
     # is the reserve (hold 'below' with an HTLC in flight; review A, F2)
     'inflight': [('regtest-mia', dict(local_msat=101_000 * M, remote_msat=100_000 * M, initiator=False,
                                       reserve_sat=1_000, flight=100_000 * M))],
+    # BR-293 (review A of light-trio, F6): channel rows but no OPEN channel — the user's first channel, still opening;
+    # channels that are closing only (one still in Lightning, one already out). Not in record_maps' default cases.
+    'opening': [('regtest-ivan', dict(local_msat=150_000 * M, remote_msat=50_000 * M, state=ChannelState.OPENING))],
+    'closing': [('regtest-leo', dict(local_msat=120_000 * M, remote_msat=180_000 * M, state=ChannelState.SHUTDOWN)),
+                ('regtest-henry', dict(local_msat=210_000 * M, remote_msat=190_000 * M, state=ChannelState.CLOSING))],
     # BR-163: a channel in every status of the channel windows (design-v2 4.4, 5.2): frozen for receiving, connecting,
     # force-closed by the peer while offline / while counted, frozen for sending, opening, closing (in and out of
     # Lightning), closed; our reserve set where the receive side is drawn. Not in record_maps' default cases (part A's
@@ -123,7 +128,7 @@ def build_case(testcase, case):
     return kit, qw
 
 
-def record_maps(testcase, cases=tuple(c for c in CASES if c not in ('3tramp', 'chstates'))):
+def record_maps(testcase, cases=tuple(c for c in CASES if c not in ('3tramp', 'chstates', 'opening', 'closing'))):
     """{case: {'canSend': map, 'lightning': map, 'figures': {...}}} from the real QEWallet.explainMoney"""
     out = {}
     for case in cases:

@@ -137,6 +137,7 @@ M3BottomSheet {
                 visible: root._rows.length > 0 && !root._noKeys
                 leadingIconName: 'add'
                 headline: qsTranslate('ChannelBackup', 'Add another file')
+                headlineMaxLines: 3   // BR-294: wraps at a large text size (el ×1.5), never cut
                 onClicked: root.backup.addFile()
             }
 

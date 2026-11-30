@@ -17,6 +17,7 @@ measurements (design-v2.md §3, its table of heights), never the code under test
 Frames as PNG: set FIAT_TILES_FRAMES=<dir> (the evidence run); the cells do not write files otherwise.
 """
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -44,6 +45,7 @@ from electrum.gui.qml.qeconfig import QEConfig
 from electrum.gui.qml.qefx import QEFX
 from electrum.gui.qml.qetypes import QEAmount
 
+APPROX = '\u2248\u00a0'
 app = QGuiApplication(sys.argv[:1])
 app.setFont(QFont('Roboto'))
 messages = []
@@ -220,7 +222,18 @@ for f in args['frames']:
     qefx.quotesUpdated.emit()
     settle(args['settle'])
     m = json.loads(w.measure())
-    if f.get('late'):   # the rate comes now (as a few seconds after a launch): the same frame again
+    if f.get('seq'):   # BR-304: the rate's states one after another, the same frame: m['steps'][0] is the start
+        m = {'steps': [m]}
+        for st in f['seq']:
+            qefx.enabled = st != 'off'
+            fxthread.rate_known = st == 'on'
+            qefx.quotesUpdated.emit()
+            settle(args['settle'])
+            m['steps'].append(json.loads(w.measure()))
+        # a second measure of the rule (not the tab's probes): a bare text of the role the fiat value is drawn in
+        m['ruler'] = {t: [w.ruler(APPROX + m['steps'][-1]['tiles'][t]['sats']['text'] + '.00'), w.ruler(f['ccy'])]
+                      for t in ('on', 'ln')}
+    elif f.get('late'):   # the rate comes now (as a few seconds after a launch): the same frame again
         fxthread.rate_known = True
         qefx.quotesUpdated.emit()
         settle(args['settle'])
@@ -235,6 +248,8 @@ for f in args['frames']:
             settle(args['settle'])
             m[k] = json.loads(w.measure())
     else:
+        m['ruler'] = {t: [w.ruler(APPROX + m['tiles'][t]['sats']['text'] + '.00'), w.ruler(f['ccy'])]
+                      for t in ('on', 'ln')}
         img = win.grabWindow()
         bg = QColor(m['tileColor'])
         for t in ('on', 'ln'):
@@ -282,6 +297,9 @@ ApplicationWindow {
     function explainMoney(topic, replace, channelid, invoice) { }
 
     HomeTab { id: tab; anchors.fill: parent }
+    // BR-304 (TestRateFlips): a bare text in the role the parts draw their fiat value in, to measure a string with
+    M3Text { id: rulerText; visible: false; role: 'bodySmall' }
+    function ruler(text) { rulerText.text = text; return rulerText.implicitWidth }
 
     function setSystemScale(s) { m3.systemFontScale = s }
     function find(item, name) {
@@ -414,7 +432,7 @@ ApplicationWindow {
 '''
 
 # the made-up rates (NOT market data, design v2 §2.8): 1 BTC = 87 654.32 EUR; 1 BTC = 8 123 456.78 RUB
-RATES = {'EUR': '87654.32', 'RUB': '8123456.78'}
+RATES = {'EUR': '87654.32', 'RUB': '8123456.78', 'USD': '91234.56'}
 # the sums of a frame (design v2 §2.8): on-chain, Lightning, the total (twice), «can send» (1 % less), «can receive»
 SUMS = {
     '0': (0, 0, 0, 0, 0),
@@ -509,10 +527,27 @@ def _line_need(m):
     return need, (grid - 8) / 2 - 24, grid - 24
 
 
+def _worst_need(m, ruler):
+    """BR-304, a second measure of the rule (not the tab's probes): the widest part's worst-case line «the drawn sats +
+    4 + sat + 12 + «≈ <the drawn sats>.00» + 4 + CODE» (the last two measured as bare texts of the fiat value's role,
+    the driver's `ruler`), and a half of the grid's inner width. Needs the sats at their full size (else it raises)"""
+    need = 0
+    for t in ('on', 'ln'):
+        x = m['tiles'][t]
+        if x['sats']['px'] != round(m['satsFull']):
+            raise AssertionError('the sats are not at their full size: %r' % x)
+        amount, code = ruler[t]
+        need = max(need, x['sats']['w'] + 4 + x['satUnit']['w'] + 12 + math.ceil(amount) + 4 + math.ceil(code))
+    w = m['tiles']['on']['rect']['width']
+    grid = 2 * w + 8 if m['sideBySide'] else w
+    return need, (grid - 8) / 2 - 24
+
+
 # side by side (True) / one under the other (False) — design §3 table (`|` = one under the other) and its words: at
 # 344 dp always one under the other (as now, the narrow layout); at 360 x1.0 with fiat due always one under the other,
 # nothing due as now (side by side); at x1.5 on 344/360 all one under the other; 690 x1.0: 21 000 beside, 2 BTC in
-# roubles one under the other, 2 BTC in euro beside, 21 BTC one under the other, no rate one under the other, 0 beside
+# roubles one under the other, 2 BTC in euro beside, 21 BTC one under the other, no rate one under the other, 0 beside.
+# BR-304: the grid is decided without the rate, by the worst-case «≈» line — 2 BTC in euro on 690 one under the other too
 _GRID = {}
 for _ccy in ('EUR', 'RUB'):
     for _s in ('0', '21k', '2btc', '21btc', 'norate', 'fiatoff'):
@@ -522,7 +557,7 @@ for _ccy in ('EUR', 'RUB'):
         _GRID[(_s, _ccy, 360, 'x1.0')] = _s in ('0', 'fiatoff')
     _GRID[('0', _ccy, 690, 'x1.0')] = True
     _GRID[('21k', _ccy, 690, 'x1.0')] = True
-    _GRID[('2btc', _ccy, 690, 'x1.0')] = _ccy == 'EUR'
+    _GRID[('2btc', _ccy, 690, 'x1.0')] = False
     _GRID[('21btc', _ccy, 690, 'x1.0')] = False
     _GRID[('norate', _ccy, 690, 'x1.0')] = False
 
@@ -537,7 +572,6 @@ for (_w, _sc), _row in {(360, 'x1.0'): (283, 357, 357, 387, 357, 292), (344, 'x1
             _HEIGHTS[(_s, 'EUR', _w, _sc)] = _h
 _HEIGHTS[('21btc', 'EUR', 360, 'x1.0')] = 355
 _HEIGHTS[('21btc', 'EUR', 344, 'x1.0')] = 339
-_HEIGHTS[('2btc', 'EUR', 690, 'x1.0')] = 283
 
 
 def _key(f):
@@ -644,16 +678,17 @@ class TestFrames(unittest.TestCase):
 
     def test_a2_the_grid_where_the_design_did_not_look(self):
         """acceptance 2 on 690 dp at x1.5 / x3 (not rendered by the design): fiat due with a rate — side by side
-        exactly when the drawn line fits a half (_line_need, 3 dp or more away); no rate with money — one under the
-        other; nothing due — as with fiat off"""
+        exactly when the worst-case «≈» line fits a half (BR-304, _worst_need, 3 dp or more away); no rate with money —
+        the grid of the same frame with the rate (its sums: 2 BTC); nothing due — as with fiat off"""
         for f, m in self.each(lambda f: not _designed(f)):
             with self.subTest(frame=f['name']):
                 if f['fx'] == 'on' and f['sum'] != '0':
-                    need, half, _one = _line_need(m)
+                    need, half = _worst_need(m, m['ruler'])
                     self.assertGreaterEqual(abs(need - half), 3, (need, half))
                     self.assertEqual(need < half, m['sideBySide'])
                 elif f['fx'] == 'norate':
-                    self.assertFalse(m['sideBySide'])
+                    with_rate = self.by_name['2btc-' + f['name'].split('-', 1)[1]]
+                    self.assertEqual(with_rate['sideBySide'], m['sideBySide'])
                 else:
                     off = self.by_name['fiatoff-' + f['name'].split('-', 1)[1]]
                     self.assertEqual(off['sideBySide'], m['sideBySide'])
@@ -752,14 +787,16 @@ class TestRateLate(unittest.TestCase):
 
     def test_no_jump_on_a_phone(self):
         """344 / 360 dp: the card neither moves nor changes its height when the rate comes (one under the other
-        before and after); the unfolded Fold (690) does jump — measured and printed above, design v2 §3 risks"""
+        before and after); the unfolded Fold neither (BR-304; before it, it jumped: design v2 §3 risks)"""
         for width in (344, 360):
             with self.subTest(width=width):
                 r = self.runs[width]
                 self.assertEqual((False, False), (r['before']['sideBySide'], r['after']['sideBySide']))
                 self.assertAlmostEqual(r['before']['card']['height'], r['after']['card']['height'], delta=0.5)
+        # BR-304: the unfolded Fold no longer jumps either (the grid is decided without the rate)
         r = self.runs[690]
-        self.assertEqual((False, True), (r['before']['sideBySide'], r['after']['sideBySide']))
+        self.assertEqual(r['before']['sideBySide'], r['after']['sideBySide'])
+        self.assertAlmostEqual(r['before']['card']['height'], r['after']['card']['height'], delta=0.5)
 
 
 def _run_by(frames, key):
@@ -847,6 +884,75 @@ class TestAwayAndBack(unittest.TestCase):
                                  tuple(_fiat_text(r['after']['tiles'][t]) for t in ('on', 'ln')))
                 self.assertEqual([], r['messages'])
 
+
+
+# BR-304: the sums of the matrix (on-chain, Lightning, the total, «can send», «can receive»); «dust»: a few sat a part
+FLIP_SUMS = {'dust': (5, 5, 10, 5, 5), '21k': SUMS['21k'], '2btc': SUMS['2btc'], '21btc': SUMS['21btc']}
+# the rate's states after the start without a rate (exchange_rate.py get_cached_spot_quote: NaN once the rate is older
+# than SPOT_RATE_EXPIRY; a failed fetch calls on_quotes() with the old quotes — no rate if they are stale too):
+# the rate comes, a fetch fails while it is fresh, it goes stale (or a fetch fails then), it comes back; last, fiat off
+FLIP_SEQ = ('on', 'on', 'none', 'on', 'off')
+
+
+class TestRateFlips(unittest.TestCase):
+    """BR-304: with fiat on, the parts' grid (side by side or one under the other) is the same at the start without a
+    rate, with the rate, after a failed fetch, with a stale rate and with the rate back — the Fold cover, a phone, the
+    unfolded Fold; the sums of FLIP_SUMS; EUR, RUB, USD; x1.0 and x1.5. The expected grid is measured apart from the
+    tab's probes: fiat off, the same frame (titles, the narrow layout), and the brief's rule on a bare text of the fiat
+    value's role — «≈ <the drawn sats>.00 CODE» after the drawn sats and their unit, against a half of the grid.
+    The matrix (before / with the rate) is printed."""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = [_frame('flip-%s-%s-%d-%s' % (s, ccy, width, scale), FLIP_SUMS[s], ccy, width, scale, sum=s,
+                         seq=FLIP_SEQ)
+                  for ccy in ('EUR', 'RUB', 'USD') for scale in ('x1.0', 'x1.5') for width in (344, 360, 690)
+                  for s in FLIP_SUMS]
+        for f in frames:
+            f['fx'] = 'norate'    # the start: fiat on, no rate yet
+        cls.runs = _run_by(frames, 'ccy')
+        print('FIAT-TILES flips (sideBySide: start, rate, failed fetch, stale, back; fiat off)', json.dumps(
+            {f['name']: [x['sideBySide'] for x in r['steps']] for f, r in cls.runs}))
+        # the worst-case line and a half, dp, where fiat off puts the parts side by side at full size (the price of
+        # the rule: where the line of the rate itself would fit but the worst case does not)
+        table = {}
+        for f, r in cls.runs:
+            off = r['steps'][-1]
+            if off['sideBySide'] and all(off['tiles'][t]['sats']['px'] == round(off['satsFull']) for t in ('on', 'ln')):
+                try:   # and the line the rate itself draws (fiat on one line at full size; else not printed)
+                    drawn = round(_line_need(r['steps'][1])[0], 1)
+                except AssertionError:
+                    drawn = None
+                table[f['name']] = [round(x, 1) for x in _worst_need(off, r['ruler'])] + [drawn]
+        print('FIAT-TILES flips (worst-case need, half, the drawn line with the rate)', json.dumps(table))
+
+    @staticmethod
+    def expected(f, r):
+        """side by side with fiat due: where fiat off puts the parts side by side, its sats at their full size, AND the
+        widest part's worst-case line fits a half of the grid (_worst_need; 3 dp or more away, else it raises)"""
+        off = r['steps'][-1]
+        if not off['sideBySide']:
+            return False
+        if any(off['tiles'][t]['sats']['px'] != round(off['satsFull']) for t in ('on', 'ln')):
+            return False    # fiat off, the sats alone are fitted smaller in a half: no fiat line fits there
+        need, half = _worst_need(off, r['ruler'])
+        if abs(need - half) < 3:
+            raise AssertionError('too close to judge: %r %r' % (need, half))
+        return need < half
+
+    def test_the_grid_does_not_move_with_the_rate(self):
+        for f, r in self.runs:
+            with self.subTest(frame=f['name']):
+                want = self.expected(f, r)
+                self.assertEqual([want] * 5, [x['sideBySide'] for x in r['steps'][:-1]])
+
+    def test_nothing_cut_at_any_step(self):
+        for f, r in self.runs:
+            with self.subTest(frame=f['name']):
+                self.assertEqual([[]] * 6, [x['problems'] for x in r['steps']])
+                # (but the known binding loop of the parts' HomeFitAmount, as test_a5_no_qml_message_but_the_known_loop)
+                self.assertEqual([], [x for x in r['messages'] if not ('HomeTab.qml' in x and '"width"' in x
+                                                                        and 'Binding loop detected for property' in x)])
 
 if __name__ == '__main__':
     unittest.main()

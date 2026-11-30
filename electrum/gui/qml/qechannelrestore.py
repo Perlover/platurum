@@ -20,7 +20,7 @@ from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QVaria
 
 from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
-from electrum.util import register_callback, unregister_callback
+from electrum.util import register_callback, unregister_callback, format_time, format_short_id
 from electrum.lnchannel import ChannelState, ChanCloseOption
 from electrum.lnutil import OnchainChannelBackupStorage
 from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnreachable, SavedStateReading
@@ -28,6 +28,7 @@ from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnrea
 from .auth import AuthMixin, auth_protect
 from . import qesaf
 from .qechannelbackup import WalletStopped, MAX_READ
+from .qetypes import QEAmount
 
 if TYPE_CHECKING:
     from .qewallet import QEWallet
@@ -38,6 +39,7 @@ _logger = get_logger(__name__)
 # page reads it (QEChannelDetails.backupRequestState) to show [restore.offline] and «Retry»
 REQUEST_SENT, REQUEST_OFFLINE, REQUEST_FAILED = 'sent', 'offline', 'failed'
 _requests: Dict[Tuple[str, str], str] = {}
+_request_ts: Dict[Tuple[str, str], float] = {}  # BR-302: the wall time of the last note (a later reach outdates «offline»)
 _requests_lock = threading.Lock()
 
 
@@ -86,6 +88,7 @@ def _post(ref, name: str, *args) -> None:
 def note_request(path: Optional[str], cid: bytes, state: str) -> None:
     with _requests_lock:
         _requests[(path or '', cid.hex())] = state
+        _request_ts[(path or '', cid.hex())] = time.time()
     relay().requestNoted.emit(path or '', cid.hex())
 
 
@@ -101,6 +104,25 @@ USABLE = ('imported', 'replaced', 'imported_cannot_sweep', 'already_present', 'l
 def request_state(path: Optional[str], cid: bytes) -> str:
     with _requests_lock:
         return _requests.get((path or '', cid.hex()), '')
+
+
+def request_note_ts(path: Optional[str], cid: bytes) -> float:
+    with _requests_lock:
+        return _request_ts.get((path or '', cid.hex()), 0.0)
+
+
+def request_state_now(lw, path: Optional[str], cid: bytes, node_id: Optional[bytes]) -> str:
+    """the last request's note, but «offline» only while the node has not answered since it (BR-302: the wallet asks the
+    node by itself — the timer, the return, the load; frames R2-F4, fix1 review B B9) — one rule for the channel page and
+    the restore rows"""
+    state = request_state(path, cid)
+    if state == REQUEST_OFFLINE and lw is not None and node_id:
+        try:
+            if lw.node_reached_since(bytes(node_id), request_note_ts(path, cid)):
+                return ''
+        except Exception:
+            pass
+    return state
 
 
 def kind_text(kind: str, message: str = '') -> str:
@@ -180,11 +202,16 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         self._imported = set()  # type: Set[bytes]  # channels whose record this visit wrote
         self._stopped = False
         self._sent = set()   # type: Set[bytes]  # channels whose request reached the node in this visit (review B F4)
+        # BR-302 (plan v2 D5 a): the batch's start (wall time), the channels the node did not answer, the groups offered
+        self._batch_ts = 0.0
+        self._batch_offline = []  # type: List[bytes]
+        self._choice_groups = []  # type: List[Dict]
         self._ref = weakref.ref(self)
         relay()  # made here, on the GUI thread, before any worker thread needs it
         # the registry keeps weak references: held here
         self._cb_channels = self._on_core_event
-        register_callback(self._cb_channels, ['channels_updated', 'channel'])
+        # BR-302 (plan v2 D8): a deadline / retry run of the core changes a row too
+        register_callback(self._cb_channels, ['channels_updated', 'channel', 'saved_state'])
 
     # --- life ---
 
@@ -395,7 +422,7 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         cb = lw.channel_backups.get(cid)
         if cb is None:  # finished for good (a tombstone), or REDEEMED and removed during the visit (F15)
             return _('Already closed · the funds will come by themselves', context='ChannelBackup')
-        req = request_state(self._path(), cid)
+        req = request_state_now(lw, self._path(), cid, cb.node_id)
         if req == REQUEST_OFFLINE:
             return _('{} did not answer. Try again later.', context='ChannelBackup').format(self._name_of(cid))
         if req == REQUEST_SENT and cb.get_state() == ChannelState.FUNDED:
@@ -415,6 +442,47 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             return _('Already closed · the funds come after the channel delay', context='ChannelBackup')
         return _('Already closed · the funds will come by themselves', context='ChannelBackup')
 
+    def saved_text(self, cid: bytes) -> str:
+        """BR-302 (plan v2 D8): the row's second line about the saved state of an imported channel that is still open —
+        its deadline, our own closing, «State saved {date}», or «comes back the usual way»; '' for any other row"""
+        lw = self.lnworker
+        if lw is None or lw.get_channel_by_id(cid) is not None:
+            return ''
+        cb = lw.channel_backups.get(cid)
+        if cb is None or not getattr(cb, 'is_imported', False) or cb.get_state() != ChannelState.FUNDED:
+            return ''
+        from .qechanneldetails import deadline_text, from_state_progress_text
+        summary = lw.saved_state_summary(cid)
+        if summary is None or not summary['records']:
+            return usual_way_text()
+        pub = summary['published'] or {}
+        if pub.get('state') in ('signed', 'sent', 'not_accepted'):
+            return from_state_progress_text(pub['state'], self._name_of(cid))
+        if summary['choice']:
+            return deadline_text(summary['choice'], summary['auto'], self._name_of(cid), self._now(),
+                                 up_to_date=lw.wallet.is_up_to_date())
+        if summary['clean'] and summary['saved_at']:
+            return state_saved_text(summary['saved_at'])
+        return usual_way_text()
+
+    _now = staticmethod(time.time)  # a seam for the cells
+
+    @pyqtProperty(bool, notify=changed)
+    def waiting(self):
+        """a row shows a deadline: the page refreshes its «in about N h» every minute"""
+        lw = self.lnworker
+        if lw is None:
+            return False
+        for cid in self._visit_ids():
+            summary = lw.saved_state_summary(cid) if cid in lw.channel_backups else None
+            if summary is not None and summary['choice']:
+                return True
+        return False
+
+    @pyqtSlot()
+    def refresh(self):
+        self.changed.emit()
+
     def channel_rows(self) -> List[Dict]:
         """the list (plan v2 Р10): this node's group first (no header), then one group per other node with its header"""
         lw = self.lnworker
@@ -432,11 +500,11 @@ class QEChannelBackupRestore(AuthMixin, QObject):
                 groups[key] = []
                 order.append(key)
             groups[key].append({'kind': 'row', 'cid': cid.hex(), 'name': self._name_of(cid),
-                                'state': self.state_text(cid)})
+                                'state': self.state_text(cid), 'saved': self.saved_text(cid)})
         rows = []
         for key in sorted(order, key=lambda k: (k is not None, order.index(k))):
             if key is not None:
-                rows.append({'kind': 'header', 'cid': '', 'name': key.hex()[:16],
+                rows.append({'kind': 'header', 'cid': '', 'name': key.hex()[:16], 'saved': '',
                              'state': _('One set of words — Lightning on one device', context='ChannelBackup'),
                              'sub': _('These channels were opened by the Lightning node of another device with the '
                                       'same seed.', context='ChannelBackup')})
@@ -596,6 +664,9 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         if not cids or lw is None or self._requesting:
             return
         self._requesting = True
+        self._batch_ts = time.time()  # BR-302 (plan v2 D5 a)
+        self._batch_offline = []
+        self._choice_groups = []
         self.changed.emit()
         network = lw.wallet.network
         path = self._path()
@@ -650,9 +721,104 @@ class QEChannelBackupRestore(AuthMixin, QObject):
     def _on_request_done(self, cid_hex, state):
         if cid_hex and state == REQUEST_SENT:
             self._sent.add(bytes.fromhex(cid_hex))
+        if cid_hex and state == REQUEST_OFFLINE:
+            self._batch_offline.append(bytes.fromhex(cid_hex))
         if not cid_hex:
             self._requesting = False
+            self._choice_groups = self._groups_to_offer()
             self.requestsDone.emit()
+        self.changed.emit()
+
+    def _groups_to_offer(self) -> List[Dict]:
+        """BR-302 (plan v2 D4, D5 a; F-a): the channels the node did not answer in this batch, one group per REMOTE node in
+        the order of first appearance, kept only when the offer has rows (a saved state)"""
+        lw = self.lnworker
+        if lw is None:
+            return []
+        groups = []  # [(node, [cid])]
+        for cid in self._batch_offline:
+            node = self._node_of(cid)
+            for g in groups:
+                if same_node(node, g[0]):
+                    g[1].append(cid)
+                    break
+            else:
+                groups.append((node, [cid]))
+        out = []
+        for _node, cids in groups:
+            try:
+                offer = saved_state_offer(lw, cids, self._batch_ts)
+            except Exception as e:
+                _logger.info(f'saved state: the offer failed: {type(e).__name__}')
+                continue
+            if offer['rows']:
+                out.append({'cids': [c.hex() for c in cids], 'since': float(self._batch_ts)})
+        return out
+
+    @pyqtProperty('QVariantList', notify=changed)
+    def choiceGroups(self):
+        return list(self._choice_groups)
+
+    # --- BR-302 (plan v2 D11′, О15): the backup files the closing is checked against ---
+
+    def _waiting_ids(self) -> Set[str]:
+        """the imported channels of this wallet with a choice or a live publish (hex)"""
+        lw = self.lnworker
+        out = set()
+        for cid, cb in list(lw.channel_backups.items()):
+            if not getattr(cb, 'is_imported', False):
+                continue
+            summary = lw.saved_state_summary(cid)
+            pub = (summary or {}).get('published') or {}
+            if summary is not None and (summary['choice'] or pub.get('state') in ('signed', 'sent', 'not_accepted')):
+                out.add(cid.hex())
+        return out
+
+    def source_rows(self) -> List[Dict]:
+        lw = self.lnworker
+        if lw is None:
+            return []
+        sources = lw.saved_state_sources()
+        waiting = self._waiting_ids() if sources else set()
+        rows = []
+        for uri, e in sorted(sources.items(), key=lambda kv: (int(kv[1].get('added_ts') or 0), kv[0])):
+            kind = depends_kind(uri, sources, waiting)
+            depends = kind is not None
+            if e.get('read_ts') is None:
+                read = _('Not read yet', context='ChannelBackup')
+            elif e.get('ok'):
+                read = _('Read {date}', context='ChannelBackup').format(date=format_time(int(e['read_ts'])))
+            else:
+                read = _('Could not be read {date}', context='ChannelBackup').format(date=format_time(int(e['read_ts'])))
+            rows.append({'uri': uri, 'name': e.get('name') or uri, 'read': read, 'depends': depends,
+                         'dependsText': depends_text(kind) if depends else ''})
+        return rows
+
+    @pyqtProperty('QVariantList', notify=changed)
+    def sources(self):
+        return self.source_rows()
+
+    @pyqtProperty(bool, notify=changed)
+    def sourcesShown(self):
+        lw = self.lnworker
+        if lw is None:
+            return False
+        if lw.saved_state_sources():
+            return True
+        for cid, cb in list(lw.channel_backups.items()):
+            summary = lw.saved_state_summary(cid) if getattr(cb, 'is_imported', False) else None
+            if summary is not None and summary['records']:
+                return True
+        return False
+
+    @pyqtSlot(str)
+    def forgetSource(self, uri):
+        """«Remove from the list» (plan v2 D11′; the one deletion of this track): the list entry only — never the file,
+        a channel's entry, or the kept read permission"""
+        lw = self.lnworker
+        if lw is None or not uri:
+            return
+        lw.forget_saved_state_source(uri)
         self.changed.emit()
 
 
@@ -703,3 +869,463 @@ def install_saved_state(qewallet) -> None:
     lw = getattr(qewallet.wallet, 'lnworker', None) if qewallet is not None else None
     if lw is not None and getattr(lw, '_ss_provider', None) is None:
         lw.set_saved_state_reread(saved_state_provider(qewallet))
+
+
+# --- BR-302 (track state-restore-ui-2, plan v2 D4, D6′, D8, D11′): the wait — texts, the offer, the sheet's object ---
+
+def state_saved_text(saved_at: int) -> str:
+    return _('State saved {date}', context='ChannelBackup').format(date=format_time(int(saved_at)))
+
+
+def usual_way_text() -> str:
+    return _('Comes back the usual way: the wallet asks the node to close the channel', context='ChannelBackup')
+
+
+def depends_kind(uri: str, sources: Dict[str, dict], waiting: Set[str]) -> Optional[str]:
+    """fix1 (review A A1 = B B2, the coordinator's decision 1; design §4.3 why.unread allows the removal), fix2 (re-review
+    B N1 = A N1, B N2): what removing this listed file changes for a closing that waits (a choice or a live publish) — the
+    core's O15 rule (`_ss_reread`: ANY listed file that does not read refuses `unread`; a channel no listed file carries
+    refuses `no_source`). Another listed file «may carry» a channel when it was read well and holds it, or was not read
+    yet (the next run reads it):
+    - 'unreadable': read and failed; every waiting channel may be carried by another listed file and no other listed file
+      failed — removed, the wallet closes at the deadline without checking it (the risk is said);
+    - 'unreadable_stuck': read and failed, and removing it does not unblock (no other file may carry a waiting channel —
+      `no_source` — or another listed file failed too — still `unread`);
+    - 'only': readable (or not read yet), it carries (or may carry) a waiting channel no OTHER listed file may carry —
+      removed, the wallet has nothing to check and does not close by itself;
+    - None: nothing waits, or another listed file may carry every waiting channel it carries (nothing changes)"""
+    if not waiting:
+        return None
+    e = sources.get(uri) or {}
+    others = [o for k, o in sources.items() if k != uri]
+
+    def may_carry(o, h):
+        return (o.get('ok') is True and h in (o.get('ids') or [])) or o.get('read_ts') is None
+
+    if e.get('read_ts') is not None and e.get('ok') is not True:
+        other_failed = any(o.get('read_ts') is not None and o.get('ok') is not True for o in others)
+        carried_elsewhere = all(any(may_carry(o, h) for o in others) for h in waiting)
+        return 'unreadable' if carried_elsewhere and not other_failed else 'unreadable_stuck'
+    ids = set(e.get('ids') or [])
+    carried = (waiting & ids) if e.get('ok') is True else set(waiting)  # never read well: it may carry any of them
+    for h in carried:
+        if not any(may_carry(o, h) for o in others):
+            return 'only'
+    return None
+
+
+def depends_text(kind: Optional[str]) -> str:
+    if kind == 'unreadable_stuck':
+        return _('This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, '
+                 'and removing it does not let the wallet close the channel by itself either. Add a backup file that can '
+                 'be read, or give the wallet access to this one.', context='ChannelBackup')
+    if kind == 'unreadable':
+        return _('This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. '
+                 'Without it, the wallet closes the channel at the deadline without checking this file — if the file '
+                 'holds a newer copy of the channel, the node can take everything in it.', context='ChannelBackup')
+    return _('This is the only backup file the wallet checks before it closes the channel by itself: without it the '
+             'wallet does not close the channel by itself until you add a backup file again.', context='ChannelBackup')
+
+
+def _node_name(lw, node_id: bytes) -> str:
+    try:
+        alias = lw.lnpeermgr.get_node_alias(node_id)
+    except Exception:
+        alias = None
+    return alias or node_id.hex()[:16]
+
+
+def _channel_label(cb, cid: bytes) -> str:
+    """a channel of the sheet: its short id once known, else the start of its channel id (no word to translate)"""
+    scid = getattr(cb, 'short_channel_id', None) if cb is not None else None
+    return format_short_id(scid) if scid else cid.hex()[:16]
+
+
+def offer_live(lw, node_id: bytes, since_ts: float) -> Optional[str]:
+    """plan v2 D4 steps 2–3: 'no_network' | 'history' (our own network, as «Close now» splits it), 'reachable' (the node
+    answered since `since_ts`, or is connected now), or None (our network works and the node is silent)"""
+    if lw.our_network_refusal() is not None:
+        try:
+            up_to_date = lw.wallet.is_up_to_date()
+        except Exception:
+            up_to_date = False
+        return 'no_network' if up_to_date else 'history'
+    peer = lw.lnpeermgr.get_peer_by_pubkey(node_id)
+    if (peer is not None and peer.is_initialized()) or lw.node_reached_since(node_id, since_ts):
+        return 'reachable'
+    return None
+
+
+def saved_state_offer(lw, cids, since_ts: float, *, now: Optional[float] = None, checks=None) -> Dict:
+    """plan v2 D4 (F-a, F-b): what the one message about a silent node offers — {node, name, mode ('none' | 'choose' |
+    'wait'), line, rows [{cid, check, takes}], waits}. No row (no saved state) → no message at all. `checks`: the rows'
+    checks from an earlier call (the sheet's refresh recomputes only steps 2–3)"""
+    from .qechanneldetails import from_state_reason_text
+    now = time.time() if now is None else now
+    rows, node = [], None
+    for cid in cids:
+        cb = lw.channel_backups.get(cid)
+        if cb is None:
+            continue
+        check = checks.get(cid) if checks is not None else None
+        if check is None:
+            try:
+                check = lw.check_close_from_saved_state(cid)
+            except Exception as e:
+                _logger.info(f'saved state: the check failed: {type(e).__name__}')
+                continue
+        if check.refusal in ('not_backup', 'none'):
+            continue
+        node = node or bytes(cb.node_id)
+        rows.append({'cid': cid, 'check': check, 'takes': check.refusal is None})
+    out = {'node': node, 'name': _node_name(lw, node) if node else '', 'mode': 'none', 'line': '', 'rows': rows,
+           'waits': [], 'live': None}
+    if not rows:
+        return out
+    live = offer_live(lw, node, since_ts)
+    if live is not None:
+        out['line'] = from_state_reason_text(live, out['name'])
+        out['live'] = live
+        return out
+    taking = [r for r in rows if r['takes']]
+    if not taking:
+        return out
+    chosen = [int(r['check'].choice['deadline_ts']) for r in taking if r['check'].choice]
+    out['mode'] = 'wait' if len(chosen) == len(taking) else 'choose'
+    latest = max(chosen) if chosen else None
+    out['waits'] = [k for k in ('1d', '7d') if latest is None or now + int(lw.SAVED_STATE_DELAYS[k]) > latest]
+    return out
+
+
+def wait_result_text(code: Optional[str], choice, node: str, now: float) -> str:
+    """plan v2 D6′: the line of a row after a wait was chosen — its deadline, `earlier`, or the reason (`earlier` never
+    goes through from_state_reason_text)"""
+    from .qechanneldetails import deadline_text, from_state_reason_text
+    if code is None:
+        return deadline_text(choice, None, node, now)
+    if code == 'earlier':
+        return _('A later deadline is already set: the wallet keeps it.', context='ChannelBackup')
+    return from_state_reason_text(code, node)
+
+
+class QESavedStateChoice(AuthMixin, QObject):
+    """plan v2 D6′ (F-b): the object of the sheet «{node} does not answer» — the three choices for the channels of one silent
+    node, opened from the restore page after its batch, from the close window after a failed request, and from the
+    channel page's deadline line. Order of a choice: the ack (QML) → the button → the wallet's authentication → (a wait)
+    our network and the node's silence once more → the core call per channel → its 'channel' event → the results here."""
+
+    changed = pyqtSignal()
+
+    def __init__(self, parent=None):
+        QObject.__init__(self, parent)
+        self._wallet = None
+        self._cids = []      # type: List[bytes]
+        self._since = 0.0
+        self._checks = {}    # cid -> SavedStateCheck (steps 1 and 4, kept while the sheet is open)
+        self._offer = None
+        self._busy = False
+        self._results = []   # type: List[str]
+        self._done = False
+        self._core_reached = False
+        self._amount = QEAmount()
+        self._ref = weakref.ref(self)
+        relay()
+
+    _now = staticmethod(time.time)  # a seam for the cells
+
+    @property
+    def lnworker(self):
+        return self._wallet.wallet.lnworker if self._wallet is not None else None
+
+    @pyqtSlot(QVariant, 'QVariantList', float)
+    def setup(self, wallet, cids, since):
+        """the wallet, the channels (hex) and the wall time the failed request started (0: the reach window, the
+        dialog's live rule)"""
+        self._wallet = wallet
+        self._cids = [bytes.fromhex(str(c)) for c in cids]
+        lw = self.lnworker
+        window = lw.SAVED_STATE_REACH_WINDOW if lw is not None else 600
+        self._since = float(since) if since else self._now() - window
+        self._checks = {}
+        self._compute()
+
+    def _compute(self, *, live_only: bool = False) -> None:
+        lw = self.lnworker
+        if lw is None:
+            self._offer = None
+        else:
+            self._offer = saved_state_offer(lw, self._cids, self._since, now=self._now(),
+                                            checks=self._checks if live_only else None)
+            self._checks = {r['cid']: r['check'] for r in self._offer['rows']}
+        self.changed.emit()
+
+    @pyqtSlot()
+    def refresh(self):
+        """the sheet's 5 s timer: our network and the node's silence again (the checks are kept)"""
+        if self._busy or self._done or self._offer is None or self._core_reached:
+            return
+        self._compute(live_only=True)
+
+    # --- what the sheet shows ---
+
+    def _o(self):
+        return self._offer or {'node': None, 'name': '', 'mode': 'none', 'line': '', 'rows': [], 'waits': [],
+                               'live': None}
+
+    @pyqtProperty(bool, notify=changed)
+    def shown(self):
+        return bool(self._o()['rows'])
+
+    @pyqtProperty(str, notify=changed)
+    def mode(self):
+        return self._o()['mode']
+
+    @pyqtProperty(str, notify=changed)
+    def title(self):
+        # fix1 (review B B5): the title follows what the sheet knows — the node answers, or our own network cannot tell
+        o = self._o()
+        if o.get('live') == 'reachable':
+            return _('{node} answers', context='ChannelBackup').format(node=o['name'])
+        if o.get('live') in ('no_network', 'history'):
+            return _('The wallet cannot tell whether {node} answers', context='ChannelBackup').format(node=o['name'])
+        return _('{node} does not answer', context='ChannelBackup').format(node=o['name'])
+
+    @pyqtProperty(str, notify=changed)
+    def lead(self):
+        o = self._o()
+        if o['mode'] == 'wait':
+            return _('The wallet waits for {node} until the deadline. You can close the channel now, or wait longer.',
+                     context='ChannelBackup').format(node=o['name'])
+        return _('The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved '
+                 'state of the channel, so the wallet can close it from that copy. Choose when:',
+                 context='ChannelBackup').format(node=o['name'])
+
+    @pyqtProperty('QVariantList', notify=changed)
+    def rows(self):
+        from .qechanneldetails import from_state_reason_text, deadline_text
+        o, out = self._o(), []
+        lw = self.lnworker
+        for r in o['rows']:
+            check = r['check']
+            cb = lw.channel_backups.get(r['cid']) if lw is not None else None
+            name = _channel_label(cb, r['cid'])
+            saved = state_saved_text(check.saved_at) if check.saved_at else ''
+            if r['takes']:
+                reason = deadline_text(check.choice, check.auto, o['name'], self._now()) if check.choice else ''
+            else:
+                reason = from_state_reason_text(check.refusal, o['name'])
+            out.append({'name': name, 'saved': saved, 'reason': reason})
+        return out
+
+    @pyqtProperty(str, notify=changed)
+    def line(self):
+        return self._o()['line']
+
+    def _single_taking_check(self):
+        taking = [r for r in self._o()['rows'] if r['takes']]
+        return taking[0]['check'] if len(taking) == 1 else None
+
+    @pyqtProperty(bool, notify=changed)
+    def amountShown(self):
+        """one channel offered (the warning speaks of «your part shown above»): its to_local, as the close window shows
+        it; several channels: no figure (their warning names none)"""
+        check = self._single_taking_check()
+        return check is not None and check.to_local_sat is not None
+
+    @pyqtProperty(QEAmount, notify=changed)
+    def amount(self):
+        check = self._single_taking_check()
+        sat = check.to_local_sat if check is not None and check.to_local_sat is not None else 0
+        self._amount.copyFrom(QEAmount(amount_sat=int(sat)))
+        return self._amount
+
+    @pyqtProperty(str, notify=changed)
+    def delay(self):
+        from .qechanneldetails import from_state_delay_text
+        check = self._single_taking_check()
+        return from_state_delay_text(check.remote_delay) if check is not None and check.remote_delay else ''
+
+    @pyqtProperty(bool, notify=changed)
+    def canChoose(self):
+        return self._o()['mode'] in ('choose', 'wait') and not self._busy and not self._done
+
+    @pyqtProperty(bool, notify=changed)
+    def canWait1d(self):
+        return '1d' in self._o()['waits']
+
+    @pyqtProperty(bool, notify=changed)
+    def canWait7d(self):
+        return '7d' in self._o()['waits']
+
+    @pyqtProperty(str, notify=changed)
+    def warning(self):
+        from .qechanneldetails import from_state_warning_text
+        o = self._o()
+        taking = [r for r in o['rows'] if r['takes']]
+        if not taking:
+            return ''
+        if len(taking) == 1:
+            return from_state_warning_text(taking[0]['check'].saved_at or 0, o['name'])
+        return _('These copies were saved at the times shown above. If payments were sent or received on the old phone '
+                 'after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. '
+                 'Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in '
+                 'that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait '
+                 'instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and '
+                 'closes the channels from these copies only at the deadline you choose (one day or 7 days).',
+                 context='ChannelBackup').format(node=o['name'])
+
+    @pyqtProperty(str, notify=changed)
+    def f5(self):
+        from .qechanneldetails import from_state_f5_text
+        return from_state_f5_text()
+
+    @pyqtProperty(str, notify=changed)
+    def proxyLine(self):
+        lw = self.lnworker
+        if lw is None or not lw._ss_proxy_on():
+            return ''
+        return _('While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks '
+                 '{node} again.', context='ChannelBackup').format(node=self._o()['name'])
+
+    @pyqtProperty(str, notify=changed)
+    def waitText(self):
+        return _('If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing '
+                 'itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it '
+                 'is open then, or the next time it is opened.', context='ChannelBackup').format(node=self._o()['name'])
+
+    @pyqtProperty(bool, notify=changed)
+    def busy(self):
+        return self._busy
+
+    @pyqtProperty(str, notify=changed)
+    def busyText(self):
+        from .qechanneldetails import from_state_busy_text
+        return from_state_busy_text(self._o()['name']) if self._busy else ''
+
+    @pyqtProperty('QVariantList', notify=changed)
+    def results(self):
+        return list(self._results)
+
+    @pyqtProperty(bool, notify=changed)
+    def done(self):
+        return self._done
+
+    # --- the choices ---
+
+    def _taking(self) -> List[bytes]:
+        return [r['cid'] for r in self._o()['rows'] if r['takes']]
+
+    def _label(self, cid: bytes, text: str) -> str:
+        if len(self._o()['rows']) < 2:
+            return text
+        lw = self.lnworker
+        cb = lw.channel_backups.get(cid) if lw is not None else None
+        return '{}: {}'.format(_channel_label(cb, cid), text)
+
+    @pyqtSlot(str)
+    def wait(self, kind):
+        if kind not in ('1d', '7d') or not self.canChoose or kind not in self._o()['waits']:
+            return
+        self.do_wait(kind)
+
+    @auth_protect(method='wallet', message=_('Let the wallet close the channel by itself at the deadline?',
+                                              context='ChannelBackup'))
+    def do_wait(self, kind):
+        lw = self.lnworker
+        if lw is None or self._busy or self._done:
+            return
+        node = self._o()['node']
+        # check-v1 F6: the node may have answered, or our network gone, while the person authenticated
+        live = offer_live(lw, node, self._since) if node is not None else None
+        if live is not None:
+            self._compute(live_only=True)
+            return
+        results, codes = [], []
+        for cid in self._taking():
+            try:
+                # fix1 (review A A2): the core refuses `reachable` inside its write when the node answered since the
+                # failed request (the same db.lock section as the reach's own write)
+                code = lw.set_saved_state_choice(cid, kind, since=self._since)
+            except Exception as e:
+                _logger.info(f'saved state: the choice failed: {type(e).__name__}')
+                code = 'error'
+            codes.append(code)
+            summary = lw.saved_state_summary(cid) if code is None else None
+            results.append(self._label(cid, wait_result_text(code, (summary or {}).get('choice'), self._o()['name'],
+                                                             self._now())))
+        if codes and all(c == 'reachable' for c in codes):
+            # the node answered: the core's refusal is the verdict (fix2, re-review A N2 — a reach in the same whole
+            # second before the request is refused by the core yet not seen by offer_live's precise time): the sheet
+            # shows the «answers» line and title, no choice
+            from .qechanneldetails import from_state_reason_text
+            o = dict(self._o())
+            o.update({'mode': 'none', 'live': 'reachable', 'waits': [],
+                      'line': from_state_reason_text('reachable', o['name'])})
+            self._offer = o
+            self._core_reached = True  # the 5-s refresh keeps this verdict (its precise time would say «silent»)
+            self.changed.emit()
+            return
+        self._results = results
+        self._done = True
+        self.changed.emit()
+
+    @pyqtSlot()
+    def closeNow(self):
+        if not self.canChoose:
+            return
+        self.do_close_now()
+
+    @auth_protect(method='wallet', message=_('Close the channel from the saved copy?', context='ChannelBackup'))
+    def do_close_now(self):
+        """slice 1's path (trigger 'person') per channel, one after another on a thread; the outcomes through the relay"""
+        lw = self.lnworker
+        if lw is None or self._busy or self._done:
+            return
+        cids = self._taking()
+        if not cids:
+            return
+        from .qechanneldetails import from_state_request_note
+        self._busy = True
+        self.changed.emit()
+        network = lw.wallet.network
+        path = getattr(getattr(lw.wallet, 'storage', None), 'path', None)
+        ref = self._ref
+
+        def work():
+            outcomes = []
+            for cid in cids:
+                try:
+                    outcome = network.run_from_another_thread(lw.close_channel_from_saved_state(cid, trigger='person'))
+                except Exception as e:
+                    _logger.info(f'saved state: «Close now» failed: {type(e).__name__}')
+                    outcome = None
+                note = from_state_request_note(outcome)
+                if note:
+                    note_request(path, cid, note)
+                outcomes.append((cid, outcome))
+            _post(ref, '_on_closed', outcomes)
+        threading.Thread(target=work, name='saved-state-close-now', daemon=True).start()
+
+    def _on_closed(self, outcomes) -> None:
+        from .qechanneldetails import from_state_reason_text, from_state_sent_text, from_state_progress_text
+        lw = self.lnworker
+        name = self._o()['name']
+        results = []
+        for cid, outcome in outcomes:
+            cb = lw.channel_backups.get(cid) if lw is not None else None
+            if outcome is None:
+                text = from_state_reason_text('error', name)
+            elif outcome.published:
+                text = from_state_sent_text(int(cb.cb.remote_delay) if cb is not None else 0)
+            elif outcome.state in ('signed', 'not_accepted'):
+                text = from_state_progress_text(outcome.state, name)
+            else:
+                code = outcome.refusal
+                if code == 'our_network':
+                    code = 'history' if lw is not None and not lw.wallet.is_up_to_date() else 'no_network'
+                text = from_state_reason_text(code, name, delivered=outcome.delivered)
+            results.append(self._label(cid, text))
+        self._busy = False
+        self._results = results
+        self._done = True
+        self.changed.emit()

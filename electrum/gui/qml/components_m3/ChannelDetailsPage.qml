@@ -340,9 +340,10 @@ M3Page {
             Layout.fillWidth: true
             Layout.leftMargin: m3.screenMargin(root.width)
             Layout.rightMargin: m3.screenMargin(root.width)
-            // BR-296 (plan v1 V14): not beside the progress of our own closing from the saved state
+            // BR-296 (plan v1 V14): not beside the progress of our own closing from the saved state; BR-302 (plan v2
+            // D7′): nor beside the deadline line
             visible: channeldetails.isBackup && channeldetails.backupRequestState === 'offline'
-                     && channeldetails.fromStateProgress === ''
+                     && channeldetails.fromStateProgress === '' && channeldetails.fromStateDeadline === ''
             spacing: m3.space8
             M3InfoText {
                 Layout.fillWidth: true
@@ -356,6 +357,47 @@ M3Page {
                 visible: channeldetails.canRequestForceClose
                 text: qsTranslate('ChannelBackup', 'Retry')
                 onClicked: root.closeChannel()
+            }
+        }
+
+        // BR-302 (plan v2 D7′): the wait the person chose — «We will close the channel ourselves in about N h …», «Close
+        // now» (the sheet: the ack and the authentication) and «Do not close by itself»
+        ColumnLayout {
+            objectName: 'channelDetailsDeadline'
+            Layout.fillWidth: true
+            Layout.leftMargin: m3.screenMargin(root.width)
+            Layout.rightMargin: m3.screenMargin(root.width)
+            visible: channeldetails.isBackup && channeldetails.fromStateDeadline !== ''
+            spacing: m3.space8
+            M3InfoText {
+                objectName: 'channelDetailsDeadlineLine'
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: channeldetails.fromStateDeadline
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: m3.space8
+                M3Button {
+                    objectName: 'channelDetailsDeadlineNow'
+                    variant: 'tonal'
+                    text: qsTranslate('ChannelBackup', 'Close now')
+                    onClicked: root.openSavedStateChoice()
+                }
+                M3Button {
+                    objectName: 'channelDetailsDeadlineCancel'
+                    variant: 'text'
+                    text: qsTranslate('ChannelBackup', 'Do not close by itself')
+                    onClicked: channeldetails.cancelSavedStateChoice()
+                }
+            }
+            // the «in about N h» moves with time: looked at every minute while the line shows
+            Timer {
+                objectName: 'channelDetailsDeadlineTimer'
+                interval: 60000
+                repeat: true
+                running: channeldetails.fromStateDeadline !== ''
+                onTriggered: channeldetails.refreshDeadline()
             }
         }
 
@@ -534,6 +576,17 @@ M3Page {
         id: channeldetails
         wallet: Daemon.currentWallet
         channelid: root.channelid
+    }
+
+    function openSavedStateChoice() {
+        var component = Qt.createComponent(Qt.resolvedUrl('SavedStateChoiceSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load SavedStateChoiceSheet.qml')
+            return
+        }
+        var sheet = component.createObject(app, { cids: [root.channelid], since: 0 })
+        if (sheet)
+            sheet.open()
     }
 
     // ChannelDetails.qml:478-481: not destroyed on close (see the header)

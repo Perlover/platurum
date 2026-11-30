@@ -390,6 +390,21 @@ msgstr "另一個節點向您的錢包「{}」開啟了一個通道。該通道�
 msgid "Payment received: {}"
 msgstr "已收到付款：{}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "錢包「{wallet}」：正在用已儲存的副本關閉與 {node} 的通道。{details}錢包在開啟期間會取回您的那部分：屆時請開啟錢包。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "錢包「{wallet}」：與 {node} 的通道來自已儲存副本的關閉交易已簽署，但網路尚未接受它。錢包每次開啟時都會重新送出它。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
+msgstr "錢包「{wallet}」：與 {node} 的通道沒有用已儲存的副本關閉：{reason}"
+
 msgid "Could not collect the log"
 msgstr "無法收集日誌"
 
@@ -842,8 +857,41 @@ msgstr "錢包不再送出來自已儲存副本的關閉交易：{reason}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
-msgstr "此副本儲存於 {date} {time}。如果在那之後舊手機上傳送或接收過付款，或者副本當時還沒有離開手機（例如沒有 Wi-Fi），那麼此副本已過時。這時，如果 {node} 在錢包取回資金之前回來並察覺到這一點，它會拿走此通道中的一切，包括上面顯示的您的那部分。如果 {node} 永遠消失了，並且沒有監控服務，誰也拿不走這些資金。不確定？那就等待：此選項會一直留在這裡，如果 {node} 回來，請讓它關閉通道（「請求強制關閉」），沒有風險。"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "此副本儲存於 {date} {time}。如果在那之後舊手機上傳送或收到過付款，或者副本當時還沒有離開手機（例如沒有 Wi-Fi），則該副本已過時。那樣的話，如果 {node} 在錢包取回資金之前回來並發現這一點，它會拿走此通道中的一切，包括上方顯示的您的那部分。如果 {node} 永久消失且沒有瞭望塔（watchtower），則沒有人能拿走這些資金。不確定？那就改為選擇「請求強制關閉」：如果 {node} 沒有回應，錢包會提議等待一天或 7 天，並在此期間再次詢問 {node}。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr "此副本儲存於 {date} {time}。如果在那之後舊手機上傳送或收到過付款，或者副本當時還沒有離開手機（例如沒有 Wi-Fi），則該副本已過時。那樣的話，如果 {node} 在錢包取回資金之前回來並發現這一點，它會拿走此通道中的一切，包括上方顯示的您的那部分。如果 {node} 永久消失且沒有瞭望塔（watchtower），則沒有人能拿走這些資金。不確定？那就改為等待：這樣錢包在開啟期間會再次詢問 {node}，只要 {node} 有回應就不關閉任何東西，並且只在您選擇的期限（一天或 7 天）才用此副本關閉通道。"
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page."
+msgstr "在一個備份檔案中發現了此通道更新的已儲存狀態：它是在您選擇等待之後被使用的。錢包正在等待：請新增最新的備份檔案，或在恢復頁面上檢查這些檔案。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself."
+msgstr "網路設定中啟用了代理：它可能使正常運作的節點看起來沒有回應，因此錢包不會自行關閉通道。錢包仍會請求 {node} 關閉通道。請關閉代理，或自行關閉通道。"
+
+msgctxt "ChannelBackup"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "某個備份檔案——恢復頁面清單中的某個檔案，或此錢包自己的備份檔案——現在無法讀取。請檢查對它的存取，或在恢復頁面上把您已不再擁有的檔案從清單中移除；錢包每次開啟時都會再試一次。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "We will close the channel ourselves {when} ({date}) if {node} does not answer."
+msgstr "如果 {node} 沒有回應，我們將在{when}（{date}）自行關閉通道。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened."
+msgstr "期限已過，但錢包沒有自行關閉通道：{reason} 錢包每次開啟時都會再試一次。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
+msgstr "期限已過：如果 {node} 仍然沒有回應，錢包會在下次檢查時用已儲存的副本關閉通道。"
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -1192,6 +1240,89 @@ msgstr "備份載入完成前錢包已停止。請開啟錢包並再次加入備
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "請求關閉"
+
+msgctxt "ChannelBackup"
+msgid "Not read yet"
+msgstr "尚未讀取"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Read {date}"
+msgstr "已讀取 {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not be read {date}"
+msgstr "讀取失敗 {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State saved {date}"
+msgstr "狀態儲存於 {date}"
+
+msgctxt "ChannelBackup"
+msgid "Comes back the usual way: the wallet asks the node to close the channel"
+msgstr "按一般方式返回：錢包請求節點關閉通道"
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "此檔案現在無法讀取：只要它還在清單中，錢包就不會自行關閉通道；將它從清單中移除也不會讓錢包自行關閉通道。請新增一個可以讀取的備份檔案，或讓錢包能夠存取此檔案。"
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "此檔案現在無法讀取：只要它還在清單中，錢包就不會自行關閉通道。沒有它，錢包會在期限到時關閉通道，而不核對此檔案——如果該檔案包含此通道較新的副本，節點可能拿走通道中的一切。"
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "這是錢包在自行關閉通道之前唯一核對的備份檔案：沒有它，錢包不會自行關閉通道，直到您再次新增備份檔案。"
+
+msgctxt "ChannelBackup"
+msgid "A later deadline is already set: the wallet keeps it."
+msgstr "已設定了更晚的期限：錢包會保留它。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} 有回應"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "錢包無法判斷 {node} 是否有回應"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} does not answer"
+msgstr "{node} 沒有回應"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
+msgstr "錢包會等待 {node} 直到期限。您可以現在關閉通道，或者等待更久。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
+msgstr "錢包已請求 {node} 關閉通道，但該節點沒有回應。備份中有該通道的已儲存狀態，因此錢包可以用該副本關閉它。請選擇時間："
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr "這些副本的儲存時間顯示在上方。如果在那之後舊手機上傳送或收到過付款，或者某個副本當時還沒有離開手機（例如沒有 Wi-Fi），則該副本已過時。那樣的話，如果 {node} 在錢包取回資金之前回來並發現這一點，它會拿走該通道中的一切。如果 {node} 永久消失且沒有瞭望塔（watchtower），則沒有人能拿走這些資金。不確定？那就改為等待：這樣錢包在開啟期間會再次詢問 {node}，只要 {node} 有回應就不關閉任何東西，並且只在您選擇的期限（一天或 7 天）才用這些副本關閉通道。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
+msgstr "啟用代理期間，錢包不會在期限到時自行關閉通道：它只會再次詢問 {node}。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
+msgstr "如果 {node} 在期限前回應，錢包會請求它關閉通道，自己不發布任何東西。如果沒有回應，錢包會在期限到時用已儲存的副本關閉通道——如果那時錢包處於開啟狀態；否則在下次開啟時。"
+
+msgctxt "ChannelBackup"
+msgid "Let the wallet close the channel by itself at the deadline?"
+msgstr "讓錢包在期限到時自行關閉通道？"
 
 msgid "File not found"
 msgstr "找不到檔案"
@@ -7828,8 +7959,8 @@ msgid "Channel backup"
 msgstr "通道備份"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
-msgstr "備份在保存通道的同時，也保存了它們在兩次付款之間的狀態。如果對方節點沒有回應，您可以用通道已儲存的狀態自行關閉它。如果手機在付款過程中遺失，則只有節點能關閉通道。"
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel."
+msgstr "備份在保存通道的同時，也保存了它們在兩次付款之間的狀態。如果對方節點沒有回應，您可以用通道已儲存的狀態自行關閉它：立即關閉，或在您選擇的等待時間之後關閉。如果手機在付款過程中遺失，則只有節點能關閉通道。"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7969,8 +8100,20 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "能取回多少要在關閉後才看得到：備份中沒有目前的金額。網路手續費從通道資金中扣除。節點關閉通道且網路確認後，資金就會入帳。"
 
 msgctxt "ChannelBackup|"
-msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
-msgstr "如果節點有回應，錢包會請求它關閉通道。如果它沒有回應，而備份中有該通道已儲存的狀態，您可以自行關閉通道：通道頁面上的「關閉通道」。如果沒有已儲存的狀態，請稍後再試。節點自行關閉通道時，資金也會到來。"
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "如果節點有回應，錢包會請求它關閉通道。如果沒有回應，且備份中有該通道的已儲存狀態，錢包會提議用該副本關閉通道：立即關閉，或在您選擇的等待時間之後關閉，期間會再次詢問節點。沒有已儲存狀態時，請稍後再試。節點自行關閉通道時，資金也會到帳。"
+
+msgctxt "ChannelBackup|"
+msgid "Backup files the closing is checked against"
+msgstr "關閉時用於核對的備份檔案"
+
+msgctxt "ChannelBackup|"
+msgid "Remove from the list"
+msgstr "從清單中移除"
+
+msgctxt "ChannelBackup|"
+msgid "Add the backup file"
+msgstr "新增備份檔案"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -7979,6 +8122,10 @@ msgstr "稍後"
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
 msgstr "您可以在設定 → 「通道備份」中回到這裡。"
+
+msgctxt "ChannelBackup|"
+msgid "Remove the file from the list?"
+msgstr "從清單中移除該檔案？"
 
 msgctxt "main|"
 msgid "Cancel"
@@ -8160,6 +8307,14 @@ msgstr "通道關閉交易"
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Close now"
+msgstr "立即關閉"
+
+msgctxt "ChannelBackup|"
+msgid "Do not close by itself"
+msgstr "不要自動關閉"
 
 msgctxt "ChannelDetails|"
 msgid "Backup"
@@ -10215,6 +10370,14 @@ msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
 msgstr "若要從主畫面開啟此清單，請長按「接收」按鈕"
 
+msgctxt "ChannelBackup|"
+msgid "Wait one day"
+msgstr "等待一天"
+
+msgctxt "ChannelBackup|"
+msgid "Wait 7 days"
+msgstr "等待 7 天"
+
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "掃描 QR 碼。"
@@ -11975,6 +12138,26 @@ msgstr "請求 OTP 密鑰"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "條款與細則"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "錢包「{wallet}」：與 {node} 的通道已用已儲存的副本關閉。關閉交易已送出。"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "錢包「{wallet}」：與 {node} 的通道已用已儲存的副本關閉，但網路尚未接受關閉交易。錢包會自行重新送出它。"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "一次關閉正在等待此檔案：沒有它，錢包不會自行關閉通道。"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+#~ msgstr "此副本儲存於 {date} {time}。如果在那之後舊手機上傳送或接收過付款，或者副本當時還沒有離開手機（例如沒有 Wi-Fi），那麼此副本已過時。這時，如果 {node} 在錢包取回資金之前回來並察覺到這一點，它會拿走此通道中的一切，包括上面顯示的您的那部分。如果 {node} 永遠消失了，並且沒有監控服務，誰也拿不走這些資金。不確定？那就等待：此選項會一直留在這裡，如果 {node} 回來，請讓它關閉通道（「請求強制關閉」），沒有風險。"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "如果節點有回應，錢包會請求它關閉通道。如果它沒有回應，而備份中有該通道已儲存的狀態，您可以自行關閉通道：通道頁面上的「關閉通道」。如果沒有已儲存的狀態，請稍後再試。節點自行關閉通道時，資金也會到來。"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The funds of this channel are back in this wallet."

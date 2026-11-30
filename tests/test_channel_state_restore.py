@@ -1958,3 +1958,177 @@ class TestK2K3EvidenceOverAPublishedCommitment(_Restore):
                 self.assertEqual(('conflict', 'sent', txid, None, 1, False, 2 if step == 7 else 1),
                                  (out.refusal, pub['state'], pub['txid'], b.wallet.adb.get_transaction(txid),
                                   len(self.broadcast), b.channel_backups[mine.channel_id].can_be_deleted(), len(calls)))
+
+
+# --- track state-restore-ui-2 (BR-302), plan v2 + edits E1–E5 of its check v2: the core side of the WAIT ---
+
+async def _settle():
+    """the callbacks of util.trigger_callback are scheduled on this loop: let them run"""
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+
+class TestBR302TheWait(_Restore):
+    """BR-302 (plan v2 D1, D2′ + E4, D3′): the 'channel' event after a written / cancelled choice and after a reach that
+    cleared choices; the F5 guard at a due deadline (the ordinary request, never a self-publish behind a proxy); the
+    read-only getters; the deadline lengths of the owner. Expected values: literals of the plan and the owner's words,
+    the channel ids and A's own force_close_tx()."""
+
+    async def ready(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        return a, mine, b, cb
+
+    def two_channels(self):
+        """A with TWO channels to the same node, both with a clean saved state in one package (the F-a group)"""
+        a = self.wallet()
+        peer = self.create_mock_lnwallet(name='peer')
+        peer.config.TEST_LN_OPEN_SRK_CHANNELS = a.config.TEST_LN_OPEN_SRK_CHANNELS
+        pairs = []
+        for seed in (b'\x61', b'\x62'):
+            mine, theirs = create_test_channels(alice_lnwallet=a, bob_lnwallet=peer, random_seed=seed * 32)
+            a._add_channel(mine)
+            self.pay(mine, theirs, 0)
+            pairs.append(mine)
+        statics = tuple(a.create_channel_backup(m.channel_id).to_bytes() for m in pairs)
+        states = tuple(self.clean_record(m).to_bytes() for m in pairs)
+        pkg = ChannelBackupSourcePackage(records=statics, seq=7, node=a.node_keypair.pubkey, states=states,
+                                         states_field=True, legacy=False)
+        b, cb = self.new_phone(a, pairs[0], pkg)
+        self.assertNotEqual(pairs[0].channel_id, pairs[1].channel_id)
+        return a, pairs, b, cb
+
+    def events(self, b, name='channel'):
+        got = []
+
+        def on_event(wallet, *args):
+            if wallet is b.wallet:
+                got.append(args)
+        util.register_callback(on_event, [name])
+        self.addCleanup(util.unregister_callback, on_event)
+        self._kept = getattr(self, '_kept', []) + [on_event]  # the registry holds callbacks weakly
+        return got
+
+    async def test_c_e1_a_written_choice_is_announced(self):
+        a, mine, b, cb = await self.ready()
+        got = self.events(b)
+        t0 = 1_800_000_000
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '1d', now=t0))
+        await _settle()
+        self.assertEqual('earlier', b.set_saved_state_choice(mine.channel_id, '1d', now=t0 - 10))  # not written
+        await _settle()
+        self.assertEqual([mine.channel_id], [c.channel_id for (c,) in got])
+
+    async def test_c_e2_a_cancel_is_announced_once(self):
+        a, mine, b, cb = await self.ready()
+        b.set_saved_state_choice(mine.channel_id, '7d', now=1_800_000_000)
+        await _settle()
+        got = self.events(b)
+        b.cancel_saved_state_choice(mine.channel_id)
+        await _settle()
+        b.cancel_saved_state_choice(mine.channel_id)  # nothing to cancel: no event
+        await _settle()
+        self.assertEqual(([mine.channel_id], None),
+                         ([c.channel_id for (c,) in got], b._ss_entry(mine.channel_id.hex())['choice']))
+
+    async def test_c_e3_one_reach_clears_two_choices_two_events(self):
+        """the check's predicted break (one event per reach, for the last cleared channel only) — the group wait's
+        shape: both channels of the node wait, one reach clears both, one event PER channel"""
+        a, pairs, b, cb = self.two_channels()
+        for m in pairs:
+            self.assertIsNone(b.set_saved_state_choice(m.channel_id, '1d', now=time.time()))
+        await _settle()
+        got = self.events(b)
+        b._ss_note_reach(bytes(cb.node_id))
+        await _settle()
+        self.assertEqual((sorted(m.channel_id for m in pairs), [None, None]),
+                         (sorted(c.channel_id for (c,) in got),
+                          [b._ss_entry(m.channel_id.hex())['choice'] for m in pairs]))
+
+    async def test_c_f5a_a_due_deadline_behind_a_proxy(self):
+        """D2′ + E4: proxy on, the deadline due — node silent: ONE ordinary request, refused `proxy`, nothing broadcast,
+        the choice kept, the auto note and the event say `proxy`; node answering: the request delivered, `reachable`,
+        the choice cleared (and announced); a node already connected: `reachable` without a second request"""
+        a, mine, b, cb = await self.ready()
+        cid, t0 = mine.channel_id, 1_800_000_000
+        b.network.proxy.enabled = True
+        events = self.events(b, 'saved_state')
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        out = await b.close_channel_from_saved_state(cid, trigger='deadline', now=t0 + 86400)
+        await _settle()
+        e = b._ss_entry(cid.hex())
+        self.assertEqual(('proxy', [cid], [], t0 + 86400, 'proxy', True, False, ['proxy']),
+                         (out.refusal, self.requests, self.broadcast, (e['choice'] or {}).get('deadline_ts'), e['auto']['refusal'],
+                          out.attempted, out.delivered, [o.refusal for (_c, o) in events]))
+        with self.subTest('the node answers'):
+            self.node_on = True
+            self.requests.clear()
+            channel_events = self.events(b)
+            out = await b.close_channel_from_saved_state(cid, trigger='deadline', now=t0 + 86400 + 300)
+            await _settle()
+            self.assertEqual(('reachable', True, [cid], [], None, [cid]),
+                             (out.refusal, out.delivered, self.requests, self.broadcast,
+                              b._ss_entry(cid.hex())['choice'], [c.channel_id for (c,) in channel_events]))
+        with self.subTest('a node already connected'):
+            self.node_on = False
+            b._ss_reach.clear()
+            b._ss_update(cid.hex(), lambda x: x.__setitem__('last_ok_ts', None))
+            b.set_saved_state_choice(cid, '1d', now=t0)
+            self.requests.clear()
+            b._ss_live_peer_reached = lambda node: True
+            out = await b.close_channel_from_saved_state(cid, trigger='deadline', now=t0 + 86400)
+            self.assertEqual(('reachable', [], []), (out.refusal, self.requests, self.broadcast))
+
+    async def test_c_f5b_the_person_and_the_retry_pass_a_proxy(self):
+        """F-i: only the deadline is held by a proxy — «Close now» publishes, a retry of a signed commitment resends"""
+        a, mine, b, cb = await self.ready()
+        b.network.proxy.enabled = True
+        real = b.network.broadcast_transaction
+
+        async def refuse(tx):
+            raise RuntimeError('the server said no')
+        b.network.broadcast_transaction = refuse
+        first = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        b.network.broadcast_transaction = real
+        retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        self.assertEqual(('not_accepted', 'sent', [mine.force_close_tx().txid()]),
+                         (first.state, retry.state, self.broadcast))
+
+    async def test_c_g1_the_read_only_getters(self):
+        """D3′: the earliest deadline and «a tick has something to do»; a row's light facts — no commitment built"""
+        a, pairs, b, cb = self.two_channels()
+        built = []
+        real_build = b._ss_build
+        b._ss_build = lambda *args: built.append(1) or real_build(*args)
+        self.assertEqual((None, False), b.saved_state_wake())
+        b.set_saved_state_choice(pairs[0].channel_id, '7d', now=1_800_000_000)
+        b.set_saved_state_choice(pairs[1].channel_id, '1d', now=1_800_000_000)
+        built.clear()
+        self.assertEqual((1_800_000_000 + 86400, True), b.saved_state_wake())
+        s = b.saved_state_summary(pairs[0].channel_id)
+        self.assertEqual((1_700_000_123, True, True, '7d', 1_800_000_000 + 7 * 86400, None, None),
+                         (s['saved_at'], s['clean'], s['records'], s['choice']['kind'], s['choice']['deadline_ts'],
+                          s['published'], s['auto']))
+        self.assertEqual((None, []), (b.saved_state_summary(b'\x00' * 32), built))
+
+    def test_c_g2_the_owner_s_deadlines(self):
+        """check-v1 F4 c: «сутки», «7 дней» — a test day leaking into the product makes this red"""
+        from electrum.lnworker import LNWallet
+        self.assertEqual({'1d': 86400, '7d': 604800}, LNWallet.SAVED_STATE_DELAYS)
+
+    async def test_fix1_a2_a_reach_inside_the_write_window(self):
+        """fix1 decision 2 (review A A2, probe P2): the node answers after the core's check, before its write — with the
+        request's `since` the write refuses `reachable`, nothing is written; without `since` (the core's old callers)
+        the choice is written as before"""
+        a, mine, b, cb = await self.ready()
+        since = time.time() - 1
+        real = b.check_close_from_saved_state
+
+        def check_then_reach(c):
+            out = real(c)
+            b._ss_note_reach(bytes(cb.node_id))
+            return out
+        b.check_close_from_saved_state = check_then_reach
+        refusal = b.set_saved_state_choice(mine.channel_id, '1d', since=since)
+        self.assertEqual(('reachable', None), (refusal, b._ss_entry(mine.channel_id.hex())['choice']))

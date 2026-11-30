@@ -388,6 +388,21 @@ msgstr "โหนดอื่นเปิดช่องมายังกระ
 msgid "Payment received: {}"
 msgstr "ได้รับการชำระเงินแล้ว: {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "กระเป๋าเงิน “{wallet}”: กำลังปิดช่องกับ {node} จากสำเนาที่บันทึกไว้ {details} กระเป๋าเงินจะรับส่วนของคุณคืนในขณะที่เปิดอยู่: ให้เปิดกระเป๋าเงินในตอนนั้น"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "กระเป๋าเงิน “{wallet}”: ธุรกรรมปิดช่องกับ {node} จากสำเนาที่บันทึกไว้ลงนามแล้ว แต่เครือข่ายยังไม่ยอมรับ กระเป๋าเงินจะส่งอีกครั้งทุกครั้งที่ถูกเปิด"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
+msgstr "กระเป๋าเงิน “{wallet}”: ไม่ได้ปิดช่องกับ {node} จากสำเนาที่บันทึกไว้: {reason}"
+
 msgid "Could not collect the log"
 msgstr "ไม่สามารถรวบรวมบันทึกได้"
 
@@ -840,8 +855,41 @@ msgstr "กระเป๋าเงินไม่ส่งธุรกรรม
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
-msgstr "สำเนานี้บันทึกไว้เมื่อ {date} เวลา {time} หากหลังจากนั้นมีการส่งหรือรับการชำระเงินในโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกไปนอกโทรศัพท์ (เช่น เพราะไม่มี Wi-Fi) สำเนานี้ก็ล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็นเรื่องนี้ โหนดจะเอาทุกอย่างในช่องนี้ไป รวมถึงส่วนของคุณที่แสดงไว้ด้านบน หาก {node} หายไปตลอดกาลและไม่มีบริการเฝ้าระวัง ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจ? รอไว้ก่อน: ตัวเลือกนี้จะยังอยู่ตรงนี้ และหาก {node} กลับมา ให้ขอให้โหนดปิดช่อง (“ขอให้บังคับปิด”) โดยไม่มีความเสี่ยง"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "สำเนานี้บันทึกไว้เมื่อ {date} เวลา {time} หากหลังจากนั้นมีการส่งหรือรับการชำระเงินบนโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกจากโทรศัพท์ (เช่น ไม่มี Wi-Fi) สำเนานั้นล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็น โหนดจะเอาทุกอย่างในช่องนี้ไป รวมถึงส่วนของคุณที่แสดงไว้ด้านบน หาก {node} หายไปถาวรและไม่มี watchtower ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจหรือ ให้เลือก “ขอให้บังคับปิด” แทน: หาก {node} ไม่ตอบ กระเป๋าเงินจะเสนอให้รอหนึ่งวันหรือ 7 วัน และระหว่างนั้นจะถาม {node} อีกครั้ง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr "สำเนานี้บันทึกไว้เมื่อ {date} เวลา {time} หากหลังจากนั้นมีการส่งหรือรับการชำระเงินบนโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกจากโทรศัพท์ (เช่น ไม่มี Wi-Fi) สำเนานั้นล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็น โหนดจะเอาทุกอย่างในช่องนี้ไป รวมถึงส่วนของคุณที่แสดงไว้ด้านบน หาก {node} หายไปถาวรและไม่มี watchtower ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจหรือ ให้รอแทน: แล้วกระเป๋าเงินจะถาม {node} อีกครั้งขณะที่เปิดอยู่ จะไม่ปิดอะไรเลยตราบใดที่ {node} ยังตอบ และจะปิดช่องจากสำเนานี้เฉพาะเมื่อถึงกำหนดเวลาที่คุณเลือกเท่านั้น (หนึ่งวันหรือ 7 วัน)"
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page."
+msgstr "พบสถานะที่บันทึกไว้ที่ใหม่กว่าของช่องนี้ในไฟล์ข้อมูลสำรอง: สถานะนั้นถูกใช้หลังจากที่คุณเลือกรอ กระเป๋าเงินกำลังรอ: เพิ่มไฟล์ข้อมูลสำรองที่ใหม่ที่สุด หรือตรวจสอบไฟล์ในหน้ากู้คืน"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself."
+msgstr "พร็อกซีเปิดอยู่ในการตั้งค่าเครือข่าย: พร็อกซีอาจทำให้โหนดที่ทำงานอยู่ดูเหมือนเงียบ กระเป๋าเงินจึงไม่ปิดช่องเอง แต่ยังคงขอให้ {node} ปิดช่อง ปิดการใช้พร็อกซี หรือปิดช่องด้วยตัวเอง"
+
+msgctxt "ChannelBackup"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "ไฟล์ข้อมูลสำรองไฟล์หนึ่ง — ไฟล์ในรายการบนหน้ากู้คืน หรือไฟล์ข้อมูลสำรองของกระเป๋าเงินนี้เอง — อ่านไม่ได้ในขณะนี้ ตรวจสอบการเข้าถึงไฟล์ หรือนำไฟล์ที่คุณไม่มีแล้วออกจากรายการบนหน้ากู้คืน กระเป๋าเงินจะลองอีกครั้งทุกครั้งที่ถูกเปิด"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "We will close the channel ourselves {when} ({date}) if {node} does not answer."
+msgstr "เราจะปิดช่องเอง {when} ({date}) หาก {node} ไม่ตอบ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened."
+msgstr "เลยกำหนดเวลาแล้ว แต่กระเป๋าเงินไม่ได้ปิดช่องเอง: {reason} กระเป๋าเงินจะลองอีกครั้งทุกครั้งที่ถูกเปิด"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
+msgstr "เลยกำหนดเวลาแล้ว: กระเป๋าเงินจะปิดช่องจากสำเนาที่บันทึกไว้ในการตรวจสอบครั้งถัดไป หาก {node} ยังไม่ตอบ"
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -1190,6 +1238,89 @@ msgstr "กระเป๋าเงินหยุดทำงานก่อน
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "ขอให้ปิด"
+
+msgctxt "ChannelBackup"
+msgid "Not read yet"
+msgstr "ยังไม่ได้อ่าน"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Read {date}"
+msgstr "อ่านเมื่อ {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not be read {date}"
+msgstr "อ่านไม่ได้เมื่อ {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State saved {date}"
+msgstr "บันทึกสถานะเมื่อ {date}"
+
+msgctxt "ChannelBackup"
+msgid "Comes back the usual way: the wallet asks the node to close the channel"
+msgstr "คืนมาตามวิธีปกติ: กระเป๋าเงินขอให้โหนดปิดช่อง"
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "ไฟล์นี้อ่านไม่ได้ในขณะนี้: ตราบใดที่ไฟล์ยังอยู่ในรายการ กระเป๋าเงินจะไม่ปิดช่องเอง และการนำไฟล์ออกจากรายการก็ไม่ทำให้กระเป๋าเงินปิดช่องเองได้เช่นกัน เพิ่มไฟล์ข้อมูลสำรองที่อ่านได้ หรือให้กระเป๋าเงินเข้าถึงไฟล์นี้ได้"
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "ไฟล์นี้อ่านไม่ได้ในขณะนี้: ตราบใดที่ไฟล์ยังอยู่ในรายการ กระเป๋าเงินจะไม่ปิดช่องเอง หากไม่มีไฟล์นี้ กระเป๋าเงินจะปิดช่องเมื่อถึงกำหนดเวลาโดยไม่ตรวจสอบไฟล์นี้ — หากไฟล์มีสำเนาของช่องที่ใหม่กว่า โหนดอาจเอาทุกอย่างในช่องไปได้"
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "นี่คือไฟล์ข้อมูลสำรองไฟล์เดียวที่กระเป๋าเงินตรวจสอบก่อนจะปิดช่องเอง: หากไม่มีไฟล์นี้ กระเป๋าเงินจะไม่ปิดช่องเองจนกว่าคุณจะเพิ่มไฟล์ข้อมูลสำรองอีกครั้ง"
+
+msgctxt "ChannelBackup"
+msgid "A later deadline is already set: the wallet keeps it."
+msgstr "มีการตั้งกำหนดเวลาที่ช้ากว่านี้ไว้แล้ว: กระเป๋าเงินจะคงกำหนดเวลานั้นไว้"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} ตอบ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "กระเป๋าเงินบอกไม่ได้ว่า {node} ตอบหรือไม่"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} does not answer"
+msgstr "{node} ไม่ตอบ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
+msgstr "กระเป๋าเงินรอ {node} จนถึงกำหนดเวลา คุณปิดช่องตอนนี้ได้ หรือรอนานขึ้นก็ได้"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
+msgstr "กระเป๋าเงินขอให้ {node} ปิดช่องแล้ว แต่โหนดไม่ตอบ ข้อมูลสำรองมีสถานะที่บันทึกไว้ของช่อง กระเป๋าเงินจึงปิดช่องจากสำเนานั้นได้ เลือกเวลา:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr "สำเนาเหล่านี้บันทึกไว้ตามเวลาที่แสดงไว้ด้านบน หากหลังจากนั้นมีการส่งหรือรับการชำระเงินบนโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกจากโทรศัพท์ (เช่น ไม่มี Wi-Fi) สำเนานั้นล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็น โหนดจะเอาทุกอย่างในช่องนั้นไป หาก {node} หายไปถาวรและไม่มี watchtower ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจหรือ ให้รอแทน: แล้วกระเป๋าเงินจะถาม {node} อีกครั้งขณะที่เปิดอยู่ จะไม่ปิดอะไรเลยตราบใดที่ {node} ยังตอบ และจะปิดช่องจากสำเนาเหล่านี้เฉพาะเมื่อถึงกำหนดเวลาที่คุณเลือกเท่านั้น (หนึ่งวันหรือ 7 วัน)"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
+msgstr "ขณะที่พร็อกซีเปิดอยู่ กระเป๋าเงินจะไม่ปิดช่องเองเมื่อถึงกำหนดเวลา: กระเป๋าเงินจะเพียงถาม {node} อีกครั้งเท่านั้น"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
+msgstr "หาก {node} ตอบก่อนกำหนดเวลา กระเป๋าเงินจะขอให้โหนดปิดช่องและจะไม่เผยแพร่อะไรเอง หากไม่ตอบ กระเป๋าเงินจะปิดช่องจากสำเนาที่บันทึกไว้เมื่อถึงกำหนดเวลา — ขณะที่เปิดอยู่ในตอนนั้น หรือในครั้งถัดไปที่ถูกเปิด"
+
+msgctxt "ChannelBackup"
+msgid "Let the wallet close the channel by itself at the deadline?"
+msgstr "ให้กระเป๋าเงินปิดช่องเองเมื่อถึงกำหนดเวลาหรือไม่"
 
 msgid "File not found"
 msgstr ""
@@ -7826,8 +7957,8 @@ msgid "Channel backup"
 msgstr "ข้อมูลสำรองของช่อง"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
-msgstr "นอกจากช่องแล้ว ข้อมูลสำรองยังเก็บสถานะของช่องระหว่างการชำระเงินแต่ละครั้งด้วย หากโหนดอีกฝั่งไม่ตอบสนอง คุณสามารถปิดช่องเองได้จากสถานะที่บันทึกไว้ของช่อง หากโทรศัพท์หายระหว่างการชำระเงิน มีเพียงโหนดเท่านั้นที่ปิดช่องได้"
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel."
+msgstr "นอกจากช่องแล้ว ข้อมูลสำรองยังเก็บสถานะของช่องระหว่างการชำระเงินแต่ละครั้งด้วย หากโหนดอีกฝั่งไม่ตอบ คุณสามารถปิดช่องเองได้จากสถานะที่บันทึกไว้ของช่อง: ทันที หรือหลังจากรอตามเวลาที่คุณเลือก หากโทรศัพท์หายระหว่างการชำระเงิน มีเพียงโหนดเท่านั้นที่ปิดช่องได้"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7967,8 +8098,20 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "จะได้รับเท่าไรจะเห็นหลังปิดช่อง: ข้อมูลสำรองไม่มีจำนวนเงินปัจจุบัน ค่าธรรมเนียมเครือข่ายจะหักจากเงินในช่อง เงินจะเข้ามาเมื่อโหนดปิดช่องและเครือข่ายยืนยันการปิด"
 
 msgctxt "ChannelBackup|"
-msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
-msgstr "หากโหนดตอบสนอง กระเป๋าเงินจะขอให้โหนดปิดช่อง หากไม่ตอบสนองและข้อมูลสำรองมีสถานะที่บันทึกไว้ของช่อง คุณสามารถปิดช่องเองได้: “ปิดช่อง” ในหน้าของช่อง หากไม่มีสถานะที่บันทึกไว้ ให้ลองอีกครั้งในภายหลัง เงินจะมาถึงเช่นกันเมื่อโหนดปิดช่องเอง"
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "หากโหนดตอบ กระเป๋าเงินจะขอให้โหนดปิดช่อง หากโหนดไม่ตอบและข้อมูลสำรองมีสถานะที่บันทึกไว้ของช่อง กระเป๋าเงินจะเสนอให้ปิดช่องจากสำเนานั้น: ทันที หรือหลังจากรอตามเวลาที่คุณเลือก โดยระหว่างนั้นจะถามโหนดอีกครั้ง หากไม่มีสถานะที่บันทึกไว้ ให้ลองอีกครั้งภายหลัง เงินจะกลับมาเช่นกันเมื่อโหนดปิดช่องเอง"
+
+msgctxt "ChannelBackup|"
+msgid "Backup files the closing is checked against"
+msgstr "ไฟล์ข้อมูลสำรองที่ใช้ตรวจสอบการปิดช่อง"
+
+msgctxt "ChannelBackup|"
+msgid "Remove from the list"
+msgstr "นำออกจากรายการ"
+
+msgctxt "ChannelBackup|"
+msgid "Add the backup file"
+msgstr "เพิ่มไฟล์ข้อมูลสำรอง"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -7977,6 +8120,10 @@ msgstr "ภายหลัง"
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
 msgstr "คุณกลับมาที่นี่ได้ในการตั้งค่า → “ข้อมูลสำรองของช่อง”"
+
+msgctxt "ChannelBackup|"
+msgid "Remove the file from the list?"
+msgstr "นำไฟล์ออกจากรายการหรือไม่"
 
 msgctxt "main|"
 msgid "Cancel"
@@ -8158,6 +8305,14 @@ msgstr "ธุรกรรมปิดช่อง"
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Close now"
+msgstr "ปิดตอนนี้"
+
+msgctxt "ChannelBackup|"
+msgid "Do not close by itself"
+msgstr "ไม่ปิดโดยอัตโนมัติ"
 
 msgctxt "ChannelDetails|"
 msgid "Backup"
@@ -10213,6 +10368,14 @@ msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
 msgstr "หากต้องการเปิดรายการนี้จากหน้าจอหลัก ให้กดปุ่มรับค้างไว้"
 
+msgctxt "ChannelBackup|"
+msgid "Wait one day"
+msgstr "รอหนึ่งวัน"
+
+msgctxt "ChannelBackup|"
+msgid "Wait 7 days"
+msgstr "รอ 7 วัน"
+
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "สแกนคิวอาร์โค้ด"
@@ -11973,6 +12136,26 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "กระเป๋าเงิน “{wallet}”: ปิดช่องกับ {node} จากสำเนาที่บันทึกไว้แล้ว ส่งธุรกรรมปิดแล้ว"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "กระเป๋าเงิน “{wallet}”: ปิดช่องกับ {node} จากสำเนาที่บันทึกไว้แล้ว แต่เครือข่ายยังไม่ยอมรับธุรกรรมปิด กระเป๋าเงินจะส่งอีกครั้งเอง"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "การปิดช่องรอไฟล์นี้อยู่: หากไม่มีไฟล์นี้ กระเป๋าเงินจะไม่ปิดช่องเอง"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+#~ msgstr "สำเนานี้บันทึกไว้เมื่อ {date} เวลา {time} หากหลังจากนั้นมีการส่งหรือรับการชำระเงินในโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกไปนอกโทรศัพท์ (เช่น เพราะไม่มี Wi-Fi) สำเนานี้ก็ล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็นเรื่องนี้ โหนดจะเอาทุกอย่างในช่องนี้ไป รวมถึงส่วนของคุณที่แสดงไว้ด้านบน หาก {node} หายไปตลอดกาลและไม่มีบริการเฝ้าระวัง ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจ? รอไว้ก่อน: ตัวเลือกนี้จะยังอยู่ตรงนี้ และหาก {node} กลับมา ให้ขอให้โหนดปิดช่อง (“ขอให้บังคับปิด”) โดยไม่มีความเสี่ยง"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "หากโหนดตอบสนอง กระเป๋าเงินจะขอให้โหนดปิดช่อง หากไม่ตอบสนองและข้อมูลสำรองมีสถานะที่บันทึกไว้ของช่อง คุณสามารถปิดช่องเองได้: “ปิดช่อง” ในหน้าของช่อง หากไม่มีสถานะที่บันทึกไว้ ให้ลองอีกครั้งในภายหลัง เงินจะมาถึงเช่นกันเมื่อโหนดปิดช่องเอง"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The funds of this channel are back in this wallet."

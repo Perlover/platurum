@@ -435,7 +435,8 @@ class TestTheSheetAndThePageFit(unittest.TestCase):
         # file in the phone's memory once its sync answer is «copied» — inside 360 dp at every scale (test above)
         # BR-296 (brief acceptance 5, plan v1 D8): «close it yourself» is offered as soon as the node does not answer
         state_en = ('With the channels, the backup keeps their state between payments. If the other node does not '
-                    'answer, you can close a channel yourself from its saved state. If the phone is lost during a '
+                    'answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If '
+                    'the phone is lost during a '
                     'payment, only the node can close the channel.')
         local_en = ('The wallet cannot see whether this file has left the phone. If the phone is lost before the sync '
                     'app copies it, the saved state may miss the last payments.')

@@ -321,6 +321,17 @@ M3FullScreenDialog {
         channeldetails.closeChannel(_closing_method)
     }
 
+    function openSavedStateChoice(cids, since) {
+        var component = Qt.createComponent(Qt.resolvedUrl('SavedStateChoiceSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load SavedStateChoiceSheet.qml')
+            return
+        }
+        var sheet = component.createObject(app, { cids: cids, since: since })
+        if (sheet)
+            sheet.open()
+    }
+
     function showCloseMessage(text) {
         var msgdialog = app.messageDialog.createObject(app, {
             text: text
@@ -374,5 +385,8 @@ M3FullScreenDialog {
         onChannelCloseFailed: (message) => {
             errorText.text = message
         }
+
+        // BR-302 (plan v2 D5 b): the request was not answered and the channel has a saved state — the three choices
+        onSavedStateOffered: (cid, since) => dialog.openSavedStateChoice([cid], since)
     }
 }

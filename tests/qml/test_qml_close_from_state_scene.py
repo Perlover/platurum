@@ -103,6 +103,7 @@ class Details(QObject):
     channelidChanged = pyqtSignal()
     channelCloseSuccess = pyqtSignal()
     channelCloseFailed = pyqtSignal([str], arguments=['message'])
+    savedStateOffered = pyqtSignal(str, float, arguments=['cid', 'since'])  # BR-302 (plan v2 D5 b)
     authRequired = pyqtSignal([str, str], arguments=['method', 'authMessage'])
 
     def __init__(self, parent=None):
@@ -605,6 +606,7 @@ def _page_scene():
         property string fromStateProgress: ''
         property string fromStateProgressText: ''
         property string fromStateBroadcastNote: ''
+        property string fromStateDeadline: ''
     }
     function setCase(j) {
         var c = JSON.parse(j)

@@ -382,6 +382,21 @@ msgstr "Node lain membuka saluran ke dompet Anda “{}”. Cadangannya belum dis
 msgid "Payment received: {}"
 msgstr "Pembayaran diterima: {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Dompet “{wallet}”: saluran dengan {node} sedang ditutup dari salinan tersimpan. {details} Dompet mengambil bagian Anda selama dompet terbuka: buka dompet pada saat itu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Dompet “{wallet}”: transaksi penutupan saluran dengan {node} dari salinan tersimpan telah ditandatangani, tetapi jaringan belum menerimanya. Dompet mengirimnya lagi setiap kali dibuka."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
+msgstr "Dompet “{wallet}”: saluran dengan {node} tidak ditutup dari salinan tersimpan: {reason}"
+
 msgid "Could not collect the log"
 msgstr "Tidak dapat mengumpulkan log"
 
@@ -834,8 +849,41 @@ msgstr "Dompet tidak lagi mengirim transaksi penutupannya dari salinan tersimpan
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
-msgstr "Salinan ini disimpan pada {date} pukul {time}. Jika setelah saat itu ada pembayaran yang dikirim atau diterima di ponsel lama, atau salinan belum keluar dari ponsel (misalnya tanpa Wi-Fi), salinan ini usang. Maka, jika {node} kembali sebelum dompet mengambil dana dan menyadarinya, node itu mengambil semua yang ada di saluran ini, termasuk bagian Anda yang ditampilkan di atas. Jika {node} hilang untuk selamanya dan tidak memiliki layanan pengawas, tidak ada yang dapat mengambilnya. Tidak yakin? Tunggu: opsi ini tetap ada di sini, dan jika {node} kembali, mintalah node itu menutup saluran (“Minta tutup paksa”), tanpa risiko."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Salinan ini disimpan pada {date} pukul {time}. Jika setelah saat itu ada pembayaran yang dikirim atau diterima di ponsel lama, atau salinan belum keluar dari ponsel (misalnya tanpa Wi-Fi), salinan ini usang. Maka, jika {node} kembali sebelum dompet mengambil dana dan menyadarinya, node itu mengambil semua yang ada di saluran ini, termasuk bagian Anda yang ditampilkan di atas. Jika {node} hilang untuk selamanya dan tidak memiliki layanan pengawas, tidak ada yang dapat mengambilnya. Tidak yakin? Sebagai gantinya, pilih “Minta tutup paksa”: jika {node} tidak menjawab, dompet menawarkan untuk menunggu satu hari atau 7 hari, dan sementara itu menghubungi {node} lagi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr "Salinan ini disimpan pada {date} pukul {time}. Jika setelah saat itu ada pembayaran yang dikirim atau diterima di ponsel lama, atau salinan belum keluar dari ponsel (misalnya tanpa Wi-Fi), salinan ini usang. Maka, jika {node} kembali sebelum dompet mengambil dana dan menyadarinya, node itu mengambil semua yang ada di saluran ini, termasuk bagian Anda yang ditampilkan di atas. Jika {node} hilang untuk selamanya dan tidak memiliki layanan pengawas, tidak ada yang dapat mengambilnya. Tidak yakin? Sebaiknya tunggu: dompet kemudian menghubungi {node} lagi selama dompet terbuka, tidak menutup apa pun selama {node} menjawab, dan menutup saluran dari salinan ini hanya pada batas waktu yang Anda pilih (satu hari atau 7 hari)."
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page."
+msgstr "Keadaan tersimpan yang lebih baru dari saluran ini ditemukan di sebuah file cadangan: keadaan itu dipakai setelah Anda memilih menunggu. Dompet menunggu: tambahkan file cadangan yang terbaru atau periksa file di halaman pemulihan."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself."
+msgstr "Proxy aktif di pengaturan jaringan: proxy dapat membuat node yang berfungsi tampak diam, jadi dompet tidak menutup saluran dengan sendirinya. Dompet tetap meminta {node} untuk menutupnya. Matikan proxy, atau tutup saluran sendiri."
+
+msgctxt "ChannelBackup"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Sebuah file cadangan — salah satu dari daftar di halaman pemulihan, atau file cadangan milik dompet ini sendiri — saat ini tidak dapat dibaca. Periksa akses ke file itu, atau keluarkan file yang sudah tidak Anda miliki dari daftar di halaman pemulihan; dompet mencoba lagi setiap kali dibuka."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "We will close the channel ourselves {when} ({date}) if {node} does not answer."
+msgstr "Kami akan menutup saluran sendiri {when} ({date}) jika {node} tidak menjawab."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened."
+msgstr "Batas waktu sudah lewat, tetapi dompet tidak menutup saluran dengan sendirinya: {reason} Dompet mencoba lagi setiap kali dibuka."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
+msgstr "Batas waktu sudah lewat: dompet akan menutup saluran dari salinan tersimpan pada pemeriksaan berikutnya, jika {node} masih tidak menjawab."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -1184,6 +1232,89 @@ msgstr "Dompet berhenti sebelum cadangan selesai dimuat. Buka dompet dan tambahk
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Minta penutupan"
+
+msgctxt "ChannelBackup"
+msgid "Not read yet"
+msgstr "Belum dibaca"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Read {date}"
+msgstr "Dibaca {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not be read {date}"
+msgstr "Gagal dibaca {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State saved {date}"
+msgstr "Keadaan disimpan {date}"
+
+msgctxt "ChannelBackup"
+msgid "Comes back the usual way: the wallet asks the node to close the channel"
+msgstr "Kembali dengan cara biasa: dompet meminta node untuk menutup saluran"
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "File ini saat ini tidak dapat dibaca: selama file ini ada di daftar, dompet tidak menutup saluran dengan sendirinya, dan mengeluarkannya dari daftar juga tidak membuat dompet menutup saluran dengan sendirinya. Tambahkan file cadangan yang dapat dibaca, atau beri dompet akses ke file ini."
+
+msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "File ini saat ini tidak dapat dibaca: selama file ini ada di daftar, dompet tidak menutup saluran dengan sendirinya. Tanpa file ini, dompet menutup saluran pada batas waktu tanpa memeriksa file ini — jika file ini berisi salinan saluran yang lebih baru, node dapat mengambil semua yang ada di saluran itu."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Ini satu-satunya file cadangan yang diperiksa dompet sebelum menutup saluran dengan sendirinya: tanpa file ini, dompet tidak menutup saluran dengan sendirinya sampai Anda menambahkan file cadangan lagi."
+
+msgctxt "ChannelBackup"
+msgid "A later deadline is already set: the wallet keeps it."
+msgstr "Batas waktu yang lebih lambat sudah ditetapkan: dompet mempertahankannya."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} menjawab"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Dompet tidak dapat memastikan apakah {node} menjawab"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} does not answer"
+msgstr "{node} tidak menjawab"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
+msgstr "Dompet menunggu {node} sampai batas waktu. Anda dapat menutup saluran sekarang, atau menunggu lebih lama."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
+msgstr "Dompet sudah meminta {node} untuk menutup saluran, tetapi node itu tidak menjawab. Cadangan menyimpan keadaan tersimpan saluran, jadi dompet dapat menutupnya dari salinan itu. Pilih kapan:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr "Salinan-salinan ini disimpan pada waktu yang ditampilkan di atas. Jika setelah itu ada pembayaran yang dikirim atau diterima di ponsel lama, atau sebuah salinan belum keluar dari ponsel (misalnya tanpa Wi-Fi), salinan itu usang. Maka, jika {node} kembali sebelum dompet mengambil dana dan menyadarinya, node itu mengambil semua yang ada di saluran tersebut. Jika {node} hilang untuk selamanya dan tidak memiliki layanan pengawas, tidak ada yang dapat mengambilnya. Tidak yakin? Sebaiknya tunggu: dompet kemudian menghubungi {node} lagi selama dompet terbuka, tidak menutup apa pun selama {node} menjawab, dan menutup saluran-saluran dari salinan-salinan ini hanya pada batas waktu yang Anda pilih (satu hari atau 7 hari)."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
+msgstr "Selama proxy aktif, dompet tidak menutup saluran dengan sendirinya pada batas waktu: dompet hanya menghubungi {node} lagi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
+msgstr "Jika {node} menjawab sebelum batas waktu, dompet memintanya untuk menutup saluran dan tidak memublikasikan apa pun sendiri. Jika tidak, dompet menutup saluran dari salinan tersimpan pada batas waktu — jika saat itu dompet terbuka, atau saat dompet dibuka berikutnya."
+
+msgctxt "ChannelBackup"
+msgid "Let the wallet close the channel by itself at the deadline?"
+msgstr "Biarkan dompet menutup saluran dengan sendirinya pada batas waktu?"
 
 msgid "File not found"
 msgstr "File tidak ditemukan"
@@ -7820,8 +7951,8 @@ msgid "Channel backup"
 msgstr "Cadangan saluran"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
-msgstr "Bersama saluran, cadangan menyimpan keadaan saluran di antara pembayaran. Jika node lain tidak menjawab, Anda dapat menutup saluran sendiri dari keadaan tersimpannya. Jika ponsel hilang saat pembayaran berlangsung, hanya node yang dapat menutup saluran."
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Bersama saluran, cadangan menyimpan keadaan saluran di antara pembayaran. Jika node lain tidak menjawab, Anda dapat menutup saluran sendiri dari keadaan tersimpannya: segera, atau setelah waktu tunggu yang Anda pilih. Jika ponsel hilang saat pembayaran berlangsung, hanya node yang dapat menutup saluran."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7961,8 +8092,20 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "Berapa yang masuk baru terlihat setelah penutupan: cadangan tidak menyimpan jumlah saat ini. Biaya jaringan diambil dari dana saluran. Dana masuk setelah node menutup saluran dan jaringan mengonfirmasinya."
 
 msgctxt "ChannelBackup|"
-msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
-msgstr "Jika node menjawab, dompet memintanya untuk menutup saluran. Jika tidak menjawab dan cadangan menyimpan keadaan tersimpan saluran, Anda dapat menutup saluran sendiri: “Tutup saluran” di halaman saluran. Tanpa keadaan tersimpan, coba lagi nanti. Dana juga masuk saat node menutup saluran dengan sendirinya."
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "Jika node menjawab, dompet memintanya untuk menutup saluran. Jika tidak menjawab dan cadangan menyimpan keadaan tersimpan saluran, dompet menawarkan untuk menutup saluran dari salinan itu: segera, atau setelah waktu tunggu yang Anda pilih, sambil menghubungi node lagi selama itu. Tanpa keadaan tersimpan, coba lagi nanti. Dana juga masuk saat node menutup saluran dengan sendirinya."
+
+msgctxt "ChannelBackup|"
+msgid "Backup files the closing is checked against"
+msgstr "File cadangan untuk memeriksa penutupan"
+
+msgctxt "ChannelBackup|"
+msgid "Remove from the list"
+msgstr "Keluarkan dari daftar"
+
+msgctxt "ChannelBackup|"
+msgid "Add the backup file"
+msgstr "Tambahkan file cadangan"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -7971,6 +8114,10 @@ msgstr "Nanti"
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
 msgstr "Anda dapat kembali ke sini di Pengaturan → “Cadangan saluran”."
+
+msgctxt "ChannelBackup|"
+msgid "Remove the file from the list?"
+msgstr "Keluarkan file dari daftar?"
 
 msgctxt "main|"
 msgid "Cancel"
@@ -8152,6 +8299,14 @@ msgstr "Transaksi penutupan saluran"
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Close now"
+msgstr "Tutup sekarang"
+
+msgctxt "ChannelBackup|"
+msgid "Do not close by itself"
+msgstr "Jangan tutup otomatis"
 
 msgctxt "ChannelDetails|"
 msgid "Backup"
@@ -10207,6 +10362,14 @@ msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
 msgstr "Untuk membuka daftar ini dari layar utama, tekan dan tahan tombol Terima"
 
+msgctxt "ChannelBackup|"
+msgid "Wait one day"
+msgstr "Tunggu satu hari"
+
+msgctxt "ChannelBackup|"
+msgid "Wait 7 days"
+msgstr "Tunggu 7 hari"
+
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Pindai kode QR."
@@ -11967,6 +12130,26 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Dompet “{wallet}”: saluran dengan {node} ditutup dari salinan tersimpan. Transaksi penutupan sudah dikirim."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Dompet “{wallet}”: saluran dengan {node} ditutup dari salinan tersimpan, tetapi jaringan belum menerima transaksi penutupan. Dompet mengirimnya lagi dengan sendirinya."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "Sebuah penutupan bergantung pada file ini: tanpanya dompet tidak menutup saluran dengan sendirinya."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+#~ msgstr "Salinan ini disimpan pada {date} pukul {time}. Jika setelah saat itu ada pembayaran yang dikirim atau diterima di ponsel lama, atau salinan belum keluar dari ponsel (misalnya tanpa Wi-Fi), salinan ini usang. Maka, jika {node} kembali sebelum dompet mengambil dana dan menyadarinya, node itu mengambil semua yang ada di saluran ini, termasuk bagian Anda yang ditampilkan di atas. Jika {node} hilang untuk selamanya dan tidak memiliki layanan pengawas, tidak ada yang dapat mengambilnya. Tidak yakin? Tunggu: opsi ini tetap ada di sini, dan jika {node} kembali, mintalah node itu menutup saluran (“Minta tutup paksa”), tanpa risiko."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "Jika node menjawab, dompet memintanya untuk menutup saluran. Jika tidak menjawab dan cadangan menyimpan keadaan tersimpan saluran, Anda dapat menutup saluran sendiri: “Tutup saluran” di halaman saluran. Tanpa keadaan tersimpan, coba lagi nanti. Dana juga masuk saat node menutup saluran dengan sendirinya."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The funds of this channel are back in this wallet."

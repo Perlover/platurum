@@ -50,7 +50,7 @@ from .qetypes import QEAmount, QEBytes
 from .qeaddressdetails import QEAddressDetails
 from .qetxdetails import QETxDetails
 from .qechannelopener import QEChannelOpener
-from .qechannelrestore import QEChannelBackupRestore
+from .qechannelrestore import QEChannelBackupRestore, QESavedStateChoice
 from .qelnpaymentdetails import QELnPaymentDetails
 from .qechanneldetails import QEChannelDetails
 from .qeswaphelper import QESwapHelper
@@ -534,12 +534,17 @@ def _free_tx_notification_id(nm) -> int:
     the entries an earlier one left): the first of TX_NOTIFICATION_IDS the app does not show now
     (NotificationManager.getActiveNotifications, API 23: the app's own notifications only); all of them shown: the one
     posted first (getPostTime; a tie: the lower id)"""
+    return _free_notification_id(nm, TX_NOTIFICATION_IDS)
+
+
+def _free_notification_id(nm, ids) -> int:
+    """(BR-302, check-v2 E3: the rule of _free_tx_notification_id for any circle of ids)"""
     shown = {}  # id -> its post time
     for sbn in nm.getActiveNotifications():
         nid = sbn.getId()
-        if nid in TX_NOTIFICATION_IDS:
+        if nid in ids:
             shown[nid] = min(sbn.getPostTime(), shown.get(nid, sbn.getPostTime()))
-    for nid in TX_NOTIFICATION_IDS:
+    for nid in ids:
         if nid not in shown:
             return nid
     return min(shown, key=lambda nid: (shown[nid], nid))
@@ -830,6 +835,232 @@ def start_tx_notifier(*, to_front: Callable[[object, str], None], post_backgroun
     return notifier
 
 
+# Platurum (BR-302, track state-restore-ui-2, plan v2 D9′ + check-v2 E3): the background posts of «close it yourself from the
+# saved state» take an id of their own circle (4…9: free beside 0–3 and TX_NOTIFICATION_IDS), so a second post never hides
+# the first; two posts of the circle are POST_SPACING apart (the shade reports a post asynchronously)
+SAVED_STATE_NOTIFICATION_IDS = tuple(range(4, 10))
+
+
+class SavedStateNotifier(Logger):
+    """Platurum (BR-302, plan v2 D9′, F-c, F-d; check-v2 E3, E5): tells the person what a deadline or retry run of «close it
+    yourself from the saved state» did — the core's event 'saved_state' (wallet, channel id, SavedStateOutcome), fired after
+    every such run on the asyncio thread (the person's own «Close now» fires none: its window shows the outcome).
+
+    Kinds: published → «closed from the saved copy», once per (wallet, txid); not accepted by the network → once per
+    (wallet, txid); a refusal → «not closed: {reason}» once per (wallet, channel, code) for the life of the process, EXCEPT
+    the TRANSIENT codes (a page line only). Every code not listed as transient wakes — a future code too (an unknown code
+    is named, never hidden). A new process tells again once: the condition still needs the person.
+    Route: the app in front, or not Android → to_front (the app's queue: the in-app message); away on Android → the
+    background post (post_background, an id of SAVED_STATE_NOTIFICATION_IDS), at most one per POST_SPACING s; not shown
+    (notifications off) → to_front, which shows it when the app is back. in_front is written on the GUI thread
+    (follow_application_state) and read here. Nothing is stored."""
+
+    TRANSIENT = frozenset({'our_network', 'map_not_loaded', 'attempt_old', 'attempt_error', 'in_progress', 'stopping',
+                           'not_due', 'no_choice', 'reachable', 'sync', 'published', 'not_backup', 'none'})
+    POST_SPACING = 1  # seconds
+
+    def __init__(self, *, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
+                 is_android: Callable[[], bool], now: Callable[[], float] = time.time):
+        Logger.__init__(self)
+        self._to_front = to_front
+        self._post_background = post_background
+        self._is_android = is_android
+        self._now = now
+        self._lock = threading.Lock()
+        self._told = weakref.WeakKeyDictionary()  # wallet -> {key}
+        self._waiting = []  # [(wallet, message)] for the background post
+        self._handle = None
+        self._last_post = 0.0
+        self.in_front = True
+
+    def on_application_state(self, state) -> None:
+        self.in_front = state == Qt.ApplicationState.ApplicationActive
+
+    @staticmethod
+    def classify(channel_id: bytes, outcome, *, choice_deadline: Optional[int] = None) -> Optional[tuple]:
+        """(kind, dedupe key) or None (nothing to tell). fix1 (review A A4): a refusal's key carries the deadline of the
+        choice it refused — a NEW choice (a new deadline) that fails again is told again"""
+        if outcome is None:
+            return None
+        if outcome.published:
+            return 'sent', ('txid', outcome.txid)
+        if outcome.state == 'not_accepted':
+            return 'not_accepted', ('not_accepted', outcome.txid)
+        code = outcome.refusal
+        if code is None or code in SavedStateNotifier.TRANSIENT:
+            return None
+        return 'refused', ('code', bytes(channel_id), code, choice_deadline)
+
+    @staticmethod
+    def entry_facts(wallet, channel_id: bytes) -> tuple:
+        """(the waiting choice's deadline or None, the trigger of the run just noted or None) — the core writes its
+        `auto` note right before the event"""
+        try:
+            summary = wallet.lnworker.saved_state_summary(bytes(channel_id)) or {}
+        except Exception:
+            summary = {}
+        choice, auto = summary.get('choice') or {}, summary.get('auto') or {}
+        deadline = choice.get('deadline_ts')
+        return (int(deadline) if deadline is not None else None), auto.get('trigger')
+
+    @staticmethod
+    def text_for(wallet, channel_id: bytes, kind: str, code: Optional[str], trigger: Optional[str] = None) -> str:
+        from .qechanneldetails import deadline_reason_text, from_state_reason_text, from_state_sent_text
+        lw = getattr(wallet, 'lnworker', None)
+        cb = lw.channel_backups.get(bytes(channel_id)) if lw is not None else None
+        node = ''
+        if cb is not None:
+            try:
+                node = lw.lnpeermgr.get_node_alias(cb.node_id) or ''
+            except Exception:
+                node = ''
+            node = node or bytes(cb.node_id).hex()[:16]
+        name = wallet.basename()
+        if kind == 'sent':
+            # fix1 (review B B6): what comes next — when the funds can be taken, and that the wallet takes them while open
+            delay = int(cb.cb.remote_delay) if cb is not None else 0
+            return _('Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet '
+                     'takes your part while it is open: open it then.', context='ChannelBackup').format(
+                wallet=name, node=node, details=from_state_sent_text(delay))
+        if kind == 'not_accepted':
+            # fix1 (review B B6): signed and sent, but the network refused it — the channel is not closed yet
+            return _('Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, '
+                     'but the network has not accepted it yet. The wallet sends it again each time it is opened.',
+                     context='ChannelBackup').format(wallet=name, node=node)
+        if trigger == 'retry':
+            # fix1 (review B B3): a resend of a commitment already published (the person's «Close now» or a past
+            # deadline) — no wait is involved: the person's texts
+            reason = from_state_reason_text(code, node)
+        else:
+            try:
+                up_to_date = wallet.is_up_to_date()
+            except Exception:
+                up_to_date = False
+            reason = deadline_reason_text(code, node, up_to_date=up_to_date)
+        return _('Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}',
+                 context='ChannelBackup').format(wallet=name, node=node, reason=reason)
+
+    def on_saved_state(self, wallet, channel_id, outcome) -> None:
+        try:
+            deadline, trigger = self.entry_facts(wallet, channel_id)
+            got = self.classify(channel_id, outcome, choice_deadline=deadline)
+            if got is None:
+                return
+            kind, key = got
+            with self._lock:
+                told = self._told.setdefault(wallet, set())
+                if key in told:
+                    return
+                told.add(key)  # filled first: the message is posted or handed to the app, never dropped
+            message = self.text_for(wallet, channel_id, kind, outcome.refusal, trigger)
+            self.logger.info(f'saved state: telling the person ({kind} {outcome.refusal or ""})')
+            if self.in_front or not self._is_android():
+                self._to_front(wallet, message)
+                return
+            with self._lock:
+                self._waiting.append((wallet, message))
+                if self._handle is None:
+                    self._handle = asyncio.get_running_loop().call_soon(self._tick)
+        except Exception:
+            self.logger.exception('saved state: could not tell the person')
+
+    def _tick(self) -> None:
+        item, wait = None, 0.0
+        with self._lock:
+            self._handle = None
+            if self._waiting:
+                wait = self._last_post + self.POST_SPACING - self._now()
+                if wait <= 0:
+                    item = self._waiting.pop(0)
+        try:
+            if item is not None:
+                self._deliver(*item)
+        except Exception:
+            self.logger.exception('saved state: could not post in the background')
+        finally:
+            with self._lock:
+                if self._waiting and self._handle is None:
+                    self._handle = asyncio.get_running_loop().call_later(
+                        max(wait, 0.0) if item is None else self.POST_SPACING, self._tick)
+
+    def _deliver(self, wallet, message: str) -> None:
+        if self.in_front:
+            self._to_front(wallet, message)
+            return
+        try:
+            posted = self._post_background(message)
+        except Exception:
+            self.logger.exception('saved state: the background post failed')
+            posted = False
+        if posted:
+            with self._lock:
+                self._last_post = self._now()
+        else:
+            self._to_front(wallet, message)
+
+
+def start_saved_state_notifier(*, to_front: Callable[[object, str], None], post_background: Callable[[str], bool],
+                               is_android: Callable[[], bool]) -> SavedStateNotifier:
+    """registered for the event 'saved_state' and following the application state; the registry holds it weakly — the
+    caller keeps it"""
+    notifier = SavedStateNotifier(to_front=to_front, post_background=post_background, is_android=is_android)
+    register_callback(notifier.on_saved_state, ['saved_state'])
+    app = QGuiApplication.instance()
+    if isinstance(app, QGuiApplication):
+        notifier.on_application_state(QGuiApplication.applicationState())
+        follow_application_state(notifier.on_application_state)
+    return notifier
+
+
+class SavedStateWake(Logger):
+    """Platurum (BR-302, plan v2 D10′, F-h; check-v1 F1, check-v2 E1): the «while open» look at the deadlines of «close it
+    yourself from the saved state». Its tick (a 60 s QTimer: Qt runs it only while the app is open) reads each loaded
+    wallet's LNWallet.saved_state_wake() and posts restore_tick(reason='timer') — nothing else; the core decides:
+    - the earliest deadline is due and this value was not posted yet → one post (the single-shot of the order; a new
+      earliest value, another channel's, gets its own);
+    - otherwise, while the core has something to do, one post every REPEAT s (the order's 15 minutes), counted from the
+      first tick that saw the wallet.
+    So a refused due deadline is tried again at most every REPEAT s while open (plus at each return to the screen and each
+    load), and a deadline run comes at most REPEAT + one tick after the deadline while the app is open."""
+
+    REPEAT = 900  # seconds
+
+    def __init__(self, *, wallets: Callable[[], list], post: Callable[[object], None], now: Callable[[], float] = time.time):
+        Logger.__init__(self)
+        self._wallets = wallets
+        self._post = post
+        self._now = now
+        self._last_due = weakref.WeakKeyDictionary()
+        self._last_post = weakref.WeakKeyDictionary()
+
+    def tick(self) -> None:
+        try:
+            wallets = list(self._wallets())
+        except Exception:
+            self.logger.exception('saved state: the wallets of the timer')
+            return
+        now = self._now()
+        for wallet in wallets:
+            try:
+                lw = getattr(wallet, 'lnworker', None)
+                if lw is None or not hasattr(lw, 'saved_state_wake'):
+                    continue
+                if getattr(lw, '_ss_provider', None) is None:
+                    continue  # fix1 (review A A5): as the load tick (E6) — no post before the backup-file reader is installed
+                deadline, wants = lw.saved_state_wake()
+                if wallet not in self._last_post:
+                    self._last_post[wallet] = now
+                if deadline is not None and deadline <= now and self._last_due.get(wallet) != deadline:
+                    self._last_due[wallet] = deadline
+                    self._last_post[wallet] = now
+                    self._post(lw)
+                elif wants and now - self._last_post[wallet] >= self.REPEAT:
+                    self._last_post[wallet] = now
+                    self._post(lw)
+            except Exception:
+                self.logger.exception('saved state: the timer tick')
+
+
 # the link schemes QML is given (uriReceived); org.electrum.launch.IntentInbox keeps the same ones (IntentInbox.SCHEMES)
 LINK_SCHEMES = (BITCOIN_BIP21_URI_SCHEME, LIGHTNING_URI_SCHEME) + tuple(SUPPORTED_LNURL_SCHEMES)
 
@@ -946,6 +1177,26 @@ class QEAppController(BaseCrashReporter, QObject):
         # Platurum (BR-270, track state-restore, plan v4 D7, D10): on each return to the screen the wallets' deadlines
         # of «close it yourself from the saved state» are looked at — posted to the asyncio loop, nothing waits here
         follow_application_state(self._on_state_for_saved_state)
+
+        # Platurum (BR-302, plan v2 D9′, D10′): what a deadline run did is told to the person (kept as an attribute — the
+        # registry holds it weakly; in front it takes the hand-over of the transactions' notifier), and while the app is
+        # open the deadlines are looked at every minute (Qt runs the timer only then)
+        self._saved_state_notifier = start_saved_state_notifier(
+            to_front=self._txNotify.emit, post_background=self._post_saved_state_notification, is_android=self.isAndroid)
+        self._saved_state_wake = SavedStateWake(wallets=self._loaded_wallets, post=self._post_restore_tick)
+        self._saved_state_timer = QTimer(self)
+        self._saved_state_timer.setInterval(60_000)
+        self._saved_state_timer.timeout.connect(self._saved_state_wake.tick)
+        self._saved_state_timer.start()
+
+    @staticmethod
+    def _loaded_wallets():
+        daemon = QEDaemon.instance.daemon if QEDaemon.instance else None
+        return list(daemon.get_wallets().values()) if daemon else []
+
+    @staticmethod
+    def _post_restore_tick(lnworker):
+        asyncio.run_coroutine_threadsafe(lnworker.restore_tick(reason='timer'), get_asyncio_loop())
 
     def _start_payment_hold(self):
         try:
@@ -1195,6 +1446,21 @@ class QEAppController(BaseCrashReporter, QObject):
             return False
         notification_id = _free_tx_notification_id(nm)
         self.logger.debug(f'sending push notification to OS: message={_plain_for_log(message)!r}')
+        self._notify_android('Platurum', message, large_icon=_notification_icon(), notification_id=notification_id)
+        return True
+
+    def _post_saved_state_notification(self, message: str) -> bool:
+        """Platurum (BR-302, plan v2 D9′): SavedStateNotifier's post while the app is away, on the asyncio thread; Android
+        only. An id of SAVED_STATE_NOTIFICATION_IDS chosen by the shade (check-v2 E3); False when it would not be shown
+        (the app's notifications or their channel off) — the notifier then hands it to the app in front"""
+        jContext = autoclass('android.content.Context')
+        jNotificationManager = autoclass('android.app.NotificationManager')
+        nm = cast(jNotificationManager, jpythonActivity.getSystemService(jContext.NOTIFICATION_SERVICE))
+        off = _android_notifications_off(nm, jpythonActivity.getPackageName())
+        if off:
+            self.logger.info(f'saved state: {off}')
+            return False
+        notification_id = _free_notification_id(nm, SAVED_STATE_NOTIFICATION_IDS)
         self._notify_android('Platurum', message, large_icon=_notification_icon(), notification_id=notification_id)
         return True
 
@@ -1821,6 +2087,7 @@ class ElectrumQmlApplication(QGuiApplication):
         qmlRegisterType(QETxDetails, 'org.electrum', 1, 0, 'TxDetails')
         qmlRegisterType(QEChannelOpener, 'org.electrum', 1, 0, 'ChannelOpener')
         qmlRegisterType(QEChannelBackupRestore, 'org.electrum', 1, 0, 'ChannelBackupRestore')
+        qmlRegisterType(QESavedStateChoice, 'org.electrum', 1, 0, 'SavedStateChoice')  # BR-302 (plan v2 D6′)
         qmlRegisterType(QELnPaymentDetails, 'org.electrum', 1, 0, 'LnPaymentDetails')
         qmlRegisterType(QEChannelDetails, 'org.electrum', 1, 0, 'ChannelDetails')
         qmlRegisterType(QESwapHelper, 'org.electrum', 1, 0, 'SwapHelper')

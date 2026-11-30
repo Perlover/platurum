@@ -35,6 +35,33 @@ M3Page {
             else
                 app.handleAuthRequired(restore, method, authMessage)
         }
+        // BR-302 (plan v2 D5 a): after the batch, one message per silent node whose channels have a saved state, one
+        // after another
+        onRequestsDone: root._openChoices(restore.choiceGroups, 0)
+    }
+
+    function _openChoices(groups, i) {
+        if (i >= groups.length)
+            return
+        var component = Qt.createComponent(Qt.resolvedUrl('SavedStateChoiceSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load SavedStateChoiceSheet.qml')
+            return
+        }
+        var sheet = component.createObject(app, { cids: groups[i].cids, since: groups[i].since })
+        if (!sheet)
+            return
+        sheet.closed.connect(function() { root._openChoices(groups, i + 1) })
+        sheet.open()
+    }
+
+    // BR-302 (plan v2 D8): a row's «in about N h» moves with time
+    Timer {
+        objectName: 'channelBackupRestoreWaitTimer'
+        interval: 60000
+        repeat: true
+        running: restore.waiting
+        onTriggered: restore.refresh()
     }
 
     property bool _adding: false
@@ -175,7 +202,7 @@ M3Page {
                     model: [
                         qsTranslate('ChannelBackup', 'Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet.'),
                         qsTranslate('ChannelBackup', 'How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it.'),
-                        qsTranslate('ChannelBackup', 'If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel\'s saved state, you can close the channel yourself: Close channel on the channel\'s page. Without a saved state, try again later. The funds also come when the node closes the channel by itself.')
+                        qsTranslate('ChannelBackup', 'If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel\'s saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself.')
                     ]
                     M3Text {
                         required property string modelData
@@ -185,6 +212,73 @@ M3Page {
                         wrapMode: Text.Wrap
                         text: modelData
                     }
+                }
+            }
+
+            // --- BR-302 (plan v2 D11′, О15): the backup files the closing is checked against ---
+            ColumnLayout {
+                objectName: 'channelBackupRestoreFiles'
+                Layout.fillWidth: true
+                // fix1 (review B B1): plan D11 — whenever a source exists or an imported backup has records, on every
+                // visit (the texts send the person here days later, when the page opens in phase «find»)
+                visible: restore.sourcesShown
+                spacing: m3.space8
+                M3Text {
+                    Layout.fillWidth: true
+                    role: 'titleSmall'
+                    wrapMode: Text.Wrap
+                    text: qsTranslate('ChannelBackup', 'Backup files the closing is checked against')
+                }
+                Repeater {
+                    model: restore.sources
+                    ColumnLayout {
+                        required property var modelData
+                        objectName: 'channelBackupRestoreFileRow'
+                        Layout.fillWidth: true
+                        spacing: m3.space4
+                        M3Text {
+                            Layout.fillWidth: true
+                            role: 'bodyLarge'
+                            wrapMode: Text.Wrap
+                            text: modelData.name
+                        }
+                        M3Text {
+                            Layout.fillWidth: true
+                            role: 'bodyMedium'
+                            color: m3.surfaceVariantOn
+                            wrapMode: Text.Wrap
+                            text: modelData.read
+                        }
+                        M3InfoText {
+                            Layout.fillWidth: true
+                            visible: modelData.depends
+                            tone: 'warn'
+                            compact: true
+                            textFormat: Text.PlainText
+                            text: modelData.dependsText
+                        }
+                        M3Button {
+                            objectName: 'channelBackupRestoreFileRemove'
+                            variant: 'text'
+                            enabled: !restore.busy
+                            text: qsTranslate('ChannelBackup', 'Remove from the list')
+                            onClicked: {
+                                if (modelData.depends)
+                                    removeDialog.createObject(app, { uri: modelData.uri, body: modelData.dependsText }).open()
+                                else
+                                    restore.forgetSource(modelData.uri)
+                            }
+                        }
+                    }
+                }
+                M3Button {
+                    objectName: 'channelBackupRestoreFileAdd'
+                    Layout.fillWidth: true
+                    variant: 'tonal'
+                    enabled: !restore.busy
+                    iconName: 'add'
+                    text: qsTranslate('ChannelBackup', 'Add the backup file')
+                    onClicked: restore.pickFile()
                 }
             }
 
@@ -225,6 +319,41 @@ M3Page {
                 wrapMode: Text.Wrap
                 text: qsTranslate('ChannelBackup', 'You can come back to this in Settings → “Channel backup”.')
             }
+        }
+    }
+
+    // BR-302 (plan v2 D11′): a file a waiting closing depends on is removed from the list only after this
+    Component {
+        id: removeDialog
+        M3Dialog {
+            id: rdlg
+            objectName: 'channelBackupRestoreRemoveConfirm'
+            property string uri
+            property string body
+            iconName: 'warning'
+            title: qsTranslate('ChannelBackup', 'Remove the file from the list?')
+            buttons: [
+                M3Button {
+                    variant: 'text'
+                    text: qsTranslate('main', 'Cancel')
+                    onClicked: rdlg.close()
+                },
+                M3Button {
+                    objectName: 'channelBackupRestoreRemoveGo'
+                    variant: 'text'
+                    text: qsTranslate('ChannelBackup', 'Remove from the list')
+                    onClicked: {
+                        rdlg.close()
+                        restore.forgetSource(rdlg.uri)
+                    }
+                }
+            ]
+            contentItem: M3Text {
+                role: 'bodyMedium'
+                wrapMode: Text.Wrap
+                text: rdlg.body
+            }
+            onClosed: destroy()
         }
     }
 

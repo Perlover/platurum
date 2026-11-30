@@ -249,6 +249,9 @@ if mode == 'invoice':
                 amount.satsInt = q._held.satsInt + 222_222
             return amount
         q._money_figure = held
+        # invoice-can-send (BR-286): what ONE channel can send, held too (None: not held, the wallet's figure)
+        q._one_msat = None
+        q.lightning_can_send_one_channel_msat = lambda q=q: q._one_msat
         return q
 
     wallet = restore_wallet_from_text__for_unittest(args['seed'], path=None, config=config)['wallet']
@@ -393,6 +396,7 @@ elif mode == 'invoice':
     for job in args['jobs']:
         qw = held[job.get('lightning', True)]
         qw._held.satsInt = job['N']
+        qw._one_msat = job['one'] * 1000 if 'one' in job else None   # invoice-can-send (BR-286)
         daemon.swap(qw)
         invoice.wallet = qw
         fx._on, fx._rate = job.get('fx', (False, False))   # (review 1, F3/R2: the fiat line of the page)
@@ -606,6 +610,7 @@ ApplicationWindow {
                                 fiatRow: f ? f.fiatVisible : null,
                                 field: f ? fieldState(f) : null, editor: f ? f.parent.visible && f.parent.enabled : false,
                                 oldRow: old.length ? old[0].visible : null, status: TheInvoice.status,
+                                oldText: old.length ? plain(old[0].supporting) : null,
                                 style: statusStyle() })
     }
     function pointOf(name) { return pointIn(page, name) }
@@ -870,6 +875,9 @@ class TestInvoiceLine(unittest.TestCase):
             expiring = bolt11(amount_msat=None, expiry=25)
             addr = outside_address()
             with_fallback = bolt11(amount_msat=None, fallback=addr)   # reaches the page of a wallet without Lightning
+            # invoice-can-send (BR-286): invoices without the MPP bit
+            no_amount_one = bolt11(amount_msat=None, mpp=False)
+            with_amount_one = bolt11(amount_msat=50_000_000, mpp=False)
         finally:
             constants.net = saved
         cls.JOBS = [('ln', dict(text=no_amount, N=673_287)),
@@ -885,7 +893,11 @@ class TestInvoiceLine(unittest.TestCase):
                     ('noRate', dict(text=no_amount, N=673_287, fx=(True, False))),
                     ('btc', dict(text=no_amount, N=673_287, unit='BTC')),
                     ('btcAbove', dict(text=no_amount, N=3_000_000_000, unit='BTC')),
-                    ('paid', dict(text=no_amount, N=673_287, paid=True))]
+                    ('paid', dict(text=no_amount, N=673_287, paid=True)),
+                    # invoice-can-send (BR-286, plan v2 D3, Q1): the wallet can send 110 000, one channel 60 000
+                    ('lnOne', dict(text=no_amount_one, N=110_000, one=60_000)),
+                    ('fixedOne', dict(text=with_amount_one, N=110_000, one=60_000)),
+                    ('lnSplit', dict(text=no_amount, N=110_000, one=60_000))]
         out = _run('invoice', _INVOICE_SCENE, jobs=[j for _n, j in cls.JOBS], timeout=int(os.environ.get('TILE_TIMEOUT', '600')))
         cls.errors = out['pythonErrors']
         cls.jobs = {n: r for (n, _j), r in zip(cls.JOBS, out['jobs'])}
@@ -970,6 +982,30 @@ class TestInvoiceLine(unittest.TestCase):
         self.assertEqual((True, True), (r['before']['send']['shown'], r['before']['send']['enabled']))
         self.assertEqual((True, False), (r['waited']['send']['shown'], r['waited']['send']['enabled']))
         self.assertEqual(r['waited']['field']['text'], r['after']['field']['text'])
+
+
+    def test_br286_one_channel_for_an_invoice_that_cannot_be_split(self):
+        """invoice-can-send (BR-286, plan v2 D3, Q1): an invoice without the MPP bit — the line, its tap and the
+        fixed-amount row take what one channel can send; an MPP invoice keeps the wallet's figure"""
+        # (one subTest per assertion: each is shown red on its own when its expectation is flipped)
+        r = self.jobs['lnOne']
+        with self.subTest('line'):
+            self.assertEqual((True, True, 'Can send: 60 000 sat'),
+                             (r['before']['send']['shown'], r['before']['send']['enabled'], r['before']['send']['text']))
+        with self.subTest('tap'):
+            self.assertEqual([60_000, 60_000_000], r['override'])
+        f = self.jobs['fixedOne']['before']
+        with self.subTest('row'):
+            self.assertEqual((False, True, '60 000 sat'),
+                             (f['send']['shown'], f['oldRow'], f['oldText'].replace('\u00a0', ' ')))
+        r = self.jobs['lnSplit']
+        with self.subTest('mpp line'):
+            self.assertEqual('Can send: 110 000 sat', r['before']['send']['text'])
+        with self.subTest('mpp tap'):
+            self.assertEqual([110_000, 110_000_000], r['override'])
+        f = self.jobs['fixed']['before']
+        with self.subTest('mpp row'):
+            self.assertEqual('673 287 sat', f['oldText'].replace('\u00a0', ' '))
 
 
 class TestReceiveLines(unittest.TestCase):

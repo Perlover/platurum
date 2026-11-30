@@ -311,7 +311,9 @@ Item {
             var amountToSend = invoice.amountOverride.isEmpty
                 ? invoice.amount.satsInt
                 : invoice.amountOverride.satsInt
-            if (amountToSend > Daemon.currentWallet.lightningCanSend.satsInt) {
+            // Platurum (BR-286, plan invoice-can-send v2 D3): the invoice's «Can send» (one channel's for an invoice
+            // that cannot be split)
+            if (amountToSend > invoice.lightningCanSend.satsInt) {
                 lninvoiceButPayOnchain = true
             }
         }

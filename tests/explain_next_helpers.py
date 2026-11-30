@@ -104,11 +104,17 @@ def future(wallet, value: int, address: str, *, wanted_height: int) -> Transacti
     return tx
 
 
-def bolt11(*, amount_msat, fallback: str = None, date: int = None, expiry: int = 3600) -> str:
-    """a real BOLT-11 invoice of a made-up node"""
+def bolt11(*, amount_msat, fallback: str = None, date: int = None, expiry: int = 3600, mpp=True) -> str:
+    """a real BOLT-11 invoice of a made-up node. `mpp` (invoice-can-send, plan v2 D7, F5): True — the payee takes a
+    split payment (BASIC_MPP_OPT), 'req' — the same by the other bit of the pair (BASIC_MPP_REQ only), False — it does
+    not (an invoice the core sends in one part over one channel)"""
     privkey = os.urandom(32)
-    tags = [('d', 'explain-next'), ('c', 144), ('x', expiry),
-            ('9', LnFeatures.VAR_ONION_REQ | LnFeatures.PAYMENT_SECRET_REQ)]
+    features = LnFeatures.VAR_ONION_REQ | LnFeatures.PAYMENT_SECRET_REQ
+    if mpp == 'req':
+        features |= LnFeatures.BASIC_MPP_REQ
+    elif mpp:
+        features |= LnFeatures.BASIC_MPP_OPT
+    tags = [('d', 'explain-next'), ('c', 144), ('x', expiry), ('9', features)]
     if fallback:
         tags.append(('f', fallback))
     lnaddr = BOLT11Addr(paymenthash=os.urandom(32),

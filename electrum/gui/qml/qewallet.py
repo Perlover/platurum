@@ -76,11 +76,27 @@ class MoneySnapshot(NamedTuple):
     can_send: 'CanSendBreakdown'
     can_receive: 'CanReceiveBreakdown'   # BR-163 (was num_sats_can_receive(): its total is that figure)
     cards: dict                          # BR-163: {channel_id: ExplainCards} (LNWallet.explain_cards)
+    one_channel_msat: int = 0            # BR-286: one_channel_msat(can_send, …) — what ONE channel can send
 
 
 # the made-up example of the "Can send" window (design-v2 6, mockups-v2 model.py): node A held by its limit, node B by
 # its balance; the routing allowance and the total come from the core's own estimate with the user's fee setting
 EXPLAIN_EXAMPLE = dict(aL=512_300, a=300_000, bL=203_400, bR=2_000, bF=1_520, b=199_880, ln=512_300 + 203_400)
+
+
+def one_channel_msat(bd: 'CanSendBreakdown', fee_reserve: Callable[[Decimal], int]) -> int:
+    """Platurum (BR-286, plan invoice-can-send v2 D1): what ONE channel can send, in msat — the "Can send" figure of an
+    invoice that cannot be split (no MPP bit: the core sends it in one part over one channel). The same arithmetic as
+    the wallet's figure (total_of of LNWallet.can_send_breakdown) applied to the largest sending channel alone: what it
+    gives, minus the routing fee allowance (`fee_reserve`: LNWallet.estimate_fee_reserve_for_total_amount, whole sat,
+    rounded up) of that amount, at least 0 — and never above the wallet's own figure (`bd.total`): the allowance is
+    rounded up to a whole sat, so one channel net of its allowance can come out a sat above all channels net of theirs."""
+    gives = [r.gives_msat for r in bd.rows if r.sending and r.gives_msat is not None]
+    if not gives:
+        return 0
+    largest = max(gives)
+    one = max(largest - 1000 * int(fee_reserve(Decimal(largest) / 1000)), 0)
+    return min(one, int(bd.total * 1000))
 
 
 def _sat_floor(msat: int) -> int:
@@ -873,7 +889,9 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
             except Exception as e:
                 self._logger.exception(f'explain_cards: {type(e).__name__}')
                 cards = {}
-            snap = MoneySnapshot(lightning=lightning, can_send=can_send, can_receive=can_receive, cards=cards)
+            snap = MoneySnapshot(lightning=lightning, can_send=can_send, can_receive=can_receive, cards=cards,
+                                 one_channel_msat=one_channel_msat(can_send,
+                                                                   lnworker.estimate_fee_reserve_for_total_amount))
         self._money_computes += 1
         self._money = (key, snap)
         self._write_money_objects()
@@ -912,6 +930,14 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanSend(self):
         return self._money_figure(self._lightningcansend, lambda m: m.can_send.total)
+
+    def lightning_can_send_one_channel_msat(self) -> Optional[int]:
+        """Platurum (BR-286, plan invoice-can-send v2 D1, D3): what ONE channel can send (msat), from the same snapshot as
+        lightningCanSend; None without Lightning"""
+        if not self.isLightning:
+            return None
+        snap = self._money_snapshot()
+        return None if snap is None else snap.one_channel_msat
 
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def lightningCanReceive(self):

@@ -914,9 +914,11 @@ M3BottomSheet {
             }
             // 'pay', a Lightning branch: «Why less» while «Can send» is below the Lightning balance — the paragraph of the
             // "Lightning" window and its link to the full "Can send" window (it replaces this sheet)
+            // (BR-286, plan invoice-can-send v2 D5: not for an invoice that cannot be split — `p.one`: its «Can send» is
+            // one channel's, the window would show the wallet's)
             SectionHead {
                 objectName: 'explainPayWhyHead'
-                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0)
+                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0) && !root.p.one
                 Layout.topMargin: m3.space4
                 Layout.bottomMargin: m3.space4
                 jumpShown: root._known
@@ -924,7 +926,7 @@ M3BottomSheet {
             }
             M3Text {
                 objectName: 'explainPayWhy'
-                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0)
+                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0) && !root.p.one
                 Layout.fillWidth: true
                 role: 'bodyMedium'
                 color: m3.surfaceVariantOn
@@ -933,7 +935,7 @@ M3BottomSheet {
             }
             PayLink {
                 objectName: 'explainPayWhyLink'
-                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0)
+                visible: root._pay && root._pLn && !root._pOk && (root.p.C || 0) < (root.p.L || 0) && !root.p.one
                 text: root._t(qsTranslate('ExplainMoney', 'Can send: %1, why less')).arg(m3.styledText(Config.formatSats(root.p.C || 0, true).replace(/ (?=\S+$)/, '\u00a0')))
                 onClicked: app.explainMoney('canSend', true)
             }
@@ -1169,7 +1171,9 @@ M3BottomSheet {
                 implicitHeight: nowColumn.implicitHeight + 2 * m3.space12
                 radius: m3.radiusM
                 color: m3.surfaceContainerHigh
-                visible: root._known && !root._chan
+                // BR-286 (plan invoice-can-send v2 D5, F1): no block for an invoice that cannot be split while one
+                // channel can send less than the wallet — the block's «Can send» is the wallet's, the card's one channel's
+                visible: root._known && !root._chan && !(root._pay && root.p.one)
 
                 ColumnLayout {
                     id: nowColumn

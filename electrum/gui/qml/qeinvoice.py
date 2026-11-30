@@ -1,5 +1,6 @@
 import copy
 import threading
+from decimal import Decimal
 from enum import IntEnum
 from typing import Optional, Dict, Any, Tuple
 from urllib.parse import urlparse
@@ -13,7 +14,7 @@ from electrum.invoices import (
     PR_BROADCASTING, PR_BROADCAST, LN_EXPIRY_NEVER
 )
 from electrum.transaction import PartialTxOutput, TxOutput
-from electrum.lnutil import format_short_channel_id
+from electrum.lnutil import format_short_channel_id, LnFeatures
 from electrum.lnurl import LNURL6Data, make_lnurl_pay_record, success_action_view
 from electrum.lnchannel import PeerState, ChannelState
 from electrum.bitcoin import COIN, address_to_script
@@ -93,6 +94,7 @@ class QEInvoice(QObject, QtEventListener):
         self._lnprops = {}
         self._amount = QEAmount()
         self._amountOverride = QEAmount()
+        self._lightningCanSend = QEAmount()   # BR-286: the page's «Can send» for THIS invoice
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -220,6 +222,33 @@ class QEInvoice(QObject, QtEventListener):
     @pyqtSlot()
     def _on_amountoverride_value_changed(self):
         self.update_status()
+
+    # --- Platurum (BR-286, plan invoice-can-send v2 D2, D3): «Can send» for THIS invoice ---
+    def _one_part_only(self) -> bool:
+        """a Lightning invoice that cannot be split: without the MPP bit the core sends it in ONE part over one channel
+        (LNWallet.create_routes_for_payment skips every split configuration; the same predicate as there)"""
+        if self.invoiceType != QEInvoice.Type.LightningInvoice or not self._effectiveInvoice:
+            return False
+        return not self._effectiveInvoice._lnaddr.get_features().supports(LnFeatures.BASIC_MPP_OPT)
+
+    def _one_channel_msat(self) -> Optional[int]:
+        """what one channel can send (msat, the wallet's money snapshot) when THIS invoice cannot be split; else None"""
+        if not self._wallet or not self._one_part_only():
+            return None
+        return self._wallet.lightning_can_send_one_channel_msat()
+
+    lightningCanSendChanged = pyqtSignal()
+    @pyqtProperty(QEAmount, notify=lightningCanSendChanged)
+    def lightningCanSend(self):
+        """the page's «Can send» (the line under the amount, its tap, the row, PaymentFlow's «Pay on-chain instead?»):
+        the wallet's figure, or for an invoice that cannot be split what one channel can send (whole sat, as the
+        wallet's figure); 0 without a wallet"""
+        if not self._wallet:
+            self._lightningCanSend.satsInt = 0
+            return self._lightningCanSend
+        one = self._one_channel_msat()
+        self._lightningCanSend.satsInt = one // 1000 if one is not None else self._wallet.lightningCanSend.satsInt
+        return self._lightningCanSend
 
     statusChanged = pyqtSignal()
     @pyqtProperty(int, notify=statusChanged)
@@ -372,6 +401,7 @@ class QEInvoice(QObject, QtEventListener):
         self.invoiceChanged.emit()
         self.statusChanged.emit()
         self.isSavedChanged.emit()
+        self.lightningCanSendChanged.emit()   # BR-286 (plan v2 D3)
 
         self.set_status_timer()
 
@@ -468,10 +498,17 @@ class QEInvoice(QObject, QtEventListener):
 
     @pyqtSlot()
     def recheckOnBalance(self):
-        """the page's re-check on the wallet's balanceChanged: only while it shows the refusal, or for an on-chain
-        invoice (no event of its own re-checks it on a new transaction); a «Payment failed: ...» line stays"""
-        if self._insufficient or self.invoiceType == QEInvoice.Type.OnchainInvoice:
+        """the page's re-check on the wallet's balanceChanged: while it shows the refusal, for an on-chain invoice (no
+        event of its own re-checks it on a new transaction), and — BR-287 (plan invoice-can-send v2 D4) — for an unpaid
+        Lightning invoice it can pay (the routing fee setting lowers «Can send» without a channel event); a «Payment
+        failed: ...» line stays (a failed invoice is not re-checked). Then the page's «Can send» is read anew."""
+        if not self._wallet:
+            return
+        if (self._insufficient or self.invoiceType == QEInvoice.Type.OnchainInvoice
+                or (self.invoiceType == QEInvoice.Type.LightningInvoice and self.canPay
+                    and self.status == PR_UNPAID)):
             self.update_status()
+        self.lightningCanSendChanged.emit()
 
     @pyqtSlot(result='QVariantMap')
     def explainPay(self):
@@ -521,12 +558,19 @@ class QEInvoice(QObject, QtEventListener):
         connected = bool(callable(is_connected) and is_connected())
         snap = self._wallet._money_snapshot() if lnworker else None
         C = int(snap.can_send.total) if snap else 0
+        # BR-286 (plan invoice-can-send v2 D5, E1): an invoice that cannot be split — C is what ONE channel can send;
+        # `one`: that figure is below the wallet's (the sheet then shows no figure of the wallet)
+        one_part = self._one_part_only()
+        if snap and one_part:
+            C = snap.one_channel_msat // 1000
+        one = bool(snap) and one_part and snap.one_channel_msat < int(snap.can_send.total * 1000)
         L = int(snap.lightning.total) if snap else 0
         # Platurum (BR-193, plan lnurl-success D10): the fallback address the page would pay to — none for an aes reply
         address = self._payable_address()
         withheld = bool(self.address) and not address
         base = dict(kind='ln', A=A_msat, aMsat=a_msat, C=C, L=L, S=S, H=H, hasAddress=bool(address),
-                    connected=connected, chainRow='', chainMore=False, lnMore='', next=[], D=0, why='', path='')
+                    connected=connected, chainRow='', chainMore=False, lnMore='', next=[], D=0, why='', path='',
+                    one=one)
         if self.get_max_spendable_lightning() * 1000 >= A_msat:
             lnaddr = self._effectiveInvoice._lnaddr
             if lnaddr.amount and A_msat < lnaddr.amount * COIN * 1000:
@@ -560,17 +604,19 @@ class QEInvoice(QObject, QtEventListener):
                 lead = 'ln'
             m['lead'] = lead
             m['lnMore'] = 'more' if L * 1000 > A_msat else 'less' if L * 1000 < A_msat else ''
-        m['next'] = self._pay_next(cs, A_msat=A_msat, a_msat=a_msat, C=C, connected=connected)
+        m['next'] = self._pay_next(cs, A_msat=A_msat, a_msat=a_msat, C=C, connected=connected, one_part=one_part)
         return m
 
-    def _pay_next(self, cs, *, A_msat: int, a_msat: bool, C: int, connected: bool) -> list:
+    def _pay_next(self, cs, *, A_msat: int, a_msat: bool, C: int, connected: bool, one_part: bool = False) -> list:
         """design 4.3, first match: rule 1 — the channels out only for the connection (as explain_next_step filters
         them) would raise the printed figure: «… up to N: at least the invoice» (N at A's precision, floored, so the
         words agree with the digits), or «… still less than the invoice» and then rule 2 or 3; rules 2-3 — the shared
         explain_next_limits, without the "Can send" window's precondition (design §13 p.3)"""
         out = []
+        # BR-286 (plan v2 D5): rule 1's figure is a SUM over the channels (total_if_online) — not for an invoice that
+        # cannot be split; rules 2-3 describe every counted row and stay
         offline = [r for r in cs.rows if r.reason in ('offline', 'connecting') and not r.frozen
-                   and (r.gives_msat or 0) > 0 and r.channel_id in cs.online_only]
+                   and (r.gives_msat or 0) > 0 and r.channel_id in cs.online_only] if not one_part else []
         if offline:
             tio_msat = int(cs.total_if_online * 1000)
             N = tio_msat if a_msat else (tio_msat // 1000) * 1000
@@ -613,7 +659,13 @@ class QEInvoice(QObject, QtEventListener):
         return self._wallet.wallet.get_spendable_balance_sat()
 
     def get_max_spendable_lightning(self):
-        return self._wallet.wallet.lnworker.num_sats_can_send() if self._wallet.wallet.lnworker else 0
+        # Platurum (BR-286, plan invoice-can-send v2 D2): an invoice that cannot be split is sent over ONE channel —
+        # what one channel can send (the money snapshot), never above the wallet's live figure
+        if not self._wallet.wallet.lnworker:
+            return 0
+        can_send = self._wallet.wallet.lnworker.num_sats_can_send()
+        one = self._one_channel_msat()
+        return can_send if one is None else min(can_send, Decimal(one) / 1000)
 
     def count_connecting_channels(self) -> int:
         """Return count of channels that would become usable as soon as they are reestablished until a timeout"""
@@ -720,6 +772,7 @@ class QEInvoiceParser(QEInvoice):
         self.set_userinfo('')
         self._set_insufficient(False)   # BR-164
         self.invoiceChanged.emit()
+        self.lightningCanSendChanged.emit()   # BR-286 (plan v2 D3, F7)
 
     def setValidOnchainInvoice(self, invoice: Invoice):
         self._logger.debug('setValidOnchainInvoice')
@@ -739,6 +792,7 @@ class QEInvoiceParser(QEInvoice):
         self.setInvoiceType(QEInvoice.Type.LNURLPayRequest)
         self._effectiveInvoice = None
         self.invoiceChanged.emit()
+        self.lightningCanSendChanged.emit()   # BR-286 (plan v2 D3, F7)
 
     def create_onchain_invoice(self, *, outputs, message, uri):
         return self._wallet.wallet.create_invoice(

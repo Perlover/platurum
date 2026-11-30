@@ -8,7 +8,7 @@ from electrum.bitcoin import DummyAddress
 from electrum.util import format_time, TxMinedInfo
 from electrum.transaction import tx_from_any, Transaction, PartialTransaction
 from electrum.network import Network
-from electrum.address_synchronizer import TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED, TX_HEIGHT_FUTURE
+from electrum.address_synchronizer import TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED, TX_HEIGHT_FUTURE, TX_HEIGHT_LOCAL
 from electrum.wallet import TxSighashDanger
 from electrum.fee_policy import FeePolicy
 
@@ -57,6 +57,7 @@ class QETxDetails(QObject, QtEventListener):
         self._can_save_as_local = False
         self._can_remove = False
         self._can_sign = False
+        self._saved_state_text = ''  # BR-296 (plan v2 D9): the LOCAL commitment of a channel closed from its saved copy
         self._gated = False  # Platurum (BR-259, track open-gate): the funding tx of an opening that waits
         self._is_unrelated = False
         self._is_complete = False
@@ -295,6 +296,46 @@ class QETxDetails(QObject, QtEventListener):
     def gated(self):
         return self._gated
 
+    def _saved_state_line(self) -> str:
+        """BR-296 (plan v2 D9, check v2 E2): for a LOCAL tx only — the line of a published commitment from a channel's
+        saved copy (the wallet sends it itself; under a proof, sending it gives the node the channel), '' for any other
+        tx. The stored entries are matched by txid first; the core's check runs only for the one match (it returns
+        before building anything for a published entry). An error → withheld with the plain line (the safe side)."""
+        if not self._txid or self._wallet is None or self._wallet.wallet.lnworker is None:
+            return ''
+        try:
+            if self._wallet.wallet.adb.get_tx_height(self._txid).height() != TX_HEIGHT_LOCAL:
+                return ''
+            lw = self._wallet.wallet.lnworker
+            for h, entry in list(lw.db.get_dict('imported_channel_states').items()):
+                pub = (entry or {}).get('published') or {}
+                if pub.get('txid') != self._txid or pub.get('state') not in ('signed', 'sent', 'not_accepted'):
+                    continue
+                cid = bytes.fromhex(h)
+                if lw.check_close_from_saved_state(cid).refusal == 'proven':
+                    from .qechanneldetails import from_state_progress_text
+                    cb = lw.channel_backups.get(cid)
+                    node = (lw.lnpeermgr.get_node_alias(cb.node_id) or cb.node_id.hex()[:16]) if cb else h[:16]
+                    return from_state_progress_text('proven', node)
+                return _('This is the closing transaction of a channel from its saved copy: the wallet sends it by '
+                         'itself.', context='ChannelBackup')
+        except Exception:
+            self._logger.exception('saved state: the transaction page')
+            return _('This is the closing transaction of a channel from its saved copy: the wallet sends it by '
+                     'itself.', context='ChannelBackup')
+        return ''
+
+    def _refuse_saved_state(self, what: str) -> bool:
+        """the slots refuse too: a QML that shows Broadcast or Share anyway cannot send or export the commitment"""
+        if self._wallet is not None and self._tx is not None and self._saved_state_line():
+            self._logger.info(f'{what}: refused, the closing transaction from a saved copy is sent by the wallet')
+            return True
+        return False
+
+    @pyqtProperty(str, notify=detailsChanged)
+    def savedStateText(self):
+        return self._saved_state_text
+
     @pyqtProperty(str, notify=detailsChanged)
     def gateText(self):
         return _('Waiting for the channel backup: not sent yet.', context='ChannelBackup') if self._gated else ''
@@ -449,6 +490,10 @@ class QETxDetails(QObject, QtEventListener):
         self._gated = self._is_gated()
         if self._gated:
             self._can_sign = self._can_broadcast = self._can_remove = False
+        # BR-296 (plan v2 D9, E4): the LOCAL commitment from a saved copy — no Broadcast, no Share/export
+        self._saved_state_text = self._saved_state_line()
+        if self._saved_state_text:
+            self._can_broadcast = False
 
         self.detailsChanged.emit()
 
@@ -502,7 +547,7 @@ class QETxDetails(QObject, QtEventListener):
     @pyqtSlot()
     def broadcast(self):
         assert self._tx.is_complete()
-        if self._refuse_gated('broadcast'):
+        if self._refuse_gated('broadcast') or self._refuse_saved_state('broadcast'):
             return
 
         try:
@@ -583,7 +628,7 @@ class QETxDetails(QObject, QtEventListener):
 
     @pyqtSlot(result='QVariantList')
     def getSerializedTx(self):
-        if self._refuse_gated('export'):
+        if self._refuse_gated('export') or self._refuse_saved_state('export'):
             return []
         txqr = self._tx.to_qr_data()
         label = ""

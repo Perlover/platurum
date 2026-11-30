@@ -187,6 +187,44 @@ ChannelBackup	The saved state of this channel cannot be used to close it yoursel
 ChannelBackup	Payment in progress: the state is written when it ends	1	regex		MONEY_RE: Payment
 ChannelBackup	State written · No. {} · {}	0	agent	the channel state in the channel backup (BR-267 state-write)	details.state.written: a number and a time
 ChannelBackup	State not written since {}	0	agent	the channel state in the channel backup (BR-267 state-write)	details.state.pending: a time
+ChannelBackup	{node} answered: the request to close the channel is delivered. While the node can be reached, the wallet never closes the channel from the saved copy.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it.	1	regex		MONEY_RE: payment
+ChannelBackup	The saved state of this channel must not be published. Only {node} can close the channel now.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	A newer backup of this wallet has no saved state for this channel, so this copy cannot be trusted.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	Two devices with this wallet used this channel. Close it from the device that used it last.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The saved state does not match this channel and cannot be used.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The channel is already being closed on the blockchain.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The wallet has not read this channel from the blockchain yet. Try again when it has.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	{node} showed that this copy is out of date: the channel cannot be closed from it.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest one.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The closing transaction from the saved copy is already sent. Its progress is on the channel page.	1	regex		MONEY_RE: sent
+ChannelBackup	The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The wallet's map of the Lightning network is still loading. Try again in a few minutes.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The wallet has no working connection to the network right now, so it cannot tell whether {node} is silent. Try again when it is connected.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The wallet is still loading its history. Try again when it has finished.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The attempt to reach {node} failed. Try again later.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The wallet is already checking a channel of {node}. Try again in a minute.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The channel could not be closed from the saved copy now ({}). Try again later.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	in about {days} day ({n} blocks) after the closing transaction is in a block	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	Closing transaction sent. Your funds can be taken in about {days} day ({n} blocks) after it is in a block.	1	regex		MONEY_RE: sent
+ChannelBackup	Closed: the closing transaction is in a block. Your part can be taken after {n} more block; the wallet takes it while it is open.	1	regex		MONEY_RE: more
+ChannelBackup	The closing transaction from the saved copy is sent: waiting for a block.	1	regex		MONEY_RE: sent
+ChannelBackup	Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it is open.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The closing transaction from the saved copy is not in the network now. The wallet sends it again by itself each time it is opened or comes back to the screen.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The network did not accept the closing transaction: often its fee is below what the network takes now. The wallet sends it again by itself each time it is opened or comes back to the screen; this version cannot raise the fee.	1	regex		MONEY_RE: fee
+ChannelBackup	The closing transaction from the saved copy is signed but not sent yet. The wallet sends it by itself the next time it is opened or comes back to the screen.	1	regex		MONEY_RE: sent
+ChannelBackup	At the last check the wallet did not send the closing transaction again: {reason} It checks again each time it is opened.	1	regex		MONEY_RE: send
+ChannelBackup	{node} showed that this copy is out of date: the wallet will not send its closing transaction. Sending it would give the node everything in this channel.	1	regex		MONEY_RE: send
+ChannelBackup	The closing transaction from the saved copy is in the network, but {node} showed that this copy is out of date: the node can take everything in this channel.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The funds of this channel are back in this wallet.	1	regex		MONEY_RE: funds
+ChannelBackup	The wallet no longer sends its closing transaction from the saved copy: {reason}	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk.	1	regex		MONEY_RE: payments
+ChannelBackup	If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	The fee of this copy is below the fees of today and cannot be raised: the transaction may wait long for a block.	1	regex		MONEY_RE: fee
+ChannelBackup	Checking the copy: the wallet reads the backup files again, tries {node} once more and looks at the blockchain. This can take a few minutes.	1	regex		MONEY_RE: more
+ChannelBackup	It shows in the history as not sent: do not press Broadcast, the wallet sends it itself.	1	regex		MONEY_RE: sent
 ChannelDetails	Local	0	implementer		channel initiator side (who opened the channel), not an amount
 ChannelDetails	Remote	0	implementer		channel initiator side (who opened the channel), not an amount
 ChannelDetails	Channel Backup	0	implementer		channel type name of a backup channel
@@ -195,6 +233,7 @@ ChannelDetails	Channel Backup	0	implementer		channel type name of a backup chann
 	To prevent that, please save this channel backup.	0	agent		channel backup advice
 	It may be imported in another wallet with the same seed.	0	agent		channel backup advice
 ChannelBackup	{} did not answer. Try again later.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.offline: the close request did not reach the node
+ChannelBackup	Close the channel from the saved copy?	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 	Close Lightning channel?	1	agent	action	close channel with funds
 	Could not close channel: 	1	agent	action	close channel failure
 ChannelBackup	Opening cancelled. Your funds have not moved.	1	regex		MONEY_RE: funds
@@ -325,6 +364,7 @@ ChannelBackup	Request closing	1	agent	the step «Get your Lightning funds back»
 	You are offline.	0	agent		offline notice
 	Confirm Lightning swap?	1	regex		MONEY_RE: swap
 	Invalid transaction	0	agent		transaction parse error
+ChannelBackup	This is the closing transaction of a channel from its saved copy: the wallet sends it by itself.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 ChannelBackup	Waiting for the channel backup: not sent yet.	1	regex		MONEY_RE: sent
 	removed	1	agent	status	transaction status in details
 	Transaction not found	0	agent		transaction lookup error
@@ -970,7 +1010,7 @@ RbfCancelDialog|	Old fee rate	1	regex		MONEY_RE: fee
 RbfCancelDialog|	New fee	1	regex		MONEY_RE: fee
 RbfCancelDialog|	Ok	0	agent		generic button
 ChannelBackup|	Channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup|	With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel.	1	regex		MONEY_RE: payments
+ChannelBackup|	With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel.	1	regex		MONEY_RE: payments
 ChannelBackup|	Where to keep it	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	“%1”	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?	1	agent	the channel backup (BR-259)	opt.local.q: decides what protects the funds
@@ -1005,7 +1045,7 @@ ChannelBackup|	Only this wallet opens the backup: the same seed and the same cus
 ChannelBackup|	How the funds come back	1	regex		MONEY_RE: funds
 ChannelBackup|	Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet.	1	regex		MONEY_RE: balance
 ChannelBackup|	How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it.	1	regex		MONEY_RE: amounts
-ChannelBackup|	Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself.	1	regex		MONEY_RE: funds
+ChannelBackup|	If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself.	1	regex		MONEY_RE: funds
 ChannelBackup|	Later	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.later
 ChannelBackup|	You can come back to this in Settings → “Channel backup”.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.later.note: where to come back
 main|	Cancel	0	agent		generic cancel
@@ -1085,7 +1125,15 @@ CloseChannelDialog|	Choose closing method	1	agent	action	channel closing method
 CloseChannelDialog|	Cooperative close	1	agent	action	channel close method
 CloseChannelDialog|	Request Force-close	1	agent	action	channel force close
 CloseChannelDialog|	Local Force-close	1	agent	action	channel force close
+CloseChannelDialog|	Close now from the saved state	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+CloseChannelDialog|	State saved	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+CloseChannelDialog|	State number	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+CloseChannelDialog|	At that moment	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+CloseChannelDialog|	no payments in progress	1	regex		MONEY_RE: payments
+CloseChannelDialog|	Comes back to this wallet	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 CloseChannelDialog|	Closing...	1	agent	action	channel closing in progress
+CloseChannelDialog|	I understand: if the copy is out of date, I can lose everything in this channel	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+CloseChannelDialog|	Close from the copy	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 CloseChannelDialog|	Close channel	1	agent	action	close channel with funds
 CloseChannelDialog|	Save channel backup and force close	1	agent	action	force close channel
 CloseChannelDialog|	Channel closed. You may need to wait at least %1 block, because of CSV delays	1	regex		MONEY_RE: at least

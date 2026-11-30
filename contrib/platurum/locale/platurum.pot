@@ -5,7 +5,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
-"X-Platurum-SourceStringCount: 3307\n"
+"X-Platurum-SourceStringCount: 3355\n"
 
 #: electrum/base_crash_reporter.py:71
 msgid "Something went wrong while executing Electrum."
@@ -493,37 +493,37 @@ msgstr ""
 msgid "Payment received: {}"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1329 electrum/gui/qml/qeapp.py:1345
-#: electrum/gui/qml/qeapp.py:1396 electrum/gui/qml/qeapp.py:1446
+#: electrum/gui/qml/qeapp.py:1354 electrum/gui/qml/qeapp.py:1370
+#: electrum/gui/qml/qeapp.py:1421 electrum/gui/qml/qeapp.py:1471
 msgid "Could not collect the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1339 electrum/gui/qml/qeapp.py:1437
+#: electrum/gui/qml/qeapp.py:1364 electrum/gui/qml/qeapp.py:1462
 msgid "Collecting the log..."
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1348 electrum/gui/qml/qeapp.py:1449
+#: electrum/gui/qml/qeapp.py:1373 electrum/gui/qml/qeapp.py:1474
 msgid "The log is empty"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1353 electrum/gui/qml/qeapp.py:1358
+#: electrum/gui/qml/qeapp.py:1378 electrum/gui/qml/qeapp.py:1383
 msgid "Platurum log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1357 electrum/gui/qml/qeapp.py:1458
+#: electrum/gui/qml/qeapp.py:1382 electrum/gui/qml/qeapp.py:1483
 msgid "Saved to Downloads"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1361 electrum/gui/qml/qeapp.py:1462
+#: electrum/gui/qml/qeapp.py:1386 electrum/gui/qml/qeapp.py:1487
 msgid "Could not save the log"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1452
+#: electrum/gui/qml/qeapp.py:1477
 msgctxt "Preferences"
 msgid "Share full log file"
 msgstr ""
 
-#: electrum/gui/qml/qeapp.py:1565
+#: electrum/gui/qml/qeapp.py:1590
 msgid "Sending crash reports is turned off in Platurum."
 msgstr ""
 
@@ -886,50 +886,262 @@ msgctxt "ChannelBackup"
 msgid "State not written since {}"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:185
+#: electrum/gui/qml/qechanneldetails.py:46
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answered: the request to close the channel is delivered. While the node can be reached, the wallet never closes the channel from the saved copy."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:48
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:51
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:54
+msgctxt "ChannelBackup"
+msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:56
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel must not be published. Only {node} can close the channel now."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:58
+msgctxt "ChannelBackup"
+msgid "A newer backup of this wallet has no saved state for this channel, so this copy cannot be trusted."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:60
+msgctxt "ChannelBackup"
+msgid "Two devices with this wallet used this channel. Close it from the device that used it last."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:62
+msgctxt "ChannelBackup"
+msgid "The saved state does not match this channel and cannot be used."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:63
+msgctxt "ChannelBackup"
+msgid "The channel is already being closed on the blockchain."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:64
+msgctxt "ChannelBackup"
+msgid "The wallet has not read this channel from the blockchain yet. Try again when it has."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:66
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the channel cannot be closed from it."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:68
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest one."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:70
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:72
+msgctxt "ChannelBackup"
+msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:74
+msgctxt "ChannelBackup"
+msgid "The wallet's map of the Lightning network is still loading. Try again in a few minutes."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:76
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet has no working connection to the network right now, so it cannot tell whether {node} is silent. Try again when it is connected."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:78
+msgctxt "ChannelBackup"
+msgid "The wallet is still loading its history. Try again when it has finished."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:79
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The attempt to reach {node} failed. Try again later."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:80
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet is already checking a channel of {node}. Try again in a minute."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:85
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel could not be closed from the saved copy now ({}). Try again later."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:105
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "in about {days} day ({n} blocks) after the closing transaction is in a block"
+msgid_plural "in about {days} days ({n} blocks) after the closing transaction is in a block"
+
+#: electrum/gui/qml/qechanneldetails.py:112
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closing transaction sent. Your funds can be taken in about {days} day ({n} blocks) after it is in a block."
+msgid_plural "Closing transaction sent. Your funds can be taken in about {days} days ({n} blocks) after it is in a block."
+
+#: electrum/gui/qml/qechanneldetails.py:121
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken after {n} more block; the wallet takes it while it is open."
+msgid_plural "Closed: the closing transaction is in a block. Your part can be taken after {n} more blocks; the wallet takes it while it is open."
+
+#: electrum/gui/qml/qechanneldetails.py:126
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is sent: waiting for a block."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:127
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it is open."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:129
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is not in the network now. The wallet sends it again by itself each time it is opened or comes back to the screen."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:131
+msgctxt "ChannelBackup"
+msgid "The network did not accept the closing transaction: often its fee is below what the network takes now. The wallet sends it again by itself each time it is opened or comes back to the screen; this version cannot raise the fee."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:134
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is signed but not sent yet. The wallet sends it by itself the next time it is opened or comes back to the screen."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:136
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "At the last check the wallet did not send the closing transaction again: {reason} It checks again each time it is opened."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:138
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the wallet will not send its closing transaction. Sending it would give the node everything in this channel."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:140
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is in the network, but {node} showed that this copy is out of date: the node can take everything in this channel."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:142
+msgctxt "ChannelBackup"
+msgid "The funds of this channel are back in this wallet."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:143
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:154
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:165
+msgctxt "ChannelBackup"
+msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:170
+msgctxt "ChannelBackup"
+msgid "The fee of this copy is below the fees of today and cannot be raised: the transaction may wait long for a block."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:175
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Checking the copy: the wallet reads the backup files again, tries {node} once more and looks at the blockchain. This can take a few minutes."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:180
+msgctxt "ChannelBackup"
+msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:392
 msgctxt "ChannelDetails"
 msgid "Local"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:186
+#: electrum/gui/qml/qechanneldetails.py:393
 msgctxt "ChannelDetails"
 msgid "Remote"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:275
+#: electrum/gui/qml/qechanneldetails.py:482
 msgctxt "ChannelDetails"
 msgid "Channel Backup"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:308
+#: electrum/gui/qml/qechanneldetails.py:755
 #, python-brace-format
 msgid "If you force-close this channel, the funds you have in it will not be available for {} block."
 msgid_plural "If you force-close this channel, the funds you have in it will not be available for {} blocks."
 
-#: electrum/gui/qml/qechanneldetails.py:311
+#: electrum/gui/qml/qechanneldetails.py:758
 msgid "During that time, funds will not be recoverable from your seed, and may be lost if you lose your device."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:312
+#: electrum/gui/qml/qechanneldetails.py:759
 msgid "To prevent that, please save this channel backup."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:313
+#: electrum/gui/qml/qechanneldetails.py:760
 msgid "It may be imported in another wallet with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:352
+#: electrum/gui/qml/qechanneldetails.py:801
 #: electrum/gui/qml/qechannelrestore.py:400
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} did not answer. Try again later."
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:396
+#: electrum/gui/qml/qechanneldetails.py:850
+msgctxt "ChannelBackup"
+msgid "Close the channel from the saved copy?"
+msgstr ""
+
+#: electrum/gui/qml/qechanneldetails.py:914
 msgid "Close Lightning channel?"
 msgstr ""
 
-#: electrum/gui/qml/qechanneldetails.py:440
+#: electrum/gui/qml/qechanneldetails.py:958
 msgid "Could not close channel: "
 msgstr ""
 
@@ -1235,7 +1447,7 @@ msgid "Already closed · the funds will come by themselves"
 msgstr ""
 
 #: electrum/gui/qml/qechannelrestore.py:402
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:208
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:359
 msgctxt "CloseChannelDialog|"
 msgid "Request sent"
 msgstr ""
@@ -1276,12 +1488,12 @@ msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:555
+#: electrum/gui/qml/qechannelrestore.py:575
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
 msgstr ""
 
-#: electrum/gui/qml/qechannelrestore.py:572
+#: electrum/gui/qml/qechannelrestore.py:592
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr ""
@@ -1323,7 +1535,7 @@ msgstr ""
 msgid "Error renaming wallet:\n"
 msgstr ""
 
-#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3632
+#: electrum/gui/qml/qeinvoice.py:34 electrum/lnworker.py:3825
 msgid "This invoice has expired"
 msgstr ""
 
@@ -1552,28 +1764,33 @@ msgstr ""
 msgid "Confirm Lightning swap?"
 msgstr ""
 
-#: electrum/gui/qml/qetxdetails.py:158
+#: electrum/gui/qml/qetxdetails.py:159
 msgid "Invalid transaction"
 msgstr ""
 
-#: electrum/gui/qml/qetxdetails.py:300
+#: electrum/gui/qml/qetxdetails.py:320 electrum/gui/qml/qetxdetails.py:324
+msgctxt "ChannelBackup"
+msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
+msgstr ""
+
+#: electrum/gui/qml/qetxdetails.py:341
 msgctxt "ChannelBackup"
 msgid "Waiting for the channel backup: not sent yet."
 msgstr ""
 
-#: electrum/gui/qml/qetxdetails.py:339
+#: electrum/gui/qml/qetxdetails.py:380
 msgid "removed"
 msgstr ""
 
-#: electrum/gui/qml/qetxdetails.py:346
+#: electrum/gui/qml/qetxdetails.py:387
 msgid "Transaction not found"
 msgstr ""
 
-#: electrum/gui/qml/qetxdetails.py:557 electrum/gui/qt/history_list.py:808
+#: electrum/gui/qml/qetxdetails.py:602 electrum/gui/qt/history_list.py:808
 msgid "Are you sure you want to remove this transaction?"
 msgstr ""
 
-#: electrum/gui/qml/qetxdetails.py:560
+#: electrum/gui/qml/qetxdetails.py:605
 #, python-brace-format
 msgid "Are you sure you want to remove this transaction and {} child transaction?"
 msgid_plural "Are you sure you want to remove this transaction and {} child transactions?"
@@ -5500,7 +5717,7 @@ msgstr ""
 
 #: electrum/gui/qt/transaction_dialog.py:945
 #: electrum/gui/qt/wallet_info_dialog.py:139
-#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:3094
+#: electrum/gui/qt/wallet_info_dialog.py:148 electrum/lnworker.py:3287
 #: electrum/wallet.py:1954 electrum/wallet.py:1980
 msgid "unknown"
 msgstr ""
@@ -6746,115 +6963,115 @@ msgstr ""
 msgid "Fee budget exceeded"
 msgstr ""
 
-#: electrum/lnworker.py:613
+#: electrum/lnworker.py:628
 msgid "Address unknown for node:"
 msgstr ""
 
-#: electrum/lnworker.py:618
+#: electrum/lnworker.py:633
 msgid "Don't know any addresses for node:"
 msgstr ""
 
-#: electrum/lnworker.py:627
+#: electrum/lnworker.py:642
 msgid ".onion address, but no proxy configured"
 msgstr ""
 
-#: electrum/lnworker.py:631
+#: electrum/lnworker.py:646
 msgid "Hostname does not resolve (getaddrinfo failed)"
 msgstr ""
 
-#: electrum/lnworker.py:2110 electrum/lnworker.py:2122
+#: electrum/lnworker.py:2298 electrum/lnworker.py:2310
 msgid "Outdated channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2113
+#: electrum/lnworker.py:2301
 msgid "This wallet contains old (v0) channel backups that can only be used to recover channel funds in some scenarios. They were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2115 electrum/lnworker.py:2138
+#: electrum/lnworker.py:2303 electrum/lnworker.py:2326
 msgid "Please import new backups, exported by the wallet these channels belong to."
 msgstr ""
 
-#: electrum/lnworker.py:2125
+#: electrum/lnworker.py:2313
 msgid "The Lightning channels of this wallet cannot be recovered from seed."
 msgstr ""
 
-#: electrum/lnworker.py:2126
+#: electrum/lnworker.py:2314
 msgid "Channel backups that were exported with an older version of Electrum cannot be used to request a force close of these channels."
 msgstr ""
 
-#: electrum/lnworker.py:2128
+#: electrum/lnworker.py:2316
 msgid "Please export new channel backups and store them in a safe place."
 msgstr ""
 
-#: electrum/lnworker.py:2133
+#: electrum/lnworker.py:2321
 msgid "Unusable channel backups"
 msgstr ""
 
-#: electrum/lnworker.py:2136
+#: electrum/lnworker.py:2324
 msgid "This wallet contains old (v2) channel backups that cannot be used to request a force close, because they were exported with an older version of Electrum."
 msgstr ""
 
-#: electrum/lnworker.py:2139
+#: electrum/lnworker.py:2327
 msgid "If you have lost access to that wallet, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:2361
+#: electrum/lnworker.py:2554
 msgid "Forwarding"
 msgstr ""
 
-#: electrum/lnworker.py:2382
+#: electrum/lnworker.py:2575
 msgid "Open channel"
 msgstr ""
 
-#: electrum/lnworker.py:2401
+#: electrum/lnworker.py:2594
 msgid "Close channel"
 msgstr ""
 
-#: electrum/lnworker.py:2747
+#: electrum/lnworker.py:2940
 msgid "Requested channel capacity is over maximum."
 msgstr ""
 
-#: electrum/lnworker.py:3003
+#: electrum/lnworker.py:3196
 msgid "add peer timed out"
 msgstr ""
 
-#: electrum/lnworker.py:3016
+#: electrum/lnworker.py:3209
 msgid "open_channel timed out"
 msgstr ""
 
-#: electrum/lnworker.py:3069
+#: electrum/lnworker.py:3262
 msgid "This invoice has been paid already"
 msgstr ""
 
-#: electrum/lnworker.py:3071
+#: electrum/lnworker.py:3264
 msgid "A payment was already initiated for this invoice"
 msgstr ""
 
-#: electrum/lnworker.py:3073
+#: electrum/lnworker.py:3266
 msgid "A previous attempt to pay this invoice did not clear"
 msgstr ""
 
-#: electrum/lnworker.py:3640
+#: electrum/lnworker.py:3833
 msgid "Missing amount"
 msgstr ""
 
-#: electrum/lnworker.py:3644
+#: electrum/lnworker.py:3837
 msgid "Invoice wants us to risk locking funds for unreasonably long."
 msgstr ""
 
-#: electrum/lnworker.py:5734 electrum/wallet.py:3500 electrum/wallet.py:3545
+#: electrum/lnworker.py:5927 electrum/wallet.py:3500 electrum/wallet.py:3545
 msgid "This is a watching-only wallet."
 msgstr ""
 
-#: electrum/lnworker.py:6015
+#: electrum/lnworker.py:6227
 msgid "You already have a newer version of this backup in your wallet."
 msgstr ""
 
-#: electrum/lnworker.py:6021
+#: electrum/lnworker.py:6233
 msgid "The channel backup you imported cannot be used to request a force close. Please generate a new backup. If you lost your wallet data, please open an issue on GitHub."
 msgstr ""
 
-#: electrum/lnworker.py:6025
+#: electrum/lnworker.py:6237
 #, python-brace-format
 msgid "{} of {} channel backups were imported."
 msgstr ""
@@ -10263,7 +10480,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupPage.qml:156
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupPage.qml:161
@@ -10460,7 +10677,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:178
 msgctxt "ChannelBackup|"
-msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:217
@@ -10704,32 +10921,32 @@ msgctxt "ChannelDetails|"
 msgid "Channel close transaction"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:355
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:357
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:386
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:415
 msgctxt "ChannelDetails|"
 msgid "Backup"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:400
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:429
 msgctxt "ChannelDetails|"
 msgid "Close channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:415
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:444
 msgctxt "ChannelDetails|"
 msgid "Delete channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:495
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:524
 msgctxt "ChannelDetails|"
 msgid "Unfreeze"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:496
+#: electrum/gui/qml/components_m3/ChannelDetailsPage.qml:525
 msgctxt "ChannelDetails|"
 msgid "Freeze"
 msgstr ""
@@ -10839,63 +11056,103 @@ msgctxt "CloseChannelDialog|"
 msgid "Close Channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:59
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:61
 msgctxt "CloseChannelDialog|"
 msgid "Channel name"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:64
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:66
 msgctxt "CloseChannelDialog|"
 msgid "Short channel ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:69
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:71
 msgctxt "CloseChannelDialog|"
 msgid "Remote node ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:84
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:88
 msgctxt "CloseChannelDialog|"
 msgid "Choose closing method"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:99
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:103
 msgctxt "CloseChannelDialog|"
 msgid "Cooperative close"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:106
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:110
 msgctxt "CloseChannelDialog|"
 msgid "Request Force-close"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:113
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:117
 msgctxt "CloseChannelDialog|"
 msgid "Local Force-close"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:136
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:128
+msgctxt "CloseChannelDialog|"
+msgid "Close now from the saved state"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:153
+msgctxt "CloseChannelDialog|"
+msgid "State saved"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:157
+msgctxt "CloseChannelDialog|"
+msgid "State number"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:161
+msgctxt "CloseChannelDialog|"
+msgid "At that moment"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:162
+msgctxt "CloseChannelDialog|"
+msgid "no payments in progress"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:180
+msgctxt "CloseChannelDialog|"
+msgid "Comes back to this wallet"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:244
 msgctxt "CloseChannelDialog|"
 msgid "Closing..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:144
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:255
+msgctxt "CloseChannelDialog|"
+msgid "I understand: if the copy is out of date, I can lose everything in this channel"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:263
+msgctxt "CloseChannelDialog|"
+msgid "Close from the copy"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:264
 msgctxt "CloseChannelDialog|"
 msgid "Close channel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:159
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:300
 msgctxt "CloseChannelDialog|"
 msgid "Save channel backup and force close"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:206
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:357
 #, qt-format
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed. You may need to wait at least %1 block, because of CSV delays"
 msgid_plural "Channel closed. You may need to wait at least %1 blocks, because of CSV delays"
 
-#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:210
+#: electrum/gui/qml/components_m3/CloseChannelDialog.qml:361
 msgctxt "CloseChannelDialog|"
 msgid "Channel closed"
 msgstr ""
@@ -13839,263 +14096,263 @@ msgctxt "TermsOfUseWizard|"
 msgid "Next"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:57
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:58
 msgctxt "TxDetailsPage|"
 msgid "More options"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:73
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:74
 #, qt-format
 msgctxt "TxDetails|"
 msgid "This transaction is fully signed, but can only be broadcast after %1 block."
 msgid_plural "This transaction is fully signed, but can only be broadcast after %1 blocks."
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:77
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:78
 msgctxt "TxDetails|"
 msgid "This transaction is fully signed, but has not been broadcast yet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:80
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:81
 msgctxt "TxDetails|"
 msgid "This transaction should be signed. Present this QR code to the signing device"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:83
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:84
 msgctxt "TxDetails|"
 msgid "Note: this wallet can sign, but has not signed this transaction yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:85
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:86
 msgctxt "TxDetails|"
 msgid "Transaction is partially signed by this wallet. Present this QR code to the next co-signer"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:112
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:113
 msgctxt "TxDetails|"
 msgid "Confirm signing transaction despite warnings?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:163
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:164
 msgctxt "TxDetails|"
 msgid "Transaction is unrelated to this wallet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:164
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:165
 msgctxt "TxDetails|"
 msgid "This transaction has been replaced or removed and is no longer valid"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:166
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:167
 msgctxt "TxDetails|"
 msgid "This transaction is still unconfirmed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:169
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:170
 msgctxt "TxDetails|"
 msgid "You can bump its fee to speed up its confirmation, or cancel this transaction."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:170
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:171
 msgctxt "TxDetails|"
 msgid "You can bump its fee to speed up its confirmation."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:173
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:174
 #, qt-format
 msgctxt "TxDetails|"
 msgid "This transaction is local to your wallet and locked for the next %1 block."
 msgid_plural "This transaction is local to your wallet and locked for the next %1 blocks."
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:175
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:176
 msgctxt "TxDetails|"
 msgid "This transaction is local to your wallet. It has not been published yet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:177
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:178
 msgctxt "TxDetails|"
 msgid "This transaction is not fully signed and can be signed by this wallet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:178
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:179
 msgctxt "TxDetails|"
 msgid "This transaction is not fully signed."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:180
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:181
 msgctxt "TxDetails|"
 msgid "Present this transaction to the signing wallet."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:181
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:182
 msgctxt "TxDetails|"
 msgid "Present this transaction to the next cosigner."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:235
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:246
 msgctxt "TxDetails|"
 msgid "Amount received onchain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:236
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:247
 msgctxt "TxDetails|"
 msgid "Amount sent onchain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:256
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:267
 msgctxt "TxDetails|"
 msgid "Amount received in channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:257
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:268
 msgctxt "TxDetails|"
 msgid "Amount withdrawn from channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:264
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:275
 msgctxt "TxDetails|"
 msgid "Transaction fee"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:271
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:282
 msgctxt "TxDetails|"
 msgid "Transaction fee rate"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:277
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:288
 msgctxt "TxDetails|"
 msgid "Status"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:283
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:294
 msgctxt "TxDetails|"
 msgid "Mempool depth"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:289
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:300
 msgctxt "TxDetails|"
 msgid "Date"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:297
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:331
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:308
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:342
 msgctxt "TxDetails|"
 msgid "Label"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:301
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:312
 msgctxt "TxDetailsPage|"
 msgid "Edit"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:335
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:346
 msgctxt "TxDetailsPage|"
 msgid "Save"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:344
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:355
 msgctxt "TxDetailsPage|"
 msgid "Cancel"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:358
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:369
 msgctxt "TxDetails|"
 msgid "Technical properties"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:367
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:378
 msgctxt "TxDetails|"
 msgid "Mined at"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:372
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:376
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:383
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:387
 msgctxt "TxDetails|"
 msgid "Transaction ID"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:418
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:429
 msgctxt "TxDetails|"
 msgid "Sign..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:419
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:430
 msgctxt "TxDetails|"
 msgid "Sign"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:431
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:442
 msgctxt "TxDetails|"
 msgid "Broadcast"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:445
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:456
 msgctxt "TxDetails|"
 msgid "Bump fee..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:458
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:469
 msgctxt "TxDetails|"
 msgid "Cancel Tx..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:474
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:485
 msgctxt "TxDetails|"
 msgid "Share..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:483
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:494
 msgctxt "TxDetails|"
 msgid "Save"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:491
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:502
 msgctxt "TxDetails|"
 msgid "Remove..."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:525
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:536
 msgctxt "TxDetails|"
 msgid "Transaction added to wallet history."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:526
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:537
 msgctxt "TxDetails|"
 msgid "Note: this is an offline transaction, if you want the network to see it, you need to broadcast it."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:535
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:546
 msgctxt "TxDetails|"
 msgid "Error"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:542
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:553
 msgctxt "TxDetails|"
 msgid "Transaction was broadcast successfully"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:546
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:557
 msgctxt "TxDetails|"
 msgid "Broadcast of transaction failed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:567
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:578
 msgctxt "TxDetails|"
 msgid "Transaction fee updated."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:568
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:596
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:623
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:579
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:607
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:634
 msgctxt "TxDetails|"
 msgid "You still need to sign and broadcast this transaction."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:595
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:606
 msgctxt "TxDetails|"
 msgid "CPFP fee bump transaction created."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/TxDetailsPage.qml:622
+#: electrum/gui/qml/components_m3/TxDetailsPage.qml:633
 msgctxt "TxDetails|"
 msgid "Cancel transaction created."
 msgstr ""

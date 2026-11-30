@@ -648,12 +648,19 @@ class TestNgettextCallsLinter(unittest.TestCase):  # C13 (B8)
                     if ok:
                         single = RULES.placeholder_count(node.args[1].value) == 1
                         n = node.args[2]
-                        ok = ((len(fmt.args) == 1 and not fmt.keywords and self._same(n, fmt.args[0])) if single
-                              else any(self._same(n, a) for a in fmt.args))
+                        # BR-296 (coordinator's answers (a), (c)): with several placeholders the count may also be a
+                        # keyword value, `.format(days=<the n expression>, n=…)`; with one placeholder the count is the
+                        # only argument — one positional, or one keyword (`.format(n=<the n expression>)`)
+                        ok = (((len(fmt.args) == 1 and not fmt.keywords and self._same(n, fmt.args[0]))
+                               or (not fmt.args and len(fmt.keywords) == 1 and self._same(n, fmt.keywords[0].value)))
+                              if single
+                              else (any(self._same(n, a) for a in fmt.args)
+                                    or any(self._same(n, k.value) for k in fmt.keywords)))
                     calls.append((f'{rel}:{node.lineno}', ok))
         print(f'C13: ngettext calls in the shipped Python: {len(calls)}')
-        self.assertEqual(36, len(calls))   # 18 before track trampoline-ui (BR-192) removed one; app-texts (BR-213) +6;
-        # backup-places (BR-259) +2; open-gate (BR-259) +2; restore-lightning (BR-259) +9 (qechannelrestore.py)
+        self.assertEqual(39, len(calls))   # 18 before track trampoline-ui (BR-192) removed one; app-texts (BR-213) +6;
+        # backup-places (BR-259) +2; open-gate (BR-259) +2; restore-lightning (BR-259) +9 (qechannelrestore.py);
+        # state-restore-ui (BR-296) +3 (qechanneldetails.py)
         for where, ok in calls:
             with self.subTest(at=where):
                 self.assertTrue(ok, f'{where}: ngettext(...) must be followed by .format(<its count>)')

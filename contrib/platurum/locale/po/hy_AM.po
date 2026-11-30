@@ -690,6 +690,181 @@ msgctxt "ChannelBackup"
 msgid "State not written since {}"
 msgstr "Վիճակը չի գրվել {}-ից ի վեր"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answered: the request to close the channel is delivered. While the node can be reached, the wallet never closes the channel from the saved copy."
+msgstr "{node} հանգույցը պատասխանեց: ալիքը փակելու հարցումն առաքված է։ Քանի դեռ հանգույցը հասանելի է, դրամապանակը երբեք չի փակում ալիքը պահպանված պատճենից։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
+msgstr "{node} հանգույցը պատասխանում է, ուստի դրամապանակը չի փակում ալիքը պահպանված պատճենից։ Խնդրեք նրան փակել ալիքը՝ «Հարկադիր փակման հարցում»։"
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
+msgstr "Պահուստային պատճենի ֆայլերից մեկը ժամանակին չպատասխանեց: այն կարող է անհասանելի կամ դանդաղ լինել (ֆայլ ամպում)։ Ստուգեք դրա հասանելիությունը և նորից փորձեք։"
+
+msgctxt "ChannelBackup"
+msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+msgstr "Երբ այս պատճենը վերջին անգամ պահպանվեց, վճարում էր ընթանում: այն կարող է հնացած լինել, ուստի ալիքը դրանից հնարավոր չէ փակել։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel must not be published. Only {node} can close the channel now."
+msgstr "Այս ալիքի պահպանված վիճակը չպետք է հրապարակվի։ Այժմ ալիքը կարող է փակել միայն {node} հանգույցը։"
+
+msgctxt "ChannelBackup"
+msgid "A newer backup of this wallet has no saved state for this channel, so this copy cannot be trusted."
+msgstr "Այս դրամապանակի ավելի նոր պահուստային պատճենում այս ալիքի պահպանված վիճակ չկա, ուստի այս պատճենին չի կարելի վստահել։"
+
+msgctxt "ChannelBackup"
+msgid "Two devices with this wallet used this channel. Close it from the device that used it last."
+msgstr "Այս ալիքն օգտագործել են այս դրամապանակով երկու սարք։ Փակեք այն այն սարքից, որը վերջինն է այն օգտագործել։"
+
+msgctxt "ChannelBackup"
+msgid "The saved state does not match this channel and cannot be used."
+msgstr "Պահպանված վիճակը չի համապատասխանում այս ալիքին և չի կարող օգտագործվել։"
+
+msgctxt "ChannelBackup"
+msgid "The channel is already being closed on the blockchain."
+msgstr "Ալիքն արդեն փակվում է բլոկչայնում։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet has not read this channel from the blockchain yet. Try again when it has."
+msgstr "Դրամապանակը դեռ չի կարդացել այս ալիքը բլոկչայնից։ Նորից փորձեք, երբ կարդա։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the channel cannot be closed from it."
+msgstr "{node} հանգույցը ցույց տվեց, որ այս պատճենը հնացած է: ալիքը դրանից հնարավոր չէ փակել։"
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest one."
+msgstr "Ստուգման ընթացքում գտնվեց այս ալիքի ավելի նոր պահպանված վիճակ։ Նորից փորձեք: այդ ժամանակ դրամապանակը կօգտագործի ամենանորը։"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
+msgstr "Պահպանված պատճենից փակման գործարքն արդեն ուղարկված է։ Դրա ընթացքը ալիքի էջում է։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
+msgstr "Դրամապանակն այս պահին չի կարող կրկին կարդալ պահուստային պատճենի ֆայլը, ուստի չի կարող ստուգել, որ այս պատճենն ամենանորն է։ Կրկին ընտրեք պահուստային պատճենի ֆայլը վերականգնման էջում։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet's map of the Lightning network is still loading. Try again in a few minutes."
+msgstr "Դրամապանակի Lightning ցանցի քարտեզը դեռ բեռնվում է։ Նորից փորձեք մի քանի րոպեից։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet has no working connection to the network right now, so it cannot tell whether {node} is silent. Try again when it is connected."
+msgstr "Դրամապանակն այժմ ցանցի հետ աշխատող կապ չունի, ուստի չի կարող պարզել՝ արդյոք {node} հանգույցը լռում է։ Նորից փորձեք, երբ այն միացված լինի։"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is still loading its history. Try again when it has finished."
+msgstr "Դրամապանակը դեռ բեռնում է իր պատմությունը։ Նորից փորձեք, երբ ավարտի։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The attempt to reach {node} failed. Try again later."
+msgstr "{node} հանգույցի հետ կապվելու փորձը ձախողվեց։ Նորից փորձեք ավելի ուշ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet is already checking a channel of {node}. Try again in a minute."
+msgstr "Դրամապանակն արդեն ստուգում է {node} հանգույցի ալիքներից մեկը։ Նորից փորձեք մեկ րոպեից։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel could not be closed from the saved copy now ({}). Try again later."
+msgstr "Այժմ չհաջողվեց ալիքը փակել պահպանված պատճենից ({})։ Նորից փորձեք ավելի ուշ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "in about {days} day ({n} blocks) after the closing transaction is in a block"
+msgid_plural "in about {days} days ({n} blocks) after the closing transaction is in a block"
+msgstr[0] "մոտ {days} օր (բլոկներ՝ {n}) այն բանից հետո, երբ փակման գործարքը բլոկում լինի"
+msgstr[1] "մոտ {days} օր (բլոկներ՝ {n}) այն բանից հետո, երբ փակման գործարքը բլոկում լինի"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closing transaction sent. Your funds can be taken in about {days} day ({n} blocks) after it is in a block."
+msgid_plural "Closing transaction sent. Your funds can be taken in about {days} days ({n} blocks) after it is in a block."
+msgstr[0] "Փակման գործարքն ուղարկված է։ Ձեր միջոցները կարելի է վերցնել մոտ {days} օր (բլոկներ՝ {n}) այն բանից հետո, երբ այն բլոկում լինի։"
+msgstr[1] "Փակման գործարքն ուղարկված է։ Ձեր միջոցները կարելի է վերցնել մոտ {days} օր (բլոկներ՝ {n}) այն բանից հետո, երբ այն բլոկում լինի։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken after {n} more block; the wallet takes it while it is open."
+msgid_plural "Closed: the closing transaction is in a block. Your part can be taken after {n} more blocks; the wallet takes it while it is open."
+msgstr[0] "Փակված է: փակման գործարքը բլոկում է։ Ձեր մասը կարելի է վերցնել ևս {n} բլոկից հետո։ Դրամապանակը վերցնում է այն, քանի դեռ բաց է։"
+msgstr[1] "Փակված է: փակման գործարքը բլոկում է։ Ձեր մասը կարելի է վերցնել ևս {n} բլոկից հետո։ Դրամապանակը վերցնում է այն, քանի դեռ բաց է։"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is sent: waiting for a block."
+msgstr "Պահպանված պատճենից փակման գործարքն ուղարկված է: սպասում ենք բլոկի։"
+
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it is open."
+msgstr "Փակված է: փակման գործարքը բլոկում է։ Ձեր մասն արդեն կարելի է վերցնել։ Դրամապանակը վերցնում է այն, քանի դեռ բաց է։"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is not in the network now. The wallet sends it again by itself each time it is opened or comes back to the screen."
+msgstr "Պահպանված պատճենից փակման գործարքն այժմ ցանցում չէ։ Դրամապանակն ինքը կրկին ուղարկում է այն ամեն անգամ, երբ բացվում է կամ վերադառնում է էկրան։"
+
+msgctxt "ChannelBackup"
+msgid "The network did not accept the closing transaction: often its fee is below what the network takes now. The wallet sends it again by itself each time it is opened or comes back to the screen; this version cannot raise the fee."
+msgstr "Ցանցը չընդունեց փակման գործարքը: հաճախ դրա վճարը ցածր է այն մակարդակից, որը ցանցն այժմ վերցնում է։ Դրամապանակն ինքը կրկին ուղարկում է այն ամեն անգամ, երբ բացվում է կամ վերադառնում է էկրան։ Այս տարբերակը չի կարող բարձրացնել վճարը։"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is signed but not sent yet. The wallet sends it by itself the next time it is opened or comes back to the screen."
+msgstr "Պահպանված պատճենից փակման գործարքը ստորագրված է, բայց դեռ ուղարկված չէ։ Դրամապանակն ինքը կուղարկի այն, երբ հաջորդ անգամ բացվի կամ վերադառնա էկրան։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "At the last check the wallet did not send the closing transaction again: {reason} It checks again each time it is opened."
+msgstr "Վերջին ստուգման ժամանակ դրամապանակը կրկին չուղարկեց փակման գործարքը: {reason} Այն կրկին ստուգում է ամեն անգամ, երբ բացվում է։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the wallet will not send its closing transaction. Sending it would give the node everything in this channel."
+msgstr "{node} հանգույցը ցույց տվեց, որ այս պատճենը հնացած է: դրամապանակը չի ուղարկի դրա փակման գործարքը։ Դրա ուղարկումը հանգույցին կտար այս ալիքում եղած ամեն ինչ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is in the network, but {node} showed that this copy is out of date: the node can take everything in this channel."
+msgstr "Պահպանված պատճենից փակման գործարքը ցանցում է, բայց {node} հանգույցը ցույց տվեց, որ այս պատճենը հնացած է: հանգույցը կարող է վերցնել այս ալիքում եղած ամեն ինչ։"
+
+msgctxt "ChannelBackup"
+msgid "The funds of this channel are back in this wallet."
+msgstr "Այս ալիքի միջոցները վերադարձել են այս դրամապանակ։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
+msgstr "Դրամապանակն այլևս չի ուղարկում իր փակման գործարքը պահպանված պատճենից: {reason}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
+msgstr "Այս պատճենը պահպանվել է՝ {date}, ժամը {time}։ Եթե այդ պահից հետո հին հեռախոսով վճարումներ են ուղարկվել կամ ստացվել, կամ պատճենը դեռ դուրս չէր եկել հեռախոսից (օրինակ՝ առանց Wi-Fi-ի), պատճենը հնացած է։ Այդ դեպքում, եթե {node} հանգույցը վերադառնա, նախքան դրամապանակը կվերցնի միջոցները, և նկատի դա, այն կվերցնի այս ալիքում եղած ամեն ինչ, ներառյալ վերևում ցուցադրված ձեր մասը։ Եթե {node} հանգույցն ընդմիշտ անհետացել է, ոչ ոք չի կարող դրանք վերցնել։ Վստահ չեք? Սպասեք: այս տարբերակը կմնա այստեղ, և եթե {node} հանգույցը վերադառնա, այն ինքը կփակի ալիքը՝ առանց ռիսկի։"
+
+msgctxt "ChannelBackup"
+msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
+msgstr "Եթե ձեր ցանցն արգելափակում է Lightning կապերը (VPN, Tor կամ միջցանցային էկրան), աշխատող հանգույցը դրամապանակին լուռ է թվում։"
+
+msgctxt "ChannelBackup"
+msgid "The fee of this copy is below the fees of today and cannot be raised: the transaction may wait long for a block."
+msgstr "Այս պատճենի վճարը ցածր է այսօրվա վճարներից և չի կարող բարձրացվել: գործարքը կարող է երկար սպասել բլոկի։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Checking the copy: the wallet reads the backup files again, tries {node} once more and looks at the blockchain. This can take a few minutes."
+msgstr "Պատճենի ստուգում: դրամապանակը կրկին կարդում է պահուստային պատճենի ֆայլերը, ևս մեկ անգամ փորձում է կապվել {node} հանգույցի հետ և նայում է բլոկչայնը։ Դա կարող է տևել մի քանի րոպե։"
+
+msgctxt "ChannelBackup"
+msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
+msgstr "Պատմության մեջ այն ցուցադրվում է որպես չուղարկված: մի սեղմեք «Ուղարկել», դրամապանակն ինքը կուղարկի այն։"
+
 msgctxt "ChannelDetails"
 msgid "Local"
 msgstr "Տեղային հանգույց"
@@ -721,6 +896,10 @@ msgstr "Այն կարելի է ներմուծել նույն սերմով մեկ
 msgctxt "ChannelBackup"
 msgid "{} did not answer. Try again later."
 msgstr "{} չպատասխանեց։ Փորձեք ավելի ուշ։"
+
+msgctxt "ChannelBackup"
+msgid "Close the channel from the saved copy?"
+msgstr "Փակել ալիքը պահպանված պատճենից?"
 
 msgid "Close Lightning channel?"
 msgstr "Փակել Lightning ալիքը?"
@@ -1218,6 +1397,10 @@ msgstr "Հաստատել Lightning փոխանակումը?"
 
 msgid "Invalid transaction"
 msgstr "Անվավեր գործարք"
+
+msgctxt "ChannelBackup"
+msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
+msgstr "Սա ալիքի փակման գործարքն է՝ դրա պահպանված պատճենից: դրամապանակն ինքն է այն ուղարկում։"
 
 msgctxt "ChannelBackup"
 msgid "Waiting for the channel backup: not sent yet."
@@ -7678,8 +7861,8 @@ msgid "Channel backup"
 msgstr "Ալիքների պահուստային պատճեն"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
-msgstr "Ալիքների հետ մեկտեղ պահուստային պատճենը պահում է դրանց վիճակը վճարումների միջև։ Եթե մյուս հանգույցը երկար ժամանակով անհետանա (14 օր կամ ավելի), այդ դեպքում ալիքը կկարողանաք փակել ինքներդ։ Եթե հեռախոսը կորչի վճարման ընթացքում, ալիքը կարող է փակել միայն հանգույցը։"
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Ալիքների հետ մեկտեղ պահուստային պատճենը պահում է դրանց վիճակը վճարումների միջև։ Եթե մյուս հանգույցը չի պատասխանում, կարող եք ինքներդ փակել ալիքը դրա պահպանված վիճակից։ Եթե հեռախոսը կորել է վճարման ընթացքում, ալիքը կարող է փակել միայն հանգույցը։"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7819,8 +8002,8 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "Որքան կգա, երևում է փակումից հետո: պահուստային պատճենը ընթացիկ գումարներ չի պարունակում։ Ցանցի վճարը վերցվում է ալիքի միջոցներից։ Միջոցները գալիս են, երբ հանգույցը փակում է ալիքը, և ցանցը հաստատում է դա։"
 
 msgctxt "ChannelBackup|"
-msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
-msgstr "Թե՛ պահուստային պատճենը, թե՛ սերմը միայն խնդրում են մյուս հանգույցից փակել ալիքը։ Եթե հանգույցն անցանց է, հարցումը նրան չի հասնում: փորձեք ավելի ուշ։ Միջոցները գալիս են նաև, երբ հանգույցն ինքն է փակում ալիքը։"
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "Եթե հանգույցը պատասխանում է, դրամապանակը խնդրում է նրան փակել ալիքը։ Եթե չի պատասխանում, և պահուստային պատճենը պարունակում է ալիքի պահպանված վիճակը, կարող եք ինքներդ փակել ալիքը՝ «Փակել ալիքը» ալիքի էջում։ Առանց պահպանված վիճակի նորից փորձեք ավելի ուշ։ Միջոցները գալիս են նաև այն ժամանակ, երբ հանգույցն ինքն է փակում ալիքը։"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -8143,8 +8326,40 @@ msgid "Local Force-close"
 msgstr "Տեղային հարկադիր փակում"
 
 msgctxt "CloseChannelDialog|"
+msgid "Close now from the saved state"
+msgstr "Փակել հիմա պահպանված վիճակից"
+
+msgctxt "CloseChannelDialog|"
+msgid "State saved"
+msgstr "Վիճակը պահպանվել է"
+
+msgctxt "CloseChannelDialog|"
+msgid "State number"
+msgstr "Վիճակի համար"
+
+msgctxt "CloseChannelDialog|"
+msgid "At that moment"
+msgstr "Այդ պահին"
+
+msgctxt "CloseChannelDialog|"
+msgid "no payments in progress"
+msgstr "ընթացիկ վճարումներ չկային"
+
+msgctxt "CloseChannelDialog|"
+msgid "Comes back to this wallet"
+msgstr "Վերադառնում է այս դրամապանակ"
+
+msgctxt "CloseChannelDialog|"
 msgid "Closing..."
 msgstr "Փակվում է..."
+
+msgctxt "CloseChannelDialog|"
+msgid "I understand: if the copy is out of date, I can lose everything in this channel"
+msgstr "Հասկանում եմ: եթե պատճենը հնացած է, կարող եմ կորցնել այս ալիքում եղած ամեն ինչ"
+
+msgctxt "CloseChannelDialog|"
+msgid "Close from the copy"
+msgstr "Փակել պատճենից"
 
 msgctxt "CloseChannelDialog|"
 msgid "Close channel"
@@ -11811,6 +12026,14 @@ msgstr "Պահանջել OTP գաղտնիքը"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Պայմաններ և դրույթներ"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+#~ msgstr "Ալիքների հետ մեկտեղ պահուստային պատճենը պահում է դրանց վիճակը վճարումների միջև։ Եթե մյուս հանգույցը երկար ժամանակով անհետանա (14 օր կամ ավելի), այդ դեպքում ալիքը կկարողանաք փակել ինքներդ։ Եթե հեռախոսը կորչի վճարման ընթացքում, ալիքը կարող է փակել միայն հանգույցը։"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "Թե՛ պահուստային պատճենը, թե՛ սերմը միայն խնդրում են մյուս հանգույցից փակել ալիքը։ Եթե հանգույցն անցանց է, հարցումը նրան չի հասնում: փորձեք ավելի ուշ։ Միջոցները գալիս են նաև, երբ հանգույցն ինքն է փակում ալիքը։"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Right now your channels can take at most %1 in one incoming payment."

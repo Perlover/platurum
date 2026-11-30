@@ -1,6 +1,9 @@
+import math
 import threading
+import time
+import weakref
 from enum import IntEnum
-from typing import Optional, TYPE_CHECKING
+from typing import Optional, Tuple, TYPE_CHECKING
 
 from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, pyqtEnum, QVariant
 
@@ -9,7 +12,8 @@ from electrum.gui import messages
 from electrum.logging import get_logger
 from electrum.lnutil import LOCAL, REMOTE
 from electrum.lnchannel import ChanCloseOption, ChannelState, AbstractChannel, Channel, ChannelBackup
-from electrum.util import format_short_id, event_listener
+from electrum.util import format_short_id, event_listener, format_time
+from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
 from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
 
@@ -20,6 +24,161 @@ from . import platurum_messages
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
+
+
+# --- BR-296 (track state-restore-ui, plan v2): «Close now» from the saved state — the texts, built here (the QML only
+# shows them); no amount is written inside a sentence (the one figure is the amount row, a QEAmount) ---
+
+# the codes whose row opens the dialog to show its reason although nothing can be closed (plan check v2 E3)
+FROM_STATE_REASON_ONLY = ('stale', 'final', 'gap', 'conflict', 'broken', 'proven')
+_BLOCKS_PER_DAY = 144
+
+
+def _days(blocks: int) -> int:
+    return max(1, math.ceil(int(blocks) / _BLOCKS_PER_DAY))
+
+
+def from_state_reason_text(code: Optional[str], node: str, *, delivered: bool = False) -> str:
+    """the one line of a refusal of «Close now» (report §9 codes; `no_network` / `history` split our own network);
+    an unknown code is named, never hidden"""
+    if code == 'reachable':
+        if delivered:
+            return _('{node} answered: the request to close the channel is delivered. While the node can be reached, '
+                     'the wallet never closes the channel from the saved copy.', context='ChannelBackup').format(node=node)
+        return _('{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the '
+                 'channel: Request Force-close.', context='ChannelBackup').format(node=node)
+    if code in ('unread', 'attempt_old'):
+        return _('A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check '
+                 'access to it and try again.', context='ChannelBackup')
+    texts = {
+        'stale': lambda: _('A payment was in progress when this copy was last saved: it may be out of date, so the '
+                           'channel cannot be closed from it.', context='ChannelBackup'),
+        'final': lambda: _('The saved state of this channel must not be published. Only {node} can close the channel '
+                           'now.', context='ChannelBackup'),
+        'gap': lambda: _('A newer backup of this wallet has no saved state for this channel, so this copy cannot be '
+                         'trusted.', context='ChannelBackup'),
+        'conflict': lambda: _('Two devices with this wallet used this channel. Close it from the device that used it '
+                              'last.', context='ChannelBackup'),
+        'broken': lambda: _('The saved state does not match this channel and cannot be used.', context='ChannelBackup'),
+        'closed': lambda: _('The channel is already being closed on the blockchain.', context='ChannelBackup'),
+        'sync': lambda: _('The wallet has not read this channel from the blockchain yet. Try again when it has.',
+                          context='ChannelBackup'),
+        'proven': lambda: _('{node} showed that this copy is out of date: the channel cannot be closed from it.',
+                            context='ChannelBackup'),
+        'newer': lambda: _('A newer saved state of this channel was found while checking. Try again: the wallet then '
+                           'uses the newest one.', context='ChannelBackup'),
+        'published': lambda: _('The closing transaction from the saved copy is already sent. Its progress is on the '
+                               'channel page.', context='ChannelBackup'),
+        'no_source': lambda: _('The wallet cannot read the backup file again just now, so it cannot check that this '
+                               'copy is the newest. Pick the backup file again on the restore page.', context='ChannelBackup'),
+        'map_not_loaded': lambda: _("The wallet's map of the Lightning network is still loading. Try again in a few "
+                                    "minutes.", context='ChannelBackup'),
+        'no_network': lambda: _('The wallet has no working connection to the network right now, so it cannot tell '
+                                'whether {node} is silent. Try again when it is connected.', context='ChannelBackup'),
+        'history': lambda: _('The wallet is still loading its history. Try again when it has finished.', context='ChannelBackup'),
+        'attempt_error': lambda: _('The attempt to reach {node} failed. Try again later.', context='ChannelBackup'),
+        'in_progress': lambda: _('The wallet is already checking a channel of {node}. Try again in a minute.',
+                                 context='ChannelBackup'),
+    }
+    if code in texts:
+        return texts[code]().format(node=node)
+    return _('The channel could not be closed from the saved copy now ({}). Try again later.',
+             context='ChannelBackup').format(code or '?')
+
+
+def from_state_request_note(outcome) -> Optional[str]:
+    """plan v2 D5′: what a run of «Close now» says about the close request of its channel — only a run that made its
+    attempt; delivered only when the request itself reached the node (a handshake-only reach is OFFLINE, as the
+    restore page notes it)"""
+    from .qechannelrestore import REQUEST_SENT, REQUEST_OFFLINE, REQUEST_FAILED
+    if outcome is None or not outcome.attempted:
+        return None
+    if outcome.delivered:
+        return REQUEST_SENT
+    if outcome.refusal == 'attempt_error':
+        return REQUEST_FAILED
+    return REQUEST_OFFLINE
+
+
+def from_state_delay_text(blocks: int) -> str:
+    n = int(blocks)
+    return ngettext('in about {days} day ({n} blocks) after the closing transaction is in a block',
+                    'in about {days} days ({n} blocks) after the closing transaction is in a block',
+                    _days(n), context='ChannelBackup').format(days=_days(n), n=n)
+
+
+def from_state_sent_text(blocks: int) -> str:
+    n = int(blocks)
+    return ngettext('Closing transaction sent. Your funds can be taken in about {days} day ({n} blocks) after it is '
+                    'in a block.',
+                    'Closing transaction sent. Your funds can be taken in about {days} days ({n} blocks) after it is '
+                    'in a block.', _days(n), context='ChannelBackup').format(days=_days(n), n=n)
+
+
+def from_state_progress_text(code: str, node: str, *, left: int = 0, reason: str = '') -> str:
+    """the progress line of the channel page (plan v2 D7′); '' for no line"""
+    if code == 'mined':
+        return ngettext('Closed: the closing transaction is in a block. Your part can be taken after {n} more block; '
+                        'the wallet takes it while it is open.',
+                        'Closed: the closing transaction is in a block. Your part can be taken after {n} more blocks; '
+                        'the wallet takes it while it is open.', int(left), context='ChannelBackup').format(n=int(left))
+    texts = {
+        'sent': lambda: _('The closing transaction from the saved copy is sent: waiting for a block.', context='ChannelBackup'),
+        'mined_now': lambda: _('Closed: the closing transaction is in a block. Your part can be taken now; the wallet '
+                               'takes it while it is open.', context='ChannelBackup'),
+        'dropped': lambda: _('The closing transaction from the saved copy is not in the network now. The wallet sends '
+                             'it again by itself each time it is opened or comes back to the screen.', context='ChannelBackup'),
+        'not_accepted': lambda: _('The network did not accept the closing transaction: often its fee is below what the '
+                                  'network takes now. The wallet sends it again by itself each time it is opened or '
+                                  'comes back to the screen; this version cannot raise the fee.', context='ChannelBackup'),
+        'signed': lambda: _('The closing transaction from the saved copy is signed but not sent yet. The wallet sends '
+                            'it by itself the next time it is opened or comes back to the screen.', context='ChannelBackup'),
+        'held': lambda: _('At the last check the wallet did not send the closing transaction again: {reason} It checks '
+                          'again each time it is opened.', context='ChannelBackup'),
+        'proven': lambda: _('{node} showed that this copy is out of date: the wallet will not send its closing '
+                            'transaction. Sending it would give the node everything in this channel.', context='ChannelBackup'),
+        'proven_seen': lambda: _('The closing transaction from the saved copy is in the network, but {node} showed that '
+                                 'this copy is out of date: the node can take everything in this channel.', context='ChannelBackup'),
+        'swept': lambda: _('The funds of this channel are back in this wallet.', context='ChannelBackup'),
+        'withdrawn': lambda: _('The wallet no longer sends its closing transaction from the saved copy: {reason}',
+                               context='ChannelBackup'),
+    }
+    if code not in texts:
+        return ''
+    return texts[code]().format(node=node, reason=reason)
+
+
+def from_state_warning_text(saved_at: int, node: str) -> str:
+    """[close.self.warn] (design v2 §3.3/§4.3): when the copy was saved and what an out-of-date copy costs"""
+    when = time.localtime(int(saved_at))
+    return _('This copy was saved on {date} at {time}. If payments were sent or received on the old phone after '
+             'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
+             'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
+             'everything in this channel, including your part shown above. If {node} is gone for good, nobody '
+             'can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the '
+             'channel itself, without risk.', context='ChannelBackup').format(
+        date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when), node=node)
+
+
+def from_state_f5_text() -> str:
+    """the F5 line (BR-296, decision (b) of the coordinator): a network that blocks Lightning makes a live node silent"""
+    return _('If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks '
+             'silent to the wallet.', context='ChannelBackup')
+
+
+def from_state_lowfee_text() -> str:
+    return _('The fee of this copy is below the fees of today and cannot be raised: the transaction may wait '
+             'long for a block.', context='ChannelBackup')
+
+
+def from_state_busy_text(node: str) -> str:
+    return _('Checking the copy: the wallet reads the backup files again, tries {node} once more and looks at the '
+             'blockchain. This can take a few minutes.', context='ChannelBackup').format(node=node)
+
+
+def from_state_broadcast_note() -> str:
+    return _('It shows in the history as not sent: do not press Broadcast, the wallet sends it itself.',
+             context='ChannelBackup')
 
 
 class QEChannelDetails(AuthMixin, QObject, QtEventListener):
@@ -39,6 +198,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     channelCloseFailed = pyqtSignal([str], arguments=['message'])
     isClosingChanged = pyqtSignal()
     trampolineFrozenInGossipMode = pyqtSignal()
+    # BR-296 (plan v2 D3′): «Close now» from the saved state — its row, facts, reason and the progress on the page;
+    # emitted on every channelChanged too
+    fromStateChanged = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -63,7 +225,20 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         # attribute, not the deleted C++ object (which raised there and left the event listeners registered)
         self._followed = None  # type: Optional[QEWallet]
 
+        # BR-296 (plan v2 D3′): the core's check (it builds the commitment) is rebuilt only after a dirty mark; the live
+        # part (our network, the history, the reach) is cheap and recomputed after a mark or by refreshFromState()
+        self._fs_dirty = True
+        self._fs_check = None
+        self._fs_live_dirty = True
+        self._fs_live = None  # type: Optional[str]
+        self._fs_amount = QEAmount()
+        self._fs_run = 0
+        self._fs_seen_txid = None  # type: Optional[str]
+        self._fs_done_text = ''
+
         self.channelChanged.connect(self.walletStatusChanged)
+        self.channelChanged.connect(self._fs_mark)
+        self._fsPoke.connect(self._fs_mark)
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
 
@@ -76,6 +251,33 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             return
         if wallet == qw.wallet and self._channelid == channel.channel_id.hex():
             self.channelChanged.emit()
+
+    # BR-296 (plan v2 D3′, F6 a): the history flag the core reads (wallet._up_to_date) is assigned after the adb's
+    # event, before wallet_updated — both mark the snapshot; the mark itself is delivered on the GUI thread (_fsPoke)
+    _fsPoke = pyqtSignal()
+
+    @event_listener
+    def on_event_adb_set_up_to_date(self, adb):
+        qw = self._wallet
+        if qw is None or self._channelid is None:
+            return
+        if adb is getattr(qw.wallet, 'adb', None):
+            self._fsPoke.emit()
+
+    @event_listener
+    def on_event_wallet_updated(self, wallet):
+        qw = self._wallet
+        if qw is None or self._channelid is None:
+            return
+        if wallet == qw.wallet:
+            self._fsPoke.emit()
+
+    @pyqtSlot()
+    def _fs_mark(self):
+        """a dirty mark (GUI thread): the check is rebuilt and the live part recomputed at the next read"""
+        self._fs_dirty = True
+        self._fs_live_dirty = True
+        self.fromStateChanged.emit()
 
     def on_destroy(self):
         self._follow_wallet(None)
@@ -90,10 +292,15 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
                 old.balanceChanged.disconnect(self.walletStatusChanged)
             except (TypeError, RuntimeError):
                 pass
+            try:
+                old.balanceChanged.disconnect(self._fs_mark)
+            except (TypeError, RuntimeError):
+                pass
         self._followed = None
         if wallet is not None:
             try:
                 wallet.balanceChanged.connect(self.walletStatusChanged)
+                wallet.balanceChanged.connect(self._fs_mark)  # BR-296 (plan v2 D3′): a mark for the snapshot
                 self._followed = wallet
             except (TypeError, RuntimeError, AttributeError):
                 pass
@@ -278,9 +485,249 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def isOpen(self) -> bool:
         return self._channel.is_open()
 
-    @pyqtProperty(bool, notify=channelChanged)
+    @pyqtProperty(bool, notify=fromStateChanged)
     def canClose(self) -> bool:
-        return self.canCoopClose or self.canLocalForceClose or self.canRequestForceClose
+        # BR-296 (brief acceptance 2): «Close now» from the saved state is a way to close too
+        return self.canCoopClose or self.canLocalForceClose or self.canRequestForceClose or self.canCloseFromState
+
+    # --- BR-296 (plan v2 D3′–D7′): «Close now» from the saved state ---
+
+    def _fs_read_check(self):
+        """the core's local guards (GUI thread; the core builds the unsigned commitment here) or None: not an imported
+        backup of this wallet"""
+        ch, qw = self._channel, self._wallet
+        if ch is None or qw is None or not ch.is_backup() or not getattr(ch, 'is_imported', False):
+            return None
+        try:
+            return qw.wallet.lnworker.check_close_from_saved_state(ch.channel_id)
+        except Exception as e:
+            self._logger.info(f'saved state: the check failed: {type(e).__name__}')
+            return None
+
+    def _fs_check_now(self):
+        if self._fs_dirty or self._fs_check is None:
+            self._fs_dirty = False  # cleared BEFORE the rebuild: a mark set meanwhile rebuilds once more (F6 d)
+            self._fs_check = self._fs_read_check()
+            check = self._fs_check
+            to_local = check.to_local_sat if check is not None and check.to_local_sat is not None else 0
+            self._fs_amount.copyFrom(QEAmount(amount_sat=int(to_local)))
+            pub = check.published if check is not None else None
+            if pub and pub.get('state') in ('signed', 'sent', 'not_accepted'):
+                self._fs_seen_txid = pub.get('txid')  # the entry is popped with the backup at REDEEMED (swept)
+        return self._fs_check
+
+    def _fs_read_live(self) -> Optional[str]:
+        """our own network in the core's order (our_network_refusal: connection and tip, history, paused peers), then the
+        reach of the node: 'no_network' | 'history' | 'reachable' | None"""
+        lw = self._wallet.wallet.lnworker
+        try:
+            network = lw.network
+            if network is None or not network.is_connected() or network.blockchain().is_tip_stale():
+                return 'no_network'
+            if not self._wallet.wallet.is_up_to_date():
+                return 'history'
+            if lw.lnpeermgr.paused or lw.our_network_refusal() is not None:
+                return 'no_network'
+            node = bytes(self._channel.node_id)
+            peer = lw.lnpeermgr.get_peer_by_pubkey(node)
+            if (peer is not None and peer.is_initialized()) or \
+                    lw.node_reached_since(node, time.time() - lw.SAVED_STATE_REACH_WINDOW):
+                return 'reachable'
+        except Exception as e:
+            self._logger.info(f'saved state: the live check failed: {type(e).__name__}')
+            return 'no_network'
+        return None
+
+    def _fs_live_now(self) -> Optional[str]:
+        if self._fs_live_dirty:
+            self._fs_live_dirty = False
+            self._fs_live = self._fs_read_live()
+        return self._fs_live
+
+    def _fs_row(self) -> Tuple[str, Optional[str]]:
+        """(row, reason code): hidden | published | refused | waiting | live (plan v1 D4 + v2 D4′)"""
+        check = self._fs_check_now()
+        if check is None or check.refusal in ('not_backup', 'none'):
+            return 'hidden', None
+        if check.refusal == 'published':
+            return 'published', 'published'
+        if check.refusal is not None:
+            return 'refused', check.refusal
+        live = self._fs_live_now()
+        if live is not None:
+            return 'waiting', live
+        return 'live', None
+
+    def _node_name(self) -> str:
+        node_id = self._channel.node_id
+        try:
+            alias = self._wallet.wallet.lnworker.lnpeermgr.get_node_alias(node_id)
+        except Exception:
+            alias = None
+        return alias or node_id.hex()[:16]
+
+    @pyqtSlot()
+    def refreshFromState(self):
+        """the dialog's timer while the row waits (R3–R5): the live part again; a change is announced"""
+        if self._channel is None or self._wallet is None:
+            return
+        before = self._fs_live
+        self._fs_live_dirty = True
+        if self._fs_live_now() != before:
+            self.fromStateChanged.emit()
+
+    @pyqtProperty(bool, notify=fromStateChanged)
+    def fromStateShown(self) -> bool:
+        return self._fs_row()[0] != 'hidden'
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateRow(self) -> str:
+        return self._fs_row()[0]
+
+    @pyqtProperty(bool, notify=fromStateChanged)
+    def canCloseFromState(self) -> bool:
+        """the core's local guards pass (= ChannelBackup.can_close_from_saved_state())"""
+        check = self._fs_check_now()
+        return check is not None and check.refusal is None
+
+    @pyqtProperty(bool, notify=fromStateChanged)
+    def closeShown(self) -> bool:
+        """the page's «Close channel»: a way to close, or a saved state whose reason the dialog shows (E3)"""
+        if self.canClose:
+            return True
+        row, code = self._fs_row()
+        return row == 'refused' and code in FROM_STATE_REASON_ONLY
+
+    @pyqtProperty(bool, notify=fromStateChanged)
+    def fromStateLive(self) -> bool:
+        return self._fs_row()[0] == 'live' and not self._is_closing
+
+    @pyqtProperty(bool, notify=fromStateChanged)
+    def fromStateWaiting(self) -> bool:
+        return self._fs_row()[0] == 'waiting'
+
+    @pyqtProperty(bool, notify=fromStateChanged)
+    def fromStateFacts(self) -> bool:
+        """the copy's facts, the warning and the ack: only for a clean winner the core would take (R3–R6)"""
+        return self._fs_row()[0] in ('waiting', 'live')
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateReason(self) -> str:
+        row, code = self._fs_row()
+        if row in ('hidden', 'live'):
+            return ''
+        return from_state_reason_text(code, self._node_name())
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateSaved(self) -> str:
+        check = self._fs_check_now()
+        return format_time(check.saved_at) if check is not None and check.saved_at else ''
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateNumber(self) -> str:
+        check = self._fs_check_now()
+        return str(check.ctn) if check is not None and check.ctn is not None else ''
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateDelay(self) -> str:
+        check = self._fs_check_now()
+        return from_state_delay_text(check.remote_delay) if check is not None and check.remote_delay else ''
+
+    @pyqtProperty(QEAmount, notify=fromStateChanged)
+    def fromStateAmount(self) -> QEAmount:
+        self._fs_check_now()
+        return self._fs_amount
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateLowFee(self) -> str:
+        """[close.self.lowfee] (plan v2 D10, E6): the commitment's fee rate below the network's estimate for the
+        Lightning low target — independent of the person's own fee setting; no estimate → no line"""
+        check = self._fs_check_now()
+        if check is None or check.feerate is None or not self.fromStateFacts:
+            return ''
+        try:
+            from electrum.fee_policy import FEE_LN_LOW_ETA_TARGET
+            network = self._wallet.wallet.network
+            estimate = network.fee_estimates.eta_target_to_fee(FEE_LN_LOW_ETA_TARGET) if network else None
+        except Exception:
+            estimate = None
+        if estimate is None or int(check.feerate) >= int(estimate):
+            return ''
+        return from_state_lowfee_text()
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateWarning(self) -> str:
+        check = self._fs_check_now()
+        if check is None or not check.saved_at:
+            return ''
+        return from_state_warning_text(check.saved_at, self._node_name())
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateF5(self) -> str:
+        return from_state_f5_text()
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateBusyText(self) -> str:
+        if self._channel is None:
+            return ''
+        return from_state_busy_text(self._node_name())
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateDoneText(self) -> str:
+        return self._fs_done_text
+
+    def _fs_progress(self) -> Tuple[str, int, str, bool]:
+        """(code, blocks left, reason text, Broadcast note) of the page's progress line (plan v2 D7′ + E1, E7)"""
+        check = self._fs_check_now()
+        ch = self._channel
+        if ch is None or self._wallet is None:
+            return '', 0, '', False
+        pub = check.published if check is not None else None
+        if not pub:
+            closing = ch.get_closing_height() if ch.is_backup() else None
+            if self._fs_seen_txid and ch.get_state() == ChannelState.REDEEMED and closing \
+                    and closing[0] == self._fs_seen_txid:
+                return 'swept', 0, '', False
+            return '', 0, '', False
+        adb = self._wallet.wallet.adb
+        txid, state = pub.get('txid'), pub.get('state')
+        proven = check.refusal == 'proven'
+        spender = adb.get_spender(ch.funding_outpoint.to_str())
+        if spender is not None and spender == txid:
+            if proven:
+                return 'proven_seen', 0, '', False
+            conf = adb.get_tx_height(txid).conf
+            if conf > 0:
+                left = max(0, int(check.remote_delay or 0) - int(conf))
+                return ('mined' if left else 'mined_now'), left, '', False
+            return 'sent', 0, '', False
+        if spender is not None:
+            return '', 0, '', False  # another tx closed the channel: not ours to report
+        local = adb.get_transaction(txid) is not None and adb.get_tx_height(txid).height() == TX_HEIGHT_LOCAL
+        if state in ('signed', 'sent', 'not_accepted'):
+            if proven:
+                return 'proven', 0, '', False
+            auto = check.auto or {}
+            if auto.get('refusal') and auto['refusal'] != 'not_accepted' \
+                    and int(auto.get('ts') or 0) > int(pub.get('last_ts') or 0):
+                return 'held', 0, from_state_reason_text(auto['refusal'], self._node_name()), local
+            return ('dropped' if state == 'sent' else state), 0, '', local
+        if state == 'withdrawn':
+            return 'withdrawn', 0, from_state_reason_text(pub.get('reason'), self._node_name()), False
+        return '', 0, '', False
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateProgress(self) -> str:
+        return self._fs_progress()[0]
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateProgressText(self) -> str:
+        code, left, reason, _note = self._fs_progress()
+        return from_state_progress_text(code, self._node_name(), left=left, reason=reason) if code else ''
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateBroadcastNote(self) -> str:
+        return from_state_broadcast_note() if self._fs_progress()[3] else ''
 
     @pyqtProperty(bool, notify=channelChanged)
     def canCoopClose(self) -> bool:
@@ -338,6 +785,8 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             return
         if cid_hex == self._channel.channel_id.hex() and path == (self._wallet_path() or ''):
             self.backupRequestChanged.emit()
+            # BR-296 (plan check v2 E8): a request of another surface may have recorded a proof (no core event)
+            self._fs_mark()
 
     def _wallet_path(self):
         storage = getattr(self._wallet.wallet, 'storage', None)
@@ -391,7 +840,76 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
 
     @pyqtSlot(str)
     def closeChannel(self, closetype):
+        if closetype == 'from_state':
+            if self._is_closing:  # one run at a time: a second press while it lasts does nothing (plan v2 D6′)
+                return
+            self.do_close_from_state()
+            return
         self.do_close_channel(closetype)
+
+    @auth_protect(method='wallet', message=_('Close the channel from the saved copy?', context='ChannelBackup'))
+    def do_close_from_state(self):
+        """BR-296 (plan v2 D6′): «Close now» — the ONE core function with trigger 'person'. isClosing and the run's
+        number are set here, on the GUI thread; the thread notes the request (D5′) and hands the outcome back through
+        the relay, which delivers it only to an object that still lives"""
+        if self._is_closing or self._channel is None or self._wallet is None:
+            return
+        from .qechannelrestore import note_request, relay
+        cid = self._channel.channel_id
+        lw = self._wallet.wallet.lnworker
+        network = self._wallet.wallet.network
+        path = self._wallet_path()
+        self._is_closing = True
+        self._fs_run += 1
+        run = self._fs_run
+        self.isClosingChanged.emit()
+        self.fromStateChanged.emit()
+        ref = weakref.ref(self)
+        logger = self._logger
+
+        def work():
+            try:
+                outcome = network.run_from_another_thread(lw.close_channel_from_saved_state(cid, trigger='person'))
+            except Exception as e:
+                logger.info(f'saved state: «Close now» failed: {type(e).__name__}')
+                outcome = None
+            note = from_state_request_note(outcome)
+            if note:
+                note_request(path, cid, note)
+            relay().deliver.emit(ref, '_from_state_done', (run, outcome))
+
+        threading.Thread(target=work, name='close-from-state', daemon=True).start()
+
+    def _from_state_done(self, run: int, outcome) -> None:
+        """GUI thread (the relay): the outcome of the run that set isClosing; an older run's outcome is ignored"""
+        if run != self._fs_run:
+            return
+        self._is_closing = False
+        self._fs_dirty = True
+        self._fs_live_dirty = True
+        self.isClosingChanged.emit()
+        self.fromStateChanged.emit()
+        self.backupRequestChanged.emit()
+        node = self._node_name() if self._channel is not None else ''
+        if outcome is None:
+            self.channelCloseFailed.emit(from_state_reason_text('error', node))
+            return
+        if outcome.published:
+            check = self._fs_check_now()
+            self._fs_done_text = from_state_sent_text(check.remote_delay if check is not None and check.remote_delay
+                                                      else self.toSelfDelay)
+            self.fromStateChanged.emit()
+            self.channelCloseSuccess.emit()
+            return
+        if outcome.state in ('signed', 'not_accepted'):
+            self._fs_done_text = from_state_progress_text(outcome.state, node)
+            self.fromStateChanged.emit()
+            self.channelCloseSuccess.emit()
+            return
+        code = outcome.refusal
+        if code == 'our_network':
+            code = 'history' if not self._wallet.wallet.is_up_to_date() else 'no_network'
+        self.channelCloseFailed.emit(from_state_reason_text(code, node, delivered=outcome.delivered))
 
     @auth_protect(message=_('Close Lightning channel?'))
     def do_close_channel(self, closetype: str):

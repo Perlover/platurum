@@ -684,6 +684,178 @@ msgctxt "ChannelBackup"
 msgid "State not written since {}"
 msgstr "ไม่ได้เขียนสถานะตั้งแต่ {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answered: the request to close the channel is delivered. While the node can be reached, the wallet never closes the channel from the saved copy."
+msgstr "{node} ตอบแล้ว: คำขอให้ปิดช่องส่งถึงแล้ว ตราบใดที่ยังติดต่อโหนดได้ กระเป๋าเงินจะไม่ปิดช่องจากสำเนาที่บันทึกไว้เด็ดขาด"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
+msgstr "{node} ตอบสนองอยู่ กระเป๋าเงินจึงไม่ปิดช่องจากสำเนาที่บันทึกไว้ ขอให้โหนดปิดช่อง: “ขอให้บังคับปิด”"
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
+msgstr "ไฟล์ข้อมูลสำรองไฟล์หนึ่งไม่ตอบสนองภายในเวลา: ไฟล์อาจเข้าถึงไม่ได้หรือช้า (ไฟล์บนคลาวด์) ตรวจสอบการเข้าถึงไฟล์แล้วลองอีกครั้ง"
+
+msgctxt "ChannelBackup"
+msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+msgstr "ขณะที่สำเนานี้ถูกบันทึกครั้งล่าสุด มีการชำระเงินที่กำลังดำเนินอยู่: สำเนาอาจล้าสมัย จึงปิดช่องจากสำเนานี้ไม่ได้"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel must not be published. Only {node} can close the channel now."
+msgstr "ต้องไม่เผยแพร่สถานะที่บันทึกไว้ของช่องนี้ ตอนนี้มีเพียง {node} เท่านั้นที่ปิดช่องได้"
+
+msgctxt "ChannelBackup"
+msgid "A newer backup of this wallet has no saved state for this channel, so this copy cannot be trusted."
+msgstr "ข้อมูลสำรองที่ใหม่กว่าของกระเป๋าเงินนี้ไม่มีสถานะที่บันทึกไว้ของช่องนี้ จึงเชื่อถือสำเนานี้ไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "Two devices with this wallet used this channel. Close it from the device that used it last."
+msgstr "อุปกรณ์สองเครื่องที่มีกระเป๋าเงินนี้เคยใช้ช่องนี้ ให้ปิดช่องจากเครื่องที่ใช้ช่องนี้เป็นเครื่องสุดท้าย"
+
+msgctxt "ChannelBackup"
+msgid "The saved state does not match this channel and cannot be used."
+msgstr "สถานะที่บันทึกไว้ไม่ตรงกับช่องนี้และใช้ไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "The channel is already being closed on the blockchain."
+msgstr "ช่องกำลังถูกปิดบนบล็อกเชนอยู่แล้ว"
+
+msgctxt "ChannelBackup"
+msgid "The wallet has not read this channel from the blockchain yet. Try again when it has."
+msgstr "กระเป๋าเงินยังไม่ได้อ่านช่องนี้จากบล็อกเชน ลองอีกครั้งเมื่ออ่านเสร็จแล้ว"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the channel cannot be closed from it."
+msgstr "{node} แสดงให้เห็นว่าสำเนานี้ล้าสมัย: ปิดช่องจากสำเนานี้ไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest one."
+msgstr "ระหว่างการตรวจสอบพบสถานะที่บันทึกไว้ของช่องนี้ที่ใหม่กว่า ลองอีกครั้ง: เมื่อนั้นกระเป๋าเงินจะใช้สถานะที่ใหม่ที่สุด"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
+msgstr "ธุรกรรมปิดจากสำเนาที่บันทึกไว้ถูกส่งแล้ว ดูความคืบหน้าได้ที่หน้าของช่อง"
+
+msgctxt "ChannelBackup"
+msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
+msgstr "ขณะนี้กระเป๋าเงินอ่านไฟล์ข้อมูลสำรองซ้ำไม่ได้ จึงตรวจสอบไม่ได้ว่าสำเนานี้ใหม่ที่สุด เลือกไฟล์ข้อมูลสำรองอีกครั้งในหน้ากู้คืน"
+
+msgctxt "ChannelBackup"
+msgid "The wallet's map of the Lightning network is still loading. Try again in a few minutes."
+msgstr "แผนที่เครือข่าย Lightning ของกระเป๋าเงินยังโหลดอยู่ ลองอีกครั้งในอีกไม่กี่นาที"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet has no working connection to the network right now, so it cannot tell whether {node} is silent. Try again when it is connected."
+msgstr "ขณะนี้กระเป๋าเงินไม่มีการเชื่อมต่อเครือข่ายที่ใช้งานได้ จึงบอกไม่ได้ว่า {node} เงียบหรือไม่ ลองอีกครั้งเมื่อเชื่อมต่อแล้ว"
+
+msgctxt "ChannelBackup"
+msgid "The wallet is still loading its history. Try again when it has finished."
+msgstr "กระเป๋าเงินยังโหลดประวัติของตนอยู่ ลองอีกครั้งเมื่อโหลดเสร็จแล้ว"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The attempt to reach {node} failed. Try again later."
+msgstr "การพยายามติดต่อ {node} ล้มเหลว ลองอีกครั้งในภายหลัง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet is already checking a channel of {node}. Try again in a minute."
+msgstr "กระเป๋าเงินกำลังตรวจสอบช่องหนึ่งของ {node} อยู่แล้ว ลองอีกครั้งในอีกหนึ่งนาที"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel could not be closed from the saved copy now ({}). Try again later."
+msgstr "ตอนนี้ปิดช่องจากสำเนาที่บันทึกไว้ไม่สำเร็จ ({}) ลองอีกครั้งในภายหลัง"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "in about {days} day ({n} blocks) after the closing transaction is in a block"
+msgid_plural "in about {days} days ({n} blocks) after the closing transaction is in a block"
+msgstr[0] "ประมาณ {days} วัน (จำนวนบล็อก: {n}) หลังจากธุรกรรมปิดเข้าไปอยู่ในบล็อก"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closing transaction sent. Your funds can be taken in about {days} day ({n} blocks) after it is in a block."
+msgid_plural "Closing transaction sent. Your funds can be taken in about {days} days ({n} blocks) after it is in a block."
+msgstr[0] "ส่งธุรกรรมปิดแล้ว เงินของคุณจะรับคืนได้ประมาณ {days} วัน (จำนวนบล็อก: {n}) หลังจากธุรกรรมเข้าไปอยู่ในบล็อก"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken after {n} more block; the wallet takes it while it is open."
+msgid_plural "Closed: the closing transaction is in a block. Your part can be taken after {n} more blocks; the wallet takes it while it is open."
+msgstr[0] "ปิดแล้ว: ธุรกรรมปิดอยู่ในบล็อก ส่วนของคุณจะรับคืนได้หลังจากอีก {n} บล็อก กระเป๋าเงินจะรับคืนในขณะที่เปิดอยู่"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is sent: waiting for a block."
+msgstr "ส่งธุรกรรมปิดจากสำเนาที่บันทึกไว้แล้ว: กำลังรอบล็อก"
+
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it is open."
+msgstr "ปิดแล้ว: ธุรกรรมปิดอยู่ในบล็อกแล้ว ส่วนของคุณรับคืนได้ตอนนี้ กระเป๋าเงินจะรับคืนในขณะที่เปิดอยู่"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is not in the network now. The wallet sends it again by itself each time it is opened or comes back to the screen."
+msgstr "ขณะนี้ธุรกรรมปิดจากสำเนาที่บันทึกไว้ไม่อยู่ในเครือข่าย กระเป๋าเงินจะส่งธุรกรรมนี้อีกครั้งเองทุกครั้งที่ถูกเปิดหรือกลับมาที่หน้าจอ"
+
+msgctxt "ChannelBackup"
+msgid "The network did not accept the closing transaction: often its fee is below what the network takes now. The wallet sends it again by itself each time it is opened or comes back to the screen; this version cannot raise the fee."
+msgstr "เครือข่ายไม่ยอมรับธุรกรรมปิด: บ่อยครั้งเป็นเพราะค่าธรรมเนียมต่ำกว่าที่เครือข่ายรับอยู่ในตอนนี้ กระเป๋าเงินจะส่งธุรกรรมนี้อีกครั้งเองทุกครั้งที่ถูกเปิดหรือกลับมาที่หน้าจอ เวอร์ชันนี้เพิ่มค่าธรรมเนียมไม่ได้"
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is signed but not sent yet. The wallet sends it by itself the next time it is opened or comes back to the screen."
+msgstr "ธุรกรรมปิดจากสำเนาที่บันทึกไว้ลงนามแล้วแต่ยังไม่ได้ส่ง กระเป๋าเงินจะส่งเองในครั้งถัดไปที่ถูกเปิดหรือกลับมาที่หน้าจอ"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "At the last check the wallet did not send the closing transaction again: {reason} It checks again each time it is opened."
+msgstr "ในการตรวจสอบครั้งล่าสุด กระเป๋าเงินไม่ได้ส่งธุรกรรมปิดอีกครั้ง: {reason} กระเป๋าเงินจะตรวจสอบอีกครั้งทุกครั้งที่ถูกเปิด"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the wallet will not send its closing transaction. Sending it would give the node everything in this channel."
+msgstr "{node} แสดงให้เห็นว่าสำเนานี้ล้าสมัย: กระเป๋าเงินจะไม่ส่งธุรกรรมปิดของสำเนานี้ การส่งจะทำให้โหนดได้ทุกอย่างในช่องนี้ไป"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is in the network, but {node} showed that this copy is out of date: the node can take everything in this channel."
+msgstr "ธุรกรรมปิดจากสำเนาที่บันทึกไว้อยู่ในเครือข่าย แต่ {node} แสดงให้เห็นว่าสำเนานี้ล้าสมัย: โหนดสามารถเอาทุกอย่างในช่องนี้ไปได้"
+
+msgctxt "ChannelBackup"
+msgid "The funds of this channel are back in this wallet."
+msgstr "เงินของช่องนี้กลับมาที่กระเป๋าเงินนี้แล้ว"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
+msgstr "กระเป๋าเงินไม่ส่งธุรกรรมปิดจากสำเนาที่บันทึกไว้อีกต่อไป: {reason}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
+msgstr "สำเนานี้บันทึกไว้เมื่อ {date} เวลา {time} หากหลังจากนั้นมีการส่งหรือรับการชำระเงินในโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกไปนอกโทรศัพท์ (เช่น เพราะไม่มี Wi-Fi) สำเนานี้ก็ล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็นเรื่องนี้ โหนดจะเอาทุกอย่างในช่องนี้ไป รวมถึงส่วนของคุณที่แสดงไว้ด้านบน หาก {node} หายไปตลอดกาล ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจ? รอไว้ก่อน: ตัวเลือกนี้จะยังอยู่ตรงนี้ และหาก {node} กลับมา โหนดจะปิดช่องเองโดยไม่มีความเสี่ยง"
+
+msgctxt "ChannelBackup"
+msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
+msgstr "หากเครือข่ายของคุณบล็อกการเชื่อมต่อ Lightning (VPN, Tor หรือไฟร์วอลล์) โหนดที่ทำงานอยู่ก็จะดูเงียบในสายตาของกระเป๋าเงิน"
+
+msgctxt "ChannelBackup"
+msgid "The fee of this copy is below the fees of today and cannot be raised: the transaction may wait long for a block."
+msgstr "ค่าธรรมเนียมของสำเนานี้ต่ำกว่าค่าธรรมเนียมในวันนี้และเพิ่มไม่ได้: ธุรกรรมอาจต้องรอบล็อกนาน"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Checking the copy: the wallet reads the backup files again, tries {node} once more and looks at the blockchain. This can take a few minutes."
+msgstr "กำลังตรวจสอบสำเนา: กระเป๋าเงินอ่านไฟล์ข้อมูลสำรองอีกครั้ง ลองติดต่อ {node} อีกครั้ง และดูบล็อกเชน ซึ่งอาจใช้เวลาสองสามนาที"
+
+msgctxt "ChannelBackup"
+msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
+msgstr "ในประวัติจะแสดงว่ายังไม่ได้ส่ง: อย่ากด “เผยแพร่” กระเป๋าเงินจะส่งเอง"
+
 msgctxt "ChannelDetails"
 msgid "Local"
 msgstr "โหนดในเครื่อง"
@@ -714,6 +886,10 @@ msgstr ""
 msgctxt "ChannelBackup"
 msgid "{} did not answer. Try again later."
 msgstr "{} ไม่ตอบสนอง โปรดลองอีกครั้งภายหลัง"
+
+msgctxt "ChannelBackup"
+msgid "Close the channel from the saved copy?"
+msgstr "ปิดช่องจากสำเนาที่บันทึกไว้หรือไม่"
 
 msgid "Close Lightning channel?"
 msgstr "ปิดช่อง Lightning?"
@@ -1200,6 +1376,10 @@ msgstr ""
 
 msgid "Invalid transaction"
 msgstr "ธุรกรรมไม่ถูกต้อง"
+
+msgctxt "ChannelBackup"
+msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
+msgstr "นี่คือธุรกรรมปิดของช่องจากสำเนาที่บันทึกไว้ของช่อง: กระเป๋าเงินจะส่งเอง"
 
 msgctxt "ChannelBackup"
 msgid "Waiting for the channel backup: not sent yet."
@@ -7642,8 +7822,8 @@ msgid "Channel backup"
 msgstr "ข้อมูลสำรองของช่อง"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
-msgstr "นอกจากช่องแล้ว ข้อมูลสำรองยังเก็บสถานะของช่องระหว่างการชำระเงินแต่ละครั้งด้วย หากโหนดอีกฝั่งหายไปนาน (14 วันขึ้นไป) เมื่อนั้นคุณจะปิดช่องได้ด้วยตัวเอง หากโทรศัพท์หายระหว่างการชำระเงิน มีเพียงโหนดเท่านั้นที่ปิดช่องได้"
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
+msgstr "นอกจากช่องแล้ว ข้อมูลสำรองยังเก็บสถานะของช่องระหว่างการชำระเงินแต่ละครั้งด้วย หากโหนดอีกฝั่งไม่ตอบสนอง คุณสามารถปิดช่องเองได้จากสถานะที่บันทึกไว้ของช่อง หากโทรศัพท์หายระหว่างการชำระเงิน มีเพียงโหนดเท่านั้นที่ปิดช่องได้"
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7783,8 +7963,8 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "จะได้รับเท่าไรจะเห็นหลังปิดช่อง: ข้อมูลสำรองไม่มีจำนวนเงินปัจจุบัน ค่าธรรมเนียมเครือข่ายจะหักจากเงินในช่อง เงินจะเข้ามาเมื่อโหนดปิดช่องและเครือข่ายยืนยันการปิด"
 
 msgctxt "ChannelBackup|"
-msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
-msgstr "ทั้งข้อมูลสำรองและ Seed ทำได้เพียงขอให้โหนดอีกฝั่งปิดช่อง หากโหนดออฟไลน์ คำขอจะไปไม่ถึง: โปรดลองอีกครั้งภายหลัง เงินจะเข้ามาเช่นกันเมื่อโหนดปิดช่องเอง"
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "หากโหนดตอบสนอง กระเป๋าเงินจะขอให้โหนดปิดช่อง หากไม่ตอบสนองและข้อมูลสำรองมีสถานะที่บันทึกไว้ของช่อง คุณสามารถปิดช่องเองได้: “ปิดช่อง” ในหน้าของช่อง หากไม่มีสถานะที่บันทึกไว้ ให้ลองอีกครั้งในภายหลัง เงินจะมาถึงเช่นกันเมื่อโหนดปิดช่องเอง"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -8106,8 +8286,40 @@ msgid "Local Force-close"
 msgstr "บังคับปิดจากฝั่งเรา"
 
 msgctxt "CloseChannelDialog|"
+msgid "Close now from the saved state"
+msgstr "ปิดตอนนี้จากสถานะที่บันทึกไว้"
+
+msgctxt "CloseChannelDialog|"
+msgid "State saved"
+msgstr "บันทึกสถานะเมื่อ"
+
+msgctxt "CloseChannelDialog|"
+msgid "State number"
+msgstr "หมายเลขสถานะ"
+
+msgctxt "CloseChannelDialog|"
+msgid "At that moment"
+msgstr "ในขณะนั้น"
+
+msgctxt "CloseChannelDialog|"
+msgid "no payments in progress"
+msgstr "ไม่มีการชำระเงินที่กำลังดำเนินอยู่"
+
+msgctxt "CloseChannelDialog|"
+msgid "Comes back to this wallet"
+msgstr "กลับมาที่กระเป๋าเงินนี้"
+
+msgctxt "CloseChannelDialog|"
 msgid "Closing..."
 msgstr "กำลังปิด..."
+
+msgctxt "CloseChannelDialog|"
+msgid "I understand: if the copy is out of date, I can lose everything in this channel"
+msgstr "ฉันเข้าใจ: หากสำเนาล้าสมัย ฉันอาจเสียทุกอย่างในช่องนี้"
+
+msgctxt "CloseChannelDialog|"
+msgid "Close from the copy"
+msgstr "ปิดจากสำเนา"
 
 msgctxt "CloseChannelDialog|"
 msgid "Close channel"
@@ -11757,6 +11969,14 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+#~ msgstr "นอกจากช่องแล้ว ข้อมูลสำรองยังเก็บสถานะของช่องระหว่างการชำระเงินแต่ละครั้งด้วย หากโหนดอีกฝั่งหายไปนาน (14 วันขึ้นไป) เมื่อนั้นคุณจะปิดช่องได้ด้วยตัวเอง หากโทรศัพท์หายระหว่างการชำระเงิน มีเพียงโหนดเท่านั้นที่ปิดช่องได้"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "ทั้งข้อมูลสำรองและ Seed ทำได้เพียงขอให้โหนดอีกฝั่งปิดช่อง หากโหนดออฟไลน์ คำขอจะไปไม่ถึง: โปรดลองอีกครั้งภายหลัง เงินจะเข้ามาเช่นกันเมื่อโหนดปิดช่องเอง"
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Right now your channels can take at most %1 in one incoming payment."

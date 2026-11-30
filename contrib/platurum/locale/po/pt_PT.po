@@ -690,6 +690,181 @@ msgctxt "ChannelBackup"
 msgid "State not written since {}"
 msgstr "Estado não escrito desde {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answered: the request to close the channel is delivered. While the node can be reached, the wallet never closes the channel from the saved copy."
+msgstr "{node} respondeu: o pedido de fecho do canal foi entregue. Enquanto for possível contactar o nó, a carteira nunca fecha o canal a partir da cópia guardada."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
+msgstr "{node} responde, por isso a carteira não fecha o canal a partir da cópia guardada. Peça-lhe que feche o canal: «Pedir fecho forçado»."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
+msgstr "Um ficheiro da cópia de segurança não respondeu a tempo: pode estar fora de alcance ou lento (um ficheiro numa nuvem). Verifique o acesso a ele e tente novamente."
+
+msgctxt "ChannelBackup"
+msgid "A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it."
+msgstr "Estava um pagamento em curso quando esta cópia foi guardada pela última vez: pode estar desatualizada, por isso o canal não pode ser fechado a partir dela."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The saved state of this channel must not be published. Only {node} can close the channel now."
+msgstr "O estado guardado deste canal não deve ser publicado. Só {node} pode fechar o canal agora."
+
+msgctxt "ChannelBackup"
+msgid "A newer backup of this wallet has no saved state for this channel, so this copy cannot be trusted."
+msgstr "Uma cópia de segurança mais recente desta carteira não tem estado guardado para este canal, por isso não se pode confiar nesta cópia."
+
+msgctxt "ChannelBackup"
+msgid "Two devices with this wallet used this channel. Close it from the device that used it last."
+msgstr "Dois dispositivos com esta carteira usaram este canal. Feche-o a partir do dispositivo que o usou por último."
+
+msgctxt "ChannelBackup"
+msgid "The saved state does not match this channel and cannot be used."
+msgstr "O estado guardado não corresponde a este canal e não pode ser usado."
+
+msgctxt "ChannelBackup"
+msgid "The channel is already being closed on the blockchain."
+msgstr "O canal já está a ser fechado na blockchain."
+
+msgctxt "ChannelBackup"
+msgid "The wallet has not read this channel from the blockchain yet. Try again when it has."
+msgstr "A carteira ainda não leu este canal na blockchain. Tente novamente quando o tiver lido."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the channel cannot be closed from it."
+msgstr "{node} mostrou que esta cópia está desatualizada: o canal não pode ser fechado a partir dela."
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest one."
+msgstr "Durante a verificação foi encontrado um estado guardado mais recente deste canal. Tente novamente: a carteira usará então o mais recente."
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is already sent. Its progress is on the channel page."
+msgstr "A transação de fecho a partir da cópia guardada já foi enviada. O seu progresso está na página do canal."
+
+msgctxt "ChannelBackup"
+msgid "The wallet cannot read the backup file again just now, so it cannot check that this copy is the newest. Pick the backup file again on the restore page."
+msgstr "A carteira não pode voltar a ler o ficheiro da cópia de segurança neste momento, por isso não pode verificar se esta cópia é a mais recente. Escolha novamente o ficheiro da cópia de segurança na página de restauro."
+
+msgctxt "ChannelBackup"
+msgid "The wallet's map of the Lightning network is still loading. Try again in a few minutes."
+msgstr "O mapa da rede Lightning da carteira ainda está a carregar. Tente novamente dentro de alguns minutos."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet has no working connection to the network right now, so it cannot tell whether {node} is silent. Try again when it is connected."
+msgstr "A carteira não tem neste momento uma ligação à rede que funcione, por isso não pode saber se {node} está em silêncio. Tente novamente quando estiver ligada."
+
+msgctxt "ChannelBackup"
+msgid "The wallet is still loading its history. Try again when it has finished."
+msgstr "A carteira ainda está a carregar o seu histórico. Tente novamente quando terminar."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The attempt to reach {node} failed. Try again later."
+msgstr "A tentativa de contactar {node} falhou. Tente novamente mais tarde."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet is already checking a channel of {node}. Try again in a minute."
+msgstr "A carteira já está a verificar um canal de {node}. Tente novamente dentro de um minuto."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The channel could not be closed from the saved copy now ({}). Try again later."
+msgstr "Não foi possível fechar agora o canal a partir da cópia guardada ({}). Tente novamente mais tarde."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "in about {days} day ({n} blocks) after the closing transaction is in a block"
+msgid_plural "in about {days} days ({n} blocks) after the closing transaction is in a block"
+msgstr[0] "cerca de {days} dia (blocos: {n}) depois de a transação de fecho estar num bloco"
+msgstr[1] "cerca de {days} dias (blocos: {n}) depois de a transação de fecho estar num bloco"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closing transaction sent. Your funds can be taken in about {days} day ({n} blocks) after it is in a block."
+msgid_plural "Closing transaction sent. Your funds can be taken in about {days} days ({n} blocks) after it is in a block."
+msgstr[0] "Transação de fecho enviada. Os seus fundos poderão ser recuperados cerca de {days} dia (blocos: {n}) depois de ela estar num bloco."
+msgstr[1] "Transação de fecho enviada. Os seus fundos poderão ser recuperados cerca de {days} dias (blocos: {n}) depois de ela estar num bloco."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken after {n} more block; the wallet takes it while it is open."
+msgid_plural "Closed: the closing transaction is in a block. Your part can be taken after {n} more blocks; the wallet takes it while it is open."
+msgstr[0] "Fechado: a transação de fecho está num bloco. A sua parte poderá ser recuperada daqui a mais {n} bloco; a carteira recupera-a enquanto estiver aberta."
+msgstr[1] "Fechado: a transação de fecho está num bloco. A sua parte poderá ser recuperada daqui a mais {n} blocos; a carteira recupera-a enquanto estiver aberta."
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is sent: waiting for a block."
+msgstr "A transação de fecho a partir da cópia guardada foi enviada: a aguardar um bloco."
+
+msgctxt "ChannelBackup"
+msgid "Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it is open."
+msgstr "Fechado: a transação de fecho está num bloco. A sua parte pode ser recuperada agora; a carteira recupera-a enquanto estiver aberta."
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is not in the network now. The wallet sends it again by itself each time it is opened or comes back to the screen."
+msgstr "A transação de fecho a partir da cópia guardada não está na rede neste momento. A carteira volta a enviá-la sozinha sempre que é aberta ou regressa ao ecrã."
+
+msgctxt "ChannelBackup"
+msgid "The network did not accept the closing transaction: often its fee is below what the network takes now. The wallet sends it again by itself each time it is opened or comes back to the screen; this version cannot raise the fee."
+msgstr "A rede não aceitou a transação de fecho: muitas vezes a sua taxa está abaixo do que a rede aceita agora. A carteira volta a enviá-la sozinha sempre que é aberta ou regressa ao ecrã; esta versão não pode aumentar a taxa."
+
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is signed but not sent yet. The wallet sends it by itself the next time it is opened or comes back to the screen."
+msgstr "A transação de fecho a partir da cópia guardada está assinada, mas ainda não foi enviada. A carteira envia-a sozinha da próxima vez que for aberta ou regressar ao ecrã."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "At the last check the wallet did not send the closing transaction again: {reason} It checks again each time it is opened."
+msgstr "Na última verificação, a carteira não voltou a enviar a transação de fecho: {reason} Volta a verificar sempre que é aberta."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} showed that this copy is out of date: the wallet will not send its closing transaction. Sending it would give the node everything in this channel."
+msgstr "{node} mostrou que esta cópia está desatualizada: a carteira não vai enviar a transação de fecho dela. Enviá-la daria ao nó tudo o que está neste canal."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The closing transaction from the saved copy is in the network, but {node} showed that this copy is out of date: the node can take everything in this channel."
+msgstr "A transação de fecho a partir da cópia guardada está na rede, mas {node} mostrou que esta cópia está desatualizada: o nó pode ficar com tudo o que está neste canal."
+
+msgctxt "ChannelBackup"
+msgid "The funds of this channel are back in this wallet."
+msgstr "Os fundos deste canal voltaram a esta carteira."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet no longer sends its closing transaction from the saved copy: {reason}"
+msgstr "A carteira já não envia a sua transação de fecho a partir da cópia guardada: {reason}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, it closes the channel itself, without risk."
+msgstr "Esta cópia foi guardada em {date} às {time}. Se foram enviados ou recebidos pagamentos no telemóvel antigo depois desse momento, ou se a cópia ainda não tinha saído do telemóvel (por exemplo, sem Wi-Fi), a cópia está desatualizada. Então, se {node} voltar e der por isso antes de a carteira recuperar os fundos, fica com tudo o que está neste canal, incluindo a sua parte indicada acima. Se {node} desapareceu de vez, ninguém pode ficar com eles. Não tem a certeza? Aguarde: esta opção continua aqui e, se {node} voltar, fecha o canal sozinho, sem risco."
+
+msgctxt "ChannelBackup"
+msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
+msgstr "Se a sua rede bloquear ligações Lightning (uma VPN, Tor ou uma firewall), um nó que funciona parece silencioso à carteira."
+
+msgctxt "ChannelBackup"
+msgid "The fee of this copy is below the fees of today and cannot be raised: the transaction may wait long for a block."
+msgstr "A taxa desta cópia está abaixo das taxas de hoje e não pode ser aumentada: a transação pode esperar muito tempo por um bloco."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Checking the copy: the wallet reads the backup files again, tries {node} once more and looks at the blockchain. This can take a few minutes."
+msgstr "A verificar a cópia: a carteira volta a ler os ficheiros da cópia de segurança, tenta contactar {node} mais uma vez e consulta a blockchain. Isto pode demorar alguns minutos."
+
+msgctxt "ChannelBackup"
+msgid "It shows in the history as not sent: do not press Broadcast, the wallet sends it itself."
+msgstr "No histórico aparece como não enviada: não toque em «Transmitir», a carteira envia-a sozinha."
+
 msgctxt "ChannelDetails"
 msgid "Local"
 msgstr "Nó local"
@@ -721,6 +896,10 @@ msgstr "Pode ser importada noutra carteira com a mesma semente."
 msgctxt "ChannelBackup"
 msgid "{} did not answer. Try again later."
 msgstr "{} não respondeu. Tente novamente mais tarde."
+
+msgctxt "ChannelBackup"
+msgid "Close the channel from the saved copy?"
+msgstr "Fechar o canal a partir da cópia guardada?"
 
 msgid "Close Lightning channel?"
 msgstr "Fechar canal Lightning?"
@@ -1218,6 +1397,10 @@ msgstr "Confirmar swap Lightning?"
 
 msgid "Invalid transaction"
 msgstr "Transação inválida"
+
+msgctxt "ChannelBackup"
+msgid "This is the closing transaction of a channel from its saved copy: the wallet sends it by itself."
+msgstr "Esta é a transação de fecho de um canal a partir da sua cópia guardada: a carteira envia-a sozinha."
 
 msgctxt "ChannelBackup"
 msgid "Waiting for the channel backup: not sent yet."
@@ -7678,8 +7861,8 @@ msgid "Channel backup"
 msgstr "Cópia de segurança dos canais"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
-msgstr "Juntamente com os canais, a cópia de segurança guarda o estado deles entre pagamentos. Se o outro nó desaparecer por muito tempo (14 dias ou mais), poderá então fechar um canal por conta própria. Se perder o telemóvel durante um pagamento, só o nó pode fechar o canal."
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Juntamente com os canais, a cópia de segurança guarda o estado deles entre pagamentos. Se o outro nó não responder, pode fechar um canal por conta própria a partir do seu estado guardado. Se o telemóvel se perder durante um pagamento, só o nó pode fechar o canal."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7819,8 +8002,8 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "Quanto chega só se vê depois do fecho: a cópia de segurança não contém montantes atuais. A taxa de rede é retirada dos fundos do canal. Os fundos chegam assim que o nó fechar o canal e a rede o confirmar."
 
 msgctxt "ChannelBackup|"
-msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
-msgstr "Tanto a cópia de segurança como a semente apenas pedem ao outro nó que feche o canal. Se o nó estiver offline, o pedido não lhe chega: tente novamente mais tarde. Os fundos também chegam quando o nó fecha o canal por si."
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "Se o nó responder, a carteira pede-lhe que feche o canal. Se não responder e a cópia de segurança tiver o estado guardado do canal, pode fechar o canal por conta própria: «Fechar canal» na página do canal. Sem um estado guardado, tente novamente mais tarde. Os fundos também chegam quando o nó fecha o canal sozinho."
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -8143,8 +8326,40 @@ msgid "Local Force-close"
 msgstr "Fecho forçado local"
 
 msgctxt "CloseChannelDialog|"
+msgid "Close now from the saved state"
+msgstr "Fechar agora a partir do estado guardado"
+
+msgctxt "CloseChannelDialog|"
+msgid "State saved"
+msgstr "Estado guardado"
+
+msgctxt "CloseChannelDialog|"
+msgid "State number"
+msgstr "Número do estado"
+
+msgctxt "CloseChannelDialog|"
+msgid "At that moment"
+msgstr "Nesse momento"
+
+msgctxt "CloseChannelDialog|"
+msgid "no payments in progress"
+msgstr "nenhum pagamento em curso"
+
+msgctxt "CloseChannelDialog|"
+msgid "Comes back to this wallet"
+msgstr "Volta para esta carteira"
+
+msgctxt "CloseChannelDialog|"
 msgid "Closing..."
 msgstr "A fechar..."
+
+msgctxt "CloseChannelDialog|"
+msgid "I understand: if the copy is out of date, I can lose everything in this channel"
+msgstr "Compreendo: se a cópia estiver desatualizada, posso perder tudo o que está neste canal"
+
+msgctxt "CloseChannelDialog|"
+msgid "Close from the copy"
+msgstr "Fechar a partir da cópia"
 
 msgctxt "CloseChannelDialog|"
 msgid "Close channel"
@@ -11811,6 +12026,14 @@ msgstr "Pedir segredo OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termos e condições"
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel."
+#~ msgstr "Juntamente com os canais, a cópia de segurança guarda o estado deles entre pagamentos. Se o outro nó desaparecer por muito tempo (14 dias ou mais), poderá então fechar um canal por conta própria. Se perder o telemóvel durante um pagamento, só o nó pode fechar o canal."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "Tanto a cópia de segurança como a semente apenas pedem ao outro nó que feche o canal. Se o nó estiver offline, o pedido não lhe chega: tente novamente mais tarde. Os fundos também chegam quando o nó fecha o canal por si."
 
 #~ msgctxt "ExplainMoney|"
 #~ msgid "Right now your channels can take at most %1 in one incoming payment."

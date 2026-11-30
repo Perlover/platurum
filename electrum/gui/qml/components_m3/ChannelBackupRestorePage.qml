@@ -175,7 +175,7 @@ M3Page {
                     model: [
                         qsTranslate('ChannelBackup', 'Channels from the old phone cannot go on: they can only be closed. The wallet asks the node to close the channel, and your part comes to the regular balance of this wallet.'),
                         qsTranslate('ChannelBackup', 'How much comes is seen after the closing: the backup holds no current amounts. The network fee is taken from the channel funds. The funds come once the node closes the channel and the network confirms it.'),
-                        qsTranslate('ChannelBackup', 'Both the backup and the seed only ask the other node to close the channel. If the node is offline, the request does not reach it: try again later. The funds also come when the node closes the channel by itself.')
+                        qsTranslate('ChannelBackup', 'If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel\'s saved state, you can close the channel yourself: Close channel on the channel\'s page. Without a saved state, try again later. The funds also come when the node closes the channel by itself.')
                     ]
                     M3Text {
                         required property string modelData

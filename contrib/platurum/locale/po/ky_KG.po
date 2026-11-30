@@ -394,13 +394,13 @@ msgstr "Төлөм алынды: {}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
-msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон канал сакталган көчүрмө боюнча жабылды. Жабуу транзакциясы жөнөтүлдү."
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон канал сакталган көчүрмө боюнча жабылып жатат. {details} Капчык ачык турганда сиздин үлүшүңүздү алат: ошондо аны ачыңыз."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
-msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон канал сакталган көчүрмө боюнча жабылды, бирок тармак жабуу транзакциясын азырынча кабыл ала элек. Капчык аны өзү кайра жөнөтөт."
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон каналдын сакталган көчүрмө боюнча жабуу транзакциясына кол коюлган, бирок тармак аны азырынча кабыл ала элек. Капчык аны ар бир ачылганда кайра жөнөтөт."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -864,6 +864,11 @@ msgstr "Капчык сакталган көчүрмө боюнча өзүнүн
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Бул көчүрмө {date} саат {time} сакталган. Эгер ошол учурдан кийин эски телефондо төлөмдөр жөнөтүлсө же алынса, же көчүрмө телефондон али чыга элек болсо (мисалы, Wi-Fi жок болгондо), көчүрмө эскирген. Анда, эгер {node} түйүнү капчык каражатты алганга чейин кайтып келип, муну байкаса, ал бул каналдагы бардык нерсени, анын ичинде жогоруда көрсөтүлгөн сиздин үлүшүңүздү да алат. Эгер {node} түйүнү биротоло жоголгон болсо жана анын көзөмөл кызматы жок болсо, аларды эч ким ала албайт. Ишенимиңиз жокпу? Анын ордуна «Мажбурлап жабууну суроо» дегенди тандаңыз: эгер {node} түйүнү жооп бербесе, капчык бир күн же 7 күн күтүүнү сунуштайт жана ошол убакыт ичинде {node} түйүнүнө кайра кайрылат."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
 msgstr "Бул көчүрмө {date} саат {time} сакталган. Эгер ошол учурдан кийин эски телефондо төлөмдөр жөнөтүлсө же алынса, же көчүрмө телефондон али чыга элек болсо (мисалы, Wi-Fi жок болгондо), көчүрмө эскирген. Анда, эгер {node} түйүнү капчык каражатты алганга чейин кайтып келип, муну байкаса, ал бул каналдагы бардык нерсени, анын ичинде жогоруда көрсөтүлгөн сиздин үлүшүңүздү да алат. Эгер {node} түйүнү биротоло жоголгон болсо жана анын көзөмөл кызматы жок болсо, аларды эч ким ала албайт. Ишенимиңиз жокпу? Анын ордуна күтө туруңуз: анда капчык ачык турганда {node} түйүнүнө кайра кайрылат, {node} түйүнү жооп берип турганда эч нерсени жаппайт жана каналды бул көчүрмө боюнча сиз тандаган мөөнөттө гана жабат (бир күн же 7 күн)."
 
@@ -877,8 +882,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Тармак ырастоолорунда прокси күйгүзүлгөн: ал иштеп жаткан түйүндү үнсүз сыяктуу көрсөтүшү мүмкүн, ошондуктан капчык каналды өзү жаппайт. Ал {node} түйүнүнөн каналды жабууну дагы эле сурайт. Проксини өчүрүңүз же каналды өзүңүз жабыңыз."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
-msgstr "Камдык көчүрмө файлы — калыбына келтирүү барагындагы тизмедегилердин бири же бул капчыктын өз камдык көчүрмө файлы — азыр окулбайт. Ага кирүү мүмкүнчүлүгүн текшериңиз: капчык ар бир ачылганда кайра аракет кылат."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Камдык көчүрмө файлы — калыбына келтирүү барагындагы тизмедегилердин бири же бул капчыктын өз камдык көчүрмө файлы — азыр окулбайт. Ага кирүү мүмкүнчүлүгүн текшериңиз же калыбына келтирүү барагындагы тизмеден сизде мындан ары жок файлды алып салыңыз; капчык ар бир ачылганда кайра аракет кылат."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1278,12 +1283,26 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Кадимки жол менен кайтат: капчык түйүндөн каналды жабууну суранат"
 
 msgctxt "ChannelBackup"
-msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
-msgstr "Жабуу ушул файлга көз каранды: ансыз капчык каналды өзү жаппайт."
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Бул файл азыр окулбайт: ал тизмеде турганда капчык каналды өзү жаппайт. Ансыз капчык бул файлды текшербестен, мөөнөттө каналды жабат — эгер файлда каналдын жаңыраак көчүрмөсү болсо, түйүн андагы бардык нерсени ала алат."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Бул — капчык каналды өзү жабуудан мурун текшерген жалгыз камдык көчүрмө файлы: ансыз капчык, сиз камдык көчүрмө файлын кайра кошмоюнча, каналды өзү жаппайт."
 
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr "Кечирээк мөөнөт мурунтан эле белгиленген: капчык аны сактайт."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} түйүнү жооп берип жатат"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Капчык {node} түйүнү жооп берип жатабы же жокпу, аныктай албайт"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -12170,6 +12189,18 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон канал сакталган көчүрмө боюнча жабылды. Жабуу транзакциясы жөнөтүлдү."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "«{wallet}» капчыгы: {node} түйүнү менен болгон канал сакталган көчүрмө боюнча жабылды, бирок тармак жабуу транзакциясын азырынча кабыл ала элек. Капчык аны өзү кайра жөнөтөт."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "Жабуу ушул файлга көз каранды: ансыз капчык каналды өзү жаппайт."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."

@@ -392,13 +392,13 @@ msgstr "Đã nhận thanh toán: {}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
-msgstr "Ví “{wallet}”: kênh với {node} đã được đóng từ bản sao đã lưu. Giao dịch đóng kênh đã được gửi."
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Ví “{wallet}”: kênh với {node} đang được đóng từ bản sao đã lưu. {details} Ví lấy phần của bạn trong lúc ví đang mở: khi đó hãy mở ví."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
-msgstr "Ví “{wallet}”: kênh với {node} đã được đóng từ bản sao đã lưu, nhưng mạng chưa chấp nhận giao dịch đóng kênh. Ví sẽ tự gửi lại."
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Ví “{wallet}”: giao dịch đóng kênh với {node} từ bản sao đã lưu đã được ký, nhưng mạng chưa chấp nhận giao dịch này. Ví gửi lại giao dịch mỗi lần ví được mở."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -857,6 +857,11 @@ msgstr "Ví không còn gửi giao dịch đóng kênh từ bản sao đã lưu 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có khoản thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa rời khỏi điện thoại (ví dụ: không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền về và phát hiện ra điều đó, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất vĩnh viễn và không có watchtower, thì không ai có thể lấy số tiền đó. Không chắc chắn? Thay vào đó hãy chọn “Yêu cầu buộc đóng”: nếu {node} không phản hồi, ví sẽ đề nghị chờ một ngày hoặc 7 ngày, và trong lúc đó hỏi lại {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
 msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có khoản thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa rời khỏi điện thoại (ví dụ: không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền về và phát hiện ra điều đó, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất vĩnh viễn và không có watchtower, thì không ai có thể lấy số tiền đó. Không chắc chắn? Thay vào đó hãy chờ: khi đó ví sẽ hỏi lại {node} trong lúc ví đang mở, không đóng gì trong khi {node} còn phản hồi, và chỉ đóng kênh từ bản sao này vào thời hạn bạn chọn (một ngày hoặc 7 ngày)."
 
@@ -870,8 +875,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Proxy đang bật trong cài đặt mạng: proxy có thể khiến một nút đang hoạt động trông như im lặng, nên ví không tự đóng kênh. Ví vẫn yêu cầu {node} đóng kênh. Hãy tắt proxy, hoặc tự đóng kênh."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
-msgstr "Một tệp sao lưu — một tệp trong danh sách trên trang khôi phục, hoặc tệp sao lưu riêng của ví này — hiện không đọc được. Hãy kiểm tra quyền truy cập tệp: ví sẽ thử lại mỗi lần được mở."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Một tệp sao lưu — một tệp trong danh sách trên trang khôi phục, hoặc tệp sao lưu riêng của ví này — hiện không đọc được. Hãy kiểm tra quyền truy cập tệp, hoặc bỏ khỏi danh sách trên trang khôi phục một tệp mà bạn không còn nữa; ví sẽ thử lại mỗi lần được mở."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1260,12 +1265,26 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Trở về theo cách thông thường: ví yêu cầu nút đóng kênh"
 
 msgctxt "ChannelBackup"
-msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
-msgstr "Một lần đóng kênh đang chờ tệp này: không có tệp này, ví không tự đóng kênh."
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Tệp này hiện không đọc được: trong khi tệp còn trong danh sách, ví không tự đóng kênh. Nếu không có tệp này, ví sẽ đóng kênh vào thời hạn mà không kiểm tra tệp này — nếu tệp chứa bản sao mới hơn của kênh, nút có thể lấy mọi thứ trong kênh."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Đây là tệp sao lưu duy nhất mà ví kiểm tra trước khi tự đóng kênh: không có tệp này, ví không tự đóng kênh cho đến khi bạn thêm lại một tệp sao lưu."
 
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr "Đã đặt một thời hạn muộn hơn: ví giữ thời hạn đó."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} đang phản hồi"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Ví không thể biết {node} có phản hồi hay không"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -12115,6 +12134,18 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Ví “{wallet}”: kênh với {node} đã được đóng từ bản sao đã lưu. Giao dịch đóng kênh đã được gửi."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Ví “{wallet}”: kênh với {node} đã được đóng từ bản sao đã lưu, nhưng mạng chưa chấp nhận giao dịch đóng kênh. Ví sẽ tự gửi lại."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "Một lần đóng kênh đang chờ tệp này: không có tệp này, ví không tự đóng kênh."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."

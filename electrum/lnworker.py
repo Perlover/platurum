@@ -7173,9 +7173,13 @@ class LNWallet(Logger):
             feerate = None
         return out(None, to_local, feerate)
 
-    def set_saved_state_choice(self, channel_id: bytes, kind: str, *, now: Optional[float] = None) -> Optional[str]:
+    def set_saved_state_choice(self, channel_id: bytes, kind: str, *, now: Optional[float] = None,
+                               since: Optional[float] = None) -> Optional[str]:
         """«wait 1 day» / «wait 7 days»: the wallet closes by itself at the deadline, after every guard. A deadline is
-        only ever moved later. Returns a refusal code, or None."""
+        only ever moved later. Returns a refusal code, or None.
+        `since` (BR-302 fix1, review A A2): the wall time of the failed request the choice answers — a reach of the node
+        recorded at or after it (`last_ok_ts`, written by `_ss_note_reach` under the same db.lock) refuses `reachable`
+        inside the write, so a reach is either before the write (refused) or after it (it clears the choice)."""
         if kind not in self.SAVED_STATE_DELAYS:
             raise ValueError(kind)
         now = time.time() if now is None else now
@@ -7188,6 +7192,9 @@ class LNWallet(Logger):
         result = {}
 
         def fn(e):
+            if since is not None and e['last_ok_ts'] is not None and int(e['last_ok_ts']) >= int(since):
+                result['refusal'] = 'reachable'
+                return
             old = e['choice']
             if old and int(old['deadline_ts']) > deadline:
                 result['refusal'] = 'earlier'

@@ -396,13 +396,13 @@ msgstr "Maksājums saņemts: {}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
-msgstr "Maciņš „{wallet}“: kanāls ar mezglu {node} ir aizvērts no saglabātās kopijas. Aizvēršanas transakcija ir nosūtīta."
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Maciņš „{wallet}“: kanāls ar mezglu {node} tiek aizvērts no saglabātās kopijas. {details} Maciņš paņem jūsu daļu, kamēr ir atvērts: tad atveriet to."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
-msgstr "Maciņš „{wallet}“: kanāls ar mezglu {node} ir aizvērts no saglabātās kopijas, bet tīkls vēl nav pieņēmis aizvēršanas transakciju. Maciņš to pats nosūta vēlreiz."
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Maciņš „{wallet}“: kanāla ar mezglu {node} aizvēršanas transakcija no saglabātās kopijas ir parakstīta, bet tīkls to vēl nav pieņēmis. Maciņš to nosūta vēlreiz katru reizi, kad tiek atvērts."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -871,6 +871,11 @@ msgstr "Maciņš vairs nesūta savu aizvēršanas transakciju no saglabātās ko
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Šī kopija tika saglabāta {date} plkst. {time}. Ja pēc šī brīža vecajā tālrunī tika nosūtīti vai saņemti maksājumi vai kopija vēl nebija nonākusi ārpus tālruņa (piemēram, bez Wi-Fi), kopija ir novecojusi. Tad, ja mezgls {node} atgriežas, pirms maciņš paņem līdzekļus, un to pamana, tas paņem visu, kas ir šajā kanālā, arī jūsu daļu, kas parādīta augstāk. Ja mezgls {node} ir pazudis uz visiem laikiem un tam nav sargtorņa (watchtower), neviens tos nevar paņemt. Neesat pārliecināti? Labāk izvēlieties „Pieprasīt piespiedu aizvēršanu“: ja mezgls {node} neatbild, maciņš piedāvā gaidīt vienu dienu vai 7 dienas un pa to laiku atkal vēršas pie mezgla {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
 msgstr "Šī kopija tika saglabāta {date} plkst. {time}. Ja pēc šī brīža vecajā tālrunī tika nosūtīti vai saņemti maksājumi vai kopija vēl nebija nonākusi ārpus tālruņa (piemēram, bez Wi-Fi), kopija ir novecojusi. Tad, ja mezgls {node} atgriežas, pirms maciņš paņem līdzekļus, un to pamana, tas paņem visu, kas ir šajā kanālā, arī jūsu daļu, kas parādīta augstāk. Ja mezgls {node} ir pazudis uz visiem laikiem un tam nav sargtorņa (watchtower), neviens tos nevar paņemt. Neesat pārliecināti? Labāk gaidiet: tad maciņš, kamēr ir atvērts, atkal vēršas pie mezgla {node}, neko neaizver, kamēr {node} atbild, un aizver kanālu no šīs kopijas tikai jūsu izvēlētajā termiņā (pēc vienas dienas vai pēc 7 dienām)."
 
@@ -884,8 +889,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Tīkla iestatījumos ir ieslēgts starpniekserveris: tā dēļ strādājošs mezgls var izskatīties kluss, tāpēc maciņš pats kanālu neaizver. Tas joprojām lūdz mezglu {node} to aizvērt. Izslēdziet starpniekserveri vai aizveriet kanālu pašrocīgi."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
-msgstr "Rezerves kopijas failu — kādu no saraksta atjaunošanas lapā vai šī maciņa paša rezerves kopijas failu — tagad nevar nolasīt. Pārbaudiet piekļuvi tam: maciņš mēģina vēlreiz katru reizi, kad tiek atvērts."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Rezerves kopijas failu — kādu no saraksta atjaunošanas lapā vai šī maciņa paša rezerves kopijas failu — tagad nevar nolasīt. Pārbaudiet piekļuvi tam vai izņemiet no saraksta atjaunošanas lapā failu, kura jums vairs nav; maciņš mēģina vēlreiz katru reizi, kad tiek atvērts."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1296,12 +1301,26 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Atgriezīsies parastajā veidā: maciņš lūdz mezglu aizvērt kanālu"
 
 msgctxt "ChannelBackup"
-msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
-msgstr "No šī faila ir atkarīga aizvēršana: bez tā maciņš pats kanālu neaizver."
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Šo failu tagad nevar nolasīt: kamēr tas ir sarakstā, maciņš pats kanālu neaizver. Bez tā maciņš aizver kanālu termiņā, nepārbaudot šo failu — ja failā ir jaunāka kanāla kopija, mezgls var paņemt visu, kas ir kanālā."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Šis ir vienīgais rezerves kopijas fails, ko maciņš pārbauda, pirms pats aizver kanālu: bez tā maciņš pats kanālu neaizver, kamēr jūs atkal nepievienojat rezerves kopijas failu."
 
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr "Jau ir iestatīts vēlāks termiņš: maciņš to saglabā."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} atbild"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Maciņš nevar noteikt, vai mezgls {node} atbild"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -12219,6 +12238,18 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Maciņš „{wallet}“: kanāls ar mezglu {node} ir aizvērts no saglabātās kopijas. Aizvēršanas transakcija ir nosūtīta."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Maciņš „{wallet}“: kanāls ar mezglu {node} ir aizvērts no saglabātās kopijas, bet tīkls vēl nav pieņēmis aizvēršanas transakciju. Maciņš to pats nosūta vēlreiz."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "No šī faila ir atkarīga aizvēršana: bez tā maciņš pats kanālu neaizver."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."

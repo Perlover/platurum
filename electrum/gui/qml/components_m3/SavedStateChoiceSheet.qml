@@ -38,7 +38,9 @@ M3BottomSheet {
         objectName: 'savedStateChoiceTimer'
         interval: 5000
         repeat: true
-        running: root.visible && choice.canChoose
+        // fix1 (review B B10): also while the sheet offers nothing for now (no network for a moment) — the choices come
+        // back when our network does; not while «Close now» runs or once a choice is made
+        running: root.visible && choice.shown && !choice.busy && !choice.done
         onTriggered: choice.refresh()
     }
 

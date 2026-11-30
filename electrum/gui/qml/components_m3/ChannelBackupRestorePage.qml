@@ -219,7 +219,9 @@ M3Page {
             ColumnLayout {
                 objectName: 'channelBackupRestoreFiles'
                 Layout.fillWidth: true
-                visible: restore.phase === 'found' && restore.sourcesShown
+                // fix1 (review B B1): plan D11 — whenever a source exists or an imported backup has records, on every
+                // visit (the texts send the person here days later, when the page opens in phase «find»)
+                visible: restore.sourcesShown
                 spacing: m3.space8
                 M3Text {
                     Layout.fillWidth: true

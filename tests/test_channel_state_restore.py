@@ -2059,7 +2059,7 @@ class TestBR302TheWait(_Restore):
         await _settle()
         e = b._ss_entry(cid.hex())
         self.assertEqual(('proxy', [cid], [], t0 + 86400, 'proxy', True, False, ['proxy']),
-                         (out.refusal, self.requests, self.broadcast, e['choice']['deadline_ts'], e['auto']['refusal'],
+                         (out.refusal, self.requests, self.broadcast, (e['choice'] or {}).get('deadline_ts'), e['auto']['refusal'],
                           out.attempted, out.delivered, [o.refusal for (_c, o) in events]))
         with self.subTest('the node answers'):
             self.node_on = True
@@ -2116,3 +2116,19 @@ class TestBR302TheWait(_Restore):
         """check-v1 F4 c: «сутки», «7 дней» — a test day leaking into the product makes this red"""
         from electrum.lnworker import LNWallet
         self.assertEqual({'1d': 86400, '7d': 604800}, LNWallet.SAVED_STATE_DELAYS)
+
+    async def test_fix1_a2_a_reach_inside_the_write_window(self):
+        """fix1 decision 2 (review A A2, probe P2): the node answers after the core's check, before its write — with the
+        request's `since` the write refuses `reachable`, nothing is written; without `since` (the core's old callers)
+        the choice is written as before"""
+        a, mine, b, cb = await self.ready()
+        since = time.time() - 1
+        real = b.check_close_from_saved_state
+
+        def check_then_reach(c):
+            out = real(c)
+            b._ss_note_reach(bytes(cb.node_id))
+            return out
+        b.check_close_from_saved_state = check_then_reach
+        refusal = b.set_saved_state_choice(mine.channel_id, '1d', since=since)
+        self.assertEqual(('reachable', None), (refusal, b._ss_entry(mine.channel_id.hex())['choice']))

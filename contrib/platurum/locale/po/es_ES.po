@@ -386,13 +386,13 @@ msgstr "Pago recibido: {}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
-msgstr "Cartera «{wallet}»: el canal con {node} se ha cerrado desde la copia guardada. La transacción de cierre se ha enviado."
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Cartera «{wallet}»: el canal con {node} se está cerrando desde la copia guardada. {details} La cartera recupera su parte mientras esté abierta: ábrala entonces."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
-msgstr "Cartera «{wallet}»: el canal con {node} se ha cerrado desde la copia guardada, pero la red aún no ha aceptado la transacción de cierre. La cartera la vuelve a enviar por sí sola."
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Cartera «{wallet}»: la transacción de cierre del canal con {node} desde la copia guardada está firmada, pero la red aún no la ha aceptado. La cartera la vuelve a enviar cada vez que se abre."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -856,6 +856,11 @@ msgstr "La cartera ya no envía su transacción de cierre desde la copia guardad
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Esta copia se guardó el {date} a las {time}. Si se enviaron o recibieron pagos en el teléfono antiguo después de ese momento, o la copia aún no había salido del teléfono (por ejemplo, sin wifi), la copia está desactualizada. Entonces, si {node} vuelve y se da cuenta antes de que la cartera recupere los fondos, se lleva todo lo que hay en este canal, incluida su parte indicada arriba. Si {node} ha desaparecido para siempre y no tiene servicio de vigilancia (watchtower), nadie puede llevárselos. ¿No está seguro? En su lugar, elija «Solicitud de cierre forzado»: si {node} no responde, la cartera le ofrece esperar un día o 7 días y, mientras tanto, vuelve a preguntar a {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
 msgstr "Esta copia se guardó el {date} a las {time}. Si se enviaron o recibieron pagos en el teléfono antiguo después de ese momento, o la copia aún no había salido del teléfono (por ejemplo, sin wifi), la copia está desactualizada. Entonces, si {node} vuelve y se da cuenta antes de que la cartera recupere los fondos, se lleva todo lo que hay en este canal, incluida su parte indicada arriba. Si {node} ha desaparecido para siempre y no tiene servicio de vigilancia (watchtower), nadie puede llevárselos. ¿No está seguro? En su lugar, espere: entonces la cartera vuelve a preguntar a {node} mientras está abierta, no cierra nada mientras {node} responda y cierra el canal desde esta copia solo al vencer el plazo que usted elija (un día o 7 días)."
 
@@ -869,8 +874,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Hay un proxy activado en los ajustes de red: puede hacer que un nodo que funciona parezca callado, así que la cartera no cierra el canal por sí sola. Sigue pidiendo a {node} que lo cierre. Desactive el proxy o cierre el canal usted mismo."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
-msgstr "Un archivo de copia de seguridad (uno de la lista de la página de restauración o el propio archivo de copia de seguridad de esta cartera) no se puede leer ahora. Compruebe el acceso a él: la cartera lo vuelve a intentar cada vez que se abre."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Un archivo de copia de seguridad (uno de la lista de la página de restauración o el propio archivo de copia de seguridad de esta cartera) no se puede leer ahora. Compruebe el acceso a él o quite de la lista de la página de restauración un archivo que ya no tenga; la cartera lo vuelve a intentar cada vez que se abre."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1270,12 +1275,26 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Vuelve por la vía habitual: la cartera pide al nodo que cierre el canal"
 
 msgctxt "ChannelBackup"
-msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
-msgstr "Un cierre espera a este archivo: sin él, la cartera no cierra el canal por sí sola."
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Este archivo no se puede leer ahora: mientras esté en la lista, la cartera no cierra el canal por sí sola. Sin él, la cartera cierra el canal al vencer el plazo sin comprobar este archivo; si el archivo contiene una copia más reciente del canal, el nodo puede llevarse todo lo que hay en él."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Este es el único archivo de copia de seguridad que la cartera comprueba antes de cerrar el canal por sí sola: sin él, la cartera no cierra el canal por sí sola hasta que vuelva a añadir un archivo de copia de seguridad."
 
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr "Ya hay fijado un plazo posterior: la cartera lo mantiene."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} responde"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "La cartera no puede saber si {node} responde"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -12136,6 +12155,18 @@ msgstr "Solicitar secreto OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Cartera «{wallet}»: el canal con {node} se ha cerrado desde la copia guardada. La transacción de cierre se ha enviado."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Cartera «{wallet}»: el canal con {node} se ha cerrado desde la copia guardada, pero la red aún no ha aceptado la transacción de cierre. La cartera la vuelve a enviar por sí sola."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "Un cierre espera a este archivo: sin él, la cartera no cierra el canal por sí sola."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."

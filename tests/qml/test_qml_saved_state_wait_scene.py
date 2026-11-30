@@ -59,7 +59,7 @@ class LW:
         return False
     def _ss_proxy_on(self):
         return False
-    def set_saved_state_choice(self, cid, kind):
+    def set_saved_state_choice(self, cid, kind, **kw):
         self.calls.append((cid.hex()[:2], kind))
         return None
     def saved_state_summary(self, cid):
@@ -334,7 +334,7 @@ class TestTheSheet(unittest.TestCase):
                 if one['lang'] == 'en_UK':
                     self.assertEqual(('The wallet has no working connection to the network right now, so it cannot tell '
                                       'whether Kestrel Mountain Lightning Node is silent. Try again when it is connected.',
-                                      'Close', 'Kestrel Mountain Lightning Node does not answer'),
+                                      'Close', 'The wallet cannot tell whether Kestrel Mountain Lightning Node answers'),
                                      (s['savedStateChoiceLine']['text'], s['savedStateChoiceLater']['text'],
                                       one['none']['title']))
 

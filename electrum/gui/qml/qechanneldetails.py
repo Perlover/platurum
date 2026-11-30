@@ -151,9 +151,19 @@ def from_state_progress_text(code: str, node: str, *, left: int = 0, reason: str
     return texts[code]().format(node=node, reason=reason)
 
 
-def from_state_warning_text(saved_at: int, node: str) -> str:
-    """[close.self.warn] (design v2 §3.3/§4.3): when the copy was saved and what an out-of-date copy costs"""
+def from_state_warning_text(saved_at: int, node: str, *, window: bool = False) -> str:
+    """[close.self.warn] (design v2 §3.3/§4.3): when the copy was saved and what an out-of-date copy costs. `window`
+    (BR-302 fix1, review B B4): the close window offers no wait — its text ends with how to get the choice"""
     when = time.localtime(int(saved_at))
+    if window:
+        return _('This copy was saved on {date} at {time}. If payments were sent or received on the old phone after '
+                 'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
+                 'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
+                 'everything in this channel, including your part shown above. If {node} is gone for good and has no '
+                 'watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not '
+                 'answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile.',
+                 context='ChannelBackup').format(date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when),
+                                                 node=node)
     return _('This copy was saved on {date} at {time}. If payments were sent or received on the old phone after '
              'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
              'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
@@ -180,7 +190,8 @@ def deadline_reason_text(code: Optional[str], node: str, *, up_to_date: bool = T
                  'channel yourself.', context='ChannelBackup').format(node=node)
     if code == 'unread':
         return _("A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be "
-                 "read now. Check access to it: the wallet tries again each time it is opened.", context='ChannelBackup')
+                 "read now. Check access to it, or remove a file you no longer have from the list on the restore page; "
+                 "the wallet tries again each time it is opened.", context='ChannelBackup')
     if code == 'our_network':
         code = 'no_network' if up_to_date else 'history'
     return from_state_reason_text(code, node)
@@ -719,7 +730,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         check = self._fs_check_now()
         if check is None or not check.saved_at:
             return ''
-        return from_state_warning_text(check.saved_at, self._node_name())
+        return from_state_warning_text(check.saved_at, self._node_name(), window=True)  # the close window (fix1 B4)
 
     @pyqtProperty(str, notify=fromStateChanged)
     def fromStateF5(self) -> str:
@@ -742,6 +753,10 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def fromStateDeadline(self) -> str:
         check = self._fs_check_now()
         if check is None or not check.choice or self._wallet is None:
+            return ''
+        # fix1 (review B B7): a channel already closing on chain (the node's own close) waits for nothing — as the
+        # restore row, only an open (FUNDED) backup shows the line
+        if check.refusal == 'closed' or self._channel.get_state() != ChannelState.FUNDED:
             return ''
         try:
             up_to_date = self._wallet.wallet.is_up_to_date()
@@ -903,19 +918,10 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def backupRequestState(self):
         if not self.isBackup:
             return ''
-        from .qechannelrestore import request_state, request_note_ts, REQUEST_OFFLINE
-        state = request_state(self._wallet_path(), self._channel.channel_id)
-        if state == REQUEST_OFFLINE:
-            # BR-302 (frames R2-F4): the wallet asks the node by itself now (the timer, the return, the load) — a reach
-            # after the note means the node answered: «did not answer» is no longer true
-            try:
-                lw = self._wallet.wallet.lnworker
-                if lw.node_reached_since(bytes(self._channel.node_id),
-                                         request_note_ts(self._wallet_path(), self._channel.channel_id)):
-                    return ''
-            except Exception:
-                pass
-        return state
+        # BR-302 (frames R2-F4; fix1 B9: one rule with the restore rows): «offline» only while the node has not answered
+        from .qechannelrestore import request_state_now
+        lw = getattr(self._wallet.wallet, 'lnworker', None) if self._wallet is not None else None
+        return request_state_now(lw, self._wallet_path(), self._channel.channel_id, self._channel.node_id)
 
     @pyqtProperty(str, notify=backupRequestChanged)
     def backupOfflineText(self):

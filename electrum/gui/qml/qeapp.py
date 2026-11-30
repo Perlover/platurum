@@ -877,8 +877,9 @@ class SavedStateNotifier(Logger):
         self.in_front = state == Qt.ApplicationState.ApplicationActive
 
     @staticmethod
-    def classify(channel_id: bytes, outcome) -> Optional[tuple]:
-        """(kind, dedupe key) or None (nothing to tell)"""
+    def classify(channel_id: bytes, outcome, *, choice_deadline: Optional[int] = None) -> Optional[tuple]:
+        """(kind, dedupe key) or None (nothing to tell). fix1 (review A A4): a refusal's key carries the deadline of the
+        choice it refused — a NEW choice (a new deadline) that fails again is told again"""
         if outcome is None:
             return None
         if outcome.published:
@@ -888,11 +889,23 @@ class SavedStateNotifier(Logger):
         code = outcome.refusal
         if code is None or code in SavedStateNotifier.TRANSIENT:
             return None
-        return 'refused', ('code', bytes(channel_id), code)
+        return 'refused', ('code', bytes(channel_id), code, choice_deadline)
 
     @staticmethod
-    def text_for(wallet, channel_id: bytes, kind: str, code: Optional[str]) -> str:
-        from .qechanneldetails import deadline_reason_text
+    def entry_facts(wallet, channel_id: bytes) -> tuple:
+        """(the waiting choice's deadline or None, the trigger of the run just noted or None) — the core writes its
+        `auto` note right before the event"""
+        try:
+            summary = wallet.lnworker.saved_state_summary(bytes(channel_id)) or {}
+        except Exception:
+            summary = {}
+        choice, auto = summary.get('choice') or {}, summary.get('auto') or {}
+        deadline = choice.get('deadline_ts')
+        return (int(deadline) if deadline is not None else None), auto.get('trigger')
+
+    @staticmethod
+    def text_for(wallet, channel_id: bytes, kind: str, code: Optional[str], trigger: Optional[str] = None) -> str:
+        from .qechanneldetails import deadline_reason_text, from_state_reason_text, from_state_sent_text
         lw = getattr(wallet, 'lnworker', None)
         cb = lw.channel_backups.get(bytes(channel_id)) if lw is not None else None
         node = ''
@@ -904,23 +917,33 @@ class SavedStateNotifier(Logger):
             node = node or bytes(cb.node_id).hex()[:16]
         name = wallet.basename()
         if kind == 'sent':
-            return _('Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction '
-                     'is sent.', context='ChannelBackup').format(wallet=name, node=node)
+            # fix1 (review B B6): what comes next — when the funds can be taken, and that the wallet takes them while open
+            delay = int(cb.cb.remote_delay) if cb is not None else 0
+            return _('Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet '
+                     'takes your part while it is open: open it then.', context='ChannelBackup').format(
+                wallet=name, node=node, details=from_state_sent_text(delay))
         if kind == 'not_accepted':
-            return _('Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not '
-                     'accepted the closing transaction yet. The wallet sends it again by itself.',
+            # fix1 (review B B6): signed and sent, but the network refused it — the channel is not closed yet
+            return _('Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, '
+                     'but the network has not accepted it yet. The wallet sends it again each time it is opened.',
                      context='ChannelBackup').format(wallet=name, node=node)
-        try:
-            up_to_date = wallet.is_up_to_date()
-        except Exception:
-            up_to_date = False
+        if trigger == 'retry':
+            # fix1 (review B B3): a resend of a commitment already published (the person's «Close now» or a past
+            # deadline) — no wait is involved: the person's texts
+            reason = from_state_reason_text(code, node)
+        else:
+            try:
+                up_to_date = wallet.is_up_to_date()
+            except Exception:
+                up_to_date = False
+            reason = deadline_reason_text(code, node, up_to_date=up_to_date)
         return _('Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}',
-                 context='ChannelBackup').format(wallet=name, node=node,
-                                                 reason=deadline_reason_text(code, node, up_to_date=up_to_date))
+                 context='ChannelBackup').format(wallet=name, node=node, reason=reason)
 
     def on_saved_state(self, wallet, channel_id, outcome) -> None:
         try:
-            got = self.classify(channel_id, outcome)
+            deadline, trigger = self.entry_facts(wallet, channel_id)
+            got = self.classify(channel_id, outcome, choice_deadline=deadline)
             if got is None:
                 return
             kind, key = got
@@ -929,7 +952,7 @@ class SavedStateNotifier(Logger):
                 if key in told:
                     return
                 told.add(key)  # filled first: the message is posted or handed to the app, never dropped
-            message = self.text_for(wallet, channel_id, kind, outcome.refusal)
+            message = self.text_for(wallet, channel_id, kind, outcome.refusal, trigger)
             self.logger.info(f'saved state: telling the person ({kind} {outcome.refusal or ""})')
             if self.in_front or not self._is_android():
                 self._to_front(wallet, message)
@@ -1022,6 +1045,8 @@ class SavedStateWake(Logger):
                 lw = getattr(wallet, 'lnworker', None)
                 if lw is None or not hasattr(lw, 'saved_state_wake'):
                     continue
+                if getattr(lw, '_ss_provider', None) is None:
+                    continue  # fix1 (review A A5): as the load tick (E6) — no post before the backup-file reader is installed
                 deadline, wants = lw.saved_state_wake()
                 if wallet not in self._last_post:
                     self._last_post[wallet] = now

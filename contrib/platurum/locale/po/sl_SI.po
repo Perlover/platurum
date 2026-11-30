@@ -398,13 +398,13 @@ msgstr "Plačilo prejeto: {}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
-msgstr "Denarnica „{wallet}“: kanal z vozliščem {node} je zaprt iz shranjene kopije. Transakcija zaprtja je poslana."
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Denarnica „{wallet}“: kanal z vozliščem {node} se zapira iz shranjene kopije. {details} Denarnica prevzame vaš del, dokler je odprta: takrat jo odprite."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
-msgstr "Denarnica „{wallet}“: kanal z vozliščem {node} je zaprt iz shranjene kopije, vendar omrežje transakcije zaprtja še ni sprejelo. Denarnica jo sama pošlje znova."
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Denarnica „{wallet}“: transakcija zaprtja kanala z vozliščem {node} iz shranjene kopije je podpisana, vendar je omrežje še ni sprejelo. Denarnica jo znova pošlje vsakič, ko se odpre."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -878,6 +878,11 @@ msgstr "Denarnica ne pošilja več svoje transakcije zaprtja iz shranjene kopije
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Ta kopija je bila shranjena {date} ob {time}. Če so bila po tem trenutku na starem telefonu poslana ali prejeta plačila ali kopija še ni zapustila telefona (na primer brez Wi-Fi), je kopija zastarela. Če se tedaj vozlišče {node} vrne, preden denarnica prevzame sredstva, in to opazi, vzame vse v tem kanalu, vključno z vašim delom, prikazanim zgoraj. Če je vozlišče {node} izginilo za vedno in nima nadzorne službe (watchtower), jih ne more vzeti nihče. Niste prepričani? Raje izberite „Zahtevaj prisilno zaprtje“: če se vozlišče {node} ne odzove, denarnica ponudi, da počakate en dan ali 7 dni, in medtem znova vpraša vozlišče {node}."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
 msgstr "Ta kopija je bila shranjena {date} ob {time}. Če so bila po tem trenutku na starem telefonu poslana ali prejeta plačila ali kopija še ni zapustila telefona (na primer brez Wi-Fi), je kopija zastarela. Če se tedaj vozlišče {node} vrne, preden denarnica prevzame sredstva, in to opazi, vzame vse v tem kanalu, vključno z vašim delom, prikazanim zgoraj. Če je vozlišče {node} izginilo za vedno in nima nadzorne službe (watchtower), jih ne more vzeti nihče. Niste prepričani? Raje počakajte: denarnica tedaj, dokler je odprta, znova sprašuje vozlišče {node}, ne zapre ničesar, dokler se vozlišče {node} odziva, in kanal iz te kopije zapre šele ob roku, ki ga izberete (en dan ali 7 dni)."
 
@@ -891,8 +896,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "V omrežnih nastavitvah je vklopljen posredniški strežnik: zaradi njega je lahko delujoče vozlišče videti tiho, zato denarnica kanala ne zapre sama. Vozlišče {node} še vedno prosi, naj ga zapre. Izklopite posredniški strežnik ali kanal zaprite sami."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
-msgstr "Datoteke varnostne kopije – ene s seznama na strani za obnovitev ali lastne datoteke varnostne kopije te denarnice – zdaj ni mogoče prebrati. Preverite dostop do nje: denarnica poskusi znova vsakič, ko se odpre."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "Datoteke varnostne kopije – ene s seznama na strani za obnovitev ali lastne datoteke varnostne kopije te denarnice – zdaj ni mogoče prebrati. Preverite dostop do nje ali odstranite s seznama na strani za obnovitev datoteko, ki je nimate več; denarnica poskusi znova vsakič, ko se odpre."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1314,12 +1319,26 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Vrne se po običajni poti: denarnica prosi vozlišče, naj zapre kanal"
 
 msgctxt "ChannelBackup"
-msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
-msgstr "Od te datoteke je odvisno zaprtje: brez nje denarnica kanala ne zapre sama."
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Te datoteke zdaj ni mogoče prebrati: dokler je na seznamu, denarnica kanala ne zapre sama. Brez nje denarnica zapre kanal ob roku, ne da bi preverila to datoteko – če je v datoteki novejša kopija kanala, lahko vozlišče vzame vse v kanalu."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "To je edina datoteka varnostne kopije, ki jo denarnica preveri, preden sama zapre kanal: brez nje denarnica kanala ne zapre sama, dokler znova ne dodate datoteke varnostne kopije."
 
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr "Poznejši rok je že nastavljen: denarnica ga obdrži."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "Vozlišče {node} se odziva"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Denarnica ne more ugotoviti, ali se vozlišče {node} odziva"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -12280,6 +12299,18 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Denarnica „{wallet}“: kanal z vozliščem {node} je zaprt iz shranjene kopije. Transakcija zaprtja je poslana."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Denarnica „{wallet}“: kanal z vozliščem {node} je zaprt iz shranjene kopije, vendar omrežje transakcije zaprtja še ni sprejelo. Denarnica jo sama pošlje znova."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "Od te datoteke je odvisno zaprtje: brez nje denarnica kanala ne zapre sama."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."

@@ -394,13 +394,13 @@ msgstr "Betaling modtaget: {}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
-msgstr "Tegnebog »{wallet}«: kanalen med {node} er lukket fra den gemte kopi. Lukningstransaktionen er sendt."
+msgid "Wallet “{wallet}”: the channel with {node} is being closed from the saved copy. {details} The wallet takes your part while it is open: open it then."
+msgstr "Tegnebog »{wallet}«: kanalen med {node} lukkes fra den gemte kopi. {details} Tegnebogen henter din del, mens den er åben: åbn den til den tid."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
-msgstr "Tegnebog »{wallet}«: kanalen med {node} er lukket fra den gemte kopi, men netværket har endnu ikke accepteret lukningstransaktionen. Tegnebogen sender den igen af sig selv."
+msgid "Wallet “{wallet}”: the closing transaction of the channel with {node} from the saved copy is signed, but the network has not accepted it yet. The wallet sends it again each time it is opened."
+msgstr "Tegnebog »{wallet}«: lukningstransaktionen for kanalen med {node} fra den gemte kopi er signeret, men netværket har endnu ikke accepteret den. Tegnebogen sender den igen, hver gang den åbnes."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -864,6 +864,11 @@ msgstr "Tegnebogen sender ikke længere sin lukningstransaktion fra den gemte ko
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
+msgstr "Denne kopi blev gemt den {date} kl. {time}. Hvis der blev sendt eller modtaget betalinger på den gamle telefon efter det tidspunkt, eller kopien endnu ikke havde forladt telefonen (for eksempel uden Wi-Fi), er kopien forældet. Hvis {node} så vender tilbage og opdager det, før tegnebogen henter midlerne, tager noden alt i denne kanal, inklusive din del, der er vist ovenfor. Hvis {node} er væk for altid og ikke har nogen overvågningstjeneste (watchtower), kan ingen tage dem. Usikker? Vælg i stedet »Anmod om tvangslukning«: hvis {node} ikke svarer, tilbyder tegnebogen at vente én dag eller 7 dage og spørger {node} igen i mellemtiden."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
 msgstr "Denne kopi blev gemt den {date} kl. {time}. Hvis der blev sendt eller modtaget betalinger på den gamle telefon efter det tidspunkt, eller kopien endnu ikke havde forladt telefonen (for eksempel uden Wi-Fi), er kopien forældet. Hvis {node} så vender tilbage og opdager det, før tegnebogen henter midlerne, tager noden alt i denne kanal, inklusive din del, der er vist ovenfor. Hvis {node} er væk for altid og ikke har nogen overvågningstjeneste (watchtower), kan ingen tage dem. Usikker? Vent i stedet: så spørger tegnebogen {node} igen, mens den er åben, lukker intet, mens {node} svarer, og lukker kanalen fra denne kopi først ved den frist, du vælger (én dag eller 7 dage)."
 
@@ -877,8 +882,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "En proxy er slået til i netværksindstillingerne: den kan få en fungerende node til at virke tavs, så tegnebogen lukker ikke kanalen af sig selv. Den beder stadig {node} om at lukke den. Slå proxyen fra, eller luk kanalen selv."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
-msgstr "En backupfil – en på listen på gendannelsessiden eller denne tegnebogs egen backupfil – kan ikke læses lige nu. Tjek adgangen til den: tegnebogen prøver igen, hver gang den åbnes."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+msgstr "En backupfil – en på listen på gendannelsessiden eller denne tegnebogs egen backupfil – kan ikke læses lige nu. Tjek adgangen til den, eller fjern en fil, du ikke længere har, fra listen på gendannelsessiden; tegnebogen prøver igen, hver gang den åbnes."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1278,12 +1283,26 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Kommer tilbage på den sædvanlige måde: tegnebogen beder noden om at lukke kanalen"
 
 msgctxt "ChannelBackup"
-msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
-msgstr "En lukning venter på denne fil: uden den lukker tegnebogen ikke kanalen af sig selv."
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
+msgstr "Denne fil kan ikke læses lige nu: så længe den er på listen, lukker tegnebogen ikke kanalen af sig selv. Uden den lukker tegnebogen kanalen ved fristen uden at kontrollere denne fil – hvis filen indeholder en nyere kopi af kanalen, kan noden tage alt i den."
+
+msgctxt "ChannelBackup"
+msgid "This is the only backup file the wallet checks before it closes the channel by itself: without it the wallet does not close the channel by itself until you add a backup file again."
+msgstr "Dette er den eneste backupfil, som tegnebogen kontrollerer, før den lukker kanalen af sig selv: uden den lukker tegnebogen ikke kanalen af sig selv, før du tilføjer en backupfil igen."
 
 msgctxt "ChannelBackup"
 msgid "A later deadline is already set: the wallet keeps it."
 msgstr "En senere frist er allerede sat: tegnebogen beholder den."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} answers"
+msgstr "{node} svarer"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet cannot tell whether {node} answers"
+msgstr "Tegnebogen kan ikke afgøre, om {node} svarer"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -12170,6 +12189,18 @@ msgstr "Anmod om OTP-hemmelighed"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+#~ msgstr "Tegnebog »{wallet}«: kanalen med {node} er lukket fra den gemte kopi. Lukningstransaktionen er sendt."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+#~ msgstr "Tegnebog »{wallet}«: kanalen med {node} er lukket fra den gemte kopi, men netværket har endnu ikke accepteret lukningstransaktionen. Tegnebogen sender den igen af sig selv."
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+#~ msgstr "En lukning venter på denne fil: uden den lukker tegnebogen ikke kanalen af sig selv."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."

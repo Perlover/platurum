@@ -22,14 +22,15 @@ from PyQt6.QtCore import QCoreApplication, QThread
 
 from electrum import util
 from electrum.lnchannel import ChannelState
-from electrum.lnworker import SavedStateOutcome, ChannelBackupPeerUnreachable
+from electrum.lnutil import REMOTE
+from electrum.lnworker import SavedStateOutcome, ChannelBackupPeerUnreachable, SavedStateReading
 from electrum.gui.qml import qechannelrestore as crm
 from electrum.gui.qml import qeapp
 from electrum.gui.qml.qechanneldetails import QEChannelDetails
 
 from .. import test_channel_state_restore as _core
 from .test_qml_close_from_state import (_Window, NODE, T_NO_NETWORK, T_HISTORY, T_REACHABLE, T_STALE, T_NO_SOURCE,
-                                        P_SENT, T_UNKNOWN)
+                                        P_SENT, T_UNKNOWN, T_NEWER)
 from .qt_util import delete_qobject
 
 T_PROXY = ('A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close '
@@ -37,10 +38,15 @@ T_PROXY = ('A proxy is on in the network settings: it can make a working node lo
 T_NEWER_DEADLINE = ('A newer saved state of this channel was found in a backup file: it was used after you chose the '
                     'wait. The wallet waits: add the newest backup file or check the files on the restore page.')
 T_UNREAD_DEADLINE = ("A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be "
-                     "read now. Check access to it: the wallet tries again each time it is opened.")
+                     "read now. Check access to it, or remove a file you no longer have from the list on the restore "
+                     "page; the wallet tries again each time it is opened.")
 T_EARLIER = 'A later deadline is already set: the wallet keeps it.'
 T_USUAL = 'Comes back the usual way: the wallet asks the node to close the channel'
-T_DEPENDS = 'A closing waits on this file: without it the wallet does not close the channel by itself.'
+T_DEP_ONLY = ('This is the only backup file the wallet checks before it closes the channel by itself: without it the '
+              'wallet does not close the channel by itself until you add a backup file again.')
+T_DEP_UNREADABLE = ('This file cannot be read now: while it is in the list, the wallet does not close the channel by '
+                    'itself. Without it, the wallet closes the channel at the deadline without checking this file — if '
+                    'the file holds a newer copy of the channel, the node can take everything in it.')
 T_NOT_READ = 'Not read yet'
 AUTH_WAIT = 'Let the wallet close the channel by itself at the deadline?'
 AUTH_NOW = 'Close the channel from the saved copy?'
@@ -66,14 +72,16 @@ def T_SAVED(ts):
     return f'State saved {hm(ts)}'
 
 
-def N_SENT(wallet):
-    return (f'Wallet “{wallet}”: the channel with Kestrel is closed from the saved copy. The closing transaction is '
-            f'sent.')
+def N_SENT(wallet, delay):
+    days = -(-delay // 144)
+    return (f'Wallet “{wallet}”: the channel with Kestrel is being closed from the saved copy. Closing transaction sent. '
+            f'Your funds can be taken in about {days} {"day" if days == 1 else "days"} ({delay} blocks) after it is in a '
+            f'block. The wallet takes your part while it is open: open it then.')
 
 
 def N_NOT_ACCEPTED(wallet):
-    return (f'Wallet “{wallet}”: the channel with Kestrel is closed from the saved copy, but the network has not '
-            f'accepted the closing transaction yet. The wallet sends it again by itself.')
+    return (f'Wallet “{wallet}”: the closing transaction of the channel with Kestrel from the saved copy is signed, but '
+            f'the network has not accepted it yet. The wallet sends it again each time it is opened.')
 
 
 def N_REFUSED(wallet, reason):
@@ -417,18 +425,28 @@ class TestTheSourceList(_Wait):
         self.assertEqual(('a.txt', T_NOT_READ, False, ''), (row()['name'], row()['read'], row()['depends'],
                                                              row()['dependsText']))
         b.set_saved_state_choice(cid, '7d', now=time.time())
-        self.assertEqual((True, T_DEPENDS), (row()['depends'], row()['dependsText']))  # never read: may carry it
-        shapes = [(1_800_000_000, True, [h], True, f'Read {hm(1_800_000_000)}'),
-                  (1_800_000_000, False, [], True, f'Could not be read {hm(1_800_000_000)}'),  # check-v1 F7
-                  (1_800_000_000, False, ['00' * 32], False, f'Could not be read {hm(1_800_000_000)}'),
-                  (1_800_000_000, True, ['00' * 32], False, f'Read {hm(1_800_000_000)}'),
-                  (1_800_000_000, True, [], False, f'Read {hm(1_800_000_000)}')]
-        for read_ts, ok, ids, depends, read in shapes:
+        # fix1 decision 1 (A1 = B2): never read → it may be the only file that carries the channel
+        self.assertEqual((True, T_DEP_ONLY), (row()['depends'], row()['dependsText']))
+        t, rd, fail = 1_800_000_000, f'Read {hm(1_800_000_000)}', f'Could not be read {hm(1_800_000_000)}'
+        shapes = [(t, True, [h], T_DEP_ONLY, rd),               # read, carries it, no other file: the only check
+                  (t, False, [], T_DEP_UNREADABLE, fail),         # unreadable: it blocks every self-closing
+                  (t, False, ['00' * 32], T_DEP_UNREADABLE, fail),  # unreadable, whatever it carried before
+                  (t, True, ['00' * 32], '', rd),                  # read, carries another channel: nothing changes
+                  (t, True, [], '', rd)]                           # read, carries nothing
+        for read_ts, ok, ids, text, read in shapes:
             with self.subTest(ok=ok, ids=ids):
                 with b.db.lock:
                     src = b.db.get_dict('imported_channel_sources')
                     src['file://a'] = {'name': 'a.txt', 'added_ts': 1, 'read_ts': read_ts, 'ok': ok, 'ids': ids}
-                self.assertEqual((depends, read), (row()['depends'], row()['read']))
+                self.assertEqual((text != '', text, read), (row()['depends'], row()['dependsText'], row()['read']))
+        with self.subTest('a second readable file carries it too: nothing changes for either'):
+            with b.db.lock:
+                src = b.db.get_dict('imported_channel_sources')
+                src['file://a'] = {'name': 'a.txt', 'added_ts': 1, 'read_ts': t, 'ok': True, 'ids': [h]}
+                src['file://b'] = {'name': 'b.txt', 'added_ts': 2, 'read_ts': t, 'ok': True, 'ids': [h]}
+            self.assertEqual([('a.txt', ''), ('b.txt', '')], [(x['name'], x['dependsText']) for x in r.sources])
+            with b.db.lock:
+                b.db.get_dict('imported_channel_sources').pop('file://b')
         changed = []
         r.changed.connect(lambda: changed.append(1))
         entry_before = b._ss_entry(h)
@@ -473,16 +491,16 @@ class TestTheNotifier(_Notify):
         n.on_saved_state(w, cid, sent)
         n.on_saved_state(w, cid, sent)  # the same txid: once
         await self.until(lambda: False, timeout=0.2)
-        self.assertEqual(([N_SENT(w.basename())], []), (self.posts, self.fronts))
+        self.assertEqual(([N_SENT(w.basename(), self.mine.config[REMOTE].to_self_delay)], []), (self.posts, self.fronts))
         with self.subTest('in front'):
             n = self.notifier(in_front=True)
             n.on_saved_state(w, cid, sent)
-            self.assertEqual(([], [N_SENT(w.basename())]), (self.posts, self.fronts))
+            self.assertEqual(([], [N_SENT(w.basename(), self.mine.config[REMOTE].to_self_delay)]), (self.posts, self.fronts))
         with self.subTest('notifications off'):
             n = self.notifier(posted=False)
             n.on_saved_state(w, cid, sent)
             await self.until(lambda: self.fronts)
-            self.assertEqual(([N_SENT(w.basename())], [N_SENT(w.basename())]), (self.posts, self.fronts))
+            self.assertEqual(([N_SENT(w.basename(), self.mine.config[REMOTE].to_self_delay)], [N_SENT(w.basename(), self.mine.config[REMOTE].to_self_delay)]), (self.posts, self.fronts))
 
     async def test_c_n2_which_codes_wake(self):
         b, cb = self.restored()
@@ -546,7 +564,7 @@ class TestTheNotifier(_Notify):
         n.on_saved_state(w, cid, SavedStateOutcome(published=True, txid='ab' * 32, state='sent'))
         n.on_saved_state(w, cid, SavedStateOutcome(txid='ab' * 32, refusal='reachable', state='withdrawn'))
         n.on_saved_state(w, cid, SavedStateOutcome(refusal='reachable'))
-        self.assertEqual([N_SENT(w.basename())], self.fronts)
+        self.assertEqual([N_SENT(w.basename(), self.mine.config[REMOTE].to_self_delay)], self.fronts)
 
 
 class TestTheRealChain(_Notify):
@@ -572,6 +590,8 @@ class TestTheRealChain(_Notify):
 
 
 class _FakeLW:
+    _ss_provider = object()  # the backup-file reader installed (fix1 A5: the timer skips a wallet without it)
+
     def __init__(self, values):
         self.values = values
 
@@ -638,7 +658,7 @@ class TestTheTimer(_Wait):
         together by the tick's 60 s (the core's gap reads time.monotonic)"""
         b, cb = self.restored()
         if not provider:
-            b.set_saved_state_reread(None)
+            b.set_saved_state_reread(lambda: [])  # a reader that finds no listed file carrying the channel: no_source
         cid = self.mine.channel_id
         start = time.time()
         b.set_saved_state_choice(cid, '1d', now=start - 86400 - 5)  # due 5 s ago
@@ -678,3 +698,148 @@ class TestTheTimer(_Wait):
         the cadence (the asserted offset), inside the bound REPEAT + one tick"""
         runs = await self._composition(stamp_age=100, ticks=17)
         self.assertEqual([900.0], runs)
+
+
+# --- fix round 1 (fix1.md; reviews A and B): every cell below is red on 0707a0798 by its assertion (fix1.report §3) ---
+
+T_WINDOW_TAIL = ('Not sure? Choose Request Force-close instead: if Kestrel does not answer, the wallet offers to wait one '
+                 'day or 7 days, and asks Kestrel again meanwhile.')
+T_SHEET_TAIL = ('Not sure? Wait instead: the wallet then asks Kestrel again while it is open, closes nothing while Kestrel '
+                'answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days).')
+T_NEWER_PERSON = T_NEWER  # the person's «newer» (slice 1), not the deadline's «after you chose the wait»
+T_ROW_OFFLINE = 'Kestrel did not answer. Try again later.'
+
+
+class TestFix1TheRemoval(_Wait):
+    """decision 1 (A1 = B2), review A's probe P1 shape: two listed files carry the channel, one turns unreadable — the
+    deadline refuses `unread`; the unreadable file's row says what removing it does (the wallet closes at the deadline
+    without checking it, with the risk); removed, the next deadline run publishes — as the row said"""
+
+    async def test_fix1_a1_the_row_tells_what_the_removal_does(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        good = self.sources[0]  # 'file://a', carries the channel
+        b.note_saved_state_source('file://z', 'z.txt')
+        dead = SavedStateReading('file://z', False)
+        b.set_saved_state_reread(lambda: [x for x in (good, dead) if x.key in b.saved_state_sources()])
+        b.set_saved_state_choice(cid, '1d', now=int(time.time()) - 86400 - 5)
+        out1 = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        r = self.restore()
+        rows = {x['name']: x for x in r.sources}
+        # a.txt is the only READABLE file carrying the channel: its own row says the closing loses its check without it
+        self.assertEqual(('unread', [], T_DEP_UNREADABLE, T_DEP_ONLY),
+                         (out1.refusal, self.broadcast, rows['z.txt']['dependsText'], rows['a.txt']['dependsText']))
+        r.forgetSource('file://z')
+        out2 = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        self.assertEqual((True, [self.mine.force_close_tx().txid()]), (out2.published, self.broadcast))
+
+
+class TestFix1TheReachBeforeTheWrite(_Wait):
+    """decision 2 (A2), review A's probe P2 shape: a reach injected after the core's check, before its write — nothing is
+    written; the sheet shows the «answered» line"""
+
+    async def test_fix1_a2_the_sheet_writes_nothing(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        s = self.sheet([cid], time.time() - 1)
+        real = b.check_close_from_saved_state
+
+        def check_then_reach(c):
+            out = real(c)
+            b._ss_note_reach(bytes(cb.node_id))  # the node answers inside the window
+            return out
+        b.check_close_from_saved_state = check_then_reach
+        s.wait('1d')
+        s.authProceed()
+        self.assertEqual((None, 'none', T_REACHABLE, 'Kestrel answers', []),
+                         (b._ss_entry(cid.hex())['choice'], s.mode, s.line, s.title, s.results))
+
+
+class TestFix1TheNotices(_Notify):
+    """decisions 3 (A3), 4 (A4), 8 (B3)"""
+
+    async def test_fix1_a3_two_channels_the_same_code_two_notices(self):
+        b, cb = self.restored_two()
+        w = b.wallet
+        n = self.notifier(in_front=True)
+        for m in self.pairs:
+            n.on_saved_state(w, m.channel_id, SavedStateOutcome(refusal='proxy'))
+        self.assertEqual([N_REFUSED(w.basename(), T_PROXY)] * 2, self.fronts)
+
+    async def test_fix1_a4_a_new_choice_is_told_again(self):
+        b, cb = self.restored()
+        w, cid = b.wallet, self.mine.channel_id
+        n = self.notifier(in_front=True)
+        b.set_saved_state_choice(cid, '1d', now=1_800_000_000)
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='newer'))
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='newer'))  # the same choice: once
+        b.cancel_saved_state_choice(cid)
+        b.set_saved_state_choice(cid, '7d', now=1_800_000_000)  # the person chose again: a new deadline
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='newer'))
+        self.assertEqual([N_REFUSED(w.basename(), T_NEWER_DEADLINE)] * 2, self.fronts)
+
+    async def test_fix1_b3_a_retry_is_told_with_the_person_s_texts(self):
+        b, cb = self.restored()
+        w, cid = b.wallet, self.mine.channel_id
+        n = self.notifier(in_front=True)
+        note = {'ts': int(time.time()), 'trigger': 'retry', 'refusal': 'newer', 'state': None}
+        b._ss_update(cid.hex(), lambda e: e.__setitem__('auto', note))  # the core notes the run right before the event
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='newer'))
+        self.assertEqual([N_REFUSED(w.basename(), T_NEWER_PERSON)], self.fronts)
+
+
+class TestFix1TheTimerWaitsForTheReader(_Wait):
+    """decision 5 (A5): no post while the backup-file reader is not installed (the load tick's own gate, E6)"""
+
+    def test_fix1_a5(self):
+        clock = [1000.0]
+        lw = _FakeLW([(1000, True)])
+        lw._ss_provider = None
+        t, posts = TestTheTimer.wake(self, [_FakeWallet(lw)], clock)
+        t.tick()
+        lw._ss_provider = object()
+        clock[0] = 1060.0
+        t.tick()
+        self.assertEqual([1060.0], posts)
+
+
+class TestFix1TheTexts(_Wait):
+    """decisions 9 (B4), 10 (B5), 12 (B7), 13 (B9), 14 (B10)"""
+
+    async def test_fix1_b4_the_window_offers_no_wait_the_sheet_does(self):
+        b, cb = self.restored()
+        d = self.details()
+        s = self.sheet([self.mine.channel_id], time.time() - 1)
+        self.assertEqual((True, True, False),
+                         (d.fromStateWarning.endswith(T_WINDOW_TAIL), s.warning.endswith(T_SHEET_TAIL),
+                          'deadline you choose' in d.fromStateWarning))
+
+    async def test_fix1_b7_no_deadline_line_on_a_closing_channel(self):
+        b, cb = self.restored()
+        d = self.details()
+        b.set_saved_state_choice(self.mine.channel_id, '1d', now=time.time())
+        d._fs_mark()
+        before = d.fromStateDeadline
+        cb._state = ChannelState.FORCE_CLOSING  # the node closed it on chain by itself
+        d._fs_mark()
+        self.assertEqual((True, ''), (before != '', d.fromStateDeadline))
+
+    async def test_fix1_b9_the_row_drops_did_not_answer_after_a_reach(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        r = self.restore()
+        crm.note_request(self.path(), cid, crm.REQUEST_OFFLINE)
+        before = r.state_text(cid)
+        b._ss_note_reach(bytes(cb.node_id))
+        self.assertEqual((T_ROW_OFFLINE, 'Open · needs a request to close'), (before, r.state_text(cid)))
+
+    async def test_fix1_b10_the_choices_come_back_with_the_network(self):
+        b, cb = self.restored()
+        s = self.sheet([self.mine.channel_id], time.time() - 1)
+        b.network.is_connected = lambda: False
+        s.refresh()
+        off = (s.mode, s.canChoose, s.title)
+        b.network.is_connected = lambda: True
+        s.refresh()
+        self.assertEqual((('none', False, 'The wallet cannot tell whether Kestrel answers'), 'choose', True),
+                         (off, s.mode, s.canChoose))

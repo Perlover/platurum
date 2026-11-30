@@ -267,15 +267,15 @@ Item {
                             readonly property bool partsFit: Math.max(onchainPart.needWidth, lightningPart.needWidth)
                                 <= (width - columnSpacing) / 2
                             // BR-295 (design v2 §3, variant 2): with a fiat value due in the parts, side by side only
-                            // where a half holds the amount's line «sats + 12 dp + fiat» at full size (a wide screen);
-                            // due but no rate yet — one under the other too (the rate comes anew after every start: no
-                            // jump of the card on a phone then). Nothing due (fiat off, both parts at 0): as before
+                            // where a half holds the amount's line «sats + 12 dp + fiat» at full size (a wide screen).
+                            // BR-304: decided WITHOUT the rate, by the widest «≈» line each part's sats can bring
+                            // (`worstNeed`): the card keeps its grid before the rate, with it, when it goes stale or a
+                            // fetch fails; the real fiat keeps its own place (`fiatBeside`). Nothing due: as before
                             readonly property real _innerOne: width - 2 * m3.space12
                             readonly property real _innerHalf: (width - columnSpacing) / 2 - 2 * m3.space12
                             readonly property real _lineNeed: Math.max(onchainPart.lineNeed, lightningPart.lineNeed)
-                            readonly property bool _fiatKnown: root.formattedConfirmedFiat !== ''
-                                || root.formattedLightningFiat !== ''
-                            readonly property bool _halfHolds: !root.partsFiatDue || _fiatKnown && _lineNeed <= _innerHalf
+                            readonly property real _worstNeed: Math.max(onchainPart.worstNeed, lightningPart.worstNeed)
+                            readonly property bool _halfHolds: !root.partsFiatDue || _worstNeed <= _innerHalf
                             columns: root._narrow || !partsFit || !_halfHolds ? 1 : 2
                             // both parts alike: the fiat beside the sats when the line fits in each part, else below
                             readonly property bool fiatBeside: _lineNeed <= (columns === 2 ? _innerHalf : _innerOne)
@@ -536,7 +536,7 @@ Item {
         readonly property string fiatShown: '\u2248\u00a0' + fiatText
         readonly property real _satsLine: Math.ceil(satsProbe.implicitWidth) + m3.space4 + Math.ceil(unitProbe.implicitWidth)
         readonly property real lineNeed: fiatText === '' ? _satsLine : _satsLine + m3.space12 + fiatBelow.implicitWidth
-
+        readonly property real worstNeed: _satsLine + m3.space12 + worstAmount.line   // BR-304, see worstAmount
         implicitHeight: partLayout.implicitHeight + 2 * m3.space12
         implicitWidth: partLayout.implicitWidth + 2 * m3.space12
         radius: m3.radiusL
@@ -623,6 +623,23 @@ Item {
                 M3Text { id: satsProbe; visible: false; role: 'titleMedium'; font.weight: Font.Normal
                          textFormat: Text.StyledText; text: m3.satsMarkup(part.amountText, Config.baseUnit) }
                 M3Text { id: unitProbe; visible: false; role: 'bodySmall'; text: Config.baseUnit }
+                // (not shown) BR-304: the widest «≈» line this part's sats can bring, known WITHOUT the rate — a STRING
+                // (no sum, BR-292): the part's own sats text, a point and as many zeros as the currency shows decimals
+                // (QEFX.fiatPrecision, at least 2: BHD 3, XAU 4, BTC 8...), then the code, measured as M3AmountText
+                // measures the fiat value (fiatBelow: its role, one line, 4 dp between) — the card's grid (`worstNeed`).
+                // It bounds the real line while one unit of the currency is worth MORE than one sat: the fiat value
+                // then has no more whole digits than the sats and no more decimals than the zeros. It does NOT bound
+                // it for a currency whose unit is worth LESS than a sat (more whole digits than the sats: IDR, VND,
+                // KRW, MMK, IRR, LBP, UZS, LAK, SLL...): there, in a band of sums, the parts stay side by side while the
+                // real fiat goes below the sats once the rate is known — the card changes its height by one line, its
+                // columns never (accepted 30.11 by the coordinator, BR-304 fix1 decision 2; shown by
+                // test_qml_home_fiat_tiles.py TestCheapUnit, which turns red when this is cured)
+                M3Text { id: worstAmount; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.amountText + '.'
+                               + '0'.repeat(Math.max(2, Daemon.fx.fiatPrecision || 0))
+                         readonly property real line: Math.ceil(implicitWidth) + m3.space4
+                             + Math.ceil(worstCode.implicitWidth) }
+                M3Text { id: worstCode; visible: false; role: 'bodySmall'; text: part.fiatCurrency }
             }
             M3AmountText {
                 id: fiatBelow

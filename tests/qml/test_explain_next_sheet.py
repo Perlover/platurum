@@ -309,6 +309,9 @@ class TestOnchainSheet(ElectrumTestCase):
         'unconf': (dict(explainOcHome=95_000, explainOcUnconf=23_000, explainOcFrozen=-7_000, explainOcReserve=-10_000),
                    101_000, 'by you 4 000, by the wallet 3 000',
                    ['Channel protection reserve.', 'Frozen.', 'Unconfirmed.', 'Network fee.']),
+        # BR-303: + 3 000 incoming, all of it held back by the wallet: 91 000 + 3 000 − 3 000 − 10 000 = 81 000
+        'auto': (dict(explainOcHome=91_000, explainOcUnconf=3_000, explainOcFrozen=-3_000, explainOcReserve=-10_000),
+                 81_000, 'by the wallet', ['Channel protection reserve.', 'Frozen.', 'Unconfirmed.', 'Network fee.']),
         'first': (dict(explainOcHome=0, explainOcUnconf=100_000), 100_000, None, ['Unconfirmed.', 'Network fee.']),
         # 9 500 − 1 500 − 8 000 (the reserve holds what is left) = 0
         'ate': (dict(explainOcHome=9_500, explainOcFrozen=-1_500, explainOcReserve=-8_000), 0, 'by you',

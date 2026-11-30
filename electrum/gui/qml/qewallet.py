@@ -325,9 +325,9 @@ def explain_onchain(bd: Optional[dict]) -> dict:
     if not bd:
         return {}
     return dict(kind='onchain', home=bd['home'], unconf=bd['u'], frozenUser=bd['frozen_user'],
-                frozenAuto=bd['frozen_auto'], immature=bd['immature'], unconfOff=bd['unconf_off'],
-                reserveRule=bd['reserve_rule'], reserveHeld=bd['reserve_held'], total=bd['total'],
-                anchors=bd['reserve_rule'] > 0, confirmedOnly=bd['confirmed_only'])
+                frozenAuto=bd['frozen_auto'], frozen=bd['frozen_user'] + bd['frozen_auto'], immature=bd['immature'],
+                unconfOff=bd['unconf_off'], reserveRule=bd['reserve_rule'], reserveHeld=bd['reserve_held'],
+                total=bd['total'], anchors=bd['reserve_rule'] > 0, confirmedOnly=bd['confirmed_only'])
 
 
 def channel_field_code(side: str, reason: str) -> str:

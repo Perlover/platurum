@@ -340,7 +340,9 @@ M3Page {
             Layout.fillWidth: true
             Layout.leftMargin: m3.screenMargin(root.width)
             Layout.rightMargin: m3.screenMargin(root.width)
+            // BR-296 (plan v1 V14): not beside the progress of our own closing from the saved state
             visible: channeldetails.isBackup && channeldetails.backupRequestState === 'offline'
+                     && channeldetails.fromStateProgress === ''
             spacing: m3.space8
             M3InfoText {
                 Layout.fillWidth: true
@@ -357,11 +359,40 @@ M3Page {
             }
         }
 
+        // BR-296 (plan v2 D7′): the progress of our own closing from the saved state — the core's state and the chain
+        ColumnLayout {
+            objectName: 'channelDetailsFromState'
+            Layout.fillWidth: true
+            Layout.leftMargin: m3.screenMargin(root.width)
+            Layout.rightMargin: m3.screenMargin(root.width)
+            Layout.bottomMargin: m3.space8  // not against the navigation bar once «Close channel» is gone (frames D)
+            visible: channeldetails.isBackup && channeldetails.fromStateProgressText !== ''
+            spacing: m3.space8
+            M3InfoText {
+                objectName: 'channelDetailsFromStateLine'
+                Layout.fillWidth: true
+                // fix2 (review B N-1): a loss or a withdraw is a warning too, not a neutral card
+                tone: ['proven', 'proven_seen', 'not_accepted', 'taken', 'withdrawn'].indexOf(channeldetails.fromStateProgress) >= 0
+                      ? 'warn' : 'info'
+                textFormat: Text.PlainText
+                text: channeldetails.fromStateProgressText
+            }
+            M3InfoText {
+                objectName: 'channelDetailsBroadcastNote'
+                Layout.fillWidth: true
+                visible: channeldetails.fromStateBroadcastNote !== ''
+                tone: 'warn'
+                textFormat: Text.PlainText
+                text: channeldetails.fromStateBroadcastNote
+            }
+        }
+
         // --- main actions (ChannelDetails.qml:407-437): below the content ---
         Rectangle {
             Layout.fillWidth: true
-            // the conditions of the buttons, not their `visible` (that of a child of a hidden item is false)
-            visible: !channeldetails.isBackup || channeldetails.canClose
+            // the conditions of the buttons, not their `visible` (that of a child of a hidden item is false);
+            // BR-296 (plan v2 D3′, E3): a backup's «Close channel» also opens the reason of a saved state
+            visible: !channeldetails.isBackup || channeldetails.closeShown
             implicitHeight: actions.implicitHeight + 2 * m3.space16
             color: m3.surface
 
@@ -379,7 +410,7 @@ M3Page {
                     id: backupButton
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    Layout.columnSpan: channeldetails.canClose ? 1 : actions.columns
+                    Layout.columnSpan: channeldetails.closeShown ? 1 : actions.columns
                     variant: 'tonal'
                     size: 56
                     visible: !channeldetails.isBackup
@@ -396,7 +427,7 @@ M3Page {
                     Layout.columnSpan: !channeldetails.isBackup ? 1 : actions.columns
                     variant: 'outlined'
                     size: 56
-                    visible: channeldetails.canClose
+                    visible: channeldetails.closeShown
                     text: qsTranslate('ChannelDetails', 'Close channel')
                     iconName: 'link_off'
                     onClicked: root.closeChannel()

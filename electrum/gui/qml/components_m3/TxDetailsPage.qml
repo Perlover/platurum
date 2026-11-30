@@ -43,7 +43,8 @@ M3Page {
     // button use them (the visible property of an item in a closed menu is false)
     // Platurum (BR-259, track open-gate, design §10 Д2): no Share/export of the funding tx of an opening that waits
     // for its channel backup (Sign, Broadcast and Remove follow canSign / canBroadcast / canRemove, false then)
-    readonly property bool _showShare: !txdetails.error && !txdetails.gated
+    // BR-296 (plan v2 D9, E4): nor of the LOCAL closing transaction from a channel's saved copy
+    readonly property bool _showShare: !txdetails.error && !txdetails.gated && txdetails.savedStateText === ''
     readonly property bool _showSave: txdetails.canSaveAsLocal
     readonly property bool _showRemove: txdetails.canRemove
 
@@ -199,6 +200,16 @@ M3Page {
                     visible: txdetails.gated
                     textFormat: Text.PlainText
                     text: txdetails.gateText
+                    iconStyle: M3InfoText.IconStyle.Warn
+                }
+
+                // BR-296 (plan v2 D9): the closing transaction from a channel's saved copy — sent by the wallet itself
+                M3InfoText {
+                    objectName: 'txSavedStateLine'
+                    Layout.fillWidth: true
+                    visible: txdetails.savedStateText !== ''
+                    textFormat: Text.PlainText
+                    text: txdetails.savedStateText
                     iconStyle: M3InfoText.IconStyle.Warn
                 }
 

@@ -1803,3 +1803,158 @@ class TestFix2TheGapNeedsTheChannel(_Restore):
                     SavedStateReading('file://other', True, ChannelBackupSource('records', (pkg,)), is_place)]
                 out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
                 self.assertEqual(('sent', None), (out.state, out.refusal))
+
+
+class TestK1ProofOverAPublishedCommitment(_Restore):
+    """BR-296 K1 (re-review A-2, plan v2 D1′): a proof recorded while our commitment is published and UNSEEN (the mempool
+    dropped it: a LOCAL tx with «Broadcast», or never accepted) — the next run of any trigger withdraws it: refusal
+    `proven`, state `withdrawn`, no tx in adb, `raw` None, no new request or broadcast, the backup deletable again (M7
+    lifts). A commitment the network HAS seen stays published (our to_local is still due)"""
+
+    async def sent_and_local(self):
+        return await TestFix2TheRetryCleansUp.sent_and_local(self)
+
+    def old_phone(self, payments=1):
+        a, mine, theirs = _Restore.old_phone(self, payments)
+        self._theirs_close = theirs.force_close_tx()  # the node's own commitment (fix1 F-A3)
+        return a, mine, theirs
+
+    def prove(self, b, mine, clean):
+        b.db.get_dict('imported_channel_proofs')[mine.channel_id.hex()] = {'ts': 1, 'nrn': clean.ctn + 1, 'ctn': clean.ctn}
+
+    async def test_k1_a_retry_meets_a_proof(self):
+        a, mine, b, clean, txid = await self.sent_and_local()
+        self.prove(b, mine, clean)
+        requests0 = len(self.requests)
+        retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('proven', 'withdrawn', 'proven', None, None, 1, requests0, True),
+                         (retry.refusal, pub['state'], pub['reason'], pub['raw'], b.wallet.adb.get_transaction(txid),
+                          len(self.broadcast), len(self.requests), b.channel_backups[mine.channel_id].can_be_deleted()))
+
+    async def test_k1b_every_trigger_and_a_commitment_never_accepted(self):
+        for trigger in ('person', 'deadline', 'retry'):
+            for dropped in ('local', 'not_accepted'):
+                with self.subTest(trigger=trigger, dropped=dropped):
+                    a, mine, b, clean, txid = await self.sent_and_local()
+                    h = mine.channel_id.hex()
+                    if dropped == 'not_accepted':
+                        b._ss_remove_local(txid)
+                        b._ss_update(h, lambda e: e.__setitem__('published', {**e['published'], 'state': 'not_accepted'}))
+                    if trigger == 'deadline':
+                        b._ss_update(h, lambda e: e.__setitem__('choice', {'kind': '1d', 'ts': 1, 'deadline_ts': 2,
+                                                                           'winner_digest': None, 'winner_ctn': None,
+                                                                           'winner_saved_at': None}))
+                    self.prove(b, mine, clean)
+                    out = await b.close_channel_from_saved_state(mine.channel_id, trigger=trigger)
+                    pub = b._ss_entry(h)['published']
+                    self.assertEqual(('proven', 'withdrawn', None, None, 1),
+                                     (out.refusal, pub['state'], pub['raw'], b.wallet.adb.get_transaction(txid),
+                                      len(self.broadcast)))
+
+    async def test_k1d_the_node_s_own_close_and_a_proof(self):
+        """fix1 F-A3: the funding is spent by the NODE's own close (not ours) and a proof arrives → ours is withdrawn
+        (M7 lifts); only OUR txid seen as the spender keeps it"""
+        a, mine, b, clean, txid = await self.sent_and_local()
+        a_theirs = self._theirs_close
+        b.wallet.adb.add_transaction(a_theirs)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(a_theirs.txid(), 0)
+        self.assertEqual(a_theirs.txid(), b.wallet.adb.get_spender(mine.funding_outpoint.to_str()))
+        self.prove(b, mine, clean)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('proven', 'withdrawn', 'proven', None), (out.refusal, pub['state'], pub['reason'], pub['raw']))
+
+    async def test_k1c_a_seen_commitment_stays(self):
+        a, mine, b, clean, txid = await self.sent_and_local()
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(txid, 0)  # a server holds it in its mempool
+        self.assertEqual(txid, b.wallet.adb.get_spender(mine.funding_outpoint.to_str()))
+        self.prove(b, mine, clean)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('proven', 'sent', False, txid),
+                         (out.refusal, pub['state'], b.channel_backups[mine.channel_id].can_be_deleted(),
+                          b.wallet.adb.get_spender(mine.funding_outpoint.to_str())))
+
+
+class TestK2K3EvidenceOverAPublishedCommitment(_Restore):
+    """BR-296 K2/K3 (re-review A-2, plan v1 D2): a retry of a published, dropped commitment meets, at the re-read before
+    the attempt (step 3) or after it (step 7), a state that is POSITIVE evidence ours is revoked — `stale`, `final`, a
+    newer clean one (`newer`, step 7 only) — and withdraws; a `conflict` (two devices at one ctn) is ambiguity: refused,
+    the commitment stays due (M7: the backup cannot be deleted), and no local copy is left between tries"""
+
+    async def sent_and_local(self, payments=1):
+        a, mine, theirs = self.old_phone(payments)
+        clean = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, clean.to_bytes(), seq=7))
+        adb = b.wallet.adb
+        real_add = adb.add_transaction
+        adb.add_transaction = lambda tx, **kw: real_add(tx, allow_unrelated=True)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        txid = mine.force_close_tx().txid()
+        self.assertEqual(('sent', TX_HEIGHT_LOCAL), (out.state, adb.get_tx_height(txid).height()))
+        return a, mine, theirs, b, clean, txid
+
+    @staticmethod
+    def at_step(step, first, later):
+        """the provider: step 3 → `later` at once; step 7 → `first` at the re-read before the attempt, `later` after it"""
+        calls = []
+
+        def provider():
+            calls.append(1)
+            return list(later if step == 3 or len(calls) >= 2 else first)
+        return provider, calls
+
+    @staticmethod
+    def of_kind(clean, kind):
+        return ChannelStateRecord(**{**clean.__dict__, 'kind': kind, 'commitment': None, 'remote_sig': None})
+
+    async def retry(self, b, mine, provider):
+        b.set_saved_state_reread(provider)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        return out, b._ss_entry(mine.channel_id.hex())['published']
+
+    async def test_k3a_final_withdraws_at_step_3_and_at_step_7(self):
+        # fix1 F-A5: `stale` too — found after the attempt (step 7) it withdraws as at step 3
+        for kind in ('final', 'stale'):
+          for step in (3, 7):
+            with self.subTest(kind=kind, step=step):
+                a, mine, theirs, b, clean, txid = await self.sent_and_local()
+                first = list(self.sources)
+                later = [SavedStateReading('file://a', True, ChannelBackupSource(
+                    'records', (self.pkg(a, mine, self.of_kind(clean, kind).to_bytes(), seq=8),)), False)]
+                provider, calls = self.at_step(step, first, later)
+                out, pub = await self.retry(b, mine, provider)
+                self.assertEqual((kind, 'withdrawn', kind, None, None, 1, 2 if step == 7 else 1),
+                                 (out.refusal, pub['state'], pub['reason'], pub['raw'],
+                                  b.wallet.adb.get_transaction(txid), len(self.broadcast), len(calls)))
+
+    async def test_k3b_a_newer_clean_state_found_after_the_attempt_withdraws(self):
+        a, mine, theirs, b, clean, txid = await self.sent_and_local()
+        first = list(self.sources)
+        self.pay(mine, theirs, 9)  # A moved on: one more payment, a newer clean state
+        newer = self.clean_record(mine)
+        self.assertEqual(clean.ctn + 2, newer.ctn)  # one payment = two commitments (the HTLC added, then settled)
+        later = [SavedStateReading('file://a', True, ChannelBackupSource(
+            'records', (self.pkg(a, mine, newer.to_bytes(), seq=8),)), False)]
+        provider, calls = self.at_step(7, first, later)
+        out, pub = await self.retry(b, mine, provider)
+        self.assertEqual(('newer', 'withdrawn', 'newer', None, None, 1, 2),
+                         (out.refusal, pub['state'], pub['reason'], pub['raw'], b.wallet.adb.get_transaction(txid),
+                          len(self.broadcast), len(calls)))
+
+    async def test_k2_a_conflict_keeps_it_due_at_step_3_and_at_step_7(self):
+        other_node = bytes([3]) + b'\x33' * 32
+        for step in (3, 7):
+            with self.subTest(step=step):
+                a, mine, theirs, b, clean, txid = await self.sent_and_local()
+                first = list(self.sources)
+                # another device's record at the same ctn, in a package with no node in common: a conflict (О8)
+                later = first + [SavedStateReading('file://other', True, ChannelBackupSource(
+                    'records', (self.pkg(a, mine, self.of_kind(clean, 'stale').to_bytes(), seq=3, node=other_node),)),
+                    False)]
+                provider, calls = self.at_step(step, first, later)
+                out, pub = await self.retry(b, mine, provider)
+                self.assertEqual(('conflict', 'sent', txid, None, 1, False, 2 if step == 7 else 1),
+                                 (out.refusal, pub['state'], pub['txid'], b.wallet.adb.get_transaction(txid),
+                                  len(self.broadcast), b.channel_backups[mine.channel_id].can_be_deleted(), len(calls)))

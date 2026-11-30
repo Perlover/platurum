@@ -433,8 +433,9 @@ class TestTheSheetAndThePageFit(unittest.TestCase):
         # track state-write: BR-285 (no divider above the first file row, as the restore page since slice 3) and the two
         # notes of BR-267 (design v2 §2.4, §4.1): [settings.state] under «In the backup», [settings.state.local] under the
         # file in the phone's memory once its sync answer is «copied» — inside 360 dp at every scale (test above)
-        state_en = ('With the channels, the backup keeps their state between payments. If the other node disappears for '
-                    'long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a '
+        # BR-296 (brief acceptance 5, plan v1 D8): «close it yourself» is offered as soon as the node does not answer
+        state_en = ('With the channels, the backup keeps their state between payments. If the other node does not '
+                    'answer, you can close a channel yourself from its saved state. If the phone is lost during a '
                     'payment, only the node can close the channel.')
         local_en = ('The wallet cannot see whether this file has left the phone. If the phone is lost before the sync '
                     'app copies it, the saved state may miss the last payments.')

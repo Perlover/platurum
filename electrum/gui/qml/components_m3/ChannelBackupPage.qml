@@ -153,7 +153,7 @@ M3Page {
                 role: 'bodySmall'
                 color: m3.surfaceVariantOn
                 wrapMode: Text.Wrap
-                text: qsTranslate('ChannelBackup', 'With the channels, the backup keeps their state between payments. If the other node disappears for long (14 days or more), a channel can then be closed by you yourself. If the phone is lost during a payment, only the node can close the channel.')
+                text: qsTranslate('ChannelBackup', 'With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel.')
             }
 
             M3SectionHeader {

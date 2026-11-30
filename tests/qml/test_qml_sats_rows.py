@@ -555,6 +555,8 @@ def _pages_rows_scene():
     QtObject { id: root; property bool _ready: true; property bool _isLightning: true; property string _fiatText: app.fiatText
                property bool _limitShown: false }
     QtObject { id: request; property var amount: app.amt }
+    // (invoice-can-send, plan v2 D3: the row reads the invoice's «Can send»; here the wallet stub's amount)
+    QtObject { id: invoice; property var lightningCanSend: Daemon.currentWallet.lightningCanSend }
     QtObject { id: nostrModel; property string server_pubkey: 'ab'.repeat(32); property real percentage_fee: 0.5
                property var mining_fee: 1500; property string timestamp: '2026-11-22'; property var max_forward_amount: 1
                property var max_reverse_amount: 1 }

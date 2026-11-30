@@ -46,6 +46,10 @@ PAY_SETS = {
     'owner': dict(case='3', coins=[(1_117_630, 10)], invoice=('chain', 1_116_000, False)),
     # the refusal gone: carol back, the invoice can be paid (title «Enough now»)
     'ok': dict(case='3', coins=[(91_000, 10)], invoice=('ln', 300_000 * M, False)),
+    # invoice-can-send (BR-286, plan v2 D5, E1): the falsifier's wallet, an invoice WITHOUT the MPP bit — above what one
+    # channel can send (refused), and within it («Enough now»)
+    'one': dict(case='3', coins=[(91_000, 10)], invoice=('ln', 800_000 * M, False), mpp=False),
+    'oneOk': dict(case='3', coins=[(91_000, 10)], invoice=('ln', 300_000 * M, False), mpp=False),
     # 7 channels (beyond the falsifier, design §8): an invoice above what they can send
     '7': dict(case='7', coins=[(91_000, 10), (4_000, 10)], frozen=[1], invoice=('ln', 1_000_000 * M, False)),
 }
@@ -146,7 +150,8 @@ def record_pay(testcase, name):
     spec = PAY_SETS[name]
     kit, wallet, qw = build(testcase, spec)
     kind, amount, fallback = spec['invoice']
-    text = (bolt11(amount_msat=amount, fallback=outside_address() if fallback else None) if kind == 'ln'
+    text = (bolt11(amount_msat=amount, fallback=outside_address() if fallback else None, mpp=spec.get('mpp', True))
+            if kind == 'ln'
             else 'bitcoin:%s?amount=%s' % (outside_address(), '%.8f' % (amount / 1e8)))
     p = QEInvoiceParser()
     testcase.addCleanup(delete_qobject, p)

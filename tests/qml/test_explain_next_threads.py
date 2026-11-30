@@ -107,6 +107,21 @@ try:
         r['after'] = list(where)
         out['handlers'][name] = r
 
+    # invoice-can-send (BR-287, plan v2 D4, T) ------------------------------------------------------------------------
+    # the wallet's balanceChanged emitted ON THE LOOP THREAD (as QEWallet's @event_listener handlers of 'channel' and
+    # 'channels_updated' do) reaches the page's recheckOnBalance on the main thread only: the page's slot is connected
+    # as QML's Connections is (an auto connection to an object of the main thread)
+    rechecks = []
+    qw.balanceChanged.connect(page.recheckOnBalance)
+    page.lightningCanSendChanged.connect(lambda: rechecks.append(
+        threading.current_thread().name if threading.current_thread() is not threading.main_thread() else 'main'))
+    where.clear()
+    on_loop(lambda: qw._balance_changed())
+    out['balance'] = dict(on_loop=list(where), read_on_loop=list(rechecks))
+    app.processEvents()
+    out['balance'].update(after=list(where), read_after=list(rechecks))
+    qw.balanceChanged.disconnect(page.recheckOnBalance)
+
     # E21, E24 -----------------------------------------------------------------------------------------------------
     QEInvoice.update_status = original
     lnurl_where, hooked = [], []
@@ -209,6 +224,11 @@ class TestThreadOfThePage(unittest.TestCase):
         for name in ('channel', 'payment_succeeded', 'payment_failed', 'invoice_status'):
             with self.subTest(event=name):
                 self.assertEqual(dict(on_loop=[], after=['main']), self.out['handlers'][name])
+
+    def test_br287_balance_changed_on_the_loop_rechecks_on_the_main_thread(self):
+        # invoice-can-send (BR-287, plan v2 D4, T): the page's re-check (here an on-chain page: its clause holds) and
+        # the new reading of its «Can send» run on the main thread only, after the loop's emit was queued
+        self.assertEqual(dict(on_loop=[], read_on_loop=[], after=['main'], read_after=['main']), self.out['balance'])
 
     def test_e21_the_lnurl_end_runs_on_the_main_thread(self):
         r = self.out['lnurl']

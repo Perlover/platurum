@@ -161,6 +161,57 @@ class TestPaySheet(ElectrumTestCase):
             with self.subTest(job=job):
                 self.assertEqual([], run['overflow'])
 
+    async def test_br286_an_invoice_that_cannot_be_split(self):
+        """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the window,
+        its controls and the maps are the real ones. invoice-can-send (BR-286, plan v2 D5, E1, Q3): an invoice without
+        the MPP bit — the card's «Can send» is what one channel can send, and the sheet shows no figure of the wallet:
+        no «Why less», no block «Right now in your wallet», also when the invoice can be paid («Enough now»); an MPP
+        invoice keeps the block"""
+        rec = {n: record_pay(self, n) for n in ('one', 'oneOk', '3')}
+        jobs = [dict(name=n, topic='pay', maps=r['maps'], pay=r['pay']) for n, r in rec.items()]
+        runs = {r['job']: r for r in run_pay_sheet(jobs)['runs']}
+        one = 445_544   # Alice's channel net of its allowance (tests/qml/test_explain_next_pay.py, by hand)
+
+        def card(r):
+            return {k: norm(v) for k, v in r['pay']['card'].items() if k != 'explainPayCard'}
+
+        # (one subTest per assertion: each is shown red on its own when its expectation is flipped)
+        with self.subTest('map'):
+            self.assertEqual((True, one), (rec['one']['pay']['map']['one'], rec['one']['pay']['map']['C']))
+        r = runs['one']
+        with self.subTest('title'):
+            self.assertEqual('Not enough for this invoice', r['title'])
+        with self.subTest('lead'):
+            self.assertEqual(norm(r['lead']['text']),
+                             'The invoice is 800 000 sat, but right now at most %s can be sent over Lightning. Your '
+                             'Lightning balance is larger than the invoice (1 188 500 sat), but less can be sent.' % sat(one))
+        with self.subTest('card can send'):
+            self.assertEqual(['Can send', sat(one), 'over Lightning'], card(r)['explainPayCanSend'])
+        with self.subTest('card short'):
+            self.assertEqual(['Short by', sat(800_000 - one)], card(r)['explainPayShort'])
+        with self.subTest('no why less'):
+            self.assertEqual((None, None), (r['pay']['parts']['explainPayWhyHead'],
+                                            r['pay']['parts']['explainPayWhyLink']))
+        with self.subTest('no block'):
+            self.assertFalse(r['now']['visible'])
+        with self.subTest('no once-online line'):
+            self.assertEqual([], [t for t in norm(r['pay']['next']) if 'back online' in t])
+        r = runs['oneOk']
+        with self.subTest('ok title'):
+            self.assertEqual(('Enough now', True), (r['title'], rec['oneOk']['pay']['map']['one']))
+        with self.subTest('ok card'):
+            self.assertEqual(['Can send', sat(one), 'over Lightning'], card(r)['explainPayCanSend'])
+        with self.subTest('ok no block'):
+            self.assertFalse(r['now']['visible'])
+        r = runs['3']   # the MPP twin: the block as before
+        with self.subTest('mpp block'):
+            self.assertEqual((True, False), (r['now']['visible'], rec['3']['pay']['map']['one']))
+        with self.subTest('mpp block total'):
+            self.assertEqual(['Can send', sat(rec['3']['pay']['map']['C'])], norm(r['total']['texts']))
+        for job, run in runs.items():
+            with self.subTest(job=job):
+                self.assertEqual([], run['overflow'])
+
     async def test_s1_in_russian(self):
         """linter (the scene cuts the factory app.explainMoney out of main.qml as text, explain_money_scene); the window, its controls and the maps are the real ones. The same sheet in Russian (the catalogue's texts, design-v2 §6 RU with §13 p.4 and the second reader's
         changes, .apk-build/evidence/explain-next/i18n/ru-review-verdict.md), literals"""

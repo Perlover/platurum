@@ -47,7 +47,6 @@ constants.BitcoinTestnet.set_as_network()
 from electrum.simple_config import SimpleConfig
 from electrum.gui.qml.qeconfig import QEConfig
 from electrum.gui.qml.qetypes import QEAmount
-from electrum.gui.qml.qeinvoice import QEInvoice, QEInvoiceParser
 
 app = QGuiApplication(sys.argv[:1])
 app.setFont(QFont('Roboto'))
@@ -61,8 +60,12 @@ sys.excepthook = lambda kind, value, tb: python_errors.append(''.join(traceback.
 class Dummy(QObject):
     pass
 qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+# BR-288 (invoice-can-send, plan v2 D6): Amount is registered BEFORE a type whose properties are Amounts — registered
+# the other way round, QML reads every QEAmount property of QEInvoice as `undefined` (measured: the page's
+# invoice.amount; the run is in the track's report); qeinvoice is imported after it, as test_amounts_tile does
+qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')
+from electrum.gui.qml.qeinvoice import QEInvoice, QEInvoiceParser
 qmlRegisterType(QEInvoice, 'org.electrum', 1, 0, 'Invoice')
-qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')   # as the app (qeapp.py)
 
 class Fx(QObject):
     enabledUpdated = pyqtSignal()
@@ -302,6 +305,8 @@ else:
             settle(0.3)
         print('stage shown', job['name'], file=sys.stderr, flush=True)
         r = dict(json.loads(w.card()), userinfo=invoice.userinfo, insufficient=invoice.insufficient)
+        if job.get('state'):   # BR-288: what the page reads of the invoice's amount, and the BR-273 line under it
+            r['state'] = json.loads(w.amountState())
         if job.get('taps'):
             r['tap'] = tap('card')
             r['tapWhy'] = tap('why') if r['why'] else None
@@ -470,6 +475,14 @@ ApplicationWindow {
         for (var i = 0; i < names.length; i++)
             if (Qt.colorEqual(color, m3[names[i]])) return names[i]
         return '' + color
+    }
+    function amountState() {
+        // (an amount property QML cannot read is `undefined`: reading its field would throw)
+        var a = page.invoice.amount
+        var l = find(page, 'amountLimitSend')
+        return JSON.stringify({ amountType: (a === undefined || a === null) ? 'no amount object' : typeof a.isEmpty,
+                                editmode: page._editmode,
+                                line: l ? { visible: l.visible, text: l.text, enabled: l.enabled } : null })
     }
     function card() {
         var c = statusCard()
@@ -645,13 +658,15 @@ class TestInvoiceCard(unittest.TestCase):
         try:
             ln = bolt11(amount_msat=800_000_000)
             ln2 = bolt11(amount_msat=500_000_000)
+            ln0 = bolt11(amount_msat=None)
             addr = outside_address()
         finally:
             constants.net = saved
         jobs = [dict(name='ln', text=ln, taps=True),                       # an expiry: errorContainer
                 dict(name='addr', text='bitcoin:%s?amount=0.0009' % addr, taps=True),   # secondaryContainer
                 dict(name='failed', text=ln2, failed=True, taps=True),     # tertiaryContainer
-                dict(name='max', text=addr, override=1_000, max=True)]     # «Max»: the transient refusal
+                dict(name='max', text=addr, override=1_000, max=True),     # «Max»: the transient refusal
+                dict(name='noamount', text=ln0, state=True)]                # BR-288: an invoice without an amount
         out = _run('invoice', jobs=jobs)
         cls.jobs = {j['name']: r for j, r in zip(jobs, out['jobs'])}
         cls.errors = out['pythonErrors']
@@ -689,6 +704,20 @@ class TestInvoiceCard(unittest.TestCase):
         for name in ('ln', 'addr', 'failed'):
             with self.subTest(name=name):
                 self.assertEqual(1, self.jobs[name]['rechecks'])
+
+    def test_br288_the_page_reads_the_amount_and_shows_the_line(self):
+        """BR-288 (plan v2 D6): the invoice's QEAmount property is defined in this scene (the driver registers Amount
+        before it imports and registers Invoice), so the page enters its edit mode for an invoice without an amount and
+        shows the BR-273 line under the field — the scene's wallet has no channel: «Can send: 0 sat», not tappable"""
+        st = self.jobs['noamount']['state']
+        line = st['line']
+        # (one subTest per assertion: each is shown red on its own when its expectation is flipped)
+        with self.subTest('amount'):
+            self.assertEqual(('boolean', True), (st['amountType'], st['editmode']))
+        with self.subTest('line shown, not tappable'):
+            self.assertEqual((True, False), (line['visible'], line['enabled']))
+        with self.subTest('line text'):
+            self.assertEqual('Can send: 0 sat', line['text'].replace('&nbsp;', ' ').replace('\u00a0', ' '))
 
     def test_s3_no_why_with_max(self):
         r = self.jobs['max']

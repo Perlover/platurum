@@ -59,9 +59,10 @@ M3Page {
     // under the amount being entered (and «≈ N CZK» under the fiat amount while a rate is known); a tap puts N, read from
     // the wallet at the tap, into the field. Never on an on-chain invoice (its edit mode is entered too) nor without
     // Lightning; disabled with the editor (expired), at N = 0, while paying and when paid. The old «Can send» row is hidden
-    // while this line is shown. N is the wallet's «Can send» (the total of that window); the texts are calls, refreshed
-    // on the events that change them. N is a `real` (a QML `int` is 32 bits: above 21.47483647 BTC it wraps; review 1,
-    // F2)
+    // while this line is shown. N is the invoice's «Can send» (QEInvoice.lightningCanSend: the wallet's, the total of
+    // that window — or, for an invoice that cannot be split, what one channel can send: BR-286, plan invoice-can-send v2
+    // D3); the texts are calls, refreshed on the events that change them. N is a `real` (a QML `int` is 32 bits: above
+    // 21.47483647 BTC it wraps; review 1, F2)
     readonly property bool _limitShown: _editmode && _isLightning && Daemon.currentWallet !== null
         && Daemon.currentWallet.isLightning
     property real _limitSat: 0
@@ -75,7 +76,7 @@ M3Page {
             root._limitFiat = ''
             return
         }
-        var n = Daemon.currentWallet.lightningCanSend
+        var n = invoice.lightningCanSend
         root._limitSat = n.satsInt
         root._limitText = qsTranslate('AmountLimit', 'Can send: %1').arg(m3.styledText(Config.formatSats(n.satsInt, true).replace(/ (?=\S+$)/, '\u00a0')))
         root._limitFiat = Daemon.fx.enabled && Daemon.fx.rateKnown
@@ -84,7 +85,7 @@ M3Page {
     function _putLimit() {
         if (!root._limitShown || root._inProgress || root._paid)
             return
-        var v = Daemon.currentWallet.lightningCanSend.satsInt
+        var v = invoice.lightningCanSend.satsInt
         if (v > 0)
             amountBtc.text = Config.formatSatsForEditing(v)
     }
@@ -689,7 +690,8 @@ M3Page {
                             : ''
                     }
                     InfoItem {
-                        // (BR-273: hidden while the line under the amount being entered says it)
+                        // (BR-273: hidden while the line under the amount being entered says it; BR-286: the invoice's
+                        // figure, as that line)
                         visible: root._isLightning && Daemon.currentWallet.isLightning && !root._limitShown
                         headline: qsTranslate('BalanceDetails', 'Can send')
                         // the amount wraps, never ends with "…" (a large text size: the digits on two lines, the unit
@@ -699,9 +701,9 @@ M3Page {
                         // (an amount alone on its line: the whole bitcoins bold, it may break between groups, BR-31,
                         // BR-111)
                         supportingTextFormat: Text.StyledText
-                        supporting: m3.satsMarkupLine('', Daemon.currentWallet.lightningCanSend.msatsInt != 0
-                                ? Config.formatMilliSats(Daemon.currentWallet.lightningCanSend)
-                                : Config.formatSats(Daemon.currentWallet.lightningCanSend),
+                        supporting: m3.satsMarkupLine('', invoice.lightningCanSend.msatsInt != 0
+                                ? Config.formatMilliSats(invoice.lightningCanSend)
+                                : Config.formatSats(invoice.lightningCanSend),
                             Config.baseUnit, '')
                     }
                     M3ListItem {

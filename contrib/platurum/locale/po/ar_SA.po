@@ -1353,6 +1353,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "تعود بالطريقة المعتادة: تطلب المحفظة من العقدة إغلاق القناة"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "لا يمكن قراءة هذا الملف الآن: ما دام في القائمة، لا تُغلق المحفظة القناة من تلقاء نفسها، وإزالته من القائمة لا تجعل المحفظة تُغلق القناة من تلقاء نفسها أيضًا. أضف ملف نسخة احتياطية يمكن قراءته، أو امنح المحفظة الوصول إلى هذا الملف."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "لا يمكن قراءة هذا الملف الآن: ما دام في القائمة، لا تُغلق المحفظة القناة من تلقاء نفسها. وبدونه، تُغلق المحفظة القناة عند انتهاء المهلة دون التحقق من هذا الملف — وإذا كان الملف يحوي نسخة أحدث من القناة، فيمكن للعقدة أن تأخذ كل ما فيها."
 

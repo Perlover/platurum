@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Επιστρέφει με τον συνήθη τρόπο: το πορτοφόλι ζητά από τον κόμβο να κλείσει το κανάλι"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Αυτό το αρχείο δεν μπορεί να διαβαστεί τώρα: όσο βρίσκεται στη λίστα, το πορτοφόλι δεν κλείνει το κανάλι μόνο του, και ούτε η αφαίρεσή του επιτρέπει στο πορτοφόλι να κλείσει το κανάλι μόνο του. Προσθέστε ένα αρχείο αντιγράφου ασφαλείας που μπορεί να διαβαστεί ή δώστε στο πορτοφόλι πρόσβαση σε αυτό το αρχείο."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Αυτό το αρχείο δεν μπορεί να διαβαστεί τώρα: όσο βρίσκεται στη λίστα, το πορτοφόλι δεν κλείνει το κανάλι μόνο του. Χωρίς αυτό, το πορτοφόλι κλείνει το κανάλι στην προθεσμία χωρίς να ελέγξει αυτό το αρχείο — αν το αρχείο περιέχει νεότερο αντίγραφο του καναλιού, ο κόμβος μπορεί να πάρει τα πάντα σε αυτό."
 

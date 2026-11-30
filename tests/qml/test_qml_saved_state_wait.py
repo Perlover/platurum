@@ -22,6 +22,8 @@ from PyQt6.QtCore import QCoreApplication, QThread
 
 from electrum import util
 from electrum.lnchannel import ChannelState
+from electrum.util import TxMinedInfo
+from electrum.address_synchronizer import TX_HEIGHT_UNCONFIRMED
 from electrum.lnutil import REMOTE
 from electrum.lnworker import SavedStateOutcome, ChannelBackupPeerUnreachable, SavedStateReading
 from electrum.gui.qml import qechannelrestore as crm
@@ -44,6 +46,9 @@ T_EARLIER = 'A later deadline is already set: the wallet keeps it.'
 T_USUAL = 'Comes back the usual way: the wallet asks the node to close the channel'
 T_DEP_ONLY = ('This is the only backup file the wallet checks before it closes the channel by itself: without it the '
               'wallet does not close the channel by itself until you add a backup file again.')
+T_DEP_UNREADABLE_STUCK = ('This file cannot be read now: while it is in the list, the wallet does not close the channel by '
+                          'itself, and removing it does not let the wallet close the channel by itself either. Add a '
+                          'backup file that can be read, or give the wallet access to this one.')
 T_DEP_UNREADABLE = ('This file cannot be read now: while it is in the list, the wallet does not close the channel by '
                     'itself. Without it, the wallet closes the channel at the deadline without checking this file — if '
                     'the file holds a newer copy of the channel, the node can take everything in it.')
@@ -429,8 +434,8 @@ class TestTheSourceList(_Wait):
         self.assertEqual((True, T_DEP_ONLY), (row()['depends'], row()['dependsText']))
         t, rd, fail = 1_800_000_000, f'Read {hm(1_800_000_000)}', f'Could not be read {hm(1_800_000_000)}'
         shapes = [(t, True, [h], T_DEP_ONLY, rd),               # read, carries it, no other file: the only check
-                  (t, False, [], T_DEP_UNREADABLE, fail),         # unreadable: it blocks every self-closing
-                  (t, False, ['00' * 32], T_DEP_UNREADABLE, fail),  # unreadable, whatever it carried before
+                  (t, False, [], T_DEP_UNREADABLE_STUCK, fail),   # the only file, unreadable: removal unblocks nothing
+                  (t, False, ['00' * 32], T_DEP_UNREADABLE_STUCK, fail),  # (fix2 B-N1: then `no_source`)
                   (t, True, ['00' * 32], '', rd),                  # read, carries another channel: nothing changes
                   (t, True, [], '', rd)]                           # read, carries nothing
         for read_ts, ok, ids, text, read in shapes:
@@ -820,9 +825,17 @@ class TestFix1TheTexts(_Wait):
         b.set_saved_state_choice(self.mine.channel_id, '1d', now=time.time())
         d._fs_mark()
         before = d.fromStateDeadline
-        cb._state = ChannelState.FORCE_CLOSING  # the node closed it on chain by itself
+        # fix2 (A-N5): the real shape — the node's own close seen unconfirmed, through the product's method lnwatcher calls
+        # (FUNDED stays, `unconfirmed_closing_txid` set → the check refuses `closed`)
+        cb.update_closed_state(funding_txid=cb.funding_outpoint.txid,
+                               funding_height=TxMinedInfo(_height=100, conf=6, timestamp=1, txpos=1),
+                               closing_txid=self.theirs.force_close_tx().txid(),
+                               closing_height=TxMinedInfo(_height=TX_HEIGHT_UNCONFIRMED, conf=0),
+                               keep_watching=True)
         d._fs_mark()
         self.assertEqual((True, ''), (before != '', d.fromStateDeadline))
+        self.assertEqual((ChannelState.FUNDED, 'closed'), (cb.get_state(), b.check_close_from_saved_state(
+            self.mine.channel_id).refusal))  # the state is the real one: open, its close unconfirmed
 
     async def test_fix1_b9_the_row_drops_did_not_answer_after_a_reach(self):
         b, cb = self.restored()
@@ -843,3 +856,82 @@ class TestFix1TheTexts(_Wait):
         s.refresh()
         self.assertEqual((('none', False, 'The wallet cannot tell whether Kestrel answers'), 'choose', True),
                          (off, s.mode, s.canChoose))
+
+
+# --- fix round 2 (fix2.md; re-reviews A-1, B-1) ---
+
+class TestFix2TheRemovalTexts(_Wait):
+    """decision 1 (B-N1 = A-N1) and 2 (B-N2): the row of a listed file says what removing it really does — the core's O15
+    rule, measured on the real core in the probe below"""
+
+    def put(self, b, rows):
+        with b.db.lock:
+            src = b.db.get_dict('imported_channel_sources')
+            for k in list(src.keys()):
+                src.pop(k)
+            for uri, (read_ts, ok, ids) in rows.items():
+                src[uri] = {'name': uri[7:], 'added_ts': len(src), 'read_ts': read_ts, 'ok': ok, 'ids': ids}
+
+    async def test_fix2_b_n1_the_only_file_unreadable_removal_publishes_nothing(self):
+        """the probe on the real core: the only listed file cannot be read — its row says removal does not unblock; removed,
+        the deadline run refuses `no_source` and nothing is broadcast"""
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        dead = SavedStateReading('file://a', False)
+        b.set_saved_state_reread(lambda: [x for x in (dead,) if x.key in b.saved_state_sources()])
+        b.set_saved_state_choice(cid, '1d', now=int(time.time()) - 86400 - 5)
+        out1 = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        r = self.restore()
+        text = r.sources[0]['dependsText']
+        r.forgetSource('file://a')
+        out2 = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        self.assertEqual(('unread', T_DEP_UNREADABLE_STUCK, 'no_source', False, []),
+                         (out1.refusal, text, out2.refusal, out2.published, self.broadcast))
+
+    async def test_fix2_b_n1_the_other_file_unreadable_too(self):
+        """two listed files read and failed: removing one leaves the other blocking (`unread`) — neither row promises a
+        closing"""
+        b, cb = self.restored()
+        h, t = self.mine.channel_id.hex(), 1_800_000_000
+        b.set_saved_state_choice(self.mine.channel_id, '7d', now=time.time())
+        self.put(b, {'file://a': (t, False, [h]), 'file://z': (t, False, [])})
+        r = self.restore()
+        self.assertEqual([('a', T_DEP_UNREADABLE_STUCK), ('z', T_DEP_UNREADABLE_STUCK)],
+                         [(x['name'], x['dependsText']) for x in r.sources])
+
+    async def test_fix2_b_n1_contrast_another_readable_carrier(self):
+        """the contrast (true on the base too): another listed file read well carries the channel — removing the failed
+        one lets the wallet close without checking it: the risk text"""
+        b, cb = self.restored()
+        h, t = self.mine.channel_id.hex(), 1_800_000_000
+        b.set_saved_state_choice(self.mine.channel_id, '7d', now=time.time())
+        self.put(b, {'file://a': (t, True, [h]), 'file://z': (t, False, [])})
+        r = self.restore()
+        # a.txt is then the only file that can carry it: its own row says so (decision 1's «only» rule)
+        self.assertEqual([('a', T_DEP_ONLY), ('z', T_DEP_UNREADABLE)], [(x['name'], x['dependsText']) for x in r.sources])
+
+    async def test_fix2_b_n2_two_files_not_read_yet(self):
+        """two listed files not read yet (added in one visit): neither is «the only backup file»"""
+        b, cb = self.restored()
+        b.set_saved_state_choice(self.mine.channel_id, '7d', now=time.time())
+        self.put(b, {'file://a': (None, None, []), 'file://b': (None, None, [])})
+        r = self.restore()
+        self.assertEqual([('a', ''), ('b', '')], [(x['name'], x['dependsText']) for x in r.sources])
+
+
+class TestFix2TheCoreSaysAnswered(_Wait):
+    """decision 3 (A-N2): a reach in the same whole second BEFORE the request — the core refuses `reachable` (whole
+    seconds), the sheet's own re-check (precise time) says «silent»: the sheet takes the core's verdict"""
+
+    async def test_fix2_a_n2_the_sheet_shows_answers(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        since = int(time.time()) - 1 + 0.5
+        b._ss_update(cid.hex(), lambda e: e.__setitem__('last_ok_ts', int(since)))  # 0.5 s before `since`, same second
+        s = self.sheet([cid], since)
+        before = s.mode
+        s.wait('1d')
+        s.authProceed()
+        s.refresh()  # the 5-s timer keeps the verdict
+        self.assertEqual(('choose', None, 'none', T_REACHABLE, 'Kestrel answers', False),
+                         (before, b._ss_entry(cid.hex())['choice'], s.mode, s.line, s.title, s.canChoose))

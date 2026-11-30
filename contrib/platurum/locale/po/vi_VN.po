@@ -1265,6 +1265,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Trở về theo cách thông thường: ví yêu cầu nút đóng kênh"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Tệp này hiện không đọc được: trong khi tệp còn trong danh sách, ví không tự đóng kênh, và nếu bỏ tệp khỏi danh sách, ví cũng không tự đóng kênh. Hãy thêm một tệp sao lưu đọc được, hoặc cấp cho ví quyền truy cập tệp này."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Tệp này hiện không đọc được: trong khi tệp còn trong danh sách, ví không tự đóng kênh. Nếu không có tệp này, ví sẽ đóng kênh vào thời hạn mà không kiểm tra tệp này — nếu tệp chứa bản sao mới hơn của kênh, nút có thể lấy mọi thứ trong kênh."
 

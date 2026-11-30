@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Revenas laŭ la kutima vojo: la monujo petas la nodon fermi la kanalon"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Ĉi tiu dosiero nun ne estas legebla: dum ĝi estas en la listo, la monujo ne mem fermas la kanalon, kaj ankaŭ post ĝia forigo la monujo ne mem fermos la kanalon. Aldonu savkopian dosieron, kiu estas legebla, aŭ donu al la monujo aliron al ĉi tiu dosiero."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Ĉi tiu dosiero nun ne estas legebla: dum ĝi estas en la listo, la monujo ne mem fermas la kanalon. Sen ĝi, la monujo fermas la kanalon je la templimo sen kontroli ĉi tiun dosieron – se la dosiero enhavas pli novan kopion de la kanalo, la nodo povas preni ĉion en ĝi."
 

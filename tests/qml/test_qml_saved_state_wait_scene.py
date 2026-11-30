@@ -169,6 +169,18 @@ for lang in args['langs']:
     settle()
     r['wait'] = m()
     w.closeSheet(); settle()
+    # fix2 B-N4: the sheet's 5-s timer brings the choices back after a moment without network (one language: ~12 s)
+    if lang == 'en_UK':
+        LWI.choice = None; LWI.network_off = False
+        w.openSheet(json.dumps([C1.hex()]), 1.0)
+        settle()
+        LWI.network_off = True
+        settle(6.5)
+        r['net_off'] = m()['items']['savedStateChoiceWait1d']['visible']
+        LWI.network_off = False
+        settle(6.5)
+        r['net_back'] = m()['items']['savedStateChoiceWait1d']['visible']
+        w.closeSheet(); settle()
     # our network refuses: no choice
     LWI.choice = None; LWI.network_off = True
     w.openSheet(json.dumps([C1.hex()]), 1.0)
@@ -314,6 +326,14 @@ class TestTheSheet(unittest.TestCase):
             with self.subTest(key=key, lang=one['lang']):
                 self.assertEqual((True, False), (one['before']['items']['savedStateChoiceAmount']['visible'],
                                                  one['group']['items']['savedStateChoiceAmount']['visible']))
+
+    def test_fix2_b_n4_the_choices_come_back_with_the_network(self):
+        """the sheet's timer (its QML condition) keeps refreshing while the sheet offers nothing for a moment"""
+        for key, one in self.each():
+            if one['lang'] != 'en_UK':
+                continue
+            with self.subTest(key=key):
+                self.assertEqual((False, True), (one.get('net_off'), one.get('net_back')))
 
     def test_the_wait_mode_offers_only_later(self):
         for key, one in self.each():

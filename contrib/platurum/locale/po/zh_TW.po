@@ -1265,6 +1265,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "按一般方式返回：錢包請求節點關閉通道"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "此檔案現在無法讀取：只要它還在清單中，錢包就不會自行關閉通道；將它從清單中移除也不會讓錢包自行關閉通道。請新增一個可以讀取的備份檔案，或讓錢包能夠存取此檔案。"
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "此檔案現在無法讀取：只要它還在清單中，錢包就不會自行關閉通道。沒有它，錢包會在期限到時關閉通道，而不核對此檔案——如果該檔案包含此通道較新的副本，節點可能拿走通道中的一切。"
 

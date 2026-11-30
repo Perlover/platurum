@@ -1301,6 +1301,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Vráti sa obvyklou cestou: peňaženka požiada uzol o zatvorenie kanála"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Tento súbor teraz nemožno načítať: kým je v zozname, peňaženka kanál sama nezatvára, a ani po jeho odstránení peňaženka kanál sama nezatvorí. Pridajte súbor zálohy, ktorý možno načítať, alebo dajte peňaženke prístup k tomuto súboru."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Tento súbor teraz nemožno načítať: kým je v zozname, peňaženka kanál sama nezatvára. Bez neho peňaženka zatvorí kanál v termíne bez kontroly tohto súboru — ak je v súbore novšia kópia kanála, uzol si môže vziať všetko v kanáli."
 

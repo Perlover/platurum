@@ -1263,6 +1263,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "คืนมาตามวิธีปกติ: กระเป๋าเงินขอให้โหนดปิดช่อง"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "ไฟล์นี้อ่านไม่ได้ในขณะนี้: ตราบใดที่ไฟล์ยังอยู่ในรายการ กระเป๋าเงินจะไม่ปิดช่องเอง และการนำไฟล์ออกจากรายการก็ไม่ทำให้กระเป๋าเงินปิดช่องเองได้เช่นกัน เพิ่มไฟล์ข้อมูลสำรองที่อ่านได้ หรือให้กระเป๋าเงินเข้าถึงไฟล์นี้ได้"
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "ไฟล์นี้อ่านไม่ได้ในขณะนี้: ตราบใดที่ไฟล์ยังอยู่ในรายการ กระเป๋าเงินจะไม่ปิดช่องเอง หากไม่มีไฟล์นี้ กระเป๋าเงินจะปิดช่องเมื่อถึงกำหนดเวลาโดยไม่ตรวจสอบไฟล์นี้ — หากไฟล์มีสำเนาของช่องที่ใหม่กว่า โหนดอาจเอาทุกอย่างในช่องไปได้"
 

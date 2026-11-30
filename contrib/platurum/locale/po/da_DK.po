@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Kommer tilbage på den sædvanlige måde: tegnebogen beder noden om at lukke kanalen"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Denne fil kan ikke læses lige nu: så længe den er på listen, lukker tegnebogen ikke kanalen af sig selv, og hvis du fjerner den, lukker tegnebogen heller ikke kanalen af sig selv. Tilføj en backupfil, der kan læses, eller giv tegnebogen adgang til denne fil."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Denne fil kan ikke læses lige nu: så længe den er på listen, lukker tegnebogen ikke kanalen af sig selv. Uden den lukker tegnebogen kanalen ved fristen uden at kontrollere denne fil – hvis filen indeholder en nyere kopi af kanalen, kan noden tage alt i den."
 

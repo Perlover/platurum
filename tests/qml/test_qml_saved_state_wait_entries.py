@@ -181,6 +181,15 @@ def press(name, index=0):
 def sheets():
     return [c.args for c in CHOICES if c.args is not None]
 
+def open_sheets():
+    return [o for o in w.findChildren(QObject, 'savedStateChoiceSheet') if o.property('visible')]
+
+def close_sheets():
+    for o in open_sheets():
+        QMetaObject.invokeMethod(o, 'close')
+    settle(0.6)
+    out.setdefault('open_after_close', []).append(len(open_sheets()))
+
 out = {}
 # --- the restore page, a later visit ---
 w.openRestore()
@@ -207,7 +216,7 @@ RESTORES[-1].groups = [{'cids': ['11' * 32, '22' * 32], 'since': 1234.5}]
 RESTORES[-1].requestsDone.emit()
 settle(0.8)
 out['batch_sheets'] = sheets()[n0:]
-w.closeSheets(); settle()
+close_sheets()
 # --- the close window ---
 n0 = len(sheets())
 w.openDialog()
@@ -215,13 +224,13 @@ settle()
 INSTANCES[-1].savedStateOffered.emit('ab' * 32, 99.5)
 settle(0.8)
 out['dialog_sheets'] = sheets()[n0:]
-w.closeSheets(); w.closeDialog(); settle()
+close_sheets(); w.closeDialog(); settle()
 # --- the channel page's deadline block ---
 n0 = len(sheets())
 CALLS.clear()
 out['page_close_now'] = press('channelDetailsDeadlineNow')
 out['page_sheets'] = sheets()[n0:]
-w.closeSheets(); settle()
+close_sheets()
 out['page_cancel'] = press('channelDetailsDeadlineCancel')
 out['calls_page'] = list(CALLS)
 print('JSON ' + json.dumps(out))
@@ -273,10 +282,7 @@ def _scene():
         _dlg.open()
     }
     function closeDialog() { if (_dlg) { _dlg.allowClose = true; _dlg.close(); _dlg.destroy() } _dlg = null }
-    function closeSheets() {
-        var kids = Overlay.overlay.children || []
-        for (var i = 0; i < kids.length; i++) {}
-    }
+
     function cancelConfirm() {
         // the confirm's other button («Cancel»): the sibling of «Remove from the list» in the dialog's button row
         var a = visibleNamed('channelBackupRestoreRemoveGo')
@@ -378,6 +384,10 @@ class TestTheEntries(unittest.TestCase):
 
     def test_b8_the_close_window_opens_the_sheet(self):
         self.assertEqual([[['ab' * 32], 99.5]], self.out['dialog_sheets'], self.out)
+
+    def test_the_sheets_are_closed_between_the_parts(self):
+        """fix2 B-N3: each part starts with no sheet open over the page (a modal sheet would block a real press)"""
+        self.assertEqual([0, 0, 0], self.out.get('open_after_close'), self.out)
 
     def test_b8_the_deadline_buttons(self):
         o = self.out

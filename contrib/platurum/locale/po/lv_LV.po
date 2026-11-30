@@ -1301,6 +1301,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Atgriezīsies parastajā veidā: maciņš lūdz mezglu aizvērt kanālu"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Šo failu tagad nevar nolasīt: kamēr tas ir sarakstā, maciņš pats kanālu neaizver, un arī pēc tā izņemšanas maciņš pats kanālu neaizvērs. Pievienojiet rezerves kopijas failu, ko var nolasīt, vai dodiet maciņam piekļuvi šim failam."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Šo failu tagad nevar nolasīt: kamēr tas ir sarakstā, maciņš pats kanālu neaizver. Bez tā maciņš aizver kanālu termiņā, nepārbaudot šo failu — ja failā ir jaunāka kanāla kopija, mezgls var paņemt visu, kas ir kanālā."
 

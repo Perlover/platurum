@@ -1301,6 +1301,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Wróci zwykłą drogą: portfel prosi węzeł o zamknięcie kanału"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Tego pliku nie można teraz odczytać: dopóki jest na liście, portfel nie zamyka kanału sam, a po usunięciu go z listy portfel też nie zamknie kanału sam. Dodaj plik kopii zapasowej, który można odczytać, albo daj portfelowi dostęp do tego pliku."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Tego pliku nie można teraz odczytać: dopóki jest na liście, portfel nie zamyka kanału sam. Bez niego portfel zamknie kanał w terminie bez sprawdzenia tego pliku — jeśli plik zawiera nowszą kopię kanału, węzeł może zabrać wszystko w kanale."
 

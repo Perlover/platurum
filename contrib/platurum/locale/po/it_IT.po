@@ -1275,6 +1275,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Rientra nel modo consueto: il portafoglio chiede al nodo di chiudere il canale"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Questo file ora non si può leggere: finché è nell'elenco, il portafoglio non chiude il canale da sé, e nemmeno rimuoverlo permette al portafoglio di chiudere il canale da sé. Aggiungi un file di backup che si possa leggere, oppure dai al portafoglio l'accesso a questo file."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Questo file ora non si può leggere: finché è nell'elenco, il portafoglio non chiude il canale da sé. Senza di esso, il portafoglio chiude il canale alla scadenza senza controllare questo file — se il file contiene una copia più recente del canale, il nodo può prendere tutto ciò che c'è nel canale."
 

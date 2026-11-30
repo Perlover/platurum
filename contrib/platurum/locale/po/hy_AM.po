@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Վերադառնում է սովորական ճանապարհով: դրամապանակը խնդրում է հանգույցին փակել ալիքը"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Այս ֆայլը հիմա չի կարդացվում: քանի դեռ այն ցանկում է, դրամապանակն ինքը չի փակում ալիքը, և դրա հեռացումից հետո էլ դրամապանակն ինքը չի փակի ալիքը։ Ավելացրեք պահուստային պատճենի ֆայլ, որը կարդացվում է, կամ դրամապանակին մուտք տվեք այս ֆայլին։"
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Այս ֆայլը հիմա չի կարդացվում: քանի դեռ այն ցանկում է, դրամապանակն ինքը չի փակում ալիքը։ Առանց դրա դրամապանակը ժամկետը լրանալիս փակում է ալիքը՝ առանց ստուգելու այս ֆայլը — եթե ֆայլում ալիքի ավելի նոր պատճեն կա, հանգույցը կարող է վերցնել դրանում եղած ամեն ինչ։"
 

@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Кадимки жол менен кайтат: капчык түйүндөн каналды жабууну суранат"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Бул файл азыр окулбайт: ал тизмеде турганда капчык каналды өзү жаппайт, аны тизмеден алып салганда да капчык каналды өзү жаппайт. Окула турган камдык көчүрмө файлын кошуңуз же капчыкка бул файлга кирүү мүмкүнчүлүгүн бериңиз."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Бул файл азыр окулбайт: ал тизмеде турганда капчык каналды өзү жаппайт. Ансыз капчык бул файлды текшербестен, мөөнөттө каналды жабат — эгер файлда каналдын жаңыраак көчүрмөсү болсо, түйүн андагы бардык нерсени ала алат."
 

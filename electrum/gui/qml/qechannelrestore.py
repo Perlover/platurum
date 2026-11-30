@@ -882,30 +882,43 @@ def usual_way_text() -> str:
 
 
 def depends_kind(uri: str, sources: Dict[str, dict], waiting: Set[str]) -> Optional[str]:
-    """fix1 (review A A1 = B B2, the coordinator's decision 1; design §4.3 why.unread allows the removal): what removing
-    this listed file changes for a closing that waits (a choice or a live publish) — the core's O15 rule
-    (`_ss_reread`: ANY listed file that does not read refuses `unread`; a channel no listed file carries refuses
-    `no_source`):
-    - 'unreadable': the file was read and failed — while listed it blocks every self-closing; removed, the wallet closes
-      at the deadline without checking it;
-    - 'only': it carries (or, never read well, may carry) a waiting channel that no OTHER listed file read well carries —
+    """fix1 (review A A1 = B B2, the coordinator's decision 1; design §4.3 why.unread allows the removal), fix2 (re-review
+    B N1 = A N1, B N2): what removing this listed file changes for a closing that waits (a choice or a live publish) — the
+    core's O15 rule (`_ss_reread`: ANY listed file that does not read refuses `unread`; a channel no listed file carries
+    refuses `no_source`). Another listed file «may carry» a channel when it was read well and holds it, or was not read
+    yet (the next run reads it):
+    - 'unreadable': read and failed; every waiting channel may be carried by another listed file and no other listed file
+      failed — removed, the wallet closes at the deadline without checking it (the risk is said);
+    - 'unreadable_stuck': read and failed, and removing it does not unblock (no other file may carry a waiting channel —
+      `no_source` — or another listed file failed too — still `unread`);
+    - 'only': readable (or not read yet), it carries (or may carry) a waiting channel no OTHER listed file may carry —
       removed, the wallet has nothing to check and does not close by itself;
-    - None: nothing waits, or another listed file read well carries every waiting channel it carries (nothing changes)"""
+    - None: nothing waits, or another listed file may carry every waiting channel it carries (nothing changes)"""
     if not waiting:
         return None
     e = sources.get(uri) or {}
+    others = [o for k, o in sources.items() if k != uri]
+
+    def may_carry(o, h):
+        return (o.get('ok') is True and h in (o.get('ids') or [])) or o.get('read_ts') is None
+
     if e.get('read_ts') is not None and e.get('ok') is not True:
-        return 'unreadable'
+        other_failed = any(o.get('read_ts') is not None and o.get('ok') is not True for o in others)
+        carried_elsewhere = all(any(may_carry(o, h) for o in others) for h in waiting)
+        return 'unreadable' if carried_elsewhere and not other_failed else 'unreadable_stuck'
     ids = set(e.get('ids') or [])
     carried = (waiting & ids) if e.get('ok') is True else set(waiting)  # never read well: it may carry any of them
     for h in carried:
-        others = [o for k, o in sources.items() if k != uri and o.get('ok') is True and h in (o.get('ids') or [])]
-        if not others:
+        if not any(may_carry(o, h) for o in others):
             return 'only'
     return None
 
 
 def depends_text(kind: Optional[str]) -> str:
+    if kind == 'unreadable_stuck':
+        return _('This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, '
+                 'and removing it does not let the wallet close the channel by itself either. Add a backup file that can '
+                 'be read, or give the wallet access to this one.', context='ChannelBackup')
     if kind == 'unreadable':
         return _('This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. '
                  'Without it, the wallet closes the channel at the deadline without checking this file — if the file '
@@ -1013,6 +1026,7 @@ class QESavedStateChoice(AuthMixin, QObject):
         self._busy = False
         self._results = []   # type: List[str]
         self._done = False
+        self._core_reached = False
         self._amount = QEAmount()
         self._ref = weakref.ref(self)
         relay()
@@ -1048,7 +1062,7 @@ class QESavedStateChoice(AuthMixin, QObject):
     @pyqtSlot()
     def refresh(self):
         """the sheet's 5 s timer: our network and the node's silence again (the checks are kept)"""
-        if self._busy or self._done or self._offer is None:
+        if self._busy or self._done or self._offer is None or self._core_reached:
             return
         self._compute(live_only=True)
 
@@ -1240,7 +1254,16 @@ class QESavedStateChoice(AuthMixin, QObject):
             results.append(self._label(cid, wait_result_text(code, (summary or {}).get('choice'), self._o()['name'],
                                                              self._now())))
         if codes and all(c == 'reachable' for c in codes):
-            self._compute(live_only=True)  # the node answered: the sheet shows the «answered» line, no choice
+            # the node answered: the core's refusal is the verdict (fix2, re-review A N2 — a reach in the same whole
+            # second before the request is refused by the core yet not seen by offer_live's precise time): the sheet
+            # shows the «answers» line and title, no choice
+            from .qechanneldetails import from_state_reason_text
+            o = dict(self._o())
+            o.update({'mode': 'none', 'live': 'reachable', 'waits': [],
+                      'line': from_state_reason_text('reachable', o['name'])})
+            self._offer = o
+            self._core_reached = True  # the 5-s refresh keeps this verdict (its precise time would say «silent»)
+            self.changed.emit()
             return
         self._results = results
         self._done = True

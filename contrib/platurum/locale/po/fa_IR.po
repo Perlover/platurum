@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "به روش معمول برمی‌گردد: کیف پول از گره می‌خواهد کانال را ببندد"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "این فایل اکنون قابل خواندن نیست: تا وقتی در فهرست است، کیف پول خودش کانال را نمی‌بندد، و با حذف آن از فهرست هم کیف پول خودش کانال را نمی‌بندد. یک فایل پشتیبان قابل خواندن اضافه کنید، یا به کیف پول دسترسی به همین فایل را بدهید."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "این فایل اکنون قابل خواندن نیست: تا وقتی در فهرست است، کیف پول خودش کانال را نمی‌بندد. بدون آن، کیف پول در پایان مهلت کانال را بدون بررسی این فایل می‌بندد — اگر این فایل نسخهٔ جدیدتری از کانال را داشته باشد، گره می‌تواند همه‌چیزِ این کانال را بردارد."
 

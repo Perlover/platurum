@@ -1301,6 +1301,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Повернеться звичайним шляхом: гаманець попросить вузол закрити канал"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Цей файл зараз не читається: поки він у списку, гаманець не закриває канал сам, і після того як ви приберете його зі списку, гаманець теж не закриє канал сам. Додайте файл копії, який читається, або дайте гаманцю доступ до цього файлу."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Цей файл зараз не читається: поки він у списку, гаманець не закриває канал сам. Без нього гаманець закриє канал, коли настане строк, не перевіривши цей файл, — якщо у файлі новіша копія каналу, вузол може забрати все, що є в каналі."
 

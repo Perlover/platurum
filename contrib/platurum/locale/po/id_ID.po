@@ -1257,6 +1257,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Kembali dengan cara biasa: dompet meminta node untuk menutup saluran"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "File ini saat ini tidak dapat dibaca: selama file ini ada di daftar, dompet tidak menutup saluran dengan sendirinya, dan mengeluarkannya dari daftar juga tidak membuat dompet menutup saluran dengan sendirinya. Tambahkan file cadangan yang dapat dibaca, atau beri dompet akses ke file ini."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "File ini saat ini tidak dapat dibaca: selama file ini ada di daftar, dompet tidak menutup saluran dengan sendirinya. Tanpa file ini, dompet menutup saluran pada batas waktu tanpa memeriksa file ini — jika file ini berisi salinan saluran yang lebih baru, node dapat mengambil semua yang ada di saluran itu."
 

@@ -1319,6 +1319,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Vrne se po običajni poti: denarnica prosi vozlišče, naj zapre kanal"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Te datoteke zdaj ni mogoče prebrati: dokler je na seznamu, denarnica kanala ne zapre sama, in tudi ko jo odstranite, denarnica kanala ne bo zaprla sama. Dodajte datoteko varnostne kopije, ki jo je mogoče prebrati, ali denarnici omogočite dostop do te datoteke."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Te datoteke zdaj ni mogoče prebrati: dokler je na seznamu, denarnica kanala ne zapre sama. Brez nje denarnica zapre kanal ob roku, ne da bi preverila to datoteko – če je v datoteki novejša kopija kanala, lahko vozlišče vzame vse v kanalu."
 

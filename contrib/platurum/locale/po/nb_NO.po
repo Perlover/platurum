@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Kommer tilbake på vanlig måte: lommeboken ber noden om å lukke kanalen"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Denne filen kan ikke leses nå: mens den er i listen, lukker ikke lommeboken kanalen av seg selv, og hvis du fjerner den, lukker heller ikke lommeboken kanalen av seg selv. Legg til en sikkerhetskopifil som kan leses, eller gi lommeboken tilgang til denne filen."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Denne filen kan ikke leses nå: mens den er i listen, lukker ikke lommeboken kanalen av seg selv. Uten den lukker lommeboken kanalen ved fristen uten å kontrollere denne filen – hvis filen har en nyere kopi av kanalen, kan noden ta alt i kanalen."
 

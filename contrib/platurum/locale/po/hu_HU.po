@@ -1275,6 +1275,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "A szokásos módon tér vissza: a tárca megkéri a csomópontot, hogy zárja le a csatornát"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Ez a fájl most nem olvasható: amíg a listában van, a tárca nem zárja le magától a csatornát, és ha eltávolítod, a tárca akkor sem zárja le magától a csatornát. Adj hozzá egy biztonsági mentés fájlját, amely olvasható, vagy adj a tárcának hozzáférést ehhez a fájlhoz."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Ez a fájl most nem olvasható: amíg a listában van, a tárca nem zárja le magától a csatornát. Nélküle a tárca a határidőkor lezárja a csatornát anélkül, hogy ellenőrizné ezt a fájlt — ha a fájlban a csatorna újabb másolata van, a csomópont mindent elvihet, ami benne van."
 

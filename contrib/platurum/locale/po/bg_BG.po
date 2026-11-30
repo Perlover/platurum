@@ -1283,6 +1283,10 @@ msgid "Comes back the usual way: the wallet asks the node to close the channel"
 msgstr "Ще се върне по обичайния начин: портфейлът ще помоли възела да затвори канала"
 
 msgctxt "ChannelBackup"
+msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself, and removing it does not let the wallet close the channel by itself either. Add a backup file that can be read, or give the wallet access to this one."
+msgstr "Този файл сега не може да бъде прочетен: докато е в списъка, портфейлът не затваря канала сам, а и след премахването му портфейлът няма да затвори канала сам. Добавете файл на резервното копие, който може да бъде прочетен, или дайте на портфейла достъп до този файл."
+
+msgctxt "ChannelBackup"
 msgid "This file cannot be read now: while it is in the list, the wallet does not close the channel by itself. Without it, the wallet closes the channel at the deadline without checking this file — if the file holds a newer copy of the channel, the node can take everything in it."
 msgstr "Този файл сега не може да бъде прочетен: докато е в списъка, портфейлът не затваря канала сам. Без него портфейлът затваря канала в срока, без да провери този файл – ако във файла има по-ново копие на канала, възелът може да вземе всичко в него."
 

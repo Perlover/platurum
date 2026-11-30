@@ -2104,6 +2104,9 @@ class ChannelBackupSource:
     kind: str
     packages: Tuple[ChannelBackupSourcePackage, ...] = ()
     message: str = ''  # 'nokeys': the wallet's own refusal text
+    # BR-270 (state-restore, fix round 1, review A F2): next to the packages that opened, a token of this wallet's key
+    # this version cannot read ('newer') — it may hold a newer state of a channel, so the re-read counts the file unread
+    newer: bool = False
 
 
 _BASE64_CHARS = frozenset('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=')
@@ -2437,6 +2440,8 @@ class LNWallet(Logger):
     async def stop(self):
         self._ss_stopping = True  # Platurum (BR-270, plan v4 D2): no state write after this
         _saved_state_wallets.discard(self)
+        for task in list(self._ss_tasks):  # fix round 1 (review A F3): the reach ticks and the resume runs end here
+            task.cancel()
         self.lnpeermgr.stopping_soon = True
         if self.lnpeermgr.listen_server:  # stop accepting new peers
             self.lnpeermgr.listen_server.close()
@@ -6084,6 +6089,7 @@ class LNWallet(Logger):
             return ChannelBackupSource(kind='notbackup')
         magic = 'channel_backup:'
         packages, kinds, message, key_box = [], set(), '', {}
+        newer_seen = False
 
         def key():
             if 'key' not in key_box:
@@ -6111,12 +6117,13 @@ class LNWallet(Logger):
                 if first is None:
                     first = result
                 if result == 'newer':
+                    newer_seen = True  # BR-270 (fix round 1, review A F2)
                     break  # authentic: a longer join cannot open
             if not opened:
                 kinds.add(first or 'notbackup')
         if packages:
             return ChannelBackupSource(kind='legacy' if all(p.legacy for p in packages) else 'records',
-                                       packages=tuple(packages))
+                                       packages=tuple(packages), newer=newer_seen)
         for kind in ('nokeys', 'newer', 'foreign'):
             if kind in kinds:
                 return ChannelBackupSource(kind=kind, message=message if kind == 'nokeys' else '')
@@ -6368,6 +6375,8 @@ class LNWallet(Logger):
                 raise ChannelBackupImportStopped()
             d[channel_id.hex()] = cb_blob.hex()
             meta[channel_id.hex()] = new_meta
+            if not replaced:  # fix round 1 (review A N4): a fresh import never revives a choice / a publish left behind
+                self._ss_drop_leftover_locked(channel_id.hex())  # (an older build's removal keeps the state entry)
             self._ss_merge_locked(channel_id.hex(), state_cands, state_nostate)  # BR-270: in the record's section
             self.wallet.save_db()
         with self.lock:
@@ -6446,12 +6455,19 @@ class LNWallet(Logger):
         handshake = {'seen': False}
         imported_cb = isinstance(cb, ImportedChannelBackupStorage)
         want_proof = imported_cb and bool(self._ss_entry(channel_id.hex())['records'])
+        # fix round 1 (review B minor): one event per request, so that two requests of one channel never pop each other's
+        reest_event = asyncio.Event() if want_proof else None
         if want_proof:
-            self._ss_reest_events[(cb.node_id, channel_id)] = asyncio.Event()
+            self._ss_reest_events.setdefault((bytes(cb.node_id), bytes(channel_id)), set()).add(reest_event)
 
         async def _request_fclose(addresses):
             for host, port, timestamp in addresses:
                 peer = None
+                # fix round 1 (review A F1 = B F-B1): the request counts as delivered once Peer.request_force_close
+                # returned while this connection's message loop still ran (both messages written to a live connection).
+                # Whatever ends the connection after that — the node closing it as it force-closes, the proof wait's
+                # bound — does not turn a delivered request into «could not be reached»
+                sent = {'delivered': False, 'loop': None}
                 try:
                     if not host:  # a record made while the channel had no address (create_channel_backup): the map
                         continue
@@ -6459,24 +6475,32 @@ class LNWallet(Logger):
                     transport = LNTransport(privkey, peer_addr, e_proxy=ESocksProxy.from_network_settings(self.network))
                     peer = Peer(self, node_id, transport, is_channel_backup=True)
 
-                    async def request_then_wait(peer=peer):
+                    async def request_then_wait(peer=peer, sent=sent):
                         await peer.request_force_close(channel_id)
-                        if want_proof:
-                            event = self._ss_reest_events.get((node_id, channel_id))
-                            if event is not None:
-                                try:
-                                    await util.wait_for2(event.wait(), self.SAVED_STATE_REESTABLISH_WAIT)
-                                except asyncio.TimeoutError:
-                                    pass
+                        loop_task = sent['loop']
+                        if loop_task is not None and not loop_task.done():
+                            sent['delivered'] = True
+                        if want_proof and sent['delivered']:  # the wait only while the connection stays up
+                            try:
+                                await util.wait_for2(reest_event.wait(), self.SAVED_STATE_REESTABLISH_WAIT)
+                            except asyncio.TimeoutError:
+                                pass
                     async with util.async_timeout(self._ss_attempt_bound()):
                         async with OldTaskGroup(wait=any) as group:
-                            await group.spawn(peer._message_loop())
+                            sent['loop'] = await group.spawn(peer._message_loop())
                             await group.spawn(request_then_wait())
                     async with util.async_timeout(1):
                         peer.transport.close()
                         await peer.transport.writer.wait_closed()  # flush write-buffer
                     return True
                 except Exception as e:
+                    if sent['delivered']:  # the request reached the node; the connection ended after it
+                        self.logger.info(f'the request reached {host}; then the connection ended: {e!r}')
+                        try:
+                            peer.transport.close()
+                        except Exception:
+                            pass
+                        return True
                     self.logger.info(f'failed to connect {host} {e!r}')
                     if peer is not None and peer._sent_init:  # the handshake finished: the node is online (F2)
                         handshake['seen'] = True
@@ -6509,7 +6533,12 @@ class LNWallet(Logger):
                 raise ChannelBackupPeerUnreachable(node_id, handshake=handshake['seen'])
         finally:
             if want_proof:
-                self._ss_reest_events.pop((cb.node_id, channel_id), None)
+                key = (bytes(cb.node_id), bytes(channel_id))
+                events = self._ss_reest_events.get(key)
+                if events is not None:
+                    events.discard(reest_event)
+                    if not events:
+                        self._ss_reest_events.pop(key, None)
                 self._ss_check_proof(cb.node_id, channel_id)
 
     # --- Platurum (BR-270, track state-restore, plan v4 + coord-edits-v4-final): close a channel by itself from its
@@ -6546,7 +6575,7 @@ class LNWallet(Logger):
         self._ss_reach = {}        # node id -> (count, monotonic time of the last reach): in-process only
         self._ss_reach_wall = {}   # node id -> wall time of the last reach
         self._ss_reest = {}        # (node id, channel id) -> (next_revocation_number, secret) from channel_reestablish
-        self._ss_reest_events = {}  # (node id, channel id) -> asyncio.Event
+        self._ss_reest_events = {}  # (node id, channel id) -> {asyncio.Event}: one per request waiting for the answer
         self._ss_node_locks = {}   # node id -> asyncio.Lock, owned by close_channel_from_saved_state (R4)
         self._ss_tick_lock = None  # asyncio.Lock, made on the loop
         self._ss_tick_again = False
@@ -6618,6 +6647,20 @@ class LNWallet(Logger):
             return False
         self._ss_states()[cid_hex] = entry
         return True
+
+    def _ss_drop_leftover_locked(self, cid_hex: str) -> None:
+        """(under db.lock; fix round 1, review A N4) the channel is imported afresh, yet its state entry is there: an older
+        build removed the backup and left the entry. Its records, nostate and contact marks stay (evidence the merge had
+        seen, as the floor keeps); a choice or a published commitment of that earlier life never comes back"""
+        states = self._ss_states()
+        if cid_hex not in states:
+            return
+        entry = _plain(states[cid_hex])
+        if entry.get('choice') is None and entry.get('published') is None:
+            return
+        entry['choice'] = None
+        entry['published'] = None
+        states[cid_hex] = entry
 
     def _ss_floor_and_pop_locked(self, cid_hex: str) -> None:
         """(under db.lock, E4′) the entry's records (with their provenance) and nostate join the never-removed floor; the
@@ -6817,8 +6860,7 @@ class LNWallet(Logger):
         """called by a backup-mode peer for the node's channel_reestablish (lnpeer): only recorded, nothing done"""
         key = (bytes(node_id), bytes(channel_id))
         self._ss_reest[key] = (int(next_revocation_number), bytes(secret))
-        event = self._ss_reest_events.get(key)
-        if event is not None:
+        for event in list(self._ss_reest_events.get(key) or ()):  # every request of the channel waiting for it
             event.set()
 
     def _ss_check_proof(self, node_id: bytes, channel_id: bytes) -> None:
@@ -6875,7 +6917,7 @@ class LNWallet(Logger):
                 sources.pop(uri)
                 self.wallet.save_db()
 
-    async def _ss_run_provider(self):
+    async def _ss_run_provider(self, wait: Optional[float] = None):
         """the provider's readings, or 'unread' (it raised, or ran out of time), or None (no provider)"""
         provider = self._ss_provider
         if provider is None:
@@ -6896,24 +6938,31 @@ class LNWallet(Logger):
             loop.call_soon_threadsafe(deliver, result)
         threading.Thread(target=task, name='saved-state-reread', daemon=True).start()
         try:
-            return await util.wait_for2(fut, self.SAVED_STATE_REREAD_WAIT)
+            return await util.wait_for2(fut, self.SAVED_STATE_REREAD_WAIT if wait is None else wait)
         except asyncio.TimeoutError:
             return 'unread'
 
-    async def _ss_reread(self, channel_id: bytes) -> Optional[str]:
+    async def _ss_reread(self, channel_id: bytes, *, wait: Optional[float] = None) -> Optional[str]:
         """read every source again, merge what they hold into the channel's entry (one db.lock section); a refusal code
-        or None"""
-        readings = await self._ss_run_provider()
+        or None. `wait`: the provider's time (SAVED_STATE_REREAD_WAIT unless given)"""
+        readings = await self._ss_run_provider(wait)
         if readings is None:
             return 'no_source'
         if readings == 'unread':
             return 'unread'
         cands, carried, unread = [], False, False
+        # fix round 1 (review A F2; places too by the coordinator's answer to Q2): {node: seq} of the packages — of a
+        # restore source or of a place of this wallet (a newer build of A may write a shared file) — that carry C's static
+        # record and no field 4 this version can read (absent, or states_unknown): a newer package may hold a newer state.
+        # Not stored (plan v4 D8 keeps the re-read out of `nostate`); it refuses this run as rule 6 would (`gap`)
+        gap_seen = {}
         source_updates = {}
         now = int(time.time())
         for reading in readings:
             source = reading.source
             good = bool(reading.ok) and source is not None and source.kind in ('records', 'legacy')
+            if good and source.newer:  # fix round 1 (review A F2): a token of this wallet that this version cannot read
+                good = False
             ids = set()
             if good:
                 for pkg in source.packages:
@@ -6928,6 +6977,9 @@ class LNWallet(Logger):
                                 continue
                             if rec.channel_id == channel_id:
                                 cands.append((bytes(raw), dict(seen)))
+                        if seen and channel_id in pids and (not pkg.states_field or pkg.states_unknown):
+                            (node, seq), = seen.items()
+                            gap_seen[node] = max(seq, gap_seen.get(node, 0))
             else:
                 unread = True
             if not reading.is_place:
@@ -6935,9 +6987,10 @@ class LNWallet(Logger):
                     carried = True
                 source_updates[reading.key] = (good, sorted(x.hex() for x in ids))
         h = channel_id.hex()
+        gap = False
         with self.db.lock:
             if self._ss_stopping:
-                return 'in_progress'
+                return 'stopping'
             sources = self.db.get_dict('imported_channel_sources')
             for key, (good, ids) in source_updates.items():
                 if key in sources:
@@ -6946,12 +6999,21 @@ class LNWallet(Logger):
                     if good:
                         entry['ids'] = ids
                     sources[key] = entry
-            self._ss_merge_locked(h, cands, {})  # a re-read gives no gap evidence (D8)
+            self._ss_merge_locked(h, cands, {})  # the stored entry gets no gap evidence from a re-read (D8)
             self.wallet.save_db()
+            if gap_seen:
+                entry = self._ss_entry(h)
+                ns = dict(entry['nostate'])
+                for node, seq in gap_seen.items():
+                    ns[node] = max(int(seq), int(ns.get(node, 0)))
+                gap = (saved_state_verdict(entry['records'], entry['nostate']).verdict == STATE_CLEAN
+                       and saved_state_verdict(entry['records'], ns).verdict == 'gap')
         if unread:
             return 'unread'
         if not carried:
             return 'no_source'  # О15, per channel (F10)
+        if gap:
+            return 'gap'
         return None
 
     # -- the commitment from the record (plan v4 D4) --
@@ -7089,7 +7151,9 @@ class LNWallet(Logger):
             raise ValueError(kind)
         now = time.time() if now is None else now
         check = self.check_close_from_saved_state(channel_id)
-        if check.refusal in ('not_backup', 'proven', 'published') or check.verdict != STATE_CLEAN:
+        # fix round 1 (review B minor): no choice while any local guard refuses — the verdict, a proof, a publish, and
+        # the chain or the record too (`closed`, `sync`, `broken`)
+        if check.refusal is not None or check.verdict != STATE_CLEAN:
             return check.refusal or check.verdict
         deadline = int(now) + int(self.SAVED_STATE_DELAYS[kind])
         result = {}
@@ -7105,6 +7169,15 @@ class LNWallet(Logger):
         self._ss_update(channel_id.hex(), fn)
         return result.get('refusal')
 
+    @staticmethod
+    def _ss_choice_takes(rec: ChannelStateRecord, digest: str, choice: Mapping) -> bool:
+        """D5: the deadline publishes the winner the person chose on, or a clean one with a bigger ctn that existed
+        before the choice (saved_at ≤ choice.ts). Fix round 1 (review A N2): a stored winner_ctn of 0 stays 0"""
+        if choice.get('winner_digest') == digest:
+            return True
+        winner_ctn = choice.get('winner_ctn')
+        return rec.ctn > (-1 if winner_ctn is None else int(winner_ctn)) and rec.saved_at <= int(choice['ts'])
+
     def cancel_saved_state_choice(self, channel_id: bytes) -> None:
         """«do not close by itself»: back to the request only"""
         if self._ss_entry(channel_id.hex())['choice']:
@@ -7117,9 +7190,13 @@ class LNWallet(Logger):
         """sign and broadcast the commitment of the channel's newest clean saved state — only when the node does not
         answer, our own network works, every place and source read again just now holds nothing newer, and the chain
         holds no close. `trigger`: 'person' («Close now»), 'deadline' (a choice of the person), 'retry' (a broadcast that
-        was not seen). Never raises for a refusal: SavedStateOutcome.refusal says why."""
+        was not seen). Never raises for a refusal: SavedStateOutcome.refusal says why.
+        `now` (fix round 1, review A N3) is a TEST SEAM for the deadline's wall clock (cells, the stand's driver): the
+        window (BR-296) and the driver of this file never pass it — `restore_tick` passes only the `now` it was given."""
         if trigger not in ('person', 'deadline', 'retry'):
             raise ValueError(trigger)
+        if self._ss_stopping:  # fix round 1 (review A F3 = B F-B3): the wallet is closing — no new run
+            return SavedStateOutcome(refusal='stopping')
         cb = self.channel_backups.get(channel_id)
         if cb is None or not self._ss_is_imported(channel_id):
             return SavedStateOutcome(refusal='not_backup')
@@ -7177,7 +7254,7 @@ class LNWallet(Logger):
         rec = verdict.record
         digest = rec.commitment_digest().hex()
         if trigger == 'deadline' and choice['winner_digest'] != digest:
-            if not (rec.ctn > int(choice.get('winner_ctn') or -1) and rec.saved_at <= int(choice['ts'])):
+            if not self._ss_choice_takes(rec, digest, choice):
                 raise refuse('newer')  # О13: something wrote after the person chose — the choice stays due
             self.logger.info(f'saved state: {h[:16]}: a newer clean state from before the choice is taken')
         # 4 the chain (a)
@@ -7196,6 +7273,11 @@ class LNWallet(Logger):
             if live_pub:
                 self._ss_withdraw(cb, 'reachable')
             raise refuse('reachable')
+        if live_pub and self.node_reached_since(node_id, pub['ts']):
+            # fix round 1 (review A F4 = Б1): the node answered at any time since our commitment was signed — by any
+            # path, before a restart too — so the retries stop for good, however long ago that was
+            self._ss_withdraw(cb, 'reachable')
+            raise refuse('reachable')
         count0 = self._ss_reach_count(node_id)
         attempt_error = False
         try:
@@ -7213,6 +7295,11 @@ class LNWallet(Logger):
             raise refuse('reachable')
         if attempt_error:
             raise refuse('attempt_error')
+        # 6b fix round 1 (review A N5): the files are read again right after the attempt (a file rewritten while it
+        # lasted is seen), bounded by the attempt's freshness — the age check below still holds
+        r = await self._ss_reread(cid, wait=self.SAVED_STATE_ATTEMPT_FRESH)
+        if r:
+            raise refuse(r)
         # 7 after the attempt
         if self._ss_proven(h):
             if live_pub:
@@ -7234,10 +7321,20 @@ class LNWallet(Logger):
         again = saved_state_verdict(entry['records'], entry['nostate'])
         if again.verdict != STATE_CLEAN or again.record.commitment_digest().hex() != digest:
             raise refuse(again.verdict if again.verdict != STATE_CLEAN else 'newer')
-        if trigger == 'deadline' and not entry['choice']:
-            raise refuse('no_choice')
+        if trigger == 'deadline':
+            # fix round 1 (review B F-B2): the choice as it is NOW — cancelled, moved later or made again while the run
+            # lasted — is the one that must be due, and the winner must still be the one it takes (D5)
+            fresh = entry['choice']
+            if not fresh:
+                raise refuse('no_choice')
+            if now < fresh['ts'] or now < fresh['deadline_ts']:
+                raise refuse('not_due')
+            if not self._ss_choice_takes(again.record, digest, fresh):
+                raise refuse('newer')
         if time.monotonic() - attempt_end > self.SAVED_STATE_ATTEMPT_FRESH:
             raise refuse('attempt_old')
+        if self._ss_stopping:  # fix round 1 (review A F3 = B F-B3): nothing is signed that could not be recorded
+            raise refuse('stopping')
         # 8 sign; 9 published, the choice consumed
         if live_pub:
             signed = Transaction(pub['raw'])
@@ -7278,6 +7375,8 @@ class LNWallet(Logger):
         r = self.our_network_refusal()
         if r:
             return SavedStateOutcome(txid=txid, refusal=r, state='signed')
+        if self._ss_stopping:  # fix round 1 (review A F3 = B F-B3): what could not be recorded is not broadcast
+            return SavedStateOutcome(txid=txid, refusal='stopping', state='signed')
         # 11
         try:
             added = self.wallet.adb.add_transaction(tx)
@@ -7318,7 +7417,8 @@ class LNWallet(Logger):
 
         def fn(e):
             p = dict(e['published'] or {})
-            p.update({'state': 'withdrawn', 'reason': reason, 'last_ts': int(time.time())})
+            # fix round 1 (review A N1): the signed commitment goes — it turns revoked once A moves on
+            p.update({'state': 'withdrawn', 'reason': reason, 'last_ts': int(time.time()), 'raw': None})
             e['published'] = p
         self._ss_update(cb.channel_id.hex(), fn)
         util.trigger_callback('channel', self.wallet, cb)
@@ -7342,28 +7442,40 @@ class LNWallet(Logger):
         return False
 
     async def _ss_load_tick(self) -> None:
-        """at wallet load: once our own network works, one tick (bypassing the gap); nothing to do → nothing at all"""
-        if not self._ss_wants_tick():
-            return
-        while self.our_network_refusal() is not None:
-            await asyncio.sleep(self.SAVED_STATE_LOAD_POLL)
-        # edit E6 (coord44): the GUI installs the re-read provider after load_wallet returns — wait for it, bounded; then
-        # tick anyway (no provider → `no_source`, nothing published)
-        waited = 0.0
-        while self._ss_provider is None and waited < self.SAVED_STATE_PROVIDER_WAIT:
-            await asyncio.sleep(0.5)
-            waited += 0.5
-        await self.restore_tick(reason='load')
+        """at wallet load: once our own network works, one tick (bypassing the gap); nothing to do → nothing at all.
+        It runs in the LN taskgroup: anything it raises is logged here and never ends the group (fix round 1, review B)"""
+        try:
+            if not self._ss_wants_tick():
+                return
+            while self.our_network_refusal() is not None:
+                await asyncio.sleep(self.SAVED_STATE_LOAD_POLL)
+            # edit E6 (coord44): the GUI installs the re-read provider after load_wallet returns — wait for it, bounded;
+            # then tick anyway (no provider → `no_source`, nothing published)
+            waited = 0.0
+            while self._ss_provider is None and waited < self.SAVED_STATE_PROVIDER_WAIT:
+                await asyncio.sleep(0.5)
+                waited += 0.5
+            await self.restore_tick(reason='load')
+        except Exception:
+            self.logger.exception('saved state: the load tick')
 
     async def restore_resume(self) -> None:
-        """the app came back to the screen (the GUI posts this): wait for the peers' resume, then tick (F7, R5)"""
-        if not self._ss_wants_tick():
-            return
-        waited = 0.0
-        while self.lnpeermgr.paused and waited < self.SAVED_STATE_RESUME_WAIT:
-            await asyncio.sleep(0.5)
-            waited += 0.5
-        await self.restore_tick(reason='resume')
+        """the app came back to the screen (the GUI posts this): wait for the peers' resume, then tick (F7, R5). The run
+        is one of the wallet's own tasks, so stop() ends it (fix round 1, review A F3)"""
+        task = asyncio.current_task()
+        if task is not None:
+            self._ss_tasks.add(task)
+        try:
+            if not self._ss_wants_tick() or self._ss_stopping:
+                return
+            waited = 0.0
+            while self.lnpeermgr.paused and waited < self.SAVED_STATE_RESUME_WAIT:
+                await asyncio.sleep(0.5)
+                waited += 0.5
+            await self.restore_tick(reason='resume')
+        finally:
+            if task is not None:
+                self._ss_tasks.discard(task)
 
     async def restore_tick(self, now: Optional[float] = None, *, reason: str = 'timer', bypass: bool = False) -> None:
         """per imported channel with a choice, an unseen broadcast or a queued request — at most one action, at most once
@@ -7372,13 +7484,14 @@ class LNWallet(Logger):
         if self._ss_tick_lock is None:
             self._ss_tick_lock = asyncio.Lock()
         if self._ss_tick_lock.locked():
-            self._ss_tick_again = True
+            # fix round 1 (review B minor): a load tick that meets a running tick keeps its bypass of the gap
+            self._ss_tick_again = 'load' if reason == 'load' or self._ss_tick_again == 'load' else 'reach'
             return
         async with self._ss_tick_lock:
             await self._ss_tick_once(now, reason=reason, bypass=bypass)
             while self._ss_tick_again:
-                self._ss_tick_again = False
-                await self._ss_tick_once(None, reason='reach', bypass=True)
+                again, self._ss_tick_again = self._ss_tick_again, False
+                await self._ss_tick_once(None, reason=again, bypass=True)
 
     async def _ss_tick_once(self, now: Optional[float], *, reason: str, bypass: bool) -> None:
         states = _plain(self._ss_states())

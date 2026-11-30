@@ -15,6 +15,7 @@ to the node (_request_force_close_from_backup — the node «off» raises Channe
 LNPeerManager.on_peer_successfully_established does), network.is_connected, the broadcast (a recorder).
 """
 import asyncio
+import contextlib
 import threading
 import time
 from unittest import mock
@@ -22,6 +23,7 @@ from unittest import mock
 from electrum import util
 from electrum.lnchannel import ChannelState
 from electrum.lnutil import ChannelStateRecord, RevocationStore
+from electrum.lntransport import LightningPeerConnectionClosed
 from electrum.lnworker import (ChannelBackupSourcePackage, ChannelBackupSource, ChannelBackupPeerUnreachable,
                                SavedStateReading, saved_state_top, saved_state_verdict, LNWallet)
 from electrum.transaction import Transaction
@@ -441,6 +443,12 @@ class TestTheOneFunction(_Restore):
                     self.sources[:] = sources
                 out = await b2.close_channel_from_saved_state(mine2.channel_id, trigger='person')
                 self.assertEqual((expected, []), (out.refusal, self.broadcast))
+        with self.subTest('a place that carries the channel (V11, fix1 row A F6)'):  # the wallet's own places never satisfy О15
+            a2, mine2, b2, cb2 = await self.ready()
+            place = ChannelBackupSource('records', (self.pkg(a2, mine2, self.clean_record(mine2).to_bytes(), seq=7),))
+            self.sources[:] = [SavedStateReading('file://p', True, place, True)]
+            out = await b2.close_channel_from_saved_state(mine2.channel_id, trigger='person')
+            self.assertEqual(('no_source', []), (out.refusal, self.broadcast))
         with self.subTest('a good source without the channel (F10)'):
             a2, mine2, b2, cb2 = await self.ready()
             other = ChannelBackupSourcePackage(records=(), seq=3, node=a2.node_keypair.pubkey)
@@ -946,3 +954,644 @@ class TestTheLoadTick(_Restore):  # edit E6
         await b.restore_resume()  # within the 240 s gap
         self.assertEqual([mine.force_close_tx().txid()], self.broadcast)
 
+
+
+# --- fix round 1 (.track/fix1.md, 30.11.2026): the cells the two reviews asked for, each class named by its fix1 row ---
+
+class _Map:
+    """the gossip map of a cell: it knows the node's addresses (a cell's static record has none) and is loaded"""
+
+    def __init__(self, *addresses):
+        self.addresses = list(addresses) or [('198.51.100.7', 9735, 0)]
+        self.data_loaded = asyncio.Event()
+        self.data_loaded.set()
+
+    def get_node_addresses(self, node_id):
+        return list(self.addresses)
+
+
+def _hanging_up_node(log, *, answer=None, hang_up_after=0.2):
+    """the node as the stand recorded it (stand-4/Dp/peer-daemon-Dp.log, lens 1.9): `init`, it takes our close request,
+    force-closes («we are ahead of remote! trying to force-close») and drops the connection — our read then raises
+    LightningPeerConnectionClosed (lntransport.py). `answer`: (next_revocation_number, secret) it sends first as its own
+    channel_reestablish, as a node that proves our copy revoked does (D11)"""
+    class _Peer:
+        _sent_init = False
+
+        def __init__(self, lnworker, node_id, transport, is_channel_backup):
+            self.lnworker, self.node_id, self.transport = lnworker, node_id, transport
+            self.delivered = asyncio.Event()
+
+        async def _message_loop(self):
+            self._sent_init = True
+            await self.delivered.wait()
+            if answer is not None:
+                await asyncio.sleep(0.1)
+                self.lnworker.note_backup_reestablish(self.node_id, log[-1], *answer)
+            await asyncio.sleep(hang_up_after)
+            raise LightningPeerConnectionClosed()
+
+        async def request_force_close(self, cid):
+            log.append(cid)
+            self.delivered.set()  # both messages written: the request is delivered
+    return _Peer
+
+
+class _RealRequest(_Restore):
+    """the real backup request (_request_force_close_from_backup) instead of the harness's stub, over a mock transport
+    and a scripted node"""
+
+    def real_request(self, b, peer_class, db=None):
+        from electrum import lnworker as lnworker_module
+        from .test_channel_backup_restore import _Transport
+        if '_request_force_close_from_backup' in vars(b):
+            del b._request_force_close_from_backup  # the harness's stub goes: the code of the product runs
+        stack = contextlib.ExitStack()
+        stack.enter_context(mock.patch.object(lnworker_module, 'Peer', peer_class))
+        stack.enter_context(mock.patch.object(lnworker_module, 'LNTransport', _Transport))
+        stack.enter_context(mock.patch.object(lnworker_module.ESocksProxy, 'from_network_settings', lambda network: None))
+        stack.enter_context(mock.patch.object(b, 'uses_trampoline', lambda: False))
+        stack.enter_context(mock.patch.object(b.network, 'channel_db', db or _Map()))
+        return stack
+
+
+class TestFix1TheDeliveredRequest(_RealRequest):
+    """fix1 row A F1 = B F-B1 (+ A F6 V23): a request the node took is never reported «could not be reached» — also when
+    the channel carries a stored state record (the proof wait), and when the node hangs up as it force-closes"""
+
+    async def _p1(self, with_record):  # review B's probe P1, kept as a cell
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, *((r.to_bytes(),) if with_record else ()), seq=7))
+        log = []
+        err = None
+        with self.real_request(b, _hanging_up_node(log)):
+            try:
+                await util.wait_for2(b.request_force_close(mine.channel_id), 20)
+            except ChannelBackupPeerUnreachable as e:
+                err = ('unreachable', e.handshake)
+        return log, err
+
+    async def test_p1_without_a_state_record(self):
+        log, err = await self._p1(False)
+        self.assertEqual((1, None), (len(log), err))
+
+    async def test_p1_with_a_state_record(self):
+        log, err = await self._p1(True)
+        self.assertEqual((1, None), (len(log), err))  # delivered once: never «offline»
+
+    async def test_the_recorded_node_clears_the_queued_request(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        h = mine.channel_id.hex()
+        b._ss_update(h, lambda e: e.__setitem__('request_pending', True))  # a reach through another channel queued it
+        log, err = [], None
+        with self.real_request(b, _hanging_up_node(log)):
+            try:
+                await util.wait_for2(b.request_force_close(mine.channel_id), 20)
+            except ChannelBackupPeerUnreachable as e:
+                err = ('unreachable', e.handshake)
+        self.assertEqual((1, None, False), (len(log), err, b._ss_entry(h)['request_pending']))
+        # the money side through the same node: «Close now» while it takes the request → `reachable`, nothing built
+        b2, cb2 = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        with self.real_request(b2, _hanging_up_node([])):
+            out = await util.wait_for2(b2.close_channel_from_saved_state(mine.channel_id, trigger='person'), 30)
+        self.assertEqual(('reachable', [], None), (out.refusal, self.broadcast, b2._ss_entry(h)['published']))
+
+    async def test_v23_the_proof_through_the_request(self):  # plan v4 §5 N11 V23: the wait inside _request_fclose
+        a, mine, theirs = self.old_phone(payments=2)
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        cid = mine.channel_id
+        answer = (r.ctn + 1, mine.keys.per_commitment_secret(r.ctn))  # A's own secret: only the channel's holder has it
+        with self.real_request(b, _hanging_up_node([], answer=answer)):
+            await util.wait_for2(b.request_force_close(cid), 20)
+        self.assertEqual(r.ctn + 1, (b.db.get_dict('imported_channel_proofs').get(cid.hex()) or {}).get('nrn'))
+        out = await b.close_channel_from_saved_state(cid, trigger='person')
+        self.assertEqual(('proven', []), (out.refusal, self.broadcast))
+
+
+class TestFix1TheFreshChoice(_Restore):
+    """fix1 row B F-B2: the deadline publishes only under the choice as it stands after the attempt"""
+
+    async def _due(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '1d', now=int(time.time()) - 86400 - 5))
+        return mine, b, bytes(cb.node_id)
+
+    async def test_p2_moved_later_during_the_attempt(self):  # review B's probe P2
+        mine, b, node = await self._due()
+
+        async def request(channel_id):  # the person picks «wait 7 days» while the run attempts
+            self.requests.append(channel_id)
+            self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '7d', now=time.time()))
+            raise ChannelBackupPeerUnreachable(node)
+        b._request_force_close_from_backup = request
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='deadline')
+        e = b._ss_entry(mine.channel_id.hex())
+        self.assertEqual(('not_due', [], None, '7d'), (out.refusal, self.broadcast, e['published'], (e['choice'] or {}).get('kind')))
+
+    async def test_cancelled_during_the_attempt(self):  # review B's contrast probe: its mutation of the re-check was 0 red
+        mine, b, node = await self._due()
+
+        async def request(channel_id):
+            self.requests.append(channel_id)
+            b.cancel_saved_state_choice(mine.channel_id)
+            raise ChannelBackupPeerUnreachable(node)
+        b._request_force_close_from_backup = request
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='deadline')
+        self.assertEqual(('no_choice', [], None), (out.refusal, self.broadcast, b._ss_entry(mine.channel_id.hex())['published']))
+
+
+class TestFix1TheStop(_Restore):
+    """fix1 row A F3 = B F-B3: after LNWallet.stop() nothing is signed or broadcast that could not be recorded, and the
+    wallet's own deadline tasks end"""
+
+    async def ready(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        return mine, b, cb
+
+    async def test_p3_stop_during_the_attempt(self):  # review B's probe P3, made strict
+        mine, b, cb = await self.ready()
+
+        async def request(channel_id):  # LNWallet.stop() runs meanwhile: its first line
+            self.requests.append(channel_id)
+            b._ss_stopping = True
+            raise ChannelBackupPeerUnreachable(bytes(cb.node_id))
+        b._request_force_close_from_backup = request
+        signs, real_sign = [], b._ss_sign
+
+        def sign(*args):
+            signs.append(1)
+            return real_sign(*args)
+        b._ss_sign = sign
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('stopping', [], None, []),
+                         (out.refusal, self.broadcast, b._ss_entry(mine.channel_id.hex())['published'], signs))
+
+    async def test_stop_between_sign_and_broadcast(self):
+        mine, b, cb = await self.ready()
+        real = b._ss_broadcast
+
+        async def stopping(cb_, tx, count0, end):
+            b._ss_stopping = True
+            return await real(cb_, tx, count0, end)
+        b._ss_broadcast = stopping
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        txid = mine.force_close_tx().txid()
+        self.assertEqual(('stopping', 'signed', [], 'signed', None),
+                         (out.refusal, out.state, self.broadcast, pub['state'], b.wallet.adb.get_transaction(txid)))
+
+    async def test_stop_ends_the_resume_and_the_reach_ticks(self):
+        mine, b, cb = await self.ready()
+        b.set_saved_state_choice(mine.channel_id, '1d', now=time.time() - 2 * 86400)  # due
+        gate = asyncio.Event()
+
+        async def request(channel_id):
+            self.requests.append(channel_id)
+            await gate.wait()
+            raise ChannelBackupPeerUnreachable(bytes(cb.node_id))
+        b._request_force_close_from_backup = request
+        b.lnpeermgr.paused = True  # the app away: the resume waits for the peers
+        resume = asyncio.ensure_future(b.restore_resume())
+        b._ss_spawn(b._ss_request(mine.channel_id))  # a task the wallet spawned itself, held in its request
+        await asyncio.sleep(0.2)
+        spawned = list(b._ss_tasks)
+        self._lnworkers_created.remove(b)  # stopped here, not again at the tear-down
+        await util.wait_for2(b.stop(), 30)
+        await asyncio.sleep(0.1)
+        gate.set()
+        await asyncio.sleep(0.1)
+        self.assertEqual((True, 2, [True, True], []),
+                         (resume.cancelled(), len(spawned), [t.cancelled() for t in spawned], self.broadcast))
+
+
+class TestFix1TheRereadEvidence(_Restore):
+    """fix1 row A F2 (acceptance 4 «unreadable … at the re-read → refused»): a restore source re-read just now that
+    holds C's static record in a newer package whose field 4 this version cannot read (or has none) refuses `gap`; a file
+    with a token of this wallet's key this version cannot open refuses `unread`"""
+
+    def other(self, a, mine, *, seq, **kw):
+        return ChannelBackupSourcePackage(records=(a.create_channel_backup(mine.channel_id).to_bytes(),), seq=seq,
+                                          node=a.node_keypair.pubkey, **kw)
+
+    async def run_reread(self, readings):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.sources[:] = readings(a, mine, r)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        return out, b._ss_entry(mine.channel_id.hex())['nostate']
+
+    async def test_a_newer_package_without_a_readable_field_4(self):
+        for name, kw in (('an unreadable field 4', {'states_field': True, 'states_unknown': True}),
+                         ('no field 4', {'states_field': False})):
+            with self.subTest(name):
+                out, nostate = await self.run_reread(lambda a, mine, r: [SavedStateReading(
+                    'file://a', True, ChannelBackupSource('records', (self.other(a, mine, seq=8, **kw),)), False)])
+                self.assertEqual(('gap', [], {}), (out.refusal, self.broadcast, nostate))  # refused, nothing stored (D8)
+
+    async def test_a_newer_package_in_a_place(self):  # coordinator's answer to Q2: a newer build of A writing a shared file
+        for name, kw in (('an unreadable field 4', {'states_field': True, 'states_unknown': True}),
+                         ('no field 4', {'states_field': False})):
+            with self.subTest(name):
+                out, nostate = await self.run_reread(lambda a, mine, r: [
+                    SavedStateReading('file://a', True, ChannelBackupSource('records', (self.pkg(a, mine, r.to_bytes(), seq=7),)), False),
+                    SavedStateReading('file://place', True, ChannelBackupSource('records', (self.other(a, mine, seq=8, **kw),)), True)])
+                self.assertEqual(('gap', [], {}), (out.refusal, self.broadcast, nostate))  # refused, nothing stored (D8)
+
+    async def test_what_is_no_gap(self):
+        cases = (
+            ('the same seq as the winner', lambda a, mine, r: [SavedStateReading('file://a', True, ChannelBackupSource(
+                'records', (self.pkg(a, mine, r.to_bytes(), seq=7), self.other(a, mine, seq=7, states_field=False))), False)]),
+            ('a place without field 4 at the seq of the winner', lambda a, mine, r: [
+                SavedStateReading('file://a', True, ChannelBackupSource('records', (self.pkg(a, mine, r.to_bytes(), seq=7),)), False),
+                SavedStateReading('file://place', True, ChannelBackupSource('records', (self.other(a, mine, seq=7, states_field=False),)), True)]),
+        )
+        for name, readings in cases:
+            with self.subTest(name):
+                out, _nostate = await self.run_reread(readings)
+                self.assertEqual(('sent', None), (out.state, out.refusal))
+
+    async def test_a_newer_token_next_to_a_readable_one(self):
+        from .test_channel_backup_restore import by_hand, package_of
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        static = a.create_channel_backup(mine.channel_id).to_bytes()
+        readable = a.export_channel_backup_records([static], seq=7, node=a.node_keypair.pubkey, states=[r.to_bytes()])
+        newer = by_hand(b._channel_backup_key(None), package_of(static, version=2))  # a later writer's package version
+        src = b.read_channel_backup_source(readable + '\n' + newer + '\n', legacy=True)
+        self.assertEqual(('records', 1, True), (src.kind, len(src.packages), src.newer))
+        self.sources[:] = [SavedStateReading('file://a', True, src, False)]
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('unread', []), (out.refusal, self.broadcast))
+
+
+class TestFix1TheRetry(_RealRequest):
+    """fix1 row A F4 (Б1) and A F6 V32: once the node answered after our commitment was signed, the retries stop — also
+    after a restart, past the reach window"""
+
+    async def test_v32_node_reached_since(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        node = bytes(cb.node_id)
+
+        class _Peer:  # the first address handshakes and then the node drops it; the second refuses at TCP
+            _sent_init = False
+
+            def __init__(self, lnworker, node_id, transport, is_channel_backup):
+                self.transport = transport
+
+            async def _message_loop(self):
+                if self.transport.peer_addr.host == '198.51.100.7':
+                    self._sent_init = True
+                    raise ConnectionResetError('the node dropped it')
+                raise ConnectionRefusedError()
+
+            async def request_force_close(self, cid):
+                await asyncio.sleep(10)
+        before = time.time() - 1
+        with self.real_request(b, _Peer, _Map(('198.51.100.7', 9735, 0), ('198.51.100.8', 9735, 0))):
+            with self.assertRaises(ChannelBackupPeerUnreachable) as ctx:
+                await b._request_force_close_from_backup(mine.channel_id)
+        after = time.time() + 1
+        self.assertEqual((True, True, False), (ctx.exception.handshake, b.node_reached_since(node, before),
+                                               b.node_reached_since(node, after)))
+
+    async def test_a_retry_after_the_node_answered_long_ago(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        real = b.network.broadcast_transaction
+
+        async def refuse(tx):
+            raise RuntimeError('the server said no')
+        b.network.broadcast_transaction = refuse
+        first = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual('not_accepted', first.state)
+        b.network.broadcast_transaction = real
+        # the next day, after a restart: signed yesterday; the node answered an ordinary request an hour ago (and did not
+        # close); the in-process marks are gone with the old process
+        now = int(time.time())
+
+        def yesterday(e):
+            e['published']['ts'] = now - 86400
+            e['last_ok_ts'] = now - 3600
+        b._ss_update(mine.channel_id.hex(), yesterday)
+        b._ss_reach.clear()
+        b._ss_reach_wall.clear()
+        retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('reachable', 'withdrawn', [], []), (retry.refusal, pub['state'], self.broadcast, self.requests[1:]))
+
+
+class TestFix1TheSurface(_RealRequest):
+    """fix1 row A F6 / B sweep: plan v4 §5 elements that had no cell — review B's probes P4-P6 kept as cells, and V33's
+    «the next channel of the tick runs»"""
+
+    def stale_of(self, clean):
+        return ChannelStateRecord(**{**clean.__dict__, 'kind': 'stale', 'commitment': None, 'remote_sig': None})
+
+    async def test_v9_a_newer_stale_in_a_file_place(self):  # N3 (S9), probe P4
+        a, mine, theirs = self.old_phone()
+        clean = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, clean.to_bytes(), seq=7))
+        place = ChannelBackupSource('records', (self.pkg(a, mine, self.stale_of(clean).to_bytes(), seq=8),))
+        self.sources.append(SavedStateReading('file://place', True, place, True))
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('stale', []), (out.refusal, self.broadcast))
+
+    async def test_v12_an_import_during_the_attempt(self):  # N8 (§2 step 7), probe P5
+        a, mine, theirs = self.old_phone()
+        clean = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, clean.to_bytes(), seq=7))
+        node = bytes(cb.node_id)
+
+        async def request(channel_id):  # the person adds another file while the run attempts
+            self.requests.append(channel_id)
+            b.import_channel_backup_packages([self.pkg(a, mine, self.stale_of(clean).to_bytes(), seq=8)])
+            raise ChannelBackupPeerUnreachable(node)
+        b._request_force_close_from_backup = request
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('stale', []), (out.refusal, self.broadcast))
+
+    async def test_v13_a_retry_after_a_newer_clean_appeared(self):  # N10, probe P6: never the now-revoked published tx
+        a, mine, theirs = self.old_phone()
+        old = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, old.to_bytes(), seq=7))
+        old_txid = mine.force_close_tx().txid()
+        real = b.network.broadcast_transaction
+
+        async def refuse(tx):
+            raise RuntimeError('the server said no')
+        b.network.broadcast_transaction = refuse
+        first = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('not_accepted', old_txid), (first.state, first.txid))
+        b.network.broadcast_transaction = real
+        self.pay(mine, theirs, 5)  # A moved on: the published commitment is revoked
+        newer = self.clean_record(mine)
+        self.sources[:] = [SavedStateReading('file://a', True, ChannelBackupSource(
+            'records', (self.pkg(a, mine, newer.to_bytes(), seq=8),)), False)]
+        retry = await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('newer', 'withdrawn', []), (retry.refusal, pub['state'], self.broadcast))
+
+    async def test_o1_closed_before_the_attempt(self):  # §2 step 4 F10 (a): a closed channel never asks the node
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        b.wallet.adb.get_spender = lambda outpoint: 'ab' * 32  # the node's own close, already seen
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('closed', [], []), (out.refusal, self.requests, self.broadcast))
+
+    async def test_o11_proven_before_anything(self):  # §2 step 1: a proof refuses before the re-read and the attempt
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        reads = []
+        provider = b._ss_provider
+        b.set_saved_state_reread(lambda: reads.append(1) or provider())
+        with b.db.lock:
+            b.db.get_dict('imported_channel_proofs')[mine.channel_id.hex()] = {'ts': 1, 'nrn': r.ctn + 1, 'ctn': r.ctn}
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('proven', [], [], []), (out.refusal, reads, self.requests, self.broadcast))
+
+    async def test_v16b_add_transaction_refuses(self):  # O1 (F12): a conflicting tx in the mempool or the chain
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        b.wallet.adb.add_transaction = lambda tx, **kw: False  # what adb answers for a conflict (address_synchronizer)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('closed', 'withdrawn', 'withdrawn', []), (out.refusal, out.state, pub['state'], self.broadcast))
+
+    async def test_v33b_the_next_channel_of_the_tick_runs(self):  # S9: a silent node holds the tick only for the bound
+        a, mine, theirs = self.old_phone()
+        peer2 = self.create_mock_lnwallet(name='peer2')
+        peer2.config.TEST_LN_OPEN_SRK_CHANNELS = a.config.TEST_LN_OPEN_SRK_CHANNELS
+        mine2, theirs2 = create_test_channels(alice_lnwallet=a, bob_lnwallet=peer2, random_seed=b'\x62' * 32)
+        a._add_channel(mine2)
+        self.pay(mine2, theirs2, 0)
+        r1, r2 = self.clean_record(mine), self.clean_record(mine2)
+        pkg = ChannelBackupSourcePackage(
+            records=tuple(a.create_channel_backup(c.channel_id).to_bytes() for c in (mine, mine2)), seq=7,
+            node=a.node_keypair.pubkey, states=(r1.to_bytes(), r2.to_bytes()), states_field=True)
+        b = self.wallet()
+        b.import_channel_backup_packages([pkg])
+        capacity = {c.channel_id: c.constraints.capacity for c in (mine, mine2)}
+        b._ss_funding = lambda cb_: (capacity[cb_.channel_id], cb_.cb.funding_address, 6)  # B has no history in a cell
+        for c in (mine, mine2):
+            self.assertIsNone(b.set_saved_state_choice(c.channel_id, '7d', now=time.time()))  # not due: (c) a request
+        b._ss_attempt_bound = lambda: 0.3
+
+        async def no_sleep(_s):
+            return None
+        b._ss_sleep = no_sleep
+        log = []
+
+        class _Peer:  # the node handshakes, then never sends init
+            _sent_init = False
+
+            def __init__(self, lnworker, node_id, transport, is_channel_backup):
+                self.transport = transport
+
+            async def _message_loop(self):
+                self._sent_init = True
+                await asyncio.sleep(3600)
+
+            async def request_force_close(self, cid):
+                log.append(cid)
+                await asyncio.sleep(3600)
+        with self.real_request(b, _Peer):
+            tick = asyncio.ensure_future(b.restore_tick(reason='timer'))
+            await asyncio.sleep(2.0)  # a hang guard only: the order below is the assertion
+            first_two = sorted(log[:2])
+            tick.cancel()
+        self.assertEqual(sorted([mine.channel_id, mine2.channel_id]), first_two)
+
+
+class TestFix1TheNits(_Restore):
+    """fix1 rows A N1, N2, N4, N5"""
+
+    async def test_n1_a_withdrawn_publish_drops_the_signed_commitment(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+
+        async def refuse(tx):
+            raise RuntimeError('the server said no')
+        b.network.broadcast_transaction = refuse
+        await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.node_on = True
+        await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        pub = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual(('withdrawn', None, mine.force_close_tx().txid()), (pub['state'], pub['raw'], pub['txid']))
+
+    async def test_n2_a_winner_at_ctn_0(self):
+        # the rule's arithmetic (D5) on a stored choice edited by hand: the person chose on another record of ctn 0 —
+        # not reachable through the API today (A's N2 «harmless»), kept as a trap
+        a, mine, theirs = self.old_phone(payments=0)
+        r = self.clean_record(mine)
+        self.assertEqual(0, r.ctn)  # no payment: the channel's first commitment
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        t0 = 1_800_000_000
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '1d', now=t0))
+
+        def other_winner(e):
+            e['choice']['winner_digest'] = 'ff' * 32
+        b._ss_update(mine.channel_id.hex(), other_winner)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='deadline', now=t0 + 86400)
+        self.assertEqual(('newer', []), (out.refusal, self.broadcast))  # ctn 0 is not «bigger» than ctn 0
+
+    async def test_n4_a_fresh_import_drops_a_choice_and_a_publish_left_behind(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b = self.wallet()
+        h, node = mine.channel_id.hex(), a.node_keypair.pubkey.hex()
+        leftover = {  # an older build removed the backup and kept this entry (it does not know the key)
+            'records': [{'r': r.to_bytes().hex(), 'seen': {node: 7}}], 'nostate': {}, 'requested_ts': 1, 'last_try_ts': 1,
+            'last_ok_ts': None, 'last_fail_ts': None, 'request_pending': False,
+            'choice': {'kind': '1d', 'ts': 1, 'deadline_ts': 2, 'winner_digest': 'ab' * 32, 'winner_ctn': r.ctn,
+                       'winner_saved_at': 1},
+            'published': {'txid': 'cd' * 32, 'raw': '00', 'ts': 1, 'trigger': 'deadline', 'state': 'not_accepted',
+                          'reason': 'x', 'tries': 1, 'last_ts': 1},
+            'auto': None}
+        with b.db.lock:
+            b.db.get_dict('imported_channel_states')[h] = leftover
+        b.import_channel_backup_packages([self.pkg(a, mine, r.to_bytes(), seq=7)])
+        e = b._ss_entry(h)
+        self.assertEqual((None, None, [r.to_bytes().hex()], True),
+                         (e['choice'], e['published'], [x['r'] for x in e['records']],
+                          b.channel_backups[mine.channel_id].can_be_deleted()))
+
+    async def test_n5_a_file_rewritten_during_the_attempt(self):
+        a, mine, theirs = self.old_phone()
+        clean = self.clean_record(mine)
+        stale = ChannelStateRecord(**{**clean.__dict__, 'kind': 'stale', 'commitment': None, 'remote_sig': None})
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, clean.to_bytes(), seq=7))
+        calls = []
+
+        def provider():  # A writes a newer stale state into the shared file while our attempt lasts
+            calls.append(1)
+            pkgs = (self.pkg(a, mine, clean.to_bytes(), seq=7),) + (
+                (self.pkg(a, mine, stale.to_bytes(), seq=8),) if len(calls) > 1 else ())
+            return [SavedStateReading('file://a', True, ChannelBackupSource('records', pkgs), False)]
+        b.set_saved_state_reread(provider)
+        out = await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        self.assertEqual(('stale', [], 2), (out.refusal, self.broadcast, len(calls)))
+
+
+class TestFix1TheMinors(_RealRequest):
+    """fix1 row «B minors»"""
+
+    async def test_no_choice_while_a_local_guard_refuses(self):
+        cases = {
+            'closed': lambda b, mine: setattr(b.wallet.adb, 'get_spender', lambda outpoint: 'ab' * 32),
+            'sync': lambda b, mine: setattr(b, '_ss_funding', lambda cb_: None),
+            'broken': lambda b, mine: setattr(b, '_ss_funding', lambda cb_: (mine.constraints.capacity, 'bcrt1qxyz', 6)),
+        }
+        for name, cut in cases.items():
+            with self.subTest(name):
+                a, mine, theirs = self.old_phone()
+                r = self.clean_record(mine)
+                b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+                cut(b, mine)
+                refusal = b.set_saved_state_choice(mine.channel_id, '1d', now=1_800_000_000)
+                self.assertEqual((name, None), (refusal, b._ss_entry(mine.channel_id.hex())['choice']))
+
+    async def test_two_requests_of_one_channel_keep_their_own_wait(self):
+        a, mine, theirs = self.old_phone(payments=2)
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        cid = mine.channel_id
+        answer = (r.ctn + 1, mine.keys.per_commitment_secret(r.ctn))
+        made = []
+
+        class _Peer:
+            _sent_init = False
+
+            def __init__(self, lnworker, node_id, transport, is_channel_backup):
+                self.lnworker, self.node_id, self.transport = lnworker, node_id, transport
+                self.n = len(made)
+                made.append(self)
+                self.up = asyncio.Event()
+
+            async def _message_loop(self):
+                self._sent_init = True
+                if self.n == 0:  # the first connection: init, the request taken, the node hangs up
+                    self.up.set()
+                    await asyncio.sleep(0.1)
+                    raise LightningPeerConnectionClosed()
+                await asyncio.sleep(0.3)  # the second: init late, and the node's channel_reestablish later still
+                self.up.set()
+                await asyncio.sleep(0.3)
+                self.lnworker.note_backup_reestablish(self.node_id, cid, *answer)
+                await asyncio.sleep(1.0)
+                raise LightningPeerConnectionClosed()
+
+            async def request_force_close(self, c):
+                await self.up.wait()
+        with self.real_request(b, _Peer):
+            first = asyncio.ensure_future(b.request_force_close(cid))
+            await asyncio.sleep(0.05)
+            second = asyncio.ensure_future(b.request_force_close(cid))
+            await util.wait_for2(asyncio.gather(first, second, return_exceptions=True), 20)
+        self.assertEqual(r.ctn + 1, (b.db.get_dict('imported_channel_proofs').get(cid.hex()) or {}).get('nrn'))
+
+    async def test_r10_a_cli_request_clears_the_queued_request(self):  # plan v4 D6 for the connect_str branch
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        h = mine.channel_id.hex()
+        b._ss_update(h, lambda e: e.__setitem__('request_pending', True))  # a reach through another channel queued it
+        peer = mock.Mock()
+
+        async def rfc(cid):
+            return None
+        peer.request_force_close = rfc
+
+        async def add_peer(connect_str):
+            return peer
+        with mock.patch.object(b.lnpeermgr, 'add_peer', add_peer):
+            await b.request_force_close(mine.channel_id, connect_str='02' + '11' * 32 + '@127.0.0.1:9735')
+        self.assertEqual((False, []), (b._ss_entry(h)['request_pending'], self.requests))
+
+    async def test_the_load_tick_never_raises(self):  # it runs in the LN taskgroup
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        with b.db.lock:
+            b.db.get_dict('imported_channel_states')['ee' * 32] = 'not an entry'  # what a broken writer left
+        raised = None
+        try:
+            await util.wait_for2(b._ss_load_tick(), 10)
+        except Exception as e:
+            raised = type(e).__name__
+        self.assertIsNone(raised)
+
+    async def test_a_load_tick_that_meets_a_running_tick_keeps_its_bypass(self):
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        self.assertIsNone(b.set_saved_state_choice(mine.channel_id, '7d', now=time.time()))  # not due: (c) a request
+        gate = asyncio.Event()
+
+        async def request(channel_id):
+            self.requests.append(channel_id)
+            await gate.wait()
+            raise ChannelBackupPeerUnreachable(bytes(cb.node_id))
+        b._request_force_close_from_backup = request
+        running = asyncio.ensure_future(b.restore_tick(reason='timer'))
+        await asyncio.sleep(0.1)
+        await b.restore_tick(reason='load')  # meets the running tick: returns at once, the tick runs once more
+        gate.set()
+        await util.wait_for2(running, 10)
+        self.assertEqual(2, len(self.requests))  # the load run handled the channel although its gap had not passed

@@ -83,9 +83,10 @@ fxthread = StandFxThread(config)
 qefx = QEFX(fxthread, config)
 
 class StubWallet(QObject):
-    """what the tab reads of a wallet: its figures (QEAmount, as QEWallet's)"""
+    """what the tab reads of a wallet: its figures (QEAmount, as QEWallet's); `away`: synchronizing"""
     balanceChanged = pyqtSignal()
     synchronizingChanged = pyqtSignal()
+    away = False
     def __init__(self):
         super().__init__()
         self._a = {k: QEAmount(amount_sat=0, parent=self) for k in ('c', 'l', 't', 's', 'r')}
@@ -96,9 +97,9 @@ class StubWallet(QObject):
     @pyqtProperty(bool, constant=True)
     def isLightning(self): return True
     @pyqtProperty(bool, notify=synchronizingChanged)
-    def synchronizing(self): return False
-    @pyqtProperty(str, constant=True)
-    def synchronizingProgress(self): return ''
+    def synchronizing(self): return self.away
+    @pyqtProperty(str, notify=synchronizingChanged)
+    def synchronizingProgress(self): return 'Synchronizing' if self.away else ''
     @pyqtProperty(QEAmount, notify=balanceChanged)
     def confirmedBalance(self): return self._a['c']
     @pyqtProperty(QEAmount, notify=balanceChanged)
@@ -125,10 +126,11 @@ class Daemon(QObject):
 
 class Network(QObject):
     statusChanged = pyqtSignal()
+    away = False   # offline
     @pyqtProperty(bool, notify=statusChanged)
-    def isConnected(self): return True
+    def isConnected(self): return not self.away
     @pyqtProperty(str, notify=statusChanged)
-    def serverStatus(self): return 'Connected'
+    def serverStatus(self): return 'Disconnected' if self.away else 'Connected'
     @pyqtProperty(int, constant=True)
     def gossipSyncProgress(self): return -1
     @pyqtProperty(int, constant=True)
@@ -223,6 +225,15 @@ for f in args['frames']:
         qefx.quotesUpdated.emit()
         settle(args['settle'])
         m = {'before': m, 'after': json.loads(w.measure())}
+    elif f.get('away'):   # offline / synchronizing, then back: only that flips, nothing else is set or emitted; the
+        seen = len(messages)   # frame's messages: those of the round trip
+        obj = keep[1] if f['away'] == 'offline' else wallet
+        m = {'before': m}
+        for k in ('away', 'after'):
+            obj.away = k == 'away'
+            (obj.statusChanged if obj is keep[1] else obj.synchronizingChanged).emit()
+            settle(args['settle'])
+            m[k] = json.loads(w.measure())
     else:
         img = win.grabWindow()
         bg = QColor(m['tileColor'])
@@ -749,6 +760,92 @@ class TestRateLate(unittest.TestCase):
                 self.assertAlmostEqual(r['before']['card']['height'], r['after']['card']['height'], delta=0.5)
         r = self.runs[690]
         self.assertEqual((False, True), (r['before']['sideBySide'], r['after']['sideBySide']))
+
+
+def _run_by(frames, key):
+    """the frames in one driver per value of key, in parallel: [(frame, its measure)]"""
+    groups = {}
+    for f in frames:
+        groups.setdefault(f[key], []).append(f)
+    with ThreadPoolExecutor(len(groups)) as pool:
+        measured = {m['name']: m for r in pool.map(_run, groups.values()) for m in r}
+    return [(f, measured[f['name']]) for f in frames]
+
+
+def _frame(name, sums, ccy, width, scale, **kw):
+    return dict(name=name, ccy=ccy, width=width, scale=scale, theme='light', fx='on', sums=sums,
+                setting=SCALES[scale][0], system=SCALES[scale][1], **kw)
+
+
+# DIFFERENT sums in the two parts (the frames above put one sum in both): (on-chain, Lightning) -> the stand's figures
+# (on-chain, Lightning, the total, «can send», «can receive»); a part's fiat by hand is FIAT's, a part at 0 has none
+ASYM = {('2btc', '0'): (200_000_000, 0, 200_000_000, 0, 1_000_000),
+        ('0', '21k'): (0, 21_000, 21_000, 20_790, 21_000),
+        ('21k', '21btc'): (21_000, 2_100_000_000, 2_100_021_000, 2_079_000_000, 2_100_000_000),
+        ('21btc', '21k'): (2_100_000_000, 21_000, 2_100_021_000, 20_790, 21_000)}
+# the total of 21 000 sat + 21 BTC = 21.00021 BTC, by hand: 1 840 740.72 + 18.4074 = 1 840 759.1274 EUR;
+# 170 592 592.38 + 1 705.9259 = 170 594 298.3059 RUB. One part at 0: the total is the other part's value
+ASYM_TOTAL = {'EUR': '1 840 759.13', 'RUB': '170 594 298.31'}
+
+
+class TestDifferentSums(unittest.TestCase):
+    """acceptance 1, 3, 4 part by part, with different sums in the parts (2 BTC / 0, 0 / 21 000 sat, 21 000 sat / 21 BTC
+    and the reverse; 344 / 360 / 690 dp, x1.0 / x3, EUR / RUB): each part shows ITS OWN fiat value, a part at 0 none
+    beside a part with money, the total that of both; each fiat at its part's right inner edge, both at one place (design
+    v2 §3: the line does not fit in one part — the fiat of both below); nothing cut"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.frames = _run_by([_frame('asym-%s-%s-%s-%d-%s' % (on, ln, ccy, width, scale), sums, ccy, width, scale,
+                                     on=on, ln=ln)
+                              for ccy in ('EUR', 'RUB') for width in (344, 360, 690) for scale in ('x1.0', 'x3.0')
+                              for (on, ln), sums in ASYM.items()], 'ccy')
+
+    def test_each_part_its_own_fiat(self):
+        for f, m in self.frames:
+            with self.subTest(frame=f['name']):
+                for t, s, part in (('on', f['on'], 'homePartOnchain'), ('ln', f['ln'], 'homePartLightning')):
+                    tile = m['tiles'][t]
+                    want = None if s == '0' else (APPROX + FIAT[(s, f['ccy'])][0], f['ccy'])
+                    self.assertEqual((want, int(s != '0')), (_fiat_text(tile), tile['fiatsShown']), t)
+                    if s == '0':   # no «≈», no currency code in any text of the part at 0
+                        self.assertEqual([], [d['text'] for d in m['texts'] if d['tile'] == part
+                                              and ('≈' in d['text'] or f['ccy'] in d['text'])], t)
+                    else:
+                        right = tile['rect']['x'] + tile['rect']['width'] - 12
+                        self.assertAlmostEqual(right, tile['fiatUnit']['x'] + tile['fiatUnit']['w'], delta=1, msg=t)
+                funded = [s for s in (f['on'], f['ln']) if s != '0']
+                total = FIAT[(funded[0], f['ccy'])][0] if len(funded) == 1 else ASYM_TOTAL[f['ccy']]
+                self.assertEqual(APPROX + total + ' ' + f['ccy'], m['total'])
+                if len(funded) == 2:
+                    self.assertEqual(m['tiles']['on']['fiatWhere'], m['tiles']['ln']['fiatWhere'])
+                self.assertEqual([], m['problems'])
+
+
+class TestAwayAndBack(unittest.TestCase):
+    """online -> offline (or synchronizing: the figures hidden, the state shown instead) -> back, only that flipping:
+    while away no text of a part and no fiat line; back, the card exactly as before — the parts, where the fiat sits,
+    the sats, every text drawn and where; the fiat by hand; no Qt message on the way (HomeFitAmount in a hidden parent)"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.runs = _run_by([_frame('%s-%s-%d-%s' % (away, s, width, scale), SUMS[s], 'EUR', width, scale, away=away,
+                                   sum=s)
+                            for away in ('offline', 'sync') for s in ('21k', '2btc') for width in (344, 360, 690)
+                            for scale in ('x1.0', 'x3.0')], 'away')
+
+    def test_the_card_comes_back(self):
+        keys = ('card', 'sideBySide', 'tiles', 'texts', 'total', 'problems')
+        for f, r in self.runs:
+            with self.subTest(frame=f['name']):
+                away = r['away']
+                self.assertEqual(([], None), ([d['text'] for d in away['texts'] if d['tile']], away['total']))
+                self.assertIn({'offline': 'Disconnected', 'sync': 'Synchronizing'}[f['away']],
+                              [d['text'] for d in away['texts']])
+                self.assertEqual({k: r['before'][k] for k in keys}, {k: r['after'][k] for k in keys})
+                self.assertEqual(((APPROX + FIAT[(f['sum'], 'EUR')][0], 'EUR'),) * 2,
+                                 tuple(_fiat_text(r['after']['tiles'][t]) for t in ('on', 'ln')))
+                self.assertEqual([], r['messages'])
 
 
 if __name__ == '__main__':

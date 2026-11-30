@@ -1,0 +1,755 @@
+"""Platurum, track fiat-tiles-code (BR-295, design fiat-tiles v2, variant 2 «beside the sats, at the right»): the fiat
+value in the parts «On-chain» and «Lightning» of the home balance card.
+
+Behaviour (the REAL HomeTab.qml, offscreen Qt, the app's Material style, Roboto, the device scale of a phone; the REAL
+QEConfig (sat formatting) and the REAL QEFX over a stand-in FxThread without network — a fixed MADE-UP rate, so every fiat
+string is Python's own, FxThread.value_str). One frame = a width (344 dp: the cover of a folded Fold 5, 360 dp, 690 dp:
+the unfolded Fold — both Fold widths CALCULATED by the design, not measured), a text size (x1.0, x1.5: the app's setting
+150 %, x3.0: the phone at 2.0 x the setting 150 %), a theme, a currency (EUR or RUB, made-up rates) and the sums of the
+design (0 / 21 000 sat / 2 BTC / 21 BTC in EACH part, the total twice that), plus «no rate» and «fiat off» with 2 BTC:
+- TestFrames (acceptance 1-5): the fiat strings, the total's «≈», nothing cut, beside or below, the grid, one baseline
+  with «sat» (read from the rendered pixels), one right edge, the sats never smaller with the fiat than without it, the
+  heights the design measured, no Qt message but the known binding loop of HomeFitAmount.
+- TestRateLate: the rate comes after the start (as after every launch) — on a phone the card does not move; on the
+  unfolded Fold the measured jump of the card (the design's named risk) is printed.
+Expected values: literals computed by hand from the made-up rates (below), and the design's own statements and
+measurements (design-v2.md §3, its table of heights), never the code under test.
+Frames as PNG: set FIAT_TILES_FRAMES=<dir> (the evidence run); the cells do not write files otherwise.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+M3 = os.path.join(ROOT, 'electrum', 'gui', 'qml', 'components_m3')
+
+_DRIVER = r'''
+import json, os, sys, time
+from decimal import Decimal
+sys.path.insert(0, sys.argv[1])
+args = json.loads(open(sys.argv[2], encoding='utf-8').read())
+from PyQt6.QtCore import QObject, QUrl, QEventLoop, QRect, QCoreApplication, QEvent, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication, QFont, QColor
+from PyQt6.QtQml import QQmlComponent, QQmlEngine, qmlRegisterType
+from electrum import constants
+constants.BitcoinRegtest.set_as_network()
+from electrum.simple_config import SimpleConfig
+from electrum.exchange_rate import FxThread
+from electrum.gui.qml.qeconfig import QEConfig
+from electrum.gui.qml.qefx import QEFX
+from electrum.gui.qml.qetypes import QEAmount
+
+app = QGuiApplication(sys.argv[:1])
+app.setFont(QFont('Roboto'))
+messages = []
+from PyQt6.QtCore import qInstallMessageHandler
+qInstallMessageHandler(lambda _t, _c, text: messages.append(text))
+
+class Dummy(QObject):
+    pass
+qmlRegisterType(Dummy, 'org.electrum', 1, 0, 'Dummy')
+qmlRegisterType(QEAmount, 'org.electrum', 1, 0, 'Amount')
+
+config = SimpleConfig({'electrum_path': args['tmp']})
+config.BTC_AMOUNTS_DECIMAL_POINT = 0
+config.GUI_QML_M3_THEME = 'light'
+config.FX_USE_EXCHANGE_RATE = True
+config.FX_CURRENCY = 'EUR'
+qeconfig = QEConfig(config)
+RATES = {k: Decimal(v) for k, v in args['rates'].items()}
+
+class StandFxThread(FxThread):
+    """FxThread without its network job: the currency and the switch from the config, as the real one; the spot rate a
+    fixed made-up figure, or none (NaN: before the first quote of a launch / after a failed fetch)"""
+    def __init__(self, config):
+        self.config = config
+        self.ccy = self.get_currency()
+        self.rate_known = True
+    def exchange_rate(self):
+        if not self.is_enabled() or not self.rate_known:
+            return Decimal('NaN')
+        return RATES[self.ccy]
+    def trigger_update(self):
+        pass
+    def on_quotes(self, *, received_new_data=False):
+        pass
+
+fxthread = StandFxThread(config)
+qefx = QEFX(fxthread, config)
+
+class StubWallet(QObject):
+    """what the tab reads of a wallet: its figures (QEAmount, as QEWallet's)"""
+    balanceChanged = pyqtSignal()
+    synchronizingChanged = pyqtSignal()
+    def __init__(self):
+        super().__init__()
+        self._a = {k: QEAmount(amount_sat=0, parent=self) for k in ('c', 'l', 't', 's', 'r')}
+    def set(self, sums):
+        for k, v in zip(('c', 'l', 't', 's', 'r'), sums):
+            self._a[k].satsInt = v
+        self.balanceChanged.emit()
+    @pyqtProperty(bool, constant=True)
+    def isLightning(self): return True
+    @pyqtProperty(bool, notify=synchronizingChanged)
+    def synchronizing(self): return False
+    @pyqtProperty(str, constant=True)
+    def synchronizingProgress(self): return ''
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def confirmedBalance(self): return self._a['c']
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningBalance(self): return self._a['l']
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def totalBalance(self): return self._a['t']
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningCanSend(self): return self._a['s']
+    @pyqtProperty(QEAmount, notify=balanceChanged)
+    def lightningCanReceive(self): return self._a['r']
+    @pyqtProperty(QObject, constant=True)
+    def historyModel(self): return None
+
+class Daemon(QObject):
+    walletLoaded = pyqtSignal()
+    currentWalletChanged = pyqtSignal()
+    def __init__(self, wallet, fx):
+        super().__init__()
+        self._w, self._fx = wallet, fx
+    @pyqtProperty(QObject, notify=currentWalletChanged)
+    def currentWallet(self): return self._w
+    @pyqtProperty(QObject, constant=True)
+    def fx(self): return self._fx
+
+class Network(QObject):
+    statusChanged = pyqtSignal()
+    @pyqtProperty(bool, notify=statusChanged)
+    def isConnected(self): return True
+    @pyqtProperty(str, notify=statusChanged)
+    def serverStatus(self): return 'Connected'
+    @pyqtProperty(int, constant=True)
+    def gossipSyncProgress(self): return -1
+    @pyqtProperty(int, constant=True)
+    def chaintips(self): return 1
+    @pyqtProperty('QVariantMap', constant=True)
+    def proxy(self): return {'enabled': False}
+    @pyqtProperty(str, constant=True)
+    def networkName(self): return 'regtest'
+    @pyqtProperty(bool, constant=True)
+    def isTestNet(self): return False
+    @pyqtProperty(bool, constant=True)
+    def isLagging(self): return False
+    @pyqtProperty(str, constant=True)
+    def gossipMapNotice(self): return ''
+    @pyqtProperty(bool, constant=True)
+    def gossipMapLoading(self): return False
+
+class AppController(QObject):
+    @pyqtSlot(result=float)
+    def systemFontScale(self): return 1.0
+    @pyqtSlot(result=bool)
+    def isAndroid(self): return False
+    @pyqtSlot(result=bool)
+    def enforcesEdgeToEdge(self): return False
+    @pyqtSlot(str, result=bool)
+    def isPluginEnabled(self, _name): return False
+    @pyqtSlot()
+    def haptic(self): pass
+
+wallet = StubWallet()
+daemon = Daemon(wallet, qefx)
+engine = QQmlEngine()
+ctx = engine.rootContext()
+keep = [AppController(), Network()]
+for name, obj in (('Config', qeconfig), ('AppController', keep[0]), ('Daemon', daemon), ('Network', keep[1])):
+    ctx.setContextProperty(name, obj)
+ctx.setContextProperty('FixedFont', 'PT Mono')
+m3dir = args['m3']
+qml = ('import QtQuick\nimport QtQuick.Controls\nimport QtQuick.Controls.Material\nimport QtQuick.Layouts\n'
+       'import "%s"\nimport "%s"\n'
+       % (QUrl.fromLocalFile(m3dir).toString(), QUrl.fromLocalFile(os.path.join(m3dir, 'controls')).toString())
+       + args['scene'])
+c = QQmlComponent(engine)
+c.setData(qml.encode(), QUrl.fromLocalFile(os.path.join(m3dir, 'scene.qml')))
+w = c.create()
+if w is None:
+    print('JSON ' + json.dumps({'error': c.errorString()}))
+    sys.stdout.flush()
+    os._exit(0)
+from PyQt6 import sip
+from PyQt6.QtQuick import QQuickWindow
+win = sip.cast(w, QQuickWindow)
+
+def settle(s):
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < s:
+        app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 10)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        time.sleep(0.005)
+
+dpr = float(os.environ.get('QT_SCALE_FACTOR', '1'))
+
+def ink_bottom(img, r, bg):
+    """the lowest row (device px) of the box r (dp) holding a pixel unlike the ground bg: the bottom of the glyphs"""
+    x0, x1 = int(r['x'] * dpr), int((r['x'] + r['w']) * dpr)
+    y0, y1 = int(r['y'] * dpr), int((r['y'] + r['h']) * dpr)
+    for y in range(min(y1, img.height() - 1), max(y0, 0) - 1, -1):
+        for x in range(max(x0, 0), min(x1, img.width())):
+            p = img.pixelColor(x, y)
+            if abs(p.red() - bg.red()) + abs(p.green() - bg.green()) + abs(p.blue() - bg.blue()) > 120:
+                return y
+    return None
+
+out = []
+settle(0.3)
+for f in args['frames']:
+    seen = len(messages)
+    qefx.fiatCurrency = f['ccy']
+    fxthread.ccy = f['ccy']
+    qefx.enabled = f['fx'] != 'off'
+    fxthread.rate_known = f['fx'] == 'on'
+    qeconfig.m3Theme = f['theme']
+    qeconfig.m3TextScale = f['setting']
+    w.setProperty('width', f['width'])
+    w.setSystemScale(f['system'])
+    wallet.set(f['sums'])
+    qefx.quotesUpdated.emit()
+    settle(args['settle'])
+    m = json.loads(w.measure())
+    if f.get('late'):   # the rate comes now (as a few seconds after a launch): the same frame again
+        fxthread.rate_known = True
+        qefx.quotesUpdated.emit()
+        settle(args['settle'])
+        m = {'before': m, 'after': json.loads(w.measure())}
+    else:
+        img = win.grabWindow()
+        bg = QColor(m['tileColor'])
+        for t in ('on', 'ln'):
+            for k in ('satUnit', 'fiatUnit'):
+                r = m['tiles'][t][k]
+                m['tiles'][t][k + 'Ink'] = ink_bottom(img, r, bg) if r else None
+        if args.get('frames_dir'):
+            cr = m['card']
+            top = max(0, cr['y'] - 16)
+            wpx = int(f['width'] * dpr)
+            wpx = wpx if wpx == f['width'] * dpr else wpx - 2   # (a fractional device width: the last columns unpainted)
+            crop = img.copy(QRect(0, round(top * dpr), wpx, round((cr['height'] + 32) * dpr)))
+            crop.save(os.path.join(args['frames_dir'], f['name'] + '.png'))
+    m['name'] = f['name']
+    m['messages'] = sorted(set(x for x in messages[seen:] if 'pipewire' not in x))
+    out.append(m)
+print('JSON ' + json.dumps({'frames': out}))
+sys.stdout.flush()
+os._exit(0)
+'''
+
+# the scene: the home tab in an application window as the app's; measure(): the card, both parts, every text drawn in
+# the card (where Qt draws it), the problems found (a text cut, wider than its box, outside its part or the card, two
+# texts of a part over each other), and per part the sats, their unit «sat», the fiat value (its amount and code)
+_SCENE = r'''
+ApplicationWindow {
+    id: app
+    width: 360
+    height: 1800
+    visible: true
+    color: m3.surface
+    property int statusBarHeight: 0
+    property int navigationBarHeight: 0
+    property var activeDialogs: []
+    property QtObject m3: M3Theme {}
+    property Item keyboardFreeZone: Item { parent: app.contentItem; anchors.fill: parent; property string state: 'hidden' }
+    Material.theme: m3.dark ? Material.Dark : Material.Light
+    Material.foreground: m3.surfaceOn
+    Material.accent: m3.primary
+    font.pixelSize: m3.scaled(15)
+    property var routes: ({ balanceDetails: 'balanceDetails', receiveRequests: 'r', invoices: 'i', networkOverview: 'n' })
+    property var stack: ({ getRoot: function() { return null } })
+    function pushPage(page, props) { }
+    function pushPageOnRoot(page, props) { }
+    function explainMoney(topic, replace, channelid, invoice) { }
+
+    HomeTab { id: tab; anchors.fill: parent }
+
+    function setSystemScale(s) { m3.systemFontScale = s }
+    function find(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) {
+            var f = find(kids[i], name)
+            if (f)
+                return f
+        }
+        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
+            return find(item.contentItem, name)
+        return null
+    }
+    function all(item, pred, acc) {
+        if (!item)
+            return acc
+        if (pred(item))
+            acc.push(item)
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++)
+            all(kids[i], pred, acc)
+        return acc
+    }
+    function shown(item) {
+        for (var p = item; p; p = p.parent)
+            if (!p.visible || p.opacity === 0)
+                return false
+        return true
+    }
+    function rect(item) {
+        var p = item.mapToItem(null, 0, 0)
+        return { x: p.x, y: p.y, width: item.width, height: item.height }
+    }
+    function plain(t) {
+        return ('' + t).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&')
+    }
+    // a text as drawn: its content placed in its box by its alignment and padding
+    function drawn(t) {
+        var r = rect(t)
+        var cw = t.contentWidth, ch = t.contentHeight
+        var dx = t.horizontalAlignment === Text.AlignRight ? r.x + r.width - cw
+            : t.horizontalAlignment === Text.AlignHCenter ? r.x + (r.width - cw) / 2 : r.x
+        var inner = r.height - (t.topPadding || 0) - (t.bottomPadding || 0)
+        var dy = r.y + (t.topPadding || 0) + (t.verticalAlignment === Text.AlignBottom ? inner - ch
+            : t.verticalAlignment === Text.AlignVCenter ? (inner - ch) / 2 : 0)
+        return { text: plain(t.text), x: dx, y: dy, w: cw, h: ch, lines: t.lineCount, px: t.fontInfo.pixelSize,
+                 truncated: t.truncated, boxW: r.width, wraps: t.wrapMode !== Text.NoWrap }
+    }
+    function texts(item, acc, tile) {
+        if (!item || !item.visible)
+            return acc
+        if (item.objectName && item.objectName.indexOf('homePart') === 0 && item.radius !== undefined)
+            tile = item
+        if (item.text !== undefined && item.font !== undefined && item.contentWidth !== undefined
+                && item.lineCount !== undefined && ('' + item.text) !== '' && shown(item))
+            acc.push({ item: item, tile: tile })
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++)
+            texts(kids[i], acc, tile)
+        return acc
+    }
+    function card() {
+        var c = find(tab, 'homeCardTap').parent
+        while (c && c.clickable === undefined)
+            c = c.parent
+        return c
+    }
+    function tileOf(part) {
+        var fit = all(part, function(x) { return x.amountRole === 'titleMedium' }, [])[0]
+        var fiats = [find(part, 'homeFiatRight'), find(part, 'homeFiatBelow')]
+        var fiat = null, where = ''
+        for (var i = 0; i < 2; i++)
+            if (fiats[i] && shown(fiats[i])) {
+                fiat = fiats[i]
+                where = i === 0 ? 'beside' : 'below'
+            }
+        var amount = drawn(fit.children[0]), unit = drawn(fit.children[1])
+        return { rect: rect(part), sats: amount, satUnit: unit,
+                 fiatWhere: where, fiatsShown: fiats.filter(function(x) { return x && shown(x) }).length,
+                 fiatAmount: fiat ? drawn(fiat.amountItem) : null, fiatUnit: fiat ? drawn(fiat.unitItem) : null }
+    }
+    function measure() {
+        var c = card()
+        var cr = rect(c)
+        var on = find(tab, 'homePartOnchain'), ln = find(tab, 'homePartLightning')
+        var list = texts(c, [], null)
+        var out = [], problems = []
+        for (var i = 0; i < list.length; i++) {
+            var d = drawn(list[i].item)
+            d.tile = list[i].tile ? list[i].tile.objectName : ''
+            out.push(d)
+            var why = []
+            if (d.truncated)
+                why.push('cut')
+            if (d.text.indexOf('\u2026') >= 0)
+                why.push('ellipsis')
+            if (d.w > d.boxW + 0.5 && d.wraps)
+                why.push('wider than its box')
+            var box = list[i].tile ? rect(list[i].tile) : cr
+            var inset = list[i].tile ? 12 : 0
+            if (d.x < box.x + inset - 0.5 || d.x + d.w > box.x + box.width - inset + 0.5)
+                why.push('outside ' + (list[i].tile ? 'its part' : 'the card'))
+            if (d.y + d.h > box.y + box.height + 0.5)
+                why.push('below ' + (list[i].tile ? 'its part' : 'the card'))
+            if (why.length)
+                problems.push({ text: d.text, why: why })
+        }
+        for (var a = 0; a < out.length; a++)
+            for (var b = a + 1; b < out.length; b++) {
+                var p = out[a], q = out[b]
+                if (p.tile !== q.tile)
+                    continue
+                var ox = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x)
+                var oy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y)
+                if (ox > 1.5 && oy > 1.5)
+                    problems.push({ text: p.text + ' / ' + q.text, why: ['overlap'] })
+            }
+        var total = all(c, function(x) { return x.role === 'bodyLarge' && x.text !== undefined && shown(x) }, [])
+        return JSON.stringify({ card: cr, texts: out, problems: problems, tileColor: '' + on.color,
+                                total: total.length ? plain(total[0].text) : null,
+                                sideBySide: ln.mapToItem(null, 0, 0).x > on.mapToItem(null, 0, 0).x + 1,
+                                satsFull: m3.textStyle('titleMedium').size,
+                                tiles: { on: tileOf(on), ln: tileOf(ln) } })
+    }
+}
+'''
+
+# the made-up rates (NOT market data, design v2 §2.8): 1 BTC = 87 654.32 EUR; 1 BTC = 8 123 456.78 RUB
+RATES = {'EUR': '87654.32', 'RUB': '8123456.78'}
+# the sums of a frame (design v2 §2.8): on-chain, Lightning, the total (twice), «can send» (1 % less), «can receive»
+SUMS = {
+    '0': (0, 0, 0, 0, 0),
+    '21k': (21_000, 21_000, 42_000, 20_790, 21_000),
+    '2btc': (200_000_000, 200_000_000, 400_000_000, 198_000_000, 200_000_000),
+    '21btc': (2_100_000_000, 2_100_000_000, 4_200_000_000, 2_079_000_000, 2_100_000_000),
+}
+# by hand (sat / 10^8 x the rate, 2 decimals, thousands by a space — FxThread's format): a part, the total
+FIAT = {
+    ('21k', 'EUR'): ('18.41', '36.81'),                       # 0.00021 x 87 654.32 = 18.407 ; x2 = 36.815
+    ('2btc', 'EUR'): ('175 308.64', '350 617.28'),
+    ('21btc', 'EUR'): ('1 840 740.72', '3 681 481.44'),
+    ('21k', 'RUB'): ('1 705.93', '3 411.85'),                 # 0.00021 x 8 123 456.78 = 1 705.926 ; x2 = 3 411.852
+    ('2btc', 'RUB'): ('16 246 913.56', '32 493 827.12'),
+    ('21btc', 'RUB'): ('170 592 592.38', '341 185 184.76'),
+}
+SCALES = {'x1.0': (100, 1.0), 'x1.5': (150, 1.0), 'x3.0': (150, 2.0)}
+APPROX = '\u2248\u00a0'
+
+
+def _frames():
+    frames = []
+    for theme in ('light', 'dark'):
+        for ccy in ('EUR', 'RUB'):
+            for scale in SCALES:
+                for width in (344, 360, 690):
+                    for s in ('0', '21k', '2btc', '21btc', 'norate', 'fiatoff'):
+                        fx = {'norate': 'norate', 'fiatoff': 'off'}.get(s, 'on')
+                        sums = SUMS['2btc' if fx != 'on' else s]
+                        frames.append(dict(name='%s-%s-%d-%s-%s' % (s, ccy, width, scale, theme), sum=s, ccy=ccy,
+                                           width=width, scale=scale, theme=theme, fx=fx, sums=sums,
+                                           setting=SCALES[scale][0], system=SCALES[scale][1]))
+    return frames
+
+
+def _run(frames, *, settle=0.3, timeout=900):
+    tmp = tempfile.mkdtemp(prefix='fiat-tiles-')
+    try:
+        a = dict(frames=frames, rates=RATES, m3=M3, scene=_SCENE, tmp=tmp, settle=settle,
+                 frames_dir=os.environ.get('FIAT_TILES_FRAMES', ''))
+        path = os.path.join(tmp, 'args.json')
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(a, fh)
+        # a phone's device scale (the design's frames: 2.625, a Pixel 7 class phone)
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_CONTROLS_STYLE='Material', QT_SCALE_FACTOR='2.625')
+        proc = subprocess.run([sys.executable, '-c', _DRIVER, ROOT, path], capture_output=True, text=True, env=env,
+                              timeout=timeout, cwd=ROOT)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    lines = [x for x in proc.stdout.splitlines() if x.startswith('JSON ')]
+    if not lines:
+        err = '\n'.join(x for x in proc.stderr.splitlines() if ' | D | ' not in x and ' | I | ' not in x)
+        raise AssertionError(f'driver failed (exit {proc.returncode}): {proc.stdout[-2000:]} {err[-6000:]}')
+    out = json.loads(lines[-1][5:])
+    if 'error' in out:
+        raise AssertionError('scene did not load: ' + out['error'])
+    return out['frames']
+
+
+def _fiat_text(t):
+    """a part's fiat value as drawn: its amount and its code"""
+    return None if t['fiatAmount'] is None else (t['fiatAmount']['text'], t['fiatUnit']['text'])
+
+
+# the decisions the design stated (design-v2.md §3, variant 2), as literals:
+def _designed(f):
+    """a frame the design rendered: x1.0 on every width, x1.5 and x3 on 344 / 360 dp (not on 690)"""
+    return f['scale'] == 'x1.0' or f['width'] in (344, 360)
+
+
+def _beside_expected(f):
+    """«fiat on the line: every x1.0 frame but 21 BTC in roubles on 344/360 (on 690 it too); at x1.5 only 21 000; at x3
+    never» — said of the frames the design rendered (_designed)"""
+    if f['scale'] == 'x1.0':
+        return not (f['sum'] == '21btc' and f['ccy'] == 'RUB' and f['width'] in (344, 360))
+    return f['scale'] == 'x1.5' and f['sum'] == '21k'
+
+
+def _line_need(m):
+    """a second measure of the rule, from what Qt DREW (not from the code's hidden probes): the widest part's amount
+    line «sats + 4 + sat + 12 + fiat on one line»; and the inner width of a part side by side and one under the other.
+    Needs the fiat drawn on one line and the sats at their full size (else it raises: the frame cannot be judged)"""
+    need = 0
+    for t in ('on', 'ln'):
+        x = m['tiles'][t]
+        a, u = x['fiatAmount'], x['fiatUnit']
+        if x['sats']['px'] != round(m['satsFull']) or a['lines'] != 1 or abs(a['y'] + a['h'] / 2 - u['y'] - u['h'] / 2) > 1:
+            raise AssertionError('not on one line at full size: %r' % x)
+        need = max(need, x['sats']['w'] + 4 + x['satUnit']['w'] + 12 + (u['x'] + u['w'] - a['x']))
+    w = m['tiles']['on']['rect']['width']
+    grid = 2 * w + 8 if m['sideBySide'] else w
+    return need, (grid - 8) / 2 - 24, grid - 24
+
+
+# side by side (True) / one under the other (False) — design §3 table (`|` = one under the other) and its words: at
+# 344 dp always one under the other (as now, the narrow layout); at 360 x1.0 with fiat due always one under the other,
+# nothing due as now (side by side); at x1.5 on 344/360 all one under the other; 690 x1.0: 21 000 beside, 2 BTC in
+# roubles one under the other, 2 BTC in euro beside, 21 BTC one under the other, no rate one under the other, 0 beside
+_GRID = {}
+for _ccy in ('EUR', 'RUB'):
+    for _s in ('0', '21k', '2btc', '21btc', 'norate', 'fiatoff'):
+        _GRID[(_s, _ccy, 344, 'x1.0')] = False
+        _GRID[(_s, _ccy, 344, 'x1.5')] = False
+        _GRID[(_s, _ccy, 360, 'x1.5')] = False
+        _GRID[(_s, _ccy, 360, 'x1.0')] = _s in ('0', 'fiatoff')
+    _GRID[('0', _ccy, 690, 'x1.0')] = True
+    _GRID[('21k', _ccy, 690, 'x1.0')] = True
+    _GRID[('2btc', _ccy, 690, 'x1.0')] = _ccy == 'EUR'
+    _GRID[('21btc', _ccy, 690, 'x1.0')] = False
+    _GRID[('norate', _ccy, 690, 'x1.0')] = False
+
+# the card's height, dp, variant 2, light — design §3 table (RUB) and the differences it names for the euro frames
+_HEIGHTS = {}
+for (_w, _sc), _row in {(360, 'x1.0'): (283, 357, 357, 387, 357, 292), (344, 'x1.0'): (341, 341, 341, 371, 341, 313),
+                        (360, 'x1.5'): (462, 462, 483, 542, 435, 395), (344, 'x1.5'): (446, 446, 467, 526, 419, 379),
+                        (690, 'x1.0'): (283, 283, 357, 357, 357, None)}.items():
+    for _s, _h in zip(('0', '21k', '2btc', '21btc', 'norate', 'fiatoff'), _row):
+        if _h is not None:
+            _HEIGHTS[(_s, 'RUB', _w, _sc)] = _h
+            _HEIGHTS[(_s, 'EUR', _w, _sc)] = _h
+_HEIGHTS[('21btc', 'EUR', 360, 'x1.0')] = 355
+_HEIGHTS[('21btc', 'EUR', 344, 'x1.0')] = 339
+_HEIGHTS[('2btc', 'EUR', 690, 'x1.0')] = 283
+
+
+def _key(f):
+    return (f['sum'], f['ccy'], f['width'], f['scale'])
+
+
+class TestFrames(unittest.TestCase):
+    """acceptance 1-5 over the frame matrix (light and dark, EUR and RUB: four drivers in parallel)"""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = _frames()
+        groups = {}
+        for f in frames:
+            groups.setdefault((f['theme'], f['ccy']), []).append(f)
+        with ThreadPoolExecutor(len(groups)) as pool:
+            results = list(pool.map(_run, groups.values()))
+        measured = {m['name']: m for r in results for m in r}
+        cls.frames = [(f, measured[f['name']]) for f in frames]
+        cls.by_name = {f['name']: m for f, m in cls.frames}
+        print('FIAT-TILES frames:', len(cls.frames))
+
+    def each(self, pred=lambda f: True):
+        n = 0
+        for f, m in self.frames:
+            if pred(f):
+                n += 1
+                yield f, m
+        self.assertGreater(n, 0)
+
+    def test_a1_the_fiat_strings_and_the_total(self):
+        """acceptance 1, 3, 4: «≈ N CODE» in both parts with fiat on, a rate and money; nothing in a part at 0, without a
+        rate, with fiat off; one fiat value per part (none under «↗ / ↙»); the total's «≈» only with a rate and money"""
+        for f, m in self.each():
+            with self.subTest(frame=f['name']):
+                tiles = m['tiles']
+                if f['fx'] == 'on' and f['sum'] != '0':
+                    part, total = FIAT[(f['sum'], f['ccy'])]
+                    for t in ('on', 'ln'):
+                        self.assertEqual((APPROX + part, f['ccy']), _fiat_text(tiles[t]))
+                        self.assertEqual(1, tiles[t]['fiatsShown'])
+                    self.assertEqual(APPROX + total + ' ' + f['ccy'], m['total'])
+                else:
+                    for t in ('on', 'ln'):
+                        self.assertEqual((None, 0), (_fiat_text(tiles[t]), tiles[t]['fiatsShown']))
+                    # 0 (fiat on, a rate): «0.00 CODE», no «≈»; no rate: «No data CODE»; fiat off: no line
+                    self.assertEqual({'on': '0.00 ' + f['ccy'], 'norate': 'No data ' + f['ccy'], 'off': None}[f['fx']],
+                                     m['total'])
+                # nothing of the fiat in a part but the one value: no «≈», no code, no «No data» elsewhere
+                for d in m['texts']:
+                    if d['tile']:
+                        is_fiat = any(_fiat_text(tiles[t]) and d['text'] in _fiat_text(tiles[t])
+                                      for t in ('on', 'ln'))
+                        if not is_fiat:
+                            self.assertNotIn('\u2248', d['text'])
+                            self.assertNotIn(f['ccy'], d['text'])
+                            self.assertNotIn('No data', d['text'])
+
+    def test_a5_nothing_cut(self):
+        """acceptance 5: no text cut, elided, wider than its box, outside its part or the card, or over another"""
+        for f, m in self.each():
+            with self.subTest(frame=f['name']):
+                self.assertEqual([], m['problems'])
+
+    def test_a1_beside_or_below(self):
+        """acceptance 1: the fiat beside the sats on their line exactly where the design says, both parts alike; beside:
+        the sats at their full size, 12 dp or more left of the fiat, which ends at the part's right inner edge; below:
+        under the sats, at the right edge. Frames the design did not render (690 dp at x1.5 / x3): the rule measured on
+        what Qt drew (_line_need), each 3 dp or more away from the edge it is judged by"""
+        for f, m in self.each(lambda f: f['fx'] == 'on' and f['sum'] != '0'):
+            with self.subTest(frame=f['name']):
+                if _designed(f):
+                    beside = _beside_expected(f)
+                else:
+                    need, half, one = _line_need(m)
+                    room = half if m['sideBySide'] else one
+                    self.assertGreaterEqual(abs(need - room), 3, (need, room))
+                    beside = need < room
+                where = 'beside' if beside else 'below'
+                for t in ('on', 'ln'):
+                    tile = m['tiles'][t]
+                    self.assertEqual(where, tile['fiatWhere'])
+                    # (a label's box is whole px, its text a fraction narrower: within 1 dp of the edge)
+                    right = tile['rect']['x'] + tile['rect']['width'] - 12
+                    self.assertAlmostEqual(right, tile['fiatUnit']['x'] + tile['fiatUnit']['w'], delta=1)
+                    if where == 'beside':
+                        self.assertEqual(round(m['satsFull']), tile['sats']['px'])
+                        self.assertEqual(1, tile['sats']['lines'])
+                        self.assertLessEqual(tile['satUnit']['x'] + tile['satUnit']['w'] + 12,
+                                             tile['fiatAmount']['x'] + 0.5)
+                    else:
+                        low = max(tile['sats']['y'] + tile['sats']['h'], tile['satUnit']['y'] + tile['satUnit']['h'])
+                        self.assertGreaterEqual(tile['fiatAmount']['y'] + 0.5, low)
+
+    def test_a2_the_grid(self):
+        """acceptance 2: side by side / one under the other as the design's table says (every frame it gives)"""
+        n = 0
+        for f, m in self.each():
+            if _key(f) in _GRID:
+                n += 1
+                with self.subTest(frame=f['name']):
+                    self.assertEqual(_GRID[_key(f)], m['sideBySide'])
+        self.assertEqual(2 * 2 * (4 * 6 + 5), n)
+
+    def test_a2_the_grid_where_the_design_did_not_look(self):
+        """acceptance 2 on 690 dp at x1.5 / x3 (not rendered by the design): fiat due with a rate — side by side
+        exactly when the drawn line fits a half (_line_need, 3 dp or more away); no rate with money — one under the
+        other; nothing due — as with fiat off"""
+        for f, m in self.each(lambda f: not _designed(f)):
+            with self.subTest(frame=f['name']):
+                if f['fx'] == 'on' and f['sum'] != '0':
+                    need, half, _one = _line_need(m)
+                    self.assertGreaterEqual(abs(need - half), 3, (need, half))
+                    self.assertEqual(need < half, m['sideBySide'])
+                elif f['fx'] == 'norate':
+                    self.assertFalse(m['sideBySide'])
+                else:
+                    off = self.by_name['fiatoff-' + f['name'].split('-', 1)[1]]
+                    self.assertEqual(off['sideBySide'], m['sideBySide'])
+
+    def test_a2_nothing_due_as_before(self):
+        """acceptance 2: fiat off, or both parts at 0 — the card as with fiat off and no money is laid out now: the
+        same frame's parts at the same places as the «fiat off» frame of the same sums (fiat off: the code's old path)"""
+        for f, m in self.each(lambda f: f['sum'] == '0' and f['fx'] == 'on'):
+            with self.subTest(frame=f['name']):
+                off = self.by_name[f['name'].replace('0-', 'fiatoff-', 1)]
+                self.assertEqual(off['sideBySide'], m['sideBySide'])
+
+    def test_a1_one_baseline_with_sat(self):
+        """acceptance 1: beside, the fiat value's code stands on the baseline of «sat» — the lowest row of their glyphs
+        (no descender in «sat», «EUR», «RUB») in the rendered frame, within one device pixel"""
+        for f, m in self.each(lambda f: f['fx'] == 'on' and f['sum'] != '0' and _beside_expected(f)):
+            with self.subTest(frame=f['name']):
+                for t in ('on', 'ln'):
+                    tile = m['tiles'][t]
+                    self.assertIsNotNone(tile['satUnitInk'])
+                    self.assertIsNotNone(tile['fiatUnitInk'])
+                    self.assertLessEqual(abs(tile['satUnitInk'] - tile['fiatUnitInk']), 1, tile)
+
+    def test_a1_one_right_edge(self):
+        """acceptance 1: the fiat values of both parts end on one right edge (one under the other: the same x)"""
+        for f, m in self.each(lambda f: f['fx'] == 'on' and f['sum'] != '0'):
+            with self.subTest(frame=f['name']):
+                on, ln = m['tiles']['on'], m['tiles']['ln']
+                ends = [x['fiatUnit']['x'] + x['fiatUnit']['w'] for x in (on, ln)]
+                if not m['sideBySide']:
+                    self.assertAlmostEqual(ends[0], ends[1], delta=0.5)
+                # each at its part's inner right edge (side by side: the same edge of each part; a label's box is whole
+                # px, its text a fraction narrower: within 1 dp)
+                for x, end in zip((on, ln), ends):
+                    self.assertAlmostEqual(x['rect']['x'] + x['rect']['width'] - 12, end, delta=1)
+
+    def test_a1_sats_never_smaller_for_the_fiat(self):
+        """acceptance 1: the sats of a part are never drawn smaller with the fiat than in the same frame with fiat off"""
+        for f, m in self.each(lambda f: f['fx'] == 'on' and f['sum'] == '2btc'):
+            with self.subTest(frame=f['name']):
+                off = self.by_name[f['name'].replace('2btc-', 'fiatoff-', 1)]
+                for t in ('on', 'ln'):
+                    self.assertGreaterEqual(m['tiles'][t]['sats']['px'], off['tiles'][t]['sats']['px'])
+
+    def test_a5_heights_as_the_design_measured(self):
+        """acceptance 5: the card's height (dp, light) where the design's table gives it"""
+        n = 0
+        for f, m in self.each(lambda f: f['theme'] == 'light'):
+            if _key(f) in _HEIGHTS:
+                n += 1
+                with self.subTest(frame=f['name']):
+                    self.assertAlmostEqual(_HEIGHTS[_key(f)], m['card']['height'], delta=1)
+        self.assertEqual(2 * (4 * 6 + 5), n)
+
+    def test_a5_no_qml_message_but_the_known_loop(self):
+        """no Qt message (a TypeError, a ReferenceError, an anchor warning...) but the binding loop of the parts'
+        HomeFitAmount at x1.5 / x3 the design found before any change (design §7)"""
+        for f, m in self.each():
+            with self.subTest(frame=f['name']):
+                other = [x for x in m['messages'] if not ('HomeTab.qml' in x and 'Binding loop detected for property'
+                                                          in x and '"width"' in x)]
+                self.assertEqual([], other)
+
+
+class TestRateLate(unittest.TestCase):
+    """the rate comes after the start (the quotes live only in memory: anew after every launch, design v2 §0.1)"""
+
+    @classmethod
+    def setUpClass(cls):
+        frames = []
+        for width in (344, 360, 690):
+            frames.append(dict(name='late-%d' % width, sum='2btc', ccy='EUR', width=width, scale='x1.0',
+                               theme='light', fx='norate', sums=SUMS['2btc'], setting=100, system=1.0, late=True))
+        # dust: a few sat in each part (design v2 §3 risks: «the line in euro may fit a half of 360 dp — a jump at the
+        # start there too», a calculation the design did not shoot) — measured and printed here, not asserted
+        frames.append(dict(name='late-dust', sum='dust', ccy='EUR', width=360, scale='x1.0', theme='light', fx='norate',
+                           sums=(5, 5, 10, 5, 5), setting=100, system=1.0, late=True))
+        out = _run(frames)
+        cls.runs = {f['width']: m for f, m in zip(frames[:3], out[:3])}
+        cls.dust = out[3]
+        print('FIAT-TILES late (height before, after the rate; side by side before, after)', json.dumps(
+            {k: (r['before']['card']['height'], r['after']['card']['height'], r['before']['sideBySide'],
+                 r['after']['sideBySide']) for k, r in list(cls.runs.items()) + [('360-dust', cls.dust)]}))
+
+    def test_the_fiat_comes_with_the_quotes(self):
+        for width, r in self.runs.items():
+            with self.subTest(width=width):
+                self.assertEqual((None, None), tuple(_fiat_text(r['before']['tiles'][t]) for t in ('on', 'ln')))
+                self.assertEqual('No data EUR', r['before']['total'])
+                self.assertEqual(((APPROX + '175 308.64', 'EUR'),) * 2,
+                                 tuple(_fiat_text(r['after']['tiles'][t]) for t in ('on', 'ln')))
+                self.assertEqual(APPROX + '350 617.28 EUR', r['after']['total'])
+        # dust: 5 sat x 87 654.32 / 10^8 = 0.0044 EUR — «≈ 0.00» (money, not an exact 0: the «≈» says it)
+        self.assertEqual(((APPROX + '0.00', 'EUR'),) * 2, tuple(_fiat_text(self.dust['after']['tiles'][t])
+                                                                for t in ('on', 'ln')))
+
+    def test_no_jump_on_a_phone(self):
+        """344 / 360 dp: the card neither moves nor changes its height when the rate comes (one under the other
+        before and after); the unfolded Fold (690) does jump — measured and printed above, design v2 §3 risks"""
+        for width in (344, 360):
+            with self.subTest(width=width):
+                r = self.runs[width]
+                self.assertEqual((False, False), (r['before']['sideBySide'], r['after']['sideBySide']))
+                self.assertAlmostEqual(r['before']['card']['height'], r['after']['card']['height'], delta=0.5)
+        r = self.runs[690]
+        self.assertEqual((False, True), (r['before']['sideBySide'], r['after']['sideBySide']))
+
+
+if __name__ == '__main__':
+    unittest.main()

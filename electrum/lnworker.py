@@ -6781,7 +6781,7 @@ class LNWallet(Logger):
         if not cids:
             return
         now = int(time.time())
-        cleared = False
+        cleared = []
         with self.db.lock:
             if self._ss_stopping:
                 return
@@ -6795,11 +6795,16 @@ class LNWallet(Logger):
                 if e['choice']:
                     e['choice'] = None
                     e['request_pending'] = True
-                    cleared = True
+                    cleared.append(cid)
                 states[h] = e
             self.wallet.save_db()
         if cleared:
             self.logger.info(f'saved state: the node {node_id.hex()[:16]} answered; its waiting choices are cleared')
+            # BR-302 (plan v2 D1): every channel whose choice this reach cleared is announced — its deadline line goes
+            for cid in cleared:
+                cb = self.channel_backups.get(cid)
+                if cb is not None:
+                    util.trigger_callback('channel', self.wallet, cb)
             self._ss_spawn(self.restore_tick(reason='reach', bypass=True))
 
     def _ss_reach_count(self, node_id: bytes) -> int:
@@ -7191,6 +7196,9 @@ class LNWallet(Logger):
                            'winner_ctn': check.ctn, 'winner_saved_at': check.saved_at}
             e['request_pending'] = False
         self._ss_update(channel_id.hex(), fn)
+        if result.get('refusal') is None:
+            # BR-302 (plan v2 D1): a written choice is announced — the deadline line of every surface of the channel
+            self._ss_announce(channel_id)
         return result.get('refusal')
 
     @staticmethod
@@ -7206,6 +7214,12 @@ class LNWallet(Logger):
         """«do not close by itself»: back to the request only"""
         if self._ss_entry(channel_id.hex())['choice']:
             self._ss_update(channel_id.hex(), lambda e: e.__setitem__('choice', None))
+            self._ss_announce(channel_id)  # BR-302 (plan v2 D1)
+
+    def _ss_announce(self, channel_id: bytes) -> None:
+        cb = self.channel_backups.get(channel_id)
+        if cb is not None:
+            util.trigger_callback('channel', self.wallet, cb)
 
     # -- the one function (plan v4 §2) --
 
@@ -7279,6 +7293,10 @@ class LNWallet(Logger):
         for r in (self.our_network_refusal(), await self._ss_map_ready()):
             if r:
                 raise refuse(r)
+        if trigger == 'deadline' and self._ss_proxy_on():
+            # BR-302 (plan v2 D2′ + check-v2 E4, F5 of BR-296): behind a proxy a working node can look silent — the wallet
+            # does not publish by itself; it still asks the node the ordinary way (owner's point 4), nothing else is done
+            await self._ss_deadline_behind_proxy(cb, run)
         # 3 the re-read, the merge, the verdict
         r = await self._ss_reread(cid)
         if r:
@@ -7398,6 +7416,27 @@ class LNWallet(Logger):
             pub = published
         return await self._ss_broadcast(cb, signed, count0, attempt_end)
 
+    def _ss_proxy_on(self) -> bool:
+        proxy = getattr(self.network, 'proxy', None) if self.network is not None else None
+        return bool(proxy is not None and proxy.enabled)
+
+    async def _ss_deadline_behind_proxy(self, cb: ChannelBackup, run: dict) -> None:
+        """BR-302 (plan v2 D2′, E4): a due deadline while a proxy is on — the ordinary request only; always raises:
+        `reachable` (the node answers: a reach clears the choice) or `proxy` (the choice stays)"""
+        node_id = bytes(cb.node_id)
+        if self._ss_live_peer_reached(node_id) or self._ss_reached_recently(node_id):
+            raise _SavedStateRefused('reachable')
+        count0 = self._ss_reach_count(node_id)
+        run['attempted'] = True
+        try:
+            await self.request_force_close(cb.channel_id)
+            run['delivered'] = True
+        except Exception as e:
+            self.logger.info(f'saved state: the request behind a proxy did not reach the node: {type(e).__name__}')
+        if run['delivered'] or self._ss_reach_count(node_id) != count0:
+            raise _SavedStateRefused('reachable')
+        raise _SavedStateRefused('proxy')
+
     async def _ss_broadcast(self, cb: ChannelBackup, tx: Transaction, count0: int, attempt_end: float) -> SavedStateOutcome:
         """steps 10-12: the last checks right before broadcasting (F10 (c), F6), add, broadcast"""
         h, node_id, txid = cb.channel_id.hex(), bytes(cb.node_id), tx.txid()
@@ -7476,6 +7515,33 @@ class LNWallet(Logger):
             return
         self._ss_tasks.add(task)
         task.add_done_callback(self._ss_tasks.discard)
+
+    def saved_state_wake(self) -> Tuple[Optional[int], bool]:
+        """BR-302 (plan v2 D3′, F-h): (the earliest deadline_ts of a choice, or None; whether a tick has anything to do) —
+        read only, under db.lock (nothing else is taken under it)"""
+        with self.db.lock:
+            states = _plain(self._ss_states())
+        deadlines = [int(e['choice']['deadline_ts']) for e in states.values() if e.get('choice')]
+        wants = False
+        for e in states.values():
+            pub = e.get('published') or {}
+            if e.get('choice') or e.get('request_pending') or pub.get('state') in self._SS_LIVE:
+                wants = True
+        return (min(deadlines) if deadlines else None), wants
+
+    def saved_state_summary(self, channel_id: bytes) -> Optional[dict]:
+        """BR-302 (plan v2 D3′, F-g): the light facts of a channel's saved state for a list row — no commitment is built,
+        nothing is read again or written. None: no entry. {saved_at, clean, choice, published, auto}"""
+        with self.db.lock:
+            stored = self._ss_states().get(channel_id.hex())
+            if stored is None:
+                return None
+            entry = self._ss_entry(channel_id.hex())
+        verdict = saved_state_verdict(entry['records'], entry['nostate'])
+        rec = verdict.record
+        return {'saved_at': rec.saved_at if rec is not None else None, 'clean': verdict.verdict == STATE_CLEAN,
+                'records': bool(entry['records']), 'choice': entry['choice'], 'published': entry['published'],
+                'auto': entry['auto']}
 
     def _ss_wants_tick(self) -> bool:
         for e in _plain(self._ss_states()).values():

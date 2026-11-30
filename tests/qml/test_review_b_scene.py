@@ -85,6 +85,20 @@ class LW:
             def close(self):
                 pass
         return Coro(cid)
+    # track state-restore-ui-2 (BR-302, plan v2 §5): the read-only getters of the saved state — «no saved state»
+    def check_close_from_saved_state(self, cid):
+        from electrum.lnworker import SavedStateCheck
+        return SavedStateCheck('not_backup')
+    def our_network_refusal(self):
+        return None
+    def node_reached_since(self, node_id, ts):
+        return False
+    def saved_state_sources(self):
+        return {}
+    def saved_state_summary(self, cid):
+        return None
+    def saved_state_wake(self):
+        return (None, False)
 
 class Backup:
     documents = Docs()
@@ -135,7 +149,8 @@ class Restore(crm.QEChannelBackupRestore):
         if not self._packages:
             return []
         return [{'kind': 'row', 'cid': c.hex(), 'name': self._name_of(c),
-                 'state': crm.request_state('w', c) or 'Open · needs a request to close'} for c in self._visit_ids()]
+                 'state': crm.request_state('w', c) or 'Open · needs a request to close', 'saved': ''}
+                for c in self._visit_ids()]
     @pyqtSlot()
     def stop(self):
         LOG.append('stop')

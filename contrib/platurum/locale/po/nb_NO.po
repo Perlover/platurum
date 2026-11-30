@@ -392,6 +392,21 @@ msgstr "En annen node åpnet en kanal til lommeboken «{}». Sikkerhetskopien er
 msgid "Payment received: {}"
 msgstr "Betaling mottatt: {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+msgstr "Lommeboken «{wallet}»: kanalen med {node} er lukket fra den lagrede kopien. Lukketransaksjonen er sendt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+msgstr "Lommeboken «{wallet}»: kanalen med {node} er lukket fra den lagrede kopien, men nettverket har ikke godtatt lukketransaksjonen ennå. Lommeboken sender den på nytt av seg selv."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
+msgstr "Lommeboken «{wallet}»: kanalen med {node} ble ikke lukket fra den lagrede kopien: {reason}"
+
 msgid "Could not collect the log"
 msgstr "Kunne ikke hente loggen"
 
@@ -849,8 +864,36 @@ msgstr "Lommeboken sender ikke lenger lukketransaksjonen sin fra den lagrede kop
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
-msgstr "Denne kopien ble lagret {date} kl. {time}. Hvis det ble sendt eller mottatt betalinger på den gamle telefonen etter det tidspunktet, eller kopien ennå ikke hadde forlatt telefonen (for eksempel uten Wi-Fi), er kopien utdatert. Hvis {node} da kommer tilbake og oppdager det før lommeboken henter midlene, tar noden alt i denne kanalen, inkludert din del som vises ovenfor. Hvis {node} er borte for godt og ikke har noen overvåkingstjeneste, kan ingen ta dem. Usikker? Vent: dette valget blir værende her, og hvis {node} kommer tilbake, be noden om å lukke kanalen («Be om tvangslukking»), uten risiko."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr "Denne kopien ble lagret {date} kl. {time}. Hvis det ble sendt eller mottatt betalinger på den gamle telefonen etter det tidspunktet, eller kopien ennå ikke hadde forlatt telefonen (for eksempel uten Wi-Fi), er kopien utdatert. Hvis {node} da kommer tilbake før lommeboken henter midlene, og merker det, tar noden alt i denne kanalen, også din del som vises ovenfor. Hvis {node} er borte for godt og ikke har noe vakttårn (watchtower), kan ingen ta dem. Usikker? Vent heller: da spør lommeboken {node} på nytt mens den er åpen, lukker ingenting mens {node} svarer, og lukker kanalen fra denne kopien bare ved fristen du velger (én dag eller 7 dager)."
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page."
+msgstr "En nyere lagret tilstand for denne kanalen ble funnet i en sikkerhetskopifil: den ble brukt etter at du valgte å vente. Lommeboken venter: legg til den nyeste sikkerhetskopifilen eller sjekk filene på gjenopprettingssiden."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself."
+msgstr "En proxy er slått på i nettverksinnstillingene: den kan få en node som virker, til å se taus ut, så lommeboken lukker ikke kanalen av seg selv. Den ber fortsatt {node} om å lukke den. Slå av proxyen, eller lukk kanalen selv."
+
+msgctxt "ChannelBackup"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
+msgstr "En sikkerhetskopifil – en i listen på gjenopprettingssiden, eller denne lommebokens egen sikkerhetskopifil – kan ikke leses nå. Sjekk tilgangen til den: lommeboken prøver igjen hver gang den åpnes."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "We will close the channel ourselves {when} ({date}) if {node} does not answer."
+msgstr "Vi lukker kanalen selv {when} ({date}) hvis {node} ikke svarer."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened."
+msgstr "Fristen er passert, men lommeboken lukket ikke kanalen av seg selv: {reason} Den prøver igjen hver gang den åpnes."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
+msgstr "Fristen er passert: lommeboken lukker kanalen fra den lagrede kopien ved neste kontroll hvis {node} fortsatt ikke svarer."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -1210,6 +1253,71 @@ msgstr "Lommeboken stoppet før sikkerhetskopien ble lastet inn. Åpne lommeboke
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Be om lukking"
+
+msgctxt "ChannelBackup"
+msgid "Not read yet"
+msgstr "Ikke lest ennå"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Read {date}"
+msgstr "Lest {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not be read {date}"
+msgstr "Kunne ikke leses {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State saved {date}"
+msgstr "Tilstand lagret {date}"
+
+msgctxt "ChannelBackup"
+msgid "Comes back the usual way: the wallet asks the node to close the channel"
+msgstr "Kommer tilbake på vanlig måte: lommeboken ber noden om å lukke kanalen"
+
+msgctxt "ChannelBackup"
+msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+msgstr "En lukking venter på denne filen: uten den lukker ikke lommeboken kanalen av seg selv."
+
+msgctxt "ChannelBackup"
+msgid "A later deadline is already set: the wallet keeps it."
+msgstr "En senere frist er allerede satt: lommeboken beholder den."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} does not answer"
+msgstr "{node} svarer ikke"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
+msgstr "Lommeboken venter på {node} til fristen. Du kan lukke kanalen nå, eller vente lenger."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
+msgstr "Lommeboken ba {node} om å lukke kanalen, men noden svarte ikke. Sikkerhetskopien inneholder den lagrede tilstanden til kanalen, så lommeboken kan lukke den fra den kopien. Velg når:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr "Disse kopiene ble lagret på tidspunktene som vises ovenfor. Hvis det ble sendt eller mottatt betalinger på den gamle telefonen etter det, eller en kopi ennå ikke hadde forlatt telefonen (for eksempel uten Wi-Fi), er den kopien utdatert. Hvis {node} da kommer tilbake før lommeboken henter midlene, og merker det, tar noden alt i den kanalen. Hvis {node} er borte for godt og ikke har noe vakttårn (watchtower), kan ingen ta dem. Usikker? Vent heller: da spør lommeboken {node} på nytt mens den er åpen, lukker ingenting mens {node} svarer, og lukker kanalene fra disse kopiene bare ved fristen du velger (én dag eller 7 dager)."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
+msgstr "Mens en proxy er slått på, lukker ikke lommeboken kanalen av seg selv ved fristen: den spør bare {node} på nytt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
+msgstr "Hvis {node} svarer før fristen, ber lommeboken noden om å lukke kanalen og publiserer ingenting selv. Hvis ikke, lukker lommeboken kanalen fra den lagrede kopien ved fristen – mens den er åpen da, eller neste gang den åpnes."
+
+msgctxt "ChannelBackup"
+msgid "Let the wallet close the channel by itself at the deadline?"
+msgstr "La lommeboken lukke kanalen av seg selv ved fristen?"
 
 msgid "File not found"
 msgstr "Fant ikke filen"
@@ -7865,8 +7973,8 @@ msgid "Channel backup"
 msgstr "Kanalsikkerhetskopi"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
-msgstr "Sammen med kanalene lagrer sikkerhetskopien tilstanden deres mellom betalinger. Hvis den andre noden ikke svarer, kan du lukke en kanal selv fra dens lagrede tilstand. Hvis telefonen går tapt under en betaling, kan bare noden lukke kanalen."
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel."
+msgstr "Sammen med kanalene lagrer sikkerhetskopien tilstanden deres mellom betalinger. Hvis den andre noden ikke svarer, kan du lukke en kanal selv fra dens lagrede tilstand: med en gang, eller etter en ventetid du velger. Hvis telefonen går tapt under en betaling, kan bare noden lukke kanalen."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -8006,8 +8114,20 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "Hvor mye som kommer, ser du etter lukkingen: sikkerhetskopien inneholder ingen aktuelle beløp. Nettverksgebyret trekkes fra kanalens midler. Midlene kommer når noden lukker kanalen og nettverket bekrefter det."
 
 msgctxt "ChannelBackup|"
-msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
-msgstr "Hvis noden svarer, ber lommeboken den om å lukke kanalen. Hvis den ikke svarer og sikkerhetskopien har kanalens lagrede tilstand, kan du lukke kanalen selv: «Lukk kanal» på kanalsiden. Uten lagret tilstand: prøv igjen senere. Midlene kommer også når noden lukker kanalen av seg selv."
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "Hvis noden svarer, ber lommeboken den om å lukke kanalen. Hvis den ikke svarer og sikkerhetskopien inneholder kanalens lagrede tilstand, tilbyr lommeboken å lukke kanalen fra den kopien: med en gang, eller etter en ventetid du velger, og spør noden på nytt i mellomtiden. Uten lagret tilstand: prøv igjen senere. Midlene kommer også når noden lukker kanalen av seg selv."
+
+msgctxt "ChannelBackup|"
+msgid "Backup files the closing is checked against"
+msgstr "Sikkerhetskopifiler som lukkingen kontrolleres mot"
+
+msgctxt "ChannelBackup|"
+msgid "Remove from the list"
+msgstr "Fjern fra listen"
+
+msgctxt "ChannelBackup|"
+msgid "Add the backup file"
+msgstr "Legg til sikkerhetskopifilen"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -8016,6 +8136,10 @@ msgstr "Senere"
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
 msgstr "Du kan komme tilbake til dette i Innstillinger → «Kanalsikkerhetskopi»."
+
+msgctxt "ChannelBackup|"
+msgid "Remove the file from the list?"
+msgstr "Fjerne filen fra listen?"
 
 msgctxt "main|"
 msgid "Cancel"
@@ -8197,6 +8321,14 @@ msgstr "Transaksjon som lukker kanalen"
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Close now"
+msgstr "Lukk nå"
+
+msgctxt "ChannelBackup|"
+msgid "Do not close by itself"
+msgstr "Ikke lukk automatisk"
 
 msgctxt "ChannelDetails|"
 msgid "Backup"
@@ -10265,6 +10397,14 @@ msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
 msgstr "For å åpne denne listen fra hovedskjermen, trykk og hold på Motta-knappen"
 
+msgctxt "ChannelBackup|"
+msgid "Wait one day"
+msgstr "Vent én dag"
+
+msgctxt "ChannelBackup|"
+msgid "Wait 7 days"
+msgstr "Vent 7 dager"
+
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Skann en QR-kode."
@@ -12030,6 +12170,14 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+#~ msgstr "Denne kopien ble lagret {date} kl. {time}. Hvis det ble sendt eller mottatt betalinger på den gamle telefonen etter det tidspunktet, eller kopien ennå ikke hadde forlatt telefonen (for eksempel uten Wi-Fi), er kopien utdatert. Hvis {node} da kommer tilbake og oppdager det før lommeboken henter midlene, tar noden alt i denne kanalen, inkludert din del som vises ovenfor. Hvis {node} er borte for godt og ikke har noen overvåkingstjeneste, kan ingen ta dem. Usikker? Vent: dette valget blir værende her, og hvis {node} kommer tilbake, be noden om å lukke kanalen («Be om tvangslukking»), uten risiko."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "Hvis noden svarer, ber lommeboken den om å lukke kanalen. Hvis den ikke svarer og sikkerhetskopien har kanalens lagrede tilstand, kan du lukke kanalen selv: «Lukk kanal» på kanalsiden. Uten lagret tilstand: prøv igjen senere. Midlene kommer også når noden lukker kanalen av seg selv."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The funds of this channel are back in this wallet."

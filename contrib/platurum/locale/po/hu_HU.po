@@ -384,6 +384,21 @@ msgstr "Egy másik csomópont csatornát nyitott a tárcádhoz („{}”). A biz
 msgid "Payment received: {}"
 msgstr "Fizetés beérkezett: {}"
 
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."
+msgstr "„{wallet}” tárca: a csatorna ({node}) a mentett másolat alapján lezárva. A lezáró tranzakció elküldve."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy, but the network has not accepted the closing transaction yet. The wallet sends it again by itself."
+msgstr "„{wallet}” tárca: a csatorna ({node}) a mentett másolat alapján lezárva, de a hálózat még nem fogadta el a lezáró tranzakciót. A tárca magától újra elküldi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Wallet “{wallet}”: the channel with {node} was not closed from the saved copy: {reason}"
+msgstr "„{wallet}” tárca: a csatorna ({node}) nem lett lezárva a mentett másolat alapján: {reason}"
+
 msgid "Could not collect the log"
 msgstr "Nem sikerült összegyűjteni a naplót"
 
@@ -841,8 +856,36 @@ msgstr "A tárca már nem küldi a mentett másolatból készült lezáró tranz
 
 #, python-brace-format
 msgctxt "ChannelBackup"
-msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
-msgstr "Ez a másolat ekkor készült: {date}, {time}. Ha ezután a régi telefonon fizetéseket küldtek vagy fogadtak, vagy a másolat még nem jutott ki a telefonról (például Wi-Fi nélkül), akkor a másolat elavult. Ilyenkor, ha {node} visszatér, mielőtt a tárca kivenné a pénzt, és ezt észreveszi, mindent elvisz ebben a csatornában, a fent látható részedet is. Ha {node} végleg eltűnt, és nincs figyelőszolgáltatása, senki sem tudja elvinni. Nem vagy biztos benne? Várj: ez a lehetőség itt marad, és ha {node} visszatér, kérd meg, hogy zárja le a csatornát („Kényszerített lezárás kérelmezése”), kockázat nélkül."
+msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days)."
+msgstr "Ez a másolat ekkor készült: {date}, {time}. Ha ezután a régi telefonon fizetéseket küldtek vagy fogadtak, vagy a másolat még nem jutott ki a telefonról (például Wi-Fi nélkül), akkor a másolat elavult. Ilyenkor, ha {node} visszatér, mielőtt a tárca kivenné a pénzt, és ezt észreveszi, mindent elvisz ebben a csatornában, a fent látható részedet is. Ha {node} végleg eltűnt, és nincs figyelőszolgáltatása, senki sem tudja elvinni. Nem vagy biztos benne? Inkább várj: a tárca ilyenkor, amíg nyitva van, újra megkeresi a csomópontot ({node}), semmit sem zár le, amíg {node} válaszol, és a csatornát ennek a másolatnak az alapján csak az általad választott határidőkor zárja le (egy nap vagy 7 nap)."
+
+msgctxt "ChannelBackup"
+msgid "A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page."
+msgstr "Egy biztonsági mentés fájljában a csatorna egy újabb mentett állapota került elő: ezt azután használták, hogy a várakozást választottad. A tárca vár: add hozzá a legújabb biztonsági mentés fájlját, vagy ellenőrizd a fájlokat a visszaállítási oldalon."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself."
+msgstr "A hálózati beállításokban be van kapcsolva egy proxy: miatta egy működő csomópont némának tűnhet, ezért a tárca nem zárja le magától a csatornát. Továbbra is kéri a csomópontot ({node}), hogy zárja le. Kapcsold ki a proxyt, vagy zárd le magad a csatornát."
+
+msgctxt "ChannelBackup"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it: the wallet tries again each time it is opened."
+msgstr "Egy biztonsági mentés fájlja — a visszaállítási oldalon lévő listából, vagy a tárca saját biztonsági mentésének fájlja — most nem olvasható. Ellenőrizd a hozzáférést: a tárca minden megnyitáskor újra próbálkozik."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "We will close the channel ourselves {when} ({date}) if {node} does not answer."
+msgstr "Mi magunk zárjuk le a csatornát {when} ({date}), ha {node} nem válaszol."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened."
+msgstr "A határidő lejárt, de a tárca nem zárta le magától a csatornát: {reason} Minden megnyitáskor újra próbálkozik."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer."
+msgstr "A határidő lejárt: a tárca a következő ellenőrzéskor lezárja a csatornát a mentett másolat alapján, ha {node} továbbra sem válaszol."
 
 msgctxt "ChannelBackup"
 msgid "If your network blocks Lightning connections (a VPN, Tor or a firewall), a node that works looks silent to the wallet."
@@ -1202,6 +1245,71 @@ msgstr "A tárca leállt, mielőtt a biztonsági mentés betöltődött volna. N
 msgctxt "ChannelBackup"
 msgid "Request closing"
 msgstr "Lezárás kérése"
+
+msgctxt "ChannelBackup"
+msgid "Not read yet"
+msgstr "Még nincs beolvasva"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Read {date}"
+msgstr "Beolvasva: {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Could not be read {date}"
+msgstr "Nem sikerült beolvasni: {date}"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "State saved {date}"
+msgstr "Állapot mentve: {date}"
+
+msgctxt "ChannelBackup"
+msgid "Comes back the usual way: the wallet asks the node to close the channel"
+msgstr "A szokásos módon tér vissza: a tárca megkéri a csomópontot, hogy zárja le a csatornát"
+
+msgctxt "ChannelBackup"
+msgid "A closing waits on this file: without it the wallet does not close the channel by itself."
+msgstr "Egy lezárás ezen a fájlon múlik: nélküle a tárca nem zárja le magától a csatornát."
+
+msgctxt "ChannelBackup"
+msgid "A later deadline is already set: the wallet keeps it."
+msgstr "Már be van állítva egy későbbi határidő: a tárca azt megtartja."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{node} does not answer"
+msgstr "{node} nem válaszol"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet waits for {node} until the deadline. You can close the channel now, or wait longer."
+msgstr "A tárca a határidőig vár a csomópontra ({node}). Lezárhatod a csatornát most, vagy várhatsz tovább."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "The wallet asked {node} to close the channel, but the node did not answer. The backup holds the saved state of the channel, so the wallet can close it from that copy. Choose when:"
+msgstr "A tárca megkérte a csomópontot ({node}), hogy zárja le a csatornát, de a csomópont nem válaszolt. A biztonsági mentés tartalmazza a csatorna mentett állapotát, így a tárca ebből a másolatból le tudja zárni. Válaszd ki, mikor:"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "These copies were saved at the times shown above. If payments were sent or received on the old phone after that, or a copy had not left the phone yet (for example, without Wi-Fi), that copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in that channel. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channels from these copies only at the deadline you choose (one day or 7 days)."
+msgstr "Ezek a másolatok a fent látható időpontokban készültek. Ha ezután a régi telefonon fizetéseket küldtek vagy fogadtak, vagy egy másolat még nem jutott ki a telefonról (például Wi-Fi nélkül), akkor az a másolat elavult. Ilyenkor, ha {node} visszatér, mielőtt a tárca kivenné a pénzt, és ezt észreveszi, mindent elvisz abban a csatornában. Ha {node} végleg eltűnt, és nincs figyelőszolgáltatása, senki sem tudja elvinni. Nem vagy biztos benne? Inkább várj: a tárca ilyenkor, amíg nyitva van, újra megkeresi a csomópontot ({node}), semmit sem zár le, amíg {node} válaszol, és a csatornákat ezeknek a másolatoknak az alapján csak az általad választott határidőkor zárja le (egy nap vagy 7 nap)."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "While a proxy is on, the wallet does not close the channel by itself at the deadline: it only asks {node} again."
+msgstr "Amíg be van kapcsolva egy proxy, a tárca a határidőkor nem zárja le magától a csatornát: csak újra megkeresi a csomópontot ({node})."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "If {node} answers before the deadline, the wallet asks it to close the channel and publishes nothing itself. If it does not, the wallet closes the channel from the saved copy at the deadline — while it is open then, or the next time it is opened."
+msgstr "Ha {node} a határidő előtt válaszol, a tárca megkéri, hogy zárja le a csatornát, és maga semmit sem tesz közzé. Ha nem válaszol, a tárca a határidőkor lezárja a csatornát a mentett másolat alapján — ha akkor nyitva van, vagy a következő megnyitáskor."
+
+msgctxt "ChannelBackup"
+msgid "Let the wallet close the channel by itself at the deadline?"
+msgstr "Engeded, hogy a tárca a határidőkor magától lezárja a csatornát?"
 
 msgid "File not found"
 msgstr ""
@@ -7831,8 +7939,8 @@ msgid "Channel backup"
 msgstr "Csatorna biztonsági mentés"
 
 msgctxt "ChannelBackup|"
-msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state. If the phone is lost during a payment, only the node can close the channel."
-msgstr "A biztonsági mentés a csatornákkal együtt azok fizetések közötti állapotát is megőrzi. Ha a másik csomópont nem válaszol, a csatornát a mentett állapota alapján magad lezárhatod. Ha a telefon egy fizetés közben veszik el, csak a csomópont zárhatja le a csatornát."
+msgid "With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel."
+msgstr "A biztonsági mentés a csatornákkal együtt azok fizetések közötti állapotát is megőrzi. Ha a másik csomópont nem válaszol, a csatornát a mentett állapota alapján magad lezárhatod: azonnal, vagy egy általad választott várakozás után. Ha a telefon egy fizetés közben veszik el, csak a csomópont zárhatja le a csatornát."
 
 msgctxt "ChannelBackup|"
 msgid "Where to keep it"
@@ -7972,8 +8080,20 @@ msgid "How much comes is seen after the closing: the backup holds no current amo
 msgstr "Hogy mennyi érkezik, az a lezárás után látszik: a biztonsági mentés nem tartalmaz aktuális összegeket. A hálózati díjat a csatorna pénzéből vonják le. A pénz akkor érkezik meg, amikor a csomópont lezárja a csatornát, és a hálózat megerősíti."
 
 msgctxt "ChannelBackup|"
-msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
-msgstr "Ha a csomópont válaszol, a tárca megkéri, hogy zárja le a csatornát. Ha nem válaszol, és a biztonsági mentés tartalmazza a csatorna mentett állapotát, a csatornát magad lezárhatod: „Csatorna lezárása” a csatorna oldalán. Mentett állapot nélkül próbáld újra később. A pénz akkor is megérkezik, amikor a csomópont magától lezárja a csatornát."
+msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, the wallet offers to close the channel from that copy: at once, or after a wait you choose, asking the node again meanwhile. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+msgstr "Ha a csomópont válaszol, a tárca megkéri, hogy zárja le a csatornát. Ha nem válaszol, és a biztonsági mentés tartalmazza a csatorna mentett állapotát, a tárca felajánlja, hogy ebből a másolatból zárja le a csatornát: azonnal, vagy egy általad választott várakozás után, közben újra megkeresve a csomópontot. Mentett állapot nélkül próbáld újra később. A pénz akkor is megérkezik, amikor a csomópont magától lezárja a csatornát."
+
+msgctxt "ChannelBackup|"
+msgid "Backup files the closing is checked against"
+msgstr "Biztonsági mentések fájljai a lezárás ellenőrzéséhez"
+
+msgctxt "ChannelBackup|"
+msgid "Remove from the list"
+msgstr "Eltávolítás a listából"
+
+msgctxt "ChannelBackup|"
+msgid "Add the backup file"
+msgstr "Biztonsági mentés fájljának hozzáadása"
 
 msgctxt "ChannelBackup|"
 msgid "Later"
@@ -7982,6 +8102,10 @@ msgstr "Később"
 msgctxt "ChannelBackup|"
 msgid "You can come back to this in Settings → “Channel backup”."
 msgstr "Ide később visszatérhetsz: Beállítások → „Csatorna biztonsági mentés”."
+
+msgctxt "ChannelBackup|"
+msgid "Remove the file from the list?"
+msgstr "Eltávolítod a fájlt a listából?"
 
 msgctxt "main|"
 msgid "Cancel"
@@ -8163,6 +8287,14 @@ msgstr ""
 msgctxt "ChannelBackup|"
 msgid "Retry"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Close now"
+msgstr "Lezárás most"
+
+msgctxt "ChannelBackup|"
+msgid "Do not close by itself"
+msgstr "Ne zárja le magától"
 
 msgctxt "ChannelDetails|"
 msgid "Backup"
@@ -10228,6 +10360,14 @@ msgctxt "ReceiveRequests|"
 msgid "To access this list from the main screen, press and hold the Receive button"
 msgstr ""
 
+msgctxt "ChannelBackup|"
+msgid "Wait one day"
+msgstr "Várakozás egy napig"
+
+msgctxt "ChannelBackup|"
+msgid "Wait 7 days"
+msgstr "Várakozás 7 napig"
+
 msgctxt "ScanDialog|"
 msgid "Scan a QR code."
 msgstr "Olvass be egy QR-kódot."
@@ -11993,6 +12133,14 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, ask it to close the channel (Request Force-close), without risk."
+#~ msgstr "Ez a másolat ekkor készült: {date}, {time}. Ha ezután a régi telefonon fizetéseket küldtek vagy fogadtak, vagy a másolat még nem jutott ki a telefonról (például Wi-Fi nélkül), akkor a másolat elavult. Ilyenkor, ha {node} visszatér, mielőtt a tárca kivenné a pénzt, és ezt észreveszi, mindent elvisz ebben a csatornában, a fent látható részedet is. Ha {node} végleg eltűnt, és nincs figyelőszolgáltatása, senki sem tudja elvinni. Nem vagy biztos benne? Várj: ez a lehetőség itt marad, és ha {node} visszatér, kérd meg, hogy zárja le a csatornát („Kényszerített lezárás kérelmezése”), kockázat nélkül."
+
+#~ msgctxt "ChannelBackup|"
+#~ msgid "If the node answers, the wallet asks it to close the channel. If it does not answer and the backup holds the channel's saved state, you can close the channel yourself: Close channel on the channel's page. Without a saved state, try again later. The funds also come when the node closes the channel by itself."
+#~ msgstr "Ha a csomópont válaszol, a tárca megkéri, hogy zárja le a csatornát. Ha nem válaszol, és a biztonsági mentés tartalmazza a csatorna mentett állapotát, a csatornát magad lezárhatod: „Csatorna lezárása” a csatorna oldalán. Mentett állapot nélkül próbáld újra később. A pénz akkor is megérkezik, amikor a csomópont magától lezárja a csatornát."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "The funds of this channel are back in this wallet."

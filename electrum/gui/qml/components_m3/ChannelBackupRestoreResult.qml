@@ -93,9 +93,10 @@ ColumnLayout {
             objectName: 'channelBackupRestoreRow'
             readonly property var entry: parent ? parent.modelData : ({})
             headlineMaxLines: 3
-            supportingMaxLines: 4
+            supportingMaxLines: 10  // BR-302 (frames F2): the state and the deadline line, never cut
             headline: entry.name || ''
-            supporting: entry.state || ''
+            // BR-302 (plan v2 D8): the second line about the saved state (its time, the deadline, our own closing)
+            supporting: entry.saved ? (entry.state || '') + '\n' + entry.saved : (entry.state || '')
             leadingIconName: 'bolt'
             // a row opens its channel (its state, «Retry» after a request the node did not answer)
             onClicked: root.rowClicked(entry.cid)

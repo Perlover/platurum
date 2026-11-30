@@ -1,0 +1,680 @@
+"""Platurum, track state-restore-ui-2 (BR-302 = slice 2 of «close it yourself from the saved state»: the WAIT), plan v2 +
+edits E1–E5 of its check v2: the offer of the three choices, the sheet's object (SavedStateChoice), the deadline line of
+the channel page, the restore rows and the list of backup files (О15), the notifier and the «while open» timer — on the
+REAL core.
+
+Behaviour, real objects: the new phone B of tests/test_channel_state_restore._Restore (LNWallet over an Electrum wallet,
+a restored backup of a real channel with a clean saved state), QEWallet, QEChannelDetails, QEChannelBackupRestore,
+QESavedStateChoice, SavedStateNotifier, SavedStateWake. Replaced, and only that (as in _Restore and
+test_qml_close_from_state._Window): the funding output, the request to the node (off / on), the broadcast (a recorder),
+network.is_connected, the node's alias, run_from_another_thread (to the cell's own loop); here also the notifier's
+posts (recorders; a stand-in shade where the cell says so) and the timer's clock and post.
+Expected values: the English texts typed by hand from the plan's key list (§3), the owner's deadlines (86400, 604800
+s), the plan's code tables (D4, D9′, D10′), counters, channel ids, A's own force_close_tx(). Dates are written with
+time.strftime by hand (the shape of util.format_time: «YYYY-MM-DD HH:MM», local time).
+The QML scenes of the sheet are in test_qml_saved_state_wait_scene.py.
+"""
+import asyncio
+import time
+import weakref
+
+from PyQt6.QtCore import QCoreApplication, QThread
+
+from electrum import util
+from electrum.lnchannel import ChannelState
+from electrum.lnworker import SavedStateOutcome, ChannelBackupPeerUnreachable
+from electrum.gui.qml import qechannelrestore as crm
+from electrum.gui.qml import qeapp
+from electrum.gui.qml.qechanneldetails import QEChannelDetails
+
+from .. import test_channel_state_restore as _core
+from .test_qml_close_from_state import (_Window, NODE, T_NO_NETWORK, T_HISTORY, T_REACHABLE, T_STALE, T_NO_SOURCE,
+                                        P_SENT, T_UNKNOWN)
+from .qt_util import delete_qobject
+
+T_PROXY = ('A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close '
+           'the channel by itself. It still asks Kestrel to close it. Turn the proxy off, or close the channel yourself.')
+T_NEWER_DEADLINE = ('A newer saved state of this channel was found in a backup file: it was used after you chose the '
+                    'wait. The wallet waits: add the newest backup file or check the files on the restore page.')
+T_UNREAD_DEADLINE = ("A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be "
+                     "read now. Check access to it: the wallet tries again each time it is opened.")
+T_EARLIER = 'A later deadline is already set: the wallet keeps it.'
+T_USUAL = 'Comes back the usual way: the wallet asks the node to close the channel'
+T_DEPENDS = 'A closing waits on this file: without it the wallet does not close the channel by itself.'
+T_NOT_READ = 'Not read yet'
+AUTH_WAIT = 'Let the wallet close the channel by itself at the deadline?'
+AUTH_NOW = 'Close the channel from the saved copy?'
+
+
+def hm(ts):
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(int(ts)))
+
+
+def T_BEFORE(when, deadline):
+    return f'We will close the channel ourselves {when} ({hm(deadline)}) if Kestrel does not answer.'
+
+
+T_PASSED = ('The deadline has passed: the wallet closes the channel from the saved copy at its next check, if Kestrel '
+            'still does not answer.')
+
+
+def T_HELD(reason):
+    return f'The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened.'
+
+
+def T_SAVED(ts):
+    return f'State saved {hm(ts)}'
+
+
+def N_SENT(wallet):
+    return (f'Wallet “{wallet}”: the channel with Kestrel is closed from the saved copy. The closing transaction is '
+            f'sent.')
+
+
+def N_NOT_ACCEPTED(wallet):
+    return (f'Wallet “{wallet}”: the channel with Kestrel is closed from the saved copy, but the network has not '
+            f'accepted the closing transaction yet. The wallet sends it again by itself.')
+
+
+def N_REFUSED(wallet, reason):
+    return f'Wallet “{wallet}”: the channel with Kestrel was not closed from the saved copy: {reason}'
+
+
+class _Wait(_Window):
+
+    two_channels = _core.TestBR302TheWait.two_channels
+
+    def restored_two(self):
+        """B with TWO restored channels of one node (the F-a group), each with a clean saved state"""
+        a, pairs, b, cb = self.two_channels()
+        for m in pairs:
+            b.channel_backups[m.channel_id]._state = ChannelState.FUNDED
+        b.lnpeermgr.get_node_alias = lambda node_id: NODE
+        loop = asyncio.get_running_loop()
+        b.wallet.network.run_from_another_thread = lambda coro, **kw: asyncio.run_coroutine_threadsafe(coro, loop).result()
+        adb = b.wallet.adb
+        real_add = adb.add_transaction
+        adb.add_transaction = lambda tx, **kw: real_add(tx, allow_unrelated=True)
+        from electrum.gui.qml.qewallet import QEWallet
+        qw = QEWallet(b.wallet)
+        self.addCleanup(delete_qobject, qw)
+        self.addCleanup(qw.unregister_callbacks)
+        self.a, self.pairs, self.b, self.cb, self.qw = a, pairs, b, cb, qw
+        self.mine = pairs[0]
+        return b, cb
+
+    def details_of(self, cid):
+        d = QEChannelDetails()
+        self.addCleanup(delete_qobject, d)
+        self.addCleanup(d.unregister_callbacks)
+        d.wallet = self.qw
+        d.channelid = cid.hex()
+        return d
+
+    def sheet(self, cids, since):
+        s = crm.QESavedStateChoice()
+        self.addCleanup(delete_qobject, s)
+        s.setup(self.qw, [c.hex() for c in cids], since)
+        return s
+
+    def asked(self, obj):
+        got = []
+        obj.authRequired.connect(lambda method, message: got.append((method, message)))
+        return got
+
+    def restore(self):
+        r = crm.QEChannelBackupRestore()
+        self.addCleanup(delete_qobject, r)
+        self.addCleanup(r.stop)
+        r.wallet = self.qw
+        return r
+
+
+class TestTheOffer(_Wait):
+    """C-O1 (plan v2 D4, V5): what the one message offers — by value, every branch of the rule"""
+
+    async def test_c_o1_every_branch(self):
+        b, cb = self.restored()
+        cid, since = self.mine.channel_id, time.time() - 1
+        o = crm.saved_state_offer(b, [cid], since)
+        self.assertEqual(('choose', '', [True], ['1d', '7d'], NODE), (o['mode'], o['line'], [r['takes'] for r in o['rows']],
+                                                                    o['waits'], o['name']))
+        with self.subTest('no network'):
+            b.network.is_connected = lambda: False
+            o = crm.saved_state_offer(b, [cid], since)
+            self.assertEqual(('none', T_NO_NETWORK, 1), (o['mode'], o['line'], len(o['rows'])))
+            b.network.is_connected = lambda: True
+        with self.subTest('history'):
+            real = b.wallet.is_up_to_date
+            b.wallet.is_up_to_date = lambda: False
+            o = crm.saved_state_offer(b, [cid], since)
+            self.assertEqual(('none', T_HISTORY), (o['mode'], o['line']))
+            b.wallet.is_up_to_date = real
+        with self.subTest('no saved state: no message'):
+            h = cid.hex()
+            records = b._ss_entry(h)['records']
+            b._ss_update(h, lambda e: e.__setitem__('records', []))
+            o = crm.saved_state_offer(b, [cid], since)
+            self.assertEqual([], o['rows'])
+            b._ss_update(h, lambda e: e.__setitem__('records', records))
+        with self.subTest('the node answered since the request'):
+            b._ss_note_reach(bytes(cb.node_id))
+            o = crm.saved_state_offer(b, [cid], since)
+            self.assertEqual(('none', T_REACHABLE), (o['mode'], o['line']))
+
+    async def test_c_o1_a_stale_winner_offers_nothing(self):
+        self.restored(kind='stale')
+        s = self.sheet([self.mine.channel_id], time.time() - 1)
+        self.assertEqual(('none', False, [T_STALE], ''), (s.mode, s.canChoose, [r['reason'] for r in s.rows], s.line))
+
+
+class TestTheSurfaces(_Wait):
+    """C-O2 (D5 a), C-O3 / C-O3b (D5 b, V11, V14): where the message opens"""
+
+    async def test_c_o2_the_restore_batch_groups_by_the_remote_node(self):
+        b, cb = self.restored_two()
+        r = self.restore()
+        c0, c1 = [m.channel_id for m in self.pairs]
+        seen = []
+        r.requestsDone.connect(lambda: seen.append(r.choiceGroups))
+        r._batch_ts = time.time() - 1
+        r._on_request_done(c0.hex(), crm.REQUEST_OFFLINE)
+        r._on_request_done(c1.hex(), crm.REQUEST_OFFLINE)
+        self.assertEqual([], seen)  # nothing before the batch ends
+        r._on_request_done('', '')
+        self.assertEqual([[{'cids': [c0.hex(), c1.hex()], 'since': r._batch_ts}]], seen)
+        with self.subTest('a delivered request and a channel without a saved state are not offered'):
+            b._ss_update(c1.hex(), lambda e: e.__setitem__('records', []))
+            r._batch_offline = []
+            r._on_request_done(c0.hex(), crm.REQUEST_SENT)
+            r._on_request_done(c1.hex(), crm.REQUEST_OFFLINE)
+            r._on_request_done('', '')
+            self.assertEqual([], seen[-1])
+
+    async def test_c_o3_the_dialog_offers_on_the_gui_thread(self):
+        b, cb = self.restored()
+        d = self.details()
+        offered, failed = [], []
+        app_thread = QCoreApplication.instance().thread()
+        d.savedStateOffered.connect(lambda cid, since: offered.append((cid, since, QThread.currentThread() == app_thread)))
+        d.channelCloseFailed.connect(lambda m: failed.append(m))
+        node_id = cb.node_id
+
+        def unreachable(coro, **kw):
+            coro.close()
+            raise ChannelBackupPeerUnreachable(node_id)
+        b.wallet.network.run_from_another_thread = unreachable
+        t0 = time.time()
+        d.do_close_channel.__wrapped__(d, 'remote_force')
+        await self.until(lambda: offered)
+        self.assertEqual(([self.mine.channel_id.hex()], True, True,
+                          [f'{NODE} did not answer. Try again later.'], False),
+                         ([o[0] for o in offered], t0 <= offered[0][1] <= time.time(), offered[0][2], failed,
+                          d.isClosing))
+        with self.subTest('no saved state: the text, no offer'):
+            b._ss_update(self.mine.channel_id.hex(), lambda e: e.__setitem__('records', []))
+            d._fs_mark()
+            offered.clear()
+            failed.clear()
+            d.do_close_channel.__wrapped__(d, 'remote_force')
+            await self.until(lambda: failed)
+            await self.until(lambda: False, timeout=0.3)
+            self.assertEqual(([], [f'{NODE} did not answer. Try again later.']), (offered, failed))
+
+    async def test_c_o3b_the_object_gone_before_the_delivery(self):
+        b, cb = self.restored()
+        d = self.details(cleanup=False)
+        offered = []
+        d.savedStateOffered.connect(lambda cid, since: offered.append(cid))
+        crm.relay().deliver.emit(weakref.ref(d), '_offline_done', (time.time(),))
+        d.unregister_callbacks()
+        delete_qobject(d)
+        await self.until(lambda: False, timeout=0.3)  # the relay drops it: no emit, no exception
+        self.assertEqual([], offered)
+
+
+class TestTheOfflineNote(_Wait):
+    """frames R2-F4: once the wallet asks the node by itself (the timer, the return, the load), a reach after the page's
+    «did not answer» note makes the note untrue — the page drops it; a reach before the note does not"""
+
+    async def test_c_o4_a_later_reach_outdates_offline(self):
+        b, cb = self.restored()
+        cid, node = self.mine.channel_id, bytes(cb.node_id)
+        d = self.details()
+        b._ss_note_reach(node)  # a reach BEFORE the note
+        await self.until(lambda: False, timeout=0.05)
+        crm.note_request(self.path(), cid, crm.REQUEST_OFFLINE)
+        self.assertEqual('offline', d.backupRequestState)
+        b._ss_note_reach(node)  # the node answered AFTER the note
+        self.assertEqual('', d.backupRequestState)
+
+
+class TestTheSheet(_Wait):
+    """C-A1…A3 (D6′, V2, V6): the order ack → auth → re-check → core call → event; later-only waits"""
+
+    async def test_c_a1_a_wait_needs_the_authentication(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        other = self.details()  # the page's object: it hears the core's event
+        s = self.sheet([cid], time.time() - 1)
+        asked = self.asked(s)
+        s.wait('1d')
+        s.authCancel()
+        await self.until(lambda: False, timeout=0.2)
+        self.assertEqual(([('wallet', AUTH_WAIT)], None), (asked, b._ss_entry(cid.hex())['choice']))
+        s.wait('1d')
+        s.authProceed()
+        choice = b._ss_entry(cid.hex())['choice']
+        self.assertEqual(('1d', 86400), (choice['kind'], choice['deadline_ts'] - choice['ts']))
+        expected = T_BEFORE('in about 1 day', choice['deadline_ts'])
+        await self.until(lambda: other.fromStateDeadline == expected)
+        self.assertEqual(([expected], True, expected), (s.results, s.done, other.fromStateDeadline))
+
+    async def test_c_a1_the_node_answers_during_the_authentication(self):
+        """check-v1 F6: the reach between the offer and the proceed writes nothing"""
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        s = self.sheet([cid], time.time() - 1)
+        self.assertEqual('choose', s.mode)
+        s.wait('7d')
+        b._ss_note_reach(bytes(cb.node_id))
+        s.authProceed()
+        self.assertEqual((None, [], 'none', T_REACHABLE), (b._ss_entry(cid.hex())['choice'], s.results, s.mode, s.line))
+
+    async def test_c_a2_close_now_runs_the_person_s_path_per_channel(self):
+        b, cb = self.restored_two()
+        calls = []
+        real = b.close_channel_from_saved_state
+
+        async def spy(cid, *, trigger='person', now=None):
+            calls.append((cid, trigger))
+            return await real(cid, trigger=trigger, now=now)
+        b.close_channel_from_saved_state = spy
+        c0, c1 = [m.channel_id for m in self.pairs]
+        s = self.sheet([c0, c1], time.time() - 1)
+        asked = self.asked(s)
+        s.closeNow()
+        s.authProceed()
+        await self.until(lambda: s.done, timeout=30)
+        self.assertEqual(([('wallet', AUTH_NOW)], [(c0, 'person'), (c1, 'person')],
+                          sorted(m.force_close_tx().txid() for m in self.pairs), 2),
+                         (asked, calls, sorted(self.broadcast), len(s.results)))
+
+    async def test_c_a4_the_amount_of_one_channel(self):
+        """frames F1: the single-channel warning speaks of «your part shown above» — the sheet shows it (a QEAmount, the
+        core's own to_local of the check); a group shows no figure"""
+        b, cb = self.restored_two()
+        c0, c1 = [m.channel_id for m in self.pairs]
+        one = self.sheet([c0], time.time() - 1)
+        want = b.check_close_from_saved_state(c0).to_local_sat
+        self.assertEqual((True, want, True), (one.amountShown, one.amount.satsInt, want > 0))
+        both = self.sheet([c0, c1], time.time() - 1)
+        self.assertEqual((False, 0), (both.amountShown, both.amount.satsInt))
+
+    async def test_c_a3_only_a_later_wait(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        now = time.time()
+        b.set_saved_state_choice(cid, '7d', now=now - 10)
+        s = self.sheet([cid], 0)
+        asked = self.asked(s)
+        self.assertEqual(('wait', False, True), (s.mode, s.canWait1d, s.canWait7d))
+        s.wait('1d')  # not offered: nothing asked, nothing written
+        self.assertEqual(([], int(now - 10) + 604800), (asked, b._ss_entry(cid.hex())['choice']['deadline_ts']))
+        b.cancel_saved_state_choice(cid)
+        b.set_saved_state_choice(cid, '1d', now=now - 10)
+        s = self.sheet([cid], 0)
+        self.assertEqual(('wait', True, True), (s.mode, s.canWait1d, s.canWait7d))
+        self.assertEqual(T_EARLIER, crm.wait_result_text('earlier', None, NODE, now))
+
+
+class TestTheDeadlineLine(_Wait):
+    """C-D1…D3 (D7′, V8, V9, V10)"""
+
+    async def test_c_d1_the_texts(self):
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        d = self.details()
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        d._fs_mark()
+        d._now = lambda: t0
+        self.assertEqual(T_BEFORE('in about 1 day', t0 + 86400), d.fromStateDeadline)
+        d._now = lambda: t0 + 3600
+        self.assertEqual(T_BEFORE('in about 23 hours', t0 + 86400), d.fromStateDeadline)
+        d._now = lambda: t0 + 86400
+        self.assertEqual(T_PASSED, d.fromStateDeadline)
+        cases = [('newer', True, T_NEWER_DEADLINE), ('proxy', True, T_PROXY), ('unread', True, T_UNREAD_DEADLINE),
+                 ('our_network', True, T_NO_NETWORK), ('our_network', False, T_HISTORY), ('no_source', True, T_NO_SOURCE),
+                 ('a_code_of_tomorrow', True, T_UNKNOWN('a_code_of_tomorrow'))]
+        real = b.wallet.is_up_to_date
+        for code, up, reason in cases:
+            with self.subTest(code=code, up=up):
+                note = {'ts': t0 + 86400, 'trigger': 'deadline', 'refusal': code, 'state': None}
+                b._ss_update(cid.hex(), lambda e: e.__setitem__('auto', note))
+                b.wallet.is_up_to_date = lambda: up
+                d._fs_mark()
+                self.assertEqual(T_HELD(reason), d.fromStateDeadline)
+        b.wallet.is_up_to_date = real
+
+    async def test_c_d2_do_not_close_by_itself(self):
+        b, cb = self.restored()
+        cid = self.mine.channel_id
+        d = self.details()
+        b.set_saved_state_choice(cid, '7d', now=time.time())
+        d._fs_mark()
+        self.assertNotEqual('', d.fromStateDeadline)
+        d.cancelSavedStateChoice()
+        self.assertEqual((None, ''), (b._ss_entry(cid.hex())['choice'], d.fromStateDeadline))
+
+    async def test_c_d3_a_reach_clears_both_lines_by_itself(self):
+        """acceptance 3 and the check's predicted break: one reach, two waiting channels, both lines go without a reopen"""
+        b, cb = self.restored_two()
+        ds = [self.details_of(m.channel_id) for m in self.pairs]
+        for m in self.pairs:
+            b.set_saved_state_choice(m.channel_id, '1d', now=time.time())
+        await self.until(lambda: all(d.fromStateDeadline for d in ds))
+        b._ss_note_reach(bytes(cb.node_id))
+        await self.until(lambda: not any(d.fromStateDeadline for d in ds), timeout=3)
+        self.assertEqual(['', ''], [d.fromStateDeadline for d in ds])
+
+
+class TestTheRestoreRows(_Wait):
+    """C-R1, C-R2 (D8, V9, V10)"""
+
+    async def test_c_r1_the_second_line(self):
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        r = self.restore()
+        r._now = lambda: t0
+        state_before = r.state_text(cid)
+        self.assertEqual((T_SAVED(1_700_000_123), 'Open · needs a request to close'), (r.saved_text(cid), state_before))
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        self.assertEqual((T_BEFORE('in about 1 day', t0 + 86400), state_before), (r.saved_text(cid), r.state_text(cid)))
+        b.cancel_saved_state_choice(cid)
+        out = await b.close_channel_from_saved_state(cid, trigger='person')
+        self.assertEqual(('sent', P_SENT), (out.state, r.saved_text(cid)))
+        b._ss_update(cid.hex(), lambda e: (e.__setitem__('published', None), e.__setitem__('records', [])))
+        self.assertEqual(T_USUAL, r.saved_text(cid))
+
+    async def test_c_r2_the_list_hears_a_deadline_run(self):
+        b, cb = self.restored()
+        r = self.restore()
+        changed = []
+        r.changed.connect(lambda: changed.append(1))
+        util.trigger_callback('saved_state', b.wallet, self.mine.channel_id, SavedStateOutcome(refusal='proxy'))
+        await self.until(lambda: changed)
+        self.assertEqual(1, len(changed))
+
+
+class TestTheSourceList(_Wait):
+    """C-S15, C-S16 (D11′, V12): the list of backup files, «depends», the one deletion"""
+
+    async def test_c_s15_rows_and_depends(self):
+        b, cb = self.restored()
+        cid, h = self.mine.channel_id, self.mine.channel_id.hex()
+        r = self.restore()
+        row = lambda: r.sources[0]
+        self.assertEqual(('a.txt', T_NOT_READ, False, ''), (row()['name'], row()['read'], row()['depends'],
+                                                             row()['dependsText']))
+        b.set_saved_state_choice(cid, '7d', now=time.time())
+        self.assertEqual((True, T_DEPENDS), (row()['depends'], row()['dependsText']))  # never read: may carry it
+        shapes = [(1_800_000_000, True, [h], True, f'Read {hm(1_800_000_000)}'),
+                  (1_800_000_000, False, [], True, f'Could not be read {hm(1_800_000_000)}'),  # check-v1 F7
+                  (1_800_000_000, False, ['00' * 32], False, f'Could not be read {hm(1_800_000_000)}'),
+                  (1_800_000_000, True, ['00' * 32], False, f'Read {hm(1_800_000_000)}'),
+                  (1_800_000_000, True, [], False, f'Read {hm(1_800_000_000)}')]
+        for read_ts, ok, ids, depends, read in shapes:
+            with self.subTest(ok=ok, ids=ids):
+                with b.db.lock:
+                    src = b.db.get_dict('imported_channel_sources')
+                    src['file://a'] = {'name': 'a.txt', 'added_ts': 1, 'read_ts': read_ts, 'ok': ok, 'ids': ids}
+                self.assertEqual((depends, read), (row()['depends'], row()['read']))
+        changed = []
+        r.changed.connect(lambda: changed.append(1))
+        entry_before = b._ss_entry(h)
+        r.forgetSource('file://a')
+        self.assertEqual(({}, [1], entry_before), (b.saved_state_sources(), changed, b._ss_entry(h)))
+
+    async def test_c_s16_without_its_file_the_deadline_says_why(self):
+        """the removed file is not read again (the provider reads the listed sources, as saved_state_provider does):
+        the deadline refuses no_source, the line holds it"""
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, int(time.time()) - 86400 - 5  # due by the wall clock (the run's own note)
+        readings = list(self.sources)
+        b.set_saved_state_reread(lambda: [x for x in readings if x.key in b.saved_state_sources()])
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        r = self.restore()
+        r.forgetSource('file://a')
+        out = await b.close_channel_from_saved_state(cid, trigger='deadline')
+        d = self.details()
+        self.assertEqual(('no_source', [], T_HELD(T_NO_SOURCE)), (out.refusal, self.broadcast, d.fromStateDeadline))
+
+
+class _Notify(_Wait):
+
+    def notifier(self, *, in_front=False, android=True, posted=True, now=time.time):
+        self.posts, self.fronts = [], []
+        n = qeapp.SavedStateNotifier(
+            to_front=lambda wallet, message: self.fronts.append(message),
+            post_background=lambda message: self.posts.append(message) or posted,
+            is_android=lambda: android, now=now)
+        n.in_front = in_front
+        return n
+
+
+class TestTheNotifier(_Notify):
+    """C-N1, C-N2, C-N4, E5 (D9′, V7, V8, V13, V17)"""
+
+    async def test_c_n1_published_once_and_its_routes(self):
+        b, cb = self.restored()
+        w, cid = b.wallet, self.mine.channel_id
+        sent = SavedStateOutcome(published=True, txid='ab' * 32, state='sent')
+        n = self.notifier()
+        n.on_saved_state(w, cid, sent)
+        n.on_saved_state(w, cid, sent)  # the same txid: once
+        await self.until(lambda: False, timeout=0.2)
+        self.assertEqual(([N_SENT(w.basename())], []), (self.posts, self.fronts))
+        with self.subTest('in front'):
+            n = self.notifier(in_front=True)
+            n.on_saved_state(w, cid, sent)
+            self.assertEqual(([], [N_SENT(w.basename())]), (self.posts, self.fronts))
+        with self.subTest('notifications off'):
+            n = self.notifier(posted=False)
+            n.on_saved_state(w, cid, sent)
+            await self.until(lambda: self.fronts)
+            self.assertEqual(([N_SENT(w.basename())], [N_SENT(w.basename())]), (self.posts, self.fronts))
+
+    async def test_c_n2_which_codes_wake(self):
+        b, cb = self.restored()
+        w, cid = b.wallet, self.mine.channel_id
+        n = self.notifier(in_front=True)
+        transient = ['our_network', 'map_not_loaded', 'attempt_old', 'attempt_error', 'in_progress', 'stopping',
+                     'not_due', 'no_choice', 'reachable', 'sync', 'published', 'not_backup', 'none']
+        for code in transient:
+            n.on_saved_state(w, cid, SavedStateOutcome(refusal=code))
+        self.assertEqual([], self.fronts)
+        waking = {'no_source': T_NO_SOURCE, 'unread': T_UNREAD_DEADLINE, 'newer': T_NEWER_DEADLINE, 'proxy': T_PROXY,
+                  'stale': T_STALE, 'a_code_of_tomorrow': T_UNKNOWN('a_code_of_tomorrow')}
+        for code in list(waking) + ['gap', 'conflict', 'broken', 'proven', 'closed', 'final']:
+            n.on_saved_state(w, cid, SavedStateOutcome(refusal=code))
+            n.on_saved_state(w, cid, SavedStateOutcome(refusal=code))  # the same code again: nothing
+        self.assertEqual(12, len(self.fronts))
+        self.assertEqual([N_REFUSED(w.basename(), reason) for reason in waking.values()], self.fronts[:6])
+        na = SavedStateOutcome(txid='cd' * 32, refusal='not_accepted', state='not_accepted')
+        n.on_saved_state(w, cid, na)
+        n.on_saved_state(w, cid, na)
+        n.on_saved_state(w, cid, SavedStateOutcome(txid='ef' * 32, refusal='not_accepted', state='not_accepted'))
+        self.assertEqual([N_NOT_ACCEPTED(w.basename())] * 2, self.fronts[12:])
+
+    async def test_c_n4_two_background_posts_two_ids(self):
+        """check-v2 E3: two refusals of one tick, milliseconds apart; the stand-in shade shows a post only 0.5 s after
+        it — the spacing of the circle makes the second post see the first, so it takes another id"""
+        b, cb = self.restored()
+        w, cid = b.wallet, self.mine.channel_id
+
+        class Entry:
+            def __init__(self, nid, t):
+                self.nid, self.t = nid, t
+            def getId(self): return self.nid
+            def getPostTime(self): return int(self.t * 1000)
+
+        class Shade:
+            def __init__(self):
+                self.entries = []
+            def getActiveNotifications(self):
+                return [e for e in self.entries if e.t + 0.5 <= time.time()]
+        shade, ids = Shade(), []
+
+        def post(message):
+            nid = qeapp._free_notification_id(shade, qeapp.SAVED_STATE_NOTIFICATION_IDS)
+            ids.append(nid)
+            shade.entries.append(Entry(nid, time.time()))
+            return True
+        n = qeapp.SavedStateNotifier(to_front=lambda wallet, m: None, post_background=post, is_android=lambda: True)
+        n.in_front = False
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='proxy'))
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='no_source'))
+        await self.until(lambda: len(ids) == 2, timeout=5)
+        self.assertEqual([4, 5], ids)
+
+    async def test_e5_a_withdraw_after_a_closed_notice_is_silent(self):
+        """check-v2 E5 (a surface line with its recorded cell): after «closed from the saved copy», a retry that the
+        node's answer withdraws tells nothing more — the page's `withdrawn` line is the only word. Recorded: 0 posts"""
+        b, cb = self.restored()
+        w, cid = b.wallet, self.mine.channel_id
+        n = self.notifier(in_front=True)
+        n.on_saved_state(w, cid, SavedStateOutcome(published=True, txid='ab' * 32, state='sent'))
+        n.on_saved_state(w, cid, SavedStateOutcome(txid='ab' * 32, refusal='reachable', state='withdrawn'))
+        n.on_saved_state(w, cid, SavedStateOutcome(refusal='reachable'))
+        self.assertEqual([N_SENT(w.basename())], self.fronts)
+
+
+class TestTheRealChain(_Notify):
+    """C-N3 (V7): the core's deadline run behind a proxy → 'saved_state' → the registered notifier → ONE post"""
+
+    async def test_c_n3_the_proxy_wakes_once(self):
+        b, cb = self.restored()
+        cid, t0 = self.mine.channel_id, 1_800_000_000
+        self.posts = []
+        n = qeapp.start_saved_state_notifier(to_front=lambda wallet, m: None,
+                                             post_background=lambda m: self.posts.append(m) or True,
+                                             is_android=lambda: True)
+        n.in_front = False
+        self.addCleanup(util.unregister_callback, n.on_saved_state)
+        b.network.proxy.enabled = True
+        b.set_saved_state_choice(cid, '1d', now=t0)
+        for k in range(2):
+            out = await b.close_channel_from_saved_state(cid, trigger='deadline', now=t0 + 86400 + k)
+            self.assertEqual('proxy', out.refusal)
+        await self.until(lambda: self.posts)
+        await self.until(lambda: False, timeout=0.3)
+        self.assertEqual(([N_REFUSED(b.wallet.basename(), T_PROXY)], []), (self.posts, self.broadcast))
+
+
+class _FakeLW:
+    def __init__(self, values):
+        self.values = values
+
+    def saved_state_wake(self):
+        return self.values[0]
+
+
+class _FakeWallet:
+    def __init__(self, lw):
+        self.lnworker = lw
+
+
+class TestTheTimer(_Wait):
+    """C-T1, C-T1c, C-T2 (D10′, V3; check-v1 F1, check-v2 E1)"""
+
+    def wake(self, wallets, clock):
+        posts = []
+        t = qeapp.SavedStateWake(wallets=lambda: wallets, post=lambda lw: posts.append(clock[0]), now=lambda: clock[0])
+        return t, posts
+
+    def run_ticks(self, t, clock, until, step=60):
+        while clock[0] <= until:
+            t.tick()
+            clock[0] += step
+
+    def test_c_t1_the_posts(self):
+        clock = [1000.0]
+        with self.subTest('nothing to do'):
+            lw = _FakeLW([(None, False)])
+            t, posts = self.wake([_FakeWallet(lw)], clock)
+            self.run_ticks(t, clock, 1000 + 3600)
+            self.assertEqual([], posts)
+        with self.subTest('due: once; refused: the 900-s cadence'):
+            clock[0] = 1000.0
+            lw = _FakeLW([(1000, True)])
+            t, posts = self.wake([_FakeWallet(lw)], clock)
+            self.run_ticks(t, clock, 1000 + 1800)
+            self.assertEqual([1000.0, 1900.0, 2800.0], posts)
+        with self.subTest('waiting, not due: every 900 s from the first sight'):
+            clock[0] = 1000.0
+            lw = _FakeLW([(99_999, True)])
+            t, posts = self.wake([_FakeWallet(lw)], clock)
+            self.run_ticks(t, clock, 1000 + 1800)
+            self.assertEqual([1900.0, 2800.0], posts)
+        with self.subTest('stuck first (E1): a later deadline behind a refused earlier one gets no single post'):
+            clock[0] = 1000.0
+            w = _FakeWallet(_FakeLW([(1000, True)]))  # the earliest stays due (refused): the getter keeps returning it
+            t, posts = self.wake([w], clock)
+            self.run_ticks(t, clock, 1000 + 600)  # the later deadline (1300) passes meanwhile: no post of its own
+            self.assertEqual([1000.0], posts)
+        with self.subTest('a new earliest value gets its own post'):
+            clock[0] = 1000.0
+            lw = _FakeLW([(1000, True)])
+            w = _FakeWallet(lw)
+            t, posts = self.wake([w], clock)
+            t.tick()
+            clock[0] = 1300.0
+            lw.values[0] = (1300, True)  # the first choice was consumed; the next is due
+            t.tick()
+            self.assertEqual([1000.0, 1300.0], posts)
+
+    async def _composition(self, *, stamp_age, ticks, provider=True):
+        """the REAL LNWallet under the real timer class; the timer's clock and the core's per-channel stamp move
+        together by the tick's 60 s (the core's gap reads time.monotonic)"""
+        b, cb = self.restored()
+        if not provider:
+            b.set_saved_state_reread(None)
+        cid = self.mine.channel_id
+        start = time.time()
+        b.set_saved_state_choice(cid, '1d', now=start - 86400 - 5)  # due 5 s ago
+        clock = [start]  # the timer's clock: wall time, moved by the cell
+        runs = []
+        real = b.close_channel_from_saved_state
+
+        async def spy(c, *, trigger='person', now=None):
+            if trigger == 'deadline':
+                runs.append(clock[0] - start)  # seconds since the first tick
+            return await real(c, trigger=trigger, now=now)
+        b.close_channel_from_saved_state = spy
+        if stamp_age is not None:
+            b._ss_last_tick[cid] = time.monotonic() - stamp_age
+        pending = []
+        t = qeapp.SavedStateWake(wallets=lambda: [b.wallet],
+                                 post=lambda lw: pending.append(asyncio.ensure_future(lw.restore_tick(reason='timer'))),
+                                 now=lambda: clock[0])
+        for _ in range(ticks):
+            t.tick()
+            while pending:
+                await pending.pop(0)
+            clock[0] += 60
+            if cid in b._ss_last_tick:
+                b._ss_last_tick[cid] -= 60
+        return runs
+
+    async def test_c_t2_no_source_runs_once_in_ten_minutes(self):
+        """check-v1 F1: no provider → the deadline refuses no_source before any attempt and the core puts its gap stamp
+        back; v1's rule (a post at every due tick) ran it at every tick"""
+        runs = await self._composition(stamp_age=None, ticks=10, provider=False)
+        self.assertEqual([0.0], runs)
+
+    async def test_c_t1c_a_stamp_just_before_the_deadline(self):
+        """check-v2 E1 (the minimum): the cadence's request stamped the channel shortly before the deadline (the cell's
+        input `stamp_age`) — the single post is absorbed by the core's gap; the deadline run comes with the next post of
+        the cadence (the asserted offset), inside the bound REPEAT + one tick"""
+        runs = await self._composition(stamp_age=100, ticks=17)
+        self.assertEqual([900.0], runs)

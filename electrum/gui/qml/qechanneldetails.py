@@ -1,6 +1,7 @@
 import math
 import threading
 import time
+from datetime import datetime
 import weakref
 from enum import IntEnum
 from typing import Optional, Tuple, TYPE_CHECKING
@@ -12,7 +13,7 @@ from electrum.gui import messages
 from electrum.logging import get_logger
 from electrum.lnutil import LOCAL, REMOTE
 from electrum.lnchannel import ChanCloseOption, ChannelState, AbstractChannel, Channel, ChannelBackup
-from electrum.util import format_short_id, event_listener, format_time
+from electrum.util import format_short_id, event_listener, format_time, age
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
 from electrum.gui.common_qt.util import QtEventListener, ignore_if_destroyed
@@ -157,9 +158,52 @@ def from_state_warning_text(saved_at: int, node: str) -> str:
              'that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out '
              'of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes '
              'everything in this channel, including your part shown above. If {node} is gone for good and has no '
-             'watchtower, nobody can take them. Not sure? Wait: this option stays here, and if {node} comes back, '
-             'ask it to close the channel (Request Force-close), without risk.', context='ChannelBackup').format(
+             'watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it '
+             'is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline '
+             'you choose (one day or 7 days).', context='ChannelBackup').format(
         date=time.strftime('%Y-%m-%d', when), time=time.strftime('%H:%M', when), node=node)
+
+
+# --- BR-302 (track state-restore-ui-2, plan v2 D7′): the wait — the deadline line and the reasons of a deadline run ---
+
+def deadline_reason_text(code: Optional[str], node: str, *, up_to_date: bool = True) -> str:
+    """why a deadline run did not close the channel (the held line, the notification): the deadline variants of
+    `newer` (F-f), `proxy` (F5), `unread` (F10), our own network split as «Close now» splits it (F11); else the reasons
+    of «Close now»"""
+    if code == 'newer':
+        return _('A newer saved state of this channel was found in a backup file: it was used after you chose the wait. '
+                 'The wallet waits: add the newest backup file or check the files on the restore page.',
+                 context='ChannelBackup')
+    if code == 'proxy':
+        return _('A proxy is on in the network settings: it can make a working node look silent, so the wallet does not '
+                 'close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the '
+                 'channel yourself.', context='ChannelBackup').format(node=node)
+    if code == 'unread':
+        return _("A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be "
+                 "read now. Check access to it: the wallet tries again each time it is opened.", context='ChannelBackup')
+    if code == 'our_network':
+        code = 'no_network' if up_to_date else 'history'
+    return from_state_reason_text(code, node)
+
+
+def deadline_text(choice, auto, node: str, now: float, *, up_to_date: bool = True) -> str:
+    """the deadline line (plan v2 D7′): before the deadline / passed, not run yet / passed, the run did not close;
+    '' without a choice"""
+    if not choice:
+        return ''
+    deadline = int(choice['deadline_ts'])
+    if now < deadline:
+        when = age(deadline, since_date=datetime.fromtimestamp(now))
+        return _('We will close the channel ourselves {when} ({date}) if {node} does not answer.',
+                 context='ChannelBackup').format(when=when, date=format_time(deadline), node=node)
+    auto = auto or {}
+    if auto.get('trigger') == 'deadline' and int(auto.get('ts') or 0) >= int(choice.get('ts') or 0) \
+            and auto.get('refusal'):
+        return _('The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again '
+                 'each time it is opened.', context='ChannelBackup').format(
+            reason=deadline_reason_text(auto['refusal'], node, up_to_date=up_to_date))
+    return _('The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} '
+             'still does not answer.', context='ChannelBackup').format(node=node)
 
 
 def from_state_f5_text() -> str:
@@ -202,6 +246,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     # BR-296 (plan v2 D3′): «Close now» from the saved state — its row, facts, reason and the progress on the page;
     # emitted on every channelChanged too
     fromStateChanged = pyqtSignal()
+    # BR-302 (plan v2 D5 b): a close request the node did not answer, and the channel has a saved state — the dialog opens
+    # the sheet of the three choices (channel id hex, the wall time the request started)
+    savedStateOffered = pyqtSignal(str, float, arguments=['cid', 'since'])
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -239,6 +286,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self._fs_to_local_prevout = {}  # our commitment's txid -> its to_local prevout ('' when it has none)
 
         self.channelChanged.connect(self.walletStatusChanged)
+        self.channelChanged.connect(self.backupRequestChanged)  # BR-302: a reach (its 'channel' event) outdates «offline»
         self.channelChanged.connect(self._fs_mark)
         self._fsPoke.connect(self._fs_mark)
         self.register_callbacks()
@@ -687,6 +735,34 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def fromStateDoneText(self) -> str:
         return self._fs_done_text
 
+    # --- BR-302 (plan v2 D7′): the deadline line of the page ---
+    _now = staticmethod(time.time)  # a seam for the cells (the line's «in about N h»)
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateDeadline(self) -> str:
+        check = self._fs_check_now()
+        if check is None or not check.choice or self._wallet is None:
+            return ''
+        try:
+            up_to_date = self._wallet.wallet.is_up_to_date()
+        except Exception:
+            up_to_date = False
+        return deadline_text(check.choice, check.auto, self._node_name(), self._now(), up_to_date=up_to_date)
+
+    @pyqtSlot()
+    def refreshDeadline(self):
+        """the page's 60 s timer while the line shows: the time moves, nothing is rebuilt"""
+        self.fromStateChanged.emit()
+
+    @pyqtSlot()
+    def cancelSavedStateChoice(self):
+        """«Do not close by itself» (plan v2 D7′): no authentication — it removes an automatic publish, moves no money,
+        and is undone by choosing again; the core's 'channel' event refreshes every surface"""
+        if self._channel is None or self._wallet is None:
+            return
+        self._wallet.wallet.lnworker.cancel_saved_state_choice(self._channel.channel_id)
+        self._fs_mark()
+
     _FS_REVOKED = ('stale', 'final', 'newer', 'proven')  # withdraw reasons that say our commitment is revoked
     _FS_FRESH_SEND = 60  # s: a send this recent is `sent` while the server has not reported it (fix1 D-B6)
 
@@ -827,8 +903,19 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     def backupRequestState(self):
         if not self.isBackup:
             return ''
-        from .qechannelrestore import request_state
-        return request_state(self._wallet_path(), self._channel.channel_id)
+        from .qechannelrestore import request_state, request_note_ts, REQUEST_OFFLINE
+        state = request_state(self._wallet_path(), self._channel.channel_id)
+        if state == REQUEST_OFFLINE:
+            # BR-302 (frames R2-F4): the wallet asks the node by itself now (the timer, the return, the load) — a reach
+            # after the note means the node answered: «did not answer» is no longer true
+            try:
+                lw = self._wallet.wallet.lnworker
+                if lw.node_reached_since(bytes(self._channel.node_id),
+                                         request_note_ts(self._wallet_path(), self._channel.channel_id)):
+                    return ''
+            except Exception:
+                pass
+        return state
 
     @pyqtProperty(str, notify=backupRequestChanged)
     def backupOfflineText(self):
@@ -986,11 +1073,13 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             self.backupRequestChanged.emit()
 
         from electrum.lnworker import ChannelBackupPeerUnreachable
-        from .qechannelrestore import note_request, REQUEST_SENT, REQUEST_OFFLINE, REQUEST_FAILED
+        from .qechannelrestore import note_request, relay, REQUEST_SENT, REQUEST_OFFLINE, REQUEST_FAILED
         is_backup = self.isBackup
         path = self._wallet_path()
+        ref = weakref.ref(self)
 
         def do_close():
+            since = time.time()  # BR-302 (plan v2 D5 b): the node must not have answered since the request started
             try:
                 self._is_closing = True
                 self.isClosingChanged.emit()
@@ -1009,7 +1098,8 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
                 self._logger.info('Could not close channel: the node of the backup did not answer')
                 if is_backup:
                     note_request(path, channel_id, REQUEST_OFFLINE)
-                handle_result(False, self._offline_text())
+                # BR-302 (plan v2 D5 b): the rest on the GUI thread, only to an object that still lives
+                relay().deliver.emit(ref, '_offline_done', (since,))
             except Exception as e:
                 self._logger.exception("Could not close channel: " + repr(e))
                 if is_backup and closetype == 'remote_force':
@@ -1017,6 +1107,26 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
                 handle_result(False, _('Could not close channel: ') + str(e))  # never repr(e) to a person
 
         threading.Thread(target=do_close, daemon=True).start()
+
+    def _offline_done(self, since: float) -> None:
+        """BR-302 (plan v2 D5 b), GUI thread: the request was not answered — the failure, and the three choices when the
+        channel has a saved state (the offer decides what the sheet shows)"""
+        self._is_closing = False
+        self.isClosingChanged.emit()
+        self.backupRequestChanged.emit()
+        if self._channel is None or self._wallet is None:
+            return
+        self.channelCloseFailed.emit(self._offline_text())
+        if not self.isBackup:
+            return
+        from .qechannelrestore import saved_state_offer
+        try:
+            offer = saved_state_offer(self._wallet.wallet.lnworker, [self._channel.channel_id], since)
+        except Exception as e:
+            self._logger.info(f'saved state: the offer failed: {type(e).__name__}')
+            return
+        if offer['rows']:
+            self.savedStateOffered.emit(self._channel.channel_id.hex(), float(since))
 
     @pyqtSlot()
     def deleteChannel(self):

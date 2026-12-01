@@ -475,3 +475,138 @@ class TestTheEquality(_Case):
 class TestTheEqualityNoAnchors(TestTheEquality):  # fix round 1, review A N5: C8 on the other channel type a wallet
     assert TestTheEquality.TEST_ANCHOR_CHANNELS is True  # opens (TEST_LN_OPEN_SRK_CHANNELS, as test_lnchannel does)
     TEST_ANCHOR_CHANNELS = False
+
+
+# --- BR-334 (track behind-stale, plan v1 D1 + edits E2, E7): a channel a place proved behind is never written clean ---
+
+BEHIND = 'platurum_behind'  # the mark of BR-328, typed here (not Channel.BEHIND_KEY)
+STAMPS = {'clean': 111, 'stale': 222, 'final': 333}  # E7: a stamp that tells the kinds apart (Б2: the time of the pair)
+
+
+def kind_stamp(_cid, _ctn, kind):
+    return STAMPS[kind]
+
+
+def settle_once(mine, theirs, preimage):
+    """one payment of ours, settled: two commitment transitions (as C9 drives them)"""
+    a_id, b_id = pay_alice_to_bob(mine, theirs, preimage)
+    theirs.settle_htlc(preimage, b_id)
+    mine.receive_htlc_settle(preimage, a_id)
+    force_state_transition(theirs, mine)
+
+
+class TestTheBehindRecord(_Case):
+    """BR-334: Channel.state_backup_record of a channel whose mark says a place holds a newer state (`ctn < mark.ctn`) or
+    a final at our ctn (F2) — stale (no commitment, our own ctn, the stale pair's stamp) in every calm state; final / None
+    states unchanged; the mark gone inert (our ctn passed it) → clean again; a mark that cannot be read → stale, never an
+    exception. Expected kinds and ctns typed here: ctn counted from the transitions each cell makes."""
+
+    def paid_once(self, lw):
+        mine, theirs = self.pair(lw)
+        settle_once(mine, theirs, b'\x04' * 32)  # transitions 1, 2: our ctn 2
+        return mine, theirs
+
+    @staticmethod
+    def row(mine):
+        r = mine.state_backup_record(kind_stamp)
+        return None if r is None else (r.kind, r.commitment is None, r.remote_sig is None, r.ctn, r.saved_at)
+
+    async def test_b1_the_matrix(self):
+        lw = self.alice()
+        mine, _theirs = self.paid_once(lw)
+        clean, stale = ('clean', False, False, 2, 111), ('stale', True, True, 2, 222)
+        marks = [
+            ('no mark', None, clean),
+            ('a place one ahead', {'ctn': 3, 'final': False}, stale),
+            ('a place far ahead', {'ctn': 9, 'final': False}, stale),
+            ('F2: a final at our ctn', {'ctn': 2, 'final': True}, stale),
+            ('equal ctn, not final: not behind', {'ctn': 2, 'final': False}, clean),
+            ('inert: below ours', {'ctn': 1, 'final': False}, clean),
+            ('inert: a final below ours', {'ctn': 1, 'final': True}, clean),
+        ]
+        calm_states = (ChannelState.FUNDED, ChannelState.OPEN, ChannelState.SHUTDOWN, ChannelState.CLOSING,
+                       ChannelState.FORCE_CLOSING, ChannelState.REQUESTED_FCLOSE)
+        others = ((ChannelState.WE_ARE_TOXIC, ('final', True, True, 2, 333)),
+                  (ChannelState.CLOSED, ('final', True, True, 2, 333)),
+                  (ChannelState.PREOPENING, None), (ChannelState.OPENING, None), (ChannelState.REDEEMED, None))
+        self.assertEqual(set(ChannelState), set(calm_states) | {s for s, _e in others})
+        for name, mark, expected in marks:
+            if mark is None:
+                mine.storage.pop(BEHIND, None)
+            else:
+                mine.storage[BEHIND] = mark
+            for state in calm_states:
+                with self.subTest(name, state=state.name), mock.patch.object(mine, '_state', state):
+                    self.assertEqual(expected, self.row(mine))
+            for state, other in others:  # FINAL and None states: unchanged by any mark
+                with self.subTest(name, state=state.name), mock.patch.object(mine, '_state', state):
+                    self.assertEqual(other, self.row(mine))
+
+    async def test_b2_the_mark_goes_inert_by_real_transitions(self):
+        """acceptance 3 (contrast): the node accepts our state — our ctn passes the mark — and the record is clean again,
+        its commitment the one of our new ctn"""
+        lw = self.alice()
+        mine, theirs = self.pair(lw)  # ctn 0
+        got = []
+        mine.storage[BEHIND] = {'ctn': 2, 'final': False}
+        got.append(('ctn 0, mark 2', self.row(mine)))
+        settle_once(mine, theirs, b'\x05' * 32)  # ctn 2: not below the mark any more
+        got.append(('ctn 2, mark 2', self.row(mine)))
+        mine.storage[BEHIND] = {'ctn': 2, 'final': True}  # F2 at our ctn
+        got.append(('ctn 2, final mark 2', self.row(mine)))
+        settle_once(mine, theirs, b'\x06' * 32)  # ctn 4
+        got.append(('ctn 4, final mark 2', self.row(mine)))
+        self.assertEqual([
+            ('ctn 0, mark 2', ('stale', True, True, 0, 222)),
+            ('ctn 2, mark 2', ('clean', False, False, 2, 111)),
+            ('ctn 2, final mark 2', ('stale', True, True, 2, 222)),
+            ('ctn 4, final mark 2', ('clean', False, False, 4, 111)),
+        ], got)
+        r = mine.state_backup_record(kind_stamp)
+        self.assertEqual(4, extract_ctn_from_tx_and_chan(Transaction(r.commitment.hex()), mine))
+
+    async def test_b3_a_mark_that_cannot_be_read(self):
+        """E2: an empty mark is no mark (clean, as is_behind and get_close_options read it); a mark without its ctn, a ctn
+        that is no number, or the read raising → stale, never an exception (an exception here would leave every place
+        without a package: ChannelBackupPackageIncomplete)"""
+        lw = self.alice()
+        mine, _theirs = self.paid_once(lw)
+
+        def kinds():
+            return [r.kind for _c, r in lw.wallet_channel_state_records([mine.channel_id], kind_stamp)]
+        got = []
+        for name, mark in (('empty', {}), ('no ctn', {'final': True}), ('ctn not a number', {'ctn': 'x', 'final': False})):
+            mine.storage[BEHIND] = mark
+            got.append((name, self.row(mine), kinds()))
+        mine.storage.pop(BEHIND, None)
+        with mock.patch.object(type(mine), 'is_behind', side_effect=RuntimeError('x')):
+            got.append(('the read raising', self.row(mine), kinds()))
+        self.assertEqual([
+            ('empty', ('clean', False, False, 2, 111), ['clean']),
+            ('no ctn', ('stale', True, True, 2, 222), ['stale']),
+            ('ctn not a number', ('stale', True, True, 2, 222), ['stale']),
+            ('the read raising', ('stale', True, True, 2, 222), ['stale']),
+        ], got)
+
+    async def test_b4_read_only_with_a_mark(self):
+        """E7 of state-write measured again with a mark: the record of a behind channel changes nothing — the db, the
+        state, the ctn, the revocation store, the mark itself — and sends no channel event"""
+        import asyncio
+        lw = self.alice()
+        mine, _theirs = self.paid_once(lw)
+        events = []
+
+        def on_channel(*a):
+            events.append(a)
+        util.register_callback(on_channel, ['channel'])
+        self.addCleanup(util.unregister_callback, on_channel)
+        for mark in ({'ctn': 3, 'final': False}, {'ctn': 'x', 'final': False}):
+            mine.storage[BEHIND] = mark
+            before = (lw.db.dump(), mine.get_state(), mine.hm.log[LOCAL]['ctn'], dict(mine.revocation_store.storage))
+            self.assertEqual('stale', mine.state_backup_record(kind_stamp).kind)
+            lw.wallet_channel_state_records([mine.channel_id], kind_stamp)
+            self.assertEqual(before, (lw.db.dump(), mine.get_state(), mine.hm.log[LOCAL]['ctn'],
+                                      dict(mine.revocation_store.storage)))
+        for _i in range(5):
+            await asyncio.sleep(0.01)
+        self.assertEqual([], events)

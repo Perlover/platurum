@@ -444,6 +444,10 @@ msgstr "Ачкычтын түрү туура эмес"
 msgid "Unsupported wallet type"
 msgstr "Колдоого алынбаган капчык түрү"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Диск"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -453,6 +457,34 @@ msgstr "{} файлында {} түйүнү менен болгон каналд
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} файлында {} түйүнү менен болгон каналдын башка абалы бар: аны эки түзмөк колдонгон. Эч нерсе кайра жазылган жок."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: камдык көчүрмө файлы андан өчүрүлдү. Жаңы өзгөрүүлөр бул телефондо гана."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} жооп бербей жатат. Жаңы өзгөрүүлөр азырынча бул телефондо гана."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: аккаунтка кирүү уруксаты жокко чыгарылды. Жаңы өзгөрүүлөр бул телефондо гана."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: файл жок же ага мындан ары уруксат жок. Жаңы өзгөрүүлөр бул телефондо гана."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Google Диск текшерилүүдө…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Файл текшерилүүдө…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -492,11 +524,6 @@ msgstr "{}: бул капчык файлды ача албайт, ошондук
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Камдык көчүрмө жазылды: {}. {}: кирүү мүмкүнчүлүгү жок."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: файл жок же ага мындан ары уруксат жок. Жаңы өзгөрүүлөр бул телефондо гана."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -579,10 +606,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Камдык көчүрмө бул телефондо гана"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Файл текшерилүүдө…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -602,14 +625,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Кайра жазуу"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Кайра аракет кылуу"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: кирүү мүмкүнчүлүгү жок · капчык кайра аракет кылат"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Кайра аракет кылуу"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -623,6 +646,14 @@ msgstr "Камдык көчүрмө файлы бузулган же бул ка
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Камдык көчүрмөнүн жерине кирүү мүмкүнчүлүгү жок"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Кирүү мүмкүнчүлүгү жок: Google Дисктеги файл өчүрүлдү"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Кирүү мүмкүнчүлүгү жок: Google Дискке кирүү уруксаты жокко чыгарылды"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -663,6 +694,10 @@ msgstr[0] "Камдык көчүрмөдө: {} канал"
 msgstr[1] "Камдык көчүрмөдө: {} канал"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Диск · колдонмонун жашыруун папкасы"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Телефондун эс тутуму · Syncthing же башка колдонмо көчүрөт"
 
@@ -673,6 +708,14 @@ msgstr "Телефондун эс тутуму гана: телефон жого
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Камдык көчүрмөнү бөлүшүү"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Бул телефондо Google кызматтары жок: файл тандаңыз."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Google Дискке кирүүгө уруксат берилген жок. Башка жер тандаңыз же кайра аракет кылыңыз."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -714,6 +757,10 @@ msgstr "{node} түйүнү жооп берди: каналды жабуу өт�
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} түйүнү жооп берип жатат, ошондуктан капчык каналды сакталган көчүрмө боюнча жаппайт. Түйүндөн каналды жабууну сураныңыз: «Мажбурлап жабууну суроо»."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Камдык көчүрмө файлы өз убагында жооп берген жок же азыр окулбайт: ал жеткиликсиз же жай болушу мүмкүн (булуттагы файл). Ага жетүү мүмкүнчүлүгүн текшерип, кайра аракет кылыңыз. Сизде мындан ары жок камдык көчүрмөнү алып салса болот: файлды — калыбына келтирүү барагындагы тизмеден, жерди — Ырастоолор → Каналдардын камдык көчүрмөсү бөлүмүнөн."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -892,8 +939,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Тармак ырастоолорунда прокси күйгүзүлгөн: ал иштеп жаткан түйүндү үнсүз сыяктуу көрсөтүшү мүмкүн, ошондуктан капчык каналды өзү жаппайт. Ал {node} түйүнүнөн каналды жабууну дагы эле сурайт. Проксини өчүрүңүз же каналды өзүңүз жабыңыз."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Камдык көчүрмө файлы — калыбына келтирүү барагындагы тизмедегилердин бири же бул капчыктын өз камдык көчүрмө файлы — азыр окулбайт. Ага кирүү мүмкүнчүлүгүн текшериңиз же калыбына келтирүү барагындагы тизмеден сизде мындан ары жок файлды алып салыңыз; капчык ар бир ачылганда кайра аракет кылат."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Камдык көчүрмө файлы — калыбына келтирүү барагындагы тизмедегилердин бири же бул капчыктын өз камдык көчүрмө жери — азыр окулбайт. Ага кирүү мүмкүнчүлүгүн текшериңиз же сизде мындан ары жок камдык көчүрмөнү алып салыңыз: файлды — калыбына келтирүү барагындагы тизмеден, жерди — Ырастоолор → Каналдардын камдык көчүрмөсү бөлүмүнөн; капчык ар бир ачылганда кайра аракет кылат."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1021,6 +1068,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} жана дагы {} · өзү жаңырат"
 msgstr[1] "{} жана дагы {} · өзү жаңырат"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Google Дискке кирүү мүмкүнчүлүгү жок."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1267,6 +1318,14 @@ msgstr "Бир Seed — Lightning бир түзмөктө"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Бул каналдарды ошол эле Seed менен башка түзмөктүн Lightning түйүнү ачкан."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Google Дискке кирүүгө уруксат берилген жок. Кайра аракет кылыңыз же камдык көчүрмө файлын ачыңыз."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Google Дискте бул капчыктын камдык көчүрмөсү жок."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8020,6 +8079,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Кайда сактоо"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Диск"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Бул капчыктын жеке ачкычтары жок: ал камдык көчүрмөнү өзү жазбайт. «Кол менен бөлүшүү» гана мүмкүн."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Бул телефондо Google кызматтары жок: файл тандаңыз."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Google Диск туташтырылууда…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Seed сөздөрүңүздөн (эгер кошкон болсоңуз, өз сөздөрүңүздөн да) алынган ачкыч менен шифрленген: Google аны окуй албайт. Аккаунтуңуздагы колдонмонун жашыруун папкасында сакталат жана канал кошулганда жана төлөмдөрдөн кийин өзү жаңыланат."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8054,10 +8133,6 @@ msgid "A file you choose"
 msgstr "Өзүңүз тандаган файл"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Бул капчыктын жеке ачкычтары жок: ал камдык көчүрмөнү өзү жазбайт. «Кол менен бөлүшүү» гана мүмкүн."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Мисалы, Nextcloud папкасында же Syncthing башка түзмөккө көчүргөн папкада. «Жүктөлүп алынгандар» жана бул телефондо гана бар башка папкалар телефон жоголгондон коргобойт."
 
@@ -8072,6 +8147,10 @@ msgstr "Кол менен бөлүшүү"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Ар бир жаңы каналдан кийин камдык көчүрмөнү өзүңүз жөнөтөсүз: электрондук почта менен, Telegram-га, Nextcloud-ка же каалаган колдонмого. Канал ачуу аны күтпөйт."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "F-Droid версиясына өтүп жатасызбы? Адегенде камдык көчүрмө файлын сактаңыз: ал версия Google Дисктеги камдык көчүрмөнү таппайт."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8092,6 +8171,10 @@ msgstr "Азырынча каналдар жок: камдык көчүрмөг�
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Камдык көчүрмөдөн каражатты кайтаруу"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Файл, сап, QR-код же Google Диск"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8128,6 +8211,18 @@ msgstr "Эгер бул капчыкта Lightning каналдары болсо
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Дагы бир камдык көчүрмө кошуу"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Камдык көчүрмөнү Google Дисктен табуу"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Эски телефондогудай эле Google аккаунту"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Башка аккаунтту колдонуп көрүү"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12210,6 +12305,10 @@ msgstr "OTP купуя ачкычын суроо"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Шарттар жана жоболор"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Камдык көчүрмө файлы — калыбына келтирүү барагындагы тизмедегилердин бири же бул капчыктын өз камдык көчүрмө файлы — азыр окулбайт. Ага кирүү мүмкүнчүлүгүн текшериңиз же калыбына келтирүү барагындагы тизмеден сизде мындан ары жок файлды алып салыңыз; капчык ар бир ачылганда кайра аракет кылат."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

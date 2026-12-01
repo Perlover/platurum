@@ -140,6 +140,32 @@ M3Page {
                 Layout.fillWidth: true
                 visible: restore.phase === 'find' || root._adding
                 enabled: !restore.busy
+                // BR-260 (track cloud-place, plan v2 D5, Ф7): first, in the build with a cloud that works on this phone
+                M3ListItem {
+                    objectName: 'channelBackupRestoreCloud'
+                    visible: restore.cloudShown
+                    leadingIconName: 'cloud'
+                    headlineMaxLines: 2
+                    headline: qsTranslate('ChannelBackup', 'Find the backup in Google Drive')
+                    supporting: qsTranslate('ChannelBackup', 'The same Google account as on the old phone')
+                    supportingMaxLines: 3
+                    onClicked: {
+                        root._adding = false
+                        restore.findInCloud()
+                    }
+                }
+                // after a find that found no backup of this wallet: the consent window again, for another account
+                M3ListItem {
+                    objectName: 'channelBackupRestoreCloudAgain'
+                    visible: restore.cloudShown && restore.cloudEmpty
+                    leadingIconName: 'sync'
+                    headlineMaxLines: 2
+                    headline: qsTranslate('ChannelBackup', 'Try another account')
+                    onClicked: {
+                        root._adding = false
+                        restore.findInCloudAgain()
+                    }
+                }
                 M3ListItem {
                     objectName: 'channelBackupRestoreFile'
                     leadingIconName: 'open_in_new'

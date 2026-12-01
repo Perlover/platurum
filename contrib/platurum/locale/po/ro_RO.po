@@ -446,6 +446,10 @@ msgstr "Tip de cheie greșit"
 msgid "Unsupported wallet type"
 msgstr "Tip de portofel neacceptat"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -455,6 +459,34 @@ msgstr "{} conține o stare mai nouă a canalului cu {} decât are acest telefon
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} conține o altă stare a canalului cu {}: l-au folosit două dispozitive. Nimic nu este suprascris."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: fișierul copiei de rezervă a fost șters de acolo. Modificările noi sunt doar pe acest telefon."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} nu răspunde. Deocamdată, modificările noi sunt doar pe acest telefon."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: accesul la cont a fost retras. Modificările noi sunt doar pe acest telefon."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: fișierul a dispărut sau accesul la el nu mai este permis. Modificările noi sunt doar pe acest telefon."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Se verifică Google Drive…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Se verifică fișierul…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -494,11 +526,6 @@ msgstr "{}: acest portofel nu poate deschide fișierul, așa că nu îl suprascr
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Copia de rezervă este scrisă în {}. {}: fără acces."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: fișierul a dispărut sau accesul la el nu mai este permis. Modificările noi sunt doar pe acest telefon."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -581,10 +608,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Copie de rezervă doar pe acest telefon"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Se verifică fișierul…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -605,14 +628,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Scrie din nou"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Reîncearcă"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: fără acces · portofelul va reîncerca"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Reîncearcă"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -626,6 +649,14 @@ msgstr "Fișierul copiei de rezervă este deteriorat sau nu este al acestui port
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Fără acces la locul copiei de rezervă"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Fără acces: fișierul din Google Drive a fost șters"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Fără acces: accesul la Google Drive a fost retras"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -667,6 +698,10 @@ msgstr[1] "În copia de rezervă: {} canale"
 msgstr[2] "În copia de rezervă: {} de canale"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · dosarul ascuns al aplicației"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Memoria telefonului · copiată de Syncthing sau altă aplicație"
 
@@ -677,6 +712,14 @@ msgstr "Doar memoria telefonului: nu protejează în cazul pierderii telefonului
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Partajează copia de rezervă"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Pe acest telefon nu există servicii Google: alege un fișier."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Accesul la Google Drive nu a fost acordat. Alege alt loc sau încearcă din nou."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -718,6 +761,10 @@ msgstr "Nodul {node} a răspuns: cererea de închidere a canalului a fost livrat
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "Nodul {node} răspunde, așa că portofelul nu închide canalul din copia salvată. Cere-i să închidă canalul: „Cerere de închidere forțată”."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Un fișier al copiei de rezervă nu a răspuns la timp sau nu poate fi citit acum: poate fi inaccesibil sau lent (un fișier în cloud). Verifică accesul la el și încearcă din nou. O copie de rezervă pe care nu o mai ai poate fi scoasă: un fișier din lista de pe pagina de restaurare, un loc în Setări → „Copie de rezervă a canalelor”."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -899,8 +946,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "În setările de rețea este activat un proxy: din cauza lui, un nod care funcționează poate părea că tace, așa că portofelul nu închide singur canalul. Îi cere în continuare nodului {node} să-l închidă. Dezactivează proxy-ul sau închide singur canalul."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Un fișier al copiei de rezervă — unul din lista de pe pagina de restaurare sau propriul fișier al copiei de rezervă al acestui portofel — nu poate fi citit acum. Verifică accesul la el sau scoate din lista de pe pagina de restaurare un fișier pe care nu îl mai ai; portofelul încearcă din nou de fiecare dată când este deschis."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Un fișier al copiei de rezervă — unul din lista de pe pagina de restaurare sau propriul loc al copiei de rezervă al acestui portofel — nu poate fi citit acum. Verifică accesul la el sau scoate o copie de rezervă pe care nu o mai ai: un fișier din lista de pe pagina de restaurare, un loc în Setări → „Copie de rezervă a canalelor”; portofelul încearcă din nou de fiecare dată când este deschis."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1031,6 +1078,10 @@ msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} și încă {} · se actualizează singură"
 msgstr[1] "{} și încă {} · se actualizează singură"
 msgstr[2] "{} și încă {} · se actualizează singură"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Fără acces la Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1286,6 +1337,14 @@ msgstr "Un set de cuvinte — Lightning pe un dispozitiv"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Aceste canale au fost deschise de nodul Lightning al altui dispozitiv cu aceeași frază secretă."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Accesul la Google Drive nu a fost acordat. Încearcă din nou sau deschide un fișier cu copia de rezervă."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "În Google Drive nu există nicio copie de rezervă a acestui portofel."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8058,6 +8117,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Unde o păstrezi"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Acest portofel nu are chei private: nu scrie singur copia de rezervă. Este posibil doar „Partajează manual”."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Pe acest telefon nu există servicii Google: alege un fișier."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Se conectează la Google Drive…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Criptată cu o cheie din cuvintele tale secrete (și din cuvintele personalizate, dacă le-ai adăugat): Google nu o poate citi. Este păstrată într-un dosar ascuns al aplicației din contul tău și se actualizează singură când se adaugă un canal și după plăți."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8092,10 +8171,6 @@ msgid "A file you choose"
 msgstr "Un fișier ales de tine"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Acest portofel nu are chei private: nu scrie singur copia de rezervă. Este posibil doar „Partajează manual”."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "De exemplu, într-un dosar Nextcloud sau într-un dosar pe care Syncthing îl copiază pe alt dispozitiv. „Descărcări” și alte dosare care există doar pe acest telefon nu protejează în cazul pierderii lui."
 
@@ -8110,6 +8185,10 @@ msgstr "Partajează manual"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "După fiecare canal nou, trimiți singur copia de rezervă: prin e-mail, în Telegram, Nextcloud sau orice aplicație. Deschiderea unui canal nu o așteaptă."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Treci la versiunea F-Droid? Salvează mai întâi fișierul copiei de rezervă: acea versiune nu găsește copia de rezervă în Google Drive."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8130,6 +8209,10 @@ msgstr "Încă nu există canale: nu ai ce copia."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Recuperează fonduri dintr-o copie de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Un fișier, un text, un cod QR sau Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8166,6 +8249,18 @@ msgstr "Dacă acest portofel avea canale Lightning, copia lor de rezervă te aju
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Adaugă altă copie de rezervă"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Găsește copia de rezervă în Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Același cont Google ca pe telefonul vechi"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Încearcă alt cont"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12266,6 +12361,10 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Un fișier al copiei de rezervă — unul din lista de pe pagina de restaurare sau propriul fișier al copiei de rezervă al acestui portofel — nu poate fi citit acum. Verifică accesul la el sau scoate din lista de pe pagina de restaurare un fișier pe care nu îl mai ai; portofelul încearcă din nou de fiecare dată când este deschis."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

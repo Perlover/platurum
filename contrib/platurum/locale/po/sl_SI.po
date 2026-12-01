@@ -448,6 +448,10 @@ msgstr "Napačna vrsta ključa"
 msgid "Unsupported wallet type"
 msgstr "Nepodprta vrsta denarnice"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -457,6 +461,34 @@ msgstr "V {} je novejše stanje kanala z vozliščem {}, kot ga ima ta telefon. 
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "V {} je drugačno stanje kanala z vozliščem {}: uporabljali sta ga dve napravi. Nič ni prepisano."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: datoteka varnostne kopije je bila iz njega izbrisana. Nove spremembe so samo na tem telefonu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} se ne odziva. Nove spremembe so zaenkrat samo na tem telefonu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: dostop do računa je bil preklican. Nove spremembe so samo na tem telefonu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: datoteke ni več ali dostop do nje ni več dovoljen. Nove spremembe so samo na tem telefonu."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Preverjam Google Drive…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Preverjam datoteko…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -496,11 +528,6 @@ msgstr "{}: denarnica te datoteke ne more odpreti, zato je sama ne prepiše."
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Varnostna kopija je zapisana v {}. {}: ni dostopa."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: datoteke ni več ali dostop do nje ni več dovoljen. Nove spremembe so samo na tem telefonu."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -583,10 +610,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Varnostna kopija samo na tem telefonu"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Preverjam datoteko…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -608,14 +631,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Zapiši znova"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Poskusi znova"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: ni dostopa · denarnica bo poskusila znova"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Poskusi znova"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -629,6 +652,14 @@ msgstr "Datoteka varnostne kopije je poškodovana ali ni od te denarnice"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Ni dostopa do mesta varnostne kopije"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Ni dostopa: datoteka v Google Drive je bila izbrisana"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Ni dostopa: dostop do Google Drive je bil preklican"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -671,6 +702,10 @@ msgstr[2] "V varnostni kopiji: {} kanali"
 msgstr[3] "V varnostni kopiji: {} kanalov"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · skrita mapa aplikacije"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Pomnilnik telefona · kopira Syncthing ali druga aplikacija"
 
@@ -681,6 +716,14 @@ msgstr "Samo pomnilnik telefona: ne ščiti pred izgubo telefona."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Deli varnostno kopijo"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Na tem telefonu ni storitev Google: izberite datoteko."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Dostop do Google Drive ni bil odobren. Izberite drugo mesto ali poskusite znova."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -722,6 +765,10 @@ msgstr "Vozlišče {node} se je odzvalo: zahteva za zaprtje kanala je dostavljen
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "Vozlišče {node} se odziva, zato denarnica ne zapre kanala iz shranjene kopije. Prosite ga, naj zapre kanal: „Zahtevaj prisilno zaprtje“."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Datoteka varnostne kopije se ni odzvala pravočasno ali je zdaj ni mogoče prebrati: morda je nedosegljiva ali počasna (datoteka v oblaku). Preverite dostop do nje in poskusite znova. Varnostno kopijo, ki je nimate več, lahko odstranite: datoteko s seznama na strani za obnovitev, mesto v Nastavitvah → „Varnostna kopija kanalov“."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -906,8 +953,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "V omrežnih nastavitvah je vklopljen posredniški strežnik: zaradi njega je lahko delujoče vozlišče videti tiho, zato denarnica kanala ne zapre sama. Vozlišče {node} še vedno prosi, naj ga zapre. Izklopite posredniški strežnik ali kanal zaprite sami."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Datoteke varnostne kopije – ene s seznama na strani za obnovitev ali lastne datoteke varnostne kopije te denarnice – zdaj ni mogoče prebrati. Preverite dostop do nje ali odstranite s seznama na strani za obnovitev datoteko, ki je nimate več; denarnica poskusi znova vsakič, ko se odpre."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Datoteke varnostne kopije – ene s seznama na strani za obnovitev ali lastnega mesta varnostne kopije te denarnice – zdaj ni mogoče prebrati. Preverite dostop do nje ali odstranite varnostno kopijo, ki je nimate več: datoteko s seznama na strani za obnovitev, mesto v Nastavitvah → „Varnostna kopija kanalov“; denarnica poskusi znova vsakič, ko se odpre."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1041,6 +1088,10 @@ msgstr[0] "{} in še {} · se posodablja sama"
 msgstr[1] "{} in še {} · se posodablja sama"
 msgstr[2] "{} in še {} · se posodablja sama"
 msgstr[3] "{} in še {} · se posodablja sama"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Ni dostopa do Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1305,6 +1356,14 @@ msgstr "En nabor besed — Lightning na eni napravi"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Te kanale je odprlo vozlišče Lightning druge naprave z istim semenom."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Dostop do Google Drive ni bil odobren. Poskusite znova ali odprite datoteko varnostne kopije."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "V Google Drive ni varnostne kopije te denarnice."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8096,6 +8155,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kje jo hraniti"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ta denarnica nima zasebnih ključev: varnostne kopije ne zapisuje sama. Mogoče je samo „Deli ročno“."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Na tem telefonu ni storitev Google: izberite datoteko."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Povezujem Google Drive…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Šifrirana s ključem iz vaših besed semena (in besed po meri, če ste jih dodali): Google je ne more prebrati. Hrani se v skriti mapi aplikacije v vašem računu in se sama posodobi, ko se doda kanal, in po plačilih."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8130,10 +8209,6 @@ msgid "A file you choose"
 msgstr "Datoteka, ki jo izberete"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ta denarnica nima zasebnih ključev: varnostne kopije ne zapisuje sama. Mogoče je samo „Deli ročno“."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Na primer v mapi Nextcloud ali v mapi, ki jo Syncthing kopira v drugo napravo. „Prenosi“ in druge mape, ki so samo na tem telefonu, ne ščitijo pred njegovo izgubo."
 
@@ -8148,6 +8223,10 @@ msgstr "Deli ročno"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Po vsakem novem kanalu varnostno kopijo pošljete sami: po e-pošti, v Telegram, Nextcloud ali katero koli aplikacijo. Odpiranje kanala na to ne čaka."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Prehajate na različico F-Droid? Najprej shranite datoteko varnostne kopije: tista različica varnostne kopije v Google Drive ne najde."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8168,6 +8247,10 @@ msgstr "Kanalov še ni: ničesar ni treba varnostno kopirati."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Povrni sredstva iz varnostne kopije"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Datoteka, niz, koda QR ali Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8204,6 +8287,18 @@ msgstr "Če je imela ta denarnica kanale Lightning, vam njihova varnostna kopija
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Dodaj še eno varnostno kopijo"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Poišči varnostno kopijo v Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Isti račun Google kot na starem telefonu"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Poskusi z drugim računom"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12322,6 +12417,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Datoteke varnostne kopije – ene s seznama na strani za obnovitev ali lastne datoteke varnostne kopije te denarnice – zdaj ni mogoče prebrati. Preverite dostop do nje ali odstranite s seznama na strani za obnovitev datoteko, ki je nimate več; denarnica poskusi znova vsakič, ko se odpre."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

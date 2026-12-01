@@ -27,7 +27,7 @@ from electrum.lnworker import ChannelBackupImportStopped, ChannelBackupPeerUnrea
 
 from .auth import AuthMixin, auth_protect
 from . import qesaf
-from .qechannelbackup import WalletStopped, MAX_READ
+from .qechannelbackup import WalletStopped, MAX_READ, is_cloud_place, cloud_label
 from .qetypes import QEAmount
 
 if TYPE_CHECKING:
@@ -553,6 +553,131 @@ class QEChannelBackupRestore(AuthMixin, QObject):
         backup = self.backup
         return backup.documents if backup is not None else qesaf.get_documents()
 
+    # --- BR-260 (track cloud-place, plan v2 D5): «Find the backup in Google Drive» ---
+
+    _cloud_empty = False   # the last find in the cloud found no backup of this wallet: «Try another account» is offered
+
+    @staticmethod
+    def _cloud():
+        from . import qecloud
+        return qecloud.get_cloud()
+
+    @pyqtProperty(bool, notify=changed)
+    def cloudShown(self):
+        """the Drive row: a build with a cloud that can work on this phone, a wallet with private keys (V4); no I/O"""
+        cloud = self._cloud()
+        backup = self.backup
+        if not cloud.present or backup is None or backup.nokeys():
+            return False
+        try:
+            return bool(cloud.available())
+        except Exception:
+            return False
+
+    @pyqtProperty(bool, notify=changed)
+    def cloudEmpty(self):
+        return bool(self._cloud_empty)
+
+    @pyqtSlot()
+    def findInCloud(self):
+        """the cloud's consent, then EVERY file of the app's folder through the same reader and ONE import; the files that
+        brought this wallet's packages become restore sources. Nothing of the cloud is called before this tap."""
+        if self._busy or not self.cloudShown:
+            return
+        self._busy = True
+        self._error = ''
+        self._cloud_empty = False
+        self.changed.emit()
+        ref = self._ref
+        try:
+            self._cloud().connect(lambda code: _post(ref, '_on_cloud_consent', code))
+        except Exception:
+            _logger.exception('channel restore: the consent of the cloud')
+            self._on_cloud_consent('io')
+
+    @pyqtSlot()
+    def findInCloudAgain(self):
+        """«Try another account»: what the provider keeps of the account is dropped (no I/O), then the find again"""
+        if self._busy:
+            return
+        try:
+            self._cloud().forget()
+        except Exception:
+            _logger.exception('channel restore: forgetting the cloud account')
+        self.findInCloud()
+
+    def _cloud_failed(self, code: str) -> None:
+        self._busy = False
+        if code == 'unavailable':
+            self._error = _('No Google services on this phone: choose a file.', context='ChannelBackup')
+        elif code == 'refused':
+            self._error = _('Google Drive access was not given. Try again, or open a backup file.', context='ChannelBackup')
+        else:
+            self._error = _('{} does not answer.', context='ChannelBackup').format(cloud_label())
+        self.changed.emit()
+
+    def _on_cloud_consent(self, code: str) -> None:
+        if code != 'ok':
+            self._cloud_failed(code)
+            return
+        cloud = self._cloud()
+        docs = self._documents()
+        ref = self._ref
+
+        def task():
+            items, error = [], None
+            try:
+                for uri, name in cloud.list_backups():
+                    if not is_cloud_place({'uri': uri}):
+                        continue  # plan v2 N2: never a document the router would hand to the base
+                    try:
+                        items.append((uri, name, docs.read(uri, MAX_READ + 1)))
+                    except qesaf.DocumentGone:
+                        continue  # gone between the list and the read: it holds nothing
+            except qesaf.DocumentNoAccess:
+                error = 'refused'
+            except Exception as e:  # plan v2 E2: one file that does not read ends the whole find — never a silent drop
+                _logger.info(f'channel restore: the cloud folder did not read: {type(e).__name__}')
+                error = 'io'
+            finally:
+                docs.thread_done()  # the router: the base (jnius) and the cloud (plan v2 E1)
+            _post(ref, '_on_cloud_read', items, error)
+        threading.Thread(target=task, name='channel-restore-cloud', daemon=True).start()
+
+    def _on_cloud_read(self, items, error):
+        if error is not None:
+            self._cloud_failed(error)
+            return
+        lw, backup = self.lnworker, self.backup
+        if lw is None or backup is None:
+            self._busy = False
+            self._error = kind_text('notbackup')
+            self.changed.emit()
+            return
+        packages, sources, refusal = [], [], None
+        for uri, name, data in items:
+            source = lw.read_channel_backup_source(data, legacy=False) if len(data) <= MAX_READ else None
+            kind = source.kind if source is not None else 'notbackup'
+            if kind in ('newer', 'locked', 'nokeys'):  # plan v2 E6 (+ V4): this wallet's file the app cannot use now
+                refusal = refusal or (kind, source.message)
+            elif kind == 'records' and source.packages:
+                packages.extend(source.packages)
+                sources.append((uri, name))
+            # else: another wallet's file, empty, not a backup — not this wallet's
+        self._busy = False
+        if refusal is not None:
+            self._error = kind_text(*refusal)
+            self.changed.emit()
+            return
+        if not packages:
+            self._cloud_empty = True
+            self._error = _('There is no backup of this wallet in Google Drive.', context='ChannelBackup')
+            self.changed.emit()
+            return
+        if self._import_packages(packages):
+            for uri, name in sources:
+                lw.note_saved_state_source(uri, name)
+
     def _read_document(self, uri: str, *, legacy: bool, source: bool = False) -> None:
         docs = self._documents()
         self._busy = True
@@ -606,7 +731,13 @@ class QEChannelBackupRestore(AuthMixin, QObject):
             self._error = kind_text(source.kind, source.message)
             self.changed.emit()
             return False
-        packages = list(source.packages)
+        return self._import_packages(list(source.packages))
+
+    def _import_packages(self, packages) -> bool:
+        """the packages of one source (a file, a string) or of every file of the cloud's folder (BR-260, plan v2 D5):
+        merge, import, ONE store write; True when it brought a package of this wallet"""
+        lw, backup = self.lnworker, self.backup
+        self._error = ''
         self._packages.extend(packages)
         from electrum.lnutil import ImportedChannelBackupStorage
         for p in packages:  # where each channel's record comes from (the groups of the list)
@@ -790,7 +921,10 @@ class QEChannelBackupRestore(AuthMixin, QObject):
                 read = _('Read {date}', context='ChannelBackup').format(date=format_time(int(e['read_ts'])))
             else:
                 read = _('Could not be read {date}', context='ChannelBackup').format(date=format_time(int(e['read_ts'])))
-            rows.append({'uri': uri, 'name': e.get('name') or uri, 'read': read, 'depends': depends,
+            name = e.get('name') or uri
+            if is_cloud_place({'uri': uri}):  # BR-260 (plan v2 S-U): a file of the hidden folder, where it is
+                name = _('{} · {}', context='ChannelBackup').format(cloud_label(), e.get('name') or uri)
+            rows.append({'uri': uri, 'name': name, 'read': read, 'depends': depends,
                          'dependsText': depends_text(kind) if depends else ''})
         return rows
 

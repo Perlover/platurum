@@ -32,7 +32,7 @@ from electrum.lnchannel import ChannelState
 from electrum.address_synchronizer import TX_HEIGHT_LOCAL
 
 from .qechannelbackup import (load_store, update_store, set_gate, clear_gate, WalletStopped, StateView, FAILED,
-                              place_status_text, PlaceResult)
+                              place_status_text, PlaceResult, place_label, is_cloud_place)
 
 if TYPE_CHECKING:
     from electrum.wallet import Abstract_Wallet
@@ -127,7 +127,7 @@ def _places(store) -> List[dict]:
 
 
 def _names(places: List[dict]) -> str:
-    first = places[0].get('name') or ''
+    first = place_label(places[0])  # BR-260 (plan v2 D4): «Google Drive» for a place in the cloud
     others = len(places) - 1
     if others <= 0:
         return first
@@ -153,19 +153,19 @@ def badge_view(store: dict, *, nokeys: bool) -> Dict[str, Any]:
     failing = [p for p in places if p.get('error') in FAILED]
     if failing:
         return {'chosen': True, 'tone': 'noaccess', 'title': title,
-                'line': _('No access to {}', context='ChannelBackup').format(failing[0].get('name')),
+                'line': _('No access to {}', context='ChannelBackup').format(place_label(failing[0])),
                 'sub': _('Opening will wait until the backup is written. Check the place or choose another.',
                          context='ChannelBackup')}
     if not places:
         line = _('Share manually · you send it after opening', context='ChannelBackup')
     elif manual:
-        line = _('{} · updates by itself · and manually', context='ChannelBackup').format(places[0].get('name'))
+        line = _('{} · updates by itself · and manually', context='ChannelBackup').format(place_label(places[0]))
     elif len(places) == 1:
-        line = _('{} · updates by itself', context='ChannelBackup').format(places[0].get('name'))
+        line = _('{} · updates by itself', context='ChannelBackup').format(place_label(places[0]))
     else:
         n = len(places) - 1
         line = ngettext('{} and {} more · updates by itself', '{} and {} more · updates by itself', n,
-                        context='ChannelBackup').format(places[0].get('name'), n)
+                        context='ChannelBackup').format(place_label(places[0]), n)
     return {'chosen': True, 'tone': 'calm', 'title': title, 'line': line, 'sub': ''}
 
 
@@ -721,10 +721,13 @@ class QEChannelGate(QObject):
 
     def _reason(self, p: dict, error: Optional[str]) -> str:
         """the line under [own.fail.text]: why this place failed (plan v2 Р4)"""
+        cloud = is_cloud_place(p)
         if error in ('no_access', 'gone'):
-            return _('No access to the file.', context='ChannelBackup')
-        if error == 'io':
-            return _('{} does not answer.', context='ChannelBackup').format(p.get('provider') or p.get('name'))
+            return (_('No access to Google Drive.', context='ChannelBackup') if cloud
+                    else _('No access to the file.', context='ChannelBackup'))
+        if error == 'io':  # BR-260 (plan v2 E8): a place in the cloud is «Google Drive» whatever its provider field holds
+            return _('{} does not answer.', context='ChannelBackup').format(
+                place_label(p) if cloud else (p.get('provider') or p.get('name')))
         # the sheet's line of slice 1; BR-267 (plan v2 D7): the two stops of rule (г)
         if error in ('unreadable', 'other_node', 'diverged', 'second_device', 'state_ahead', 'state_conflict'):
             return place_status_text(dict(p, error=error), self.backup.package(), set(), in_sheet=True,
@@ -744,7 +747,7 @@ class QEChannelGate(QObject):
             pid, err = failing[0]
             p = places.get(pid, {'name': pid})
             lines.append(_('The channel with {} is ready, but its backup could not be written to {}.',
-                           context='ChannelBackup').format(self._alias(g.cid), p.get('name')))
+                           context='ChannelBackup').format(self._alias(g.cid), place_label(p)))
             lines.append(self._reason(p, err))
         lines.append(_('The opening transaction has not been sent yet: your funds have not moved.',
                        context='ChannelBackup'))

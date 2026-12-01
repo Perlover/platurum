@@ -37,3 +37,41 @@ pt_BR	WCScriptAndDerivation|	legacy (p2pkh)	script type name: the technical name
 sk_SK	Preferences|	Nostr Cosigner	plugin name (proper name)
 sk_SK	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
 sv_SE	WCScriptAndDerivation|	p2sh-segwit multisig (p2wsh-p2sh)	script type name: the technical names are written in English in this language too (wizard list next to the code)
+ar_SA	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+ar_SA	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+de_DE	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+de_DE	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+el_GR	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+el_GR	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+eo_UY	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+eo_UY	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+es_ES	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+es_ES	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+fa_IR	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+fa_IR	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+fr_FR	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+fr_FR	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+hu_HU	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+hu_HU	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+hy_AM	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+hy_AM	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+id_ID	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+id_ID	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+it_IT	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+it_IT	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+nl_NL	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+nl_NL	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+pt_BR	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+pt_BR	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+pt_PT	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+pt_PT	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+ro_RO	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+ro_RO	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+sl_SI	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+sl_SI	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+sv_SE	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+sv_SE	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+tr_TR	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+tr_TR	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+vi_VN	ChannelBackup	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language
+vi_VN	ChannelBackup|	Google Drive	Google's product name (the Google Drive place, BR-260 cloud-place): kept as Google's own apps write it in this language

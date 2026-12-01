@@ -436,6 +436,10 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -445,6 +449,34 @@ msgstr "{} a csatorna ({}) újabb állapotát tartalmazza, mint ami ezen a telef
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} a csatorna ({}) egy másik állapotát tartalmazza: két eszköz használta. Semmi sincs felülírva."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: a biztonsági mentés fájlját törölték onnan. Az új változások csak ezen a telefonon vannak."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} nem válaszol. Az új változások egyelőre csak ezen a telefonon vannak."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: a fiókhoz való hozzáférést visszavonták. Az új változások csak ezen a telefonon vannak."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: a fájl eltűnt, vagy már nincs rá engedély. Az új változások csak ezen a telefonon vannak."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Google Drive ellenőrzése…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Fájl ellenőrzése…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -484,11 +516,6 @@ msgstr "{}: ez a tárca nem tudja megnyitni a fájlt, ezért magától nem írja
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "A biztonsági mentés ide íródott: {}. {}: nincs hozzáférés."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: a fájl eltűnt, vagy már nincs rá engedély. Az új változások csak ezen a telefonon vannak."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -571,10 +598,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Biztonsági mentés csak ezen a telefonon"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Fájl ellenőrzése…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -594,14 +617,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Újraírás"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: nincs hozzáférés · a tárca újrapróbálja"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -615,6 +638,14 @@ msgstr "A biztonsági mentés fájlja sérült, vagy nem ehhez a tárcához tart
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Nincs hozzáférés a biztonsági mentés helyéhez"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Nincs hozzáférés: a Google Drive-on lévő fájlt törölték"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Nincs hozzáférés: a Google Drive-hoz való hozzáférést visszavonták"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -655,6 +686,10 @@ msgstr[0] "A biztonsági mentésben: {} csatorna"
 msgstr[1] "A biztonsági mentésben: {} csatorna"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · rejtett alkalmazásmappa"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefon memóriája · Syncthing vagy más alkalmazás másolja"
 
@@ -665,6 +700,14 @@ msgstr "Csak a telefon memóriája: nem véd a telefon elvesztése ellen."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Biztonsági mentés megosztása"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Ezen a telefonon nincsenek Google-szolgáltatások: válassz egy fájlt."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Nem adtál hozzáférést a Google Drive-hoz. Válassz másik helyet, vagy próbáld újra."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -706,6 +749,10 @@ msgstr "{node} válaszolt: a csatorna lezárására vonatkozó kérés kézbesí
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} válaszol, ezért a tárca nem zárja le a csatornát a mentett másolat alapján. Kérd meg a csomópontot, hogy zárja le a csatornát: „Kényszerített lezárás kérelmezése”."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Egy biztonsági mentés fájlja nem válaszolt időben, vagy most nem olvasható: lehet, hogy nem érhető el, vagy lassú (egy fájl a felhőben). Ellenőrizd, hogy hozzáférsz-e, és próbáld újra. Egy biztonsági mentést, amely már nincs meg neked, eltávolíthatsz: egy fájlt a visszaállítási oldalon lévő listából, egy helyet a Beállítások → „Csatorna biztonsági mentés” alatt."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -884,8 +931,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "A hálózati beállításokban be van kapcsolva egy proxy: miatta egy működő csomópont némának tűnhet, ezért a tárca nem zárja le magától a csatornát. Továbbra is kéri a csomópontot ({node}), hogy zárja le. Kapcsold ki a proxyt, vagy zárd le magad a csatornát."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Egy biztonsági mentés fájlja — a visszaállítási oldalon lévő listából, vagy a tárca saját biztonsági mentésének fájlja — most nem olvasható. Ellenőrizd a hozzáférést, vagy távolíts el a visszaállítási oldalon lévő listából egy olyan fájlt, amely már nincs meg neked; a tárca minden megnyitáskor újra próbálkozik."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Egy biztonsági mentés fájlja — a visszaállítási oldalon lévő listából, vagy a tárca saját biztonsági mentési helye — most nem olvasható. Ellenőrizd a hozzáférést, vagy távolíts el egy biztonsági mentést, amely már nincs meg neked: egy fájlt a visszaállítási oldalon lévő listából, egy helyet a Beállítások → „Csatorna biztonsági mentés” alatt; a tárca minden megnyitáskor újra próbálkozik."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1013,6 +1060,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} és még {} · magától frissül"
 msgstr[1] "{} és még {} · magától frissül"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Nincs hozzáférés a Google Drive-hoz."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1259,6 +1310,14 @@ msgstr "Egy mag — Lightning egy eszközön"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Ezeket a csatornákat egy másik, ugyanezzel a maggal rendelkező eszköz Lightning csomópontja nyitotta."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Nem adtál hozzáférést a Google Drive-hoz. Próbáld újra, vagy nyiss meg egy biztonsági mentési fájlt."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "A Google Drive-on nincs biztonsági mentés erről a tárcáról."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -7986,6 +8045,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Hol tárold"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ennek a tárcának nincsenek titkos kulcsai: magától nem írja ki a biztonsági mentést. Csak a „Megosztás kézzel” lehetséges."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Ezen a telefonon nincsenek Google-szolgáltatások: válassz egy fájlt."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Csatlakozás a Google Drive-hoz…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "A magszavaidból (és a saját szavaidból, ha hozzáadtad őket) származó kulccsal titkosítva: a Google nem tudja elolvasni. A fiókod egy rejtett alkalmazásmappájában van, és magától frissül, amikor csatorna adódik hozzá, valamint fizetések után."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8020,10 +8099,6 @@ msgid "A file you choose"
 msgstr "Egy általad választott fájl"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ennek a tárcának nincsenek titkos kulcsai: magától nem írja ki a biztonsági mentést. Csak a „Megosztás kézzel” lehetséges."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Például egy Nextcloud-mappában, vagy egy olyan mappában, amelyet a Syncthing egy másik eszközre másol. A Letöltések és a többi, csak ezen a telefonon lévő mappa nem véd a telefon elvesztése ellen."
 
@@ -8038,6 +8113,10 @@ msgstr "Megosztás kézzel"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Minden új csatorna után te küldöd el a biztonsági mentést: e-mailben, Telegramra, Nextcloudba vagy bármely alkalmazásba. A csatorna megnyitása nem vár rá."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Átállsz az F-Droid-verzióra? Előbb mentsd el a biztonsági mentés fájlját: az a verzió nem találja meg a biztonsági mentést a Google Drive-on."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8058,6 +8137,10 @@ msgstr "Még nincsenek csatornák: nincs mit menteni."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Pénz visszaszerzése biztonsági mentésből"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Fájl, szöveg, QR-kód vagy Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8094,6 +8177,18 @@ msgstr "Ha ebben a tárcában Lightning csatornák voltak, a biztonsági mentés
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Másik biztonsági mentés hozzáadása"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Biztonsági mentés keresése a Google Drive-on"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Ugyanaz a Google-fiók, mint a régi telefonon"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Másik fiók kipróbálása"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12173,6 +12268,10 @@ msgstr "OTP titok kérése"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Egy biztonsági mentés fájlja — a visszaállítási oldalon lévő listából, vagy a tárca saját biztonsági mentésének fájlja — most nem olvasható. Ellenőrizd a hozzáférést, vagy távolíts el a visszaállítási oldalon lévő listából egy olyan fájlt, amely már nincs meg neked; a tárca minden megnyitáskor újra próbálkozik."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

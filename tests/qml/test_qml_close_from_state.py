@@ -50,8 +50,13 @@ T_BROKEN = 'The saved state does not match this channel and cannot be used.'
 T_CLOSED = 'The channel is already being closed on the blockchain.'
 T_SYNC = 'The wallet has not read this channel from the blockchain yet. Try again when it has.'
 T_PROVEN = 'Kestrel showed that this copy is out of date: the channel cannot be closed from it.'
-T_UNREAD = ('A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to '
-            'it and try again.')
+# BR-260 (track cloud-place, plan v2 D6 / E5): `unread` names the two exits (the restore list, Settings); `attempt_old` keeps the
+# text `unread` had before
+T_UNREAD = ('A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). '
+            'Check access to it and try again. A backup you no longer have can be removed: a file from the list on the '
+            'restore page, a place in Settings → Channel backup.')
+T_ATTEMPT_OLD = ('A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to '
+                 'it and try again.')
 T_NEWER = ('A newer saved state of this channel was found while checking. Try again: the wallet then uses the newest '
            'one.')
 T_PUBLISHED = 'The closing transaction from the saved copy already exists. Its progress is on the channel page.'
@@ -386,7 +391,7 @@ class TestTheWindowRows(_Window):
     async def test_c_w3_every_code_has_its_line(self):
         """V5: the line of every refusal code of report §9 (+ the two halves of our own network), never empty"""
         table = {'stale': T_STALE, 'final': T_FINAL, 'gap': T_GAP, 'conflict': T_CONFLICT, 'broken': T_BROKEN,
-                 'closed': T_CLOSED, 'sync': T_SYNC, 'proven': T_PROVEN, 'unread': T_UNREAD, 'attempt_old': T_UNREAD,
+                 'closed': T_CLOSED, 'sync': T_SYNC, 'proven': T_PROVEN, 'unread': T_UNREAD, 'attempt_old': T_ATTEMPT_OLD,
                  'newer': T_NEWER, 'published': T_PUBLISHED, 'no_source': T_NO_SOURCE, 'map_not_loaded': T_MAP,
                  'no_network': T_NO_NETWORK, 'history': T_HISTORY, 'attempt_error': T_ATTEMPT_ERROR,
                  'in_progress': T_IN_PROGRESS, 'reachable': T_REACHABLE, 'none': T_UNKNOWN('none'),

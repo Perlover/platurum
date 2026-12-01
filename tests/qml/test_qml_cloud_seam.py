@@ -251,7 +251,8 @@ class TestTheCloudPlace(_Seam, _WriterCase):
         b = self.make(lw, self.seam(cloud))
         await self.written_and_verified(lw, b, 'd1')
         first = b.detailsFor(own.channel_id.hex()).split('\n')[0]
-        self.assertEqual((True, first), (first.startswith('In the channel backup · cloud.txt, '), first))
+        # BR-260 (track cloud-place, plan v2 D2): a place in the cloud is named «Google Drive», not by its hidden file
+        self.assertEqual((True, first), (first.startswith('In the channel backup · Google Drive, '), first))
         inc, _p = self.pair(lw, own=False, seed=b'\x08' * 32)
         util.trigger_callback('channel', lw.wallet, inc)
         await self.until(lambda: events)
@@ -380,7 +381,7 @@ class TestTheGate(_Seam, _WriterCase):
         chan, b, g, trail, task = await self.opening(lw, None, 'drive:0123abcd')
         await self.until(lambda: g.live_view()['state'] == 'backup_failed' or task.done())
         self.assertEqual(('backup_failed', []), (g.live_view()['state'], trail))
-        self.assertEqual('No access to the file.', g.live_view()['lines'][1])
+        self.assertEqual('No access to Google Drive.', g.live_view()['lines'][1])  # cloud-place plan v2 D2/D4
         g.act('cancel', '')
         with self.assertRaises(ChannelOpeningCancelled):
             await asyncio.wait_for(task, 10)

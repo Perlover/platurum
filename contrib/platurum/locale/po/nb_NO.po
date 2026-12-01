@@ -444,6 +444,10 @@ msgstr "Feil nøkkeltype"
 msgid "Unsupported wallet type"
 msgstr "Lommeboktypen støttes ikke"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Disk"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -453,6 +457,34 @@ msgstr "{} har en nyere tilstand for kanalen med {} enn denne telefonen har. Ing
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} har en annen tilstand for kanalen med {}: to enheter har brukt den. Ingenting blir overskrevet."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: sikkerhetskopifilen ble slettet derfra. Nye endringer finnes bare på denne telefonen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} svarer ikke. Nye endringer finnes foreløpig bare på denne telefonen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: tilgangen til kontoen ble trukket tilbake. Nye endringer finnes bare på denne telefonen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: filen er borte, eller tilgangen er fjernet. Nye endringer finnes bare på denne telefonen."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Sjekker Google Disk…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Sjekker filen…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -492,11 +524,6 @@ msgstr "{}: denne lommeboken kan ikke åpne filen, så den overskriver den ikke 
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Sikkerhetskopien er skrevet til {}. {}: ingen tilgang."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: filen er borte, eller tilgangen er fjernet. Nye endringer finnes bare på denne telefonen."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -579,10 +606,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Sikkerhetskopi bare på denne telefonen"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Sjekker filen…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -602,14 +625,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Skriv på nytt"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Prøv igjen"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: ingen tilgang · lommeboken prøver igjen"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Prøv igjen"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -623,6 +646,14 @@ msgstr "Sikkerhetskopifilen er skadet eller tilhører ikke denne lommeboken"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Ingen tilgang til sikkerhetskopistedet"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Ingen tilgang: filen i Google Disk ble slettet"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Ingen tilgang: tilgangen til Google Disk ble trukket tilbake"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -663,6 +694,10 @@ msgstr[0] "I sikkerhetskopien: {} kanal"
 msgstr[1] "I sikkerhetskopien: {} kanaler"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Disk · skjult appmappe"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefonminne · kopieres av Syncthing eller en annen app"
 
@@ -673,6 +708,14 @@ msgstr "Bare telefonminne: det beskytter ikke mot å miste telefonen."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Del sikkerhetskopien"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Ingen Google-tjenester på denne telefonen: velg en fil."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Tilgang til Google Disk ble ikke gitt. Velg et annet sted eller prøv igjen."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -714,6 +757,10 @@ msgstr "{node} svarte: forespørselen om å lukke kanalen er levert. Så lenge n
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} svarer, så lommeboken lukker ikke kanalen fra den lagrede kopien. Be noden om å lukke kanalen: «Be om tvangslukking»."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "En sikkerhetskopifil svarte ikke i tide eller kan ikke leses nå: den kan være utilgjengelig eller treg (en fil i en sky). Sjekk tilgangen til den og prøv igjen. En sikkerhetskopi du ikke lenger har, kan fjernes: en fil fra listen på gjenopprettingssiden, et sted i Innstillinger → Kanalsikkerhetskopi."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -892,8 +939,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "En proxy er slått på i nettverksinnstillingene: den kan få en node som virker, til å se taus ut, så lommeboken lukker ikke kanalen av seg selv. Den ber fortsatt {node} om å lukke den. Slå av proxyen, eller lukk kanalen selv."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "En sikkerhetskopifil – en i listen på gjenopprettingssiden, eller denne lommebokens egen sikkerhetskopifil – kan ikke leses nå. Sjekk tilgangen til den, eller fjern en fil du ikke lenger har, fra listen på gjenopprettingssiden; lommeboken prøver igjen hver gang den åpnes."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "En sikkerhetskopifil – en i listen på gjenopprettingssiden, eller denne lommebokens eget sikkerhetskopisted – kan ikke leses nå. Sjekk tilgangen til den, eller fjern en sikkerhetskopi du ikke lenger har: en fil fra listen på gjenopprettingssiden, et sted i Innstillinger → Kanalsikkerhetskopi; lommeboken prøver igjen hver gang den åpnes."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1021,6 +1068,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} og {} til · oppdateres selv"
 msgstr[1] "{} og {} til · oppdateres selv"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Ingen tilgang til Google Disk."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1267,6 +1318,14 @@ msgstr "Ett sett med ord — Lightning på én enhet"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Disse kanalene ble åpnet av Lightning-noden på en annen enhet med samme seed."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Tilgang til Google Disk ble ikke gitt. Prøv igjen, eller åpne en sikkerhetskopifil."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Det finnes ingen sikkerhetskopi av denne lommeboken i Google Disk."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8020,6 +8079,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Hvor den skal ligge"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Disk"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Denne lommeboken har ingen privatnøkler: den skriver ikke sikkerhetskopien selv. Bare «Del manuelt» er mulig."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Ingen Google-tjenester på denne telefonen: velg en fil."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Kobler til Google Disk…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Kryptert med en nøkkel fra seedordene dine (og de egendefinerte ordene, hvis du la dem til): Google kan ikke lese den. Lagres i en skjult appmappe på kontoen din og oppdateres av seg selv når en kanal legges til, og etter betalinger."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8054,10 +8133,6 @@ msgid "A file you choose"
 msgstr "En fil du velger"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Denne lommeboken har ingen privatnøkler: den skriver ikke sikkerhetskopien selv. Bare «Del manuelt» er mulig."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "For eksempel i en Nextcloud-mappe eller i en mappe som Syncthing kopierer til en annen enhet. «Nedlastinger» og andre mapper som bare finnes på denne telefonen, beskytter ikke mot å miste den."
 
@@ -8072,6 +8147,10 @@ msgstr "Del manuelt"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Etter hver nye kanal sender du sikkerhetskopien selv: på e-post, til Telegram, Nextcloud eller en hvilken som helst app. Åpning av en kanal venter ikke på det."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Bytter du til F-Droid-versjonen? Lagre sikkerhetskopifilen først: den versjonen finner ikke sikkerhetskopien i Google Disk."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8092,6 +8171,10 @@ msgstr "Ingen kanaler ennå: det er ingenting å sikkerhetskopiere."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Få tilbake midler fra en sikkerhetskopi"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "En fil, en tekststreng, en QR-kode eller Google Disk"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8128,6 +8211,18 @@ msgstr "Hvis denne lommeboken hadde Lightning-kanaler, hjelper sikkerhetskopien 
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Legg til en sikkerhetskopi til"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Finn sikkerhetskopien i Google Disk"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Samme Google-konto som på den gamle telefonen"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Prøv en annen konto"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12210,6 +12305,10 @@ msgstr "Be om OTP-hemmelighet"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Vilkår og betingelser"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "En sikkerhetskopifil – en i listen på gjenopprettingssiden, eller denne lommebokens egen sikkerhetskopifil – kan ikke leses nå. Sjekk tilgangen til den, eller fjern en fil du ikke lenger har, fra listen på gjenopprettingssiden; lommeboken prøver igjen hver gang den åpnes."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

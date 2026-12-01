@@ -444,6 +444,10 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr "Desteklenmeyen cüzdan türü"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -453,6 +457,34 @@ msgstr "{} içinde, {} ile olan kanalın bu telefondakinden daha yeni bir durumu
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} içinde, {} ile olan kanalın başka bir durumu var: kanal iki cihazda kullanılmış. Hiçbir şeyin üzerine yazılmadı."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: yedek dosyası oradan silindi. Yeni değişiklikler yalnızca bu telefonda."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} yanıt vermiyor. Yeni değişiklikler şimdilik yalnızca bu telefonda."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: hesaba erişim izni iptal edildi. Yeni değişiklikler yalnızca bu telefonda."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: dosya yok veya artık izin verilmiyor. Yeni değişiklikler yalnızca bu telefonda."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Google Drive kontrol ediliyor…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Dosya kontrol ediliyor…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -492,11 +524,6 @@ msgstr "{}: bu cüzdan dosyayı açamıyor, bu yüzden onun üzerine kendiliğin
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Yedek şuraya yazıldı: {}. {}: erişim yok."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: dosya yok veya artık izin verilmiyor. Yeni değişiklikler yalnızca bu telefonda."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -579,10 +606,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Yedek yalnızca bu telefonda"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Dosya kontrol ediliyor…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -602,14 +625,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Yeniden yaz"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: erişim yok · cüzdan yeniden deneyecek"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -623,6 +646,14 @@ msgstr "Yedek dosyası bozuk veya bu cüzdana ait değil"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Yedek konumuna erişim yok"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Erişim yok: Google Drive'daki dosya silindi"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Erişim yok: Google Drive erişim izni iptal edildi"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -663,6 +694,10 @@ msgstr[0] "Yedekte: {} kanal"
 msgstr[1] "Yedekte: {} kanal"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · gizli uygulama klasörü"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Telefon belleği · Syncthing veya başka bir uygulama kopyalıyor"
 
@@ -673,6 +708,14 @@ msgstr "Yalnızca telefon belleği: telefonun kaybolmasına karşı korumaz."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Yedeği paylaş"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Bu telefonda Google hizmetleri yok: bir dosya seçin."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Google Drive erişimine izin verilmedi. Başka bir konum seçin veya yeniden deneyin."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -714,6 +757,10 @@ msgstr "{node} düğümü yanıt verdi: kanalı kapatma isteği iletildi. Düğ�
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} düğümü yanıt veriyor, bu yüzden cüzdan kanalı kaydedilen kopyadan kapatmaz. Kanalı kapatmasını düğümden isteyin: “Zorla kapatma iste”."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Bir yedek dosyası zamanında yanıt vermedi veya şu anda okunamıyor: erişilemez veya yavaş olabilir (buluttaki bir dosya). Dosyaya erişimi kontrol edip yeniden deneyin. Artık sizde olmayan bir yedek kaldırılabilir: dosya ise geri yükleme sayfasındaki listeden, konum ise Ayarlar → “Kanal yedeği” bölümünden."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -892,8 +939,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Ağ ayarlarında bir vekil sunucu açık: çalışan bir düğümü sessizmiş gibi gösterebilir, bu yüzden cüzdan kanalı kendiliğinden kapatmaz. Yine de {node} düğümünden kanalı kapatmasını ister. Vekil sunucuyu kapatın veya kanalı kendiniz kapatın."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Bir yedek dosyası — geri yükleme sayfasındaki listede bulunan bir dosya ya da bu cüzdanın kendi yedek dosyası — şu anda okunamıyor. Dosyaya erişimi kontrol edin veya artık sizde olmayan bir dosyayı geri yükleme sayfasındaki listeden kaldırın; cüzdan her açıldığında yeniden dener."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Bir yedek dosyası — geri yükleme sayfasındaki listede bulunan bir dosya ya da bu cüzdanın kendi yedek konumu — şu anda okunamıyor. Dosyaya erişimi kontrol edin veya artık sizde olmayan bir yedeği kaldırın: dosya ise geri yükleme sayfasındaki listeden, konum ise Ayarlar → “Kanal yedeği” bölümünden; cüzdan her açıldığında yeniden dener."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1021,6 +1068,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} ve {} yer daha · kendiliğinden güncellenir"
 msgstr[1] "{} ve {} yer daha · kendiliğinden güncellenir"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Google Drive'a erişim yok."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1267,6 +1318,14 @@ msgstr "Tek kelime seti — tek cihazda Lightning"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Bu kanallar aynı tohuma sahip başka bir cihazın Lightning düğümü tarafından açıldı."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Google Drive erişimine izin verilmedi. Yeniden deneyin veya bir yedek dosyası açın."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Google Drive'da bu cüzdanın yedeği yok."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8020,6 +8079,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Nerede saklanacak"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Bu cüzdanın özel anahtarları yok: yedeği kendiliğinden yazmaz. Yalnızca “Elle paylaş” mümkün."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Bu telefonda Google hizmetleri yok: bir dosya seçin."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Google Drive bağlanıyor…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Tohum kelimelerinizden (ve eklediyseniz özel kelimelerinizden) elde edilen bir anahtarla şifrelenir: Google onu okuyamaz. Hesabınızdaki gizli bir uygulama klasöründe tutulur ve bir kanal eklendiğinde ve ödemelerden sonra kendiliğinden güncellenir."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8054,10 +8133,6 @@ msgid "A file you choose"
 msgstr "Seçtiğiniz bir dosya"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Bu cüzdanın özel anahtarları yok: yedeği kendiliğinden yazmaz. Yalnızca “Elle paylaş” mümkün."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Örneğin bir Nextcloud klasöründe ya da Syncthing'in başka bir cihaza kopyaladığı bir klasörde. “İndirilenler” ve yalnızca bu telefonda bulunan diğer klasörler telefonun kaybolmasına karşı korumaz."
 
@@ -8072,6 +8147,10 @@ msgstr "Elle paylaş"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Her yeni kanaldan sonra yedeği kendiniz gönderirsiniz: e-postayla, Telegram'a, Nextcloud'a veya herhangi bir uygulamaya. Kanal açma bunu beklemez."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "F-Droid sürümüne mi geçiyorsunuz? Önce yedek dosyasını kaydedin: o sürüm Google Drive'daki yedeği bulamaz."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8092,6 +8171,10 @@ msgstr "Henüz kanal yok: yedeklenecek bir şey yok."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Fonları bir yedekten geri al"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Dosya, metin, QR kodu veya Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8128,6 +8211,18 @@ msgstr "Bu cüzdanın Lightning kanalları olduysa, onların yedeği fonları bu
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Başka bir yedek ekle"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Yedeği Google Drive'da bul"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Eski telefondakiyle aynı Google hesabı"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Başka bir hesap dene"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12210,6 +12305,10 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Bir yedek dosyası — geri yükleme sayfasındaki listede bulunan bir dosya ya da bu cüzdanın kendi yedek dosyası — şu anda okunamıyor. Dosyaya erişimi kontrol edin veya artık sizde olmayan bir dosyayı geri yükleme sayfasındaki listeden kaldırın; cüzdan her açıldığında yeniden dener."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

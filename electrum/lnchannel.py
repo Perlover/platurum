@@ -1250,6 +1250,31 @@ class Channel(AbstractChannel):
         """Whether *we* can send update_add_htlc."""
         return self.can_send_ctx_updates() and self.is_open()
 
+    # Platurum (BR-328, track state-behind, plan v2 D2): a backup place read with this wallet's key K holds a NEWER state
+    # of this channel than ours (a larger ctn, or a `final` at our ctn), so our latest commitment is known to be revoked.
+    # The mark keeps the place's ctn; it is never deleted, it goes inert once our latest local ctn passes it (that needs
+    # the node to accept our state, and an honest node accepts only an unrevoked one).
+    BEHIND_KEY = 'platurum_behind'
+
+    def is_behind(self) -> bool:
+        mark = self.storage.get(self.BEHIND_KEY)
+        if not mark:
+            return False
+        ctn = self.get_latest_ctn(LOCAL)
+        return ctn < int(mark['ctn']) or (bool(mark['final']) and ctn <= int(mark['ctn']))
+
+    def note_behind(self, ctn: int, final: bool) -> bool:
+        """BR-328 (plan v2 D2): store the mark unless the stored one is at least as strong (never lowered); True when it
+        changed. Called on the asyncio loop only (LNWallet.note_channels_behind)."""
+        ctn, final = int(ctn), bool(final)
+        old = self.storage.get(self.BEHIND_KEY)
+        if old:
+            o_ctn, o_final = int(old['ctn']), bool(old['final'])
+            if o_ctn > ctn or (o_ctn == ctn and (o_final or not final)):
+                return False
+        self.storage[self.BEHIND_KEY] = {'ctn': ctn, 'final': final}
+        return True
+
     def is_frozen_for_sending(self) -> bool:
         if self.lnworker.uses_trampoline() and not self.lnworker.is_trampoline_peer(self.node_id):
             return True
@@ -2220,7 +2245,13 @@ class Channel(AbstractChannel):
                 ret.append(ChanCloseOption.REQUEST_REMOTE_FCLOSE)
         if self.get_state() == ChannelState.WE_ARE_TOXIC:
             ret.append(ChanCloseOption.REQUEST_REMOTE_FCLOSE)
-        if not self.is_closed() or self.get_state() == ChannelState.REQUESTED_FCLOSE:
+        open_enough = not self.is_closed() or self.get_state() == ChannelState.REQUESTED_FCLOSE
+        # Platurum (BR-328, plan v2 D4): our latest commitment is known to be revoked — no own force-close; ask the node
+        # instead, also without a link (Р5 (a): LNWallet.request_force_close lets the node prove it first)
+        behind = self.is_behind()
+        if behind and open_enough and ChanCloseOption.REQUEST_REMOTE_FCLOSE not in ret:
+            ret.append(ChanCloseOption.REQUEST_REMOTE_FCLOSE)
+        if open_enough and not behind:
             ret.append(ChanCloseOption.LOCAL_FCLOSE)
         assert not (self.get_state() == ChannelState.WE_ARE_TOXIC and ChanCloseOption.LOCAL_FCLOSE in ret), "local force-close unsafe if we are toxic"
         return ret

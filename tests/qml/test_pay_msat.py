@@ -10,6 +10,9 @@ around come from the unchanged core (num_sats_can_send, available_to_spend, esti
 hand arithmetic, never from the code under test. Every cell also checks the invariant I of plan D2: the msat figure the
 question compares with, floored to the sat, is the «Can send» the page shows, and the page still shows whole sat.
 M6 (E1) calls the slot THROUGH Qt (a QQmlEngine with the invoice as a context property), the way doPay calls it.
+Fixer round 1: M8 (review A5) — an invoice that cannot be split while one channel can send nothing and the wallet can;
+M9 (review A1) — an amount below one sat is never offered on-chain (it would be 0 sat there); M10 — the contrast: from
+one sat up the rule stays in msat.
 """
 from decimal import Decimal
 
@@ -21,7 +24,7 @@ from electrum.gui.qml.qeinvoice import QEInvoice
 from electrum.gui.qml.qetypes import QEAmount
 
 from ..explain_money_helpers import ChannelKit
-from ..explain_next_helpers import bolt11, outside_address
+from ..explain_next_helpers import address, bolt11, outside_address, receive
 from .qt_util import delete_qobject
 from .test_explain_next_pay import _PayKit, M
 
@@ -34,6 +37,15 @@ class _MsatKit(_PayKit):
         for i, kw in enumerate(chans):
             kit.chan(i, **kw)
         return self.adopt(kit, qeconfig=qeconfig)
+
+    def wallet_with_coins(self, *chans):
+        """the kit of `wallet_with`'s channels plus confirmed on-chain coins (the gate's on-chain branch then lets a
+        fallback invoice be paid), not adopted yet"""
+        kit = ChannelKit(self, n_peers=max(1, len(chans)))
+        for i, kw in enumerate(chans):
+            kit.chan(i, **kw)
+        receive(kit.me.wallet, 200_000, address(kit.me.wallet, 0), height=600_000 - 10)
+        return kit
 
     def wallet_figure_msat(self):
         """F: the wallet's «Can send» in msat, from the core (exact: a Decimal sat with msat precision)"""
@@ -157,3 +169,52 @@ class TestPayOnChainInsteadInMsat(_MsatKit):
                 self.assertFalse(expr.hasError(), expr.error().toString())
                 self.assertEqual(want, value[0] if isinstance(value, tuple) else value)
         engine.rootContext().setContextProperty('inv', None)
+
+    async def test_m8_one_channel_can_send_nothing_the_wallet_something(self):
+        """review A5, acceptance 1: an invoice that cannot be split is compared with what ONE channel can send even when
+        that is nothing while the wallet as a whole could send the amount — asked; the page says «Can send» nothing.
+        Several channels each within the «small payments» routing allowance (a user setting) give that shape."""
+        chan = dict(local_msat=4_000_000, remote_msat=300_000_000, initiator=False)   # the peer pays the fees
+        kit = self.wallet_with_coins(chan, chan, chan)
+        kit.me.config.LIGHTNING_PAYMENT_FEE_CUTOFF_MSAT = 5_000_000
+        self.adopt(kit)
+        amount = 1_000 * M
+        self.assertGreater(self.wallet_figure_msat(), amount)                # premise: the wallet could send it
+        self.assertEqual(0, self.one_channel_figure_msat())                  # premise (hand arithmetic): one channel 0
+        self.assertEqual(0, self.qw.lightning_can_send_one_channel_msat())   # premise: the snapshot says the same
+        p = self.ln(amount, mpp=False)
+        self.assertIs(True, p.canPay)                                        # premise: payable on-chain
+        self.assertIs(True, p.aboveLightningCanSend())
+        self.check_invariant(p, 0)
+
+    async def test_m9_an_amount_below_one_sat_is_never_offered_on_chain(self):
+        """review A1: «Can send» nothing, on-chain coins, an invoice with a fallback address. An amount below one sat
+        (the invoice's, or entered for an invoice without one) would be paid on-chain as 0 sat — not offered, doPay keeps
+        the Lightning path; from one sat up it is offered (the page lets the person tap «Pay…» in every row)"""
+        self.adopt(self.wallet_with_coins(), qeconfig=True)
+        self.assertEqual(0, self.wallet_figure_msat())   # premise: Lightning can send nothing
+        for amount, above in ((500, False), (999, False), (1_000, True)):
+            with self.subTest(amount=amount):
+                p = self.ln(amount)
+                self.assertIs(True, p.canPay)
+                self.assertIs(above, p.aboveLightningCanSend())
+                self.check_invariant(p, 0)
+        with self.subTest(text='0.5'):
+            p = self.ln(None)
+            p.amountOverride = self.qeconfig.unitsToSats('0.5', 'sat')   # the setter, as _takeEnteredAmount
+            self.assertEqual(500, p.amountOverride.msatsInt)             # premise: half a sat entered
+            self.assertIs(True, p.canPay)
+            self.assertIs(False, p.aboveLightningCanSend())
+            self.check_invariant(p, 0)
+
+    async def test_m10_from_one_sat_up_the_rule_stays_in_msat(self):
+        """the contrast to M9: «Can send» exactly one sat, an amount one msat above it — asked (in whole sat the two
+        would be equal); the amount equal to it — Lightning"""
+        self.adopt(self.wallet_with_coins(dict(local_msat=11_000, remote_msat=300_000_000, initiator=False)))
+        self.assertEqual(1_000, self.wallet_figure_msat())   # premise: the core's figure is one sat exactly
+        for amount, above in ((1_001, True), (1_000, False)):
+            with self.subTest(amount=amount):
+                p = self.ln(amount)
+                self.assertIs(True, p.canPay)
+                self.assertIs(above, p.aboveLightningCanSend())
+                self.check_invariant(p, 1_000)

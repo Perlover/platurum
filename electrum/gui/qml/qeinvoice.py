@@ -240,9 +240,10 @@ class QEInvoice(QObject, QtEventListener):
     lightningCanSendChanged = pyqtSignal()
     @pyqtProperty(QEAmount, notify=lightningCanSendChanged)
     def lightningCanSend(self):
-        """the page's «Can send» (the line under the amount, its tap, the row, PaymentFlow's «Pay on-chain instead?»):
-        the wallet's figure, or for an invoice that cannot be split what one channel can send (whole sat, as the
-        wallet's figure); 0 without a wallet"""
+        """the page's «Can send» (the line under the amount, its tap, the row): the wallet's figure, or for an invoice
+        that cannot be split what one channel can send (whole sat, as the wallet's figure); 0 without a wallet.
+        PaymentFlow's «Pay on-chain instead?» does not read this floored figure: aboveLightningCanSend() decides it in
+        msat (BR-310)"""
         if not self._wallet:
             self._lightningCanSend.satsInt = 0
             return self._lightningCanSend
@@ -266,10 +267,13 @@ class QEInvoice(QObject, QtEventListener):
     @pyqtSlot(result=bool)
     def aboveLightningCanSend(self) -> bool:
         """PaymentFlow.doPay's «Pay on-chain instead?»: the amount to pay (the entered one, else the invoice's) is above
-        the invoice's «Can send», both in msat; False for an invoice that is not Lightning"""
+        the invoice's «Can send», both in msat; False for an invoice that is not Lightning, and for an amount below one
+        sat (paid on-chain it would be 0 sat, so doPay keeps the Lightning path for it — review A1)"""
         if self.invoiceType != QEInvoice.Type.LightningInvoice:
             return False
         amount = self.amountOverride if not self.amountOverride.isEmpty else self.amount
+        if amount.msatsInt < 1000:
+            return False
         return amount.msatsInt > self._lightning_can_send_msat()
 
     statusChanged = pyqtSignal()

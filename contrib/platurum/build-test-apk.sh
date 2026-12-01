@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Build a Platurum TEST APK (debug, signed with a debug key you keep) in a private clone, and verify it.
 #
-# usage: contrib/platurum/build-test-apk.sh ARCH [--ref REF] [--with-diff TREE] [--seed-cache DIR]
+# usage: contrib/platurum/build-test-apk.sh ARCH [--variant play|libre] [--ref REF] [--with-diff TREE] [--seed-cache DIR]
+#        contrib/platurum/build-test-apk.sh [--variant play|libre] --verify-only FILE
 #        contrib/platurum/build-test-apk.sh --check-badging FILE
 #   ARCH          arm64-v8a (phones) | x86_64 (emulator)
+#   --variant     play (default: the owner's phone, Google Play, the website — with the cloud place's Google code) or libre
+#                 (F-Droid: no Google code); BR-260. The APK's name ends in -libre for libre. The verification proves it on the
+#                 APK: play — the Authorization API and the glue class in the dex, the cloud's Python packed; libre — no
+#                 com/google/android/gms, no AndroidX, no glue, no cloud Python
+#   --verify-only only run the verification below on FILE (a test APK signed with the debug key of the build area) as the
+#                 variant and exit: nothing is built, locked or stored
 #   --ref REF     git ref of this repository to build (default: platurum); the clone is made from the tree
 #                 this script is in
 #   --with-diff   apply TREE's uncommitted changes (tracked diff against its HEAD + untracked, non-ignored files
@@ -57,14 +64,16 @@ check_versioncode_floor() {
 }
 
 # ---------- arguments ----------
-ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; CHECK_BADGING=""
+ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; CHECK_BADGING=""; VARIANT="play"; VERIFY_ONLY=""
 while [ $# -gt 0 ]; do
     case "$1" in
+        --variant) [ $# -ge 2 ] || die "--variant needs a value"; VARIANT="$2"; shift 2 ;;
+        --verify-only) [ $# -ge 2 ] || die "--verify-only needs a file"; VERIFY_ONLY="$2"; shift 2 ;;
         --check-badging) [ $# -ge 2 ] || die "--check-badging needs a file"; CHECK_BADGING="$2"; shift 2 ;;
         --ref) [ $# -ge 2 ] || die "--ref needs a value"; REF="$2"; shift 2 ;;
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
-        -h|--help) sed -n '2,33p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -75,7 +84,14 @@ if [ -n "$CHECK_BADGING" ]; then
     check_versioncode_floor "$(cat "$CHECK_BADGING")"
     exit 0
 fi
+case "$VARIANT" in play|libre) ;; *) die "--variant must be play or libre, got '$VARIANT'" ;; esac
+if [ -n "$VERIFY_ONLY" ]; then
+    [ -z "$ARCH" ] || die "--verify-only takes no ARCH"
+    VERIFY_ONLY=$(readlink -e "$VERIFY_ONLY") || die "--verify-only file does not exist"
+    [ -f "$VERIFY_ONLY" ] || die "--verify-only is not a file: $VERIFY_ONLY"
+else
 case "$ARCH" in arm64-v8a|x86_64) ;; *) die "ARCH must be arm64-v8a or x86_64, got '$ARCH'" ;; esac
+fi
 
 step "check inputs"
 command -v docker >/dev/null || die "docker not found"
@@ -103,7 +119,11 @@ fi
 mkdir -p "$OUT_DIR"
 STAMP=$(date '+%Y-%m-%d-%H%M%S')
 LOG="$OUT_DIR/build-$STAMP-$ARCH.log"
-echo "build-test-apk: repo=$REPO ref=$REF commit=$COMMIT arch=$ARCH with-diff=${WITH_DIFF:-none} build-dir=$BUILD_DIR"
+VSUFFIX=""; [ "$VARIANT" = play ] || VSUFFIX="-$VARIANT"
+echo "build-test-apk: repo=$REPO ref=$REF commit=$COMMIT arch=$ARCH variant=$VARIANT with-diff=${WITH_DIFF:-none} build-dir=$BUILD_DIR"
+
+# --verify-only: the steps from the lock to the APK's location are skipped (not indented: they keep their text)
+if [ -z "$VERIFY_ONLY" ]; then
 
 # ---------- lock: the build, the cache copy and the clone are heavy ----------
 step "take lock $LOCK"
@@ -182,7 +202,7 @@ step "build ./contrib/android/build.sh qml $ARCH debug (log: $LOG)"
 T0=$(date +%s)
 set +e
 # setsid: no controlling tty, so build.sh does not add "docker run -it"
-( cd "$CLONE" && env -u ELECBUILD_COMMIT -u ELECBUILD_NOCACHE setsid --wait ./contrib/android/build.sh qml "$ARCH" debug ) < /dev/null > "$LOG" 2>&1
+( cd "$CLONE" && env -u ELECBUILD_COMMIT -u ELECBUILD_NOCACHE PLATURUM_VARIANT="$VARIANT" setsid --wait ./contrib/android/build.sh qml "$ARCH" debug ) < /dev/null > "$LOG" 2>&1
 BUILD_RC=$?
 set -e
 T1=$(date +%s)
@@ -198,20 +218,25 @@ mapfile -t APKS < <(find "$CLONE/dist" -maxdepth 1 -type f -name "*-$ARCH-debug.
 [ "${#APKS[@]}" = 1 ] || die "expected exactly one *-$ARCH-debug.apk newer than the build start in $CLONE/dist, found ${#APKS[@]}"
 APK="${APKS[0]}"
 APK_NAME=$(basename "$APK")
+APK_DIR="$CLONE/dist"
+PO_TREE="$CLONE"
+else
+    APK="$VERIFY_ONLY"; APK_NAME=$(basename "$APK"); APK_DIR=$(dirname "$APK"); PO_TREE="$REPO"
+fi
 
 # ---------- verify (offline, read-only mounts, my uid) ----------
-step "verify APK in $IMAGE"
+step "verify APK in $IMAGE (variant $VARIANT)"
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "image $IMAGE not found"
 VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
     --user "$(id -u):$(id -g)" \
-    -v "$CLONE/dist:/apk:ro" -v "$KEYSTORE:/ks/android_debug.keystore:ro" \
+    -v "$APK_DIR:/apk:ro" -v "$KEYSTORE:/ks/android_debug.keystore:ro" \
     --entrypoint /bin/bash "$IMAGE" -c '
         set -euo pipefail
         BT='"$BUILD_TOOLS"'
         echo "### aapt badging"
         "$BT/aapt" dump badging "/apk/$1" | grep -E "^(package|application-label|application-icon-[0-9]+|application):"
         echo "### aapt permissions"
-        "$BT/aapt" dump permissions "/apk/$1" | grep -E "^uses-permission:"
+        "$BT/aapt" dump permissions "/apk/$1" | grep -E "^uses-permission(-sdk-23)?:"
         echo "### aapt resources"
         "$BT/aapt" dump resources "/apk/$1" | grep -oE "(drawable|mipmap)/(platurum_[a-z_]+|icon|icon_round)" | sort -u
         echo "### packaged QML (assets/private.tar)"
@@ -221,6 +246,15 @@ VERIFY_OUT=$(docker run --rm --name "platurum-apk-verify-$$" --network none \
         echo "m3_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components_m3/.*\.qml$" || true)"
         echo "fork_catalogs $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/[a-z]{2}_[A-Z]{2}/LC_MESSAGES/platurum\.mo$" || true)"
         echo "fork_catalog_ru $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum\.mo$" || true)"
+        echo "### variant (BR-260)"
+        echo "play_python $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/" || true)"
+        echo "play_init $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/__init__\.pyc?$" || true)"
+        mkdir /tmp/dex && cd /tmp/dex && unzip -q "/apk/$1" "classes*.dex"
+        echo "gms_dex $({ grep -l -a "Lcom/google/android/gms/" classes*.dex || true; } | wc -l)"
+        echo "gms_identity_dex $({ grep -l -a "Lcom/google/android/gms/auth/api/identity/" classes*.dex || true; } | wc -l)"
+        echo "androidx_dex $({ grep -l -a "Landroidx/" classes*.dex || true; } | wc -l)"
+        echo "glue_dex $({ grep -l -a "Lorg/electrum/cloud/DriveAuth;" classes*.dex || true; } | wc -l)"
+        cd /tmp
         echo "### apksigner"
         "$BT/apksigner" verify --print-certs "/apk/$1"
         echo "### keytool"
@@ -247,19 +281,42 @@ done
 # the battery button opens the OS dialog only if the APK declares this (BR-27)
 grep -q "^uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'" <<<"$VERIFY_OUT" \
     || die "permission REQUEST_IGNORE_BATTERY_OPTIMIZATIONS missing from the APK"
+# BR-260: the owner declared «advertising ID: No» in Play Console — no build declares Google's advertising-ID permission (a library's
+# manifest merged into the APK could bring it)
+! grep -qE "^uses-permission(-sdk-23)?: name='com\.google\.android\.gms\.permission\.AD_ID'" <<<"$VERIFY_OUT" \
+    || die "the APK declares com.google.android.gms.permission.AD_ID (the advertising ID: declared «No» in Play Console)"
 [ "$(count classic_qml)" = 0 ] || die "classic QML packaged: $(count classic_qml) files"
 [ "$(count classic_plugin_qml)" = 0 ] || die "classic plugin QML packaged: $(count classic_plugin_qml) files"
 [ "$(count m3_qml)" -gt 0 ] || die "no Material 3 QML packaged"
 # the fork's own translation catalog (BR-51): one compiled file per language file in contrib/platurum/locale/po
-FORK_PO_COUNT=$(find "$CLONE/contrib/platurum/locale/po" -maxdepth 1 -name '*.po' | wc -l)
+FORK_PO_COUNT=$(find "$PO_TREE/contrib/platurum/locale/po" -maxdepth 1 -name '*.po' | wc -l)
 [ "$(count fork_catalog_ru)" = 1 ] || die "electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum.mo missing from the APK"
 [ "$(count fork_catalogs)" = "$FORK_PO_COUNT" ] || die "fork catalogs in the APK: $(count fork_catalogs), language files: $FORK_PO_COUNT"
+# BR-260 (plan v2 D4): the variant, on the APK; a missing line fails both variants
+for v in gms_dex gms_identity_dex androidx_dex glue_dex play_python play_init; do
+    [[ "$(count "$v")" =~ ^[0-9]+$ ]] || die "the verification printed no '$v' line"
+done
+if [ "$VARIANT" = play ]; then
+    [ "$(count gms_identity_dex)" -ge 1 ] || die "play: the Authorization API (com/google/android/gms/auth/api/identity) is in no dex"
+    [ "$(count glue_dex)" -ge 1 ] || die "play: the glue class org/electrum/cloud/DriveAuth is in no dex"
+    [ "$(count play_init)" = 1 ] || die "play: electrum/gui/qml/play/__init__ is not packed (found $(count play_init))"
+else
+    for v in gms_dex androidx_dex glue_dex play_python; do
+        [ "$(count "$v")" = 0 ] || die "libre: $v is $(count "$v"), expected 0"
+    done
+fi
+echo "variant $VARIANT: gms_dex $(count gms_dex), gms_identity_dex $(count gms_identity_dex), androidx_dex $(count androidx_dex), glue_dex $(count glue_dex), play_python $(count play_python)"
+if [ -n "$VERIFY_ONLY" ]; then
+    STEP="done"
+    echo "build-test-apk: verify OK ($VARIANT): $VERIFY_ONLY"
+    exit 0
+fi
 
 # ---------- store ----------
 step "store APK in $OUT_DIR"
 SHORT=$(git -C "$CLONE" rev-parse --short=9 HEAD)
 DIRTY=""; [ -z "$WITH_DIFF" ] || DIRTY="-wd"
-DEST="$OUT_DIR/Platurum-test-$STAMP-$ARCH-$SHORT$DIRTY.apk"
+DEST="$OUT_DIR/Platurum-test-$STAMP-$ARCH-$SHORT$DIRTY$VSUFFIX.apk"
 [ ! -e "$DEST" ] || die "$DEST already exists"
 cp "$APK" "$DEST"
 SIZE=$(stat -c %s "$DEST")
@@ -267,7 +324,7 @@ SHA=$(sha256sum "$DEST" | cut -d' ' -f1)
 {
     echo "apk: $DEST"
     echo "source apk name: $APK_NAME"
-    echo "ref: $REF  commit: $COMMIT  with-diff: ${WITH_DIFF:-none}  arch: $ARCH"
+    echo "ref: $REF  commit: $COMMIT  with-diff: ${WITH_DIFF:-none}  arch: $ARCH  variant: $VARIANT"
     echo "build seconds: $BUILD_SECS  build exit: $BUILD_RC  log: $LOG"
     echo "size bytes: $SIZE  sha256: $SHA"
     echo "package: $PKG  label: $LABEL"

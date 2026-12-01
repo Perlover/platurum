@@ -577,6 +577,10 @@ class TestCloseExitLinters(unittest.TestCase):
                                  # BR-259: the system windows of documents (SAF); unbound with every
                                  # on_activity_result listener by unbind_android_activity_listeners
                                  ('electrum/gui/qml/qesaf.py', 'activity.bind(on_activity_result='),
+                                 # BR-260 (track cloud-play, plan v2 D5, E4): Google's consent window, bound lazily at
+                                 # the first window (never at install), its results filtered by request code 24620;
+                                 # unbound like the others by unbind_android_activity_listeners
+                                 ('electrum/gui/qml/play/glue.py', 'activity.bind(on_activity_result='),
                                  ('electrum/gui/qml/qeapp.py', '.request_permission('),  # POST_NOTIFICATIONS
                                  ('electrum/gui/qml/qeapp.py', '@run_on_ui_thread'),     # screen brightness
                                  ('electrum/gui/qml/qeapp.py', 'run_on_ui_thread('),     # system bars painted

@@ -51,6 +51,57 @@ for d in "$CONTRIB"/platurum/release-notes/*/; do
     cp "$d"*.txt "$PROJECT_ROOT/electrum/platurum_release_notes/$v/"
 done
 
+# Platurum (BR-260, track cloud-play, plan v2 D3, edit E14): the build variant, PLATURUM_VARIANT (build.sh passes it; a run of this script
+# without build.sh — F-Droid's recipe — sets it itself). play: the build for Google Play and the website, with the cloud place of
+# electrum/gui/qml/play/ — its Python packed, its java/ compiled in, its one gradle dependency, AndroidX on. libre: none of it — the
+# directory added to source.exclude_dirs (F-Droid's recipe removes it; it may be absent). Anything else, unset included: no build.
+# buildozer takes each APP_<KEY> in place of the spec's key (a list split at commas). VARIANT_SUFFIX goes into the release file names.
+PLAY_DIR=electrum/gui/qml/play
+VARIANT_SUFFIX=""
+# $1 spec, $2 key: the spec's list as buildozer reads it, comma-joined, empty elements dropped
+spec_list() {
+    python3 -I -c '
+import configparser, sys
+c = configparser.ConfigParser(allow_no_value=True, interpolation=None)
+c.read(sys.argv[1], encoding="utf-8")
+items = [x.strip() for x in c.get("app", sys.argv[2]).replace("\n", ",").split(",")]
+items = [x for x in items if x]
+if not items:
+    sys.exit("spec_list: %s is empty" % sys.argv[2])
+print(",".join(items))
+' "$1" "$2"
+}
+# $1: the build type (release-unsigned-aab is the Google Play bundle: play only)
+variant_env() {
+    local spec="$CONTRIB_ANDROID/buildozer_$ELEC_APK_GUI.spec" dep list
+    case "${PLATURUM_VARIANT:-}" in
+        play)
+            [ -f "$PROJECT_ROOT/$PLAY_DIR/__init__.py" ] && [ -d "$PROJECT_ROOT/$PLAY_DIR/java" ] \
+                && [ -f "$PROJECT_ROOT/$PLAY_DIR/gradle.dependencies" ] \
+                || fail "PLATURUM_VARIANT=play: $PLAY_DIR is missing or incomplete (__init__.py, java/, gradle.dependencies)"
+            dep=$(< "$PROJECT_ROOT/$PLAY_DIR/gradle.dependencies")
+            [[ "$dep" =~ ^[a-z0-9.]+:[a-z0-9.-]+:[0-9][0-9.]*$ ]] \
+                || fail "PLATURUM_VARIANT=play: $PLAY_DIR/gradle.dependencies must hold exactly one group:artifact:version line"
+            list=$(spec_list "$spec" android.add_src) || fail "no android.add_src in $spec"
+            export APP_ANDROID_GRADLE_DEPENDENCIES="$dep"
+            export APP_ANDROID_ENABLE_ANDROIDX=True
+            export APP_ANDROID_ADD_SRC="$list,$PLAY_DIR/java/"
+            VARIANT_SUFFIX=""
+            ;;
+        libre)
+            [ "$1" != release-unsigned-aab ] || fail "PLATURUM_VARIANT=libre: the Google Play bundle is always the play build"
+            list=$(spec_list "$spec" source.exclude_dirs) || fail "no source.exclude_dirs in $spec"
+            export APP_SOURCE_EXCLUDE_DIRS="$list,$PLAY_DIR"
+            VARIANT_SUFFIX=-libre
+            ;;
+        *)
+            fail "PLATURUM_VARIANT must be play or libre, got '${PLATURUM_VARIANT:-}'"
+            ;;
+    esac
+    info "variant ${PLATURUM_VARIANT}"
+}
+variant_env "$3"
+
 pushd "$CONTRIB_ANDROID"
 
 info "apk building phase starts."
@@ -158,7 +209,7 @@ build_abi() {
     elif [ -n "$RELEASE_MODE" ]; then
         vc=$("$CONTRIB_ANDROID"/get_apk_versioncode.py --release "$arch") || fail "no release versionCode for $arch"
         built="$PROJECT_ROOT/dist/$APP_PACKAGE_NAME-$APK_VERSION-$arch-$RELEASE_MODE.apk"
-        named="$PROJECT_ROOT/dist/Platurum-$APK_VERSION-$arch-$RELEASE_MODE.apk"
+        named="$PROJECT_ROOT/dist/Platurum-$APK_VERSION-$arch-$RELEASE_MODE${VARIANT_SUFFIX:-}.apk"
         rm -f "$built" "$named"
         seed_release_dist "$arch"
     else

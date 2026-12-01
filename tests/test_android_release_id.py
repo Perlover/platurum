@@ -338,13 +338,21 @@ drawable/platurum_notification_icon
 mipmap/icon_round
 ### dex
 buildconfig_dex 1
+gms_dex 1
+gms_identity_dex 1
+androidx_dex 1
+glue_dex 1
 ### packaged QML (assets/private.tar)
 classic_qml 0
 classic_plugin_qml 0
 m3_qml 151
 fork_catalogs {catalogs}
 fork_catalog_ru 1
+play_python 5
+play_init 1
 """
+# (BR-260, track cloud-play: the variant's six lines as the release play build of 1022ef8dd + the track printed them,
+# .apk-build/evidence/cloud-play/builds/B4.out; the default variant is play)
 
 
 class TestReleaseVerifyOnly(unittest.TestCase):
@@ -1270,7 +1278,8 @@ class TestBundletoolAndMountsLinter(unittest.TestCase):
         self.assertEqual(['"$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/home/user/wspace/electrum',
                           '"$PROJECT_ROOT_OR_FRESHCLONE_ROOT"/.buildozer/.gradle:/home/user/.gradle'],
                          re.findall(r'^\s+-v (\S+) \\$', run, re.M))
-        self.assertNotIn(' -e ', run)
+        # BR-260 (track cloud-play, plan v2 D3): the one -e, the build variant, a value build.sh checked (play|libre)
+        self.assertEqual(['PLATURUM_VARIANT="$PLATURUM_VARIANT"'], re.findall(r' -e (\S+)', run))
         self.assertNotIn('--mount', run)
         self.assertIn('DOCKER_RUN_FLAGS="$DOCKER_RUN_FLAGS -v $HOME/.keystore:/home/user/.keystore"', src)
         with open(RELEASE_SCRIPT, encoding='utf-8') as f:

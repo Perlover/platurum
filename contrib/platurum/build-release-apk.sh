@@ -2,9 +2,13 @@
 # Build a Platurum RELEASE APK — or, with --aab, the Google Play bundle — (unsigned: package app.platurum.wallet) in
 # its own build area, and verify it.
 #
-# usage: contrib/platurum/build-release-apk.sh ARCH [--aab] [--ref REF] [--with-diff TREE] [--seed-cache DIR]
-#        contrib/platurum/build-release-apk.sh ARCH [--aab] --verify-only FILE
+# usage: contrib/platurum/build-release-apk.sh ARCH [--aab] [--variant play|libre] [--ref REF] [--with-diff TREE] [--seed-cache DIR]
+#        contrib/platurum/build-release-apk.sh ARCH [--aab] [--variant play|libre] --verify-only FILE
 #   ARCH          arm64-v8a (phones) | x86_64 (emulator)
+#   --variant     play (default: Google Play and the website, with the cloud place's Google code) or libre (no Google code;
+#                 an APK only, named ...-release-unsigned-libre.apk); BR-260. Checked on the file: play - the Authorization API
+#                 and the glue class in the dex, the cloud's Python packed; libre - no com/google/android/gms, no AndroidX, no glue,
+#                 no cloud Python. A bundle is always play
 #   --aab         the Google Play bundle (BR-182) instead of the website's APK: the same build without the
 #                 permission REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, versionCode get_apk_versioncode.py --release null
 #   --ref REF     git ref of this repository to build (default: platurum); the clone is made from the tree
@@ -126,15 +130,16 @@ print("\n".join(sorted(p if "." in p else "android.permission." + p for p in per
 }
 
 # ---------- arguments ----------
-ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; VERIFY_ONLY=""; AAB=0
+ARCH=""; REF="platurum"; WITH_DIFF=""; SEED=""; VERIFY_ONLY=""; AAB=0; VARIANT=play
 while [ $# -gt 0 ]; do
     case "$1" in
+        --variant) [ $# -ge 2 ] || die "--variant needs a value"; VARIANT="$2"; shift 2 ;;
         --aab) AAB=1; shift ;;
         --ref) [ $# -ge 2 ] || die "--ref needs a value"; REF="$2"; shift 2 ;;
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --verify-only) [ $# -ge 2 ] || die "--verify-only needs a file"; VERIFY_ONLY="$2"; shift 2 ;;
-        -h|--help) sed -n '2,53p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,58p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -142,6 +147,9 @@ done
 case "$ARCH" in arm64-v8a|x86_64) ;; *) die "ARCH must be arm64-v8a or x86_64, got '$ARCH'" ;; esac
 if [ "$AAB" = 1 ]; then MODE=release-unsigned-aab; KIND=aab; KNAME=AAB; CODE_ARG=null; CODE_DESC="--release null"; AAB_SUFFIX=-aab
 else MODE=release-unsigned; KIND=apk; KNAME=APK; CODE_ARG=$ARCH; CODE_DESC="--release"; AAB_SUFFIX=""; fi
+case "$VARIANT" in play|libre) ;; *) die "--variant must be play or libre, got '$VARIANT'" ;; esac
+[ "$AAB" = 0 ] || [ "$VARIANT" = play ] || die "--aab --variant libre: the Google Play bundle is always the play build"
+VSUFFIX=""; [ "$VARIANT" = play ] || VSUFFIX="-$VARIANT"
 
 SCRIPT_DIR=$(cd "$(dirname "$(readlink -e "$0")")" && pwd)
 # the tree this script is in: the clone is made from it; the default areas are next to the main checkout
@@ -167,6 +175,10 @@ INSPECT='
             echo "### dex"
             cd /tmp && mkdir dex && cd dex && unzip -q "$A" "classes*.dex"
             echo "buildconfig_dex $({ grep -l -a "Lapp/platurum/wallet/BuildConfig;" classes*.dex || true; } | wc -l)"
+            echo "gms_dex $({ grep -l -a "Lcom/google/android/gms/" classes*.dex || true; } | wc -l)"
+            echo "gms_identity_dex $({ grep -l -a "Lcom/google/android/gms/auth/api/identity/" classes*.dex || true; } | wc -l)"
+            echo "androidx_dex $({ grep -l -a "Landroidx/" classes*.dex || true; } | wc -l)"
+            echo "glue_dex $({ grep -l -a "Lorg/electrum/cloud/DriveAuth;" classes*.dex || true; } | wc -l)"
             echo "### packaged QML (assets/private.tar)"
             cd /tmp && unzip -p "$A" assets/private.tar > private.tar
             echo "classic_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components/.*\.qml$" || true)"
@@ -174,6 +186,8 @@ INSPECT='
             echo "m3_qml $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/components_m3/.*\.qml$" || true)"
             echo "fork_catalogs $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/[a-z]{2}_[A-Z]{2}/LC_MESSAGES/platurum\.mo$" || true)"
             echo "fork_catalog_ru $(tar -tf private.tar | grep -cE "^(\./)?electrum/platurum_locale/ru_RU/LC_MESSAGES/platurum\.mo$" || true)"
+            echo "play_python $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/" || true)"
+            echo "play_init $(tar -tf private.tar | grep -cE "^(\./)?electrum/gui/qml/play/__init__\.pyc?$" || true)"
             echo "### packaged release notes"
             tar -tf private.tar | sed -nE "s#^(\./)?electrum/platurum_release_notes/([0-9]+\.[0-9]+\.[0-9]+/[A-Za-z_]+\.txt)\$#release_note \2#p"
 '
@@ -216,7 +230,28 @@ check_content() {
         [ "$notes" = "$WANT_NOTES" ] \
             || die "release notes of $want_version in the $KNAME: $notes files, expected $WANT_NOTES (en.txt and one per language file)"
     fi
+    check_variant
+    # BR-260: the owner declared «advertising ID: No» in Play Console — no build declares Google's advertising-ID permission
+    ! grep -qE "^(uses-permission(-sdk-23)?: name='|manifest: <uses-permission(-sdk-23)? android:name=\")com\.google\.android\.gms\.permission\.AD_ID" \
+        <<<"$VERIFY_OUT" || die "the $KNAME declares com.google.android.gms.permission.AD_ID (the advertising ID: declared «No» in Play Console)"
     VERIFY_PKG="$pkg"; VERIFY_CODE="$code"; VERIFY_VERSION="$vname"
+}
+
+# BR-260 (plan v2 D4): the variant ($VARIANT) on the file's dex and packed Python (VERIFY_OUT); a missing line fails both
+check_variant() {
+    local v
+    for v in gms_dex gms_identity_dex androidx_dex glue_dex play_python play_init; do
+        [[ "$(count "$v")" =~ ^[0-9]+$ ]] || die "the verification printed no '$v' line"
+    done
+    if [ "$VARIANT" = play ]; then
+        [ "$(count gms_identity_dex)" -ge 1 ] || die "play: the Authorization API (com/google/android/gms/auth/api/identity) is in no dex"
+        [ "$(count glue_dex)" -ge 1 ] || die "play: the glue class org/electrum/cloud/DriveAuth is in no dex"
+        [ "$(count play_init)" = 1 ] || die "play: electrum/gui/qml/play/__init__ is not packed (found $(count play_init))"
+    else
+        for v in gms_dex androidx_dex glue_dex play_python; do
+            [ "$(count "$v")" = 0 ] || die "libre: $v is $(count "$v"), expected 0"
+        done
+    fi
 }
 
 # $1: the APK; $2: the PLATURUM_VERSION it must carry; $3: the versionCode it must carry; $4: the number of the
@@ -441,7 +476,7 @@ fi
 mkdir -p "$OUT_DIR"
 STAMP=$(date '+%Y-%m-%d-%H%M%S')
 LOG="$OUT_DIR/build-$STAMP-$ARCH${AAB_SUFFIX}.log"
-echo "build-release-apk: repo=$REPO ref=$REF commit=$COMMIT arch=$ARCH kind=$KIND with-diff=${WITH_DIFF:-none} clone=$CLONE"
+echo "build-release-apk: repo=$REPO ref=$REF commit=$COMMIT arch=$ARCH kind=$KIND variant=$VARIANT with-diff=${WITH_DIFF:-none} clone=$CLONE"
 
 # ---------- lock: the build, the cache copy and the clone are heavy ----------
 step "take lock $LOCK"
@@ -556,7 +591,7 @@ T0=$(date +%s)
 # setsid: no controlling tty, so build.sh does not add "docker run -it"; `|| BUILD_RC=$?`, not set +e: the ERR trap
 # would otherwise end the script on the build's exit code before the log's tail is shown
 BUILD_RC=0
-( cd "$CLONE" && env -u ELECBUILD_COMMIT -u ELECBUILD_NOCACHE setsid --wait ./contrib/android/build.sh qml "$ARCH" "$MODE" ) < /dev/null > "$LOG" 2>&1 \
+( cd "$CLONE" && env -u ELECBUILD_COMMIT -u ELECBUILD_NOCACHE PLATURUM_VARIANT="$VARIANT" setsid --wait ./contrib/android/build.sh qml "$ARCH" "$MODE" ) < /dev/null > "$LOG" 2>&1 \
     || BUILD_RC=$?
 T1=$(date +%s)
 BUILD_SECS=$((T1 - T0))
@@ -575,7 +610,7 @@ grep -q -- "build-$ARCH/build/libs_collections/wallet/jar/Qt6Android.jar" "$LOG"
 ! grep -q -- "libs_collections/Electrum/jar" "$LOG" || die "the build log names jars of the Electrum dist"
 
 step "locate $KNAME"
-FILE_NAME="Platurum-$V-$ARCH-release-unsigned.$KIND"
+FILE_NAME="Platurum-$V-$ARCH-release-unsigned$VSUFFIX.$KIND"
 FILE="$CLONE/dist/$FILE_NAME"
 # find -P: a link (dist/ itself or the file) is never followed and is not a regular file
 mapfile -t ALL_FILES < <(find "$CLONE/dist" -maxdepth 1 -type f -name "*.$KIND")

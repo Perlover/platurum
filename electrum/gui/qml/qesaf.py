@@ -477,12 +477,12 @@ class RoutedDocuments(Documents):
         self._served(uri).persist(uri, write=write)
 
     def release(self, uri):
-        """never raises (edit E2: the sheet's «remove» calls it after the store changed)"""
-        target = self._target(uri)
-        if target is None:
-            return
+        """never raises (edit E2: the sheet's «remove» calls it after the store changed); the cloud is looked up inside the try
+        (cloud-play plan v2 D9, review A F2)"""
         try:
-            target.release(uri)
+            target = self._target(uri)
+            if target is not None:
+                target.release(uri)
         except Exception:
             _logger.info('could not release a document')
 
@@ -496,11 +496,15 @@ class RoutedDocuments(Documents):
         self._served(uri).write_truncate(uri, data)
 
     def thread_done(self):
-        for target in (self.base, self._cloud()):
-            try:
-                target.thread_done()
-            except Exception:
-                _logger.info('a documents thread_done failed')
+        """the base's first, in its own try: a failing cloud lookup never skips it (cloud-play plan v2 D9, review A F2)"""
+        try:
+            self.base.thread_done()
+        except Exception:
+            _logger.info('a documents thread_done failed')
+        try:
+            self._cloud().thread_done()
+        except Exception:
+            _logger.info('a documents thread_done failed')
 
 
 _documents = None  # type: Optional[Documents]       # the base: SAF on Android, plain paths elsewhere

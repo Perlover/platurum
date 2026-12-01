@@ -1909,6 +1909,14 @@ class ChannelBackupPlaceReading:
     # this version cannot read (the judge: 'diverged', §11 М8); `hash` includes the state records (plan v2 D3)
     states: Mapping[bytes, 'ChannelStateSummary'] = dataclasses.field(default_factory=dict)
     states_unknown: bool = False
+    # BR-299 (track state-carry, plan v2 D1): field 4's record bytes per channel (the judge's byte comparison, D5.3), and
+    # field 5 — the carried records per channel ({cid: tuple of bytes}; an id without a record: ()), the carried ids, a
+    # field this version cannot read (the judge: 'diverged') and the writer's LOCK_AWARE flag (parsed, not acted on)
+    state_bytes: Mapping[bytes, bytes] = dataclasses.field(default_factory=dict)
+    carried: Mapping[bytes, Tuple[bytes, ...]] = dataclasses.field(default_factory=dict)
+    carried_ids: FrozenSet[bytes] = frozenset()
+    carried_unknown: bool = False
+    carried_lock_aware: bool = False
 
 
 class ChannelBehind(util.UserFacingException):
@@ -1954,6 +1962,13 @@ class ChannelBackupSourcePackage:
     states_field: bool = False
     states_omitted: bool = False
     states_unknown: bool = False
+    # BR-299 (track state-carry, plan v2 D1, D7): field 5 as the parser handed it — the carried ids and records, whether
+    # the field is there, its LOCK_AWARE flag (parsed, not acted on), a field this version cannot read (then all empty)
+    carried_ids: FrozenSet[bytes] = frozenset()
+    carried: Tuple[bytes, ...] = ()
+    carried_field: bool = False
+    carried_lock_aware: bool = False
+    carried_unknown: bool = False
 
 
 def _cb_provenance(pkg: 'ChannelBackupSourcePackage') -> Dict[str, int]:
@@ -1962,6 +1977,22 @@ def _cb_provenance(pkg: 'ChannelBackupSourcePackage') -> Dict[str, int]:
     if pkg.node and int(pkg.seq or 0) > 0:
         return {bytes(pkg.node).hex(): int(pkg.seq)}
     return {}
+
+
+def _ss_carried_records(pkg) -> Tuple[bytes, ...]:
+    """BR-299 (track state-carry, plan v2 D7): the carried records (field 5) a package hands to the merge — none from a
+    field this version cannot read, none from a «Share» package; each enters with an EMPTY provenance (rule 4 never orders
+    it by the number of the package that carries it), and an id without a record is no gap evidence (rule 6)"""
+    if getattr(pkg, 'states_omitted', False) or getattr(pkg, 'carried_unknown', False):
+        return ()
+    out = []
+    for raw in getattr(pkg, 'carried', ()) or ():
+        try:
+            ChannelStateRecord.from_bytes(raw)
+        except ChannelStateRecordUnknown:
+            continue
+        out.append(bytes(raw))
+    return tuple(out)
 
 
 def saved_state_top(entries: Iterable[Tuple[bytes, Mapping[str, int]]]) -> List[dict]:
@@ -6075,23 +6106,61 @@ class LNWallet(Logger):
                 out.append((channel_id, record))
         return out
 
+    def wallet_carried_state_records(self, record_ids) -> Tuple[FrozenSet[bytes], Tuple[bytes, ...],
+                                                                Dict[bytes, Tuple[bytes, ...]]]:
+        """Platurum (BR-299, track state-carry, plan v2 D4): (ids, records, known) of field 5 — ids: every channel of
+        `record_ids` this wallet does not hold itself (an imported record the package carries); records: the stored bytes
+        of each one's merge top (imported_channel_states, never re-serialized), except a channel the node proved revoked
+        (imported_channel_proofs), one whose merge verdict is 'gap', and one without an entry — those travel as their id
+        only; known: for an id-only channel that HAS merge records (a proof, a gap), those bytes — a judge input only,
+        never written (D5.3c). Called where the core changes the channels (the asyncio loop). Under db.lock only the
+        copies of the two dicts: nothing else is taken under it (never lnworker.lock / wallet.lock)."""
+        live = self._channels
+        ids = frozenset(bytes(x) for x in record_ids if bytes(x) not in live)
+        with self.db.lock:
+            stored = self._ss_states()
+            proofs = self.db.get_dict('imported_channel_proofs')
+            entries = {cid: _plain(stored[cid.hex()]) for cid in ids if cid.hex() in stored}
+            proven = frozenset(cid for cid in ids if cid.hex() in proofs)
+        records, known = [], {}
+        for cid in sorted(entries):
+            entry = entries[cid]
+            raw = tuple(bytes.fromhex(e['r']) for e in (entry.get('records') or []))
+            if not raw:
+                continue
+            if cid in proven or saved_state_verdict(entry.get('records') or [],
+                                                    entry.get('nostate') or {}).verdict == 'gap':
+                known[cid] = tuple(sorted(raw))
+                continue
+            records.extend(raw)
+        return ids, tuple(sorted(records)), known
+
     def export_channel_backup_records(self, records: Sequence[bytes], *, seq: int, node: bytes, gone=(),
                                       states: Optional[Sequence[bytes]] = None, states_omitted: bool = False,
-                                      password=None) -> str:
+                                      carried_ids: Optional[Iterable[bytes]] = None, carried: Sequence[bytes] = (),
+                                      carried_flags: int = 0, password=None) -> str:
         """the keyed package of the given records with its number, node and tombstones (never the legacy format). A
         tombstone of a channel whose record the package carries is never written (restore-lightning, plan v2 Р4).
         BR-267 (plan v2 D11): `states` (a list, also empty) writes field 4; `states_omitted` writes it with flag bit 0
-        («Share»); None and False — no field (the package of before)."""
+        («Share»); None and False — no field (the package of before).
+        BR-299 (track state-carry, plan v2 D3): `carried_ids` (None — no field 5) writes field 5 with `carried` and
+        `carried_flags`; the wallet's writer passes it only while qechannelbackup.CARRY_STATES is on."""
         key = self._channel_backup_key(password)
         tombstones = channel_backup_tombstones(records, gone)
+        carried_ids = None if carried_ids is None else frozenset(bytes(x) for x in carried_ids)
         encrypted = encrypt_channel_backup_package(list(records), key, seq=seq, node=node, gone=tombstones,
-                                                   states=states, states_omitted=states_omitted)
+                                                   states=states, states_omitted=states_omitted,
+                                                   carried_ids=carried_ids, carried=list(carried),
+                                                   carried_flags=carried_flags)
         pkg = decrypt_channel_backup_package_with_tail(channel_backup_body(encrypted), key)
         assert list(records) == pkg.records and pkg.seq == seq and pkg.node == node and pkg.gone == tombstones, \
             "encrypt failed"
         written = states is not None or states_omitted
         assert (pkg.states_field == written and not pkg.states_unknown and pkg.states_omitted == bool(states_omitted)
                 and sorted(pkg.states) == sorted(bytes(r) for r in (states or ()))), "encrypt failed"
+        assert (pkg.carried_field == (carried_ids is not None) and not pkg.carried_unknown
+                and pkg.carried_ids == (carried_ids or frozenset())
+                and sorted(pkg.carried) == sorted(bytes(r) for r in carried)), "encrypt failed"
         return encrypted
 
     def export_wallet_channel_backups(self, *, seq: int, node: bytes, gone=(), password=None) -> Optional[str]:
@@ -6134,14 +6203,21 @@ class LNWallet(Logger):
                 ids.append(ImportedChannelBackupStorage.from_bytes(record).channel_id())
             except Exception:
                 unreadable_records += 1
-        states = {}
+        states, state_bytes = {}, {}
         for record in pkg.states:  # the parser handed over only records it read (a field it cannot read: none)
             r = ChannelStateRecord.from_bytes(record)
             states[r.channel_id] = r.summary()
+            state_bytes[r.channel_id] = bytes(record)
+        carried = {cid: () for cid in pkg.carried_ids}  # BR-299 (plan v2 D1): field 5 per channel
+        for record in pkg.carried:
+            cid = ChannelStateRecord.from_bytes(record).channel_id
+            carried[cid] = carried[cid] + (bytes(record),)
         return ChannelBackupPlaceReading(
-            kind='records', ids=frozenset(ids), hash=channel_backup_package_hash(pkg.records, pkg.gone, pkg.states),
+            kind='records', ids=frozenset(ids),
+            hash=channel_backup_package_hash(pkg.records, pkg.gone, pkg.states, pkg.carried_ids, pkg.carried),
             seq=pkg.seq, node=pkg.node, unreadable_records=unreadable_records, records=tuple(pkg.records), gone=pkg.gone,
-            states=states, states_unknown=pkg.states_unknown)
+            states=states, states_unknown=pkg.states_unknown, state_bytes=state_bytes, carried=carried,
+            carried_ids=pkg.carried_ids, carried_unknown=pkg.carried_unknown, carried_lock_aware=pkg.carried_lock_aware)
 
     # --- Platurum (BR-259, track restore-lightning, plan v2 Р2): a source the person chose ---
 
@@ -6223,7 +6299,10 @@ class LNWallet(Logger):
             return ChannelBackupSourcePackage(records=tuple(pkg.records), seq=pkg.seq, node=pkg.node, gone=pkg.gone,
                                               extra=dict(pkg.extra), states=tuple(pkg.states),
                                               states_field=pkg.states_field, states_omitted=pkg.states_omitted,
-                                              states_unknown=pkg.states_unknown)
+                                              states_unknown=pkg.states_unknown, carried_ids=pkg.carried_ids,
+                                              carried=tuple(pkg.carried), carried_field=pkg.carried_field,
+                                              carried_lock_aware=pkg.carried_lock_aware,
+                                              carried_unknown=pkg.carried_unknown)
         if not legacy:
             return 'foreign'  # a place the wallet reads itself: the keyed format only (BR-258 R9)
         try:
@@ -6896,6 +6975,9 @@ class LNWallet(Logger):
                 except ChannelStateRecordUnknown:
                     continue
                 out.setdefault(rec.channel_id, ([], {}))[0].append((bytes(raw), dict(seen)))
+            for raw in _ss_carried_records(pkg):  # BR-299 (plan v2 D7): carried — never ordered by this package's number
+                rec = ChannelStateRecord.from_bytes(raw)
+                out.setdefault(rec.channel_id, ([], {}))[0].append((bytes(raw), {}))
             if seen and (not pkg.states_field or pkg.states_unknown):
                 (node, seq), = seen.items()
                 for cid in ids.get(id(pkg), ()):
@@ -7154,6 +7236,9 @@ class LNWallet(Logger):
                                 continue
                             if rec.channel_id == channel_id:
                                 cands.append((bytes(raw), dict(seen)))
+                        for raw in _ss_carried_records(pkg):  # BR-299 (plan v2 D7): an empty provenance
+                            if ChannelStateRecord.from_bytes(raw).channel_id == channel_id:
+                                cands.append((bytes(raw), {}))
                         if seen and channel_id in pids and (not pkg.states_field or pkg.states_unknown):
                             (node, seq), = seen.items()
                             gap_seen[node] = max(seq, gap_seen.get(node, 0))

@@ -36,7 +36,8 @@ from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
 from electrum.util import register_callback, unregister_callback, trigger_callback, get_asyncio_loop, InvalidPassword
 from electrum.lnchannel import ChannelState
-from electrum.lnutil import channel_backup_package_hash, ImportedChannelBackupStorage, STATE_CLEAN, STATE_STALE, STATE_FINAL
+from electrum.lnutil import (channel_backup_package_hash, ImportedChannelBackupStorage, STATE_CLEAN, STATE_STALE, STATE_FINAL,
+                             ChannelStateRecord)
 
 from . import qesaf
 
@@ -53,6 +54,12 @@ DEBOUNCE = 2.0                      # s: the pause after an event before a round
 IO_STALL = 15.0                     # s: a provider's call without an answer → the place shows `timeout`
 RETRY_TEMPORARY = (10, 60, 300, 900)  # s: the retries after a temporary error, then every 900 s
 LOCKED_POLL = 5.0                   # s: a locked wallet is looked at again (no I/O)
+# Platurum (BR-299, track state-carry, plan v2 D3; design state-lock §12 Р-5 (а)): the wallet's package carries field 5 —
+# the state records of channels imported from another instance — only while this is on. OFF in state-carry: the
+# packages written are the base's, byte for byte; `state-lock` turns it on together with LOCK_AWARE. Read as the module
+# global at each _package_facts call (the cells and the regtest stand patch it). It gates the WRITING only: the field is
+# read, judged and merged whatever its value.
+CARRY_STATES = False
 PACKAGE_WAIT = 30.0                 # s: the bound of the coordinator's wait on the asyncio loop
 VERIFY_FRESH = 600.0                # s: a place verified less long ago is not read again before "written" is shown
 ROLLBACK_WINDOW = 30 * 24 * 3600    # s: two rollbacks within it show card.rollback
@@ -259,27 +266,59 @@ def state_behind(theirs, ours) -> bool:
     return theirs.ctn > ours.ctn or (theirs.kind == STATE_FINAL and ours.kind != STATE_FINAL and theirs.ctn == ours.ctn)
 
 
+def _carried_summary(raw: bytes):
+    return ChannelStateRecord.from_bytes(raw).summary()
+
+
 def _behind_of(reading, states) -> Tuple[Tuple[bytes, int, bool, Optional[bytes]], ...]:
+    """BR-328 (plan v2 D1); BR-299 (track state-carry, plan v2 D6): the place's field-4 record AND its carried (field-5)
+    records of a channel of ours — the one that proves ours revoked with the largest ctn (a `final` first at equal ctn)"""
     if states is None:
         return ()
     out = []
-    for cid in sorted(getattr(reading, 'states', {}) or {}):
+    place_states = getattr(reading, 'states', {}) or {}
+    place_carried = getattr(reading, 'carried', {}) or {}
+    for cid in sorted(set(place_states) | set(place_carried)):
         ours = states.get(cid)
-        theirs = reading.states[cid]
-        if ours is not None and state_behind(theirs, ours):
-            out.append((cid, int(theirs.ctn), theirs.kind == STATE_FINAL, _node_of_record(reading, cid)))
+        if ours is None:
+            continue
+        theirs = ([place_states[cid]] if cid in place_states else []) + [_carried_summary(r)
+                                                                          for r in place_carried.get(cid, ())]
+        proving = [t for t in theirs if state_behind(t, ours)]
+        if proving:
+            best = max(proving, key=lambda t: (t.ctn, t.kind == STATE_FINAL))
+            out.append((cid, int(best.ctn), best.kind == STATE_FINAL, _node_of_record(reading, cid)))
     return tuple(out)
 
 
+def _carried_ahead(theirs: Sequence[Tuple[int, Optional[bytes]]], ours: Sequence[bytes]) -> bool:
+    """BR-299 (design state-lock §5.4 п. 2, Р-4 = rule (г′)): the place's records of one channel, (ctn, bytes or None),
+    against our records of it: the place's largest ctn above ours, or at our largest ctn a record of the place that is not
+    among ours byte for byte (None: bytes not known — never among ours) → True (state_ahead); below ours → False"""
+    ours_bytes = set(bytes(r) for r in ours)
+    top_ours = max(ChannelStateRecord.from_bytes(r).ctn for r in ours_bytes)
+    top = max(ctn for ctn, _b in theirs)
+    if top != top_ours:
+        return top > top_ours
+    return any(b is None or bytes(b) not in ours_bytes for ctn, b in theirs if ctn == top)
+
+
 def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSet[bytes], node: bytes,
-          package_seq: int, states: Optional[Dict[bytes, Any]] = None) -> Verdict:
+          package_seq: int, states: Optional[Dict[bytes, Any]] = None, live_ids: Optional[FrozenSet[bytes]] = None,
+          carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None,
+          known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None) -> Verdict:
     """plan v2 §3.1, rows 1-8 (row 0, InvalidPassword, is the caller's). `reading` — lnworker.ChannelBackupPlaceReading
     or None for a file bigger than MAX_READ.
     BR-267 (track state-write, plan v2 D7): a field 4 this version cannot read → diverged (§11 М8); `states` — the state
     summaries of the package about to be written ({channel id: ChannelStateSummary}); with them, rule (г) before (а) and
     (в): the place holds a newer state of a channel, or a state of a channel this wallet did not write there →
     state_ahead; the same ctn, both clean, another commitment → state_conflict. None: rule (г) is not applied (the sheet's
-    look before the first round, the cells' wrapper — a writing job always carries states, plan v2 D10)."""
+    look before the first round, the cells' wrapper — a writing job always carries states, plan v2 D10).
+    BR-299 (track state-carry, plan v2 D5): a field 5 this version cannot read → diverged; `live_ids` — every channel this
+    wallet holds itself: a place carrying one of them for another instance was written by another instance →
+    second_device whatever its number («carries my live channel»; None: not applied); rule (г) runs over field 4 ∪ field 5
+    of the place — `carried` {channel: our carried records} (rule (г′)), `known` {channel: our merge top of a channel we
+    carry as its id only} (rule (г′) over the place's field 5 only, D5.3c)."""
     if reading is None:
         return Verdict(False, 'unreadable', 'unreadable')
     if reading.kind == 'empty':
@@ -288,29 +327,50 @@ def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSe
         return Verdict(False, 'unreadable', 'unreadable')
     behind = _behind_of(reading, states)  # BR-328 (plan v2 D1): opened with K — under every verdict below
     first = dict(channel=behind[0][0], node=behind[0][3]) if behind else {}
-    if reading.kind == 'newer_package' or reading.unreadable_records or getattr(reading, 'states_unknown', False):
+    if (reading.kind == 'newer_package' or reading.unreadable_records or getattr(reading, 'states_unknown', False)
+            or getattr(reading, 'carried_unknown', False)):
         return Verdict(False, 'diverged', 'diverged', behind=behind)
     if reading.node is not None and reading.node != node:
         return Verdict(False, 'other_node', 'other_node', behind=behind, **first)
+    if live_ids is not None and frozenset(getattr(reading, 'carried_ids', None) or ()) & frozenset(live_ids):
+        return Verdict(False, 'second_device', 'carried_live', behind=behind, **first)  # BR-299 (plan v2 D5.2)
     if reading.seq > package_seq:
         return Verdict(False, 'second_device', 'second_device', behind=behind, **first)
     written_ids = {bytes.fromhex(x) for x in place.get('written_ids') or []}
-    if states is not None:  # rule (г)
+    if states is not None:  # rule (г); BR-299 (plan v2 D5.3): over field 4 ∪ field 5 of the place
         skip = set(gone_ids) - set(our_ids)  # E10: as channel_backup_tombstones — never a channel of our package
-        for cid in sorted(getattr(reading, 'states', {}) or {}):
+        place_states = getattr(reading, 'states', {}) or {}
+        place_bytes = getattr(reading, 'state_bytes', {}) or {}
+        place_carried = getattr(reading, 'carried', {}) or {}
+        carried, known = carried or {}, known or {}
+        for cid in sorted(set(place_states) | {c for c, recs in place_carried.items() if recs}):
             if cid in skip:
                 continue
-            theirs = reading.states[cid]
+            p4 = place_states.get(cid)
+            p5 = tuple(place_carried.get(cid, ()))
             ours = states.get(cid)
-            if ours is None:
-                if cid in written_ids and cid not in our_ids:
-                    continue  # Б3: it left our package without a tombstone; (в) decides
-                error = 'state_ahead'  # −1 (Ф1: also a channel of our package that has no state of ours)
-            elif state_behind(theirs, ours):  # BR-328: a larger ctn, or F2 (a final at our ctn, ours not final)
+            error = None
+            if ours is not None:  # a: a live channel of ours — every record of the place against our state
+                for theirs in ([p4] if p4 is not None else []) + [_carried_summary(r) for r in p5]:
+                    if state_behind(theirs, ours):  # BR-328: a larger ctn, or F2 (a final at our ctn, ours not final)
+                        error = 'state_ahead'
+                    elif theirs.ctn == ours.ctn and theirs.kind == ours.kind == STATE_CLEAN and theirs.digest != ours.digest:
+                        error = 'state_conflict'
+                    if error:
+                        break
+            elif carried.get(cid):  # b: a channel we carry with records — rule (г′) over field 4 ∪ field 5
+                theirs = ([(p4.ctn, place_bytes.get(cid))] if p4 is not None else []) + [
+                    (_carried_summary(r).ctn, r) for r in p5]
+                if _carried_ahead(theirs, carried[cid]):
+                    error = 'state_ahead'
+            elif cid in known and p4 is None:  # c: carried as its id only, a merge record exists — (г′) over field 5
+                if _carried_ahead([(_carried_summary(r).ctn, r) for r in p5], known[cid]):
+                    error = 'state_ahead'
+            elif cid in written_ids and cid not in our_ids:
+                continue  # Б3: it left our package without a tombstone; (в) decides
+            else:  # d (and c with a field-4 record): −1 (Ф1: also a channel of our package that has no state of ours)
                 error = 'state_ahead'
-            elif theirs.ctn == ours.ctn and theirs.kind == ours.kind == STATE_CLEAN and theirs.digest != ours.digest:
-                error = 'state_conflict'
-            else:
+            if error is None:
                 continue
             return Verdict(False, error, error, ours_readable=True, channel=cid, node=_node_of_record(reading, cid),
                            behind=behind)
@@ -348,6 +408,14 @@ class Package:
     static_hash: Optional[bytes] = None
     states: Optional[Dict[bytes, Any]] = None
     state_bytes: Tuple[bytes, ...] = ()
+    # BR-299 (track state-carry, plan v2 D4, D5): the channels this wallet holds itself (the judge's «carries my live
+    # channel»; None: not known); field 5 — None while CARRY_STATES is off: the carried ids and records (in the hash
+    # when there is an id), per channel {cid: records} for rule (г′), and `known` (judge only, never written)
+    live_ids: Optional[FrozenSet[bytes]] = None
+    carried_ids: FrozenSet[bytes] = frozenset()
+    carried_bytes: Tuple[bytes, ...] = ()
+    carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
+    known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
 
     def __post_init__(self):
         if self.static_hash is None:  # E2: a package without states — its hash IS the static hash
@@ -761,6 +829,10 @@ class _Job:
     # text and no states writes nothing (fail closed — rule (г) is never skipped by a job built without them)
     static_hash: Optional[bytes] = None
     states: Optional[Dict[bytes, Any]] = None
+    # BR-299 (plan v2 D5): the judge's inputs — the channels this wallet holds, the carried records per channel, `known`
+    live_ids: Optional[FrozenSet[bytes]] = None
+    carried: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
+    known: Optional[Dict[bytes, Tuple[bytes, ...]]] = None
 
 
 class _IOStuck(Exception):
@@ -936,7 +1008,9 @@ class _PlaceWriter:
             counter = job.seq - 1
         verdict = judge(reading, place, our_ids=job.ids, gone_ids=frozenset(bytes.fromhex(x) for x in store['gone_ids']),
                         node=owner.node_id(), package_seq=counter,
-                        states=job.states if job.text is not None else None)
+                        states=job.states if job.text is not None else None, live_ids=job.live_ids,
+                        carried=job.carried if job.text is not None else None,
+                        known=job.known if job.text is not None else None)
         owner._note_behind(verdict.behind)  # BR-328 (plan v2 D3): the core's mark BEFORE the place's text, every verdict
         if is_rollback(reading, place, verdict):
             owner._note_rollback(self.place_id)
@@ -1157,9 +1231,11 @@ class QEChannelBackup(QObject):
 
     def _package_facts(self, with_states: bool = True):
         """(records, live ids, live ids finished for good, incoming live ids, own live ids, live ids never funded,
-        state records) — on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the
+        state records, carry) — on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the
         first look). BR-267 (plan v2 D2, E11): the state records [(channel id, ChannelStateRecord)] of the live channels
-        the package carries; with_states=False (the GUI thread's first look, fork 5): None"""
+        the package carries; with_states=False (the GUI thread's first look, fork 5): None. BR-299 (plan v2 D3, D4):
+        carry — (ids, records, known) of field 5 from the core, asked only with states and while CARRY_STATES is on
+        (the module global, read here at each call); else None"""
         lw = self.lnworker
         records = lw.wallet_channel_backup_records()
         live = lw.channels
@@ -1171,9 +1247,12 @@ class QEChannelBackup(QObject):
                              if c.get_state() in (ChannelState.PREOPENING, ChannelState.OPENING)
                              and not self._mined(c.storage.get('funding_height')))
         states = None
+        carry = None
         if with_states:
             states = lw.wallet_channel_state_records(frozenset(cid for cid, _r in records), self._saved_at_for)
-        return records, frozenset(live), finished, incoming, own, unfunded, states
+            if CARRY_STATES:
+                carry = lw.wallet_carried_state_records(frozenset(cid for cid, _r in records))
+        return records, frozenset(live), finished, incoming, own, unfunded, states, carry
 
     def _saved_at_for(self, cid: bytes, ctn: int, kind: str) -> int:
         """Б2 (plan v2 D4, R5): the time a (ctn, kind) pair of a channel was first put together — the last round's, else
@@ -1207,25 +1286,39 @@ class QEChannelBackup(QObject):
 
     def _compute_package_here(self) -> Package:
         try:
-            records, _live, _fin, incoming, own, _unf, _st = self._package_facts(with_states=False)
+            records, live, _fin, incoming, own, _unf, _st, _carry = self._package_facts(with_states=False)
             gone = self._store()['gone_ids']
         except Exception:
             return Package(None, frozenset(), frozenset(), frozenset(), 0)
-        return self._package_of(records, incoming, own, gone)
+        return self._package_of(records, incoming, own, gone, live_ids=live)  # F9: the line before the first round
 
     @staticmethod
-    def _package_of(records, incoming, own, gone=(), states=None) -> Package:
+    def _package_of(records, incoming, own, gone=(), states=None, *, carry=None, live_ids=None) -> Package:
         """the package of these records; its tombstones: `gone` (hex or bytes) minus its own records (plan v2 Р4);
-        BR-267 (plan v2 D3): `states` — [(channel id, ChannelStateRecord)] or None (not computed)"""
+        BR-267 (plan v2 D3): `states` — [(channel id, ChannelStateRecord)] or None (not computed).
+        BR-299 (plan v2 D2, D4): `carry` — (ids, records, known) of field 5, or None (CARRY_STATES off: the package of
+        before); `live_ids` — the channels this wallet holds"""
         ids = frozenset(cid for cid, _r in records)
         tombstones = frozenset(bytes.fromhex(x) if isinstance(x, str) else bytes(x) for x in gone) - ids
         static = channel_backup_package_hash([r for _cid, r in records], tombstones) if records else None
+        live_ids = frozenset(live_ids) if live_ids is not None else None
         if states is None:
-            return Package(static, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones)
+            return Package(static, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones,
+                           live_ids=live_ids)
         state_bytes = tuple(r.to_bytes() for _cid, r in states)
-        h = channel_backup_package_hash([r for _cid, r in records], tombstones, state_bytes) if records else None
+        carried_ids, carried_bytes, carried, known = frozenset(), (), None, None
+        if carry is not None:
+            carried_ids, carried_bytes, known = frozenset(carry[0]), tuple(carry[1]), dict(carry[2])
+            carried = {cid: () for cid in carried_ids}
+            for raw in carried_bytes:
+                cid = ChannelStateRecord.from_bytes(raw).channel_id
+                carried[cid] = carried[cid] + (raw,)
+        h = channel_backup_package_hash([r for _cid, r in records], tombstones, state_bytes, carried_ids,
+                                        carried_bytes) if records else None
         return Package(h, ids, frozenset(incoming) & ids, frozenset(own) & ids, len(records), tombstones,
-                       static_hash=static, states={cid: r.summary() for cid, r in states}, state_bytes=state_bytes)
+                       static_hash=static, states={cid: r.summary() for cid, r in states}, state_bytes=state_bytes,
+                       live_ids=live_ids, carried_ids=carried_ids, carried_bytes=carried_bytes, carried=carried,
+                       known=known)
 
     # --- events (asyncio thread) ---
 
@@ -1381,7 +1474,7 @@ class QEChannelBackup(QObject):
             self._signal()
             return
         try:
-            records, live, finished, incoming, own, unfunded, states = self._compute_on_loop()
+            records, live, finished, incoming, own, unfunded, states, carry = self._compute_on_loop()
         except Exception as e:
             _logger.warning(f'channel backup: no package this round: {type(e).__name__}')  # never the whole object
             # BR-267 (plan v2 D2, E3 + R2): nothing is written, so no place may read "written" — a place without an
@@ -1419,7 +1512,7 @@ class QEChannelBackup(QObject):
             self._update(fn)
             store = self._store()
         # ONE snapshot of the store for the hash and the tombstones of this round's package (plan v2 Р4, F8)
-        package = self._package_of(records, incoming, own, store['gone_ids'], states or [])
+        package = self._package_of(records, incoming, own, store['gone_ids'], states or [], carry=carry, live_ids=live)
         self._package = package
         # BR-267: the stamps of this round's pairs (rebound, D4) and when each place fell behind in the states (D6)
         self._stamps = {cid: (s.ctn, s.kind, s.saved_at) for cid, s in (package.states or {}).items()}
@@ -1470,7 +1563,9 @@ class QEChannelBackup(QObject):
             job = _Job(purpose=purpose, text=text, hash=package.hash, ids=package.ids, seq=seq,
                        rounds=[r for r, pids, _f in requests if pids is None or pid in pids],
                        on_finished=[finishing.finished], static_hash=package.static_hash,
-                       states=dict(package.states or {}))
+                       states=dict(package.states or {}), live_ids=package.live_ids,
+                       carried=dict(package.carried) if package.carried is not None else None,
+                       known=dict(package.known) if package.known is not None else None)
             self._writer(pid).submit(job)
         self._first_round_done = True
         finishing.armed()
@@ -1508,10 +1603,14 @@ class QEChannelBackup(QObject):
                     return st['package_seq']
                 seq = self._update(fn)  # saved before any write of this package
                 self._pending_seq = {h: seq}
+            # BR-299 (plan v2 D3): field 5 only from a package that carries an id (CARRY_STATES on, k > 0), flags 0 —
+            # this build has no lock; else the call of before, so that the package is the base's byte for byte
+            carry = {} if not package.carried_ids else dict(carried_ids=package.carried_ids,
+                                                             carried=list(package.carried_bytes), carried_flags=0)
             try:  # BR-267 (fork 9): a writer of this version always writes field 4, also with no state record
                 text = self.lnworker.export_channel_backup_records([r for _cid, r in records], seq=seq,
                                                                     node=self.node_id(), gone=package.gone,
-                                                                    states=list(package.state_bytes))
+                                                                    states=list(package.state_bytes), **carry)
             except InvalidPassword:
                 return None, seq
             self._cache = (h, seq, text)
@@ -2204,7 +2303,8 @@ class QEChannelBackup(QObject):
                 data = docs.read(place['uri'], MAX_READ)
                 reading = None if len(data) > MAX_READ else self._read_place(data)
                 verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
-                                package_seq=seq, states=package.states)  # BR-267 fork 12 (None before a round)
+                                package_seq=seq, states=package.states,  # BR-267 fork 12 (None before a round)
+                                live_ids=package.live_ids, carried=package.carried, known=package.known)  # BR-299
                 self._note_behind(verdict.behind)  # BR-328 (plan v2 D3): a proof is a proof, also in a chosen file
                 error = verdict.error
                 # fix round 1 (B N2 = A N1): the channel and its node of a stop of rule (г), from the file's own static

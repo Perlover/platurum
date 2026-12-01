@@ -160,6 +160,11 @@ class TestTheHash(_Restore):
 class TestTheOldReader(_Restore):
 
     def test_the_frozen_text_is_the_one_measured(self):
+        """linter — a PIN, not a proof (fix round 1, review B N-3): it compares the frozen text V49_PARSER with a sha of the
+        same helper file, so it fails only when that text is edited without its sha; it never shows the text is the
+        reader of 49f691686. That fidelity is measured outside the cells — the free tier runs on a `git archive` copy
+        with no repository, so a cell cannot `git show` — by the command written above V49_PARSER in
+        tests/channel_carry_helpers.py, diffed against V49_PARSER (empty diff: review B and fix round 1 of state-carry)."""
         self.assertEqual(V49_PARSER_SHA256, hashlib.sha256(V49_PARSER.encode()).hexdigest())
 
     async def test_m_old_type_5_is_extra_and_nothing_is_carried(self):

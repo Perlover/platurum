@@ -731,6 +731,9 @@ class TestNoSecretInLog(ElectrumTestCase):
     the key, the string or the body."""
 
     def test_the_only_log_lines(self):  # K14
+        # track state-carry, fix round 1 (review B N-5): the judge's side holds the same record bytes (field 4 and field 5
+        # of a place, the carry of the package) — imported here, where it is read: the QML module needs PyQt6
+        from electrum.gui.qml import qechannelbackup
         lines = []
         for f in (lnworker.LNWallet.export_channel_backup, lnworker.LNWallet._channel_backup_key,
                   lnworker.LNWallet.export_channel_backups, lnworker.LNWallet.decrypt_channel_backups,
@@ -751,7 +754,12 @@ class TestNoSecretInLog(ElectrumTestCase):
                   lnworker.LNWallet.wallet_channel_state_records, lnworker.LNWallet.export_channel_backup_records,
                   # track state-carry (BR-299): field 5 carries the same records, imported from another instance
                   lnutil._channel_carried_field, lnutil._parse_channel_carried_field,
-                  lnworker.LNWallet.wallet_carried_state_records, lnworker._ss_carried_records):
+                  lnworker.LNWallet.wallet_carried_state_records, lnworker._ss_carried_records,
+                  # fix round 1 (review B N-5): the readers that hand those bytes on and the judge that compares them
+                  lnworker.LNWallet.read_channel_backup_place, lnworker.LNWallet._ss_import_evidence,
+                  lnworker.LNWallet._ss_reread, qechannelbackup._carried_summary, qechannelbackup._carried_ahead,
+                  qechannelbackup._behind_of, qechannelbackup.judge, qechannelbackup.QEChannelBackup._package_facts,
+                  qechannelbackup.QEChannelBackup._package_of, qechannelbackup.QEChannelBackup._text_for):
             lines += [ln.strip() for ln in inspect.getsource(f).split('\n') if 'logger' in ln or re.search(r'\bprint\(', ln)]
         self.assertEqual([
             "self.logger.warning('this wallet has no private keys: its channel backup is encrypted with its xpub')",

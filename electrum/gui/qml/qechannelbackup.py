@@ -2427,8 +2427,21 @@ class QEChannelBackup(QObject):
         first = self._details_first(cid, places)
         if self.nokeys():
             return first
-        second = channel_state_line(cid, package, places, set(self._verified), self.anchors(), time.time())
+        second = channel_state_line(cid, package, places, set(self._verified), self.anchors(), time.time(),
+                                    behind=self._live_behind(cid))
         return first + '\n' + second if second else first
+
+    def _live_behind(self, cid: bytes) -> bool:
+        """BR-334 (track behind-stale, plan v1 D3 = A′): a LIVE channel a backup place proved behind; a mark that
+        cannot be read counts as behind (as in Channel.state_backup_record)"""
+        lw = self.lnworker
+        chan = lw.get_channel_by_id(cid) if lw is not None else None
+        if chan is None:
+            return False
+        try:
+            return bool(chan.is_behind())
+        except Exception:
+            return True
 
     def _details_first(self, cid: bytes, places: List[dict]) -> str:
         holding = [p for p in places if cid.hex() in (p.get('written_ids') or []) and outside(p)]
@@ -2444,14 +2457,16 @@ class QEChannelBackup(QObject):
 
 
 def channel_state_line(cid: bytes, package: Package, places: List[dict], verified: Set[str],
-                       anchors: Optional[Dict[str, float]], now: float) -> str:
+                       anchors: Optional[Dict[str, float]], now: float, behind: bool = False) -> str:
     """BR-267 (plan v2 D12): the second line of the channel page's backup row — '' when the channel has no state in
-    the package (no round yet, not funded, an import) or there is no file place"""
+    the package (no round yet, not funded, an import) or there is no file place.
+    BR-334 (track behind-stale, plan v1 D3 = A′): `behind` — a live channel a place proved behind: its saved state is
+    stale (no payment is in progress) and cannot be used to close it, whatever the package holds"""
     states = package.states
     if not states or cid not in states or not places:
         return ''
     s = states[cid]
-    if s.kind == STATE_FINAL:
+    if s.kind == STATE_FINAL or behind:
         return _('The saved state of this channel cannot be used to close it yourself', context='ChannelBackup')
     if s.kind == STATE_STALE:
         return _('Payment in progress: the state is written when it ends', context='ChannelBackup')

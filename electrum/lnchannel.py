@@ -54,7 +54,7 @@ from .lnutil import (Outpoint, ChannelConfig, ChannelKeys, OnlyPubkeyKeypair, Ch
                      ChannelType, LNProtocolWarning, ZEROCONF_TIMEOUT)
 from .lnsweep import sweep_our_ctx, sweep_their_ctx
 from .lnsweep import sweep_their_htlctx_justice, sweep_our_htlctx, SweepInfo, MaybeSweepInfo
-from .lnsweep import sweep_their_ctx_to_remote_backup
+from .lnsweep import sweep_their_ctx_to_remote_backup, sweep_their_ctx_justice
 from .lnhtlc import HTLCManager
 from .lnmsg import encode_msg, decode_msg
 from .address_synchronizer import TX_HEIGHT_LOCAL, TX_HEIGHT_UNCONFIRMED
@@ -577,6 +577,14 @@ class AbstractChannel(Logger, ABC):
         pass
 
 
+@dataclasses.dataclass(frozen=True)
+class _JusticeView:
+    """Platurum (BR-297, plan v1 P1): what sweep_their_ctx_justice reads of a channel — the two configs and the keys —
+    with the node's delayed basepoint from the saved state in a copy of the remote config"""
+    config: dict
+    keys: ChannelKeys
+
+
 class ChannelBackup(AbstractChannel):
     """
     * v0: added in first LN release, 4.0
@@ -726,7 +734,55 @@ class ChannelBackup(AbstractChannel):
     def create_sweeptxs_for_their_ctx(self, ctx):
         funding_tx = self.get_funding_tx()
         assert funding_tx
-        return sweep_their_ctx_to_remote_backup(chan=self, ctx=ctx, funding_tx=funding_tx)
+        txs = sweep_their_ctx_to_remote_backup(chan=self, ctx=ctx, funding_tx=funding_tx)
+        # Platurum (BR-297, track state-justice, plan v1 D1 + check E1): today's result first and whatever justice does;
+        # a revoked commitment of the node adds the sweep of its to_local with the secret from the saved state
+        justice = self.revoked_ctx_sweep(ctx)
+        if justice is not None:
+            txs = dict(txs or {})
+            txs[justice[0]] = justice[1]
+        return txs
+
+    def revoked_ctx_sweep(self, ctx: Transaction) -> Optional[Tuple[str, SweepInfo]]:
+        """Platurum (BR-297, plan v1 D1): (prevout, SweepInfo 'to_local_for_revoked_ctx') when `ctx` is a commitment of the
+        node that the channel's saved state shows revoked, else None. The record with the smallest revocation_index (any
+        kind, the verdict ignored) gives the secret of the ctx's number; sweep_their_ctx_justice (unchanged) builds the
+        input only when the to_local address made from our revocation key, that secret and the record's delayed basepoint
+        is an output of `ctx` — so nothing is ever built for a wrong secret, a forged basepoint, the node's latest ctx or
+        any other tx. Builds, never signs or broadcasts. Never raises (check E1); never logs a record or a secret — an
+        unexpected exception logs its type name only, the normal «not revoked» (UnableToDeriveSecret) nothing.
+        The shared config is not written: the record's delayed basepoint goes into a copy (plan v1 P1)."""
+        if not self.is_imported or self.config[LOCAL].payment_basepoint.pubkey is None:
+            return None  # v0 backups miss payment_basepoint: no ctn (see create_sweeptxs_for_our_ctx)
+        try:
+            rec = self.lnworker.saved_state_justice_record(self.channel_id)
+            if rec is None:
+                return None
+            ctn = lnutil.extract_ctn_from_tx_and_chan(ctx, self)
+            store = RevocationStore({'index': rec.revocation_index,
+                                     'buckets': {int(b): lnutil.ShachainElement(bytes(secret), int(index))
+                                                 for b, secret, index in rec.revocation_buckets}})
+            secret = store.retrieve_secret(RevocationStore.START_INDEX - ctn)
+            remote = dataclasses.replace(self.config[REMOTE],
+                                         delayed_basepoint=OnlyPubkeyKeypair(rec.remote_delayed_basepoint))
+            view = _JusticeView(config={LOCAL: self.config[LOCAL], REMOTE: remote}, keys=self.keys)
+            txin = sweep_their_ctx_justice(view, ctx, secret)
+        except lnutil.UnableToDeriveSecret:
+            return None  # the ctn is not revoked by the record (the node's latest, our own ctx, a co-op close): every pass
+        except Exception as e:
+            # a broken record or a bug of the path: the type only — never a value, a key, a secret or a txid (review A4)
+            self.logger.info(f'saved state: no justice sweep: {type(e).__name__}')
+            return None
+        if txin is None:
+            return None
+        return txin.prevout.to_str(), SweepInfo(
+            name='to_local_for_revoked_ctx',
+            our_cltv_abs=None,
+            txin=txin,
+            txout=None,
+            can_be_batched=False,
+            dust_override=False,
+        )
 
     def create_sweeptxs_for_our_ctx(self, ctx):
         if self.is_imported and self.config[LOCAL].payment_basepoint.pubkey is not None:

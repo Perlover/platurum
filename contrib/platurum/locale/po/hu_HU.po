@@ -856,6 +856,11 @@ msgstr "A tárca már nem küldi a mentett másolatból készült lezáró tranz
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} közzétette a csatorna egy régi állapotát. A tárca elveszi ennek az állapotnak a pénzét, ahogy a protokoll megengedi."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Ez a másolat ekkor készült: {date}, {time}. Ha ezután a régi telefonon fizetéseket küldtek vagy fogadtak, vagy a másolat még nem jutott ki a telefonról (például Wi-Fi nélkül), akkor a másolat elavult. Ilyenkor, ha {node} visszatér, mielőtt a tárca kivenné a pénzt, és ezt észreveszi, mindent elvisz ebben a csatornában, a fent látható részedet is. Ha {node} végleg eltűnt, és nincs figyelőszolgáltatása, senki sem tudja elvinni. Nem vagy biztos benne? Válaszd inkább a „Kényszerített lezárás kérelmezése” lehetőséget: ha {node} nem válaszol, a tárca felajánlja, hogy várj egy napot vagy 7 napot, és közben újra megkeresi a csomópontot ({node})."
 
@@ -908,6 +913,13 @@ msgstr "A másolat ellenőrzése: a tárca újra beolvassa a biztonsági mentés
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Az előzményekben nem elküldöttként látszik: a tárca magától küldi el."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Nyisd meg a tárcát legalább {n} naponta egyszer, amíg a csatorna nincs lezárva: így észreveszi, ha {node} egy régi állapotot tesz közzé."
+msgstr[1] "Nyisd meg a tárcát legalább {n} naponta egyszer, amíg a csatorna nincs lezárva: így észreveszi, ha {node} egy régi állapotot tesz közzé."
 
 msgctxt "ChannelDetails"
 msgid "Local"

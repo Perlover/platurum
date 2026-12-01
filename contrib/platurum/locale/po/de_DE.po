@@ -856,6 +856,11 @@ msgstr "Die Geldbörse sendet ihre Schließungstransaktion aus der gespeicherten
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} hat einen alten Zustand des Kanals veröffentlicht. Die Geldbörse nimmt die Mittel dieses Zustands, wie es das Protokoll erlaubt."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Diese Kopie wurde am {date} um {time} gespeichert. Wenn nach diesem Zeitpunkt auf dem alten Telefon Zahlungen gesendet oder empfangen wurden oder die Kopie das Telefon noch nicht verlassen hatte (zum Beispiel ohne WLAN), ist die Kopie veraltet. Wenn {node} dann zurückkommt, bevor die Geldbörse das Guthaben abholt, und es bemerkt, nimmt der Knoten alles in diesem Kanal, einschließlich Ihres oben gezeigten Anteils. Ist {node} für immer weg und hat keinen Überwachungsdienst (Watchtower), kann niemand das Guthaben nehmen. Nicht sicher? Wählen Sie stattdessen „Erzwungenes-Schließen anfordern“: Wenn {node} nicht antwortet, bietet die Geldbörse an, einen Tag oder 7 Tage zu warten, und fragt {node} in der Zwischenzeit erneut."
 
@@ -908,6 +913,13 @@ msgstr "Kopie wird geprüft: Die Geldbörse liest die Backup-Dateien erneut, ver
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Im Verlauf wird sie als nicht gesendet angezeigt: Die Geldbörse sendet sie von selbst."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Öffnen Sie die Geldbörse mindestens einmal in {n} Tag, bis der Kanal geschlossen ist: So bemerkt sie, wenn {node} einen alten Zustand veröffentlicht."
+msgstr[1] "Öffnen Sie die Geldbörse mindestens einmal in {n} Tagen, bis der Kanal geschlossen ist: So bemerkt sie, wenn {node} einen alten Zustand veröffentlicht."
 
 msgctxt "ChannelDetails"
 msgid "Local"

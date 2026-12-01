@@ -856,6 +856,11 @@ msgstr "De portemonnee verzendt de sluitingstransactie vanuit de opgeslagen kopi
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} heeft een oude toestand van het kanaal gepubliceerd. De portemonnee neemt het geld van die toestand, zoals het protocol toestaat."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Deze kopie is opgeslagen op {date} om {time}. Als er na dat moment op de oude telefoon betalingen zijn verzonden of ontvangen, of als de kopie de telefoon nog niet had verlaten (bijvoorbeeld zonder wifi), is de kopie verouderd. Als {node} dan terugkomt voordat de portemonnee het geld ophaalt, en dat merkt, neemt de node alles in dit kanaal, ook jouw deel dat hierboven staat. Als {node} voorgoed weg is en geen watchtower heeft, kan niemand het nemen. Twijfel je? Kies dan liever ‘Geforceerd sluiten aanvragen’: als {node} niet antwoordt, biedt de portemonnee aan om één dag of 7 dagen te wachten, en vraagt {node} intussen opnieuw."
 
@@ -908,6 +913,13 @@ msgstr "Kopie wordt gecontroleerd: de portemonnee leest de back-upbestanden opni
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "In de geschiedenis staat ze als niet verzonden: de portemonnee verzendt ze vanzelf."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Open de portemonnee minstens één keer per {n} dag tot het kanaal gesloten is: zo merkt die het op als {node} een oude toestand publiceert."
+msgstr[1] "Open de portemonnee minstens één keer per {n} dagen tot het kanaal gesloten is: zo merkt die het op als {node} een oude toestand publiceert."
 
 msgctxt "ChannelDetails"
 msgid "Local"

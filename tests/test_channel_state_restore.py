@@ -297,6 +297,76 @@ class TestTheFloor(_Restore):
         self.remove(b, mine.channel_id)
         self.assertEqual(floor, dict(b.db.get_dict('imported_channel_floor')[mine.channel_id.hex()]))
 
+    # --- BR-306 (track state-justice, plan v1 D5): the floor's signed list ---
+
+    def floor(self, b, cid):
+        return _plain_db(b.db.get_dict('imported_channel_floor')).get(cid.hex())
+
+    async def test_5_a_signed_list_alone_is_written(self):
+        """F-5: an entry with no records and no nostate but a published commitment: the pop writes the floor (the
+        change check counts `signed`)"""
+        a, mine, _t = self.old_phone()
+        b = self.wallet()
+        h = mine.channel_id.hex()
+        with b.db.lock:
+            b.db.get_dict('imported_channel_states')[h] = {
+                'records': [], 'nostate': {}, 'published': {'txid': 'ef' * 32, 'state': 'withdrawn', 'reason': 'stale'}}
+            b._ss_floor_and_pop_locked(h, b'\x02' * 33)
+        self.assertEqual({'records': [], 'nostate': {},
+                          'signed': [{'txid': 'ef' * 32, 'reason': 'stale', 'node': '02' * 33}]}, self.floor(b, mine.channel_id))
+
+    async def test_6_an_old_floor_and_junk_items(self):
+        """F-6: a floor written by an older build (no `signed`) keeps its records and gains the list; junk items of the
+        list are skipped by the reader and dropped by the next write; a non-dict floor reads as nothing"""
+        a, mine, _t = self.old_phone()
+        clean, stale = self.records(a, mine)
+        b = self.wallet()
+        h = mine.channel_id.hex()
+        old_records = [{'r': clean.to_bytes().hex(), 'seen': {'03' * 33: 4}}]
+        with b.db.lock:
+            b.db.get_dict('imported_channel_floor')[h] = {'records': old_records, 'nostate': {}}
+            b.db.get_dict('imported_channel_states')[h] = {
+                'records': [], 'nostate': {}, 'published': {'txid': 'ab' * 32, 'state': 'withdrawn', 'reason': 'final'}}
+            b._ss_floor_and_pop_locked(h, b'\x02' * 33)
+        got = self.floor(b, mine.channel_id)
+        with b.db.lock:
+            b.db.get_dict('imported_channel_floor')['cc' * 32] = {'signed': ['x', {'txid': 5}, {'reason': 'stale'}]}
+            b.db.get_dict('imported_channel_floor')['dd' * 32] = 'not a floor'
+        self.assertEqual(({'records': old_records, 'nostate': {},
+                           'signed': [{'txid': 'ab' * 32, 'reason': 'final', 'node': '02' * 33}]},
+                          {'cid': h, 'reason': 'final', 'node': '02' * 33}, None),
+                         (got, b.saved_state_signed('ab' * 32), b.saved_state_signed('5')))
+        with b.db.lock:
+            b._ss_note_signed_locked('cc' * 32, {'txid': '11' * 32, 'state': 'sent'}, None)
+        self.assertEqual({'signed': [{'txid': '11' * 32, 'reason': None, 'node': None}]},
+                         self.floor(b, bytes.fromhex('cc' * 32)))
+
+    async def test_7_a_leftover_publish_goes_to_the_floor(self):
+        """C-T6 (W2): a fresh import over an entry an older build left with a published commitment — its txid is kept
+        in the floor (with the channel's node) before the publish is dropped"""
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b = self.wallet()
+        h = mine.channel_id.hex()
+        with b.db.lock:
+            b.db.get_dict('imported_channel_states')[h] = {
+                'records': [{'r': r.to_bytes().hex(), 'seen': {}}], 'nostate': {}, 'choice': None,
+                'published': {'txid': 'cd' * 32, 'raw': '00', 'state': 'withdrawn', 'reason': 'reachable'}}
+        b.import_channel_backup_packages([self.pkg(a, mine, r.to_bytes(), seq=7)])
+        node = bytes(b.channel_backups[mine.channel_id].node_id).hex()
+        self.assertEqual((None, [{'txid': 'cd' * 32, 'reason': 'reachable', 'node': node}]),
+                         (b._ss_entry(h)['published'], self.floor(b, mine.channel_id)['signed']))
+
+    async def test_8_a_reason_fills_a_none_and_nothing_is_removed(self):
+        """the merge by txid: a later item with a reason fills a None; a later item without one keeps the reason; an
+        item of another txid is added, never one removed"""
+        merged = LNWallet._ss_signed_merged(
+            [{'txid': 'bb' * 32, 'reason': None, 'node': None}, {'txid': 'aa' * 32, 'reason': 'stale', 'node': '02'}],
+            {'txid': 'bb' * 32, 'reason': 'closed', 'node': '03'})
+        again = LNWallet._ss_signed_merged(merged, {'txid': 'aa' * 32, 'reason': None, 'node': None})
+        self.assertEqual([{'txid': 'aa' * 32, 'reason': 'stale', 'node': '02'},
+                          {'txid': 'bb' * 32, 'reason': 'closed', 'node': '03'}], again)
+
     async def test_m23_proof_survives_a_delete(self):  # V24 (F5)
         a, mine, _t = self.old_phone()
         clean, _stale = self.records(a, mine)
@@ -1781,6 +1851,51 @@ class TestFix2TheEntryThroughTheFile(_Restore):
                 for key in ('imported_channel_states', 'imported_channel_sources', 'imported_channel_proofs'):
                     self.assertEqual(_plain_db(b.db.get_dict(key)), _plain_db(fresh.get_dict(key)))
         del self.wallet
+
+    async def test_the_floor_reloaded_from_the_wallet_file(self):
+        """check F8 (BR-306): withdraw → remove the backup (W1) → the wallet file read afresh holds the floor's signed
+        list, in both write modes"""
+        from electrum.storage import WalletStorage
+        from electrum.wallet_db import WalletDB
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        for name, partial in (('full writes (the default)', False), ('partial writes', True)):
+            with self.subTest(name):
+                path = os.path.join(self.electrum_path, f'wallet-f-{int(partial)}')
+                self.wallet = lambda: self.file_wallet(path, partial=partial)
+                b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+                await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+                b._ss_withdraw(cb, 'reachable')
+                b.remove_channel_backup(mine.channel_id)
+                fresh = WalletDB(WalletStorage(path).read(), storage=None, upgrade=True)
+                floor = _plain_db(fresh.get_dict('imported_channel_floor'))[mine.channel_id.hex()]
+                self.assertEqual([{'txid': mine.force_close_tx().txid(), 'reason': 'reachable',
+                                   'node': bytes(cb.node_id).hex()}], floor['signed'])
+                self.assertEqual(_plain_db(b.db.get_dict('imported_channel_floor')),
+                                 _plain_db(fresh.get_dict('imported_channel_floor')))
+        del self.wallet
+
+    async def test_the_txid_through_every_update_of_the_publish(self):
+        """check F9: the writers that keep `published.txid` — a broadcast the network refused (not_accepted), its
+        accepted retry (sent), a withdraw — keep the signed txid"""
+        a, mine, theirs = self.old_phone()
+        r = self.clean_record(mine)
+        b, cb = self.new_phone(a, mine, self.pkg(a, mine, r.to_bytes(), seq=7))
+        txid = mine.force_close_tx().txid()
+
+        async def refuse(tx):
+            raise Exception('min relay fee not met')
+        real = b.network.broadcast_transaction
+        b.network.broadcast_transaction = refuse
+        await b.close_channel_from_saved_state(mine.channel_id, trigger='person')
+        refused = b._ss_entry(mine.channel_id.hex())['published']
+        b.network.broadcast_transaction = real
+        await b.close_channel_from_saved_state(mine.channel_id, trigger='retry')
+        sent = b._ss_entry(mine.channel_id.hex())['published']
+        b._ss_withdraw(cb, 'reachable')
+        withdrawn = b._ss_entry(mine.channel_id.hex())['published']
+        self.assertEqual([('not_accepted', txid), ('sent', txid), ('withdrawn', txid)],
+                         [(p['state'], p['txid']) for p in (refused, sent, withdrawn)])
 
 
 class TestFix2TheGapNeedsTheChannel(_Restore):

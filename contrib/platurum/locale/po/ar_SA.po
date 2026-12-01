@@ -890,6 +890,11 @@ msgstr "لم تعد المحفظة ترسل حوالة الإغلاق الخاص
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "نشر {node} حالة قديمة للقناة. تأخذ المحفظة أموال تلك الحالة، كما يسمح البروتوكول."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "حُفظت هذه النسخة في {date} الساعة {time}. إذا أُرسلت دفعات أو استُلمت على الهاتف القديم بعد تلك اللحظة، أو لم تكن النسخة قد غادرت الهاتف بعد (مثلًا بدون Wi-Fi)، فالنسخة قديمة. حينها، إذا عاد {node} قبل أن تأخذ المحفظة الأموال ولاحظ ذلك، فإنه يأخذ كل ما في هذه القناة، بما في ذلك حصتك المعروضة أعلاه. إذا اختفى {node} إلى الأبد ولم تكن لديه خدمة مراقبة (watchtower)، فلا أحد يستطيع أخذها. لست متأكدًا؟ اختر «طلب إغلاق قسري» بدلًا من ذلك: إذا لم يستجب {node}، تعرض المحفظة الانتظار يومًا واحدًا أو 7 أيام، وتعاود سؤال {node} في الأثناء."
 
@@ -942,6 +947,17 @@ msgstr "جارٍ التحقق من النسخة: تعيد المحفظة قرا�
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "تظهر في السجل على أنها غير مُرسلة: المحفظة ترسلها بنفسها."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "افتح المحفظة مرة كل {n} يوم على الأقل حتى تُغلق القناة: هكذا تلاحظ إن نشر {node} حالة قديمة."
+msgstr[1] "افتح المحفظة مرة كل {n} يوم على الأقل حتى تُغلق القناة: هكذا تلاحظ إن نشر {node} حالة قديمة."
+msgstr[2] "افتح المحفظة مرة كل {n} يوم على الأقل حتى تُغلق القناة: هكذا تلاحظ إن نشر {node} حالة قديمة."
+msgstr[3] "افتح المحفظة مرة كل {n} أيام على الأقل حتى تُغلق القناة: هكذا تلاحظ إن نشر {node} حالة قديمة."
+msgstr[4] "افتح المحفظة مرة كل {n} يومًا على الأقل حتى تُغلق القناة: هكذا تلاحظ إن نشر {node} حالة قديمة."
+msgstr[5] "افتح المحفظة مرة كل {n} يوم على الأقل حتى تُغلق القناة: هكذا تلاحظ إن نشر {node} حالة قديمة."
 
 msgctxt "ChannelDetails"
 msgid "Local"

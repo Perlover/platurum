@@ -871,6 +871,11 @@ msgstr "Кошелёк больше не отправляет свою тран�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} опубликовал старое состояние канала. Кошелёк забирает средства этого состояния — так позволяет протокол."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Эта копия сохранена {date} в {time}. Если после этого на старом телефоне отправляли или получали платежи — или копия ещё не успела уйти с телефона (например, без Wi-Fi), — она устарела. Тогда, если {node} вернётся раньше, чем кошелёк заберёт средства, и заметит это, узел заберёт всё в этом канале, включая вашу часть, указанную выше. Если {node} исчез навсегда и у него нет сторожевой службы (watchtower), забрать их некому. Не уверены — лучше выберите «Запрос принудительного закрытия»: если {node} не ответит, кошелёк предложит подождать сутки или 7 дней и тем временем снова обратится к {node}."
 
@@ -923,6 +928,14 @@ msgstr "Проверяем копию: кошелёк заново читает 
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "В истории она показана как неотправленная: кошелёк отправит её сам."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Открывайте кошелёк хотя бы раз в {n} день, пока канал не закрыт: так кошелёк заметит, если {node} опубликует старое состояние."
+msgstr[1] "Открывайте кошелёк хотя бы раз в {n} дня, пока канал не закрыт: так кошелёк заметит, если {node} опубликует старое состояние."
+msgstr[2] "Открывайте кошелёк хотя бы раз в {n} дней, пока канал не закрыт: так кошелёк заметит, если {node} опубликует старое состояние."
 
 msgctxt "ChannelDetails"
 msgid "Local"

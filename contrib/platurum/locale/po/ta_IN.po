@@ -864,6 +864,11 @@ msgstr "வாலட் இனி சேமிக்கப்பட்ட நக
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} நோட் சேனலின் பழைய நிலையை வெளியிட்டது. நெறிமுறை அனுமதிப்பதுபோல், அந்த நிலையின் நிதியை வாலட் எடுத்துக்கொள்கிறது."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "இந்த நகல் {date} அன்று {time} மணிக்குச் சேமிக்கப்பட்டது. அந்த நேரத்துக்குப் பிறகு பழைய ஃபோனில் பணப்பரிமாற்றங்கள் அனுப்பப்பட்டிருந்தாலோ பெறப்பட்டிருந்தாலோ, அல்லது நகல் இன்னும் ஃபோனை விட்டு வெளியேறாமல் இருந்தாலோ (உதாரணமாக, Wi-Fi இல்லாமல்), நகல் காலாவதியானது. அப்போது, வாலட் நிதியை எடுப்பதற்கு முன் {node} நோட் திரும்பி வந்து அதைக் கவனித்தால், மேலே காட்டப்பட்டுள்ள உங்கள் பங்கு உட்பட இந்தச் சேனலில் உள்ள அனைத்தையும் அது எடுத்துக்கொள்ளும். {node} நோட் நிரந்தரமாகப் போய்விட்டு, அதற்கு வாட்ச்டவர் (watchtower) இல்லையென்றால், அவற்றை யாராலும் எடுக்க முடியாது. உறுதியாகத் தெரியவில்லையா? அதற்குப் பதிலாக “கட்டாய மூடலைக் கோரு” என்பதைத் தேர்ந்தெடுங்கள்: {node} நோட் பதிலளிக்கவில்லை என்றால், வாலட் ஒரு நாள் அல்லது 7 நாட்கள் காத்திருக்க முன்வரும், அதற்கிடையில் {node} நோடிடம் மீண்டும் கேட்கும்."
 
@@ -916,6 +921,13 @@ msgstr "நகல் சரிபார்க்கப்படுகிறத�
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "வரலாற்றில் அது அனுப்பப்படாதது எனக் காட்டப்படும்: வாலட் தானே அதை அனுப்பும்."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "சேனல் மூடப்படும் வரை குறைந்தது {n} நாளுக்கு ஒருமுறை வாலட்டைத் திறக்கவும்: அப்போது {node} நோட் பழைய நிலையை வெளியிட்டால் வாலட் அதைக் கவனிக்கும்."
+msgstr[1] "சேனல் மூடப்படும் வரை குறைந்தது {n} நாட்களுக்கு ஒருமுறை வாலட்டைத் திறக்கவும்: அப்போது {node} நோட் பழைய நிலையை வெளியிட்டால் வாலட் அதைக் கவனிக்கும்."
 
 msgctxt "ChannelDetails"
 msgid "Local"

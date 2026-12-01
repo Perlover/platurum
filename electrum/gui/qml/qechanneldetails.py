@@ -145,6 +145,9 @@ def from_state_progress_text(code: str, node: str, *, left: int = 0, reason: str
                            context='ChannelBackup'),
         'withdrawn': lambda: _('The wallet no longer sends its closing transaction from the saved copy: {reason}',
                                context='ChannelBackup'),
+        # BR-297 (plan v1 D4): the node's revoked commitment is confirmed — the wallet sweeps its to_local
+        'justice': lambda: _('{node} published an old state of the channel. The wallet takes the funds of that state, as '
+                             'the protocol allows.', context='ChannelBackup'),
     }
     if code not in texts:
         return ''
@@ -237,6 +240,52 @@ def from_state_broadcast_note() -> str:
     return _('It shows in the history as not sent: the wallet sends it by itself.', context='ChannelBackup')
 
 
+# --- BR-297 / BR-305 (track state-justice, plan v1 D2-D4) ---
+
+def open_often_days(local_delay: int) -> int:
+    """[restore.open.often] (design v2 §3.6, plan v1 P3): d = ⌊local_delay / 144⌋ − 1 days, at least 1 — the node can
+    sweep its old to_local after local_delay blocks, so the wallet must look before that"""
+    return max(1, int(local_delay) // _BLOCKS_PER_DAY - 1)
+
+
+def from_state_open_often_text(local_delay: int, node: str) -> str:
+    n = open_often_days(local_delay)
+    return ngettext('Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} '
+                    'publishes an old state.',
+                    'Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} '
+                    'publishes an old state.', n, context='ChannelBackup').format(n=n, node=node)
+
+
+def _cast_to_bool(b: bytes) -> bool:
+    """Bitcoin's CastToBool: false for empty, all zero bytes, or zero bytes ending in 0x80 (negative zero)"""
+    b = bytes(b)
+    for i, x in enumerate(b):
+        if x != 0:
+            return not (i == len(b) - 1 and x == 0x80)
+    return False
+
+
+def to_local_branch(spend_tx, prevout: str, witness_script: bytes) -> Optional[str]:
+    """plan v1 D2 (F1, F7): which branch of a to_local script spent `prevout` in `spend_tx` — 'revocation' (the IF branch:
+    the revocation key), 'delayed' (the ELSE branch: the owner's delayed key), 'unknown' (any other witness: no valid
+    spend has it, CLEANSTACK of witness v0), or None (`spend_tx` does not spend `prevout`). The input is found by its
+    prevout, not by its position"""
+    from electrum.transaction import TxOutpoint
+    try:
+        idx = spend_tx.get_input_idx_that_spent_prevout(TxOutpoint.from_str(prevout))
+    except Exception:
+        return None
+    if idx is None:
+        return None
+    try:
+        elements = list(spend_tx.inputs()[idx].witness_elements())
+    except Exception:
+        return 'unknown'
+    if len(elements) != 3 or bytes(elements[2]) != bytes(witness_script):
+        return 'unknown'
+    return 'revocation' if _cast_to_bool(elements[1]) else 'delayed'
+
+
 class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     _logger = get_logger(__name__)
 
@@ -294,7 +343,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         self._fs_run = 0
         self._fs_seen_txid = None  # type: Optional[str]
         self._fs_done_text = ''
-        self._fs_to_local_prevout = {}  # our commitment's txid -> its to_local prevout ('' when it has none)
+        self._fs_to_local_prevout = {}  # our commitment's txid -> (its to_local prevout, witness script); ('', b''): none
+        self._fs_justice = None  # BR-297 (plan v1 D4): (ctx txid, prevout, witness script) of the node's revoked ctx
+        self._fs_justice_seen = {}  # ctx txid -> (prevout, witness script): a positive answer, kept past the REDEEMED removal
 
         self.channelChanged.connect(self.walletStatusChanged)
         self.channelChanged.connect(self.backupRequestChanged)  # BR-302: a reach (its 'channel' event) outdates «offline»
@@ -584,7 +635,36 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
             pub = check.published if check is not None else None
             if pub and pub.get('state') in ('signed', 'sent', 'not_accepted'):
                 self._fs_seen_txid = pub.get('txid')  # the entry is popped with the backup at REDEEMED (swept)
+            self._fs_justice = self._fs_read_justice(pub.get('txid') if pub else None)
         return self._fs_check
+
+    def _fs_read_justice(self, ours: Optional[str]):
+        """BR-297 (plan v1 D4 + check E2): (txid, prevout, witness script) when the funding's spender — not our published
+        commitment — is a commitment of the node that the saved state shows revoked; else None. Only the core's
+        ChannelBackup.revoked_ctx_sweep (it builds, never signs), wrapped: an error means no line. A positive answer is
+        remembered per txid (the entry goes with the backup at REDEEMED)"""
+        ch, qw = self._channel, self._wallet
+        if ch is None or qw is None or not ch.is_backup() or not getattr(ch, 'is_imported', False):
+            return None
+        try:
+            adb = qw.wallet.adb
+            spender = adb.get_spender(ch.funding_outpoint.to_str())
+            if not spender or spender == ours:
+                return None
+            if spender in self._fs_justice_seen:
+                return (spender,) + self._fs_justice_seen[spender]
+            ctx = adb.get_transaction(spender)
+            if ctx is None:
+                return None
+            found = ch.revoked_ctx_sweep(ctx)
+        except Exception as e:
+            self._logger.info(f'saved state: no justice info: {type(e).__name__}')
+            return None
+        if found is None:
+            return None
+        prevout, info = found
+        self._fs_justice_seen[spender] = (prevout, bytes(info.txin.witness_script))
+        return (spender,) + self._fs_justice_seen[spender]
 
     def _fs_read_live(self) -> Optional[str]:
         """our own network in the core's order (our_network_refusal: connection and tip, history, paused peers), then the
@@ -781,31 +861,52 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     _FS_REVOKED = ('stale', 'final', 'newer', 'proven')  # withdraw reasons that say our commitment is revoked
     _FS_FRESH_SEND = 60  # s: a send this recent is `sent` while the server has not reported it (fix1 D-B6)
 
-    def _fs_to_local(self, txid: str) -> Optional[str]:
-        """fix1 F-A2: who spent our commitment's to_local — None (unspent, or not known), 'ours' (a tx paying this
-        wallet), 'foreign' (anything else: the node's revocation spend). The prevout comes from the core's own sweep
-        info of the commitment (cached per txid)"""
+    def _fs_to_local(self, txid: str) -> Tuple[Optional[str], bool]:
+        """fix1 F-A2 + BR-305 (plan v1 D2, D3): who spent our commitment's to_local, and whether that spend is confirmed —
+        (None, False): unspent or not known; 'ours': the delayed branch (our delayed key: only our seed has it, whatever
+        address it pays); 'foreign': the revocation branch (the node's key, after we revealed the secret) or a witness of
+        no known shape. The prevout and its script come from the core's own sweep info of the commitment (cached)"""
         adb = self._wallet.wallet.adb
-        prevout = self._fs_to_local_prevout.get(txid)
-        if prevout is None:
+        cached = self._fs_to_local_prevout.get(txid)
+        if cached is None:
             ctx = adb.get_transaction(txid)
             if ctx is None:
-                return None
+                return None, False
             try:
                 infos = self._channel.create_sweeptxs_for_our_ctx(ctx) or {}
             except Exception as e:
                 self._logger.info(f'saved state: no sweep info of our commitment: {type(e).__name__}')
                 infos = {}
-            prevout = next((k for k, v in infos.items() if v is not None and v.name == 'our_ctx_to_local'), '')
-            self._fs_to_local_prevout[txid] = prevout
+            found = next(((k, v) for k, v in infos.items() if v is not None and v.name == 'our_ctx_to_local'), None)
+            cached = (found[0], bytes(found[1].txin.witness_script)) if found else ('', b'')
+            self._fs_to_local_prevout[txid] = cached
+        prevout, script = cached
         if not prevout:
-            return None
+            return None, False
         spender = adb.get_spender(prevout)
         tx = adb.get_transaction(spender) if spender else None
         if tx is None:
+            return None, False
+        branch = to_local_branch(tx, prevout, script)
+        if branch is None:
+            return None, False
+        return ('ours' if branch == 'delayed' else 'foreign'), adb.get_tx_height(spender).conf > 0
+
+    def _fs_justice_code(self) -> Optional[str]:
+        """BR-297 (plan v1 D4, P4): 'justice' once the node's revoked ctx is confirmed, '' when the node's own delayed
+        spend of its old to_local is confirmed (the text would be false), None: no revoked ctx of the node"""
+        j = self._fs_justice
+        if j is None:
             return None
-        wallet = self._wallet.wallet
-        return 'ours' if any(o.address and wallet.is_mine(o.address) for o in tx.outputs()) else 'foreign'
+        adb = self._wallet.wallet.adb
+        txid, prevout, script = j
+        if adb.get_tx_height(txid).conf <= 0:
+            return None
+        spender = adb.get_spender(prevout)
+        tx = adb.get_transaction(spender) if spender else None
+        if tx is not None and to_local_branch(tx, prevout, script) == 'delayed' and adb.get_tx_height(spender).conf > 0:
+            return ''
+        return 'justice'
 
     def _fs_progress(self) -> Tuple[str, int, str, bool]:
         """(code, blocks left, reason text, Broadcast note) of the page's progress line (plan v2 D7′ + E1, E7)"""
@@ -814,15 +915,19 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         if ch is None or self._wallet is None:
             return '', 0, '', False
         pub = check.published if check is not None else None
+        justice = self._fs_justice_code()
+        if justice is not None:
+            return justice, 0, '', False  # BR-297: the node's revoked commitment closed the channel
         if not pub:
             closing = ch.get_closing_height() if ch.is_backup() else None
             if self._fs_seen_txid and ch.get_state() == ChannelState.REDEEMED and closing \
                     and closing[0] == self._fs_seen_txid:
-                # fix1 F-A2: REDEEMED only means «nothing left to watch» — who spent our to_local says where it went
-                who = self._fs_to_local(self._fs_seen_txid)
-                if who == 'ours':
+                # fix1 F-A2: REDEEMED only means «nothing left to watch» — who spent our to_local says where it went;
+                # BR-305 (plan v1 D3): only a confirmed spend is reported
+                who, confirmed = self._fs_to_local(self._fs_seen_txid)
+                if who == 'ours' and confirmed:
                     return 'swept', 0, '', False
-                if who == 'foreign':
+                if who == 'foreign' and confirmed:
                     return 'taken', 0, '', False
             return '', 0, '', False
         adb = self._wallet.wallet.adb
@@ -830,11 +935,13 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         proven = check.refusal == 'proven'
         spender = adb.get_spender(ch.funding_outpoint.to_str())
         if spender is not None and spender == txid:
-            # fix1 F-A2: no promise of funds a foreign tx took, nor of a commitment the core withdrew as revoked
-            who = self._fs_to_local(txid)
+            # fix1 F-A2: no promise of funds a foreign tx took, nor of a commitment the core withdrew as revoked;
+            # BR-305 (plan v1 D3): «came back» / «took» only once the spender is confirmed; before it, the node's
+            # revocation spend proves it holds the secret (proven_seen), ours falls through to the lines below
+            who, confirmed = self._fs_to_local(txid)
             if who == 'foreign':
-                return 'taken', 0, '', False
-            if who == 'ours':
+                return ('taken' if confirmed else 'proven_seen'), 0, '', False
+            if who == 'ours' and confirmed:
                 return 'swept', 0, '', False
             if proven:
                 return 'proven_seen', 0, '', False
@@ -874,6 +981,25 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
     @pyqtProperty(str, notify=fromStateChanged)
     def fromStateBroadcastNote(self) -> str:
         return from_state_broadcast_note() if self._fs_progress()[3] else ''
+
+    @pyqtProperty(str, notify=fromStateChanged)
+    def fromStateOpenOften(self) -> str:
+        """BR-297 [restore.open.often] (plan v1 D4, P3): an imported backup whose entry holds a saved state, not closed
+        yet — the wallet notices an old state of the node only while it is open; d from OUR local_delay (the delay of
+        the node's to_local), never remote_delay"""
+        ch, qw = self._channel, self._wallet
+        if ch is None or qw is None or not ch.is_backup() or not getattr(ch, 'is_imported', False):
+            return ''
+        if ch.get_state() >= ChannelState.CLOSED:
+            return ''
+        try:
+            summary = qw.wallet.lnworker.saved_state_summary(ch.channel_id)
+        except Exception as e:
+            self._logger.info(f'saved state: no summary: {type(e).__name__}')
+            return ''
+        if not summary or not summary.get('records'):
+            return ''
+        return from_state_open_often_text(int(ch.cb.local_delay), self._node_name())
 
     @pyqtProperty(bool, notify=channelChanged)
     def canCoopClose(self) -> bool:

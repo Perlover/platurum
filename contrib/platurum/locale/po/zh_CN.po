@@ -849,6 +849,11 @@ msgstr "钱包不再发送来自已保存副本的关闭交易：{reason}"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} 发布了通道的一个旧状态。按照协议的允许，钱包取走该状态的资金。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "此副本保存于 {date} {time}。如果在那之后旧手机上发送或收到过付款，或者副本当时还没有离开手机（例如没有 Wi-Fi），则该副本已过时。那样的话，如果 {node} 在钱包取回资金之前回来并发现这一点，它会拿走此通道中的一切，包括上方显示的您的那部分。如果 {node} 永久消失且没有瞭望塔（watchtower），则没有人能拿走这些资金。不确定？那就改为选择“请求强制关闭通道”：如果 {node} 没有响应，钱包会提议等待一天或 7 天，并在此期间再次询问 {node}。"
 
@@ -901,6 +906,12 @@ msgstr "正在检查副本：钱包会重新读取备份文件，再次尝试联
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "它在历史记录中显示为未发送：钱包会自行发送它。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "在通道关闭之前，请至少每 {n} 天打开一次钱包：这样，如果 {node} 发布旧状态，钱包就会发现。"
 
 msgctxt "ChannelDetails"
 msgid "Local"

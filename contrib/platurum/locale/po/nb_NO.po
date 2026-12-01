@@ -864,6 +864,11 @@ msgstr "Lommeboken sender ikke lenger lukketransaksjonen sin fra den lagrede kop
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "{node} har publisert en gammel tilstand av kanalen. Lommeboken tar midlene fra den tilstanden, slik protokollen tillater."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Denne kopien ble lagret {date} kl. {time}. Hvis det ble sendt eller mottatt betalinger på den gamle telefonen etter det tidspunktet, eller kopien ennå ikke hadde forlatt telefonen (for eksempel uten Wi-Fi), er kopien utdatert. Hvis {node} da kommer tilbake før lommeboken henter midlene, og merker det, tar noden alt i denne kanalen, også din del som vises ovenfor. Hvis {node} er borte for godt og ikke har noe vakttårn (watchtower), kan ingen ta dem. Usikker? Velg heller «Be om tvangslukking»: hvis {node} ikke svarer, tilbyr lommeboken å vente én dag eller 7 dager, og spør {node} på nytt i mellomtiden."
 
@@ -916,6 +921,13 @@ msgstr "Kopien kontrolleres: lommeboken leser sikkerhetskopifilene på nytt, pr�
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "Den vises i historikken som ikke sendt: lommeboken sender den av seg selv."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Åpne lommeboken minst én gang hver {n}. dag til kanalen er lukket: slik oppdager den det hvis {node} publiserer en gammel tilstand."
+msgstr[1] "Åpne lommeboken minst én gang hver {n}. dag til kanalen er lukket: slik oppdager den det hvis {node} publiserer en gammel tilstand."
 
 msgctxt "ChannelDetails"
 msgid "Local"

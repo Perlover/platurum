@@ -589,7 +589,9 @@ print('JSON ' + json.dumps(out)); sys.stdout.flush(); os._exit(0)
 def _page_scene():
     src = open(os.path.join(M3, 'ChannelDetailsPage.qml'), encoding='utf-8').read()
     blocks = (_enclosing(src, 'ColumnLayout', "objectName: 'channelDetailsOffline'") + '\n'
-              + _enclosing(src, 'ColumnLayout', "objectName: 'channelDetailsFromState'"))
+              + _enclosing(src, 'ColumnLayout', "objectName: 'channelDetailsFromState'") + '\n'
+              # BR-297 (state-justice): the progress block's margin reads the open-often card — it is cut with it
+              + _enclosing(src, 'M3InfoText', "objectName: 'channelDetailsOpenOften'"))
     return r'''ApplicationWindow {
     id: root
     width: 360
@@ -607,6 +609,7 @@ def _page_scene():
         property string fromStateProgressText: ''
         property string fromStateBroadcastNote: ''
         property string fromStateDeadline: ''
+        property string fromStateOpenOften: ''
     }
     function setCase(j) {
         var c = JSON.parse(j)
@@ -631,6 +634,130 @@ def _page_scene():
     }
 }
 ''', src
+
+
+def _justice_scene(width):
+    """BR-297 (state-justice, check E5): the four blocks of the saved-state family on the page — offline, deadline,
+    progress, open-often — cut from ChannelDetailsPage.qml, in their order, at `width`; measure() reports each block's
+    visibility, geometry and bottom margin, and each card's text height against its wrapped need"""
+    src = open(os.path.join(M3, 'ChannelDetailsPage.qml'), encoding='utf-8').read()
+    blocks = '\n'.join([_enclosing(src, 'ColumnLayout', "objectName: 'channelDetailsOffline'"),
+                         _enclosing(src, 'ColumnLayout', "objectName: 'channelDetailsDeadline'"),
+                         _enclosing(src, 'ColumnLayout', "objectName: 'channelDetailsFromState'"),
+                         _enclosing(src, 'M3InfoText', "objectName: 'channelDetailsOpenOften'")])
+    return r'''ApplicationWindow {
+    id: root
+    width: %d
+    height: 2000
+    visible: true
+    property QtObject m3: M3Theme {}
+    function closeChannel() {}
+    function openSavedStateChoice() {}
+    QtObject {
+        id: channeldetails
+        property bool isBackup: true
+        property string backupRequestState: ''
+        property string backupOfflineText: 'Kestrel did not answer the request to close the channel. Try again later.'
+        property bool canRequestForceClose: true
+        property string fromStateProgress: ''
+        property string fromStateProgressText: ''
+        property string fromStateBroadcastNote: ''
+        property string fromStateDeadline: ''
+        property string fromStateOpenOften: ''
+        function refreshDeadline() {}
+        function cancelSavedStateChoice() {}
+    }
+    function setCase(j) {
+        var c = JSON.parse(j)
+        for (var k in c) channeldetails[k] = c[k]
+    }
+    function find(item, name) {
+        if (item.objectName === name) return item
+        var kids = item.children || []
+        for (var i = 0; i < kids.length; i++) { var r = find(kids[i], name); if (r) return r }
+        return null
+    }
+    function measure() {
+        var names = ['channelDetailsOffline', 'channelDetailsDeadline', 'channelDetailsFromState', 'channelDetailsOpenOften']
+        var out = {}
+        for (var i = 0; i < names.length; i++) {
+            var it = find(col, names[i])
+            out[names[i]] = { visible: it.visible, x: it.x, y: it.y, w: it.width, h: it.height,
+                              ih: it.implicitHeight, bottom: it.Layout.bottomMargin }
+        }
+        var line = find(col, 'channelDetailsFromStateLine')
+        out.tone = line.tone
+        out.openTone = find(col, 'channelDetailsOpenOften').tone
+        out.width = root.width
+        out.space8 = m3.space8
+        return JSON.stringify(out)
+    }
+    ColumnLayout {
+        id: col
+        width: root.width
+''' % width + blocks + '''
+    }
+}
+'''
+
+
+class TestTheJusticeBlocks(unittest.TestCase):
+    """linter (ChannelDetailsPage.qml cut as text, a stand-in channeldetails) — check E5: the open-often card beside the
+    offline line, the deadline and the progress (the justice line, info) at 300 and 360 dp: every visible block inside
+    the width, none over another, each as tall as its text needs; the bottom margin on the LAST visible block of the
+    progress / open-often pair and on no other of the pair"""
+
+    LONG = ('Open the wallet at least every 6 days until the channel is closed: this way it notices if Kestrel '
+            'publishes an old state.')
+    JUSTICE = ('Kestrel published an old state of the channel. The wallet takes the funds of that state, as the '
+               'protocol allows.')
+
+    def run_cases(self, width, cases):
+        scene = _justice_scene(width)
+        with tempfile.TemporaryDirectory(prefix='justice-page-') as d:
+            path = os.path.join(d, 'scene.qml')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(scene)
+            argf = os.path.join(d, 'args.json')
+            with open(argf, 'w', encoding='utf-8') as f:
+                json.dump(dict(m3=M3, scene=path, langs=[], cases=cases), f)
+            proc = subprocess.run([sys.executable, '-c', _PAGE_SCRIPT, argf], capture_output=True, text=True,
+                                  cwd=ROOT, env=dict(os.environ, QT_QPA_PLATFORM='offscreen',
+                                                     QT_QUICK_CONTROLS_STYLE='Material'), timeout=300)
+        line = next((l for l in proc.stdout.splitlines() if l.startswith('JSON ')), None)
+        self.assertIsNotNone(line, proc.stdout[-2000:] + proc.stderr[-3000:])
+        got = json.loads(line[5:])
+        self.assertIsInstance(got, list, got)
+        return got
+
+    def test_c_l2_the_open_often_card_beside_the_others(self):
+        names = ['channelDetailsOffline', 'channelDetailsDeadline', 'channelDetailsFromState', 'channelDetailsOpenOften']
+        cases = [
+            dict(backupRequestState='offline', fromStateOpenOften=self.LONG),
+            dict(fromStateDeadline='We will close the channel ourselves in about 23 h if Kestrel does not answer.',
+                 fromStateProgress='sent', fromStateProgressText='The closing transaction from the saved copy is sent: '
+                 'waiting for a block.', fromStateOpenOften=self.LONG),
+            dict(fromStateDeadline='', fromStateProgress='justice', fromStateProgressText=self.JUSTICE,
+                 fromStateOpenOften=''),
+            dict(backupRequestState='', fromStateProgress='', fromStateProgressText='', fromStateOpenOften=self.LONG),
+        ]
+        want_visible = [[True, False, False, True], [False, True, True, True], [False, False, True, False],
+                        [False, False, False, True]]
+        got_rows = []
+        for width in (300, 360):
+            for case, got in zip(cases, self.run_cases(width, cases)):
+                vis = [got[n]['visible'] for n in names]
+                shown = sorted((got[n] for n in names if got[n]['visible']), key=lambda b: b['y'])
+                inside = all(b['x'] >= 0 and b['x'] + b['w'] <= got['width'] + 0.5 for b in shown)
+                apart = all(shown[i + 1]['y'] >= shown[i]['y'] + shown[i]['h'] - 0.5 for i in range(len(shown) - 1))
+                tall = all(b['h'] >= b['ih'] - 0.5 for b in shown)
+                pair = [n for n in names[2:] if got[n]['visible']]
+                margins = [got[n]['bottom'] for n in pair]
+                want_margins = [0] * (len(pair) - 1) + [got['space8']] if pair else []
+                got_rows.append((vis, inside, apart, tall, margins == want_margins, got['openTone']))
+        want_rows = [(v, True, True, True, True, 'info') for v in want_visible] * 2
+        self.assertEqual(want_rows, got_rows)
+        self.assertEqual('info', self.run_cases(360, [cases[2]])[0]['tone'])
 
 
 class TestThePageBlocks(unittest.TestCase):

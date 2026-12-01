@@ -23,7 +23,9 @@ Fix round 1 (reviews A and B of tip baea08a73; B's probes P1-P4 taken as cells):
 - TestTheTexts W10b (B N4): _fmt_when with expected strings typed here.
 """
 import asyncio
+import concurrent.futures
 import dataclasses
+import types
 import os
 import threading
 import time
@@ -132,12 +134,67 @@ class TestRuleG(_Case):
              (False, 'state_ahead', 'state_ahead', CID1)),
             ('no states: the rows of before', self.j(reading([CID1], states={CID1: s(9)}), our=[CID1], states=None),
              (True, None, 'v', None)),
+            # BR-328 (plan v2 D1): second_device carries the first behind channel (was None before BR-328)
             ('(г) after second_device', self.j(reading([CID1], seq=6, states={CID1: s(9)}), our=[CID1], states={CID1: s(7)}),
-             (False, 'second_device', 'second_device', None)),
+             (False, 'second_device', 'second_device', CID1)),
         ]
         for name, v, expected in rows:
             with self.subTest(name):
                 self.assertEqual(expected, (v.write, v.error, v.rule, v.channel))
+
+    async def test_behind_ids_under_every_verdict(self):
+        """BR-328 (track state-behind, plan v2 D1, acceptance 1): the judge lists EVERY live channel the place is ahead of
+        (a larger ctn; or F2 — a `final` at our ctn while ours is not final), whatever the verdict; (write, error, channel,
+        behind as (id, the place's ctn, final))"""
+        def bad(states, seq=1):
+            return ChannelBackupPlaceReading(kind='records', ids=frozenset([CID1]), hash=H1, seq=seq, node=NODE_A,
+                                             unreadable_records=1, states=dict(states))
+        rows = [
+            ('second_device, the place ahead', self.j(reading([CID1], seq=6, states={CID1: s(9)}), our=[CID1],
+                                                      states={CID1: s(7)}),
+             (False, 'second_device', CID1, ((CID1, 9, False),))),
+            ('second_device, the place older', self.j(reading([CID1], seq=6, states={CID1: s(6)}), our=[CID1],
+                                                      states={CID1: s(7)}),
+             (False, 'second_device', None, ())),
+            ('other_node, the place ahead', self.j(reading([CID1], node=NODE_B, states={CID1: s(9)}), our=[CID1],
+                                                   states={CID1: s(7)}),
+             (False, 'other_node', CID1, ((CID1, 9, False),))),
+            ('diverged, the place ahead', self.j(bad({CID1: s(9)}), our=[CID1], states={CID1: s(7)}),
+             (False, 'diverged', None, ((CID1, 9, False),))),
+            ('(г): a −1 stop first, the behind one listed', self.j(reading([CID1, CID2], states={CID1: s(3), CID2: s(9)}),
+                                                                   our=[CID1, CID2], states={CID2: s(7)}),
+             (False, 'state_ahead', CID1, ((CID2, 9, False),))),
+            ('(г): two behind', self.j(reading([CID1, CID2], states={CID1: s(8), CID2: s(9)}), our=[CID1, CID2],
+                                       states={CID1: s(7), CID2: s(7)}),
+             (False, 'state_ahead', CID1, ((CID1, 8, False), (CID2, 9, False)))),
+            ('F2: final at our ctn, ours clean', self.j(reading([CID1], states={CID1: s(7, 'final')}), our=[CID1],
+                                                        states={CID1: s(7)}),
+             (False, 'state_ahead', CID1, ((CID1, 7, True),))),
+            ('F2: final at our ctn, ours stale', self.j(reading([CID1], states={CID1: s(7, 'final')}), our=[CID1],
+                                                        states={CID1: s(7, 'stale')}),
+             (False, 'state_ahead', CID1, ((CID1, 7, True),))),
+            ('final vs our final', self.j(reading([CID1], states={CID1: s(7, 'final')}), our=[CID1],
+                                          states={CID1: s(7, 'final')}),
+             (True, None, None, ())),
+            ('final below our ctn', self.j(reading([CID1], states={CID1: s(6, 'final')}), our=[CID1], states={CID1: s(7)}),
+             (True, None, None, ())),
+            ('equal, the same commitment', self.j(reading([CID1], states={CID1: s(7)}), our=[CID1], states={CID1: s(7)}),
+             (True, None, None, ())),
+            ('equal, another commitment', self.j(reading([CID1], states={CID1: s(7, digest=D2)}), our=[CID1],
+                                                 states={CID1: s(7)}),
+             (False, 'state_conflict', CID1, ())),
+            ('J-OPENING: our id, no state of ours', self.j(reading([CID1], seq=6, states={CID1: s(9)}), our=[CID1],
+                                                           states={}),
+             (False, 'second_device', None, ())),
+            ('no states (the sheet before a round)', self.j(reading([CID1], seq=6, states={CID1: s(9)}), our=[CID1],
+                                                            states=None),
+             (False, 'second_device', None, ())),
+            ('unreadable', self.j(ChannelBackupPlaceReading(kind='unreadable'), our=[CID1], states={CID1: s(7)}),
+             (False, 'unreadable', None, ())),
+        ]
+        for name, v, expected in rows:
+            with self.subTest(name):
+                self.assertEqual(expected, (v.write, v.error, v.channel, tuple((c, n, f) for c, n, f, _node in v.behind)))
 
     async def test_a_forced_rewrite_never_passes_a_stop(self):  # J8, L10: «Write again» forces only `unreadable`
         lw = self.alice()
@@ -880,3 +937,249 @@ class TestTheNode(_StateCase):
                 v = backup_state(dict(cbm.default_store(), places=[place]), pkg, nokeys=False, verified=set(),
                                  locked=False, node_alias=lambda c: 'Peer', node_name=lambda n: names.get(n, '?'))
                 self.assertEqual((2, text.format('a.txt', 'Kestrel Mountain Lightning Node')), (v.number, v.lines[1]))
+
+
+class TestTheBehindMark(_StateCase):
+    """BR-328 (track state-behind, plan v2 D3, D5 + edits): the writer's and the sheet's judge hand every behind channel to
+    the core — the mark lands on the asyncio loop with no lock held, BEFORE the place's text, under every stop verdict;
+    the window then offers no «Local Force-close»; S11's line is [card.state_ahead]"""
+    maxDiff = None
+
+    def place_with(self, lw, state, *, seq, name='p.txt'):
+        """a place holding our static record and `state` as field 4, its number `seq` (the wallet's counter is 5)"""
+        update_store(lw.wallet.db, lambda st: st.update(package_seq=5))
+        records = [r for _c, r in lw.wallet_channel_backup_records()]
+        text = lw.export_channel_backup_records(records, seq=seq, node=lw.node_keypair.pubkey, states=[state.to_bytes()])
+        return self.file(name=name, content=(text + '\n').encode())
+
+    @staticmethod
+    def final_of(rec):
+        return dataclasses.replace(rec, kind='final', commitment=None, remote_sig=None)
+
+    async def run_writer(self, lw, path):
+        self.add_place(lw, path)
+        before = (sha(path), os.stat(path).st_mtime_ns)
+        b = self.make(lw)
+        await self.until(lambda: self.place(lw)['error'] is not None)
+        await asyncio.sleep(0.2)
+        QCoreApplication.processEvents()
+        return b, before
+
+    async def test_c8_three_stops_through_the_writer(self):
+        from electrum.lnchannel import ChanCloseOption
+        rows = []
+        cids = []
+        for name in ('second_device (S11)', 'state_ahead (W5)', 'F2: final at our ctn, ours clean',
+                     'F2: final at our ctn, ours stale'):
+            lw = self.alice()
+            mine, theirs = self.pair(lw, own=True)
+            cids.append(mine.channel_id.hex())
+            if name.endswith('stale'):
+                self.our_htlc_signed(mine, theirs, b'\x05')
+            ours = mine.state_backup_record(lambda *a: 50)
+            if name.startswith('second_device'):
+                path = self.place_with(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), seq=9)
+            elif name.startswith('state_ahead'):
+                path = self.place_with(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), seq=3)
+            else:
+                path = self.place_with(lw, self.final_of(ours), seq=3)
+            b, before = await self.run_writer(lw, path)
+            p = self.place(lw)
+            rows.append((name, ours.kind, p['error'], p['error_cid'] == mine.channel_id.hex(), mine.is_behind(),
+                         ChanCloseOption.LOCAL_FCLOSE in mine.get_close_options(),
+                         (sha(path), os.stat(path).st_mtime_ns) == before))
+            b.stop(join=3)
+        self.assertEqual([
+            ('second_device (S11)', 'clean', 'second_device', True, True, False, True),
+            ('state_ahead (W5)', 'clean', 'state_ahead', True, True, False, True),
+            ('F2: final at our ctn, ours clean', 'clean', 'state_ahead', True, True, False, True),
+            ('F2: final at our ctn, ours stale', 'stale', 'state_ahead', True, True, False, True),
+        ], rows)
+
+    async def test_c8_contrast_an_equal_place_marks_nothing(self):
+        from electrum.lnchannel import ChanCloseOption
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        path = self.place_with(lw, ours, seq=9)  # a second device's number, the SAME state as ours
+        b, _before = await self.run_writer(lw, path)
+        self.assertEqual(('second_device', None, False, True),
+                         (self.place(lw)['error'], self.place(lw)['error_cid'], mine.is_behind(),
+                          ChanCloseOption.LOCAL_FCLOSE in mine.get_close_options()))
+        self.assertEqual('Another device with this wallet writes to p.txt. Nothing is overwritten. Its channels can be '
+                         'added with “Get your Lightning funds back”.', b.state_view().lines[0])
+
+    async def test_s11_text_and_the_mark_outlive_the_object(self):  # acceptance 5; the object rebuilt
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        path = self.place_with(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), seq=9)
+        b, _before = await self.run_writer(lw, path)
+        v = b.state_view()
+        node = b._node_name(mine.node_id)
+        self.assertEqual((5, [], AHEAD_EN.format('p.txt', node)), (v.number, v.buttons, v.lines[0]))
+        b.stop(join=3)
+        self.make(lw, start=False)  # a new object over the same wallet: the mark is the channel's, not the object's
+        self.assertEqual((True, {'ctn': ours.ctn + 2, 'final': False}),
+                         (mine.is_behind(), dict(mine.storage['platurum_behind'])))
+
+    async def test_c8b_the_sheet_marks_too(self):
+        lw = self.alice()
+        mine, _theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        path = self.a_file_with_our_record_and(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), 'n.txt')
+        b = self.make(lw)
+        await self.until(lambda: b.rounds_run > 0 and b.package().states is not None)
+        not_yet = mine.is_behind()  # no place: nothing read
+        b.beginEdit()
+        b.documents.next_create = lambda name: qesaf.PlainDocuments.uri_for(path)
+        b.addFile()
+        await self.until(lambda: b._draft and not b._draft['places'][-1].get('checking'))
+        self.assertEqual((False, 'state_ahead', True), (not_yet, b._draft['places'][-1]['error'], mine.is_behind()))
+
+    async def test_c10_the_loop_no_lock_and_mark_before_text(self):
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        path = self.place_with(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), seq=9)
+        loop_thread = threading.get_ident()
+        seen = []
+        real_note = lw.note_channels_behind
+
+        def note(marks):
+            seen.append(('note', threading.get_ident() == loop_thread, lw.wallet.db.lock._is_owned()))
+            return real_note(marks)
+        lw.note_channels_behind = note
+        self.add_place(lw, path)
+        b = self.make(lw, start=False)
+        real_err = b._set_place_error
+
+        def set_error(place_id, error, **kw):
+            seen.append(('text', error, mine.is_behind(), threading.get_ident() == loop_thread))
+            return real_err(place_id, error, **kw)
+        b._set_place_error = set_error
+        b.start()
+        await self.until(lambda: self.place(lw)['error'] is not None)
+        self.assertEqual([('note', True, False), ('text', 'second_device', True, False)], seen[:2])
+
+    async def test_r_stuck_recorded(self):
+        """R-STUCK: the loop does not answer within the writer's wait — the writer gives up waiting (logged) and records
+        the place's error; the mark still lands when the loop runs it (then «mark before text» is not guaranteed)"""
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        ours = mine.state_backup_record(lambda *a: 50)
+        path = self.place_with(lw, dataclasses.replace(ours, ctn=ours.ctn + 2, saved_at=60), seq=9)
+        self.add_place(lw, path)
+        b = self.make(lw, start=False)
+        real_compute = b._compute_on_loop
+        self.addCleanup(setattr, cbm, 'asyncio', cbm.asyncio)
+        warned = []
+        real_warning = cbm._logger.warning
+
+        class Late:  # the loop runs the coroutine, but later than the wait (a loop busy for PACKAGE_WAIT)
+            def __init__(self, fut):
+                self.fut = fut
+
+            def result(self, timeout=None):
+                raise concurrent.futures.TimeoutError()
+        stuck = types.ModuleType('asyncio')
+        stuck.__dict__.update(asyncio.__dict__)
+        stuck.run_coroutine_threadsafe = lambda coro, loop: Late(asyncio.run_coroutine_threadsafe(coro, loop))
+
+        def compute():  # the round's package is computed as usual; the writer's wait on the loop then times out
+            facts = real_compute()
+            cbm.asyncio = stuck
+            return facts
+        b._compute_on_loop = compute
+        with mock.patch.object(cbm._logger, 'warning', lambda msg, *a, **k: (warned.append(msg), real_warning(msg, *a, **k))):
+            b.start()
+            await self.until(lambda: self.place(lw)['error'] is not None and mine.is_behind())
+        self.assertEqual((['channel backup: the behind mark was not set: TimeoutError'], 'second_device', True),
+                         ([w for w in warned if 'behind mark' in w], self.place(lw)['error'], mine.is_behind()))
+
+    async def test_c4_the_window_and_its_request(self):
+        from electrum.gui.qml.qewallet import QEWallet
+        from electrum.gui.qml.qechanneldetails import QEChannelDetails
+        from electrum.lnchannel import PeerState
+        from .qt_util import delete_qobject
+        lw = self.alice()
+        mine, theirs = self.pair(lw, own=True)
+        mine.peer_state = PeerState.DISCONNECTED  # the node is offline
+        loop = asyncio.get_running_loop()
+        lw.wallet.network.run_from_another_thread = lambda coro, **kw: asyncio.run_coroutine_threadsafe(coro, loop).result()
+        qw = QEWallet(lw.wallet)
+        self.addCleanup(delete_qobject, qw)
+        self.addCleanup(qw.unregister_callbacks)
+        d = QEChannelDetails()
+        self.addCleanup(delete_qobject, d)
+        self.addCleanup(d.unregister_callbacks)
+        d.wallet = qw
+        d.channelid = mine.channel_id.hex()
+        changed = []
+        d.channelChanged.connect(lambda: changed.append(1))
+        before = (d.canLocalForceClose, d.canRequestForceClose, d.canCoopClose)
+        lw.note_channels_behind({mine.channel_id: (mine.get_latest_ctn(LOCAL) + 1, False, mine.node_id)})
+        await self.until(lambda: changed)
+        after = (d.canLocalForceClose, d.canRequestForceClose, d.canCoopClose)
+        asked = []
+        d.authRequired.connect(lambda method, message: asked.append(method))
+        d.closeChannel('remote_force')
+        QCoreApplication.processEvents()
+        if not asked:
+            raise AssertionError('the window asked for nothing')
+        d.authProceed()
+        await self.until(lambda: getattr(mine, 'request_after_proof', False))
+        self.assertEqual(((True, False, False), (False, True, False), True, False),
+                         (before, after, getattr(mine, 'request_after_proof', None), mine.should_request_force_close))
+
+
+class TestTheS11Texts(_StateCase):
+    """BR-328 (plan v2 D5, acceptance 5): a place stopped second_device / other_node WITH a behind channel shows
+    [card.state_ahead] at every site; without one, the line of before (contrast)"""
+    maxDiff = None
+
+    async def test_every_site(self):
+        names = {NODE_B: 'Kestrel Mountain Lightning Node'}
+        node = 'Kestrel Mountain Lightning Node'
+        ahead = AHEAD_EN.format('a.txt', node)
+        second = ('Another device with this wallet writes to a.txt. Nothing is overwritten. Its channels can be added '
+                  'with “Get your Lightning funds back”.')
+        other = ('a.txt is written by the Lightning node of another device with the same seed. The wallet does not '
+                 'overwrite it: choose another file.')
+        other_sheet = 'This file belongs to another device with the same seed. Choose another file.'
+
+        def nn(n):
+            return names.get(n, '?')
+        got = {}
+        for error in ('second_device', 'other_node'):
+            for behind in (True, False):
+                place = dict(cbm.PLACE_DEFAULTS, id='f1', kind='file', name='a.txt', error=error,
+                             error_cid=CID1.hex() if behind else None, error_node=NODE_B.hex() if behind else None)
+                store = dict(cbm.default_store(), places=[place])
+                # state 2: an incoming channel no place holds, every place in error
+                s2 = backup_state(store, Package(H1, frozenset([CID1]), frozenset([CID1]), frozenset(), 1), nokeys=False,
+                                  verified=set(), locked=False, node_alias=lambda c: 'Peer', node_name=nn)
+                # state 3 / 5: no incoming channel unprotected
+                s35 = backup_state(store, Package(H1, frozenset([CID1]), frozenset(), frozenset(), 1), nokeys=False,
+                                   verified=set(), locked=False, node_alias=lambda c: 'Peer', node_name=nn)
+                sheet = cbm.place_status_text(place, Package(H1, frozenset([CID1]), frozenset(), frozenset(), 1), set(),
+                                              in_sheet=True, node_name=nn)
+                got[(error, behind)] = ((s2.number, s2.lines[1]), (s35.number, s35.lines[0]), sheet)
+        self.assertEqual({
+            ('second_device', True): ((2, ahead), (5, ahead), ahead),
+            ('second_device', False): ((2, second), (5, second), second),
+            ('other_node', True): ((2, ahead), (3, ahead), ahead),
+            ('other_node', False): ((2, other), (3, other), other_sheet),
+        }, got)
+        # state 4: another place written outside and verified, this one other_node
+        written = dict(cbm.PLACE_DEFAULTS, id='f2', kind='file', name='b.txt', written_hash=H1.hex(),
+                       written_ids=[CID1.hex()], written_ts=1, verified_ts=1)
+        got4 = []
+        for behind in (True, False):
+            place = dict(cbm.PLACE_DEFAULTS, id='f1', kind='file', name='a.txt', error='other_node',
+                         error_cid=CID1.hex() if behind else None, error_node=NODE_B.hex() if behind else None)
+            v = backup_state(dict(cbm.default_store(), places=[place, written]),
+                             Package(H1, frozenset([CID1]), frozenset(), frozenset(), 1), nokeys=False, verified={'f2'},
+                             locked=False, node_alias=lambda c: 'Peer', node_name=nn)
+            got4.append((v.number, v.lines[0]))
+        self.assertEqual([(4, ahead), (4, other)], got4)

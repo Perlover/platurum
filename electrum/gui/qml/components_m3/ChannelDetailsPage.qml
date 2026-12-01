@@ -407,7 +407,9 @@ M3Page {
             Layout.fillWidth: true
             Layout.leftMargin: m3.screenMargin(root.width)
             Layout.rightMargin: m3.screenMargin(root.width)
-            Layout.bottomMargin: m3.space8  // not against the navigation bar once «Close channel» is gone (frames D)
+            // not against the navigation bar once «Close channel» is gone (frames D); BR-297 (check E5): the margin goes
+            // to the last visible block — the open-often card below takes it when it shows
+            Layout.bottomMargin: openOften.visible ? 0 : m3.space8
             visible: channeldetails.isBackup && channeldetails.fromStateProgressText !== ''
             spacing: m3.space8
             M3InfoText {
@@ -427,6 +429,21 @@ M3Page {
                 textFormat: Text.PlainText
                 text: channeldetails.fromStateBroadcastNote
             }
+        }
+
+        // BR-297 [restore.open.often] (track state-justice, plan v1 D4): a channel with a saved state, not closed yet —
+        // the wallet notices an old state of the node only while it is open
+        M3InfoText {
+            id: openOften
+            objectName: 'channelDetailsOpenOften'
+            Layout.fillWidth: true
+            Layout.leftMargin: m3.screenMargin(root.width)
+            Layout.rightMargin: m3.screenMargin(root.width)
+            Layout.bottomMargin: m3.space8
+            visible: channeldetails.isBackup && channeldetails.fromStateOpenOften !== ''
+            tone: 'info'
+            textFormat: Text.PlainText
+            text: channeldetails.fromStateOpenOften
         }
 
         // --- main actions (ChannelDetails.qml:407-437): below the content ---

@@ -871,6 +871,11 @@ msgstr "Portofelul nu mai trimite tranzacția sa de închidere din copia salvat�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows."
+msgstr "Nodul {node} a publicat o stare veche a canalului. Portofelul ia fondurile acelei stări, așa cum permite protocolul."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Această copie a fost salvată pe {date} la ora {time}. Dacă după acel moment s-au trimis sau s-au primit plăți pe telefonul vechi ori dacă copia nu plecase încă de pe telefon (de exemplu, fără Wi-Fi), copia este învechită. Atunci, dacă nodul {node} revine înainte ca portofelul să ia fondurile și observă asta, ia tot ce este în acest canal, inclusiv partea ta afișată mai sus. Dacă nodul {node} a dispărut definitiv și nu are watchtower, nimeni nu le poate lua. Nu ești sigur? Mai bine alege „Cerere de închidere forțată”: dacă nodul {node} nu răspunde, portofelul propune să aștepți o zi sau 7 zile și între timp contactează din nou nodul {node}."
 
@@ -923,6 +928,14 @@ msgstr "Se verifică copia: portofelul recitește fișierele copiei de rezervă,
 msgctxt "ChannelBackup"
 msgid "It shows in the history as not sent: the wallet sends it by itself."
 msgstr "În istoric apare ca netrimisă: portofelul o trimite singur."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "Open the wallet at least every {n} day until the channel is closed: this way it notices if {node} publishes an old state."
+msgid_plural "Open the wallet at least every {n} days until the channel is closed: this way it notices if {node} publishes an old state."
+msgstr[0] "Deschide portofelul cel puțin o dată la {n} zi, până când canalul este închis: așa observă dacă nodul {node} publică o stare veche."
+msgstr[1] "Deschide portofelul cel puțin o dată la {n} zile, până când canalul este închis: așa observă dacă nodul {node} publică o stare veche."
+msgstr[2] "Deschide portofelul cel puțin o dată la {n} de zile, până când canalul este închis: așa observă dacă nodul {node} publică o stare veche."
 
 msgctxt "ChannelDetails"
 msgid "Local"

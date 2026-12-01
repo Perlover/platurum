@@ -658,9 +658,9 @@ class TestNgettextCallsLinter(unittest.TestCase):  # C13 (B8)
                                     or any(self._same(n, k.value) for k in fmt.keywords)))
                     calls.append((f'{rel}:{node.lineno}', ok))
         print(f'C13: ngettext calls in the shipped Python: {len(calls)}')
-        self.assertEqual(39, len(calls))   # 18 before track trampoline-ui (BR-192) removed one; app-texts (BR-213) +6;
+        self.assertEqual(40, len(calls))   # 18 before track trampoline-ui (BR-192) removed one; app-texts (BR-213) +6;
         # backup-places (BR-259) +2; open-gate (BR-259) +2; restore-lightning (BR-259) +9 (qechannelrestore.py);
-        # state-restore-ui (BR-296) +3 (qechanneldetails.py)
+        # state-restore-ui (BR-296) +3 (qechanneldetails.py); state-justice (BR-297) +1 (qechanneldetails.py)
         for where, ok in calls:
             with self.subTest(at=where):
                 self.assertTrue(ok, f'{where}: ngettext(...) must be followed by .format(<its count>)')

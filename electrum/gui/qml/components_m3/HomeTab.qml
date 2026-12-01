@@ -36,8 +36,13 @@ Item {
     // the call of the total's fiat value); '' while fiat is off, without a rate and for a part at 0: no fiat in that part
     property string formattedConfirmedFiat
     property string formattedLightningFiat
+    // Platurum (BR-312): the fiat value of the «↗ can send» / «↙ can receive» figures of the Lightning part — the same
+    // call, under the same condition as a part's ('' = none: fiat off, no rate, the figure at an exact 0)
+    property string formattedLightningCanSendFiat
+    property string formattedLightningCanReceiveFiat
     // BR-295 (design v2 §3, variant 2): fiat is on and a part holds money — a fiat value is due in the parts (shown once
-    // the rate is known). Only then the grid below may stack the parts for it: fiat off or both parts at 0 — as before
+    // the rate is known). Only then the grid below may stack the parts for it: fiat off or both parts at 0 — as before.
+    // BR-312: also when only «↗» or «↙» is not 0 (both balances at 0, an incoming channel's capacity)
     property bool partsFiatDue
 
     function setBalances() {
@@ -55,7 +60,12 @@ Item {
         var lightning = Daemon.currentWallet.lightningBalance
         root.formattedConfirmedFiat = fiatShown && !onchain.isEmpty ? Daemon.fx.fiatValue(onchain, false) : ''
         root.formattedLightningFiat = fiatShown && !lightning.isEmpty ? Daemon.fx.fiatValue(lightning, false) : ''
-        root.partsFiatDue = Daemon.fx.enabled && (!onchain.isEmpty || !lightning.isEmpty)
+        var canSend = Daemon.currentWallet.lightningCanSend
+        var canReceive = Daemon.currentWallet.lightningCanReceive
+        root.formattedLightningCanSendFiat = fiatShown && !canSend.isEmpty ? Daemon.fx.fiatValue(canSend, false) : ''
+        root.formattedLightningCanReceiveFiat = fiatShown && !canReceive.isEmpty ? Daemon.fx.fiatValue(canReceive, false) : ''
+        root.partsFiatDue = Daemon.fx.enabled
+            && (!onchain.isEmpty || !lightning.isEmpty || !canSend.isEmpty || !canReceive.isEmpty)
         if (Daemon.fx.enabled) {
             // BR-295 (design v2 §2.4): «≈» before the total's value, as the parts' — only with a rate and a total not 0
             // (an exact 0 is not «about 0»: «0.00 EUR»; without a rate «No data EUR», both as before)
@@ -201,15 +211,71 @@ Item {
                             spacing: m3.space8
                         }
 
-                        M3Text {
-                            // a fiat value wider than the card wraps (never cut)
+                        // Platurum (BR-313, plan v2 D8): the total's fiat value with ▼ — its own tap target, the sheet of
+                        // currencies (CurrencySheet.qml); the rest of the card still opens «Wallet balance». Its press area:
+                        // the line's width (at least 48 dp) and its height with the 4 dp above it (down to the total's
+                        // layout bottom, never over the total's digits) and the 12 dp below it (the parts' top margin, or
+                        // the card's padding) — 40 dp at 100 %, the written deviation of plan v2 F5 from 48 dp
+                        Item {
+                            id: homeFiatLine
                             Layout.fillWidth: true
-                            Layout.maximumWidth: implicitWidth
+                            implicitHeight: homeFiatLabel.implicitHeight
                             visible: root._showBalance && Daemon.fx.enabled
-                            role: 'bodyLarge'
-                            color: m3.primaryContainerOn
-                            wrapMode: Text.Wrap
-                            text: root.formattedTotalBalanceFiat + ' ' + Daemon.fx.fiatCurrency
+                            // the value at its one-line width, at most the line less the ▼ and 4 dp (then it wraps, never
+                            // cut); the ▼ right after it, on its last line (no layout: the ▼ follows the value's own width)
+                            M3Text {
+                                id: homeFiatLabel
+                                width: Math.min(Math.ceil(implicitWidth), homeFiatLine.width - homeFiatIcon.width - m3.space4)
+                                role: 'bodyLarge'
+                                color: m3.primaryContainerOn
+                                wrapMode: Text.Wrap
+                                text: root.formattedTotalBalanceFiat + ' ' + Daemon.fx.fiatCurrency
+                            }
+                            M3Icon {
+                                id: homeFiatIcon
+                                x: homeFiatLabel.width + m3.space4
+                                // centred on the value's last line
+                                y: homeFiatLabel.height - homeFiatLabel.height / Math.max(1, homeFiatLabel.lineCount) / 2 - height / 2
+                                size: 24
+                                iconName: 'expand_more'
+                                color: m3.primaryContainerOn
+                                // on a coloured container: one colour
+                                mono: true
+                            }
+                            AbstractButton {
+                                id: homeFiatButton
+                                objectName: 'homeFiatPicker'
+                                x: 0
+                                y: -m3.space4
+                                width: Math.max(48, homeFiatIcon.x + homeFiatIcon.width)
+                                height: homeFiatLine.height + m3.space4 + m3.space12
+                                focusPolicy: Qt.TabFocus
+                                text: homeFiatLabel.text + ', ' + qsTranslate('SettingsTab', 'Currency')
+                                background: Rectangle {
+                                    radius: m3.radiusS
+                                    visible: homeFiatButton.down
+                                    color: Qt.rgba(m3.primaryContainerOn.r, m3.primaryContainerOn.g, m3.primaryContainerOn.b,
+                                                   m3.statePressed)
+                                }
+                                contentItem: null
+                                // a swipe up or down that starts on it opens nothing (BR-72), as the card's own tap
+                                M3SwipeGuard {
+                                    id: homeFiatSwipeGuard
+                                    button: homeFiatButton
+                                }
+                                containmentMask: Item {
+                                    width: homeFiatSwipeGuard.swiped && homeFiatFinger.active ? 0 : homeFiatButton.width
+                                    height: homeFiatSwipeGuard.swiped && homeFiatFinger.active ? 0 : homeFiatButton.height
+                                }
+                                PointHandler {
+                                    id: homeFiatFinger
+                                    onActiveChanged: homeFiatSwipeGuard.swiped = false
+                                }
+                                onClicked: {
+                                    if (!homeFiatSwipeGuard.swiped)
+                                        root.openCurrencySheet()
+                                }
+                            }
                         }
 
                         // offline / synchronizing: the state instead of the figures, as BalanceSummary
@@ -277,8 +343,11 @@ Item {
                             readonly property real _worstNeed: Math.max(onchainPart.worstNeed, lightningPart.worstNeed)
                             readonly property bool _halfHolds: !root.partsFiatDue || _worstNeed <= _innerHalf
                             columns: root._narrow || !partsFit || !_halfHolds ? 1 : 2
-                            // both parts alike: the fiat beside the sats when the line fits in each part, else below
-                            readonly property bool fiatBeside: _lineNeed <= (columns === 2 ? _innerHalf : _innerOne)
+                            // both parts alike: the fiat beside the sats when the line fits in each part, else below.
+                            // BR-312: one decision for the card over its four lines (both balances, «↗», «↙»), with 4 dp
+                            // to spare (plan v3 D2, F11: a line within a fraction of a dp of the room must not land
+                            // beside on one phone and below on another of another density)
+                            readonly property bool fiatBeside: _lineNeed <= (columns === 2 ? _innerHalf : _innerOne) - m3.space4
                             rowSpacing: m3.space8
                             columnSpacing: m3.space8
 
@@ -313,6 +382,8 @@ Item {
                                 fiatBeside: partsGrid.fiatBeside
                                 sendText: root.formattedLightningCanSend
                                 receiveText: root.formattedLightningCanReceive
+                                sendFiatText: root.formattedLightningCanSendFiat
+                                receiveFiatText: root.formattedLightningCanReceiveFiat
                                 topic: 'lightning'
                             }
                         }
@@ -527,16 +598,36 @@ Item {
         readonly property real needWidth: 18 + m3.space4 + titleLabel.labelImplicitWidth + titleLabel.iconSpace
             + 2 * m3.space12
         // BR-295 (design v2 §2.3, §3 variant 2): the part's fiat value ('' = none: fiat off, no rate, the part at 0) shown
-        // «≈ N CODE», the «≈» glued by a no-break space (as the fiat lines of the Receive / Send windows); never under
-        // «↗ / ↙». `fiatBeside`: the card's decision, both parts alike; `lineNeed`: the width the amount's line takes at
-        // full size — the sats and their unit, and with a fiat value 12 dp and the fiat value on one line
+        // «≈ N CODE», the «≈» glued by a no-break space (as the fiat lines of the Receive / Send windows). BR-312: the
+        // «↗ / ↙» rows carry theirs the same way (`sendFiatText` / `receiveFiatText`). `fiatBeside`: the card's decision,
+        // every line of both parts alike; `lineNeed`: the width the widest line of the part takes at full size — its
+        // sats and their unit (a row: its icon first), and with a fiat value 12 dp and the fiat value on one line
         property string fiatText
         property string fiatCurrency
         property bool fiatBeside: false
+        property string sendFiatText
+        property string receiveFiatText
         readonly property string fiatShown: '\u2248\u00a0' + fiatText
         readonly property real _satsLine: Math.ceil(satsProbe.implicitWidth) + m3.space4 + Math.ceil(unitProbe.implicitWidth)
-        readonly property real lineNeed: fiatText === '' ? _satsLine : _satsLine + m3.space12 + fiatBelow.implicitWidth
-        readonly property real worstNeed: _satsLine + m3.space12 + worstAmount.line   // BR-304, see worstAmount
+        readonly property real _balanceNeed: fiatText === '' ? _satsLine : _satsLine + m3.space12 + fiatBelow.implicitWidth
+        // BR-312: a row's line — the 16 dp icon, 4 dp, its sats (bodyMedium) at full size, 4 dp, «sat»; a row not shown
+        // counts 0
+        readonly property real _sendLine: sendText === '' ? 0 : 16 + m3.space4 + Math.ceil(sendSatsProbe.implicitWidth)
+            + m3.space4 + Math.ceil(unitProbe.implicitWidth)
+        readonly property real _receiveLine: receiveText === '' ? 0
+            : 16 + m3.space4 + Math.ceil(receiveSatsProbe.implicitWidth) + m3.space4 + Math.ceil(unitProbe.implicitWidth)
+        readonly property real _codeWidth: Math.ceil(worstCode.implicitWidth)
+        readonly property real lineNeed: Math.max(_balanceNeed,
+            sendFiatText === '' ? _sendLine
+                : _sendLine + m3.space12 + Math.ceil(sendFiatProbe.implicitWidth) + m3.space4 + _codeWidth,
+            receiveFiatText === '' ? _receiveLine
+                : _receiveLine + m3.space12 + Math.ceil(receiveFiatProbe.implicitWidth) + m3.space4 + _codeWidth)
+        // BR-304, see worstAmount; BR-312: over the rows too, each by its own sats
+        readonly property real worstNeed: Math.max(_satsLine + m3.space12 + worstAmount.line,
+            sendText === '' ? 0 : _sendLine + m3.space12 + Math.ceil(sendWorstProbe.implicitWidth) + m3.space4 + _codeWidth,
+            receiveText === '' ? 0
+                : _receiveLine + m3.space12 + Math.ceil(receiveWorstProbe.implicitWidth) + m3.space4 + _codeWidth)
+        readonly property string _worstZeros: '0'.repeat(Math.max(2, Daemon.fx.fiatPrecision || 0))
         implicitHeight: partLayout.implicitHeight + 2 * m3.space12
         implicitWidth: partLayout.implicitWidth + 2 * m3.space12
         radius: m3.radiusL
@@ -635,11 +726,24 @@ Item {
                 // columns never (accepted 30.11 by the coordinator, BR-304 fix1 decision 2; shown by
                 // test_qml_home_fiat_tiles.py TestCheapUnit, which turns red when this is cured)
                 M3Text { id: worstAmount; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
-                         text: '\u2248\u00a0' + part.amountText + '.'
-                               + '0'.repeat(Math.max(2, Daemon.fx.fiatPrecision || 0))
+                         text: '\u2248\u00a0' + part.amountText + '.' + part._worstZeros
                          readonly property real line: Math.ceil(implicitWidth) + m3.space4
                              + Math.ceil(worstCode.implicitWidth) }
                 M3Text { id: worstCode; visible: false; role: 'bodySmall'; text: part.fiatCurrency }
+                // (not shown) BR-312: the same measures for the \u00ab\u2197 / \u2199\u00bb rows \u2014 their sats at full size, their real fiat
+                // value and their worst-case \u00ab\u2248\u00bb line (the row's own sats, the zeros of the currency), as above
+                M3Text { id: sendSatsProbe; visible: false; role: 'bodyMedium'; font.weight: Font.Normal
+                         textFormat: Text.StyledText; text: m3.satsMarkup(part.sendText, Config.baseUnit) }
+                M3Text { id: receiveSatsProbe; visible: false; role: 'bodyMedium'; font.weight: Font.Normal
+                         textFormat: Text.StyledText; text: m3.satsMarkup(part.receiveText, Config.baseUnit) }
+                M3Text { id: sendFiatProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.sendFiatText }
+                M3Text { id: receiveFiatProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.receiveFiatText }
+                M3Text { id: sendWorstProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.sendText + '.' + part._worstZeros }
+                M3Text { id: receiveWorstProbe; visible: false; role: 'bodySmall'; textFormat: Text.PlainText
+                         text: '\u2248\u00a0' + part.receiveText + '.' + part._worstZeros }
             }
             M3AmountText {
                 id: fiatBelow
@@ -659,40 +763,81 @@ Item {
             // BR-273 (plan amounts-tile D3, check E1): «↗ N», «↙ M» — the icon, then the figure fitted by HomeFitAmount
             // (the money rules) in an item of exactly the width left beside the icon: HomeFitAmount sizes itself by its
             // PARENT's width by design, so its parent is that item, never the row (20 dp wider)
+            // BR-312 (plan v3 D1): each row's fiat value as the part's own — beside, at the right edge on the baseline of
+            // the row's «sat» (the figure's item shrinks by it), or below the row at the right edge; the card's decision
+            // (`fiatBeside`) for every line. objectNames homeFiatSendRight / …Below, homeFiatReceiveRight / …Below
             Repeater {
                 model: part.sendText === '' && part.receiveText === '' ? []
-                    : [['homePartSend', 'north_east', part.sendText], ['homePartReceive', 'south_west', part.receiveText]]
-                RowLayout {
-                    id: limitRow
+                    : [['homePartSend', 'north_east', part.sendText, part.sendFiatText, 'homeFiatSend'],
+                       ['homePartReceive', 'south_west', part.receiveText, part.receiveFiatText, 'homeFiatReceive']]
+                ColumnLayout {
                     objectName: modelData[0]
                     Layout.fillWidth: true
                     Layout.topMargin: m3.space4
-                    spacing: m3.space4
-                    M3Icon {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: Math.max(0, Math.round((limitFit.lineHeight - size) / 2))
-                        size: 16
-                        iconName: modelData[1]
-                        color: m3.surfaceVariantOn
-                        // the icons of the Send / Receive buttons, one colour
-                        mono: true
-                    }
-                    Item {
+                    spacing: 0
+                    RowLayout {
+                        id: limitRow
                         Layout.fillWidth: true
-                        implicitHeight: limitFit.implicitHeight
-                        HomeFitAmount {
-                            id: limitFit
-                            readonly property real lineHeight: _style.line
-                            width: parent.width
-                            amountText: modelData[2]
-                            // 14 px, fitted down to 12 px (the 100 % floor of the part's amount): plan D3, check N1
-                            amountRole: 'bodyMedium'
-                            unitRole: 'bodySmall'
-                            minimumPixelSize: m3.typeScale['labelMedium'].size
-                            color: m3.surfaceOn
-                            unitColor: m3.surfaceVariantOn
-                            spacing: m3.space4
+                        spacing: m3.space4
+                        M3Icon {
+                            Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: Math.max(0, Math.round((limitFit.lineHeight - size) / 2))
+                            size: 16
+                            iconName: modelData[1]
+                            color: m3.surfaceVariantOn
+                            // the icons of the Send / Receive buttons, one colour
+                            mono: true
                         }
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(limitBox.implicitHeight,
+                                                     rowFiatRight.visible ? rowFiatRight.y + rowFiatRight.implicitHeight : 0)
+                            Item {
+                                id: limitBox
+                                width: rowFiatRight.visible ? parent.width - rowFiatRight.width - m3.space12 : parent.width
+                                implicitHeight: limitFit.implicitHeight
+                                HomeFitAmount {
+                                    id: limitFit
+                                    readonly property real lineHeight: _style.line
+                                    width: parent.width
+                                    amountText: modelData[2]
+                                    // 14 px, fitted down to 12 px (the 100 % floor of the part's amount): plan D3, check N1
+                                    amountRole: 'bodyMedium'
+                                    unitRole: 'bodySmall'
+                                    minimumPixelSize: m3.typeScale['labelMedium'].size
+                                    color: m3.surfaceOn
+                                    unitColor: m3.surfaceVariantOn
+                                    spacing: m3.space4
+                                }
+                            }
+                            M3AmountText {
+                                id: rowFiatRight
+                                objectName: modelData[4] + 'Right'
+                                visible: modelData[3] !== '' && part.fiatBeside
+                                anchors.right: parent.right
+                                width: implicitWidth
+                                y: limitFit.unitBaseline - amountItem.y - amountItem.baselineOffset
+                                amountText: '≈ ' + modelData[3]
+                                unitText: part.fiatCurrency
+                                role: 'bodySmall'
+                                fit: true
+                                color: m3.surfaceVariantOn
+                                unitColor: m3.surfaceVariantOn
+                            }
+                        }
+                    }
+                    M3AmountText {
+                        id: rowFiatBelow
+                        objectName: modelData[4] + 'Below'
+                        visible: modelData[3] !== '' && !part.fiatBeside
+                        Layout.alignment: Qt.AlignRight
+                        horizontalAlignment: Qt.AlignRight
+                        amountText: '≈ ' + modelData[3]
+                        unitText: part.fiatCurrency
+                        role: 'bodySmall'
+                        fit: true
+                        color: m3.surfaceVariantOn
+                        unitColor: m3.surfaceVariantOn
                     }
                 }
             }
@@ -843,6 +988,8 @@ Item {
             root.setBalances()
             root.initModel()
             flick.contentY = 0
+            if (Daemon.currentWallet)
+                root._openingDue(true)
         }
     }
 
@@ -850,6 +997,111 @@ Item {
         target: Daemon.fx
         function onEnabledUpdated() { root.setBalances() }
         function onQuotesUpdated() { root.setBalances() }
+    }
+
+    // Platurum (BR-313, plan v2 F2): a new currency shows its code AND its figures in the same moment (the quote event
+    // comes back later, from the asyncio thread); the return to the front (plan v2 D6, F6). A fiat object without these
+    // signals (a scene's stand-in) is not an error
+    Connections {
+        target: Daemon.fx
+        ignoreUnknownSignals: true
+        function onFiatCurrencyChanged() { root.setBalances() }
+        function onOpeningDue() { root._openingDue(false) }
+    }
+
+    // ---------------------------------------------------------------- the currency sheet (BR-313, plan v2 D8)
+    Component {
+        id: currencySheetComponent
+        CurrencySheet {}
+    }
+    function openCurrencySheet() {
+        var sheet = currencySheetComponent.createObject(app)
+        sheet.open()
+        return sheet
+    }
+
+    // ---------------------------------------------------------------- the opening (BR-313, plan v2 D6 + v3 D6, E1)
+    // An opening of the wallet — the tab created by a wallet load, a wallet loaded (a switch), the app back to the front —
+    // asks Daemon.fx.followCountry() (Python decides) once the home screen shows with nothing over it. A load may wait
+    // for the windows the load itself moves (the password and loading dialogs closing, the startup warning opening: S,
+    // the popups visible when the opening is armed); a return to the front waits for nothing. Cancelled when home is
+    // left, the app leaves the front, or a window not in S appears. Never a retry later: the next opening decides.
+    property bool _openingLoad: false     // E1 (F13): a load trigger in this turn wins over a front one
+    property bool _openingArmQueued: false
+    property bool _openingPending: false
+    property var _openingSeen: []
+    function _openingDue(load) {
+        if (load)
+            root._openingLoad = true
+        if (!root._openingArmQueued) {
+            root._openingArmQueued = true
+            Qt.callLater(root._openingArm)
+        }
+    }
+    function _popupsShown() {
+        var shown = []
+        var overlay = root.Overlay.overlay
+        var kids = overlay ? overlay.children : []
+        for (var i = 0; i < kids.length; i++)
+            if (kids[i].visible && String(kids[i]).indexOf('QQuickPopupItem') === 0)
+                shown.push(kids[i])
+        return shown
+    }
+    function _homeShown() {
+        if (!Daemon.currentWallet || !root.visible || Qt.application.state !== Qt.ApplicationActive)
+            return false
+        if (typeof app === 'undefined' || !app.stack || app.stack.depth !== 1)
+            return false
+        var top = app.stack.currentItem
+        return !!top && top === app.stack.get(0) && top.m3WalletRoot === true
+    }
+    function _openingArm() {
+        var load = root._openingLoad
+        root._openingLoad = false
+        root._openingArmQueued = false
+        root._openingPending = false   // an older pending opening never fires once a newer one is armed (or refused)
+        root._openingSeen = []
+        if (typeof Daemon.fx.followCountry !== 'function')
+            return
+        var open = typeof app !== 'undefined' ? (app.activeDialogs || []) : []
+        if (open.length > 0)
+            return   // a window fully open (F9): this opening does not switch
+        var shown = root._popupsShown()
+        if (!load && shown.length > 0)
+            return   // back to the front with a window up: this opening does not switch
+        root._openingSeen = shown
+        root._openingPending = true
+        root._openingTry()
+    }
+    function _openingTry() {
+        if (!root._openingPending)
+            return
+        if (!root._homeShown()) {
+            root._openingPending = false
+            return
+        }
+        var shown = root._popupsShown()
+        for (var i = 0; i < shown.length; i++)
+            if (root._openingSeen.indexOf(shown[i]) < 0) {
+                root._openingPending = false   // a window the person opened: no switch when it closes
+                return
+            }
+        var open = typeof app !== 'undefined' ? (app.activeDialogs || []) : []
+        if (shown.length > 0 || open.length > 0)
+            return   // the windows of the load are still up: wait
+        root._openingPending = false
+        Daemon.fx.followCountry()
+    }
+    Connections {
+        // (the overlay of the window the tab is in: known once the tab is in a window)
+        target: root.Window.window ? root.Overlay.overlay : null
+        ignoreUnknownSignals: true
+        function onChildrenChanged() { root._openingTry() }
+        function onVisibleChildrenChanged() { root._openingTry() }
+    }
+    Connections {
+        target: Qt.application
+        function onStateChanged() { root._openingTry() }
     }
 
     Connections {
@@ -860,10 +1112,14 @@ Item {
     onVisibleChanged: {
         if (visible)
             root.initModel()
+        root._openingTry()   // another tab: a pending opening is cancelled
     }
 
     Component.onCompleted: {
         setBalances()
         initModel()
+        // the tab is created by a wallet load (Wallets.qml replaceRoot): an opening
+        if (Daemon.currentWallet)
+            root._openingDue(true)
     }
 }

@@ -284,7 +284,9 @@ _SATS_AMOUNT_TEXTS = {('controls/M3Amount.qml', 'amountText'), ('ConfirmTxDialog
 _PLAIN_AMOUNT_TEXTS = {('controls/M3Amount.qml', 'fiatLines'), ('ConfirmTxDialog.qml', 'fiatLines'),
                        ('controls/M3InvoiceDelegate.qml', 'fiatValue'), ('controls/M3FeePicker.qml', 'feeRate'),
                        # BR-295 (fiat-tiles-code, brief acceptance 1): the fiat value of a home part, beside / below its sats
-                       ('HomeTab.qml', 'fiatRight'), ('HomeTab.qml', 'fiatBelow')}
+                       ('HomeTab.qml', 'fiatRight'), ('HomeTab.qml', 'fiatBelow'),
+                       # BR-312 (fiat-home, acc. 1): the fiat value of the «↗ / ↙» rows, beside / below their sats
+                       ('HomeTab.qml', 'rowFiatRight'), ('HomeTab.qml', 'rowFiatBelow')}
 _CALL = re.compile(r'Config\.format(?:Milli)?Sats\(')
 
 

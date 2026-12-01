@@ -246,7 +246,9 @@ Item {
                         return Daemon.fx.currencies
                     }
                     currentValue: Daemon.fx.fiatCurrency
-                    onSelected: (value) => { Daemon.fx.fiatCurrency = value }
+                    // Platurum (BR-313, plan v2 D7): a pick here is the person's, as on the home card's ▼ — it holds
+                    // until the mobile network's country changes again
+                    onSelected: (value) => { Daemon.fx.pickCurrency(value) }
                 }
 
                 M3SwitchRow {

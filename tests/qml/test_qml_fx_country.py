@@ -30,6 +30,7 @@ import tempfile
 import threading
 import unittest
 
+from PyQt6 import sip
 from PyQt6.QtCore import QObject
 
 from electrum import exchange_rate
@@ -104,6 +105,9 @@ class _Base(unittest.TestCase):
     def qefx(self, source, *, android=True, provider=COINGECKO, fail_currency=False):
         fx = StandFx(self.config, provider, fail_currency)
         q = QEFX(fx, self.config, country_source=source, is_android=android)
+        # fix2: deleted explicitly after the cell, as qt_util.delete_qobject does — if the GC deletes it, its destroyed
+        # handler (qefx.py) may run on a half-cleared object: the file dumped core at its exit after every cell passed
+        self.addCleanup(sip.delete, q)
         self.addCleanup(q.unregister_callbacks)
         q.changes = []
         q.fiatCurrencyChanged.connect(lambda: q.changes.append(fx.ccy))
@@ -254,6 +258,18 @@ class TestFirstStart(_Base):
         fx, _q = self.qefx(Source('DE', 'CZ'))
         self.assertEqual((True, 'JPY', 'DE'), self.saved())
         self.assertEqual([('enabled', True)], fx.calls)
+
+    def test_a4_saved_currency_no_network(self):
+        """fix2 (re-review A7; acceptance 2, coordinator's decision 7): a saved currency, no network at the first start
+        (airplane mode, a Czech SIM) — only the network's country may be recorded, so none; the radio on in Germany: the
+        first opening records DE (row B4) and the saved currency stays"""
+        self.save(currency='JPY')
+        src = Source('', 'CZ', 'CZ')
+        fx, q = self.qefx(src)
+        self.assertEqual((True, 'JPY', None), self.saved())
+        src.values['network'] = 'DE'
+        q.followCountry()
+        self.assertEqual(((True, 'JPY', 'DE'), []), (self.saved(), q.changes))
 
     def test_a3_twice_is_once(self):
         """the second start of the same install: `use_exchange_rate` is saved now — nothing more is written"""

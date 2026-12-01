@@ -854,6 +854,11 @@ msgstr "{node}がチャネルの古い状態を公開しました。プロトコ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node}がチャネルの古い状態を公開し、その状態の資金を自ら取得しました。ウォレットは期限までにその資金を取得しませんでした。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "このコピーは{date}の{time}に保存されました。その後に古いスマートフォンで支払いを送信または受信した場合、またはコピーがまだスマートフォンの外に出ていなかった場合（たとえばWi-Fiがなかったとき）、このコピーは古くなっています。その場合、ウォレットが資金を回収する前に{node}が戻ってそれに気づくと、上に表示されたあなたの分も含めて、このチャネル内のすべてを取ります。{node}が二度と戻らず、監視サービスも持っていなければ、誰もその資金を取ることはできません。確信が持てませんか？代わりに「強制クローズをリクエスト」を選んでください：{node}が応答しない場合、ウォレットは1日または7日待つことを提案し、その間{node}に再び問い合わせます。"
 

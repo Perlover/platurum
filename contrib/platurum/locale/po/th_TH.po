@@ -860,6 +860,11 @@ msgstr "{node} เผยแพร่สถานะเก่าของช่�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} เผยแพร่สถานะเก่าของช่องและเอาเงินของสถานะนั้นไปเอง กระเป๋าเงินไม่ได้เอาเงินนั้นไปทันเวลา"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "สำเนานี้บันทึกไว้เมื่อ {date} เวลา {time} หากหลังจากนั้นมีการส่งหรือรับการชำระเงินบนโทรศัพท์เครื่องเก่า หรือสำเนายังไม่ได้ออกจากโทรศัพท์ (เช่น ไม่มี Wi-Fi) สำเนานั้นล้าสมัย ในกรณีนั้น หาก {node} กลับมาก่อนที่กระเป๋าเงินจะรับเงินคืนและสังเกตเห็น โหนดจะเอาทุกอย่างในช่องนี้ไป รวมถึงส่วนของคุณที่แสดงไว้ด้านบน หาก {node} หายไปถาวรและไม่มี watchtower ก็ไม่มีใครเอาเงินนั้นไปได้ ไม่แน่ใจหรือ ให้เลือก “ขอให้บังคับปิด” แทน: หาก {node} ไม่ตอบ กระเป๋าเงินจะเสนอให้รอหนึ่งวันหรือ 7 วัน และระหว่างนั้นจะถาม {node} อีกครั้ง"
 

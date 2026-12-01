@@ -148,6 +148,10 @@ def from_state_progress_text(code: str, node: str, *, left: int = 0, reason: str
         # BR-297 (plan v1 D4): the node's revoked commitment is confirmed — the wallet sweeps its to_local
         'justice': lambda: _('{node} published an old state of the channel. The wallet takes the funds of that state, as '
                              'the protocol allows.', context='ChannelBackup'),
+        # BR-324 (track justice-tails, plan v2 D3): the node's own delayed spend of that state's to_local is confirmed —
+        # no cause is claimed (closed, dust, no fee estimate, a late record, a lost fee race all leave it true)
+        'justice_missed': lambda: _('{node} published an old state of the channel and took the funds of that state itself: '
+                                    'the wallet did not take them in time.', context='ChannelBackup'),
     }
     if code not in texts:
         return ''
@@ -893,8 +897,9 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         return ('ours' if branch == 'delayed' else 'foreign'), adb.get_tx_height(spender).conf > 0
 
     def _fs_justice_code(self) -> Optional[str]:
-        """BR-297 (plan v1 D4, P4): 'justice' once the node's revoked ctx is confirmed, '' when the node's own delayed
-        spend of its old to_local is confirmed (the text would be false), None: no revoked ctx of the node"""
+        """BR-297 (plan v1 D4, P4): 'justice' once the node's revoked ctx is confirmed; BR-324 (plan v2 D3): 'justice_missed'
+        when the node's own delayed spend of its old to_local is confirmed («takes» would be false); None: no revoked ctx of
+        the node"""
         j = self._fs_justice
         if j is None:
             return None
@@ -905,7 +910,7 @@ class QEChannelDetails(AuthMixin, QObject, QtEventListener):
         spender = adb.get_spender(prevout)
         tx = adb.get_transaction(spender) if spender else None
         if tx is not None and to_local_branch(tx, prevout, script) == 'delayed' and adb.get_tx_height(spender).conf > 0:
-            return ''
+            return 'justice_missed'
         return 'justice'
 
     def _fs_progress(self) -> Tuple[str, int, str, bool]:

@@ -876,6 +876,11 @@ msgstr "Węzeł {node} opublikował stary stan kanału. Portfel zabiera środki 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "Węzeł {node} opublikował stary stan kanału i sam zabrał środki tego stanu: portfel nie zabrał ich na czas."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Ta kopia została zachowana {date} o {time}. Jeśli po tej chwili na starym telefonie wysyłano lub odbierano płatności albo kopia jeszcze nie opuściła telefonu (na przykład bez Wi-Fi), kopia jest nieaktualna. Wtedy, jeśli węzeł {node} wróci, zanim portfel odbierze środki, i to zauważy, zabierze wszystko w tym kanale, łącznie z twoją częścią pokazaną powyżej. Jeśli węzeł {node} zniknął na dobre i nie ma strażnika (watchtower), nikt nie może ich zabrać. Nie masz pewności? Lepiej wybierz „Żądanie wymuszonego zamknięcia”: jeśli węzeł {node} nie odpowie, portfel zaproponuje poczekanie jeden dzień albo 7 dni, a w tym czasie ponownie zapyta węzeł {node}."
 

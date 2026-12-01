@@ -876,6 +876,11 @@ msgstr "Mezgls {node} publicēja vecu kanāla stāvokli. Maciņš paņem šī st
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "Mezgls {node} publicēja vecu kanāla stāvokli un pats paņēma šī stāvokļa līdzekļus: maciņš tos nepaņēma laikā."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Šī kopija tika saglabāta {date} plkst. {time}. Ja pēc šī brīža vecajā tālrunī tika nosūtīti vai saņemti maksājumi vai kopija vēl nebija nonākusi ārpus tālruņa (piemēram, bez Wi-Fi), kopija ir novecojusi. Tad, ja mezgls {node} atgriežas, pirms maciņš paņem līdzekļus, un to pamana, tas paņem visu, kas ir šajā kanālā, arī jūsu daļu, kas parādīta augstāk. Ja mezgls {node} ir pazudis uz visiem laikiem un tam nav sargtorņa (watchtower), neviens tos nevar paņemt. Neesat pārliecināti? Labāk izvēlieties „Pieprasīt piespiedu aizvēršanu“: ja mezgls {node} neatbild, maciņš piedāvā gaidīt vienu dienu vai 7 dienas un pa to laiku atkal vēršas pie mezgla {node}."
 

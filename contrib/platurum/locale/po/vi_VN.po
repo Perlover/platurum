@@ -862,6 +862,11 @@ msgstr "{node} đã công bố một trạng thái cũ của kênh. Ví lấy s�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} đã công bố một trạng thái cũ của kênh và tự lấy số tiền của trạng thái đó: ví đã không lấy kịp thời."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Bản sao này được lưu vào {date} lúc {time}. Nếu sau thời điểm đó có khoản thanh toán được gửi hoặc nhận trên điện thoại cũ, hoặc bản sao chưa rời khỏi điện thoại (ví dụ: không có Wi-Fi), thì bản sao đã lỗi thời. Khi đó, nếu {node} quay lại trước khi ví lấy tiền về và phát hiện ra điều đó, nút sẽ lấy mọi thứ trong kênh này, kể cả phần của bạn hiển thị ở trên. Nếu {node} đã biến mất vĩnh viễn và không có watchtower, thì không ai có thể lấy số tiền đó. Không chắc chắn? Thay vào đó hãy chọn “Yêu cầu buộc đóng”: nếu {node} không phản hồi, ví sẽ đề nghị chờ một ngày hoặc 7 ngày, và trong lúc đó hỏi lại {node}."
 

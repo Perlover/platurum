@@ -854,6 +854,11 @@ msgstr "{node} 发布了通道的一个旧状态。按照协议的允许，钱�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} 发布了通道的一个旧状态，并自己取走了该状态的资金：钱包没有及时取走这些资金。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "此副本保存于 {date} {time}。如果在那之后旧手机上发送或收到过付款，或者副本当时还没有离开手机（例如没有 Wi-Fi），则该副本已过时。那样的话，如果 {node} 在钱包取回资金之前回来并发现这一点，它会拿走此通道中的一切，包括上方显示的您的那部分。如果 {node} 永久消失且没有瞭望塔（watchtower），则没有人能拿走这些资金。不确定？那就改为选择“请求强制关闭通道”：如果 {node} 没有响应，钱包会提议等待一天或 7 天，并在此期间再次询问 {node}。"
 

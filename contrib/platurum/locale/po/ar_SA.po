@@ -895,6 +895,11 @@ msgstr "نشر {node} حالة قديمة للقناة. تأخذ المحفظة 
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "نشر {node} حالة قديمة للقناة وأخذ أموال تلك الحالة بنفسه: لم تأخذها المحفظة في الوقت المناسب."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "حُفظت هذه النسخة في {date} الساعة {time}. إذا أُرسلت دفعات أو استُلمت على الهاتف القديم بعد تلك اللحظة، أو لم تكن النسخة قد غادرت الهاتف بعد (مثلًا بدون Wi-Fi)، فالنسخة قديمة. حينها، إذا عاد {node} قبل أن تأخذ المحفظة الأموال ولاحظ ذلك، فإنه يأخذ كل ما في هذه القناة، بما في ذلك حصتك المعروضة أعلاه. إذا اختفى {node} إلى الأبد ولم تكن لديه خدمة مراقبة (watchtower)، فلا أحد يستطيع أخذها. لست متأكدًا؟ اختر «طلب إغلاق قسري» بدلًا من ذلك: إذا لم يستجب {node}، تعرض المحفظة الانتظار يومًا واحدًا أو 7 أيام، وتعاود سؤال {node} في الأثناء."
 

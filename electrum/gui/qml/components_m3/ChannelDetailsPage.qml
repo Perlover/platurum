@@ -416,7 +416,8 @@ M3Page {
                 objectName: 'channelDetailsFromStateLine'
                 Layout.fillWidth: true
                 // fix2 (review B N-1): a loss or a withdraw is a warning too, not a neutral card
-                tone: ['proven', 'proven_seen', 'not_accepted', 'taken', 'withdrawn'].indexOf(channeldetails.fromStateProgress) >= 0
+                // BR-324 (track justice-tails, plan v2 D3): the node took the old state's funds — a loss, as `taken`
+                tone: ['proven', 'proven_seen', 'not_accepted', 'taken', 'withdrawn', 'justice_missed'].indexOf(channeldetails.fromStateProgress) >= 0
                       ? 'warn' : 'info'
                 textFormat: Text.PlainText
                 text: channeldetails.fromStateProgressText

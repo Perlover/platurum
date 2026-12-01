@@ -863,6 +863,11 @@ msgstr "{node} a publié un ancien état du canal. Le portefeuille prend les fon
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} a publié un ancien état du canal et a pris lui-même les fonds de cet état : le portefeuille ne les a pas pris à temps."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Cette copie a été enregistrée le {date} à {time}. Si des paiements ont été envoyés ou reçus sur l'ancien téléphone après ce moment, ou si la copie n'avait pas encore quitté le téléphone (par exemple, sans Wi-Fi), la copie est périmée. Alors, si {node} revient et s'en aperçoit avant que le portefeuille ne récupère les fonds, il prend tout ce qui se trouve dans ce canal, y compris votre part indiquée ci-dessus. Si {node} a disparu pour de bon et n'a pas de service de surveillance, personne ne peut les prendre. Pas sûr ? Choisissez plutôt « Demander une fermeture forcée » : si {node} ne répond pas, le portefeuille propose d'attendre un jour ou 7 jours, et relance {node} entre-temps."
 

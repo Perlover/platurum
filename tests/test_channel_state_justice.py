@@ -229,3 +229,37 @@ class TestJustice(_Justice):
         b.lock = Rec(threading.RLock(), 'lnworker')
         self.assertIsNotNone(cb.revoked_ctx_sweep(self.old))
         self.assertEqual([], inside)
+
+    async def test_j11_a_failure_logs_its_type_once_not_revoked_logs_nothing(self):
+        """J11 (review A4): every logger at DEBUG through one call each — a record whose delayed basepoint is off the curve
+        (electrum_ecc refuses the point: InvalidECPointException) over the node's revoked commitment → nothing built and
+        ONE line naming the exception's type only; the node's latest commitment (not revoked: the record cannot derive
+        its secret — the normal case of every watcher pass) → nothing built, no line"""
+        self.setup_pair()
+        lines = []
+
+        class H(logging.Handler):
+            def emit(self, record):
+                lines.append(record.getMessage())
+        cases = {
+            'off-curve basepoint, revoked ctx': (
+                dataclasses.replace(self.clean_record(self.mine), remote_delayed_basepoint=b'\x05' + b'\x11' * 32), self.old),
+            'not revoked ctx': (self.clean_record(self.mine), self.latest),
+        }
+        got = {}
+        h = H(level=logging.DEBUG)
+        root = logging.getLogger()
+        old_level = root.level
+        root.addHandler(h)
+        root.setLevel(logging.DEBUG)
+        try:
+            for name, (rec, ctx) in cases.items():
+                b, cb = self.restore(rec)
+                del lines[:]
+                found = cb.revoked_ctx_sweep(ctx)
+                got[name] = (found, list(lines))
+        finally:
+            root.removeHandler(h)
+            root.setLevel(old_level)
+        self.assertEqual({'off-curve basepoint, revoked ctx': (None, ['saved state: no justice sweep: InvalidECPointException']),
+                          'not revoked ctx': (None, [])}, got)

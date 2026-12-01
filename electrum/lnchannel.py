@@ -749,7 +749,8 @@ class ChannelBackup(AbstractChannel):
         kind, the verdict ignored) gives the secret of the ctx's number; sweep_their_ctx_justice (unchanged) builds the
         input only when the to_local address made from our revocation key, that secret and the record's delayed basepoint
         is an output of `ctx` — so nothing is ever built for a wrong secret, a forged basepoint, the node's latest ctx or
-        any other tx. Builds, never signs or broadcasts. Never raises (check E1); never logs a record or a secret.
+        any other tx. Builds, never signs or broadcasts. Never raises (check E1); never logs a record or a secret — an
+        unexpected exception logs its type name only, the normal «not revoked» (UnableToDeriveSecret) nothing.
         The shared config is not written: the record's delayed basepoint goes into a copy (plan v1 P1)."""
         if not self.is_imported or self.config[LOCAL].payment_basepoint.pubkey is None:
             return None  # v0 backups miss payment_basepoint: no ctn (see create_sweeptxs_for_our_ctx)
@@ -766,8 +767,12 @@ class ChannelBackup(AbstractChannel):
                                          delayed_basepoint=OnlyPubkeyKeypair(rec.remote_delayed_basepoint))
             view = _JusticeView(config={LOCAL: self.config[LOCAL], REMOTE: remote}, keys=self.keys)
             txin = sweep_their_ctx_justice(view, ctx, secret)
-        except Exception:
-            return None  # an unrevoked or newer ctn, a ctn out of range, a broken record: nothing (no message: secrets)
+        except lnutil.UnableToDeriveSecret:
+            return None  # the ctn is not revoked by the record (the node's latest, our own ctx, a co-op close): every pass
+        except Exception as e:
+            # a broken record or a bug of the path: the type only — never a value, a key, a secret or a txid (review A4)
+            self.logger.info(f'saved state: no justice sweep: {type(e).__name__}')
+            return None
         if txin is None:
             return None
         return txin.prevout.to_str(), SweepInfo(

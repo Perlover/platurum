@@ -855,8 +855,9 @@ class TestFix1ThePageProgress(_Window):
                          (mined, taken, self.read(d)))
 
     async def test_c_p17_swept_in_a_batch_where_ours_is_not_first(self):
-        """fix2 A N1: our to_local swept by a BATCHED tx whose first output pays someone else and the SECOND this wallet
-        → swept «Your part…» (the «pays this wallet» test reads every output)"""
+        """fix2 A N1, read by the BR-305 rule (plan v1 D2): our to_local swept through the delayed branch by a BATCHED tx
+        whose first output pays someone else and the SECOND this wallet → swept «Your part…»; the outputs decide nothing
+        (the witness branch does — C-P19 measures the same with no output of this wallet)"""
         b, cb, d = await self.published()
         tip = b.wallet.adb.get_local_height()
         b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 2, timestamp=1, txpos=1, header_hash='00' * 32))
@@ -1035,6 +1036,22 @@ class TestBR305WhoSpentOurToLocal(_Window):
         b.wallet.adb.add_unverified_or_unconfirmed_tx(spend.txid(), 0)
         self.assertEqual((('swept', P_SWEPT, ''), ('', '', '')), (redeemed, self.read(d)))
 
+    async def test_c_p24_redeemed_and_the_nodes_spend_back_in_the_mempool(self):
+        """review B1, the mirror of C-P23: the REDEEMED branch, the node's revocation spend of our to_local reported
+        `taken` while mined; a reorg puts it back in the mempool → no claim (brief item 3: «took» only once the spender
+        has a confirmation; plan v1 §2: REDEEMED, the spend back in the mempool → no line)"""
+        b, cb, d = await self.published()
+        self.read(d)  # the object sees our commitment live
+        tip = b.wallet.adb.get_local_height()
+        b.wallet.adb.add_verified_tx(self.txid(), TxMinedInfo(_height=tip - 150, timestamp=1, txpos=1, header_hash='00' * 32))
+        spend = self.to_local_spend(b, self.foreign_address(), branch='revocation')
+        self.mine_tx(b, spend, tip)
+        TestFix1ThePageProgress.redeem(self, cb)
+        self.assertEqual(ChannelState.REDEEMED, cb.get_state())
+        redeemed = self.read(d)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(spend.txid(), 0)
+        self.assertEqual((('taken', P_TAKEN, ''), ('', '', '')), (redeemed, self.read(d)))
+
 
 class TestBR297ThePageLines(_Window):
     """BR-297 (plan v1 D4, P3, P4 + check E3): [restore.open.often] from the Python property, [restore.justice] in the
@@ -1144,6 +1161,24 @@ class TestBR297ThePageLines(_Window):
         d = self.details()
         self.confirm(b, self.node_old(), b.wallet.adb.get_local_height() - 1)
         self.assertEqual(('justice', P_JUSTICE, ''), self.read(d))
+
+    async def test_c_j5_the_nodes_delayed_spend_in_the_mempool(self):
+        """review B2, the mirror of C-J3 (plan v1 P4: no line only once the node's delayed-branch spend of its old
+        to_local is CONFIRMED — the confirmation of that spend, not of the commitment): the spend in the mempool → still
+        `justice`; mined → no line"""
+        b, cb = self.restored(node_ctx=True)
+        d = self.details()
+        old = self.node_old()
+        tip = b.wallet.adb.get_local_height()
+        self.confirm(b, old, tip - 1)
+        info = next(v for v in self.theirs.create_sweeptxs_for_our_ctx(old).values()
+                    if v is not None and v.name == 'our_ctx_to_local')
+        spend = TestFix1ThePageProgress.signed_spend(info.txin, self.foreign_address())
+        b.wallet.adb.add_transaction(spend)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(spend.txid(), 0)
+        pending = self.read(d)
+        self.confirm(b, spend, tip)
+        self.assertEqual((('justice', P_JUSTICE, ''), ('', '', '')), (pending, self.read(d)))
 
 
 class TestTheSignedFloor(_Window):

@@ -232,6 +232,13 @@ class Verdict:
     ours_readable: bool = False       # rows 2-5 passed: opens with our key, our node or none, number <= our counter
     channel: Optional[bytes] = None   # BR-267: the channel a stop of rule (г) is about
     node: Optional[bytes] = None      # and its node, from the place's own static record of it (plan v2 D5, E5)
+    # BR-328 (track state-behind, plan v2 D1): every live channel of this wallet the place is AHEAD of, under any verdict of a
+    # package opened with K — (channel id, the place's ctn, its record is final, the node the place's static record names)
+    behind: Tuple[Tuple[bytes, int, bool, Optional[bytes]], ...] = ()
+
+    @property
+    def behind_ids(self) -> FrozenSet[bytes]:
+        return frozenset(cid for cid, *_rest in self.behind)
 
 
 def _node_of_record(reading, cid: bytes) -> Optional[bytes]:
@@ -244,6 +251,24 @@ def _node_of_record(reading, cid: bytes) -> Optional[bytes]:
         if cb.channel_id() == cid:
             return bytes(cb.node_id)
     return None
+
+
+def state_behind(theirs, ours) -> bool:
+    """BR-328 (plan v2 D1): the place's state record `theirs` proves our state `ours` (both ChannelStateSummary) revoked —
+    a larger ctn, or a `final` at our ctn while ours is not final (F2)"""
+    return theirs.ctn > ours.ctn or (theirs.kind == STATE_FINAL and ours.kind != STATE_FINAL and theirs.ctn == ours.ctn)
+
+
+def _behind_of(reading, states) -> Tuple[Tuple[bytes, int, bool, Optional[bytes]], ...]:
+    if states is None:
+        return ()
+    out = []
+    for cid in sorted(getattr(reading, 'states', {}) or {}):
+        ours = states.get(cid)
+        theirs = reading.states[cid]
+        if ours is not None and state_behind(theirs, ours):
+            out.append((cid, int(theirs.ctn), theirs.kind == STATE_FINAL, _node_of_record(reading, cid)))
+    return tuple(out)
 
 
 def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSet[bytes], node: bytes,
@@ -261,12 +286,14 @@ def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSe
         return Verdict(True, None, 'empty')
     if reading.kind == 'unreadable':
         return Verdict(False, 'unreadable', 'unreadable')
+    behind = _behind_of(reading, states)  # BR-328 (plan v2 D1): opened with K — under every verdict below
+    first = dict(channel=behind[0][0], node=behind[0][3]) if behind else {}
     if reading.kind == 'newer_package' or reading.unreadable_records or getattr(reading, 'states_unknown', False):
-        return Verdict(False, 'diverged', 'diverged')
+        return Verdict(False, 'diverged', 'diverged', behind=behind)
     if reading.node is not None and reading.node != node:
-        return Verdict(False, 'other_node', 'other_node')
+        return Verdict(False, 'other_node', 'other_node', behind=behind, **first)
     if reading.seq > package_seq:
-        return Verdict(False, 'second_device', 'second_device')
+        return Verdict(False, 'second_device', 'second_device', behind=behind, **first)
     written_ids = {bytes.fromhex(x) for x in place.get('written_ids') or []}
     if states is not None:  # rule (г)
         skip = set(gone_ids) - set(our_ids)  # E10: as channel_backup_tombstones — never a channel of our package
@@ -279,13 +306,14 @@ def judge(reading, place: dict, *, our_ids: FrozenSet[bytes], gone_ids: FrozenSe
                 if cid in written_ids and cid not in our_ids:
                     continue  # Б3: it left our package without a tombstone; (в) decides
                 error = 'state_ahead'  # −1 (Ф1: also a channel of our package that has no state of ours)
-            elif theirs.ctn > ours.ctn:
+            elif state_behind(theirs, ours):  # BR-328: a larger ctn, or F2 (a final at our ctn, ours not final)
                 error = 'state_ahead'
             elif theirs.ctn == ours.ctn and theirs.kind == ours.kind == STATE_CLEAN and theirs.digest != ours.digest:
                 error = 'state_conflict'
             else:
                 continue
-            return Verdict(False, error, error, ours_readable=True, channel=cid, node=_node_of_record(reading, cid))
+            return Verdict(False, error, error, ours_readable=True, channel=cid, node=_node_of_record(reading, cid),
+                           behind=behind)
     if place.get('written_hash') and reading.hash.hex() == place['written_hash']:
         return Verdict(True, None, 'a', ours_readable=True)
     allowed = set(our_ids) | set(gone_ids) | written_ids
@@ -502,14 +530,14 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
     only_phone_written = bool(failed) and bool(written) and not written_outside \
         and len(failed) + len(written) == len(places)  # Д11: what was written is only in the phone's memory
     if (places and len(failed) == len(places)) or only_phone_written:
-        return _failed_state(3, failed[0])
+        return _failed_state(3, failed[0], node_name)
     if failed and written_outside:
         p = failed[0]
         if p.get('error') == 'unreadable':
             sub = _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
                     context='ChannelBackup').format(p.get('name'))
         elif p.get('error') == 'other_node':
-            sub = _othernode_text(p)
+            sub = _state_ahead_text(p, node_name) if p.get('error_cid') else _othernode_text(p)  # BR-328 D5
         else:
             verified_outside = [w for w in written_outside if w.get('id') in verified]
             if verified_outside:
@@ -530,6 +558,8 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         elif err == 'diverged':
             sub = _('The backup place holds channels this wallet does not have. Writing is stopped so as not to erase '
                     'them.', context='ChannelBackup')
+        elif err == 'second_device' and p.get('error_cid'):  # BR-328 (plan v2 D5): S11 — this wallet is behind
+            sub = _state_ahead_text(p, node_name)
         elif err == 'second_device':
             sub = _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
                     'with “Get your Lightning funds back”.', context='ChannelBackup').format(p.get('name'))
@@ -597,11 +627,14 @@ def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = N
         return (_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
                   context='ChannelBackup').format(name),
                 {'action': 'rewrite', 'text': _('Write again', context='ChannelBackup'), 'place': p.get('id')})
-    if err == 'other_node':
-        return _othernode_text(p), {'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}
+    if err == 'other_node':  # BR-328 (plan v2 D5): with a behind channel, [card.state_ahead]
+        return (_state_ahead_text(p, node_name) if p.get('error_cid') else _othernode_text(p),
+                {'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')})
     if err == 'diverged':
         return _('The backup place holds channels this wallet does not have. Writing is stopped so as not to erase '
                  'them.', context='ChannelBackup'), None
+    if err == 'second_device' and p.get('error_cid'):  # BR-328 (plan v2 D5): S11
+        return _state_ahead_text(p, node_name), None
     if err == 'second_device':
         return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
                  'with “Get your Lightning funds back”.', context='ChannelBackup').format(name), None
@@ -618,15 +651,16 @@ def _othernode_text(p: dict) -> str:
              'it: choose another file.', context='ChannelBackup').format(p.get('name'))
 
 
-def _failed_state(number: int, p: dict) -> StateView:
+def _failed_state(number: int, p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> StateView:
     err = p.get('error')
     if err == 'unreadable':
         return StateView(number, 'error', _('The backup file is damaged or not this wallet’s', context='ChannelBackup'),
                          [_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
                             context='ChannelBackup').format(p.get('name'))],
                          [{'action': 'rewrite', 'text': _('Write again', context='ChannelBackup'), 'place': p.get('id')}])
-    if err == 'other_node':
-        return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'), [_othernode_text(p)],
+    if err == 'other_node':  # BR-328 (plan v2 D5): with a behind channel, [card.state_ahead]
+        line = _state_ahead_text(p, node_name) if p.get('error_cid') else _othernode_text(p)
+        return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'), [line],
                          [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
     return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'),
                      [_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
@@ -650,6 +684,8 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
         return _('This file holds the backup of another wallet. Choose another file.', context='ChannelBackup') \
             if in_sheet else _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
                                context='ChannelBackup').format(place.get('name'))
+    if err in ('other_node', 'second_device') and place.get('error_cid'):  # BR-328 (plan v2 D5): S11
+        return _state_ahead_text(place, node_name)
     if err == 'other_node':
         return _('This file belongs to another device with the same seed. Choose another file.', context='ChannelBackup')
     if err == 'diverged':
@@ -901,6 +937,7 @@ class _PlaceWriter:
         verdict = judge(reading, place, our_ids=job.ids, gone_ids=frozenset(bytes.fromhex(x) for x in store['gone_ids']),
                         node=owner.node_id(), package_seq=counter,
                         states=job.states if job.text is not None else None)
+        owner._note_behind(verdict.behind)  # BR-328 (plan v2 D3): the core's mark BEFORE the place's text, every verdict
         if is_rollback(reading, place, verdict):
             owner._note_rollback(self.place_id)
         if job.purpose == 'verify' and reading is not None and reading.kind == 'records' and verdict.ours_readable \
@@ -1497,6 +1534,34 @@ class QEChannelBackup(QObject):
         delays = self.retry_delays
         delay = delays[min(attempts, len(delays) - 1)]
         self._retry[place_id] = (attempts + 1, time.monotonic() + delay)
+
+    def _note_behind(self, behind) -> None:
+        """BR-328 (track state-behind, plan v2 D3, F12): the verdict's behind channels → the core's mark, written on the
+        asyncio loop (the core's channels live there) and waited for (bounded), so that the place never says «do not
+        force-close» before the core refuses. Called from a writer or the sheet's thread holding NO lock."""
+        if not behind or self._stopping.is_set():
+            return
+        marks = {bytes(cid): (int(ctn), bool(final), bytes(node) if node else None) for cid, ctn, final, node in behind}
+
+        def mark():
+            if not self.alive():  # review A N7 of state-write: no write and save into a wallet the daemon popped
+                return
+            self.lnworker.note_channels_behind(marks)
+
+        async def on_loop():
+            mark()
+        loop = get_asyncio_loop()
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        try:
+            if running is loop:
+                mark()
+            else:
+                asyncio.run_coroutine_threadsafe(on_loop(), loop).result(timeout=PACKAGE_WAIT)
+        except Exception as e:
+            _logger.warning(f'channel backup: the behind mark was not set: {type(e).__name__}')  # R-STUCK
 
     def _set_place_error(self, place_id: str, error: str, *, cid: Optional[str] = None,
                          node: Optional[str] = None) -> None:
@@ -2140,6 +2205,7 @@ class QEChannelBackup(QObject):
                 reading = None if len(data) > MAX_READ else self._read_place(data)
                 verdict = judge(reading, place, our_ids=package.ids, gone_ids=gone, node=self.node_id(),
                                 package_seq=seq, states=package.states)  # BR-267 fork 12 (None before a round)
+                self._note_behind(verdict.behind)  # BR-328 (plan v2 D3): a proof is a proof, also in a chosen file
                 error = verdict.error
                 # fix round 1 (B N2 = A N1): the channel and its node of a stop of rule (г), from the file's own static
                 # record (as the writer does, plan v2 D5) — the sheet's line names the node, never «?»
@@ -2166,7 +2232,9 @@ class QEChannelBackup(QObject):
             if p['id'] == place_id:
                 p['checking'] = False
                 p['error'] = error if error in PERMANENT else None
-                cid, node = stop if stop and p['error'] in ('state_ahead', 'state_conflict') else (None, None)
+                # BR-328 (plan v2 D5): second_device / other_node carry the first behind channel (S11's text)
+                cid, node = stop if stop and p['error'] in ('state_ahead', 'state_conflict', 'second_device',
+                                                            'other_node') else (None, None)
                 p['error_cid'], p['error_node'] = cid, node
                 p['checked_ts'] = int(time.time())
         self.draftChanged.emit()

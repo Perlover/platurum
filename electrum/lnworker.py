@@ -1911,6 +1911,18 @@ class ChannelBackupPlaceReading:
     states_unknown: bool = False
 
 
+class ChannelBehind(util.UserFacingException):
+    """Platurum (BR-328, track state-behind, plan v2 D4): a backup place read with this wallet's key holds a newer state of
+    the channel, so our latest commitment is known to be revoked: publishing it would give the node the whole channel.
+    An English message for a command (no catalogue string); the window never offers the action."""
+    def __init__(self, channel_id: bytes):
+        util.UserFacingException.__init__(
+            self, f'Refusing to force-close channel {channel_id.hex()}: a backup of this wallet holds a newer state of it, '
+                  f'so the latest state this wallet has is revoked and publishing it would lose the funds. '
+                  f'Ask the node to close the channel (request_force_close).')
+        self.channel_id = channel_id
+
+
 class ChannelBackupPeerUnreachable(Exception):
     """Platurum (BR-259, track restore-lightning, plan v2 Р6): a close request from a channel backup did not reach the
     other node (none of its addresses answered, or none is known). BR-270 (state-restore, plan v4 D3, S7): `handshake`
@@ -2658,6 +2670,7 @@ class LNWallet(Logger):
                 if chan.node_id == node_id}
 
     def channel_state_changed(self, chan: Channel):
+        self._behind_request_hook(chan)  # BR-328 (plan v2 D6 + edit E1): FIRST — save_channel below can raise
         if type(chan) is Channel:
             self.save_channel(chan)
         self.clear_invoices_cache()
@@ -2707,6 +2720,10 @@ class LNWallet(Logger):
                 peer.maybe_send_announcement_signatures(chan)
 
         elif chan.get_state() == ChannelState.FORCE_CLOSING:
+            if chan.is_behind():  # Platurum (BR-328, plan v2 D4): never publish a commitment known to be revoked
+                self.logger.warning(f'not rebroadcasting the closing tx of {chan.get_id_for_log()}: a backup place holds '
+                                    f'a newer state of the channel')
+                return
             force_close_tx = chan.force_close_tx()
             txid = force_close_tx.txid()
             height = self.lnwatcher.adb.get_tx_height(txid).height()
@@ -5611,6 +5628,46 @@ class LNWallet(Logger):
         assert invoice.is_lightning()
         return (invoice.get_amount_sat() or 0) <= self.num_sats_can_receive()
 
+    def note_channels_behind(self, marks: Mapping[bytes, Tuple[int, bool, Optional[bytes]]]) -> List[bytes]:
+        """Platurum (BR-328, plan v2 D3): {channel id: (the place's ctn, its record is final, the node its static record
+        names)} from a backup place read with this wallet's key → the mark on each LIVE channel whose peer that record
+        names (F7: a record of another node's counters is never a mark), never lowered. On the asyncio loop only (its
+        StoredDict write takes db.lock innermost; no lnworker.lock held). Returns the channels whose mark changed."""
+        changed = []
+        for cid in sorted(bytes(x) for x in marks):
+            ctn, final, node = marks[cid]
+            chan = self._channels.get(cid)
+            if chan is None:
+                continue
+            if node is None or bytes(node) != bytes(chan.node_id):
+                self.logger.info(f'behind: {chan.get_id_for_log()}: the place\'s record names another node, no mark')
+                continue
+            if chan.note_behind(int(ctn), bool(final)):
+                self.logger.warning(f'behind: {chan.get_id_for_log()}: a backup place holds ctn {int(ctn)}'
+                                    f'{" final" if final else ""}, ours is {chan.get_latest_ctn(LOCAL)}')
+                changed.append(cid)
+        if changed:
+            self.wallet.save_db()
+            for cid in changed:
+                util.trigger_callback('channel', self.wallet, self._channels[cid])
+        return changed
+
+    def _behind_request_hook(self, chan) -> None:
+        """Platurum (BR-328, plan v2 D6 + edit E1): runs FIRST inside set_state (lnpeer sets WE_ARE_TOXIC right after the
+        node's point is stored); never raises. A Request pressed on a behind channel before the proof becomes the
+        upstream flag at the proof; at CLOSED / REDEEMED the flag and the press are dropped (the flag branch cannot serve
+        those states: REQUESTED_FCLOSE is no transition from them)."""
+        try:
+            state = chan.get_state()
+            if state == ChannelState.WE_ARE_TOXIC and getattr(chan, 'request_after_proof', False):
+                chan.request_after_proof = False
+                chan.should_request_force_close = True
+            elif state in (ChannelState.CLOSED, ChannelState.REDEEMED):
+                chan.request_after_proof = False
+                chan.should_request_force_close = False
+        except Exception:
+            pass
+
     async def close_channel(self, chan_id):
         chan = self._channels[chan_id]
         peer = self.lnpeermgr.get_peer_by_pubkey(chan.node_id)
@@ -5620,6 +5677,8 @@ class LNWallet(Logger):
 
     def _force_close_channel(self, chan_id: bytes) -> Transaction:
         chan = self._channels[chan_id]
+        if chan.is_behind():  # Platurum (BR-328, plan v2 D4): before the tx, the state and the local copy
+            raise ChannelBehind(chan_id)
         tx = chan.force_close_tx()
         # We set the channel state to make sure we won't sign new commitment txs.
         # We expect the caller to try to broadcast this tx, after which it is
@@ -5650,6 +5709,15 @@ class LNWallet(Logger):
         Note: this method is intentionally not async so that callers have a guarantee
               that the channel state is set immediately.
         """
+        chan = self._channels.get(chan_id)
+        if chan is not None and chan.is_behind():
+            # Platurum (BR-328, plan v2 D4): silent — the caller (the expiring-HTLC path awaits it) gets a FINISHED
+            # future with False («not broadcast»); nothing is signed, set or published
+            self.logger.warning(f'not force-closing {chan.get_id_for_log()}: a backup place holds a newer state of the '
+                                f'channel')
+            done = get_asyncio_loop().create_future()
+            done.set_result(False)
+            return done
         tx = self._force_close_channel(chan_id)
         return asyncio.create_task(self.network.try_broadcasting(tx, 'force-close'))
 
@@ -6172,7 +6240,15 @@ class LNWallet(Logger):
             self._ss_stamp_request(channel_id)
         if chan := self.get_channel_by_id(channel_id):
             peer = self.lnpeermgr.get_peer_by_pubkey(chan.node_id)
-            chan.should_request_force_close = True
+            if (chan.is_behind() and chan.get_state() not in (ChannelState.WE_ARE_TOXIC, ChannelState.REQUESTED_FCLOSE)
+                    and chan.peer_state != PeerState.GOOD):
+                # Platurum (BR-328, plan v2 D4/D6): the ordinary reestablish first, so that the node proves we are
+                # behind (WE_ARE_TOXIC, its point stored → our to_remote can be swept); the request follows the proof
+                # (_behind_request_hook). The upstream flag here would send the zeroed request INSTEAD of our
+                # channel_reestablish, and the node's would be dropped (lnpeer on_channel_reestablish).
+                chan.request_after_proof = True
+            else:
+                chan.should_request_force_close = True
             if peer:
                 peer.close_and_cleanup()  # to force a reconnect
         elif connect_str:

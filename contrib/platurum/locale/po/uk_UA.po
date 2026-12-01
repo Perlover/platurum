@@ -8678,6 +8678,10 @@ msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
 msgstr "Гаразд"
 
+msgctxt "SettingsTab|"
+msgid "Currency"
+msgstr "Валюта"
+
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
 msgstr ""
@@ -10594,10 +10598,6 @@ msgstr "Базова одиниця"
 msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Фіатна валюта"
-
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr "Валюта"
 
 msgctxt "Preferences|"
 msgid "Historic rates"

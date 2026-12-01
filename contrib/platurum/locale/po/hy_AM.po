@@ -8647,6 +8647,10 @@ msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
 msgstr "Լավ"
 
+msgctxt "SettingsTab|"
+msgid "Currency"
+msgstr "Արժույթ"
+
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
 msgstr "Ներողություն!"
@@ -10552,10 +10556,6 @@ msgstr "Հիմնական միավոր"
 msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Ֆիատ արժույթ"
-
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr "Արժույթ"
 
 msgctxt "Preferences|"
 msgid "Historic rates"

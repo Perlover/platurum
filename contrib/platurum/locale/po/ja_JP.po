@@ -8568,6 +8568,10 @@ msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
 msgstr ""
 
+msgctxt "SettingsTab|"
+msgid "Currency"
+msgstr "通貨"
+
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
 msgstr "申し訳ありません！"
@@ -10459,10 +10463,6 @@ msgstr ""
 msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr ""
-
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr "通貨"
 
 msgctxt "Preferences|"
 msgid "Historic rates"

@@ -8647,6 +8647,10 @@ msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
 msgstr "Tamam"
 
+msgctxt "SettingsTab|"
+msgid "Currency"
+msgstr "Para birimi"
+
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
 msgstr ""
@@ -10552,10 +10556,6 @@ msgstr ""
 msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "İtibari para"
-
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr "Para birimi"
 
 msgctxt "Preferences|"
 msgid "Historic rates"

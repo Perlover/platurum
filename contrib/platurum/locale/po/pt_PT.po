@@ -8647,6 +8647,10 @@ msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
 msgstr "OK"
 
+msgctxt "SettingsTab|"
+msgid "Currency"
+msgstr "Moeda"
+
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
 msgstr "Lamentamos!"
@@ -10552,10 +10556,6 @@ msgstr ""
 msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Moeda fiduciária"
-
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr "Moeda"
 
 msgctxt "Preferences|"
 msgid "Historic rates"

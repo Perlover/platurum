@@ -773,7 +773,8 @@ def _pages_scene():
     can_receive = (_enclosing('BalanceDetailsPage.qml', 'GridLayout', 'id: receiveRow')
                    or _enclosing('BalanceDetailsPage.qml', 'RowLayout', 'id: receiveRow'))
     home = (_enclosing('HomeTab.qml', 'HomeFitAmount', "amountRole: 'amountHero'")
-            + '\n' + _enclosing('HomeTab.qml', 'M3Text', 'text: root.formattedTotalBalanceFiat'))
+            # BR-313 (plan v2 D8): the total's fiat line is the ▼ line now — its value beside the 24 dp icon
+            + '\n' + _enclosing('HomeTab.qml', 'Item', 'id: homeFiatLine'))
     return r'''
 ApplicationWindow {
     id: app

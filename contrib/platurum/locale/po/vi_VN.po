@@ -8607,6 +8607,10 @@ msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
 msgstr "OK"
 
+msgctxt "SettingsTab|"
+msgid "Currency"
+msgstr "Tiền tệ"
+
 msgctxt "ExceptionDialog|"
 msgid "Sorry!"
 msgstr "Rất tiếc!"
@@ -10501,10 +10505,6 @@ msgstr ""
 msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr "Tiền pháp định"
-
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr "Tiền tệ"
 
 msgctxt "Preferences|"
 msgid "Historic rates"

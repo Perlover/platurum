@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Optional, Sequence
 
-from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression
+from PyQt6.QtCore import pyqtProperty, pyqtSignal, pyqtSlot, QObject, QRegularExpression, Qt
 
+from electrum import platform
 from electrum.bitcoin import COIN
-from electrum.exchange_rate import FxThread
+from electrum.exchange_rate import FxThread, CURRENCIES
 from electrum.logging import get_logger
 from electrum.simple_config import SimpleConfig
 from electrum.util import event_listener
@@ -12,19 +14,132 @@ from electrum.util import event_listener
 from electrum.gui.common_qt.util import QtEventListener
 
 from .qetypes import QEAmount
+from .qefxcountry import CountrySource, currency_of, decide_opening, initial_currency
 
 
 class QEFX(QObject, QtEventListener):
     _logger = get_logger(__name__)
 
     quotesUpdated = pyqtSignal()
+    # Platurum (BR-313, plan v2 D6, F6): the app came back to the front — an opening of the wallet for the home tab,
+    # which looks whether the home screen shows with nothing over it before it asks followCountry()
+    openingDue = pyqtSignal()
 
-    def __init__(self, fxthread: FxThread, config: SimpleConfig, parent=None):
+    def __init__(self, fxthread: FxThread, config: SimpleConfig, parent=None, *,
+                 country_source: Optional[CountrySource] = None, is_android: Optional[bool] = None):
         super().__init__(parent)
         self.fx = fxthread
         self.config = config
+        # Platurum (BR-298, BR-313, plan v2 D3, D5): where the countries come from, and whether the rules of the phone
+        # apply (Android: the first start turns fiat on, the openings follow the network's country); both injectable
+        self._is_android = platform.is_android() if is_android is None else bool(is_android)
+        self._country = country_source if country_source is not None else CountrySource(is_android=self._is_android)
         self.register_callbacks()
         self.destroyed.connect(lambda: self.on_destroy())
+        if self._is_android:
+            try:
+                self._first_start()
+            except Exception:
+                self._logger.exception('fx: the first start')
+        self._follow_app_state()
+
+    # --- Platurum (BR-298, BR-313; track fiat-home, plan v2 D4-D7 + v3)
+
+    def _offered(self) -> Sequence[str]:
+        """the currencies the RUNNING rate provider gives a spot rate for (currencies.json): what can show a figure
+        (plan v2 D4, F7: its class, not the stored name — set_exchange falls back to the default on an unknown name)"""
+        exchange = getattr(self.fx, 'exchange', None)
+        if exchange is None:
+            return ()
+        return tuple(CURRENCIES.get(type(exchange).__name__, ()))
+
+    def _first_start(self) -> None:
+        """BR-298 (plan v2 D5): on Android, when `use_exchange_rate` was never saved, fiat is turned on ONCE — in the
+        currency of the network's country (then the SIM's, the locale's, USD; see initial_currency) unless a currency
+        is saved. The country recorded: when the start chose the currency, the country it came from (the first known of
+        network, SIM, locale — fix1, review A1: a first start in airplane mode abroad then switches at the first known
+        foreign network); when a currency was saved, the network's only (coordinator's decision 7: no switch of a saved
+        currency at the first opening). A saved value, on or off, is never touched"""
+        cv = self.config.cv
+        if cv.FX_USE_EXCHANGE_RATE.is_set():
+            return
+        network = self._country.network()
+        decided_for = network
+        if not cv.FX_CURRENCY.is_set():
+            decided_for = next((c for c in (read() for read in (lambda: network, self._country.sim,
+                                                                  self._country.locale_region)) if c), '')
+            self.fx.set_currency(initial_currency([decided_for], self._offered()))
+        self.fx.set_enabled(True)
+        if decided_for:
+            self.config.FX_COUNTRY = decided_for
+        self._logger.info('fx: fiat turned on at the first start')
+
+    def _follow_app_state(self) -> None:
+        """F6: the return to the front, through the app's one source of the application state (BR-160)"""
+        try:
+            from PyQt6.QtGui import QGuiApplication
+            if not isinstance(QGuiApplication.instance(), QGuiApplication):
+                return
+            from .qeapp import follow_application_state
+            follow_application_state(self._on_app_state)
+        except Exception:
+            self._logger.exception('fx: following the application state')
+
+    def _on_app_state(self, state) -> None:
+        if state == Qt.ApplicationState.ApplicationActive:
+            self.openingDue.emit()
+
+    @pyqtSlot()
+    def followCountry(self):
+        """BR-313 (plan v2 D6, §3 rows B1-B8): an opening of the wallet with the home screen showing and nothing over
+        it (the home tab asks only then): on Android, with fiat on, in a known network country other than the recorded
+        one — the currency of that country when the provider offers it; the country is recorded (decide_opening)"""
+        if not self._is_android:
+            return
+        enabled = self.fx.is_enabled()
+        if not enabled:
+            return
+        currency, record = decide_opening(enabled=enabled, network=self._country.network(),
+                                          recorded=self.config.FX_COUNTRY, current=self.fiatCurrency,
+                                          offered=self._offered())
+        if currency:
+            self.fiatCurrency = currency  # first the currency: a failure leaves the country unrecorded (row B6)
+            self._logger.info('fx: the currency follows the network country')
+        if record:
+            self.config.FX_COUNTRY = record
+
+    @pyqtSlot(str)
+    def pickCurrency(self, code):
+        """a currency picked by the person — the ▼ sheet of the home card and the Settings row alike (plan v2 D7, §3
+        H1-H3): it holds until the network's country changes again — on Android the known network country is
+        recorded, and with none known the record is cleared (the next known one is recorded without a switch)"""
+        if not code:
+            return
+        self.fiatCurrency = code
+        if self._is_android:
+            self.config.FX_COUNTRY = self._country.network() or None
+
+    @pyqtSlot(result='QVariantList')
+    def currencyRows(self):
+        """the rows of the currency sheet (plan v2 D8): the currency of the country «where now» (the network's;
+        elsewhere than Android the locale's region) and of the «home» country (the SIM's), each with the OS's name of
+        its country, once when both are one currency, absent when unknown or not offered by the provider; then every
+        other currency of the Settings list, by code. Each: {code, name, group: 'here' | 'home' | 'rest'}"""
+        offered = self._offered()
+        if self._is_android:
+            countries = (('here', self._country.network()), ('home', self._country.sim()))
+        else:
+            countries = (('here', self._country.locale_region()), )
+        rows, seen = [], set()
+        for group, country in countries:
+            code = currency_of(country) if country else ''
+            if code and code in offered and code not in seen:
+                rows.append({'code': code, 'name': self._country.display_name(country), 'group': group})
+                seen.add(code)
+        for code in self.currencies:
+            if code not in seen:
+                rows.append({'code': code, 'name': '', 'group': 'rest'})
+        return rows
 
     def on_destroy(self):
         self.unregister_callbacks()

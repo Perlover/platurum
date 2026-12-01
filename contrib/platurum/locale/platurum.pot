@@ -9496,23 +9496,23 @@ msgstr ""
 msgid "Select which language is used in the GUI (after restart)."
 msgstr ""
 
-#: electrum/simple_config.py:1050
+#: electrum/simple_config.py:1054
 msgid "Nostr relays"
 msgstr ""
 
-#: electrum/simple_config.py:1052
+#: electrum/simple_config.py:1056
 msgid "Nostr relays are used to send and receive submarine swap offers."
 msgstr ""
 
-#: electrum/simple_config.py:1053
+#: electrum/simple_config.py:1057
 msgid "These relays are also used for some plugins, e.g. Nostr Wallet Connect or Nostr Cosigner"
 msgstr ""
 
-#: electrum/simple_config.py:1071
+#: electrum/simple_config.py:1075
 msgid "Amount that must be kept on-chain in order to sweep anchor output channels"
 msgstr ""
 
-#: electrum/simple_config.py:1072
+#: electrum/simple_config.py:1076
 msgid "Do not set this below dust limit"
 msgstr ""
 
@@ -10557,14 +10557,14 @@ msgid "Lightning Liquidity"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:247
-#: electrum/gui/qml/components_m3/HomeTab.qml:571
+#: electrum/gui/qml/components_m3/HomeTab.qml:662
 #: electrum/gui/qml/components_m3/InvoicePage.qml:696
 msgctxt "BalanceDetails|"
 msgid "Can send"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/BalanceDetailsPage.qml:279
-#: electrum/gui/qml/components_m3/HomeTab.qml:572
+#: electrum/gui/qml/components_m3/HomeTab.qml:663
 msgctxt "BalanceDetails|"
 msgid "Can receive"
 msgstr ""
@@ -10650,7 +10650,7 @@ msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ChannelBackupPage.qml:23
-#: electrum/gui/qml/components_m3/SettingsTab.qml:370
+#: electrum/gui/qml/components_m3/SettingsTab.qml:372
 msgctxt "ChannelBackup|"
 msgid "Channel backup"
 msgstr ""
@@ -10893,7 +10893,7 @@ msgstr ""
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:338
 #: electrum/gui/qml/components_m3/ChannelBackupRestorePage.qml:370
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:51
-#: electrum/gui/qml/components_m3/SettingsTab.qml:666
+#: electrum/gui/qml/components_m3/SettingsTab.qml:668
 msgctxt "main|"
 msgid "Cancel"
 msgstr ""
@@ -11490,6 +11490,13 @@ msgstr ""
 #: electrum/gui/qml/components_m3/CpfpDialog.qml:173
 msgctxt "CpfpBumpFeeDialog|"
 msgid "Ok"
+msgstr ""
+
+#: electrum/gui/qml/components_m3/CurrencySheet.qml:17
+#: electrum/gui/qml/components_m3/HomeTab.qml:253
+#: electrum/gui/qml/components_m3/SettingsTab.qml:240
+msgctxt "SettingsTab|"
+msgid "Currency"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/ExceptionDialog.qml:64
@@ -12459,7 +12466,7 @@ msgstr ""
 
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:42
 #: electrum/gui/qml/components_m3/FullLogConsentDialog.qml:59
-#: electrum/gui/qml/components_m3/SettingsTab.qml:549
+#: electrum/gui/qml/components_m3/SettingsTab.qml:551
 msgctxt "Preferences|"
 msgid "Share full log file"
 msgstr ""
@@ -12475,75 +12482,75 @@ msgid "Close"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/HistoryTab.qml:60
-#: electrum/gui/qml/components_m3/HomeTab.qml:495
+#: electrum/gui/qml/components_m3/HomeTab.qml:566
 msgctxt "History|"
 msgid "No transactions in this wallet yet"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:159
-#: electrum/gui/qml/components_m3/HomeTab.qml:186
+#: electrum/gui/qml/components_m3/HomeTab.qml:169
+#: electrum/gui/qml/components_m3/HomeTab.qml:196
 msgctxt "BalanceSummary|"
 msgid "Balance"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:294
+#: electrum/gui/qml/components_m3/HomeTab.qml:363
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "On-chain"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:309
+#: electrum/gui/qml/components_m3/HomeTab.qml:378
 #: electrum/gui/qml/components_m3/controls/M3HistoryDelegate.qml:78
 msgctxt "BalanceSummary|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:335
+#: electrum/gui/qml/components_m3/HomeTab.qml:406
 msgctxt "WalletMainView|"
 msgid "Receive"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:351
+#: electrum/gui/qml/components_m3/HomeTab.qml:422
 #: electrum/gui/qml/components_m3/SendPage.qml:26
 msgctxt "WalletMainView|"
 msgid "Send"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:385
+#: electrum/gui/qml/components_m3/HomeTab.qml:456
 msgctxt "HomeTab|"
 msgid "Server is lagging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:392
+#: electrum/gui/qml/components_m3/HomeTab.qml:463
 #: electrum/gui/qml/components_m3/NetworkPage.qml:111
 msgctxt "NetworkOverview|"
 msgid "Chain tips:"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:398
+#: electrum/gui/qml/components_m3/HomeTab.qml:469
 #: electrum/gui/qml/components_m3/NetworkPage.qml:268
 #: electrum/gui/qml/components_m3/NetworkPage.qml:275
 msgctxt "NetworkOverview|"
 msgid "Proxy"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:414
+#: electrum/gui/qml/components_m3/HomeTab.qml:485
 #: electrum/gui/qml/components_m3/NetworkPage.qml:243
 msgctxt "NetworkOverview|"
 msgid "Gossip"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:427
+#: electrum/gui/qml/components_m3/HomeTab.qml:498
 msgctxt "HomeTab|"
 msgid "Recent"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:431
+#: electrum/gui/qml/components_m3/HomeTab.qml:502
 msgctxt "HomeTab|"
 msgid "All"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/HomeTab.qml:503
+#: electrum/gui/qml/components_m3/HomeTab.qml:574
 msgctxt "HomeTab|"
 msgid "Receive your first funds: tap Receive."
 msgstr ""
@@ -12941,19 +12948,19 @@ msgid "Message"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:119
-#: electrum/gui/qml/components_m3/SettingsTab.qml:711
+#: electrum/gui/qml/components_m3/SettingsTab.qml:713
 msgctxt "MessageDialog|"
 msgid "Ok"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:125
-#: electrum/gui/qml/components_m3/SettingsTab.qml:691
+#: electrum/gui/qml/components_m3/SettingsTab.qml:693
 msgctxt "MessageDialog|"
 msgid "Yes"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/MessageDialog.qml:131
-#: electrum/gui/qml/components_m3/SettingsTab.qml:696
+#: electrum/gui/qml/components_m3/SettingsTab.qml:698
 msgctxt "MessageDialog|"
 msgid "No"
 msgstr ""
@@ -13889,7 +13896,7 @@ msgid "%1 %"
 msgstr ""
 
 #: electrum/gui/qml/components_m3/SettingsTab.qml:194
-#: electrum/gui/qml/components_m3/SettingsTab.qml:633
+#: electrum/gui/qml/components_m3/SettingsTab.qml:635
 msgctxt "Preferences|"
 msgid "Language"
 msgstr ""
@@ -13914,211 +13921,206 @@ msgctxt "Preferences|"
 msgid "Fiat Currency"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:240
-msgctxt "SettingsTab|"
-msgid "Currency"
-msgstr ""
-
-#: electrum/gui/qml/components_m3/SettingsTab.qml:253
+#: electrum/gui/qml/components_m3/SettingsTab.qml:255
 msgctxt "Preferences|"
 msgid "Historic rates"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:260
+#: electrum/gui/qml/components_m3/SettingsTab.qml:262
 msgctxt "Preferences|"
 msgid "Exchange rate provider"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:274
+#: electrum/gui/qml/components_m3/SettingsTab.qml:276
 msgctxt "Preferences|"
 msgid "Security"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:287
+#: electrum/gui/qml/components_m3/SettingsTab.qml:289
 msgctxt "Preferences|"
 msgid "Request authentication for payments"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:298
+#: electrum/gui/qml/components_m3/SettingsTab.qml:300
 msgctxt "Preferences|"
 msgid "Biometric authentication"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:310
+#: electrum/gui/qml/components_m3/SettingsTab.qml:312
 msgctxt "Preferences|"
 msgid "Unavailable"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:311
+#: electrum/gui/qml/components_m3/SettingsTab.qml:313
 msgctxt "Preferences|"
 msgid "Cannot activate biometric authentication because you have wallets with different passwords."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:312
+#: electrum/gui/qml/components_m3/SettingsTab.qml:314
 msgctxt "Preferences|"
 msgid "To use biometric authentication you first need to change all wallet passwords to the same password."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:319
+#: electrum/gui/qml/components_m3/SettingsTab.qml:321
 msgctxt "Preferences|"
 msgid "Protect secrets from screenshots"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:331
+#: electrum/gui/qml/components_m3/SettingsTab.qml:333
 msgctxt "Preferences|"
 msgid "Wallet behavior"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:338
+#: electrum/gui/qml/components_m3/SettingsTab.qml:340
 msgctxt "Preferences|"
 msgid "Spend unconfirmed"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:356
+#: electrum/gui/qml/components_m3/SettingsTab.qml:358
 msgctxt "Preferences|"
 msgid "Lightning"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:381
+#: electrum/gui/qml/components_m3/SettingsTab.qml:383
 #, qt-format
 msgctxt "Preferences|"
 msgid "<b>%1%</b> of payment"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:400
+#: electrum/gui/qml/components_m3/SettingsTab.qml:402
 msgctxt "Preferences|"
 msgid "Update the network graph in the background"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:410
+#: electrum/gui/qml/components_m3/SettingsTab.qml:412
 msgctxt "Preferences|"
 msgid "Update every"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:412
+#: electrum/gui/qml/components_m3/SettingsTab.qml:414
 msgctxt "Preferences|"
 msgid "1 hour"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:413
+#: electrum/gui/qml/components_m3/SettingsTab.qml:415
 msgctxt "Preferences|"
 msgid "2 hours"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:414
+#: electrum/gui/qml/components_m3/SettingsTab.qml:416
 msgctxt "Preferences|"
 msgid "4 hours"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:415
+#: electrum/gui/qml/components_m3/SettingsTab.qml:417
 msgctxt "Preferences|"
 msgid "8 hours"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:427
+#: electrum/gui/qml/components_m3/SettingsTab.qml:429
 msgctxt "Preferences|"
 msgid "Only on unmetered networks (Wi-Fi)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:436
+#: electrum/gui/qml/components_m3/SettingsTab.qml:438
 msgctxt "Preferences|"
 msgid "Only while charging"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:463
+#: electrum/gui/qml/components_m3/SettingsTab.qml:465
 msgctxt "Preferences|"
 msgid "Usually not needed. If the background map updates stop arriving even on Wi-Fi, let Platurum run in the background without battery restrictions."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:468
+#: electrum/gui/qml/components_m3/SettingsTab.qml:470
 msgctxt "Preferences|"
 msgid "Allow"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:475
+#: electrum/gui/qml/components_m3/SettingsTab.qml:477
 msgctxt "Preferences|"
 msgid "Create recoverable channels"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:482
+#: electrum/gui/qml/components_m3/SettingsTab.qml:484
 msgctxt "Preferences|"
 msgid "Are you sure?"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:483
+#: electrum/gui/qml/components_m3/SettingsTab.qml:485
 msgctxt "Preferences|"
 msgid "This option allows you to recover your lightning funds if you lose your device, or if you uninstall this app while lightning channels are active. Do not disable it unless you know how to recover channels from backups."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:494
+#: electrum/gui/qml/components_m3/SettingsTab.qml:496
 msgctxt "Preferences|"
 msgid "Advanced"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:501
+#: electrum/gui/qml/components_m3/SettingsTab.qml:503
 msgctxt "Preferences|"
 msgid "Nostr Cosigner"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:508
+#: electrum/gui/qml/components_m3/SettingsTab.qml:510
 msgctxt "Preferences|"
 msgid "Enable debug logs (for developers)"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:517
+#: electrum/gui/qml/components_m3/SettingsTab.qml:519
 msgctxt "Preferences|"
 msgid "Write a log file, to send it to the developers if something goes wrong"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:527
-#: electrum/gui/qml/components_m3/SettingsTab.qml:531
+#: electrum/gui/qml/components_m3/SettingsTab.qml:529
+#: electrum/gui/qml/components_m3/SettingsTab.qml:533
 msgctxt "Preferences|"
 msgid "Share log file"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:532
+#: electrum/gui/qml/components_m3/SettingsTab.qml:534
 msgctxt "Preferences|"
 msgid "The file will contain the part of the log about Lightning payments and the network graph: amounts, times, fees, routes and errors. Node ids, channels, invoices, payment hashes and secrets, transactions, addresses, IP addresses and the names of your wallets are replaced by labels that cannot be turned back into them: the same value gets the same label, also in the logs you share later. On Android 10 and later, a copy is saved in Downloads. Send it only to the developers."
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:563
+#: electrum/gui/qml/components_m3/SettingsTab.qml:565
 msgctxt "SettingsTab|"
 msgid "More"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:570
+#: electrum/gui/qml/components_m3/SettingsTab.qml:572
 msgctxt "SettingsTab|"
 msgid "Network"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:571
-#: electrum/gui/qml/components_m3/SettingsTab.qml:602
+#: electrum/gui/qml/components_m3/SettingsTab.qml:573
+#: electrum/gui/qml/components_m3/SettingsTab.qml:604
 msgctxt "SettingsTab|"
 msgid "Disconnected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:578
+#: electrum/gui/qml/components_m3/SettingsTab.qml:580
 #: electrum/gui/qml/components_m3/main.qml:313
 msgctxt "main|"
 msgid "About"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:602
+#: electrum/gui/qml/components_m3/SettingsTab.qml:604
 msgctxt "SettingsTab|"
 msgid "Connected"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:634
+#: electrum/gui/qml/components_m3/SettingsTab.qml:636
 msgctxt "Preferences|"
 msgid "Please restart Platurum to activate the new GUI settings"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:656
+#: electrum/gui/qml/components_m3/SettingsTab.qml:658
 msgctxt "main|"
 msgid "Close Platurum"
 msgstr ""
 
-#: electrum/gui/qml/components_m3/SettingsTab.qml:661
+#: electrum/gui/qml/components_m3/SettingsTab.qml:663
 msgctxt "main|"
 msgid "On next start"
 msgstr ""

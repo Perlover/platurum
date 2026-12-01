@@ -1033,6 +1033,10 @@ Warning: setting this to too low will result in lots of payment failures."""),
     NEWS_INSTALLED_FROM = ConfigVar('platurum_news_installed_from', default=None, type_=str)
     NEWS_SEEN = ConfigVar('platurum_news_seen', default=None, type_=dict)
     WHATSNEW_FROM = ConfigVar('platurum_whatsnew_from', default=None, type_=str)
+    # Platurum (BR-313, track fiat-home plan v2 D5-D7): the mobile network's country (ISO 3166 alpha-2) the fiat currency
+    # was last decided for, automatically or by hand; an opening of the wallet in ANOTHER network country switches to
+    # that country's currency (electrum/gui/qml/qefxcountry.py). Written on Android only; None: not known yet
+    FX_COUNTRY = ConfigVar('platurum_fx_country', default=None, type_=str)
 
     # connect to remote submarine swap server
     SWAPSERVER_URL = ConfigVar('swapserver_url', default='', type_=str)

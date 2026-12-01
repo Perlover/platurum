@@ -570,7 +570,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         return StateView(0, 'calm', '', [], [])
     if gated:
         return gated[0]
-    places = [p for p in store['places'] if p.get('kind') == 'file']
+    places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
     if nokeys:
         return StateView(7, 'warn', _('This wallet does not back up its channels by itself', context='ChannelBackup'),
                          [_('It has no private keys. Share the backup after each new channel.', context='ChannelBackup')],
@@ -1469,7 +1469,7 @@ class QEChannelBackup(QObject):
             raise WalletStopped()
         self.rounds_run += 1
         store = self._store()
-        places = [p for p in store['places'] if p.get('kind') == 'file']
+        places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
         explicit = set()
         rewrite = set()
         for r, pids, force in requests:
@@ -1822,7 +1822,7 @@ class QEChannelBackup(QObject):
         """`ran`: the places whose job ran in this round (a skipped place reports its STORED error, nothing new);
         `before`: the places' errors when the round began"""
         store = self._store()
-        places = [p for p in store['places'] if p.get('kind') == 'file']
+        places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
         saved = bool(places) and all(results.get(p['id'], PlaceResult(False)).ok for p in places)
         state = self.state_view(store=store)
         before = before or {}
@@ -2440,7 +2440,7 @@ class QEChannelBackup(QObject):
             return ''
         package = self.package()
         store = self._store()
-        places = [p for p in store['places'] if p.get('kind') == 'file']
+        places = list(store['places'])  # BR-260 (plan v1 D3): every place; its URI decides who serves it
         first = self._details_first(cid, places)
         if self.nokeys():
             return first

@@ -121,7 +121,9 @@ def _complete_tx(wallet, chan):
 
 
 def _places(store) -> List[dict]:
-    return [p for p in store['places'] if p.get('kind') == 'file']
+    """every place of the backup (BR-260, plan v1 D3): a cloud place is waited for as a file place; one no build serves is a
+    place without access — the opening waits, never «written» without it"""
+    return list(store['places'])
 
 
 def _names(places: List[dict]) -> str:

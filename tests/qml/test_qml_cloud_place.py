@@ -115,6 +115,14 @@ class _Cloud(_Seam):
         value = lw.wallet.db.get(cbm.STORE_KEY)
         return [dict(p) for p in value['places']]
 
+    def add_drive_place(self, lw, uri, *, pid, name):
+        """fix round 1 (review B F6): a stored Drive place in the shape the product writes — `kind` 'file', a `drive:` URI,
+        provider '', not local (typed here as P2 asserts it), never the slice-1 helper's `kind: 'drive'`"""
+        def fn(st):
+            st['places'].append(dict(cbm.PLACE_DEFAULTS, id=pid, kind='file', uri=uri, name=name, provider='', local=False,
+                                     synced=None))
+        cbm.update_store(lw.wallet.db, fn)
+
 
 class TestTheProperties(_Cloud, _WriterCase):
 
@@ -490,7 +498,7 @@ class TestTheTexts(_Cloud, _WriterCase):
         self.assertEqual(S_UNREADABLE_DRIVE, cbm.place_status_text(dict(drive, error='unreadable'), package, set(),
                                                                    in_sheet=True))
         # the channel page's first line
-        self.add_cloud_place(lw, uri, pid='d1', name=name_of(lw))
+        self.add_drive_place(lw, uri, pid='d1', name=name_of(lw))
         b2 = self.make(lw, qesaf.get_documents())
         await self.until(lambda: self.place(lw, 'd1')['written_hash'] is not None and 'd1' in b2._verified)
         first = b2.detailsFor(own.channel_id.hex()).split('\n')[0]
@@ -533,7 +541,7 @@ class TestTheLoneDrivePlace(_Cloud, _WriterCase):
             cloud = self.new_cloud() if cloud_or_none == 'plain' else None
             self.make(lw, self.seam(cloud), start=False)
             uri = cloud.put(name_of(lw)) if cloud else 'drive:0123abcd'
-            self.add_cloud_place(lw, uri, pid='f1', name=name_of(lw))
+            self.add_drive_place(lw, uri, pid='f1', name=name_of(lw))
             b = self.make(lw, qesaf.get_documents())
             b.beginEdit()
             rows = b.draftPlaces

@@ -453,12 +453,12 @@ msgstr "Google Диск"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
-msgstr "В {} — более новое состояние канала с {}, чем на этом телефоне. Ничего не перезаписывается. Не закрывайте канал силой с этого телефона — попросите узел закрыть его."
+msgstr "{} хранит более новое состояние канала с {}, чем этот телефон. Ничего не перезаписывается. Не закрывайте канал силой с этого телефона — попросите узел закрыть его."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
-msgstr "В {} — другое состояние канала с {}: им пользовались два устройства. Ничего не перезаписывается."
+msgstr "{} хранит другое состояние канала с {}: им пользовались два устройства. Ничего не перезаписывается."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1051,7 +1051,7 @@ msgstr "Сначала выберите, где её хранить. До это
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "No access to {}"
-msgstr "Нет доступа к {}"
+msgstr "{}: нет доступа"
 
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."

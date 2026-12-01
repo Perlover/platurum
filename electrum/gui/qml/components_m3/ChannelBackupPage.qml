@@ -411,6 +411,7 @@ M3Page {
                     supporting: root.backup && root.backup.cloudPresent === true && root.backup.cloudAvailable === true && !root.backup.noKeys
                         ? qsTranslate('ChannelBackup', 'A file, a string, a QR code or Google Drive')
                         : qsTranslate('ChannelBackup', 'A file, a string or a QR code')
+                    supportingMaxLines: 6   // BR-294: wraps whole at ×1.5 in every language (nl, pt …), never cut
                     onClicked: app.pushPage(app.routes.channelBackupRestore)
                 }
             }

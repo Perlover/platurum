@@ -2256,12 +2256,19 @@ class Channel(AbstractChannel):
     def state_backup_record(self, saved_at_for: Callable[[bytes, int, str], int]) -> Optional[ChannelStateRecord]:
         """the state record of this channel (plan v2 D2): clean when calm, stale when not (or when its clean part could
         not be built), final for WE_ARE_TOXIC / CLOSED, None before FUNDED and for REDEEMED. `saved_at_for(channel id,
-        ctn, kind)` gives the time of the pair (Б2). A stale / final record that cannot be built raises."""
+        ctn, kind)` gives the time of the pair (Б2). A stale / final record that cannot be built raises.
+        BR-334 (track behind-stale, plan v1 D1): a channel a backup place proved behind (is_behind: our latest commitment
+        is known to be revoked) is stale, never clean, however calm — a restore from it asks the node, it never offers to
+        close the channel with that commitment; a mark that cannot be read counts as behind."""
         state = self.get_state()
         if state in self.FINAL_STATES:
             kind = STATE_FINAL
         elif state in self.CALM_STATES:
-            kind = STATE_CLEAN if self.is_calm() else STATE_STALE
+            try:
+                behind = self.is_behind()
+            except Exception:
+                behind = True
+            kind = STATE_CLEAN if not behind and self.is_calm() else STATE_STALE
         else:
             return None
         ctn = self.get_latest_ctn(LOCAL)

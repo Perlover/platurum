@@ -48,7 +48,11 @@ def from_state_reason_text(code: Optional[str], node: str, *, delivered: bool = 
                      'the wallet never closes the channel from the saved copy.', context='ChannelBackup').format(node=node)
         return _('{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the '
                  'channel: Request Force-close.', context='ChannelBackup').format(node=node)
-    if code in ('unread', 'attempt_old'):
+    if code == 'unread':  # BR-260 (track cloud-place, plan v2 D6): a place is removed in Settings, not on the restore page
+        return _('A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in '
+                 'a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from '
+                 'the list on the restore page, a place in Settings → Channel backup.', context='ChannelBackup')
+    if code == 'attempt_old':  # a passing refusal (the retry takes over): today's text (plan v2 E5)
         return _('A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check '
                  'access to it and try again.', context='ChannelBackup')
     texts = {
@@ -196,9 +200,10 @@ def deadline_reason_text(code: Optional[str], node: str, *, up_to_date: bool = T
                  'close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the '
                  'channel yourself.', context='ChannelBackup').format(node=node)
     if code == 'unread':
-        return _("A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be "
-                 "read now. Check access to it, or remove a file you no longer have from the list on the restore page; "
-                 "the wallet tries again each time it is opened.", context='ChannelBackup')
+        return _("A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be "
+                 "read now. Check access to it, or remove a backup you no longer have: a file from the list on the "
+                 "restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened.",
+                 context='ChannelBackup')
     if code == 'our_network':
         code = 'no_network' if up_to_date else 'history'
     return from_state_reason_text(code, node)

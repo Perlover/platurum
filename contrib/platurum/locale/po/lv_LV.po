@@ -446,6 +446,10 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr "Neatbalstīts maciņa tips"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google disks"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -455,6 +459,34 @@ msgstr "Failā {} kanālam ar {} ir jaunāks stāvoklis nekā šajā tālrunī. 
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "Failā {} kanālam ar {} ir cits stāvoklis: to izmantoja divas ierīces. Nekas netiek pārrakstīts."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: rezerves kopijas fails no tā ir izdzēsts. Jaunās izmaiņas ir tikai šajā tālrunī."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} neatbild. Jaunās izmaiņas pagaidām ir tikai šajā tālrunī."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: piekļuve kontam ir atsaukta. Jaunās izmaiņas ir tikai šajā tālrunī."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: fails ir pazudis vai piekļuve tam vairs nav atļauta. Jaunās izmaiņas ir tikai šajā tālrunī."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Notiek Google diska pārbaude…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Notiek faila pārbaude…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -494,11 +526,6 @@ msgstr "{}: šis maciņš nevar atvērt failu, tāpēc pats to nepārraksta."
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Rezerves kopija ir ierakstīta: {}. {}: nav piekļuves."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: fails ir pazudis vai piekļuve tam vairs nav atļauta. Jaunās izmaiņas ir tikai šajā tālrunī."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -581,10 +608,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Rezerves kopija tikai šajā tālrunī"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Notiek faila pārbaude…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -605,14 +628,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Ierakstīt vēlreiz"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: nav piekļuves · maciņš mēģinās vēlreiz"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -626,6 +649,14 @@ msgstr "Rezerves kopijas fails ir bojāts vai nepieder šim maciņam"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Nav piekļuves rezerves kopijas vietai"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Nav piekļuves: fails Google diskā ir izdzēsts"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Nav piekļuves: piekļuve Google diskam ir atsaukta"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -667,6 +698,10 @@ msgstr[1] "Rezerves kopijā: {} kanāli"
 msgstr[2] "Rezerves kopijā: {} kanāli"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google disks · lietotnes slēptā mape"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Tālruņa atmiņa · kopē Syncthing vai cita lietotne"
 
@@ -677,6 +712,14 @@ msgstr "Tikai tālruņa atmiņa: tā neaizsargā pret tālruņa pazaudēšanu."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Dalīties ar rezerves kopiju"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Šajā tālrunī nav Google pakalpojumu: izvēlieties failu."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Piekļuve Google diskam netika piešķirta. Izvēlieties citu vietu vai mēģiniet vēlreiz."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -718,6 +761,10 @@ msgstr "Mezgls {node} atbildēja: pieprasījums aizvērt kanālu ir piegādāts.
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "Mezgls {node} atbild, tāpēc maciņš neaizver kanālu no saglabātās kopijas. Lūdziet mezglu aizvērt kanālu: „Pieprasīt piespiedu aizvēršanu“."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Rezerves kopijas fails neatbildēja laikā vai tagad nav nolasāms: tas var būt nepieejams vai lēns (fails mākonī). Pārbaudiet piekļuvi tam un mēģiniet vēlreiz. Rezerves kopiju, kuras jums vairs nav, var izņemt: failu — no saraksta atjaunošanas lapā, vietu — sadaļā Iestatījumi → Kanālu rezerves kopija."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -899,8 +946,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Tīkla iestatījumos ir ieslēgts starpniekserveris: tā dēļ strādājošs mezgls var izskatīties kluss, tāpēc maciņš pats kanālu neaizver. Tas joprojām lūdz mezglu {node} to aizvērt. Izslēdziet starpniekserveri vai aizveriet kanālu pašrocīgi."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Rezerves kopijas failu — kādu no saraksta atjaunošanas lapā vai šī maciņa paša rezerves kopijas failu — tagad nevar nolasīt. Pārbaudiet piekļuvi tam vai izņemiet no saraksta atjaunošanas lapā failu, kura jums vairs nav; maciņš mēģina vēlreiz katru reizi, kad tiek atvērts."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Rezerves kopijas failu — kādu no saraksta atjaunošanas lapā vai šī maciņa paša rezerves kopijas vietu — tagad nevar nolasīt. Pārbaudiet piekļuvi tam vai izņemiet rezerves kopiju, kuras jums vairs nav: failu — no saraksta atjaunošanas lapā, vietu — sadaļā Iestatījumi → Kanālu rezerves kopija; maciņš mēģina vēlreiz katru reizi, kad tiek atvērts."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1031,6 +1078,10 @@ msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} un vēl {} · atjauninās pati"
 msgstr[1] "{} un vēl {} · atjauninās pati"
 msgstr[2] "{} un vēl {} · atjauninās pati"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Nav piekļuves Google diskam."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1286,6 +1337,14 @@ msgstr "Viena sēkla — Lightning vienā ierīcē"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Šos kanālus atvēra citas ierīces ar to pašu sēklu Lightning mezgls."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Piekļuve Google diskam netika piešķirta. Mēģiniet vēlreiz vai atveriet rezerves kopijas failu."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Google diskā nav šī maciņa rezerves kopijas."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8052,6 +8111,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kur to glabāt"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google disks"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Šim maciņam nav privāto atslēgu: tas pats rezerves kopiju neieraksta. Iespējams tikai „Dalīties manuāli“."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Šajā tālrunī nav Google pakalpojumu: izvēlieties failu."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Notiek Google diska pievienošana…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Šifrēta ar atslēgu no jūsu sēklas vārdiem (un papildu vārdiem, ja tos pievienojāt): Google to nevar nolasīt. Tiek glabāta jūsu konta slēptā lietotnes mapē un pati atjauninās, kad tiek pievienots kanāls, un pēc maksājumiem."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8086,10 +8165,6 @@ msgid "A file you choose"
 msgstr "Jūsu izvēlēts fails"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Šim maciņam nav privāto atslēgu: tas pats rezerves kopiju neieraksta. Iespējams tikai „Dalīties manuāli“."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Piemēram, Nextcloud mapē vai mapē, ko Syncthing kopē uz citu ierīci. „Lejupielādes“ un citas mapes, kas ir tikai šajā tālrunī, neaizsargā pret tā pazaudēšanu."
 
@@ -8104,6 +8179,10 @@ msgstr "Dalīties manuāli"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Pēc katra jauna kanāla jūs paši nosūtāt rezerves kopiju: pa e-pastu, uz Telegram, Nextcloud vai jebkuru lietotni. Kanāla atvēršana to negaida."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Pārejat uz F-Droid versiju? Vispirms saglabājiet rezerves kopijas failu: tā versija neatrod rezerves kopiju Google diskā."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8124,6 +8203,10 @@ msgstr "Kanālu vēl nav: nav ko saglabāt."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Atgūt līdzekļus no rezerves kopijas"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Fails, virkne, QR kods vai Google disks"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8160,6 +8243,18 @@ msgstr "Ja šajā maciņā bija Lightning kanāli, to rezerves kopija palīdz at
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Pievienot vēl vienu rezerves kopiju"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Atrast rezerves kopiju Google diskā"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Tas pats Google konts, kas vecajā tālrunī"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Mēģināt citu kontu"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12260,6 +12355,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Rezerves kopijas failu — kādu no saraksta atjaunošanas lapā vai šī maciņa paša rezerves kopijas failu — tagad nevar nolasīt. Pārbaudiet piekļuvi tam vai izņemiet no saraksta atjaunošanas lapā failu, kura jums vairs nav; maciņš mēģina vēlreiz katru reizi, kad tiek atvērts."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

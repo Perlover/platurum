@@ -29,6 +29,7 @@ import dataclasses
 import concurrent.futures
 import asyncio
 from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Sequence, Set, Tuple, Any, FrozenSet
+from urllib.parse import urlparse
 
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QLocale, QDateTime, QDate, QTimer, QThread
 
@@ -122,6 +123,28 @@ def load_store(db) -> dict:
     for k in ('shared_ids', 'gone_ids'):
         store[k] = list(store[k] or [])
     return store
+
+
+def is_cloud_place(p: dict) -> bool:
+    """BR-260 (track cloud-place, plan v2 D1): a place in the cloud is known by its URI's scheme only — the router's own
+    parse (qesaf.RoutedDocuments); its stored `kind` stays 'file' (older builds then refuse it, review A F4 of cloud-seam)"""
+    uri = p.get('uri') if isinstance(p, dict) else None
+    if not isinstance(uri, str):
+        return False
+    try:
+        return urlparse(uri).scheme == qesaf.CLOUD_SCHEME
+    except ValueError:
+        return False
+
+
+def cloud_label() -> str:
+    return _('Google Drive', context='ChannelBackup')
+
+
+def place_label(p: dict) -> str:
+    """BR-260 (plan v2 D2): what the texts call a place — «Google Drive» for a place in the cloud (its file is in a hidden
+    folder the person never sees), the name of the document for a file"""
+    return cloud_label() if is_cloud_place(p) else (p.get('name') or '')
 
 
 class WalletStopped(Exception):
@@ -549,12 +572,35 @@ def _error_node(p: dict, node_name: Optional[Callable[[bytes], str]]) -> str:
 def _state_ahead_text(p: dict, node_name=None) -> str:
     return _('{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not '
              'force-close the channel from this phone: ask the node to close it.',
-             context='ChannelBackup').format(p.get('name'), _error_node(p, node_name))
+             context='ChannelBackup').format(place_label(p), _error_node(p, node_name))
 
 
 def _state_conflict_text(p: dict, node_name=None) -> str:
     return _('{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.',
-             context='ChannelBackup').format(p.get('name'), _error_node(p, node_name))
+             context='ChannelBackup').format(place_label(p), _error_node(p, node_name))
+
+
+def _noaccess_line(p: dict) -> str:
+    """BR-260 (track cloud-place, plan v2 D2): the line of a place without access — a place in the cloud says what
+    happened to the account or to its file (design v1 card.noaccess.*), a file place as before"""
+    if is_cloud_place(p):
+        if p.get('error') == 'gone':
+            return _('{}: the backup file was deleted from it. New changes are only on this phone.',
+                     context='ChannelBackup').format(place_label(p))
+        if p.get('error') in TEMPORARY:
+            return _('{} does not answer. New changes are only on this phone for now.',
+                     context='ChannelBackup').format(place_label(p))
+        return _('{}: access to the account was withdrawn. New changes are only on this phone.',
+                 context='ChannelBackup').format(place_label(p))
+    return _('{}: the file is gone or no longer allowed. New changes are only on this phone.',
+             context='ChannelBackup').format(place_label(p))
+
+
+def _checking_text(p: Optional[dict]) -> str:
+    """«Checking the file…» — for a place in the cloud «Checking Google Drive…» (plan v2 D2)"""
+    if p is not None and is_cloud_place(p):
+        return _('Checking Google Drive…', context='ChannelBackup')
+    return _('Checking the file…', context='ChannelBackup')
 
 
 def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[str], locked: bool,
@@ -603,17 +649,16 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
         p = failed[0]
         if p.get('error') == 'unreadable':
             sub = _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
-                    context='ChannelBackup').format(p.get('name'))
+                    context='ChannelBackup').format(place_label(p))
         elif p.get('error') == 'other_node':
             sub = _state_ahead_text(p, node_name) if p.get('error_cid') else _othernode_text(p)  # BR-328 D5
         else:
             verified_outside = [w for w in written_outside if w.get('id') in verified]
             if verified_outside:
                 sub = _('The backup is written to {}. {}: no access.', context='ChannelBackup').format(
-                    verified_outside[0].get('name'), p.get('name'))
+                    place_label(verified_outside[0]), place_label(p))
             else:  # edit E2: not "written" before the place's first verification in this process
-                sub = _('{}: the file is gone or no longer allowed. New changes are only on this phone.',
-                        context='ChannelBackup').format(p.get('name'))
+                sub = _noaccess_line(p)
         return StateView(4, 'warn', _('One of the places is not reachable', context='ChannelBackup'),
                          [sub] + rollback_lines, [{'action': 'look', 'text': _('View', context='ChannelBackup')}])
     pending = [p for p in places if not shown_written(p, package, verified, anchors, now)]
@@ -630,7 +675,7 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             sub = _state_ahead_text(p, node_name)
         elif err == 'second_device':
             sub = _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
-                    'with “Get your Lightning funds back”.', context='ChannelBackup').format(p.get('name'))
+                    'with “Get your Lightning funds back”.', context='ChannelBackup').format(place_label(p))
         elif err == 'state_ahead':
             sub = _state_ahead_text(p, node_name)
         elif err == 'state_conflict':
@@ -644,9 +689,9 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             sub = _('The backup has changed and is not written yet. The wallet will retry by itself.',
                     context='ChannelBackup')
         if p.get('written_ts'):
-            where = _('{} · last written {}', context='ChannelBackup').format(p.get('name'), _fmt_time(p['written_ts']))
+            where = _('{} · last written {}', context='ChannelBackup').format(place_label(p), _fmt_time(p['written_ts']))
         else:
-            where = _('{} · {}', context='ChannelBackup').format(p.get('name'), _('Waiting to be written', context='ChannelBackup'))
+            where = _('{} · {}', context='ChannelBackup').format(place_label(p), _('Waiting to be written', context='ChannelBackup'))
         # track restore-lightning (plan v2 Р11; fix round 1, review A A2 — the coordinator's decision): only the stop
         # «diverged» leads to the restore page (design v2 §10: «расхождение» … «Посмотреть» → «Найдено»); a file of a
         # second device with this wallet is never imported from a «View» (the owner's rule §10 (1): do not overwrite,
@@ -668,17 +713,17 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
             lines.append(_('The new channel has not been sent yet.', context='ChannelBackup'))
         for p in places:
             if p.get('local') and p.get('synced') is not True:
-                lines.append(_('The file “{}” is only on this phone.', context='ChannelBackup').format(p.get('name')))
+                lines.append(_('The file “{}” is only on this phone.', context='ChannelBackup').format(place_label(p)))
         button = ({'action': 'share', 'text': _('Share', context='ChannelBackup')} if notsent
                   else {'action': 'protect', 'text': _('Protect', context='ChannelBackup')})
         return StateView(6, 'warn', _('Backup only on this phone', context='ChannelBackup'), lines, [button])
     unverified = [p for p in written_outside if p.get('id') not in verified]
     if unverified:
-        return StateView(8, 'calm', _('Checking the file…', context='ChannelBackup'), rollback_lines, [])
+        return StateView(8, 'calm', _checking_text(unverified[0]), rollback_lines, [])
     first = written_outside[0]
     others = len(written) - 1
-    name = first.get('name') if others <= 0 else ngettext(
-        '{} and {} more place', '{} and {} more places', others, context='ChannelBackup').format(first.get('name'), others)
+    name = place_label(first) if others <= 0 else ngettext(
+        '{} and {} more place', '{} and {} more places', others, context='ChannelBackup').format(place_label(first), others)
     when = _('{} · {}', context='ChannelBackup').format(name, _fmt_time(first.get('written_ts')))
     return StateView(8, 'calm', _('Channel backup written', context='ChannelBackup'), [when] + rollback_lines, [])
 
@@ -686,10 +731,9 @@ def backup_state(store: dict, package: Package, *, nokeys: bool, verified: Set[s
 def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> Tuple[str, Optional[dict]]:
     """state 2 (review B F8): the line of the failing place and its button, by the kind of its error — "the wallet will
     retry" only for an error the wallet retries by itself; `node_name`: the {node} of a stop of rule (г), as state 5"""
-    err, name = p.get('error'), p.get('name')
+    err, name = p.get('error'), place_label(p)
     if err in ('no_access', 'gone'):
-        return (_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
-                  context='ChannelBackup').format(name),
+        return (_noaccess_line(p),
                 {'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')})
     if err == 'unreadable':
         return (_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
@@ -710,13 +754,16 @@ def _failing_place_line(p: dict, node_name: Optional[Callable[[bytes], str]] = N
         return _state_ahead_text(p, node_name), None
     if err == 'state_conflict':
         return _state_conflict_text(p, node_name), None
+    if is_cloud_place(p):  # BR-260 (plan v2 D2): a temporary error of the cloud — «Google Drive does not answer»
+        return (_noaccess_line(dict(p, error='io')),
+                {'action': 'retry', 'text': _('Retry', context='ChannelBackup')})
     return (_('{}: no access · the wallet will retry', context='ChannelBackup').format(name),
             {'action': 'retry', 'text': _('Retry', context='ChannelBackup')})
 
 
 def _othernode_text(p: dict) -> str:
     return _('{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite '
-             'it: choose another file.', context='ChannelBackup').format(p.get('name'))
+             'it: choose another file.', context='ChannelBackup').format(place_label(p))
 
 
 def _failed_state(number: int, p: dict, node_name: Optional[Callable[[bytes], str]] = None) -> StateView:
@@ -724,15 +771,14 @@ def _failed_state(number: int, p: dict, node_name: Optional[Callable[[bytes], st
     if err == 'unreadable':
         return StateView(number, 'error', _('The backup file is damaged or not this wallet’s', context='ChannelBackup'),
                          [_('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
-                            context='ChannelBackup').format(p.get('name'))],
+                            context='ChannelBackup').format(place_label(p))],
                          [{'action': 'rewrite', 'text': _('Write again', context='ChannelBackup'), 'place': p.get('id')}])
     if err == 'other_node':  # BR-328 (plan v2 D5): with a behind channel, [card.state_ahead]
         line = _state_ahead_text(p, node_name) if p.get('error_cid') else _othernode_text(p)
         return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'), [line],
                          [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
     return StateView(number, 'error', _('No access to the backup place', context='ChannelBackup'),
-                     [_('{}: the file is gone or no longer allowed. New changes are only on this phone.',
-                        context='ChannelBackup').format(p.get('name'))],
+                     [_noaccess_line(p)],
                      [{'action': 'choose', 'text': _('Choose a place', context='ChannelBackup')}])
 
 
@@ -743,15 +789,20 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
     in its state grace (plan v2 D6) reads as written"""
     now = time.time() if now is None else now
     if place.get('checking'):
-        return _('Checking the file…', context='ChannelBackup')
+        return _checking_text(place)
     err = place.get('error')
+    cloud = is_cloud_place(place)
+    if err in ('no_access', 'gone') and cloud:  # BR-260 (plan v2 D2): the same line in the sheet and in Settings
+        return (_('No access: the file in Google Drive was deleted', context='ChannelBackup') if err == 'gone'
+                else _('No access: access to Google Drive was withdrawn', context='ChannelBackup'))
     if err in ('no_access', 'gone'):
         text = _('No access: the file is gone or no longer allowed', context='ChannelBackup')
         return _('Could not write to this file: {}', context='ChannelBackup').format(text) if in_sheet else text
-    if err == 'unreadable':
-        return _('This file holds the backup of another wallet. Choose another file.', context='ChannelBackup') \
-            if in_sheet else _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
-                               context='ChannelBackup').format(place.get('name'))
+    if err == 'unreadable':  # a place in the cloud: no other file to choose there (plan v2 N7) — the untick is the exit
+        if in_sheet and not cloud:
+            return _('This file holds the backup of another wallet. Choose another file.', context='ChannelBackup')
+        return _('{}: this wallet cannot open the file, so it does not overwrite it by itself.',
+                 context='ChannelBackup').format(place_label(place))
     if err in ('other_node', 'second_device') and place.get('error_cid'):  # BR-328 (plan v2 D5): S11
         return _state_ahead_text(place, node_name)
     if err == 'other_node':
@@ -761,7 +812,7 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
                  'them.', context='ChannelBackup')
     if err == 'second_device':
         return _('Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added '
-                 'with “Get your Lightning funds back”.', context='ChannelBackup').format(place.get('name'))
+                 'with “Get your Lightning funds back”.', context='ChannelBackup').format(place_label(place))
     if err == 'state_ahead':
         return _state_ahead_text(place, node_name)
     if err == 'state_conflict':
@@ -770,7 +821,7 @@ def place_status_text(place: dict, package: Package, verified: Set[str], *, in_s
         return _('will be written when the first channel opens', context='ChannelBackup')
     if shown_written(place, package, verified, anchors, now):
         if place.get('id') not in verified:
-            return _('Checking the file…', context='ChannelBackup')
+            return _checking_text(place)
         ts = _fmt_time(place.get('written_ts'))
         return (_('written {}', context='ChannelBackup') if in_sheet
                 else _('Written {}', context='ChannelBackup')).format(ts)
@@ -1972,7 +2023,10 @@ class QEChannelBackup(QObject):
 
     def _row_of(self, p: dict, package: Package, verified: Set[str], *, in_sheet: bool, anchors=None, node_name=None) -> dict:
         provider = p.get('provider') or ''
-        if p.get('local'):
+        cloud = is_cloud_place(p)
+        if cloud:  # BR-260 (plan v2 D2): the headline is the stored name (no quotes), the second line says where it is
+            second = _('Google Drive · hidden app folder', context='ChannelBackup')
+        elif p.get('local'):
             if p.get('synced') is True:
                 second = _('Phone memory · copied by Syncthing or another app', context='ChannelBackup')
             elif p.get('synced') is False:
@@ -1988,7 +2042,8 @@ class QEChannelBackup(QObject):
                 'status': status, 'local': bool(p.get('local')), 'synced': p.get('synced') is True,
                 'answered': p.get('synced') is not None,
                 'error': p.get('error') or '', 'checking': bool(p.get('checking')),
-                'rollback': rollback_warning(p, time.time()), 'blocking': p.get('error') in ('unreadable', 'other_node')}
+                'rollback': rollback_warning(p, time.time()), 'blocking': p.get('error') in ('unreadable', 'other_node'),
+                'cloud': cloud}
 
     # --- track restore-lightning (plan v2 Р5, Р7): the step «Get your Lightning funds back» ---
 
@@ -2198,6 +2253,8 @@ class QEChannelBackup(QObject):
     @pyqtSlot()
     def beginEdit(self):
         store = self._store()
+        if self._draft is None:  # BR-260 (plan v2 D3, E7): a new edit; Settings' re-begin after an apply keeps the generation
+            self._new_edit_generation()
         self._draft = {'places': [dict(p, existing=True, checking=False) for p in store['places']],
                        'manual': bool(store['manual']), 'removed': [], 'seq': 0}
         self.draftChanged.emit()
@@ -2209,6 +2266,7 @@ class QEChannelBackup(QObject):
                 if not p.get('existing'):
                     self.documents.release(p['uri'])
         self._draft = None
+        self._new_edit_generation()
         self.draftChanged.emit()
 
     @pyqtProperty('QVariantList', notify=draftChanged)
@@ -2231,6 +2289,8 @@ class QEChannelBackup(QObject):
         if d is None:
             return False
         if not d['places'] and not d['manual']:
+            return False
+        if self._cloud_busy:  # BR-260 (plan v2 N4): the consent the person just gave is not dropped by «Done»
             return False
         return all(p.get('existing') or self._new_place_ready(p) for p in d['places'])
 
@@ -2291,15 +2351,158 @@ class QEChannelBackup(QObject):
             info = self.documents.describe(uri)
         except Exception:
             info = qesaf.DocumentInfo(name=uri.rsplit('/', 1)[-1], provider='', local=False)
+        self._append_draft_place(uri, info.name, info.provider, bool(info.local))
+
+    def _append_draft_place(self, uri: str, name: str, provider: str, local: bool) -> None:
+        """a new place of the draft, read and judged at once (Д6); a file and a place in the cloud alike (BR-260, plan v2 D3)"""
         existing_ids = {p['id'] for p in self._store()['places']} | {p['id'] for p in self._draft['places']}
         n = 1
         while f'f{n}' in existing_ids:
             n += 1
-        place = dict(copy.deepcopy(PLACE_DEFAULTS), id=f'f{n}', uri=uri, name=info.name, provider=info.provider,
-                     local=bool(info.local), synced=None, added_ts=int(time.time()), existing=False, checking=True)
+        place = dict(copy.deepcopy(PLACE_DEFAULTS), id=f'f{n}', uri=uri, name=name, provider=provider,
+                     local=local, synced=None, added_ts=int(time.time()), existing=False, checking=True)
         self._draft['places'].append(place)
         self.draftChanged.emit()
         self._classify(place)
+
+    # --- BR-260 (track cloud-place, plan v2 D3, D7): the place in the cloud («Google Drive») ---
+    # The state of the consent lives on the class until an edit sets it (QEChannelBackup.__init__ is not this track's).
+
+    _edit_gen = 0          # bumped by cancelEdit() and by a beginEdit() that opens a new edit — never by Settings' re-begin
+    _cloud_busy = False    # the consent or the file of the cloud is being asked for
+    _cloud_error = ''      # '' | 'refused' | 'unavailable': the Drive row's line
+
+    def _new_edit_generation(self) -> None:
+        self._edit_gen += 1
+        self._cloud_busy = False
+        self._cloud_error = ''
+
+    @staticmethod
+    def _cloud():
+        from . import qecloud
+        return qecloud.get_cloud()
+
+    @pyqtProperty(bool, notify=changed)
+    def cloudPresent(self):
+        """the build has a cloud (the Play build): a Drive row may be shown (no I/O)"""
+        return bool(self._cloud().present)
+
+    @pyqtProperty(bool, notify=draftChanged)
+    def cloudAvailable(self):
+        """the cloud can work on this phone (Google services): a local question, never a call to the cloud"""
+        cloud = self._cloud()
+        try:
+            return bool(cloud.present and cloud.available())
+        except Exception:
+            return False
+
+    @pyqtProperty(bool, notify=draftChanged)
+    def cloudBusy(self):
+        return bool(self._cloud_busy)
+
+    @pyqtProperty(str, notify=draftChanged)
+    def cloudError(self):
+        return self._cloud_error
+
+    @pyqtProperty(str, notify=draftChanged)
+    def cloudErrorText(self):
+        if self._cloud_error == 'unavailable':
+            return _('No Google services on this phone: choose a file.', context='ChannelBackup')
+        if self._cloud_error:
+            return _('Google Drive access was not given. Choose another place or try again.', context='ChannelBackup')
+        return ''
+
+    @pyqtProperty(bool, notify=changed)
+    def switchShown(self):
+        """Settings' line about moving to the build without a cloud: only in that build's opposite, with a cloud place"""
+        return bool(self._cloud().present) and any(is_cloud_place(p) for p in self._store()['places'])
+
+    _cloudFile = pyqtSignal(int, object, object, str)  # edit generation, uri, error, the file's name
+
+    @pyqtSlot()
+    def addCloud(self):
+        """the person ticked «Google Drive»: the cloud's own consent window, then this wallet's file in the app's folder —
+        found by its name, made only if there is none (Ф6) — read and judged as a new file place. Nothing of the cloud is
+        called before this tap (BR-260)."""
+        d = self._draft
+        if d is None or self.nokeys() or self._cloud_busy:
+            return
+        if any(is_cloud_place(p) for p in d['places']):
+            return
+        cloud = self._cloud()
+        if not cloud.present:
+            return
+        try:
+            available = bool(cloud.available())
+        except Exception:
+            available = False
+        if not available:
+            self._cloud_error = 'unavailable'
+            self.draftChanged.emit()
+            return
+        try:  # the wallet's own name; never the shared fallback of suggested_name()
+            name = backup_file_stem(self.lnworker._channel_backup_key(), self.node_id()) + '.txt'
+        except Exception:
+            _logger.exception('channel backup: the name of the cloud file')
+            self._cloud_error = 'refused'
+            self.draftChanged.emit()
+            return
+        if not getattr(self, '_cloud_file_connected', False):
+            self._cloudFile.connect(self._on_cloud_file, Qt.ConnectionType.QueuedConnection)
+            self._cloud_file_connected = True
+        gen = self._edit_gen
+        self._cloud_busy = True
+        self._cloud_error = ''
+        self.draftChanged.emit()
+
+        def on_result(code):
+            self._on_cloud_consent(gen, name, code)
+        try:
+            cloud.connect(on_result)
+        except Exception:
+            _logger.exception('channel backup: the consent of the cloud')
+            self._on_cloud_consent(gen, name, 'io')
+
+    def _on_cloud_consent(self, gen: int, name: str, code: str) -> None:
+        """the consent's answer, on the GUI thread (the contract of qecloud.CloudDocuments.connect)"""
+        if gen != self._edit_gen or self._draft is None:
+            return  # the sheet was closed or opened again meanwhile: nobody waits for this answer
+        if code != 'ok':
+            self._cloud_busy = False
+            self._cloud_error = 'unavailable' if code == 'unavailable' else 'refused'
+            self.draftChanged.emit()
+            return
+        cloud = self._cloud()
+        docs = self.documents
+
+        def task():
+            uri, error = None, None
+            try:
+                uri = cloud.ensure_file(name)
+            except Exception as e:
+                _logger.info(f'channel backup: the cloud file: {type(e).__name__}')
+                error = 'refused'
+            finally:
+                docs.thread_done()  # the router: the base (jnius) and the cloud (plan v2 E1)
+            self._cloudFile.emit(gen, uri, error, name)
+        threading.Thread(target=task, name='channel-backup-cloud', daemon=True).start()
+
+    @pyqtSlot(int, object, object, str)
+    def _on_cloud_file(self, gen, uri, error, name):
+        if gen != self._edit_gen or self._draft is None:
+            return  # plan v2 E7: a sheet cancelled and opened again does not get a place nobody ticked in it
+        self._cloud_busy = False
+        if error is None and not is_cloud_place({'uri': uri}):
+            error = 'refused'  # plan v2 N2: a provider's answer that is not a cloud document is never stored
+        if error is not None:
+            self._cloud_error = error
+            self.draftChanged.emit()
+            return
+        if uri in {p['uri'] for p in self._draft['places']} or any(is_cloud_place(p) for p in self._draft['places']):
+            self.draftChanged.emit()
+            return
+        self._cloud_error = ''
+        self._append_draft_place(uri, name, '', False)
 
     _classified = pyqtSignal(str, object, object)  # place id, error, (channel hex, node hex) of a stop of rule (г)
 
@@ -2465,9 +2668,10 @@ class QEChannelBackup(QObject):
         verified = [p for p in holding if p.get('id') in self._verified]
         if verified:
             p = verified[0]
-            return _('In the channel backup · {}, {}', context='ChannelBackup').format(p.get('name'), _fmt_time(p.get('written_ts')))
-        if any(not p.get('error') for p in holding):  # edit E2 (review B F7): not verified in this process yet
-            return _('Checking the file…', context='ChannelBackup')
+            return _('In the channel backup · {}, {}', context='ChannelBackup').format(place_label(p), _fmt_time(p.get('written_ts')))
+        unverified = [p for p in holding if not p.get('error')]
+        if unverified:  # edit E2 (review B F7): not verified in this process yet
+            return _checking_text(unverified[0])
         if not any(outside(p) for p in places):
             return _('Only on this phone', context='ChannelBackup')
         return _('Not in the backup yet', context='ChannelBackup')

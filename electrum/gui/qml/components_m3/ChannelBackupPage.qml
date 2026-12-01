@@ -19,6 +19,10 @@ M3Page {
     readonly property var backup: Daemon.currentWallet ? Daemon.currentWallet.channelBackup : null
     readonly property var _state: backup ? backup.state : ({ number: 0 })
     readonly property var _rows: backup ? backup.draftPlaces : []
+    // BR-260 (track cloud-place, plan v2 D3, E3): the first-file row and «Add another file» count only the file rows; the
+    // column of the place rows counts EVERY row (a lone Drive place stays in the list, so it can be unticked)
+    readonly property int _fileRows: _rows.filter(function (r) { return !r.cloud }).length
+    readonly property bool _hasCloud: _rows.some(function (r) { return r.cloud })
 
     title: qsTranslate('ChannelBackup', 'Channel backup')
 
@@ -165,6 +169,29 @@ M3Page {
                 objectName: 'channelBackupPageWhereGroup'
                 Layout.fillWidth: true
 
+                // BR-260 (plan v2 D3, Ф2): «Google Drive» first, as in the sheet; applied at once like a file (onClassified)
+                M3CheckRow {
+                    objectName: 'channelBackupPageCloudRow'
+                    visible: root.backup !== null && root.backup.cloudPresent === true && !root._hasCloud
+                    enabled: root.backup !== null && !root.backup.noKeys && root.backup.cloudAvailable === true && root.backup.cloudBusy !== true
+                    leadingIconName: 'cloud'
+                    headline: qsTranslate('ChannelBackup', 'Google Drive')
+                    supporting: root.backup && root.backup.noKeys
+                        ? qsTranslate('ChannelBackup', 'This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.')
+                        : !root.backup || root.backup.cloudAvailable !== true
+                        ? qsTranslate('ChannelBackup', 'No Google services on this phone: choose a file.')
+                        : root.backup.cloudBusy === true
+                        ? qsTranslate('ChannelBackup', 'Connecting Google Drive…')
+                        : (root.backup.cloudErrorText || '') !== ''
+                        ? root.backup.cloudErrorText
+                        : qsTranslate('ChannelBackup', 'Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments.')
+                    checked: false
+                    onToggled: {
+                        checked = false
+                        root.backup.addCloud()
+                    }
+                }
+
                 // BR-285: the file rows live in ONE column of their own, a fixed child of the group. M3ListGroup draws a
                 // divider above every visible child but the first, matching dividers to its children by position; a
                 // Repeater among those children (first counted as a visible child itself, then — on the device even with
@@ -198,8 +225,10 @@ M3Page {
                             M3CheckRow {
                                 objectName: 'channelBackupPagePlace'
                                 Layout.fillWidth: true
-                                leadingIconName: 'save'
-                                headline: qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
+                                leadingIconName: placeRow.modelData.cloud ? 'cloud' : 'save'
+                                // BR-260 (plan v2 D2): the file in the cloud without quotes, its second line says where
+                                headline: placeRow.modelData.cloud ? placeRow.modelData.name
+                                                                   : qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
                                 supporting: (placeRow.modelData.second ? placeRow.modelData.second + ' · ' : '') + placeRow.modelData.status
                                 checked: true
                                 onToggled: {
@@ -293,10 +322,11 @@ M3Page {
                     }
                 }
 
-                // shown instead of the file rows (never both), so its place in the group does not matter; it comes after them
+                // shown while there is no FILE row (a Drive place may stand in the rows above it — BR-260, plan v2 E3);
+                // it comes after the rows
                 M3CheckRow {
                     objectName: 'channelBackupPageFileRow'
-                    visible: root._rows.length === 0
+                    visible: root._fileRows === 0
                     enabled: root.backup && !root.backup.noKeys
                     leadingIconName: 'save'
                     headline: qsTranslate('ChannelBackup', 'A file you choose')
@@ -312,7 +342,7 @@ M3Page {
 
                 M3ListItem {
                     objectName: 'channelBackupPageAddFile'
-                    visible: root._rows.length > 0 && root.backup && !root.backup.noKeys
+                    visible: root._fileRows > 0 && root.backup && !root.backup.noKeys
                     leadingIconName: 'add'
                     headline: qsTranslate('ChannelBackup', 'Add another file')
                     headlineMaxLines: 3   // BR-294: wraps at a large text size (de, el ×1.5), never cut
@@ -330,6 +360,18 @@ M3Page {
                         root.backup.commitIfValid()
                     }
                 }
+            }
+
+            // BR-260 (plan v2 Ф8): the build without a cloud does not find the backup in Google Drive — only in the build
+            // with a cloud, only with a Drive place
+            M3InfoText {
+                objectName: 'channelBackupPageSwitch'
+                Layout.fillWidth: true
+                visible: root.backup !== null && root.backup.switchShown === true
+                compact: true
+                tone: 'info'
+                textFormat: Text.PlainText
+                text: qsTranslate('ChannelBackup', 'Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive.')
             }
 
             // the limit of a written file (design v1 4.2, kept by v2): under the files that count as outside the phone
@@ -366,7 +408,10 @@ M3Page {
                     leadingIconName: 'history'
                     headline: qsTranslate('ChannelBackup', 'Get funds back from a backup')
                     headlineMaxLines: 6   // BR-294: wraps whole in every language at ×1.5 (el, hy), never cut
-                    supporting: qsTranslate('ChannelBackup', 'A file, a string or a QR code')
+                    supporting: root.backup && root.backup.cloudPresent === true && root.backup.cloudAvailable === true && !root.backup.noKeys
+                        ? qsTranslate('ChannelBackup', 'A file, a string, a QR code or Google Drive')
+                        : qsTranslate('ChannelBackup', 'A file, a string or a QR code')
+                    supportingMaxLines: 6   // BR-294: wraps whole at ×1.5 in every language (nl, pt …), never cut
                     onClicked: app.pushPage(app.routes.channelBackupRestore)
                 }
             }

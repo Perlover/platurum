@@ -434,6 +434,10 @@ msgstr "Jenis kunci salah"
 msgid "Unsupported wallet type"
 msgstr "Jenis dompet tidak didukung"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -443,6 +447,34 @@ msgstr "{} menyimpan keadaan saluran dengan {} yang lebih baru daripada di ponse
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} menyimpan keadaan lain dari saluran dengan {}: dua perangkat telah menggunakannya. Tidak ada yang ditimpa."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: file cadangan telah dihapus dari sana. Perubahan baru hanya ada di ponsel ini."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} tidak merespons. Untuk saat ini, perubahan baru hanya ada di ponsel ini."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: akses ke akun telah dicabut. Perubahan baru hanya ada di ponsel ini."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: file hilang atau tidak diizinkan lagi. Perubahan baru hanya ada di ponsel ini."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Memeriksa Google Drive…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Memeriksa file…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -482,11 +514,6 @@ msgstr "{}: dompet ini tidak dapat membuka file tersebut, jadi tidak menimpanya 
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Cadangan ditulis ke {}. {}: tidak ada akses."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: file hilang atau tidak diizinkan lagi. Perubahan baru hanya ada di ponsel ini."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -569,10 +596,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Cadangan hanya di ponsel ini"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Memeriksa file…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -591,14 +614,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Tulis ulang"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: tidak ada akses · dompet akan mencoba lagi"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -612,6 +635,14 @@ msgstr "File cadangan rusak atau bukan milik dompet ini"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Tidak ada akses ke tempat cadangan"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Tidak ada akses: file di Google Drive telah dihapus"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Tidak ada akses: akses ke Google Drive telah dicabut"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -651,6 +682,10 @@ msgid_plural "In the backup: {} channels"
 msgstr[0] "Dalam cadangan: {} saluran"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · folder aplikasi tersembunyi"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Memori ponsel · disalin oleh Syncthing atau aplikasi lain"
 
@@ -661,6 +696,14 @@ msgstr "Hanya memori ponsel: tidak melindungi jika ponsel hilang."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Bagikan cadangan"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Tidak ada layanan Google di ponsel ini: pilih file."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Akses ke Google Drive tidak diberikan. Pilih tempat lain atau coba lagi."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -702,6 +745,10 @@ msgstr "{node} menjawab: permintaan untuk menutup saluran sudah tersampaikan. Se
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} menjawab, jadi dompet tidak menutup saluran dari salinan tersimpan. Minta node untuk menutup saluran: “Minta tutup paksa”."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Sebuah file cadangan tidak menjawab tepat waktu atau saat ini tidak dapat dibaca: file itu mungkin tidak terjangkau atau lambat (file di cloud). Periksa akses ke file itu lalu coba lagi. Cadangan yang sudah tidak Anda miliki dapat dikeluarkan: file dari daftar di halaman pemulihan, tempat di Pengaturan → Cadangan saluran."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -877,8 +924,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Proxy aktif di pengaturan jaringan: proxy dapat membuat node yang berfungsi tampak diam, jadi dompet tidak menutup saluran dengan sendirinya. Dompet tetap meminta {node} untuk menutupnya. Matikan proxy, atau tutup saluran sendiri."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Sebuah file cadangan — salah satu dari daftar di halaman pemulihan, atau file cadangan milik dompet ini sendiri — saat ini tidak dapat dibaca. Periksa akses ke file itu, atau keluarkan file yang sudah tidak Anda miliki dari daftar di halaman pemulihan; dompet mencoba lagi setiap kali dibuka."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Sebuah file cadangan — salah satu dari daftar di halaman pemulihan, atau tempat cadangan milik dompet ini sendiri — saat ini tidak dapat dibaca. Periksa aksesnya, atau keluarkan cadangan yang sudah tidak Anda miliki: file dari daftar di halaman pemulihan, tempat di Pengaturan → Cadangan saluran; dompet mencoba lagi setiap kali dibuka."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1003,6 +1050,10 @@ msgctxt "ChannelBackup"
 msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} dan {} lainnya · diperbarui otomatis"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Tidak ada akses ke Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1240,6 +1291,14 @@ msgstr "Satu benih — Lightning di satu perangkat"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Saluran ini dibuka oleh node Lightning perangkat lain dengan benih yang sama."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Akses ke Google Drive tidak diberikan. Coba lagi, atau buka file cadangan."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Tidak ada cadangan dompet ini di Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -7974,6 +8033,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Tempat menyimpan"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Dompet ini tidak memiliki kunci privat: dompet tidak menulis cadangan sendiri. Hanya “Bagikan manual” yang bisa dilakukan."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Tidak ada layanan Google di ponsel ini: pilih file."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Menghubungkan Google Drive…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Dienkripsi dengan kunci dari kata-kata benih Anda (dan kata khusus, jika Anda menambahkannya): Google tidak dapat membacanya. Disimpan di folder aplikasi tersembunyi di akun Anda dan diperbarui sendiri saat saluran ditambahkan dan setelah pembayaran."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8008,10 +8087,6 @@ msgid "A file you choose"
 msgstr "File pilihan Anda"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Dompet ini tidak memiliki kunci privat: dompet tidak menulis cadangan sendiri. Hanya “Bagikan manual” yang bisa dilakukan."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Misalnya di folder Nextcloud, atau di folder yang disalin Syncthing ke perangkat lain. “Download” dan folder lain yang hanya ada di ponsel ini tidak melindungi jika ponsel hilang."
 
@@ -8026,6 +8101,10 @@ msgstr "Bagikan manual"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Setelah setiap saluran baru, Anda sendiri yang mengirim cadangan: lewat email, ke Telegram, Nextcloud, atau aplikasi apa pun. Pembukaan saluran tidak menunggunya."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Pindah ke versi F-Droid? Simpan file cadangan terlebih dahulu: versi itu tidak menemukan cadangan di Google Drive."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8046,6 +8125,10 @@ msgstr "Belum ada saluran: tidak ada yang perlu dicadangkan."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Dapatkan kembali dana dari cadangan"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "File, teks, kode QR, atau Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8082,6 +8165,18 @@ msgstr "Jika dompet ini dulu memiliki saluran Lightning, cadangannya membantu An
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Tambahkan cadangan lain"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Temukan cadangan di Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Akun Google yang sama seperti di ponsel lama"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Coba akun lain"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12146,6 +12241,10 @@ msgstr "Minta rahasia OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Syarat dan ketentuan"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Sebuah file cadangan — salah satu dari daftar di halaman pemulihan, atau file cadangan milik dompet ini sendiri — saat ini tidak dapat dibaca. Periksa akses ke file itu, atau keluarkan file yang sudah tidak Anda miliki dari daftar di halaman pemulihan; dompet mencoba lagi setiap kali dibuka."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

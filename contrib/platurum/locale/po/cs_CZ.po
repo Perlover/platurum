@@ -438,6 +438,10 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Disk Google"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -447,6 +451,34 @@ msgstr "{} obsahuje novější stav kanálu s {}, než má tento telefon. Nic se
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} obsahuje jiný stav kanálu s {}: používala ho dvě zařízení. Nic se nepřepisuje."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: soubor zálohy z něj byl smazán. Nové změny jsou jen v tomto telefonu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} neodpovídá. Nové změny jsou zatím jen v tomto telefonu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: přístup k účtu byl odvolán. Nové změny jsou jen v tomto telefonu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: soubor zmizel nebo už k němu není povolen přístup. Nové změny jsou jen v tomto telefonu."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Kontrola Disku Google…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Kontrola souboru…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -486,11 +518,6 @@ msgstr "{}: tato peněženka nemůže soubor otevřít, proto ho sama nepřepisu
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Záloha je zapsána do {}. {}: bez přístupu."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: soubor zmizel nebo už k němu není povolen přístup. Nové změny jsou jen v tomto telefonu."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -573,10 +600,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Záloha jen v tomto telefonu"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Kontrola souboru…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -597,14 +620,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Zapsat znovu"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: bez přístupu · peněženka to zkusí znovu"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -618,6 +641,14 @@ msgstr "Soubor zálohy je poškozený nebo nepatří této peněžence"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Bez přístupu k místu zálohy"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Bez přístupu: soubor na Disku Google byl smazán"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Bez přístupu: přístup k Disku Google byl odvolán"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -659,6 +690,10 @@ msgstr[1] "V záloze: {} kanály"
 msgstr[2] "V záloze: {} kanálů"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Disk Google · skrytá složka aplikace"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Paměť telefonu · kopíruje Syncthing nebo jiná aplikace"
 
@@ -669,6 +704,14 @@ msgstr "Jen paměť telefonu: nechrání před ztrátou telefonu."
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Sdílet zálohu"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "V tomto telefonu nejsou služby Google: vyberte soubor."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Přístup k Disku Google nebyl udělen. Vyberte jiné místo nebo to zkuste znovu."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -710,6 +753,10 @@ msgstr "Uzel {node} odpověděl: žádost o zavření kanálu je doručena. Doku
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "Uzel {node} odpovídá, proto peněženka kanál z uložené kopie nezavírá. Požádejte ho o zavření kanálu: „Vyžádat vynucené uzavření“."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Soubor zálohy neodpověděl včas nebo ho teď nelze načíst: může být nedostupný nebo pomalý (soubor v cloudu). Zkontrolujte přístup k němu a zkuste to znovu. Zálohu, kterou už nemáte, lze odebrat: soubor ze seznamu na stránce obnovení, místo v Nastavení → „Záloha kanálů“."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -891,8 +938,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "V nastavení sítě je zapnutá proxy: kvůli ní může fungující uzel vypadat jako mlčící, proto peněženka kanál sama nezavírá. Dál žádá uzel {node} o jeho zavření. Vypněte proxy, nebo kanál zavřete sami."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Soubor zálohy – některý ze seznamu na stránce obnovení nebo vlastní soubor zálohy této peněženky – teď nelze načíst. Zkontrolujte přístup k němu, nebo odeberte ze seznamu na stránce obnovení soubor, který už nemáte; peněženka to zkusí znovu pokaždé, když se otevře."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Soubor zálohy – některý ze seznamu na stránce obnovení nebo vlastní místo zálohy této peněženky – teď nelze načíst. Zkontrolujte přístup k němu, nebo odeberte zálohu, kterou už nemáte: soubor ze seznamu na stránce obnovení, místo v Nastavení → „Záloha kanálů“; peněženka to zkusí znovu pokaždé, když se otevře."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1023,6 +1070,10 @@ msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} a ještě {} místo · aktualizuje se sama"
 msgstr[1] "{} a ještě {} místa · aktualizuje se sama"
 msgstr[2] "{} a ještě {} míst · aktualizuje se sama"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Disk Google je nepřístupný."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1278,6 +1329,14 @@ msgstr "Jedna sada slov — Lightning na jednom zařízení"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Tyto kanály otevřel Lightning uzel jiného zařízení se stejným seedem."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Přístup k Disku Google nebyl udělen. Zkuste to znovu, nebo otevřete soubor zálohy."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Na Disku Google není žádná záloha této peněženky."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8008,6 +8067,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Kde ji uchovávat"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Disk Google"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Tato peněženka nemá soukromé klíče: zálohu sama nezapisuje. Je možné jen „Sdílet ručně“."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "V tomto telefonu nejsou služby Google: vyberte soubor."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Připojování k Disku Google…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Zašifrována klíčem ze slov vašeho seedu (a z vlastních slov, pokud jste je přidali): Google ji nemůže přečíst. Je uložena ve skryté složce aplikace ve vašem účtu a sama se aktualizuje, když přibude kanál, a po platbách."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8042,10 +8121,6 @@ msgid "A file you choose"
 msgstr "Soubor, který si vyberete"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Tato peněženka nemá soukromé klíče: zálohu sama nezapisuje. Je možné jen „Sdílet ručně“."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Například ve složce Nextcloud nebo ve složce, kterou Syncthing kopíruje na jiné zařízení. „Stažené soubory“ a jiné složky, které jsou jen v tomto telefonu, před jeho ztrátou nechrání."
 
@@ -8060,6 +8135,10 @@ msgstr "Sdílet ručně"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Po každém novém kanálu zálohu odešlete sami: e-mailem, do Telegramu, Nextcloudu nebo jakékoli aplikace. Otevření kanálu na ni nečeká."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Přecházíte na verzi z F-Droid? Nejdřív uložte soubor zálohy: ta verze zálohu na Disku Google nenajde."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8080,6 +8159,10 @@ msgstr "Zatím žádné kanály: není co zálohovat."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Získat zpět prostředky ze zálohy"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Soubor, text, QR kód nebo Disk Google"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8116,6 +8199,18 @@ msgstr "Pokud tato peněženka měla Lightning kanály, jejich záloha vám pom�
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Přidat další zálohu"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Najít zálohu na Disku Google"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Stejný účet Google jako ve starém telefonu"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Zkusit jiný účet"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12213,6 +12308,10 @@ msgstr "Vyžádat tajný kód OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Soubor zálohy – některý ze seznamu na stránce obnovení nebo vlastní soubor zálohy této peněženky – teď nelze načíst. Zkontrolujte přístup k němu, nebo odeberte ze seznamu na stránce obnovení soubor, který už nemáte; peněženka to zkusí znovu pokaždé, když se otevře."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

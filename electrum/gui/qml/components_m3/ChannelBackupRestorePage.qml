@@ -131,7 +131,7 @@ M3Page {
                 Layout.fillWidth: true
                 visible: restore.phase === 'found' && !root._adding
                 leadingIconName: 'add'
-                headlineMaxLines: 2
+                headlineMaxLines: 6   // BR-294, as the Find rows (round 1): never cut at ×1.5 (el is about as long as «Open a backup file»)
                 headline: qsTranslate('ChannelBackup', 'Add another backup')
                 onClicked: root._adding = true
             }
@@ -140,10 +140,36 @@ M3Page {
                 Layout.fillWidth: true
                 visible: restore.phase === 'find' || root._adding
                 enabled: !restore.busy
+                // BR-260 (track cloud-place, plan v2 D5, Ф7): first, in the build with a cloud that works on this phone
+                M3ListItem {
+                    objectName: 'channelBackupRestoreCloud'
+                    visible: restore.cloudShown
+                    leadingIconName: 'cloud'
+                    headlineMaxLines: 6   // BR-294: wraps whole at ×1.5 in every language (el, es, hu, pl, ro …), never cut
+                    headline: qsTranslate('ChannelBackup', 'Find the backup in Google Drive')
+                    supporting: qsTranslate('ChannelBackup', 'The same Google account as on the old phone')
+                    supportingMaxLines: 3
+                    onClicked: {
+                        root._adding = false
+                        restore.findInCloud()
+                    }
+                }
+                // after a find that found no backup of this wallet: the consent window again, for another account
+                M3ListItem {
+                    objectName: 'channelBackupRestoreCloudAgain'
+                    visible: restore.cloudShown && restore.cloudEmpty
+                    leadingIconName: 'sync'
+                    headlineMaxLines: 2
+                    headline: qsTranslate('ChannelBackup', 'Try another account')
+                    onClicked: {
+                        root._adding = false
+                        restore.findInCloudAgain()
+                    }
+                }
                 M3ListItem {
                     objectName: 'channelBackupRestoreFile'
                     leadingIconName: 'open_in_new'
-                    headlineMaxLines: 2  // review B F5: wrapped, never cut at 150 % on 360 dp
+                    headlineMaxLines: 6   // BR-294: wraps whole at ×1.5 in every language (el, hu, hy …), never cut
                     headline: qsTranslate('ChannelBackup', 'Open a backup file')
                     onClicked: {
                         root._adding = false
@@ -153,14 +179,14 @@ M3Page {
                 M3ListItem {
                     objectName: 'channelBackupRestorePaste'
                     leadingIconName: 'content_paste'
-                    headlineMaxLines: 2
+                    headlineMaxLines: 6   // BR-294: wraps whole at ×1.5 in every language (nb, sv, hu …), never cut
                     headline: qsTranslate('ChannelBackup', 'Paste a backup string')
                     onClicked: root._paste()
                 }
                 M3ListItem {
                     objectName: 'channelBackupRestoreScan'
                     leadingIconName: 'qr_code_scanner'
-                    headlineMaxLines: 2
+                    headlineMaxLines: 6   // BR-294: wraps whole at ×1.5 in every language (es, pt_PT, el …), never cut
                     headline: qsTranslate('ChannelBackup', 'Scan a backup QR code')
                     onClicked: root._scan()
                 }

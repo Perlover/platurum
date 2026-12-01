@@ -444,6 +444,10 @@ msgstr "தவறான சாவி வகை"
 msgid "Unsupported wallet type"
 msgstr "ஆதரிக்கப்படாத வாலட் வகை"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google இயக்ககம்"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -453,6 +457,34 @@ msgstr "{} இல், {} உடனான சேனலின் இந்த ஃ�
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} இல், {} உடனான சேனலின் வேறொரு நிலை உள்ளது: இரண்டு சாதனங்கள் அதைப் பயன்படுத்தின. எதுவும் மேலெழுதப்படவில்லை."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: காப்புப்பிரதிக் கோப்பு அதிலிருந்து நீக்கப்பட்டது. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} பதிலளிக்கவில்லை. புதிய மாற்றங்கள் தற்போதைக்கு இந்த ஃபோனில் மட்டுமே உள்ளன."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: கணக்கிற்கான அணுகல் ரத்துசெய்யப்பட்டது. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: கோப்பு இல்லை அல்லது இனி அனுமதி இல்லை. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Google இயக்ககத்தைச் சரிபார்க்கிறது…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "கோப்பைச் சரிபார்க்கிறது…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -492,11 +524,6 @@ msgstr "{}: இந்த வாலட்டால் கோப்பைத் �
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "காப்புப்பிரதி {} இல் எழுதப்பட்டது. {}: அணுகல் இல்லை."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: கோப்பு இல்லை அல்லது இனி அனுமதி இல்லை. புதிய மாற்றங்கள் இந்த ஃபோனில் மட்டுமே உள்ளன."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -579,10 +606,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "காப்புப்பிரதி இந்த ஃபோனில் மட்டும்"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "கோப்பைச் சரிபார்க்கிறது…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -602,14 +625,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "மீண்டும் எழுது"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "மீண்டும் முயல்"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: அணுகல் இல்லை · வாலட் மீண்டும் முயலும்"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "மீண்டும் முயல்"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -623,6 +646,14 @@ msgstr "காப்புப்பிரதிக் கோப்பு சே�
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "காப்புப்பிரதி இடத்திற்கு அணுகல் இல்லை"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "அணுகல் இல்லை: Google இயக்ககத்தில் உள்ள கோப்பு நீக்கப்பட்டது"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "அணுகல் இல்லை: Google இயக்ககத்திற்கான அணுகல் ரத்துசெய்யப்பட்டது"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -663,6 +694,10 @@ msgstr[0] "காப்புப்பிரதியில்: {} சேனல�
 msgstr[1] "காப்புப்பிரதியில்: {} சேனல்கள்"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google இயக்ககம் · செயலியின் மறைக்கப்பட்ட கோப்புறை"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "ஃபோன் நினைவகம் · Syncthing அல்லது வேறொரு செயலி நகலெடுக்கிறது"
 
@@ -673,6 +708,14 @@ msgstr "ஃபோன் நினைவகம் மட்டும்: ஃப�
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "காப்புப்பிரதியைப் பகிர்"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "இந்த ஃபோனில் Google சேவைகள் இல்லை: கோப்பைத் தேர்ந்தெடுக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Google இயக்ககத்திற்கான அணுகல் வழங்கப்படவில்லை. வேறொரு இடத்தைத் தேர்ந்தெடுக்கவும் அல்லது மீண்டும் முயலவும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -714,6 +757,10 @@ msgstr "{node} நோட் பதிலளித்தது: சேனலை �
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} நோட் பதிலளிக்கிறது, எனவே சேமிக்கப்பட்ட நகலிலிருந்து வாலட் சேனலை மூடாது. சேனலை மூடுமாறு அதனிடம் கேளுங்கள்: “கட்டாய மூடலைக் கோரு”."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "ஒரு காப்புப்பிரதிக் கோப்பு உரிய நேரத்தில் பதிலளிக்கவில்லை அல்லது இப்போது அதைப் படிக்க முடியாது: அது அணுக முடியாததாகவோ மெதுவானதாகவோ இருக்கலாம் (கிளவுடில் உள்ள கோப்பு). அதற்கான அணுகலைச் சரிபார்த்து மீண்டும் முயலவும். இனி உங்களிடம் இல்லாத காப்புப்பிரதியை நீக்கலாம்: கோப்பை மீட்டெடுப்புப் பக்கத்தின் பட்டியலிலிருந்து, இடத்தை அமைப்புகள் → “சேனல் காப்புப்பிரதி” இல்."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -892,8 +939,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "நெட்வொர்க் அமைப்புகளில் ஒரு ப்ராக்ஸி இயக்கத்தில் உள்ளது: அது இயங்கும் நோடையும் அமைதியாக இருப்பது போலக் காட்டலாம், எனவே வாலட் தானாகவே சேனலை மூடாது. அது இன்னும் சேனலை மூடும்படி {node} நோடிடம் கேட்கிறது. ப்ராக்ஸியை அணைக்கவும், அல்லது சேனலை நீங்களே மூடவும்."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "ஒரு காப்புப்பிரதிக் கோப்பை — மீட்டெடுப்புப் பக்கத்தின் பட்டியலில் உள்ள ஒன்றையோ, இந்த வாலட்டின் சொந்தக் காப்புப்பிரதிக் கோப்பையோ — இப்போது படிக்க முடியாது. அதற்கான அணுகலைச் சரிபார்க்கவும், அல்லது இனி உங்களிடம் இல்லாத கோப்பை மீட்டெடுப்புப் பக்கத்தின் பட்டியலிலிருந்து நீக்கவும்; வாலட் திறக்கப்படும் ஒவ்வொரு முறையும் மீண்டும் முயலும்."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "ஒரு காப்புப்பிரதிக் கோப்பை — மீட்டெடுப்புப் பக்கத்தின் பட்டியலில் உள்ள ஒன்றையோ, இந்த வாலட்டின் சொந்தக் காப்புப்பிரதி இடத்தையோ — இப்போது படிக்க முடியாது. அதற்கான அணுகலைச் சரிபார்க்கவும், அல்லது இனி உங்களிடம் இல்லாத காப்புப்பிரதியை நீக்கவும்: கோப்பை மீட்டெடுப்புப் பக்கத்தின் பட்டியலிலிருந்து, இடத்தை அமைப்புகள் → “சேனல் காப்புப்பிரதி” இல்; வாலட் திறக்கப்படும் ஒவ்வொரு முறையும் மீண்டும் முயலும்."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1021,6 +1068,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} மற்றும் இன்னும் {} · தானாகப் புதுப்பிக்கப்படும்"
 msgstr[1] "{} மற்றும் இன்னும் {} · தானாகப் புதுப்பிக்கப்படும்"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Google இயக்ககத்திற்கு அணுகல் இல்லை."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1267,6 +1318,14 @@ msgstr "ஒரே சொல் தொகுப்பு — ஒரே சாத�
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "இந்தச் சேனல்களை அதே சீட் கொண்ட வேறொரு சாதனத்தின் Lightning நோட் திறந்தது."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Google இயக்ககத்திற்கான அணுகல் வழங்கப்படவில்லை. மீண்டும் முயலவும், அல்லது காப்புப்பிரதிக் கோப்பைத் திறக்கவும்."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Google இயக்ககத்தில் இந்த வாலட்டின் காப்புப்பிரதி எதுவும் இல்லை."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8020,6 +8079,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "எங்கே வைத்திருப்பது"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google இயக்ககம்"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "இந்த வாலட்டில் தனிப்பட்ட சாவிகள் இல்லை: இது காப்புப்பிரதியைத் தானாக எழுதாது. “கைமுறையாகப் பகிர்” மட்டுமே சாத்தியம்."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "இந்த ஃபோனில் Google சேவைகள் இல்லை: கோப்பைத் தேர்ந்தெடுக்கவும்."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Google இயக்ககத்தை இணைக்கிறது…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "உங்கள் சீட் சொற்களிலிருந்து (நீங்கள் தனிப்பயன் சொற்களைச் சேர்த்திருந்தால் அவற்றிலிருந்தும்) பெறப்பட்ட சாவியால் மறையாக்கம் செய்யப்பட்டது: Google-ஆல் அதைப் படிக்க முடியாது. உங்கள் கணக்கில் உள்ள செயலியின் மறைக்கப்பட்ட கோப்புறையில் வைக்கப்பட்டு, சேனல் சேர்க்கப்படும்போதும் பணம் செலுத்திய பிறகும் தானாகவே புதுப்பிக்கப்படுகிறது."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8054,10 +8133,6 @@ msgid "A file you choose"
 msgstr "நீங்கள் தேர்ந்தெடுக்கும் கோப்பு"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "இந்த வாலட்டில் தனிப்பட்ட சாவிகள் இல்லை: இது காப்புப்பிரதியைத் தானாக எழுதாது. “கைமுறையாகப் பகிர்” மட்டுமே சாத்தியம்."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "எடுத்துக்காட்டாக, Nextcloud கோப்புறையில் அல்லது Syncthing வேறொரு சாதனத்திற்கு நகலெடுக்கும் கோப்புறையில். “பதிவிறக்கங்கள்” மற்றும் இந்த ஃபோனில் மட்டுமே உள்ள பிற கோப்புறைகள் ஃபோன் தொலைந்தால் பாதுகாக்காது."
 
@@ -8072,6 +8147,10 @@ msgstr "கைமுறையாகப் பகிர்"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "ஒவ்வொரு புதிய சேனலுக்குப் பிறகும் நீங்களே காப்புப்பிரதியை அனுப்புவீர்கள்: மின்னஞ்சல், Telegram, Nextcloud அல்லது எந்தச் செயலிக்கும். சேனலைத் திறப்பது இதற்காகக் காத்திருக்காது."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "F-Droid பதிப்புக்கு மாறுகிறீர்களா? முதலில் காப்புப்பிரதிக் கோப்பைச் சேமிக்கவும்: அந்தப் பதிப்பு Google இயக்ககத்தில் உள்ள காப்புப்பிரதியைக் கண்டறியாது."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8092,6 +8171,10 @@ msgstr "இன்னும் சேனல்கள் இல்லை: கா�
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "காப்புப்பிரதியிலிருந்து நிதியைத் திரும்பப் பெறு"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "கோப்பு, உரைச்சரம், QR குறியீடு அல்லது Google இயக்ககம்"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8128,6 +8211,18 @@ msgstr "இந்த வாலட்டில் Lightning சேனல்கள
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "மற்றொரு காப்புப்பிரதியைச் சேர்"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Google இயக்ககத்தில் காப்புப்பிரதியைக் கண்டறி"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "பழைய ஃபோனில் இருந்த அதே Google கணக்கு"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "வேறொரு கணக்கை முயற்சி செய்"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12210,6 +12305,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "ஒரு காப்புப்பிரதிக் கோப்பை — மீட்டெடுப்புப் பக்கத்தின் பட்டியலில் உள்ள ஒன்றையோ, இந்த வாலட்டின் சொந்தக் காப்புப்பிரதிக் கோப்பையோ — இப்போது படிக்க முடியாது. அதற்கான அணுகலைச் சரிபார்க்கவும், அல்லது இனி உங்களிடம் இல்லாத கோப்பை மீட்டெடுப்புப் பக்கத்தின் பட்டியலிலிருந்து நீக்கவும்; வாலட் திறக்கப்படும் ஒவ்வொரு முறையும் மீண்டும் முயலும்."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

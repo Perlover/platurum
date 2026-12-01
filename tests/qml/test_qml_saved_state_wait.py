@@ -39,9 +39,10 @@ T_PROXY = ('A proxy is on in the network settings: it can make a working node lo
            'the channel by itself. It still asks Kestrel to close it. Turn the proxy off, or close the channel yourself.')
 T_NEWER_DEADLINE = ('A newer saved state of this channel was found in a backup file: it was used after you chose the '
                     'wait. The wallet waits: add the newest backup file or check the files on the restore page.')
-T_UNREAD_DEADLINE = ("A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be "
-                     "read now. Check access to it, or remove a file you no longer have from the list on the restore "
-                     "page; the wallet tries again each time it is opened.")
+# BR-260 (track cloud-place, plan v2 D6): a place is removed in Settings, not on the restore page
+T_UNREAD_DEADLINE = ("A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be "
+                     "read now. Check access to it, or remove a backup you no longer have: a file from the list on the "
+                     "restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened.")
 T_EARLIER = 'A later deadline is already set: the wallet keeps it.'
 T_USUAL = 'Comes back the usual way: the wallet asks the node to close the channel'
 T_DEP_ONLY = ('This is the only backup file the wallet checks before it closes the channel by itself: without it the '

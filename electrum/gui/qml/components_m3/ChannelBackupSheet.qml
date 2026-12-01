@@ -32,6 +32,10 @@ M3BottomSheet {
 
     readonly property var _rows: backup ? backup.draftPlaces : []
     readonly property bool _noKeys: backup ? backup.noKeys : false
+    // BR-260 (track cloud-place, plan v2 D3): the file rows (the first-file row and «Add another file» count only them)
+    // and whether the draft holds the place in the cloud (then its own row stands among the places, not the Drive row)
+    readonly property int _fileRows: _rows.filter(function (r) { return !r.cloud }).length
+    readonly property bool _hasCloud: _rows.some(function (r) { return r.cloud })
 
     contentItem: Flickable {
         id: flick
@@ -59,10 +63,34 @@ M3BottomSheet {
                 text: qsTranslate('ChannelBackup', 'The wallet writes one backup of all your channels to the places you tick and updates it by itself when a channel is added. With it and your seed you can get your Lightning funds back on a new phone.')
             }
 
+            // BR-260 (plan v2 D3, Ф1): «Google Drive» first, in the build that has a cloud; the tap opens the cloud's own
+            // consent window, the sheet itself is the explanation. Without Google services: shown, inactive (Ф3)
+            M3CheckRow {
+                objectName: 'channelBackupCloudRow'
+                visible: root.backup !== null && root.backup.cloudPresent === true && !root._hasCloud
+                enabled: !root._noKeys && root.backup !== null && root.backup.cloudAvailable === true && root.backup.cloudBusy !== true
+                leadingIconName: 'cloud'
+                headline: qsTranslate('ChannelBackup', 'Google Drive')
+                supporting: root._noKeys
+                    ? qsTranslate('ChannelBackup', 'This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.')
+                    : !root.backup || root.backup.cloudAvailable !== true
+                    ? qsTranslate('ChannelBackup', 'No Google services on this phone: choose a file.')
+                    : root.backup.cloudBusy === true
+                    ? qsTranslate('ChannelBackup', 'Connecting Google Drive…')
+                    : (root.backup.cloudErrorText || '') !== ''
+                    ? root.backup.cloudErrorText
+                    : qsTranslate('ChannelBackup', 'Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments.')
+                checked: false
+                onToggled: {
+                    checked = false
+                    root.backup.addCloud()
+                }
+            }
+
             // no file yet: the row opens the system window at once
             M3CheckRow {
                 objectName: 'channelBackupFileRow'
-                visible: root._rows.length === 0
+                visible: root._fileRows === 0
                 enabled: !root._noKeys
                 leadingIconName: 'save'
                 headline: qsTranslate('ChannelBackup', 'A file you choose')
@@ -88,8 +116,10 @@ M3BottomSheet {
                     M3CheckRow {
                         objectName: 'channelBackupPlaceRow'
                         Layout.fillWidth: true
-                        leadingIconName: 'save'
-                        headline: qsTranslate('ChannelBackup', '“%1”').arg(fileRow.modelData.name)
+                        leadingIconName: fileRow.modelData.cloud ? 'cloud' : 'save'
+                        // BR-260 (plan v2 D2): the file in the cloud is named without quotes, its second line says where
+                        headline: fileRow.modelData.cloud ? fileRow.modelData.name
+                                                          : qsTranslate('ChannelBackup', '“%1”').arg(fileRow.modelData.name)
                         supporting: (fileRow.modelData.second ? fileRow.modelData.second + ' · ' : '') + fileRow.modelData.status
                         checked: true
                         onToggled: root.backup.removeDraftPlace(fileRow.modelData.id)
@@ -134,7 +164,7 @@ M3BottomSheet {
 
             M3ListItem {
                 objectName: 'channelBackupAddFile'
-                visible: root._rows.length > 0 && !root._noKeys
+                visible: root._fileRows > 0 && !root._noKeys
                 leadingIconName: 'add'
                 headline: qsTranslate('ChannelBackup', 'Add another file')
                 headlineMaxLines: 3   // BR-294: wraps at a large text size (el ×1.5), never cut

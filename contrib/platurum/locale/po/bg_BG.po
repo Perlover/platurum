@@ -444,6 +444,10 @@ msgstr "Грешен тип ключ"
 msgid "Unsupported wallet type"
 msgstr "Неподдържан тип портфейл"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Диск"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -453,6 +457,34 @@ msgstr "{} съдържа по-ново състояние на канала с 
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} съдържа друго състояние на канала с {}: използвали са го две устройства. Нищо не е презаписано."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: файлът на резервното копие е изтрит от него. Новите промени са само на този телефон."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} не отговаря. Засега новите промени са само на този телефон."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: достъпът до акаунта е отнет. Новите промени са само на този телефон."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: файлът липсва или вече няма разрешение за него. Новите промени са само на този телефон."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Проверка на Google Диск…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Проверка на файла…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -492,11 +524,6 @@ msgstr "{}: този портфейл не може да отвори файла
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Резервното копие е записано в {}. {}: няма достъп."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: файлът липсва или вече няма разрешение за него. Новите промени са само на този телефон."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -579,10 +606,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Резервно копие само на този телефон"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Проверка на файла…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -602,14 +625,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Запиши отново"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: няма достъп · портфейлът ще опита отново"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -623,6 +646,14 @@ msgstr "Файлът на резервното копие е повреден и
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Няма достъп до мястото на копието"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Няма достъп: файлът в Google Диск е изтрит"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Няма достъп: достъпът до Google Диск е отнет"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -663,6 +694,10 @@ msgstr[0] "В резервното копие: {} канал"
 msgstr[1] "В резервното копие: {} канала"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Диск · скрита папка на приложението"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Памет на телефона · копира се от Syncthing или друго приложение"
 
@@ -673,6 +708,14 @@ msgstr "Само паметта на телефона: не защитава п�
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Споделяне на резервното копие"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "На този телефон няма услуги на Google: изберете файл."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Достъпът до Google Диск не е разрешен. Изберете друго място или опитайте отново."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -714,6 +757,10 @@ msgstr "Възелът {node} отговори: молбата за затвар
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "Възелът {node} отговаря, затова портфейлът не затваря канала от запазеното копие. Помолете го да затвори канала: „Искане за принудително затваряне“."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Файл на резервното копие не отговори навреме или сега не може да бъде прочетен: може да е недостъпен или бавен (файл в облак). Проверете достъпа до него и опитайте отново. Резервно копие, което вече нямате, може да бъде премахнато: файл – от списъка на страницата за възстановяване, място – от Настройки → „Резервно копие на каналите“."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -892,8 +939,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "В мрежовите настройки е включено прокси: заради него работещ възел може да изглежда мълчащ, затова портфейлът не затваря канала сам. Той продължава да моли възела {node} да го затвори. Изключете проксито или затворете канала сами."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Файл на резервното копие – от списъка на страницата за възстановяване или собственият файл на резервното копие на този портфейл – сега не може да бъде прочетен. Проверете достъпа до него или премахнете от списъка на страницата за възстановяване файл, който вече нямате; портфейлът опитва отново всеки път, когато бъде отворен."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Файл на резервното копие – от списъка на страницата за възстановяване или собственото място на резервното копие на този портфейл – сега не може да бъде прочетен. Проверете достъпа до него или премахнете резервно копие, което вече нямате: файл – от списъка на страницата за възстановяване, място – от Настройки → „Резервно копие на каналите“; портфейлът опитва отново всеки път, когато бъде отворен."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1021,6 +1068,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} и още {} място · обновява се автоматично"
 msgstr[1] "{} и още {} места · обновява се автоматично"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Няма достъп до Google Диск."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1267,6 +1318,14 @@ msgstr "Един набор думи — Lightning на едно устройс�
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Тези канали са отворени от Lightning възела на друго устройство със същия сийд."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Достъпът до Google Диск не е разрешен. Опитайте отново или отворете файл с резервно копие."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "В Google Диск няма резервно копие на този портфейл."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8020,6 +8079,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Къде да се пази"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Диск"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Този портфейл няма частни ключове: той не записва сам резервното копие. Възможно е само „Ръчно споделяне“."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "На този телефон няма услуги на Google: изберете файл."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Свързване с Google Диск…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Шифровано с ключ от думите на вашия сийд (и собствените думи, ако сте ги добавили): Google не може да го прочете. Пази се в скрита папка на приложението във вашия акаунт и се обновява автоматично, когато се добави канал, и след плащания."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8054,10 +8133,6 @@ msgid "A file you choose"
 msgstr "Файл по ваш избор"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Този портфейл няма частни ключове: той не записва сам резервното копие. Възможно е само „Ръчно споделяне“."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Например в папка на Nextcloud или в папка, която Syncthing копира на друго устройство. „Изтегляния“ и другите папки, които съществуват само на този телефон, не защитават при загубата му."
 
@@ -8072,6 +8147,10 @@ msgstr "Ръчно споделяне"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "След всеки нов канал вие сами изпращате резервното копие: по имейл, в Telegram, Nextcloud или друго приложение. Отварянето на канал не го чака."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Преминавате към версията от F-Droid? Първо запазете файла с резервното копие: версията от F-Droid не намира резервното копие в Google Диск."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8092,6 +8171,10 @@ msgstr "Още няма канали: няма какво да се копира
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Върни средства от резервно копие"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Файл, текст, QR код или Google Диск"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8128,6 +8211,18 @@ msgstr "Ако този портфейл е имал Lightning канали, т�
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Добави още резервно копие"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Намери резервното копие в Google Диск"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Същият акаунт в Google като на стария телефон"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Опитай с друг акаунт"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12210,6 +12305,10 @@ msgstr "Поискай таен OTP ключ"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Файл на резервното копие – от списъка на страницата за възстановяване или собственият файл на резервното копие на този портфейл – сега не може да бъде прочетен. Проверете достъпа до него или премахнете от списъка на страницата за възстановяване файл, който вече нямате; портфейлът опитва отново всеки път, когато бъде отворен."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

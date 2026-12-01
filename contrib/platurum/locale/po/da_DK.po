@@ -869,6 +869,11 @@ msgstr "{node} har offentliggjort en gammel tilstand af kanalen. Tegnebogen tage
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} har offentliggjort en gammel tilstand af kanalen og selv taget midlerne fra den tilstand: tegnebogen tog dem ikke i tide."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Denne kopi blev gemt den {date} kl. {time}. Hvis der blev sendt eller modtaget betalinger på den gamle telefon efter det tidspunkt, eller kopien endnu ikke havde forladt telefonen (for eksempel uden Wi-Fi), er kopien forældet. Hvis {node} så vender tilbage og opdager det, før tegnebogen henter midlerne, tager noden alt i denne kanal, inklusive din del, der er vist ovenfor. Hvis {node} er væk for altid og ikke har nogen overvågningstjeneste (watchtower), kan ingen tage dem. Usikker? Vælg i stedet »Anmod om tvangslukning«: hvis {node} ikke svarer, tilbyder tegnebogen at vente én dag eller 7 dage og spørger {node} igen i mellemtiden."
 

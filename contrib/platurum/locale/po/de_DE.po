@@ -861,6 +861,11 @@ msgstr "{node} hat einen alten Zustand des Kanals veröffentlicht. Die Geldbörs
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} hat einen alten Zustand des Kanals veröffentlicht und die Mittel dieses Zustands selbst genommen: Die Geldbörse hat sie nicht rechtzeitig genommen."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Diese Kopie wurde am {date} um {time} gespeichert. Wenn nach diesem Zeitpunkt auf dem alten Telefon Zahlungen gesendet oder empfangen wurden oder die Kopie das Telefon noch nicht verlassen hatte (zum Beispiel ohne WLAN), ist die Kopie veraltet. Wenn {node} dann zurückkommt, bevor die Geldbörse das Guthaben abholt, und es bemerkt, nimmt der Knoten alles in diesem Kanal, einschließlich Ihres oben gezeigten Anteils. Ist {node} für immer weg und hat keinen Überwachungsdienst (Watchtower), kann niemand das Guthaben nehmen. Nicht sicher? Wählen Sie stattdessen „Erzwungenes-Schließen anfordern“: Wenn {node} nicht antwortet, bietet die Geldbörse an, einen Tag oder 7 Tage zu warten, und fragt {node} in der Zwischenzeit erneut."
 

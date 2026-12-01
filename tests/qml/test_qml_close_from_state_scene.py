@@ -774,7 +774,10 @@ class TestThePageBlocks(unittest.TestCase):
                       fromStateBroadcastNote=''),
                  # fix2 item 2 (B N-1): a loss is a warning, not a neutral card
                  dict(backupRequestState='', fromStateProgress='taken', fromStateProgressText='x'),
-                 dict(backupRequestState='', fromStateProgress='withdrawn', fromStateProgressText='x')]
+                 dict(backupRequestState='', fromStateProgress='withdrawn', fromStateProgressText='x'),
+                 # BR-324 (track justice-tails, plan v2 D3 + check F9): the node took the old state's funds — a warning;
+                 # the offline line and its «Retry» hide beside it
+                 dict(backupRequestState='offline', fromStateProgress='justice_missed', fromStateProgressText='x')]
         with tempfile.TemporaryDirectory(prefix='close-page-') as d:
             path = os.path.join(d, 'scene.qml')
             with open(path, 'w', encoding='utf-8') as f:
@@ -792,6 +795,7 @@ class TestThePageBlocks(unittest.TestCase):
         self.assertEqual([{'offline': True, 'progress': False, 'note': False, 'tone': 'info'},
                           {'offline': False, 'progress': True, 'note': True, 'tone': 'info'},
                           {'offline': False, 'progress': True, 'note': False, 'tone': 'info'},
+                          {'offline': False, 'progress': True, 'note': False, 'tone': 'warn'},
                           {'offline': False, 'progress': True, 'note': False, 'tone': 'warn'},
                           {'offline': False, 'progress': True, 'note': False, 'tone': 'warn'}], got)
 

@@ -876,6 +876,11 @@ msgstr "Nodul {node} a publicat o stare veche a canalului. Portofelul ia fonduri
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "Nodul {node} a publicat o stare veche a canalului și a luat el însuși fondurile acelei stări: portofelul nu le-a luat la timp."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Această copie a fost salvată pe {date} la ora {time}. Dacă după acel moment s-au trimis sau s-au primit plăți pe telefonul vechi ori dacă copia nu plecase încă de pe telefon (de exemplu, fără Wi-Fi), copia este învechită. Atunci, dacă nodul {node} revine înainte ca portofelul să ia fondurile și observă asta, ia tot ce este în acest canal, inclusiv partea ta afișată mai sus. Dacă nodul {node} a dispărut definitiv și nu are watchtower, nimeni nu le poate lua. Nu ești sigur? Mai bine alege „Cerere de închidere forțată”: dacă nodul {node} nu răspunde, portofelul propune să aștepți o zi sau 7 zile și între timp contactează din nou nodul {node}."
 

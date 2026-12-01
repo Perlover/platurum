@@ -225,6 +225,7 @@ ChannelBackup	Your part of this channel is back in this wallet.	1	implementer	cl
 ChannelBackup	{node} took your part of this channel: the saved copy was out of date.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 ChannelBackup	The wallet no longer sends its closing transaction from the saved copy: {reason}	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 ChannelBackup	{node} published an old state of the channel. The wallet takes the funds of that state, as the protocol allows.	1	regex		MONEY_RE: funds
+ChannelBackup	{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time.	1	regex		MONEY_RE: funds
 ChannelBackup	This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile.	1	regex		MONEY_RE: payments
 ChannelBackup	This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days).	1	regex		MONEY_RE: payments
 ChannelBackup	A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
@@ -1199,6 +1200,7 @@ CpfpBumpFeeDialog|	Total size	1	regex		MONEY_RE: Total
 CpfpBumpFeeDialog|	Total fee	1	regex		MONEY_RE: Total
 CpfpBumpFeeDialog|	Total fee rate	1	regex		MONEY_RE: Total
 CpfpBumpFeeDialog|	Ok	0	agent		generic button
+SettingsTab|	Currency	1	agent	unit	fiat currency selector
 ExceptionDialog|	Sorry!	0	agent		crash dialog
 ExceptionDialog|	Something went wrong while executing Platurum.	0	agent		crash dialog
 ExceptionDialog|	Sending crash reports is turned off in this build: nothing leaves your device.	1	regex		MONEY_RE: Sending
@@ -1648,7 +1650,6 @@ Preferences|	Increase brightness when displaying QR codes	0	agent		display setti
 SettingsTab|	Amounts	1	regex		MONEY_RE: Amounts
 Preferences|	Base unit	1	agent	unit	BTC/sat display unit setting
 Preferences|	Fiat Currency	1	agent	unit	fiat currency setting
-SettingsTab|	Currency	1	agent	unit	fiat currency selector
 Preferences|	Historic rates	1	agent	rate	historic exchange rates toggle
 Preferences|	Exchange rate provider	1	regex		MONEY_RE: rate
 Preferences|	Security	0	agent		security section

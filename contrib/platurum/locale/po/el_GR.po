@@ -869,6 +869,11 @@ msgstr "Ο κόμβος {node} δημοσίευσε μια παλιά κατάσ
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "Ο κόμβος {node} δημοσίευσε μια παλιά κατάσταση του καναλιού και πήρε ο ίδιος τα κεφάλαια αυτής της κατάστασης: το πορτοφόλι δεν τα πήρε εγκαίρως."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Αυτό το αντίγραφο αποθηκεύτηκε στις {date}, ώρα {time}. Αν μετά από εκείνη τη στιγμή στάλθηκαν ή λήφθηκαν πληρωμές στο παλιό τηλέφωνο ή αν το αντίγραφο δεν είχε φύγει ακόμη από το τηλέφωνο (για παράδειγμα, χωρίς Wi-Fi), το αντίγραφο είναι παρωχημένο. Τότε, αν ο κόμβος {node} επιστρέψει πριν το πορτοφόλι πάρει τα κεφάλαια και το αντιληφθεί, παίρνει τα πάντα σε αυτό το κανάλι, μαζί και το μερίδιό σας που φαίνεται παραπάνω. Αν ο κόμβος {node} έχει χαθεί οριστικά και δεν έχει υπηρεσία επιτήρησης (watchtower), κανείς δεν μπορεί να τα πάρει. Δεν είστε σίγουροι; Αντί γι’ αυτό, επιλέξτε «Αίτημα αναγκαστικού κλεισίματος»: αν ο κόμβος {node} δεν απαντήσει, το πορτοφόλι προτείνει να περιμένετε μία ημέρα ή 7 ημέρες και στο μεταξύ ρωτά ξανά τον κόμβο {node}."
 

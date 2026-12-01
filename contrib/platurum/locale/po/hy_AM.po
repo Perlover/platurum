@@ -869,6 +869,11 @@ msgstr "{node} հանգույցը հրապարակեց ալիքի հին վիճ�
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} հանգույցը հրապարակեց ալիքի հին վիճակը և ինքը վերցրեց այդ վիճակի միջոցները։ Դրամապանակը դրանք ժամանակին չվերցրեց։"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Այս պատճենը պահպանվել է՝ {date}, ժամը {time}։ Եթե այդ պահից հետո հին հեռախոսով վճարումներ են ուղարկվել կամ ստացվել, կամ պատճենը դեռ դուրս չէր եկել հեռախոսից (օրինակ՝ առանց Wi-Fi-ի), պատճենը հնացած է։ Այդ դեպքում, եթե {node} հանգույցը վերադառնա, նախքան դրամապանակը կվերցնի միջոցները, և նկատի դա, այն կվերցնի այս ալիքում եղած ամեն ինչ, ներառյալ վերևում ցուցադրված ձեր մասը։ Եթե {node} հանգույցն ընդմիշտ անհետացել է և հսկման ծառայություն չունի, ոչ ոք չի կարող դրանք վերցնել։ Վստահ չեք? Փոխարենը ընտրեք «Հարկադիր փակման հարցում»: եթե {node} հանգույցը չպատասխանի, դրամապանակը կառաջարկի սպասել մեկ օր կամ 7 օր և այդ ընթացքում կրկին կդիմի {node} հանգույցին։"
 

@@ -11,23 +11,30 @@ recorded requests, calls, stores and results.
 
 - C1 the requests (find, create, overwrite, read, list with pages, a name with a quote).
 - C2 two files of one name: the oldest, no create.
-- C3 the error map (D7) for every public I/O method.
+- C3 the error map (D7) for every public I/O method; C3b a 403 that also carries Google's ErrorInfo in `details` is judged by its
+  `errors[]` reasons alone (fix round 1: review A's F-A, review B's B-F1 and its probes P1).
 - C4 a 401: the token dropped and asked again on the worker, one retry; never in the log.
 - C5 the token's raw answers (D8) row by row; available().
 - C6 limits and guards: max_bytes + 1, aiohttp's timeout, a closed port, no Network, the event loop's thread, the GUI thread; C6b the
   worker's CALL_TIMEOUT with the loop held busy cancels the request.
-- C7 the person's proxy: a SOCKS5 proxy with remote DNS carries the request.
+- C7 the person's proxy: a SOCKS5 proxy with remote DNS carries the request; C7b a proxy that refuses the connection is a temporary
+  error and nothing reaches Drive (review B's probe P2).
 - C8 connect: codes, the consent window only for its own request (V2-E3), the answer on the GUI thread, one silent request for two taps.
 - C9 describe / forget / release do no I/O; no token kept between calls (E11).
-- C10 the writer over the router: a drive place written; 404 / 403 / 503 read as gone / no_access / io.
+- C10 the writer over the router: a drive place written; 404 / 403 / 503 read as gone / no_access / io; C10b a rate-limit 403 with
+  Google's ErrorInfo reads io — the writer's temporary error, retried — not no_access (review B's probe P1b).
 - C11 the router's F2 (review B's two probes of cloud-seam, now cells).
-- C12 the install: only in a real Play runtime (Android, jnius, both classes) — through the real loader.
+- C12 the install: only in a real Play runtime (Android, jnius, both classes) — through the real loader; C12b the loader's silence
+  (plan v2 D2): an extension whose import raises and one whose install raises are logged, never raised, and the next one is still
+  installed (review B's B-F2, its probe P3).
 - C13 a copy of electrum/: play/ as .pyc only is found; play/ deleted → NoCloud, nothing raised.
 - C14 zero calls: a file place's round, its re-read: no request, no glue method, no activity listener.
 - C15 the classes looked up once on the main thread; a worker's call looks up nothing (fake jnius, the real AndroidGlue).
 - C16 detach: a thread that called the glue is detached once; a thread that did not, and the main thread, never (V2-E2).
 - C17 the real ElectrumGui.__init__ with ANDROID_DATA set, no jnius → NoCloud (the hook ran).
 - C18 a failed search never creates a file.
+- C19 a listing that never ends stops at plan v2 D6's page bound with DocumentIOError, and creates nothing (review B's B-F4, its
+  probe P4).
 """
 import asyncio
 import http.server
@@ -87,6 +94,16 @@ def _drive_error(code, *reasons):
     if reasons:
         err['errors'] = [{'domain': 'usageLimits', 'reason': r, 'message': 'x'} for r in reasons]
     return json.dumps({'error': err}).encode()
+
+
+def _drive_error_info(code, *reasons, info):
+    """a Drive error that ALSO carries Google's ErrorInfo in `details` (Google's error model, AIP-193: its reason is UPPER_SNAKE),
+    typed from that model, not recorded from Drive (H1: the owner's phone decides whether Drive sends it)"""
+    return json.dumps({'error': {
+        'code': code, 'message': 'x', 'status': 'PERMISSION_DENIED',
+        'errors': [{'domain': 'usageLimits', 'reason': r, 'message': 'x'} for r in reasons],
+        'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': info, 'domain': 'googleapis.com',
+                     'metadata': {'service': 'drive.googleapis.com'}}]}}).encode()
 
 
 class FakeDrive:
@@ -269,8 +286,8 @@ class FakeGlue:
 
 # --- helpers --------------------------------------------------------------------------------------------------------
 
-def run_in_thread(fn, name='worker'):
-    """fn() on a new thread named `name`: ('ok', value) or ('err', exception class name)"""
+def run_in_thread(fn, name='worker', timeout=30):
+    """fn() on a new thread named `name`: ('ok', value) or ('err', exception class name); `timeout` is a hang guard"""
     box = {}
 
     def target():
@@ -280,7 +297,7 @@ def run_in_thread(fn, name='worker'):
             box['r'] = ('err', type(e).__name__)
     t = threading.Thread(target=target, name=name, daemon=True)
     t.start()
-    t.join(30)
+    t.join(timeout)
     assert not t.is_alive(), 'hang guard'
     return box['r']
 
@@ -330,6 +347,7 @@ class _LoopThread:
 
 
 class TestRequests(_LoopThread, unittest.TestCase):
+    maxDiff = None
 
     def test_c1_the_requests(self):
         c = self.cloud()
@@ -389,6 +407,8 @@ class TestRequests(_LoopThread, unittest.TestCase):
             ('403 rateLimitExceeded', (403, _drive_error(403, 'rateLimitExceeded')), 'DocumentIOError'),
             ('403 userRateLimitExceeded', (403, _drive_error(403, 'userRateLimitExceeded')), 'DocumentIOError'),
             ('403 dailyLimitExceeded', (403, _drive_error(403, 'dailyLimitExceeded')), 'DocumentIOError'),
+            ('403 quotaExceeded', (403, _drive_error(403, 'quotaExceeded')), 'DocumentIOError'),
+            ('403 sharingRateLimitExceeded', (403, _drive_error(403, 'sharingRateLimitExceeded')), 'DocumentIOError'),
             ('403 not JSON', (403, b'<html>blocked</html>'), 'DocumentIOError'),
             ('429', (429, _drive_error(429, 'rateLimitExceeded')), 'DocumentIOError'),
             ('500', (500, b''), 'DocumentIOError'),
@@ -410,6 +430,31 @@ class TestRequests(_LoopThread, unittest.TestCase):
         for m in ('ensure_file', 'list_backups'):
             got[('200 not JSON', m)] = run_in_thread(calls[m])
             want[('200 not JSON', m)] = ('err', 'DocumentIOError')
+        self.assertEqual(want, got)
+
+    def test_c3b_a_403_with_google_s_error_info_is_judged_by_its_errors(self):
+        # D7: a 403 whose Drive reasons are all temporary is temporary; Google's ErrorInfo beside them changes nothing
+        rows = [
+            ('control: userRateLimitExceeded, no details', (403, _drive_error(403, 'userRateLimitExceeded')), 'DocumentIOError'),
+            ('userRateLimitExceeded + ErrorInfo RATE_LIMIT_EXCEEDED',
+             (403, _drive_error_info(403, 'userRateLimitExceeded', info='RATE_LIMIT_EXCEEDED')), 'DocumentIOError'),
+            ('rateLimitExceeded + ErrorInfo RATE_LIMIT_EXCEEDED',
+             (403, _drive_error_info(403, 'rateLimitExceeded', info='RATE_LIMIT_EXCEEDED')), 'DocumentIOError'),
+            ('storageQuotaExceeded + ErrorInfo STORAGE_QUOTA_EXCEEDED',
+             (403, _drive_error_info(403, 'storageQuotaExceeded', info='STORAGE_QUOTA_EXCEEDED')), 'DocumentIOError'),
+            ('control: insufficientPermissions + ErrorInfo ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+             (403, _drive_error_info(403, 'insufficientPermissions', info='ACCESS_TOKEN_SCOPE_INSUFFICIENT')), 'DocumentNoAccess'),
+        ]
+        self.drive.put('x.txt', b'data')
+        c = self.cloud()
+        calls = {'read': lambda: c.read('drive:f1', 100), 'write_truncate': lambda: c.write_truncate('drive:f1', b'z'),
+                 'ensure_file': lambda: c.ensure_file('x.txt'), 'list_backups': c.list_backups}
+        got, want = {}, {}
+        for label, answer, exc in rows:
+            self.drive.inject = lambda req, a=answer: a
+            for m, fn in calls.items():
+                got[(label, m)] = run_in_thread(fn)
+                want[(label, m)] = ('err', exc)
         self.assertEqual(want, got)
 
     def test_c4_a_401_drops_the_token_and_asks_again_once(self):
@@ -550,6 +595,26 @@ class TestRequests(_LoopThread, unittest.TestCase):
         self.assertEqual([('503', ('err', 'DocumentIOError'), 0), ('timeout', ('err', 'DocumentIOError'), 0),
                           ('401', ('err', 'DocumentNoAccess'), 0)], got)
 
+    def test_c19_a_listing_that_never_ends_stops_at_the_page_bound(self):
+        c = self.cloud()
+        served = []
+
+        def pages(req):  # each listing page names a next one, sixty times, then the end: without the bound the call RETURNS
+            if req.method != 'GET':
+                return 200, b'{"id": "x9", "name": "n.txt"}'
+            served.append(1)
+            more = {'nextPageToken': f'p{len(served)}'} if len(served) <= 60 else {}
+            return 200, json.dumps(dict({'files': []}, **more)).encode()
+        self.drive.inject = pages
+        got = {}
+        for m, fn in (('list_backups', c.list_backups), ('ensure_file', lambda: c.ensure_file('n.txt'))):
+            self.drive.log.clear()
+            served.clear()
+            got[m] = (run_in_thread(fn, timeout=120), len(self.drive.requests('GET')), len(self.drive.requests('POST')))
+        # D6: more than 50 pages → DocumentIOError after the 50th request; a failed find creates nothing (E8)
+        self.assertEqual({'list_backups': (('err', 'DocumentIOError'), 50, 0),
+                          'ensure_file': (('err', 'DocumentIOError'), 50, 0)}, got)
+
 
 # --- C7 the proxy ---------------------------------------------------------------------------------------------------
 
@@ -616,6 +681,52 @@ class TestProxy(_LoopThread, unittest.TestCase):
         self.assertEqual(('ok', b'via proxy'), run_in_thread(lambda: c.read('drive:f1', 100)))
         self.assertEqual([('drive.invalid', 80)], proxy_server.asked)
         self.assertEqual(1, len(self.drive.requests()))
+
+    def test_c7b_a_proxy_that_refuses_is_a_temporary_error(self):
+        got, want = {}, {}
+        for code in (1, 4):  # RFC 1928's replies: general SOCKS server failure, host unreachable
+            proxy_server = RefusingSocks5(code)
+            threading.Thread(target=proxy_server.serve_forever, daemon=True).start()
+            self.addCleanup(proxy_server.server_close)
+            self.addCleanup(proxy_server.shutdown)
+            proxy = ProxySettings()
+            proxy.enabled = True
+            proxy.mode = 'socks5'
+            proxy.host = '127.0.0.1'
+            proxy.port = str(proxy_server.server_address[1])
+            c = self.cloud(base_url='http://drive.invalid', proxy=lambda p=proxy: p)
+            got[code] = (run_in_thread(lambda: c.read('drive:f1', 100)), proxy_server.asked)
+            want[code] = (('err', 'DocumentIOError'), [('drive.invalid', 80)])
+        self.assertEqual(want, got)
+        self.assertEqual([], self.drive.requests())
+
+
+class RefusingSocks5(socketserver.ThreadingTCPServer):
+    """a SOCKS5 proxy on 127.0.0.1 without authentication that answers every CONNECT with the reply code it was made with,
+    recording the address asked for"""
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, reply_code):
+        self.asked = []
+
+        class Handler(socketserver.BaseRequestHandler):
+            def handle(h):
+                s = h.request
+                n = s.recv(2)[1]
+                s.recv(n)
+                s.sendall(b'\x05\x00')
+                _ver, _cmd, _rsv, atyp = s.recv(4)
+                if atyp == 3:
+                    host = s.recv(s.recv(1)[0]).decode()
+                elif atyp == 1:
+                    host = socket.inet_ntoa(s.recv(4))
+                else:
+                    host = socket.inet_ntop(socket.AF_INET6, s.recv(16))
+                self.asked.append((host, int.from_bytes(s.recv(2), 'big')))
+                s.sendall(bytes([5, reply_code, 0, 1]) + socket.inet_aton('0.0.0.0') + (0).to_bytes(2, 'big'))
+
+        super().__init__(('127.0.0.1', 0), Handler)
 
 
 # --- C8 connect -----------------------------------------------------------------------------------------------------
@@ -713,6 +824,7 @@ class _OverRouter:
 
 
 class TestWriter(_OverRouter, _WriterCase):
+    maxDiff = None
 
     async def test_c10_a_drive_place_is_written_and_its_failures_read(self):
         lw = self.alice()
@@ -739,6 +851,28 @@ class TestWriter(_OverRouter, _WriterCase):
         self.assertEqual({'404': (PlaceResult(False, 'gone'), 'gone'),
                           '403': (PlaceResult(False, 'no_access'), 'no_access'),
                           '503': (PlaceResult(False, 'io'), 'io')}, got)
+
+    async def test_c10b_a_rate_limit_403_with_google_s_error_info_reads_io(self):
+        lw = self.alice()
+        self.pair(lw, own=True)
+        file_id = self.drive.put('cloud.txt')
+
+        def fn(st):
+            st['places'].append(dict(cbm.PLACE_DEFAULTS, id='d1', uri=f'drive:{file_id}', name='cloud.txt', provider='',
+                                     local=False, synced=None))
+        update_store(lw.wallet.db, fn)
+        b = self.make(lw, self.router())
+        await self.until(lambda: self.place(lw, 'd1')['written_hash'] is not None and 'd1' in b._verified)
+        got = {}
+        for label, body in (('control: userRateLimitExceeded, no details', _drive_error(403, 'userRateLimitExceeded')),
+                            ('userRateLimitExceeded + ErrorInfo RATE_LIMIT_EXCEEDED',
+                             _drive_error_info(403, 'userRateLimitExceeded', info='RATE_LIMIT_EXCEEDED'))):
+            self.drive.inject = lambda req, a=(403, body): a
+            res = await asyncio.wait_for(asyncio.wrap_future(b.request_write(['d1']).done), 15)
+            got[label] = (res['d1'], self.place(lw, 'd1')['error'])
+        # D7 / acceptance 3: a rate limit is temporary — the writer's 'io', never 'no_access'
+        self.assertEqual({'control: userRateLimitExceeded, no details': (PlaceResult(False, 'io'), 'io'),
+                          'userRateLimitExceeded + ErrorInfo RATE_LIMIT_EXCEEDED': (PlaceResult(False, 'io'), 'io')}, got)
 
     async def test_c14_a_file_place_sends_nothing_to_the_cloud(self):
         lw = self.alice()
@@ -962,6 +1096,40 @@ class TestTheRealHook(_Labels):
             qml_gui.ElectrumGui(config=plugins.config, daemon=None, plugins=plugins)
             QLocale.setDefault(saved)
         self.assertEqual(([threading.current_thread().name], 'NoCloud'), (calls, type(qecloud.get_cloud()).__name__))
+
+
+class TestLoaderSilence(unittest.TestCase):
+
+    def test_c12b_an_extension_that_raises_never_stops_the_start(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        bodies = {'cpl_a_import_raises': 'raise RuntimeError("import")\n',
+                  'cpl_b_install_raises': 'def install_build_extension():\n    raise ValueError("install")\n',
+                  'cpl_c_works': 'CALLED = []\n\ndef install_build_extension():\n    CALLED.append(1)\n'}
+        for name, body in bodies.items():
+            os.makedirs(os.path.join(tmp.name, name))
+            with open(os.path.join(tmp.name, name, '__init__.py'), 'w', encoding='utf-8') as f:
+                f.write(body)
+        self.addCleanup(lambda: [sys.modules.pop(f'{qml_gui.__name__}.{n}', None) for n in bodies])
+        records = []
+        handler = logging.Handler(level=logging.WARNING)
+        handler.emit = lambda rec: records.append(rec.getMessage())
+        log = logging.getLogger('electrum')
+        old_level = log.level
+        log.setLevel(logging.DEBUG)
+        log.addHandler(handler)
+        self.addCleanup(log.setLevel, old_level)
+        self.addCleanup(log.removeHandler, handler)
+        try:
+            with mock.patch.object(qml_gui, '__path__', [tmp.name]):
+                done = qml_gui.install_build_extensions()
+            outcome = ('returned', done, sys.modules[f'{qml_gui.__name__}.cpl_c_works'].CALLED)
+        except Exception as e:
+            outcome = ('raised', type(e).__name__)
+        logged = [n for n in bodies if any(n in m for m in records)]
+        # D2: each in try, logged, never raised — the one that works is installed once
+        self.assertEqual((('returned', ['cpl_c_works'], [1]), ['cpl_a_import_raises', 'cpl_b_install_raises']),
+                         (outcome, logged))
 
 
 # --- C13 a copy of electrum/ ------------------------------------------------------------------------------------------

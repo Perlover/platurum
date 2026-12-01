@@ -138,7 +138,9 @@ def oldest(files: Sequence[Dict[str, str]]) -> Dict[str, str]:
 
 
 def error_reasons(body: bytes) -> Optional[List[str]]:
-    """the reasons of a well-formed Drive error answer ({"error": {...}}); None: the body is not one (a proxy's or a block page)"""
+    """the reasons of a well-formed Drive error answer ({"error": {...}}): its `errors[].reason` only — the reasons plan v2 D7
+    judges. Google's `error.details[]` (an ErrorInfo's UPPER_SNAKE reason, never one of TEMPORARY_403) is not read: beside a
+    temporary reason it would turn a passing limit into a lost access. None: the body is not one (a proxy's or a block page)"""
     try:
         data = json.loads(body.decode('utf-8'))
     except (UnicodeDecodeError, ValueError):
@@ -149,7 +151,4 @@ def error_reasons(body: bytes) -> Optional[List[str]]:
     reasons = []
     if isinstance(errors, list):
         reasons = [e['reason'] for e in errors if isinstance(e, dict) and isinstance(e.get('reason'), str)]
-    for d in data['error'].get('details') or []:
-        if isinstance(d, dict) and isinstance(d.get('reason'), str):
-            reasons.append(d['reason'])
     return reasons

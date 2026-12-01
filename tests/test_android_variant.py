@@ -8,7 +8,10 @@
   stops the build before docker.
 - V1 (behaviour): the real contrib/platurum/build-test-apk.sh --verify-only with a stand-in docker printing the verification of the real
   play and libre test APKs of this track (recorded under .apk-build/evidence/cloud-play/): each passes as itself, each is refused as the
-  other variant, and a verification without one of the variant's lines is refused.
+  other variant, and a verification without one of the variant's lines is refused. A libre verification in which exactly ONE Google
+  element is present (the Play Python package, AndroidX, the glue class — each alone) is refused with its own line by both scripts
+  (fix round 1: review A's hold P1, review B's B-F3 and its rows); the release script's libre output is the release fixture with its
+  variant lines set to zero by hand (no libre release APK was built).
 
 Expected values are typed from plan v2 (the coordinate, the keys) and from buildozer_qml.spec's source.exclude_dirs as written there at
 1022ef8dd (typed by hand below), never from make_apk.sh.
@@ -154,6 +157,7 @@ class TestVerifyOnlyVariant(unittest.TestCase):
     """behaviour: the real build-test-apk.sh --verify-only in a temporary repository (its catalogs: as many language files as the
     recorded APKs carry), a stand-in docker printing a recorded verification; and the real build-release-apk.sh --verify-only on the
     release fixture of tests/test_android_release_id.py"""
+    maxDiff = None
 
     def run_test_script(self, tmp, output, variant):
         tree = os.path.join(tmp, 'tree')
@@ -198,6 +202,13 @@ class TestVerifyOnlyVariant(unittest.TestCase):
                                 'declares com.google.android.gms.permission.AD_ID'),
             'libre with AD_ID': (RECORDED_LIBRE.replace('### aapt resources', AD_ID_LINE + '### aapt resources'), 'libre', 1,
                                  'declares com.google.android.gms.permission.AD_ID'),
+            # one Google element alone in a libre APK (the libre check's later lines; gms_dex alone is 'play as libre' above)
+            'libre with only the Play Python': (RECORDED_LIBRE.replace('play_python 0\n', 'play_python 5\n'), 'libre', 1,
+                                                'libre: play_python is 5, expected 0'),
+            'libre with only AndroidX': (RECORDED_LIBRE.replace('androidx_dex 0\n', 'androidx_dex 2\n'), 'libre', 1,
+                                         'libre: androidx_dex is 2, expected 0'),
+            'libre with only the glue': (RECORDED_LIBRE.replace('glue_dex 0\n', 'glue_dex 1\n'), 'libre', 1,
+                                         'libre: glue_dex is 1, expected 0'),
         }
         got, want = {}, {}
         with tempfile.TemporaryDirectory() as tmp:
@@ -209,6 +220,13 @@ class TestVerifyOnlyVariant(unittest.TestCase):
 
     def test_v1_the_release_script(self):
         from tests.test_android_release_id import RELEASE_VERIFY_OUT, RELEASE_SCRIPT as REL, version_tree
+        # the release fixture (play) turned libre by hand: its six variant lines, each present once, set to zero
+        to_zero = {'gms_dex 1\n': 'gms_dex 0\n', 'gms_identity_dex 1\n': 'gms_identity_dex 0\n', 'androidx_dex 1\n': 'androidx_dex 0\n',
+                   'glue_dex 1\n': 'glue_dex 0\n', 'play_python 5\n': 'play_python 0\n', 'play_init 1\n': 'play_init 0\n'}
+        self.assertEqual([1] * len(to_zero), [RELEASE_VERIFY_OUT.count(line) for line in to_zero])
+        libre = RELEASE_VERIFY_OUT
+        for line, zero in to_zero.items():
+            libre = libre.replace(line, zero)
         rows = {
             'play as play': (RELEASE_VERIFY_OUT, ['--variant', 'play'], 0, 'verify OK: app.platurum.wallet 1.2.3 (102033)'),
             'play as libre': (RELEASE_VERIFY_OUT, ['--variant', 'libre'], 1, 'libre: gms_dex is 1, expected 0'),
@@ -216,6 +234,13 @@ class TestVerifyOnlyVariant(unittest.TestCase):
                                 ['--variant', 'play'], 1, 'declares com.google.android.gms.permission.AD_ID'),
             'a libre bundle': (RELEASE_VERIFY_OUT, ['--aab', '--variant', 'libre'], 1, 'always the play build'),
             'a misspelt variant': (RELEASE_VERIFY_OUT, ['--variant', 'Libre'], 1, 'must be play or libre'),
+            'libre as libre': (libre, ['--variant', 'libre'], 0, 'verify OK: app.platurum.wallet 1.2.3 (102033)'),
+            'libre with only the Play Python': (libre.replace('play_python 0\n', 'play_python 5\n'), ['--variant', 'libre'], 1,
+                                                'libre: play_python is 5, expected 0'),
+            'libre with only AndroidX': (libre.replace('androidx_dex 0\n', 'androidx_dex 2\n'), ['--variant', 'libre'], 1,
+                                         'libre: androidx_dex is 2, expected 0'),
+            'libre with only the glue': (libre.replace('glue_dex 0\n', 'glue_dex 1\n'), ['--variant', 'libre'], 1,
+                                         'libre: glue_dex is 1, expected 0'),
         }
         got, want = {}, {}
         with tempfile.TemporaryDirectory() as tmp:

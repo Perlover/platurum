@@ -201,16 +201,45 @@ class TestFirstStart(_Base):
         self.assertEqual((True, 'JPY', None), self.saved())
 
     def test_a3_fresh_network_known(self):
-        fx, _q = self.qefx(Source('DE', 'CZ', 'RU'))
-        self.assertEqual((True, 'EUR', 'DE'), self.saved())
-        self.assertEqual('EUR', fx.ccy)
-        self.assertEqual([('currency', 'EUR'), ('enabled', True)], fx.calls)   # the currency first, then on
+        # (fix1, review A4: a currency other than the default EUR, so that only a real set_currency can give it)
+        fx, _q = self.qefx(Source('CZ', 'DE', 'RU'))
+        self.assertEqual((True, 'CZK', 'CZ'), self.saved())
+        self.assertEqual('CZK', fx.ccy)
+        self.assertEqual([('currency', 'CZK'), ('enabled', True)], fx.calls)   # the currency first, then on
 
     def test_a3_fresh_no_network(self):
+        """fix1 (review A1): the country the start's currency came from is recorded — here the SIM's"""
         src = Source('', 'CZ', 'RU')
         self.qefx(src)
-        self.assertEqual((True, 'CZK', None), self.saved())
+        self.assertEqual((True, 'CZK', 'CZ'), self.saved())
         self.assertEqual(['network', 'sim'], src.reads)   # the locale is not read once the SIM is known
+
+    def test_a3_first_start_in_airplane_abroad_then_radio_on(self):
+        """fix1 (review A1, its cell r1): a first start with no network (airplane mode, a Czech SIM) in Germany — CZK
+        from the SIM, CZ recorded; the radio on in Germany: the first opening switches to EUR (BR-313 item 3)"""
+        src = Source('', 'CZ', 'CZ')
+        fx, q = self.qefx(src)
+        self.assertEqual((True, 'CZK', 'CZ'), self.saved())
+        src.values['network'] = 'DE'
+        q.followCountry()
+        self.assertEqual(((True, 'EUR', 'DE'), 'EUR'), (self.saved(), fx.ccy))
+
+    def test_a3_wifi_only_from_the_locale(self):
+        """fix1: a Wi-Fi-only device (no SIM, no network) with the locale cs-CZ — CZK, CZ recorded; a later opening
+        with the network still unknown changes nothing"""
+        src = Source('', '', 'CZ')
+        fx, q = self.qefx(src)
+        self.assertEqual((True, 'CZK', 'CZ'), self.saved())
+        q.followCountry()
+        self.assertEqual(((True, 'CZK', 'CZ'), []), (self.saved(), q.changes))
+
+    def test_a3_back_home_nothing(self):
+        """fix1: the same airplane-mode first start at HOME — the radio on in Czechia: nothing changes (row B5)"""
+        src = Source('', 'CZ', 'CZ')
+        fx, q = self.qefx(src)
+        src.values['network'] = 'CZ'
+        q.followCountry()
+        self.assertEqual(((True, 'CZK', 'CZ'), []), (self.saved(), q.changes))
 
     def test_a3_fresh_nothing_known(self):
         self.qefx(Source('', '', ''))

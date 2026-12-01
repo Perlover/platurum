@@ -762,7 +762,8 @@ class TestFrames(unittest.TestCase):
                     if where == 'beside':
                         self.assertEqual(round(m['rowFull'] if row else m['satsFull']), line['sats']['px'], name)
                         self.assertEqual(1, line['sats']['lines'], name)
-                        self.assertLessEqual(line['satUnit']['x'] + line['satUnit']['w'] + 12,
+                        # (fix1, review B1: the 12 dp gap and the 4 dp of plan v3 D2 to spare)
+                        self.assertLessEqual(line['satUnit']['x'] + line['satUnit']['w'] + 12 + 4,
                                              line['fiatAmount']['x'] + 0.5, name)
                     else:
                         low = max(line['sats']['y'] + line['sats']['h'], line['satUnit']['y'] + line['satUnit']['h'])
@@ -870,9 +871,13 @@ class TestFrames(unittest.TestCase):
                 with self.subTest(frame=f['name']):
                     want = _HEIGHTS[_key(f)]
                     # BR-313 (acc. 5): the ▼ after the total's fiat value narrows its line by 28 dp; a value that no
-                    # longer fits one line wraps (the design's frames: one line) — the card grows by those lines
-                    if m['totalLines'] > 1:
-                        want += m['totalHeight'] * (m['totalLines'] - 1) / m['totalLines']
+                    # longer fits one line wraps (the design's frames: one line) — the card grows by those lines.
+                    # fix1 (review B6): that wrap is expected of 21 BTC in roubles at 344 / 360 dp x1.5 ONLY (measured
+                    # against the base tree, the track's report); every other frame of the table keeps one line
+                    wraps = (f['sum'], f['ccy'], f['scale']) == ('21btc', 'RUB', 'x1.5') and f['width'] in (344, 360)
+                    self.assertEqual(0 if f['fx'] == 'off' else 2 if wraps else 1, m['totalLines'])   # (off: no line)
+                    if wraps:
+                        want += m['totalHeight'] / 2
                     if _due(f):
                         was, now = _beside_expected(f), _beside_measured(m, m['ruler'])
                         self.assertFalse(now and not was, 'beside now where the design had the fiat below')
@@ -1067,6 +1072,10 @@ class TestRateFlips(unittest.TestCase):
                          seq=FLIP_SEQ)
                   for ccy in ('EUR', 'RUB', 'USD') for scale in ('x1.0', 'x1.5') for width in (344, 360, 690)
                   for s in FLIP_SUMS]
+        # fix1 (review B4): an inbound-only wallet where a half holds the «↙» worst case — its columns must not follow
+        # the real fiat once the rate is known
+        frames.append(_frame('flip-inbound-EUR-580-x1.0', FLIP_SUMS['inbound'], 'EUR', 580, 'x1.0', sum='inbound',
+                             seq=FLIP_SEQ))
         for f in frames:
             f['fx'] = 'norate'    # the start: fiat on, no rate yet
         cls.runs = _run_by(frames, 'ccy')
@@ -1116,6 +1125,32 @@ class TestRateFlips(unittest.TestCase):
 
 # BR-304 fix1 (review A, F1 a / F3): the decimals these codes are shown with — ISO 4217 and the coins' own, by hand
 PRECISION = {'BHD': 3, 'XAU': 4, 'BTC': 8}
+
+
+class TestMarginBand(unittest.TestCase):
+    """fix1 (review B1): the 4 dp of plan v3 D2 — a few sat in each part, EUR / USD / RUB with the rate, x1.0, the widths
+    where a part's line comes within a few dp of a half (side by side): wherever a line's fiat stands beside its sats, the
+    gap after «sat» is 12 dp and the 4 dp to spare (the band where the margin decides beside or below)"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.runs = _run_by([_frame('band-%s-%d' % (ccy, width), FLIP_SUMS['dust'], ccy, width, 'x1.0', sum='dust')
+                            for ccy in ('EUR', 'USD', 'RUB') for width in range(388, 405, 2)], 'ccy')
+        print('FIAT-TILES margin band (sideBySide, where)', json.dumps(
+            {f['name']: [m['sideBySide'], m['tiles']['ln']['fiatWhere']] for f, m in cls.runs}))
+
+    def test_the_gap_beside(self):
+        beside = 0
+        for f, m in self.runs:
+            with self.subTest(frame=f['name']):
+                for name, line, _row in _lines(m):
+                    if line['fiatWhere'] == 'beside':
+                        beside += 1
+                        self.assertLessEqual(line['satUnit']['x'] + line['satUnit']['w'] + 12 + 4,
+                                             line['fiatAmount']['x'] + 0.5, name)
+                    else:
+                        self.assertEqual('below', line['fiatWhere'], name)
+        self.assertGreater(beside, 0)
 
 
 class TestPrecision(unittest.TestCase):

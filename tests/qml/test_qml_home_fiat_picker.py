@@ -308,6 +308,8 @@ if mode == 'opening':
     step('O13', lambda: (w.closeDialog('a'), load()), 0.05)
     step('O13-popup', lambda: w.openPopup(), 0.8)
     step('O13-after', lambda: w.closePopup(), 0.8)
+    w.openDialog('a'); settle(0.6)
+    step('E1r', lambda: (w.closeDialog('a'), front(), load()), 0.05, 0.8)
     step('O9', lambda: (setattr(daemon, '_w', None), daemon.currentWalletChanged.emit(), load()), 0.8)
 elif mode == 'picker':
     out['line'] = json.loads(w.pickerState())
@@ -334,6 +336,15 @@ elif mode == 'sheet':
     w.tapRow(args['pick']); settle(0.8)
     out['after'] = state()
     out['afterTexts'] = json.loads(w.cardTexts())
+elif mode == 'current':   # fix1 (review B2, B3)
+    w.tapAt('picker'); settle(0.9)
+    out['vis'] = json.loads(w.currentVisible())
+    if args.get('how') == 'tap':
+        w.tapRow(config.FX_CURRENCY)
+    elif args.get('how') == 'swipe':
+        w.swipeRow(config.FX_CURRENCY)
+    settle(0.8)
+    out['after'] = state()
 elif mode == 'settings':
     w.settingsPick(args['pick']); settle(0.4)
     out['after'] = state()
@@ -546,6 +557,40 @@ ApplicationWindow {
         list.positionViewAtIndex(0, ListView.Beginning)
         return JSON.stringify(out)
     }
+    // the checked row of the sheet as it opened (nothing scrolled): its place in the list's view (index -1: not made)
+    function currentVisible() {
+        var list = sheets()[0]
+        for (var i = 0; i < list.count; i++) {
+            var it = list.itemAtIndex(i)
+            if (!it)
+                continue
+            var radio = all(it, function(x) { return x.objectName && x.objectName.indexOf('currencyRow_') === 0 }, [])[0]
+            if (radio && radio.checked)
+                return JSON.stringify({ index: i, y: it.y, h: it.height, contentY: list.contentY, height: list.height,
+                                        count: list.count, code: radio.headline })
+        }
+        return JSON.stringify({ index: -1, contentY: list.contentY, height: list.height, count: list.count })
+    }
+    // a finger that starts on the row of `code` (where it is now) and moves 24 dp down — released still on the row, so
+    // Qt emits clicked (a swipe released outside it would emit nothing and test nothing)
+    function swipeRow(code) {
+        var list = sheets()[0]
+        for (var i = 0; i < list.count; i++) {
+            var row = list.itemAtIndex(i)
+            var radio = row ? all(row, function(x) { return x.objectName === 'currencyRow_' + code }, [])[0] : null
+            if (radio) {
+                var p = radio.mapToItem(null, radio.width / 2, radio.height / 2), target = app.contentItem
+                var s = tc.touchEvent(target)
+                s.press(0, target, p.x, p.y); s.commit()
+                for (var k = 1; k <= 6; k++) {
+                    tc.wait(16)
+                    s = tc.touchEvent(target); s.move(0, target, p.x, p.y + 4 * k); s.commit()
+                }
+                s = tc.touchEvent(target); s.release(0, target, p.x, p.y + 24); s.commit()
+                return
+            }
+        }
+    }
     function tapRow(code) {
         var list = sheets()[0]
         for (var i = 0; i < list.count; i++) {
@@ -691,6 +736,11 @@ class TestOpening(unittest.TestCase):
         """F13 / E1: the load's arm wins in its turn — it waits for the closing dialog: one call, after it left"""
         self.assertEqual([0, 1], self.seen('E1'))
 
+    def test_e1r_front_then_load_in_one_turn(self):
+        """fix1 (review A2): E1 in the other order — a front trigger, then a load, in one turn while a dialog closes:
+        the load still wins in its turn — one call, after the dialog left"""
+        self.assertEqual([0, 1], self.seen('E1r'))
+
     def test_o13_a_non_modal_popup(self):
         self.assertEqual(([0], [0], [0]), (self.seen('O13'), self.seen('O13-popup'), self.seen('O13-after')))
 
@@ -803,6 +853,34 @@ class TestSheet(unittest.TestCase):
                           'homeFiatReceiveRight': [APPROX + '420.00', 'CZK']},
                          {name: [a, u] for name, a, u in after['parts']})
         self.assertEqual([], self.out['messages'])
+
+
+class TestCurrentRow(unittest.TestCase):
+    """fix1 (review B2, B3): the sheet opens with its checked row in view — far down the list (USD: no country row
+    names it, network DE, SIM CZ) and at its top (EUR, the control); a tap on the checked row closes the sheet and
+    changes nothing; a swipe that starts on it closes nothing and changes nothing"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.far = _run('current', countries=['DE', 'CZ'], currency='USD', recorded='DE')
+        cls.near = _run('current', countries=['DE', 'CZ'], currency='EUR', recorded='DE', how='tap')
+        cls.swiped = _run('current', countries=['DE', 'CZ'], currency='EUR', recorded='DE', how='swipe')
+
+    def test_b2_the_checked_row_in_view(self):
+        for name, v, code in (('far', self.far['vis'], 'USD'), ('near', self.near['vis'], 'EUR')):
+            with self.subTest(case=name):
+                self.assertEqual(code, v.get('code'), v)
+                self.assertGreaterEqual(v['y'] + 0.5, v['contentY'])
+                self.assertLessEqual(v['y'] + v['h'], v['contentY'] + v['height'] + 0.5)
+
+    def test_b3_a_tap_on_the_checked_row(self):
+        self.assertEqual((0, 'EUR', 'DE'), (self.near['after']['sheet'], self.near['after']['currency'],
+                                            self.near['after']['country']))
+
+    def test_b3_a_swipe_on_the_checked_row(self):
+        self.assertEqual((1, 'EUR', 'DE'), (self.swiped['after']['sheet'], self.swiped['after']['currency'],
+                                            self.swiped['after']['country']))
+        self.assertEqual([], self.swiped['messages'] + self.near['messages'] + self.far['messages'])
 
 
 class TestSettingsRow(unittest.TestCase):

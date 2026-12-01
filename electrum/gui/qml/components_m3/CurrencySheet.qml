@@ -20,7 +20,12 @@ M3BottomSheet {
     readonly property var rows: Daemon.fx.currencyRows()
     readonly property string current: Daemon.fx.fiatCurrency
 
+    property bool _picked: false
+
     onClosed: destroy()
+    // fix1 (review B2): the checked row is brought into view once the sheet has its final size (made, the list has
+    // no height yet): when it has opened, and while it slides in as the list gets its height
+    onOpened: list.showCurrent()
 
     contentItem: ListView {
         id: list
@@ -59,18 +64,29 @@ M3BottomSheet {
                 onToggled: {
                     if (!checked)
                         return
+                    root._picked = true
                     Daemon.fx.pickCurrency(row.modelData.code)
                     root.doClose()
+                }
+                // fix1 (review B3): a tap on the checked row closes the sheet, nothing changed (as the Settings list
+                // does); a swipe that starts on it closes nothing (Qt emits clicked after a swipe too)
+                onClicked: {
+                    if (!swiped && !root._picked && row.modelData.code === root.current)
+                        root.doClose()
                 }
             }
         }
 
-        Component.onCompleted: {
+        function showCurrent() {
             for (var i = 0; i < root.rows.length; i++)
                 if (root.rows[i].code === root.current) {
                     positionViewAtIndex(i, ListView.Contain)
                     break
                 }
+        }
+        onHeightChanged: {
+            if (!root.opened)
+                Qt.callLater(list.showCurrent)
         }
     }
 }

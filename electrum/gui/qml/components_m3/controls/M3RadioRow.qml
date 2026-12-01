@@ -21,6 +21,9 @@ RadioDelegate {
     property string leadingIconName
 
     readonly property string _headline: headline !== '' ? headline : text
+    // Platurum (fiat-home fix1, review B3): the last press was a swipe (M3SwipeGuard below) — for a screen that acts on
+    // clicked() (Qt emits it after a swipe too) and must tell a tap from a swipe
+    readonly property bool swiped: swipeGuard.swiped
 
     // Platurum (BR-72): a swipe up or down that starts on the row scrolls, it never changes the row (M3SwipeGuard).
     // Qt still emits clicked() (and ButtonGroup.clicked) after such a swipe: read checked / checkedButton, not clicked().

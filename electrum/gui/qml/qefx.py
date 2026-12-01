@@ -56,17 +56,22 @@ class QEFX(QObject, QtEventListener):
     def _first_start(self) -> None:
         """BR-298 (plan v2 D5): on Android, when `use_exchange_rate` was never saved, fiat is turned on ONCE — in the
         currency of the network's country (then the SIM's, the locale's, USD; see initial_currency) unless a currency
-        is saved; the network's country is recorded when known. A saved value, on or off, is never touched"""
+        is saved. The country recorded: when the start chose the currency, the country it came from (the first known of
+        network, SIM, locale — fix1, review A1: a first start in airplane mode abroad then switches at the first known
+        foreign network); when a currency was saved, the network's only (coordinator's decision 7: no switch of a saved
+        currency at the first opening). A saved value, on or off, is never touched"""
         cv = self.config.cv
         if cv.FX_USE_EXCHANGE_RATE.is_set():
             return
         network = self._country.network()
+        decided_for = network
         if not cv.FX_CURRENCY.is_set():
-            countries = (read() for read in (lambda: network, self._country.sim, self._country.locale_region))
-            self.fx.set_currency(initial_currency(countries, self._offered()))
+            decided_for = next((c for c in (read() for read in (lambda: network, self._country.sim,
+                                                                  self._country.locale_region)) if c), '')
+            self.fx.set_currency(initial_currency([decided_for], self._offered()))
         self.fx.set_enabled(True)
-        if network:
-            self.config.FX_COUNTRY = network
+        if decided_for:
+            self.config.FX_COUNTRY = decided_for
         self._logger.info('fx: fiat turned on at the first start')
 
     def _follow_app_state(self) -> None:

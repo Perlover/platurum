@@ -843,7 +843,7 @@ def saved_state_provider(qewallet, documents=None) -> Callable[[], List[SavedSta
         try:
             jobs = [(uri, True) for uri in sorted(lw.saved_state_sources())]
             try:
-                places = [p for p in load_store(wallet.db)['places'] if p.get('kind') == 'file' and p.get('uri')]
+                places = [p for p in load_store(wallet.db)['places'] if p.get('uri')]  # BR-260 (plan v1 D3)
             except Exception:
                 places = []
             jobs += [(p['uri'], False) for p in places if p['uri'] not in dict(jobs)]

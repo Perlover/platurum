@@ -748,7 +748,10 @@ class TestNoSecretInLog(ElectrumTestCase):
                   lnutil.ChannelStateRecord.to_bytes, lnutil.ChannelStateRecord.from_bytes,
                   lnutil.ChannelStateRecord.revocation_store_items, lnutil._parse_channel_states_field,
                   lnutil._channel_states_field, lnchannel.Channel.state_backup_record,
-                  lnworker.LNWallet.wallet_channel_state_records, lnworker.LNWallet.export_channel_backup_records):
+                  lnworker.LNWallet.wallet_channel_state_records, lnworker.LNWallet.export_channel_backup_records,
+                  # track state-carry (BR-299): field 5 carries the same records, imported from another instance
+                  lnutil._channel_carried_field, lnutil._parse_channel_carried_field,
+                  lnworker.LNWallet.wallet_carried_state_records, lnworker._ss_carried_records):
             lines += [ln.strip() for ln in inspect.getsource(f).split('\n') if 'logger' in ln or re.search(r'\bprint\(', ln)]
         self.assertEqual([
             "self.logger.warning('this wallet has no private keys: its channel backup is encrypted with its xpub')",

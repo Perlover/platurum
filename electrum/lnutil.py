@@ -670,6 +670,7 @@ def is_keyed_channel_backup_str(data: str) -> bool:
 # MUST understand needs a new package version (or a format of its own), never a new type here.
 #   1 — the number of the package; 2 — the node that wrote it; 3 — the channels finished for good (below);
 #   4 — the channel states (BR-267, below);
+#   5 — the state records carried for another instance, and the writer's flags (BR-299, below);
 #   any other type — a later field, skipped by its length (and handed to the caller as is: ChannelBackupPackage.extra).
 CHANNEL_BACKUP_TLV_SEQ = 1   # u64 big-endian: the number of the package, grows with every new package of the wallet
 CHANNEL_BACKUP_TLV_NODE = 2  # 33 bytes: the pubkey of the Lightning node that wrote the package
@@ -688,6 +689,22 @@ _CB_ID_LEN = 32
 CHANNEL_BACKUP_TLV_STATES = 4
 CHANNEL_STATES_FIELD_VERSION = 1
 CHANNEL_STATES_OMITTED = 0x01
+# Platurum (BR-299, track state-carry, plan v2 D1): the state records of channels this wallet IMPORTED from another instance,
+# carried byte for byte so that a restore from this wallet's files keeps them — and marked as carried, so that a reader
+# never orders them by this package's number (they are not this writer's states). The value, frozen by its first release:
+#   u8 field version (1) || u8 flags || compact_size k || k * 32 channel id (strictly ascending) ||
+#   compact_size n || n * (compact_size len || state record v1), records strictly ascending by bytes, each record's id
+#   among the k ids, several records of one channel allowed (a contradiction is carried as it is); an id without a
+#   record: the writer does not vouch for that channel's state
+#   flags: bit 0 = LOCK_AWARE (the writer stops its own channels when a place carries them for another instance — set by
+#   the build of the lock); bits 1-7 are written 0 and never read: the flags say what the WRITER can do, never what the
+#   records mean (a change of their meaning is a new field version)
+# A field this version cannot read (another version, a malformed or cut value, a record of another version, a second
+# field 5) never raises: the package is read with carried_unknown — nothing of the field is handed over, its flag
+# included; the other fields stay readable. The flags are not hashed (channel_backup_package_hash).
+CHANNEL_BACKUP_TLV_CARRIED = 5
+CHANNEL_CARRIED_FIELD_VERSION = 1
+CHANNEL_CARRIED_LOCK_AWARE = 0x01
 
 
 @dataclasses.dataclass(frozen=True)
@@ -703,6 +720,13 @@ class ChannelBackupPackage:
     states_field: bool = False
     states_omitted: bool = False
     states_unknown: bool = False
+    # BR-299 (type 5, plan v2 D1): the carried ids and records as they are; carried_field: the field is there;
+    # carried_lock_aware: flag bit 0; carried_unknown: a field this version cannot read (then all of it is empty)
+    carried_ids: FrozenSet[bytes] = frozenset()
+    carried: Tuple[bytes, ...] = ()
+    carried_field: bool = False
+    carried_lock_aware: bool = False
+    carried_unknown: bool = False
 
 
 class ChannelStateRecordUnknown(Exception):
@@ -886,6 +910,66 @@ def _parse_channel_states_field(value: bytes) -> Tuple[Tuple[bytes, ...], bool, 
         return (), False, True
 
 
+def _channel_carried_field(ids: Iterable[bytes], records: Sequence[bytes], flags: int) -> bytes:
+    """the value of TLV 5 (BR-299, plan v2 D1): sorted ids, sorted records, each record's id among the ids"""
+    id_list = sorted(set(bytes(x) for x in ids))
+    if any(len(x) != _CB_ID_LEN for x in id_list):
+        raise ValueError("a channel id is 32 bytes")
+    rec_list = sorted(set(bytes(r) for r in records))
+    if len(rec_list) != len(records):
+        raise ValueError("a carried record twice")
+    id_set = set(id_list)
+    for r in rec_list:
+        if ChannelStateRecord.from_bytes(r).channel_id not in id_set:
+            raise ValueError("a carried record of a channel not among the carried ids")
+    if not (0 <= int(flags) <= 0xff):
+        raise ValueError("the flags are one byte")
+    vds = BCDataStream()
+    vds.write(bytes([CHANNEL_CARRIED_FIELD_VERSION, int(flags)]))
+    vds.write_compact_size(len(id_list))
+    vds.write(b''.join(id_list))
+    vds.write_compact_size(len(rec_list))
+    for r in rec_list:
+        vds.write_compact_size(len(r))
+        vds.write(r)
+    return bytes(vds.input)
+
+
+def _parse_channel_carried_field(value: bytes) -> Tuple[FrozenSet[bytes], Tuple[bytes, ...], bool, bool]:
+    """(ids, records, lock_aware, unknown) — never raises: a field this version cannot read is `unknown`, and then nothing
+    of it (its flag included) is handed over (BR-299, plan v2 D1 + F5)"""
+    unknown = (frozenset(), (), False, True)
+    try:
+        if len(value) < 2 or value[0] != CHANNEL_CARRIED_FIELD_VERSION:
+            return unknown
+        lock_aware = bool(value[1] & CHANNEL_CARRIED_LOCK_AWARE)  # bits 1-7: never read
+        vds = BCDataStream()
+        vds.write(value[2:])
+        k = vds.read_compact_size()
+        ids = []
+        for _i in range(k):
+            cid = bytes(vds.read_bytes(_CB_ID_LEN))
+            if len(cid) != _CB_ID_LEN or (ids and cid <= ids[-1]):
+                return unknown
+            ids.append(cid)
+        id_set = set(ids)
+        n = vds.read_compact_size()
+        records = []
+        for _i in range(n):
+            size = vds.read_compact_size()
+            r = bytes(vds.read_bytes(size))
+            if len(r) != size or (records and r <= records[-1]):
+                return unknown
+            if ChannelStateRecord.from_bytes(r).channel_id not in id_set:
+                return unknown
+            records.append(r)
+        if vds.can_read_more():
+            return unknown
+        return frozenset(ids), tuple(records), lock_aware, False
+    except Exception:
+        return unknown
+
+
 def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
     """Platurum (BR-259): what "the same package" means — SHA-256 of the sorted records, each after its length. The
     ciphertext cannot be compared (a new nonce at every export), and the number and the node are not records."""
@@ -898,24 +982,40 @@ def channel_backup_records_hash(records: Sequence[bytes]) -> bytes:
 
 
 def channel_backup_package_hash(records: Sequence[bytes], gone: Iterable[bytes] = (),
-                                states: Sequence[bytes] = ()) -> bytes:
+                                states: Sequence[bytes] = (), carried_ids: Iterable[bytes] = (),
+                                carried: Sequence[bytes] = ()) -> bytes:
     """Platurum (BR-259, track restore-lightning, plan v2 Р4): what "the same package" means for a writer and a reader —
     the same records AND the same tombstones. Without tombstones it IS the records' hash (a place written by slice 1 or
     2 keeps its written_hash); with them, SHA-256 of the records' hash || the sorted ids.
     BR-267 (track state-write, plan v2 D3): AND the same state records — without any, the hash above; with them,
     SHA-256(that hash || 0x04 || compact_size n || the sorted records, each after its length). The flags of field 4 are
-    not hashed."""
+    not hashed.
+    BR-299 (track state-carry, plan v2 D2): AND the same carried ids and records (field 5) — with no carried id, the hash
+    above; with k > 0 ids, SHA-256(that hash || 0x05 || compact_size k || the sorted ids || compact_size n || the sorted
+    records, each after its length). The flags of field 5 are not hashed."""
     h = channel_backup_records_hash(records)
     ids = sorted(bytes(x) for x in gone)
     if ids:
         h = hashlib.sha256(h + b''.join(ids)).digest()
     state_records = sorted(bytes(r) for r in states)
-    if not state_records:
+    if state_records:
+        vds = BCDataStream()
+        vds.write(h + bytes([CHANNEL_BACKUP_TLV_STATES]))
+        vds.write_compact_size(len(state_records))
+        for r in state_records:
+            vds.write_compact_size(len(r))
+            vds.write(r)
+        h = hashlib.sha256(bytes(vds.input)).digest()
+    carried_id_list = sorted(set(bytes(x) for x in carried_ids))
+    if not carried_id_list:
         return h
+    carried_records = sorted(bytes(r) for r in carried)
     vds = BCDataStream()
-    vds.write(h + bytes([CHANNEL_BACKUP_TLV_STATES]))
-    vds.write_compact_size(len(state_records))
-    for r in state_records:
+    vds.write(h + bytes([CHANNEL_BACKUP_TLV_CARRIED]))
+    vds.write_compact_size(len(carried_id_list))
+    vds.write(b''.join(carried_id_list))
+    vds.write_compact_size(len(carried_records))
+    for r in carried_records:
         vds.write_compact_size(len(r))
         vds.write(r)
     return hashlib.sha256(bytes(vds.input)).digest()
@@ -935,7 +1035,9 @@ def channel_backup_tombstones(records: Sequence[bytes], gone: Iterable[bytes]) -
 
 def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes],
                                  gone: Optional[Iterable[bytes]] = None,
-                                 states: Optional[Sequence[bytes]] = None, states_omitted: bool = False) -> bytes:
+                                 states: Optional[Sequence[bytes]] = None, states_omitted: bool = False,
+                                 carried_ids: Optional[Iterable[bytes]] = None, carried: Sequence[bytes] = (),
+                                 carried_flags: int = 0) -> bytes:
     vds = BCDataStream()
     if seq is not None:
         if not (0 <= seq < 2 ** 64):
@@ -961,15 +1063,25 @@ def _channel_backup_package_tail(seq: Optional[int], node: Optional[bytes],
         vds.write(bytes([CHANNEL_BACKUP_TLV_STATES]))
         vds.write_compact_size(len(value))
         vds.write(value)
+    if carried_ids is not None:  # BR-299: None — no field 5 (the package of before)
+        value = _channel_carried_field(carried_ids, carried, carried_flags)
+        vds.write(bytes([CHANNEL_BACKUP_TLV_CARRIED]))
+        vds.write_compact_size(len(value))
+        vds.write(value)
+    elif carried:
+        raise ValueError("carried records need the carried ids")
     return bytes(vds.input or b'')
 
 
 def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
                                    seq: Optional[int] = None, node: Optional[bytes] = None,
                                    gone: Optional[Iterable[bytes]] = None,
-                                   states: Optional[Sequence[bytes]] = None, states_omitted: bool = False) -> str:
+                                   states: Optional[Sequence[bytes]] = None, states_omitted: bool = False,
+                                   carried_ids: Optional[Iterable[bytes]] = None, carried: Sequence[bytes] = (),
+                                   carried_flags: int = 0) -> str:
     """seq, node and the tombstones (Platurum, BR-259) go into the package's tail; without them the package is as BR-258
-    wrote it. BR-267: `states` (a list, also empty) writes field 4; `states_omitted` writes it with flag bit 0."""
+    wrote it. BR-267: `states` (a list, also empty) writes field 4; `states_omitted` writes it with flag bit 0.
+    BR-299: `carried_ids` (also empty) writes field 5 with `carried` and `carried_flags`; None — no field 5."""
     if not records:
         raise ValueError("a channel backup package needs at least one record")
     vds = BCDataStream()
@@ -978,7 +1090,7 @@ def encrypt_channel_backup_package(records: Sequence[bytes], key: bytes, *,
     for record in records:
         vds.write_compact_size(len(record))
         vds.write(record)
-    tail = _channel_backup_package_tail(seq, node, gone, states, states_omitted)
+    tail = _channel_backup_package_tail(seq, node, gone, states, states_omitted, carried_ids, carried, carried_flags)
     if tail:
         vds.write(tail)
     nonce = crandom.get_rand_bytes(_CB_NONCE_LEN)
@@ -1038,6 +1150,7 @@ def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPacka
     vds.write(package)
     seq, node, gone, extra = 0, None, frozenset(), {}
     states, states_field, states_omitted, states_unknown = (), False, False, False
+    carried_ids, carried, carried_field, carried_lock_aware, carried_unknown = frozenset(), (), False, False, False
     try:
         records = _parse_channel_backup_records(vds)
         while vds.can_read_more():
@@ -1061,12 +1174,20 @@ def parse_channel_backup_package_with_tail(package: bytes) -> ChannelBackupPacka
                 else:
                     states, states_omitted, states_unknown = _parse_channel_states_field(bytes(value))
                 states_field = True
+            elif field_type == CHANNEL_BACKUP_TLV_CARRIED:  # BR-299: never raises (plan v2 D1)
+                if carried_field:  # a second field 5: not a package of this version's writer
+                    carried_ids, carried, carried_lock_aware, carried_unknown = frozenset(), (), False, True
+                else:
+                    carried_ids, carried, carried_lock_aware, carried_unknown = _parse_channel_carried_field(bytes(value))
+                carried_field = True
             else:  # another type: a later field, skipped by its length (kept as is for a later reader, BR-270)
                 extra[field_type] = bytes(value)
     except transaction.SerializationError as e:
         raise ChannelBackupPackageError(f"malformed channel backup package: {e}") from e
     return ChannelBackupPackage(records=records, seq=seq, node=node, gone=gone, extra=extra, states=states,
-                                states_field=states_field, states_omitted=states_omitted, states_unknown=states_unknown)
+                                states_field=states_field, states_omitted=states_omitted, states_unknown=states_unknown,
+                                carried_ids=carried_ids, carried=carried, carried_field=carried_field,
+                                carried_lock_aware=carried_lock_aware, carried_unknown=carried_unknown)
 
 class ScriptHtlc(NamedTuple):
     redeem_script: bytes

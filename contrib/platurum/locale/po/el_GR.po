@@ -444,6 +444,10 @@ msgstr "Λάθος τύπος κλειδιού"
 msgid "Unsupported wallet type"
 msgstr "Μη υποστηριζόμενος τύπος πορτοφολιού"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -453,6 +457,34 @@ msgstr "Το {} περιέχει νεότερη κατάσταση του καν
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "Το {} περιέχει άλλη κατάσταση του καναλιού με {}: το χρησιμοποίησαν δύο συσκευές. Τίποτα δεν αντικαθίσταται."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: το αρχείο αντιγράφου ασφαλείας διαγράφηκε από αυτό. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} δεν απαντά. Οι νέες αλλαγές υπάρχουν προς το παρόν μόνο σε αυτό το τηλέφωνο."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: η πρόσβαση στον λογαριασμό ανακλήθηκε. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: το αρχείο δεν υπάρχει πια ή δεν επιτρέπεται πλέον η πρόσβαση. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Έλεγχος του Google Drive…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Έλεγχος αρχείου…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -492,11 +524,6 @@ msgstr "{}: αυτό το πορτοφόλι δεν μπορεί να ανοίξ
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Το αντίγραφο ασφαλείας γράφτηκε στο {}. {}: χωρίς πρόσβαση."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: το αρχείο δεν υπάρχει πια ή δεν επιτρέπεται πλέον η πρόσβαση. Οι νέες αλλαγές υπάρχουν μόνο σε αυτό το τηλέφωνο."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -579,10 +606,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Αντίγραφο μόνο σε αυτό το τηλέφωνο"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Έλεγχος αρχείου…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -602,14 +625,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Επανεγγραφή"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: χωρίς πρόσβαση · το πορτοφόλι θα δοκιμάσει ξανά"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -623,6 +646,14 @@ msgstr "Το αρχείο του αντιγράφου είναι κατεστρ�
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Χωρίς πρόσβαση στην τοποθεσία του αντιγράφου"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Χωρίς πρόσβαση: το αρχείο στο Google Drive διαγράφηκε"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Χωρίς πρόσβαση: η πρόσβαση στο Google Drive ανακλήθηκε"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -663,6 +694,10 @@ msgstr[0] "Στο αντίγραφο ασφαλείας: {} κανάλι"
 msgstr[1] "Στο αντίγραφο ασφαλείας: {} κανάλια"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · κρυφός φάκελος εφαρμογής"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Μνήμη τηλεφώνου · αντιγράφεται από το Syncthing ή άλλη εφαρμογή"
 
@@ -673,6 +708,14 @@ msgstr "Μόνο μνήμη τηλεφώνου: δεν προστατεύει α
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Κοινοποίηση αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Δεν υπάρχουν υπηρεσίες Google σε αυτό το τηλέφωνο: επιλέξτε ένα αρχείο."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Δεν δόθηκε πρόσβαση στο Google Drive. Επιλέξτε άλλη τοποθεσία ή δοκιμάστε ξανά."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -714,6 +757,10 @@ msgstr "Ο κόμβος {node} απάντησε: το αίτημα κλεισί�
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "Ο κόμβος {node} απαντά, οπότε το πορτοφόλι δεν κλείνει το κανάλι από το αποθηκευμένο αντίγραφο. Ζητήστε του να κλείσει το κανάλι: «Αίτημα αναγκαστικού κλεισίματος»."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Ένα αρχείο αντιγράφου ασφαλείας δεν απάντησε εγκαίρως ή δεν μπορεί να διαβαστεί τώρα: μπορεί να μην είναι προσβάσιμο ή να είναι αργό (αρχείο σε cloud). Ελέγξτε την πρόσβαση σε αυτό και δοκιμάστε ξανά. Ένα αντίγραφο ασφαλείας που δεν έχετε πια μπορεί να αφαιρεθεί: ένα αρχείο από τη λίστα στη σελίδα επαναφοράς, μια τοποθεσία από τις Ρυθμίσεις → «Αντίγραφο ασφαλείας καναλιών»."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -892,8 +939,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Στις ρυθμίσεις δικτύου είναι ενεργός ένας μεσολαβητής (proxy): μπορεί να κάνει έναν κόμβο που λειτουργεί να φαίνεται σιωπηλός, οπότε το πορτοφόλι δεν κλείνει το κανάλι μόνο του. Εξακολουθεί να ζητά από τον κόμβο {node} να το κλείσει. Απενεργοποιήστε τον μεσολαβητή ή κλείστε το κανάλι μόνοι σας."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Ένα αρχείο αντιγράφου ασφαλείας —ένα από τη λίστα στη σελίδα επαναφοράς ή το δικό αρχείο αντιγράφου ασφαλείας αυτού του πορτοφολιού— δεν μπορεί να διαβαστεί τώρα. Ελέγξτε την πρόσβαση σε αυτό ή αφαιρέστε από τη λίστα στη σελίδα επαναφοράς ένα αρχείο που δεν έχετε πια· το πορτοφόλι δοκιμάζει ξανά κάθε φορά που ανοίγει."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Ένα αρχείο αντιγράφου ασφαλείας —ένα από τη λίστα στη σελίδα επαναφοράς ή η δική τοποθεσία αντιγράφου ασφαλείας αυτού του πορτοφολιού— δεν μπορεί να διαβαστεί τώρα. Ελέγξτε την πρόσβαση σε αυτό ή αφαιρέστε ένα αντίγραφο ασφαλείας που δεν έχετε πια: ένα αρχείο από τη λίστα στη σελίδα επαναφοράς, μια τοποθεσία από τις Ρυθμίσεις → «Αντίγραφο ασφαλείας καναλιών»· το πορτοφόλι δοκιμάζει ξανά κάθε φορά που ανοίγει."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1021,6 +1068,10 @@ msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} και {} ακόμη τοποθεσία · ενημερώνεται μόνο του"
 msgstr[1] "{} και {} ακόμη τοποθεσίες · ενημερώνεται μόνο του"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Χωρίς πρόσβαση στο Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1267,6 +1318,14 @@ msgstr "Ένα σύνολο λέξεων — Lightning σε μία συσκευ�
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Αυτά τα κανάλια τα άνοιξε ο κόμβος Lightning άλλης συσκευής με τις ίδιες λέξεις κλειδιά."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Δεν δόθηκε πρόσβαση στο Google Drive. Δοκιμάστε ξανά ή ανοίξτε ένα αρχείο αντιγράφου ασφαλείας."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Δεν υπάρχει αντίγραφο ασφαλείας αυτού του πορτοφολιού στο Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8020,6 +8079,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Πού θα φυλάσσεται"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Δεν υπάρχουν υπηρεσίες Google σε αυτό το τηλέφωνο: επιλέξτε ένα αρχείο."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Σύνδεση με το Google Drive…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Κρυπτογραφημένο με κλειδί από τις λέξεις κλειδιά του πορτοφολιού σας (και τις προσαρμοσμένες λέξεις, αν τις προσθέσατε): η Google δεν μπορεί να το διαβάσει. Φυλάσσεται σε κρυφό φάκελο εφαρμογής του λογαριασμού σας και ενημερώνεται από μόνο του όταν προστίθεται κανάλι και μετά από πληρωμές."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8054,10 +8133,6 @@ msgid "A file you choose"
 msgstr "Ένα αρχείο της επιλογής σας"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Αυτό το πορτοφόλι δεν έχει ιδιωτικά κλειδιά: δεν γράφει μόνο του το αντίγραφο ασφαλείας. Είναι δυνατή μόνο η «Χειροκίνητη κοινοποίηση»."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Για παράδειγμα σε έναν φάκελο Nextcloud ή σε έναν φάκελο που το Syncthing αντιγράφει σε άλλη συσκευή. Οι «Λήψεις» και άλλοι φάκελοι που υπάρχουν μόνο σε αυτό το τηλέφωνο δεν προστατεύουν από την απώλειά του."
 
@@ -8072,6 +8147,10 @@ msgstr "Χειροκίνητη κοινοποίηση"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Μετά από κάθε νέο κανάλι στέλνετε μόνοι σας το αντίγραφο ασφαλείας: με email, στο Telegram, στο Nextcloud ή σε οποιαδήποτε εφαρμογή. Το άνοιγμα καναλιού δεν το περιμένει."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Μεταβαίνετε στην έκδοση F-Droid; Αποθηκεύστε πρώτα το αρχείο αντιγράφου ασφαλείας: εκείνη η έκδοση δεν βρίσκει το αντίγραφο ασφαλείας στο Google Drive."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8092,6 +8171,10 @@ msgstr "Δεν υπάρχουν ακόμη κανάλια: δεν υπάρχει
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Ανάκτηση κεφαλαίων από αντίγραφο ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Αρχείο, κείμενο, κωδικός QR ή Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8128,6 +8211,18 @@ msgstr "Αν αυτό το πορτοφόλι είχε κανάλια Lightning,
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Προσθήκη άλλου αντιγράφου ασφαλείας"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Εύρεση του αντιγράφου ασφαλείας στο Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Ο ίδιος λογαριασμός Google όπως στο παλιό τηλέφωνο"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Δοκιμή άλλου λογαριασμού"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12210,6 +12305,10 @@ msgstr "Αίτηση μυστικού OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Ένα αρχείο αντιγράφου ασφαλείας —ένα από τη λίστα στη σελίδα επαναφοράς ή το δικό αρχείο αντιγράφου ασφαλείας αυτού του πορτοφολιού— δεν μπορεί να διαβαστεί τώρα. Ελέγξτε την πρόσβαση σε αυτό ή αφαιρέστε από τη λίστα στη σελίδα επαναφοράς ένα αρχείο που δεν έχετε πια· το πορτοφόλι δοκιμάζει ξανά κάθε φορά που ανοίγει."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

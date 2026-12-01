@@ -33,8 +33,9 @@ with set_cloud().
 """
 import os
 import threading
+import time
 import uuid
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from .qesaf import Documents, DocumentInfo, DocumentGone, DocumentNoAccess, DocumentIOError, CLOUD_SCHEME
 
@@ -130,10 +131,27 @@ class NoCloud(CloudDocuments):
         raise self._none(uri)
 
 
+_id_lock = threading.Lock()
+_last_id_ns = 0
+
+
+def _creation_ordered_id() -> str:
+    """an id that sorts by creation (BR-260 track cloud-place, plan v2 E9: of two files of one name the provider takes the
+    earliest made, as the Play provider does by createdTime)"""
+    global _last_id_ns
+    with _id_lock:
+        _last_id_ns = max(time.time_ns(), _last_id_ns + 1)
+        return f'{_last_id_ns:020d}{uuid.uuid4().hex[:8]}'
+
+
 class PlainCloud(CloudDocuments):
     """a cloud kept in `directory`: a file `<id>` holds a document, `<id>.name` its name (names may repeat, as in a real cloud
-    folder; ids never). Switches: `fail` — None, or the error every reading and writing call raises ('no_access', 'gone', 'io');
-    `consent` — connect()'s code; `is_available`. `log`: (method, uri, thread name) of every reading or writing call;
+    folder; ids never, and they sort by creation). Switches: `fail` — None, or the error every reading and writing call raises
+    ('no_access', 'gone', 'io'); `fail_uris` — {uri: one of those}: the error read() of that one document raises;
+    `consent` — connect()'s code; `is_available`; `defer` — connect() keeps its callback in `pending` (answer() calls them)
+    instead of answering at once, as a consent window does; `hold` — an Event ensure_file() waits on.
+    `log`: (method, uri, thread name) of every reading or writing call; `calls`: (method, uri, thread name) of EVERY call of
+    the provider (connect, available, describe, forget… — what «no call before the person's tap» is measured with);
     `done_threads`: the names of the threads that called thread_done()."""
 
     FAILURES = {'no_access': DocumentNoAccess, 'gone': DocumentGone, 'io': DocumentIOError}
@@ -143,12 +161,32 @@ class PlainCloud(CloudDocuments):
         os.makedirs(directory, exist_ok=True)
         self.provider = provider
         self.fail = None  # type: Optional[str]
+        self.fail_uris = {}  # type: Dict[str, str]
         self.consent = 'ok'
         self.is_available = True
+        self.defer = False
+        self.pending = []  # type: List[Callable[[str], None]]
+        self.hold = None  # type: Optional[threading.Event]
         self.forgotten = 0
         self.log = []  # type: List[Tuple[str, str, str]]
+        self.calls = []  # type: List[Tuple[str, str, str]]
         self.done_threads = []  # type: List[str]
         self._lock = threading.Lock()
+
+    def _call(self, method: str, uri: str = '') -> None:
+        with self._lock:
+            self.calls.append((method, uri, threading.current_thread().name))
+
+    def cloud_calls(self) -> List[Tuple[str, str, str]]:
+        """the calls that may reach the account or the network (plan v2 D7)"""
+        with self._lock:
+            return [c for c in self.calls if c[0] in ('connect', 'ensure_file', 'list_backups', 'read', 'write_truncate')]
+
+    def answer(self, code: str) -> None:
+        """the deferred consent windows answer `code` (on the caller's thread: the cells call it on the GUI thread)"""
+        pending, self.pending = self.pending, []
+        for cb in pending:
+            cb(code)
 
     # --- the cells' and the stand's helpers ---
 
@@ -160,7 +198,7 @@ class PlainCloud(CloudDocuments):
 
     def put(self, name: str, data: bytes = b'') -> str:
         """a new file `name` holding `data` (another device's copy, a twin of a name); its URI"""
-        file_id = uuid.uuid4().hex[:20]
+        file_id = _creation_ordered_id()
         path = os.path.join(self.directory, file_id)
         with open(path + '.name', 'w', encoding='utf-8') as f:
             f.write(name)
@@ -171,15 +209,21 @@ class PlainCloud(CloudDocuments):
     # --- the provider part ---
 
     def _record(self, method: str, uri: str = '') -> None:
+        self._call(method, uri)
         with self._lock:
             self.log.append((method, uri, threading.current_thread().name))
         if self.fail is not None:
             raise self.FAILURES[self.fail](f'{self.fail} (plain cloud)')
 
     def available(self):
+        self._call('available')
         return bool(self.is_available)
 
     def connect(self, on_result):
+        self._call('connect')
+        if self.defer:
+            self.pending.append(on_result)
+            return
         on_result(self.consent)
 
     def _names(self) -> List[Tuple[str, str]]:
@@ -192,6 +236,9 @@ class PlainCloud(CloudDocuments):
 
     def ensure_file(self, name):
         self._record('ensure_file')
+        hold = self.hold
+        if hold is not None:
+            hold.wait(30)
         try:
             for uri, n in self._names():
                 if n == name:
@@ -208,11 +255,13 @@ class PlainCloud(CloudDocuments):
             raise DocumentIOError(str(e)) from e
 
     def forget(self):
+        self._call('forget')
         self.forgotten += 1
 
     # --- the documents part ---
 
     def describe(self, uri):
+        self._call('describe', uri)
         path = self.path_of(uri)
         try:
             with open(path + '.name', encoding='utf-8') as f:
@@ -226,6 +275,8 @@ class PlainCloud(CloudDocuments):
     def read(self, uri, max_bytes):
         path = self.path_of(uri)
         self._record('read', uri)
+        if uri in self.fail_uris:
+            raise self.FAILURES[self.fail_uris[uri]](f'{self.fail_uris[uri]} (plain cloud, this document)')
         try:
             with open(path, 'rb') as f:
                 return f.read(max_bytes + 1)
@@ -247,6 +298,12 @@ class PlainCloud(CloudDocuments):
             raise DocumentGone(str(e)) from e
         except OSError as e:
             raise DocumentIOError(str(e)) from e
+
+    def persist(self, uri, *, write=True):
+        self._call('persist', uri)
+
+    def release(self, uri):
+        self._call('release', uri)
 
     def thread_done(self):
         with self._lock:

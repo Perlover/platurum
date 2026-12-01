@@ -434,6 +434,10 @@ msgstr ""
 msgid "Unsupported wallet type"
 msgstr ""
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google 云端硬盘"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -443,6 +447,34 @@ msgstr "{} 中保存的与 {} 之间的通道状态比这部手机上的更新�
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} 中有与 {} 之间通道的另一个状态：两台设备都使用过该通道。没有覆盖任何内容。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}：其中的备份文件已被删除。新的更改仅在这部手机上。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} 没有响应。新的更改目前仅在这部手机上。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}：对账号的访问权限已被撤销。新的更改仅在这部手机上。"
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}：文件已不存在或不再允许访问。新的更改仅在这部手机上。"
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "正在检查 Google 云端硬盘……"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "正在检查文件……"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -482,11 +514,6 @@ msgstr "{}：此钱包无法打开该文件，因此不会自行覆盖它。"
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "备份已写入 {}。{}：无法访问。"
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}：文件已不存在或不再允许访问。新的更改仅在这部手机上。"
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -569,10 +596,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "备份仅在这部手机上"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "正在检查文件……"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -591,14 +614,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "重新写入"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr ""
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}：无法访问 · 钱包将重试"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr ""
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -612,6 +635,14 @@ msgstr "备份文件已损坏或不属于此钱包"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "无法访问备份位置"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "无法访问：Google 云端硬盘中的文件已被删除"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "无法访问：对 Google 云端硬盘的访问权限已被撤销"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -651,6 +682,10 @@ msgid_plural "In the backup: {} channels"
 msgstr[0] "备份中：{} 个通道"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google 云端硬盘 · 隐藏的应用文件夹"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "手机存储 · 由 Syncthing 或其他应用复制"
 
@@ -661,6 +696,14 @@ msgstr "仅在手机存储中：手机丢失时无法起到保护作用。"
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "分享备份"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "这部手机上没有 Google 服务：请选择文件。"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "未获得 Google 云端硬盘的访问权限。请选择其他位置或重试。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -702,6 +745,10 @@ msgstr "{node} 已响应：关闭通道的请求已送达。只要还能联系�
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} 有响应，因此钱包不会用已保存的副本关闭通道。请让它关闭通道：“请求强制关闭通道”。"
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "某个备份文件未能及时响应或现在无法读取：它可能无法访问或速度很慢（云端的文件）。请检查对它的访问后重试。您已不再拥有的备份可以移除：文件从恢复页面的列表中移除，位置在设置 → “通道备份”中移除。"
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -877,8 +924,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "网络设置中启用了代理：它可能使正常工作的节点看起来没有响应，因此钱包不会自行关闭通道。钱包仍会请求 {node} 关闭通道。请关闭代理，或自行关闭通道。"
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "某个备份文件——恢复页面列表中的某个文件，或此钱包自己的备份文件——现在无法读取。请检查对它的访问，或在恢复页面上把您已不再拥有的文件从列表中移除；钱包每次打开时都会重试。"
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "某个备份文件——恢复页面列表中的某个文件，或此钱包自己的备份位置——现在无法读取。请检查对它的访问，或移除您已不再拥有的备份：文件从恢复页面的列表中移除，位置在设置 → “通道备份”中移除；钱包每次打开时都会重试。"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1003,6 +1050,10 @@ msgctxt "ChannelBackup"
 msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} 及另外 {} 个位置 · 自动更新"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "无法访问 Google 云端硬盘。"
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1240,6 +1291,14 @@ msgstr "同一组单词——一台设备上的闪电网络"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "这些通道由另一台使用相同助记词的设备上的闪电网络节点打开。"
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "未获得 Google 云端硬盘的访问权限。请重试，或打开备份文件。"
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Google 云端硬盘中没有此钱包的备份。"
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -7930,6 +7989,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "保存位置"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google 云端硬盘"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "此钱包没有私钥：它不会自行写入备份。只能“手动分享”。"
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "这部手机上没有 Google 服务：请选择文件。"
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "正在连接 Google 云端硬盘……"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "使用由您的助记词（以及自定义词，如果您添加过）生成的密钥加密：Google 无法读取。保存在您账号的隐藏应用文件夹中，并在新增通道时和付款后自动更新。"
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -7964,10 +8043,6 @@ msgid "A file you choose"
 msgstr "您选择的文件"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "此钱包没有私钥：它不会自行写入备份。只能“手动分享”。"
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "例如 Nextcloud 文件夹，或 Syncthing 复制到另一台设备的文件夹。“下载”以及其他只存在于这部手机上的文件夹，在手机丢失时无法起到保护作用。"
 
@@ -7982,6 +8057,10 @@ msgstr "手动分享"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "每次有新通道后，由您自己发送备份：通过电子邮件、Telegram、Nextcloud 或任何应用。打开通道不会等待这一步。"
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "要换用 F-Droid 版本吗？请先保存备份文件：该版本无法在 Google 云端硬盘中找到备份。"
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8002,6 +8081,10 @@ msgstr "还没有通道：没有需要备份的内容。"
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "从备份中找回资金"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "文件、字符串、QR 码或 Google 云端硬盘"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8038,6 +8121,18 @@ msgstr "如果此钱包曾有闪电网络通道，它们的备份可帮助您将
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "添加另一个备份"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "在 Google 云端硬盘中查找备份"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "与旧手机上相同的 Google 账号"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "尝试其他账号"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12099,6 +12194,10 @@ msgstr "请求 OTP 密钥"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "某个备份文件——恢复页面列表中的某个文件，或此钱包自己的备份文件——现在无法读取。请检查对它的访问，或在恢复页面上把您已不再拥有的文件从列表中移除；钱包每次打开时都会重试。"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

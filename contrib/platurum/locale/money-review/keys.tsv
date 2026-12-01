@@ -131,8 +131,15 @@ Preferences	Share full log file	0	implementer		the name of the Settings row, of 
 	Not a master key	0	agent		key validation error
 	Wrong key type	0	agent		key validation error
 	Unsupported wallet type	0	agent		wallet type error
+ChannelBackup	Google Drive	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it.	1	agent	the channel state in the channel backup (BR-267 state-write)	card.state_ahead: tells the person not to force-close from an older state (a revoked state loses the channel)
 ChannelBackup	{} holds another state of the channel with {}: two devices used it. Nothing is overwritten.	0	agent	the channel state in the channel backup (BR-267 state-write)	card.state_conflict: a fact about the file (two devices); no action on funds
+ChannelBackup	{}: the backup file was deleted from it. New changes are only on this phone.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone (as card.noaccess.file)
+ChannelBackup	{} does not answer. New changes are only on this phone for now.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	card line: changes only on this phone for now (as card.noaccess.file)
+ChannelBackup	{}: access to the account was withdrawn. New changes are only on this phone.	1	regex		MONEY_RE: withdrawn
+ChannelBackup	{}: the file is gone or no longer allowed. New changes are only on this phone.	1	agent	the channel backup (BR-259)	card.noaccess.file: changes only on this phone
+ChannelBackup	Checking Google Drive…	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup	Checking the file…	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	This wallet does not back up its channels by itself	1	agent	the channel backup (BR-259)	card.nokeys: no automatic backup
 ChannelBackup	It has no private keys. Share the backup after each new channel.	1	agent	the channel backup (BR-259)	card.nokeys.sub: what the user must do
 ChannelBackup	Share	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -142,7 +149,6 @@ ChannelBackup	Until it is saved outside this phone, the funds in this channel ca
 ChannelBackup	Save manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{}: this wallet cannot open the file, so it does not overwrite it by itself.	1	agent	the channel backup (BR-259)	card.damaged.sub: the file is not overwritten
 ChannelBackup	The backup is written to {}. {}: no access.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	{}: the file is gone or no longer allowed. New changes are only on this phone.	1	agent	the channel backup (BR-259)	card.noaccess.file: changes only on this phone
 ChannelBackup	One of the places is not reachable	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	View	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	The wallet is not unlocked yet: the backup is written once it is.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -162,16 +168,17 @@ ChannelBackup	The new channel has not been sent yet.	1	regex		MONEY_RE: sent
 ChannelBackup	The file “{}” is only on this phone.	1	agent	the channel backup (BR-259)	card.phone.local: a file only on this phone
 ChannelBackup	Protect	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Backup only on this phone	1	agent	the channel backup (BR-259)	card.phone: the funds are only on this phone
-ChannelBackup	Checking the file…	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	{} and {} more place	1	regex		MONEY_RE: more
 ChannelBackup	Channel backup written	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Choose a place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Write again	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup	{}: no access · the wallet will retry	1	agent	the channel backup (BR-259)	in.place: why a channel is unprotected
 ChannelBackup	Retry	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	{}: no access · the wallet will retry	1	agent	the channel backup (BR-259)	in.place: why a channel is unprotected
 ChannelBackup	{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file.	1	agent	the channel backup (BR-259)	card.othernode: another device writes the file
 ChannelBackup	The backup file is damaged or not this wallet’s	1	agent	the channel backup (BR-259)	card.damaged: the backup file is damaged
 ChannelBackup	No access to the backup place	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	No access: the file in Google Drive was deleted	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup	No access: access to Google Drive was withdrawn	1	regex		MONEY_RE: withdrawn
 ChannelBackup	No access: the file is gone or no longer allowed	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Could not write to this file: {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	This file holds the backup of another wallet. Choose another file.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -180,9 +187,12 @@ ChannelBackup	will be written when the first channel opens	0	agent	the channel b
 ChannelBackup	written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Written {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	In the backup: {} channel	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	Google Drive · hidden app folder	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	Phone memory · copied by Syncthing or another app	1	agent	the channel backup (BR-259)	opt.local.synced: counts as outside the phone
 ChannelBackup	Phone memory only: it does not protect against losing the phone.	1	agent	the channel backup (BR-259)	opt.local.no.sub: does not protect against loss
 ChannelBackup	Share the backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup	No Google services on this phone: choose a file.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup	Google Drive access was not given. Choose another place or try again.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	In the channel backup · {}, {}	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup	Only on this phone	1	agent	the channel backup (BR-259)	details.phone: only on this phone
 ChannelBackup	Not in the backup yet	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
@@ -192,6 +202,7 @@ ChannelBackup	State written · No. {} · {}	0	agent	the channel state in the cha
 ChannelBackup	State not written since {}	0	agent	the channel state in the channel backup (BR-267 state-write)	details.state.pending: a time
 ChannelBackup	{node} answered: the request to close the channel is delivered. While the node can be reached, the wallet never closes the channel from the saved copy.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 ChannelBackup	{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
+ChannelBackup	A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	the refusal of closing a channel from its saved state (as the unread text before, BR-296)
 ChannelBackup	A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
 ChannelBackup	A payment was in progress when this copy was last saved: it may be out of date, so the channel cannot be closed from it.	1	regex		MONEY_RE: payment
 ChannelBackup	The saved state of this channel must not be published. Only {node} can close the channel now.	1	implementer	closing a channel from its saved state (BR-296)	the window authorises publishing a commitment, or says why not / where the funds are
@@ -230,7 +241,7 @@ ChannelBackup	This copy was saved on {date} at {time}. If payments were sent or 
 ChannelBackup	This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Wait instead: the wallet then asks {node} again while it is open, closes nothing while {node} answers, and closes the channel from this copy only at the deadline you choose (one day or 7 days).	1	regex		MONEY_RE: payments
 ChannelBackup	A newer saved state of this channel was found in a backup file: it was used after you chose the wait. The wallet waits: add the newest backup file or check the files on the restore page.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup	A proxy is on in the network settings: it can make a working node look silent, so the wallet does not close the channel by itself. It still asks {node} to close it. Turn the proxy off, or close the channel yourself.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
-ChannelBackup	A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened.	1	implementer	the wait of closing a channel from its saved state (BR-302)	fix round 1: what the wallet does with the channel by itself, or why not, or which file it depends on
+ChannelBackup	A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	the deadline refusal of closing a channel from its saved state (as the unread text before)
 ChannelBackup	We will close the channel ourselves {when} ({date}) if {node} does not answer.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup	The deadline has passed, but the wallet did not close the channel by itself: {reason} It tries again each time it is opened.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
 ChannelBackup	The deadline has passed: the wallet closes the channel from the saved copy at its next check, if {node} still does not answer.	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
@@ -260,6 +271,7 @@ ChannelBackup	Share manually · you send it after opening	1	regex		MONEY_RE: sen
 ChannelBackup	{} · updates by itself · and manually	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.mixed: the place
 ChannelBackup	{} · updates by itself	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	row.auto: the place
 ChannelBackup	{} and {} more · updates by itself	1	regex		MONEY_RE: more
+ChannelBackup	No access to Google Drive.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	No access to the file.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.why.noaccess: why a place failed
 ChannelBackup	{} does not answer.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.why.offline: why a place failed
 ChannelBackup	Writing takes too long.	0	agent	the own opening that waits for the channel backup (BR-259 open-gate)	own.why.timeout: why a place failed
@@ -315,6 +327,8 @@ ChannelBackup	Open · needs a request to close	1	agent	the step «Get your Light
 ChannelBackup	Already closed · the funds come after the channel delay	1	regex		MONEY_RE: funds
 ChannelBackup	One set of words — Lightning on one device	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.othernode: one seed, Lightning on one device
 ChannelBackup	These channels were opened by the Lightning node of another device with the same seed.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.othernode.sub: who opened these channels
+ChannelBackup	Google Drive access was not given. Try again, or open a backup file.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup	There is no backup of this wallet in Google Drive.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup	The wallet stopped before the backup was loaded. Open the wallet and add the backup again.	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning, fix round 1)	a source not finished because the wallet stopped: no promise about funds
 ChannelBackup	Request closing	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	the auth message of the close request
 ChannelBackup	Not read yet	1	implementer	the wait of closing a channel from its saved state (BR-302)	the wallet publishes a commitment by itself at a deadline the person chose, or says why not / what it did / which file it depends on
@@ -1044,6 +1058,11 @@ RbfCancelDialog|	Ok	0	agent		generic button
 ChannelBackup|	Channel backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	With the channels, the backup keeps their state between payments. If the other node does not answer, you can close a channel yourself from its saved state: at once, or after a wait you choose. If the phone is lost during a payment, only the node can close the channel.	1	regex		MONEY_RE: payments
 ChannelBackup|	Where to keep it	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
+ChannelBackup|	Google Drive	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup|	This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.	1	agent	the channel backup (BR-259)	opt.nokeys: no automatic backup
+ChannelBackup|	No Google services on this phone: choose a file.	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup|	Connecting Google Drive…	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup|	Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments.	1	regex		MONEY_RE: payments
 ChannelBackup|	“%1”	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	This file is in the phone’s memory. Does Syncthing or another app copy its folder to another device?	1	agent	the channel backup (BR-259)	opt.local.q: decides what protects the funds
 ChannelBackup|	Yes, it is copied	1	agent	the channel backup (BR-259)	opt.local.yes: the answer that makes a file count as a protection
@@ -1052,16 +1071,17 @@ ChannelBackup|	Syncthing or another app copies this folder	0	agent	the channel b
 ChannelBackup|	The sync app brought back an old copy: check its settings.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments.	1	regex		MONEY_RE: payments
 ChannelBackup|	A file you choose	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
-ChannelBackup|	This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible.	1	agent	the channel backup (BR-259)	opt.nokeys: no automatic backup
 ChannelBackup|	For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it.	1	agent	the channel backup (BR-259)	opt.file.sub: which folders protect against losing the phone
 ChannelBackup|	Add another file	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	Share manually	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.	1	regex		MONEY_RE: send
+ChannelBackup|	Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive.	1	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	moving to the build without the cloud loses the backup unless saved as a file
 ChannelBackup|	The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed.	1	regex		MONEY_RE: funds
 ChannelBackup|	Share the backup	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	A file, a string or a QR code, to any app. Does not count as saved.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	No channels yet: there is nothing to back up.	0	agent	the channel backup (BR-259)	a label, a place or a state without a promise about funds
 ChannelBackup|	Get funds back from a backup	1	regex		MONEY_RE: funds
+ChannelBackup|	A file, a string, a QR code or Google Drive	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup|	A file, a string or a QR code	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	settings.restore.sub: the kinds of source
 GenericShareDialog|	Copy	0	agent		generic copy button
 GenericShareDialog|	Share	0	agent		generic share button
@@ -1071,6 +1091,9 @@ ChannelBackup|	Close	0	agent	the step «Get your Lightning funds back» (BR-259 
 ChannelBackup|	Scan a backup QR code	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.scan: a source
 ChannelBackup|	If this wallet had Lightning channels, their backup helps you get the funds back to this phone.	1	regex		MONEY_RE: funds
 ChannelBackup|	Add another backup	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.add: a source
+ChannelBackup|	Find the backup in Google Drive	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup|	The same Google account as on the old phone	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
+ChannelBackup|	Try another account	0	implementer	the Google Drive place of the channel backup (BR-260 cloud-place)	a label, a place or a state without a promise about funds
 ChannelBackup|	Open a backup file	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.file: a source
 ChannelBackup|	Paste a backup string	0	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.paste: a source
 ChannelBackup|	Only this wallet opens the backup: the same seed and the same custom words, if you added them. It does not replace the seed.	1	agent	the step «Get your Lightning funds back» (BR-259 restore-lightning)	restore.note: only this wallet opens it; it does not replace the seed

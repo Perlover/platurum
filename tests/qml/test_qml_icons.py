@@ -53,6 +53,8 @@ OLD_PNG_NAMES = {
     'send', 'settings', 'settings_backup_restore', 'share', 'south_west', 'speed', 'swap_horiz', 'sync',
     'verified_user', 'visibility', 'visibility_off', 'vpn_lock', 'warning'}
 NEW_NAMES = {'arrow_forward', 'expand_less'}
+# BR-260 (track cloud-place, the brief: «a new `cloud` master in both sets»): the icon of the Google Drive place
+CLOUD_PLACE_NAMES = {'cloud'}
 
 # the brief: the base of a two-colour icon is the theme's primary. Its amber part (BR-92, the owner's choice by the
 # comparison sheet: "вариант 1"): on the light theme the darker amber #C97B00, on the dark theme the amber of the mark
@@ -575,7 +577,7 @@ class TestEveryNameIsDrawnByBothSets(unittest.TestCase):
     its drawing lie in icons/m3/c and icons/m3/d."""
 
     def test_every_literal_that_names_an_icon_is_drawn_by_c_and_d(self):
-        named, places = OLD_PNG_NAMES | NEW_NAMES, {}
+        named, places = OLD_PNG_NAMES | NEW_NAMES | CLOUD_PLACE_NAMES, {}
         for path in _qml_files():
             if path == CATALOGUE:
                 continue

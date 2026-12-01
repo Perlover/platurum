@@ -442,6 +442,10 @@ msgstr "Sai loại khoá"
 msgid "Unsupported wallet type"
 msgstr "Loại ví không được hỗ trợ"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -451,6 +455,34 @@ msgstr "{} chứa trạng thái mới hơn của kênh với {} so với điện
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} chứa một trạng thái khác của kênh với {}: hai thiết bị đã dùng kênh này. Không có gì bị ghi đè."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: tệp sao lưu đã bị xoá khỏi đó. Thay đổi mới chỉ có trên điện thoại này."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} không phản hồi. Hiện tại thay đổi mới chỉ có trên điện thoại này."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: quyền truy cập tài khoản đã bị thu hồi. Thay đổi mới chỉ có trên điện thoại này."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: tệp không còn hoặc không còn được cấp quyền. Thay đổi mới chỉ có trên điện thoại này."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "Đang kiểm tra Google Drive…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "Đang kiểm tra tệp…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -490,11 +522,6 @@ msgstr "{}: ví không mở được tệp này nên sẽ không tự ghi đè l
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "Bản sao lưu đã được ghi vào {}. {}: không có quyền truy cập."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: tệp không còn hoặc không còn được cấp quyền. Thay đổi mới chỉ có trên điện thoại này."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -577,10 +604,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "Bản sao lưu chỉ có trên điện thoại này"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "Đang kiểm tra tệp…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -599,14 +622,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "Ghi lại"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "Thử lại"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: không có quyền truy cập · ví sẽ thử lại"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "Thử lại"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -620,6 +643,14 @@ msgstr "Tệp sao lưu bị hỏng hoặc không phải của ví này"
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "Không truy cập được nơi lưu bản sao lưu"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "Không có quyền truy cập: tệp trong Google Drive đã bị xoá"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "Không có quyền truy cập: quyền truy cập Google Drive đã bị thu hồi"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -659,6 +690,10 @@ msgid_plural "In the backup: {} channels"
 msgstr[0] "Trong bản sao lưu: {} kênh"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · thư mục ẩn của ứng dụng"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "Bộ nhớ điện thoại · được Syncthing hoặc ứng dụng khác sao chép"
 
@@ -669,6 +704,14 @@ msgstr "Chỉ bộ nhớ điện thoại: không bảo vệ khi mất điện th
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "Chia sẻ bản sao lưu"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "Điện thoại này không có dịch vụ Google: hãy chọn một tệp."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "Không được cấp quyền truy cập Google Drive. Hãy chọn nơi lưu khác hoặc thử lại."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -710,6 +753,10 @@ msgstr "{node} đã phản hồi: yêu cầu đóng kênh đã được chuyển
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} đang phản hồi, nên ví không đóng kênh từ bản sao đã lưu. Hãy yêu cầu nút đóng kênh: “Yêu cầu buộc đóng”."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "Một tệp sao lưu không phản hồi kịp hoặc hiện không đọc được: tệp có thể không truy cập được hoặc chậm (tệp trên đám mây). Hãy kiểm tra quyền truy cập tệp rồi thử lại. Có thể bỏ bản sao lưu mà bạn không còn nữa: tệp thì bỏ khỏi danh sách trên trang khôi phục, nơi lưu thì bỏ trong Cài đặt → “Bản sao lưu kênh”."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -885,8 +932,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "Proxy đang bật trong cài đặt mạng: proxy có thể khiến một nút đang hoạt động trông như im lặng, nên ví không tự đóng kênh. Ví vẫn yêu cầu {node} đóng kênh. Hãy tắt proxy, hoặc tự đóng kênh."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "Một tệp sao lưu — một tệp trong danh sách trên trang khôi phục, hoặc tệp sao lưu riêng của ví này — hiện không đọc được. Hãy kiểm tra quyền truy cập tệp, hoặc bỏ khỏi danh sách trên trang khôi phục một tệp mà bạn không còn nữa; ví sẽ thử lại mỗi lần được mở."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "Một tệp sao lưu — một tệp trong danh sách trên trang khôi phục, hoặc nơi lưu bản sao lưu riêng của ví này — hiện không đọc được. Hãy kiểm tra quyền truy cập, hoặc bỏ bản sao lưu mà bạn không còn nữa: tệp thì bỏ khỏi danh sách trên trang khôi phục, nơi lưu thì bỏ trong Cài đặt → “Bản sao lưu kênh”; ví sẽ thử lại mỗi lần được mở."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1011,6 +1058,10 @@ msgctxt "ChannelBackup"
 msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
 msgstr[0] "{} và {} nơi khác · tự cập nhật"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "Không có quyền truy cập Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1248,6 +1299,14 @@ msgstr "Một bộ từ — Lightning trên một thiết bị"
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "Các kênh này được mở bởi nút Lightning của một thiết bị khác cùng hạt giống."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "Không được cấp quyền truy cập Google Drive. Hãy thử lại hoặc mở một tệp sao lưu."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "Không có bản sao lưu nào của ví này trong Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -7982,6 +8041,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "Nơi lưu"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "Điện thoại này không có dịch vụ Google: hãy chọn một tệp."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "Đang kết nối Google Drive…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "Được mã hoá bằng khoá tạo từ các từ hạt giống của bạn (và từ tuỳ chỉnh, nếu bạn đã thêm): Google không đọc được. Được lưu trong một thư mục ẩn của ứng dụng trong tài khoản của bạn và tự cập nhật khi có kênh mới và sau các khoản thanh toán."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8016,10 +8095,6 @@ msgid "A file you choose"
 msgstr "Tệp do bạn chọn"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "Ví này không có khoá riêng: ví không tự ghi bản sao lưu. Chỉ có thể “Chia sẻ thủ công”."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "Ví dụ trong một thư mục Nextcloud, hoặc thư mục mà Syncthing sao chép sang thiết bị khác. “Tải xuống” và các thư mục khác chỉ có trên điện thoại này không bảo vệ khi mất điện thoại."
 
@@ -8034,6 +8109,10 @@ msgstr "Chia sẻ thủ công"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "Sau mỗi kênh mới, bạn tự gửi bản sao lưu: qua email, Telegram, Nextcloud hoặc ứng dụng bất kỳ. Việc mở kênh không chờ việc này."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "Bạn chuyển sang phiên bản F-Droid? Hãy lưu tệp sao lưu trước: phiên bản đó không tìm được bản sao lưu trong Google Drive."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8054,6 +8133,10 @@ msgstr "Chưa có kênh nào: không có gì để sao lưu."
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "Lấy lại tiền từ bản sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "Một tệp, một chuỗi, mã QR hoặc Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8090,6 +8173,18 @@ msgstr "Nếu ví này từng có kênh Lightning, bản sao lưu của các kê
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "Thêm bản sao lưu khác"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "Tìm bản sao lưu trong Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "Cùng tài khoản Google như trên điện thoại cũ"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "Thử tài khoản khác"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12154,6 +12249,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "Một tệp sao lưu — một tệp trong danh sách trên trang khôi phục, hoặc tệp sao lưu riêng của ví này — hiện không đọc được. Hãy kiểm tra quyền truy cập tệp, hoặc bỏ khỏi danh sách trên trang khôi phục một tệp mà bạn không còn nữa; ví sẽ thử lại mỗi lần được mở."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

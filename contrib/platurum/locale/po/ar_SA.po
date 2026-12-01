@@ -450,6 +450,10 @@ msgstr "نوع مفتاح خاطئ"
 msgid "Unsupported wallet type"
 msgstr "نوع محفظة غير مدعوم"
 
+msgctxt "ChannelBackup"
+msgid "Google Drive"
+msgstr "Google Drive"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -459,6 +463,34 @@ msgstr "يحتوي {} على حالة أحدث للقناة مع {} مما في 
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "يحتوي {} على حالة أخرى للقناة مع {}: استخدمها جهازان. لم يُكتب فوق أي شيء."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the backup file was deleted from it. New changes are only on this phone."
+msgstr "{}: حُذف ملف النسخة الاحتياطية منه. التغييرات الجديدة على هذا الهاتف فقط."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{} does not answer. New changes are only on this phone for now."
+msgstr "{} لا يستجيب. التغييرات الجديدة على هذا الهاتف فقط حاليًا."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: access to the account was withdrawn. New changes are only on this phone."
+msgstr "{}: أُلغي إذن الوصول إلى الحساب. التغييرات الجديدة على هذا الهاتف فقط."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
+msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
+msgstr "{}: الملف غير موجود أو لم يعد الوصول إليه مسموحًا. التغييرات الجديدة على هذا الهاتف فقط."
+
+msgctxt "ChannelBackup"
+msgid "Checking Google Drive…"
+msgstr "جارٍ التحقق من Google Drive…"
+
+msgctxt "ChannelBackup"
+msgid "Checking the file…"
+msgstr "جارٍ التحقق من الملف…"
 
 msgctxt "ChannelBackup"
 msgid "This wallet does not back up its channels by itself"
@@ -498,11 +530,6 @@ msgstr "{}: لا تستطيع هذه المحفظة فتح الملف، لذا �
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
 msgstr "كُتبت النسخة الاحتياطية في {}. {}: لا يوجد وصول."
-
-#, python-brace-format
-msgctxt "ChannelBackup"
-msgid "{}: the file is gone or no longer allowed. New changes are only on this phone."
-msgstr "{}: الملف غير موجود أو لم يعد الوصول إليه مسموحًا. التغييرات الجديدة على هذا الهاتف فقط."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -585,10 +612,6 @@ msgctxt "ChannelBackup"
 msgid "Backup only on this phone"
 msgstr "النسخة الاحتياطية على هذا الهاتف فقط"
 
-msgctxt "ChannelBackup"
-msgid "Checking the file…"
-msgstr "جارٍ التحقق من الملف…"
-
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more place"
@@ -612,14 +635,14 @@ msgctxt "ChannelBackup"
 msgid "Write again"
 msgstr "إعادة الكتابة"
 
+msgctxt "ChannelBackup"
+msgid "Retry"
+msgstr "إعادة المحاولة"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: no access · the wallet will retry"
 msgstr "{}: لا يوجد وصول · ستعيد المحفظة المحاولة"
-
-msgctxt "ChannelBackup"
-msgid "Retry"
-msgstr "إعادة المحاولة"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -633,6 +656,14 @@ msgstr "ملف النسخة الاحتياطية تالف أو لا يخص هذ�
 msgctxt "ChannelBackup"
 msgid "No access to the backup place"
 msgstr "لا يوجد وصول إلى مكان النسخة الاحتياطية"
+
+msgctxt "ChannelBackup"
+msgid "No access: the file in Google Drive was deleted"
+msgstr "لا يوجد وصول: حُذف الملف في Google Drive"
+
+msgctxt "ChannelBackup"
+msgid "No access: access to Google Drive was withdrawn"
+msgstr "لا يوجد وصول: أُلغي إذن الوصول إلى Google Drive"
 
 msgctxt "ChannelBackup"
 msgid "No access: the file is gone or no longer allowed"
@@ -677,6 +708,10 @@ msgstr[4] "في النسخة الاحتياطية: {} قناة"
 msgstr[5] "في النسخة الاحتياطية: {} قناة"
 
 msgctxt "ChannelBackup"
+msgid "Google Drive · hidden app folder"
+msgstr "Google Drive · مجلد مخفي للتطبيق"
+
+msgctxt "ChannelBackup"
 msgid "Phone memory · copied by Syncthing or another app"
 msgstr "ذاكرة الهاتف · ينسخها Syncthing أو تطبيق آخر"
 
@@ -687,6 +722,14 @@ msgstr "ذاكرة الهاتف فقط: لا تحمي من فقدان الهات
 msgctxt "ChannelBackup"
 msgid "Share the backup"
 msgstr "مشاركة النسخة الاحتياطية"
+
+msgctxt "ChannelBackup"
+msgid "No Google services on this phone: choose a file."
+msgstr "لا توجد خدمات Google على هذا الهاتف: اختر ملفًا."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Choose another place or try again."
+msgstr "لم يُمنح الوصول إلى Google Drive. اختر مكانًا آخر أو حاول مرة أخرى."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -728,6 +771,10 @@ msgstr "استجاب {node}: وصل طلب إغلاق القناة. ما دام 
 msgctxt "ChannelBackup"
 msgid "{node} answers, so the wallet does not close the channel from the saved copy. Ask it to close the channel: Request Force-close."
 msgstr "{node} يستجيب، لذا لا تُغلق المحفظة القناة من النسخة المحفوظة. اطلب منه إغلاق القناة: «طلب إغلاق قسري»."
+
+msgctxt "ChannelBackup"
+msgid "A backup file did not answer in time or cannot be read now: it may be out of reach or slow (a file in a cloud). Check access to it and try again. A backup you no longer have can be removed: a file from the list on the restore page, a place in Settings → Channel backup."
+msgstr "لم يستجب أحد ملفات النسخ الاحتياطية في الوقت المحدد أو لا يمكن قراءته الآن: قد يكون بعيد المنال أو بطيئًا (ملف في سحابة). تحقق من الوصول إليه وحاول مرة أخرى. يمكن إزالة نسخة احتياطية لم تعد لديك: الملف من القائمة في صفحة الاستعادة، والمكان من الإعدادات → «النسخة الاحتياطية للقنوات»."
 
 msgctxt "ChannelBackup"
 msgid "A backup file did not answer in time: it may be out of reach or slow (a file in a cloud). Check access to it and try again."
@@ -918,8 +965,8 @@ msgid "A proxy is on in the network settings: it can make a working node look si
 msgstr "الوكيل مفعّل في إعدادات الشبكة: قد يجعل عقدة تعمل تبدو صامتة، لذا لا تُغلق المحفظة القناة من تلقاء نفسها. لا تزال تطلب من {node} إغلاقها. أوقف الوكيل، أو أغلق القناة بنفسك."
 
 msgctxt "ChannelBackup"
-msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
-msgstr "ملف نسخة احتياطية — أحد الملفات في القائمة في صفحة الاستعادة، أو ملف النسخة الاحتياطية الخاص بهذه المحفظة — لا يمكن قراءته الآن. تحقق من الوصول إليه، أو أزل من القائمة في صفحة الاستعادة ملفًا لم يعد لديك؛ تعيد المحفظة المحاولة في كل مرة تُفتح فيها."
+msgid "A backup file — one in the list on the restore page, or this wallet's own backup place — cannot be read now. Check access to it, or remove a backup you no longer have: a file from the list on the restore page, a place in Settings → Channel backup; the wallet tries again each time it is opened."
+msgstr "ملف نسخة احتياطية — أحد الملفات في القائمة في صفحة الاستعادة، أو مكان النسخة الاحتياطية الخاص بهذه المحفظة — لا يمكن قراءته الآن. تحقق من الوصول إليه، أو أزل نسخة احتياطية لم تعد لديك: الملف من القائمة في صفحة الاستعادة، والمكان من الإعدادات → «النسخة الاحتياطية للقنوات»؛ تعيد المحفظة المحاولة في كل مرة تُفتح فيها."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1059,6 +1106,10 @@ msgstr[2] "{} و{} مكانان آخران · تُحدَّث تلقائيًا"
 msgstr[3] "{} و{} أماكن أخرى · تُحدَّث تلقائيًا"
 msgstr[4] "{} و{} مكانًا آخر · تُحدَّث تلقائيًا"
 msgstr[5] "{} و{} مكان آخر · تُحدَّث تلقائيًا"
+
+msgctxt "ChannelBackup"
+msgid "No access to Google Drive."
+msgstr "لا يوجد وصول إلى Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "No access to the file."
@@ -1341,6 +1392,14 @@ msgstr "مجموعة كلمات واحدة — Lightning على جهاز واح�
 msgctxt "ChannelBackup"
 msgid "These channels were opened by the Lightning node of another device with the same seed."
 msgstr "فتحت هذه القنوات عقدة Lightning لجهاز آخر بعبارة الاسترداد نفسها."
+
+msgctxt "ChannelBackup"
+msgid "Google Drive access was not given. Try again, or open a backup file."
+msgstr "لم يُمنح الوصول إلى Google Drive. حاول مرة أخرى، أو افتح ملف نسخة احتياطية."
+
+msgctxt "ChannelBackup"
+msgid "There is no backup of this wallet in Google Drive."
+msgstr "لا توجد نسخة احتياطية لهذه المحفظة في Google Drive."
 
 msgctxt "ChannelBackup"
 msgid "The wallet stopped before the backup was loaded. Open the wallet and add the backup again."
@@ -8167,6 +8226,26 @@ msgctxt "ChannelBackup|"
 msgid "Where to keep it"
 msgstr "أين تُحفظ"
 
+msgctxt "ChannelBackup|"
+msgid "Google Drive"
+msgstr "Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
+msgstr "لا تحتوي هذه المحفظة على مفاتيح خاصة: فهي لا تكتب النسخة الاحتياطية بنفسها. الخيار الوحيد هو «مشاركة يدوية»."
+
+msgctxt "ChannelBackup|"
+msgid "No Google services on this phone: choose a file."
+msgstr "لا توجد خدمات Google على هذا الهاتف: اختر ملفًا."
+
+msgctxt "ChannelBackup|"
+msgid "Connecting Google Drive…"
+msgstr "جارٍ الاتصال بـ Google Drive…"
+
+msgctxt "ChannelBackup|"
+msgid "Encrypted with a key from your seed words (and custom words, if you added them): Google cannot read it. Kept in a hidden app folder of your account and updated by itself when a channel is added and after payments."
+msgstr "مشفّرة بمفتاح من كلمات عبارة الاسترداد (والكلمات المخصصة، إن كنت أضفتها): لا تستطيع Google قراءتها. محفوظة في مجلد مخفي للتطبيق في حسابك وتُحدَّث من تلقاء نفسها عند إضافة قناة وبعد الدفعات."
+
 #, qt-format
 msgctxt "ChannelBackup|"
 msgid "“%1”"
@@ -8201,10 +8280,6 @@ msgid "A file you choose"
 msgstr "ملف تختاره"
 
 msgctxt "ChannelBackup|"
-msgid "This wallet has no private keys: it does not write the backup by itself. Only “Share manually” is possible."
-msgstr "لا تحتوي هذه المحفظة على مفاتيح خاصة: فهي لا تكتب النسخة الاحتياطية بنفسها. الخيار الوحيد هو «مشاركة يدوية»."
-
-msgctxt "ChannelBackup|"
 msgid "For example in a Nextcloud folder, or in a folder Syncthing copies to another device. Downloads and other folders that exist only on this phone do not protect against losing it."
 msgstr "مثلًا في مجلد Nextcloud، أو في مجلد ينسخه Syncthing إلى جهاز آخر. «التنزيلات» والمجلدات الأخرى الموجودة على هذا الهاتف فقط لا تحمي من فقدانه."
 
@@ -8219,6 +8294,10 @@ msgstr "مشاركة يدوية"
 msgctxt "ChannelBackup|"
 msgid "After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it."
 msgstr "بعد كل قناة جديدة ترسل النسخة الاحتياطية بنفسك: بالبريد الإلكتروني، أو إلى Telegram أو Nextcloud أو أي تطبيق. فتح القناة لا ينتظرها."
+
+msgctxt "ChannelBackup|"
+msgid "Moving to the F-Droid version? Save the backup file first: that version does not find the backup in Google Drive."
+msgstr "هل تنتقل إلى إصدار F-Droid؟ احفظ ملف النسخة الاحتياطية أولًا: ذلك الإصدار لا يجد النسخة الاحتياطية في Google Drive."
 
 msgctxt "ChannelBackup|"
 msgid "The file is written to the chosen place. If the backup has not left this phone yet, the funds in your channels can be lost with it; recovery from the words alone is not guaranteed."
@@ -8239,6 +8318,10 @@ msgstr "لا توجد قنوات بعد: لا شيء لنسخه احتياطيً
 msgctxt "ChannelBackup|"
 msgid "Get funds back from a backup"
 msgstr "استعادة الأموال من نسخة احتياطية"
+
+msgctxt "ChannelBackup|"
+msgid "A file, a string, a QR code or Google Drive"
+msgstr "ملف أو نص أو رمز QR أو Google Drive"
 
 msgctxt "ChannelBackup|"
 msgid "A file, a string or a QR code"
@@ -8275,6 +8358,18 @@ msgstr "إذا كانت لهذه المحفظة قنوات Lightning، فستس�
 msgctxt "ChannelBackup|"
 msgid "Add another backup"
 msgstr "إضافة نسخة احتياطية أخرى"
+
+msgctxt "ChannelBackup|"
+msgid "Find the backup in Google Drive"
+msgstr "البحث عن النسخة الاحتياطية في Google Drive"
+
+msgctxt "ChannelBackup|"
+msgid "The same Google account as on the old phone"
+msgstr "حساب Google نفسه الذي على الهاتف القديم"
+
+msgctxt "ChannelBackup|"
+msgid "Try another account"
+msgstr "تجربة حساب آخر"
 
 msgctxt "ChannelBackup|"
 msgid "Open a backup file"
@@ -12429,6 +12524,10 @@ msgstr "طلب سر OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "الشروط والأحكام"
+
+#~ msgctxt "ChannelBackup"
+#~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."
+#~ msgstr "ملف نسخة احتياطية — أحد الملفات في القائمة في صفحة الاستعادة، أو ملف النسخة الاحتياطية الخاص بهذه المحفظة — لا يمكن قراءته الآن. تحقق من الوصول إليه، أو أزل من القائمة في صفحة الاستعادة ملفًا لم يعد لديك؛ تعيد المحفظة المحاولة في كل مرة تُفتح فيها."
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "Wallet “{wallet}”: the channel with {node} is closed from the saved copy. The closing transaction is sent."

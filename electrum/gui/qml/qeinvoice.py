@@ -250,6 +250,28 @@ class QEInvoice(QObject, QtEventListener):
         self._lightningCanSend.satsInt = one // 1000 if one is not None else self._wallet.lightningCanSend.satsInt
         return self._lightningCanSend
 
+    # --- Platurum (BR-310, plan pay-msat v1 D1, D2): «Pay on-chain instead?» decided in msat ---
+    def _lightning_can_send_msat(self) -> int:
+        """the invoice's «Can send» in msat — what lightningCanSend shows before it is floored to the sat (the same
+        snapshot): what one channel can send for an invoice that cannot be split, else the wallet's figure; 0 without
+        a wallet or without Lightning"""
+        if not self._wallet or not self._wallet.isLightning:
+            return 0
+        one = self._one_channel_msat()
+        if one is not None:
+            return one
+        snap = self._wallet._money_snapshot()
+        return int(snap.can_send.total * 1000) if snap else 0
+
+    @pyqtSlot(result=bool)
+    def aboveLightningCanSend(self) -> bool:
+        """PaymentFlow.doPay's «Pay on-chain instead?»: the amount to pay (the entered one, else the invoice's) is above
+        the invoice's «Can send», both in msat; False for an invoice that is not Lightning"""
+        if self.invoiceType != QEInvoice.Type.LightningInvoice:
+            return False
+        amount = self.amountOverride if not self.amountOverride.isEmpty else self.amount
+        return amount.msatsInt > self._lightning_can_send_msat()
+
     statusChanged = pyqtSignal()
     @pyqtProperty(int, notify=statusChanged)
     def status(self):

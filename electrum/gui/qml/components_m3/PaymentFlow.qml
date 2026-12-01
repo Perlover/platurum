@@ -308,12 +308,9 @@ Item {
         // sent an aes reply (QEInvoice.payableAddress), so «Pay on-chain instead?» is never offered for it
         if (invoice.invoiceType == Invoice.LightningInvoice && invoice.payableAddress) {
             // ln invoice with fallback
-            var amountToSend = invoice.amountOverride.isEmpty
-                ? invoice.amount.satsInt
-                : invoice.amountOverride.satsInt
             // Platurum (BR-286, plan invoice-can-send v2 D3): the invoice's «Can send» (one channel's for an invoice
-            // that cannot be split)
-            if (amountToSend > invoice.lightningCanSend.satsInt) {
+            // that cannot be split); BR-310 (plan pay-msat v1 D1): the amount and that figure compared in msat, by Python
+            if (invoice.aboveLightningCanSend()) {
                 lninvoiceButPayOnchain = true
             }
         }

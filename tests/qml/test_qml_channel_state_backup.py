@@ -945,11 +945,12 @@ class TestTheBehindMark(_StateCase):
     the window then offers no «Local Force-close»; S11's line is [card.state_ahead]"""
     maxDiff = None
 
-    def place_with(self, lw, state, *, seq, name='p.txt'):
-        """a place holding our static record and `state` as field 4, its number `seq` (the wallet's counter is 5)"""
+    def place_with(self, lw, *states, seq, name='p.txt'):
+        """a place holding our static records and `states` as field 4, its number `seq` (the wallet's counter is 5)"""
         update_store(lw.wallet.db, lambda st: st.update(package_seq=5))
         records = [r for _c, r in lw.wallet_channel_backup_records()]
-        text = lw.export_channel_backup_records(records, seq=seq, node=lw.node_keypair.pubkey, states=[state.to_bytes()])
+        text = lw.export_channel_backup_records(records, seq=seq, node=lw.node_keypair.pubkey,
+                                                states=[state.to_bytes() for state in states])
         return self.file(name=name, content=(text + '\n').encode())
 
     @staticmethod
@@ -1009,7 +1010,26 @@ class TestTheBehindMark(_StateCase):
         self.assertEqual('Another device with this wallet writes to p.txt. Nothing is overwritten. Its channels can be '
                          'added with “Get your Lightning funds back”.', b.state_view().lines[0])
 
-    async def test_s11_text_and_the_mark_outlive_the_object(self):  # acceptance 5; the object rebuilt
+    async def test_c8_two_behind_channels_both_marked(self):
+        """acceptance 1 «EVERY channel» → acceptance 2 (state-behind fix round 1, review B2): two channels behind in
+        one place, through the real writer — the hand-off marks both, and neither keeps «Local Force-close»"""
+        from electrum.lnchannel import ChanCloseOption
+        lw = self.alice()
+        m1, _t1 = self.pair(lw, own=True)
+        m2, _t2 = self.pair(lw, own=True, seed=b'\x61' * 32)  # its own seed: CHANNEL_SEED again is the same channel id
+        ahead = [dataclasses.replace(m.state_backup_record(lambda *a: 50), ctn=m.get_latest_ctn(LOCAL) + 2, saved_at=60)
+                 for m in (m1, m2)]
+        path = self.place_with(lw, *ahead, seq=9)
+        b, _before = await self.run_writer(lw, path)
+        await self.until(lambda: m1.is_behind() and m2.is_behind(), timeout=3)
+        self.assertEqual((True, 'second_device', True, True, False, False),
+                         (m1.channel_id != m2.channel_id, self.place(lw)['error'], m1.is_behind(), m2.is_behind(),
+                          ChanCloseOption.LOCAL_FCLOSE in m1.get_close_options(),
+                          ChanCloseOption.LOCAL_FCLOSE in m2.get_close_options()))
+
+    async def test_s11_text_and_the_mark_stay_on_the_channel(self):
+        """acceptance 5; then a NEW backup object over the SAME in-memory Channel: the mark is the channel's, not the
+        backup object's (not a restart: a restart is the stand's phase c)"""
         lw = self.alice()
         mine, theirs = self.pair(lw, own=True)
         ours = mine.state_backup_record(lambda *a: 50)

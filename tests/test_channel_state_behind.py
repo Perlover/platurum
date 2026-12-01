@@ -14,6 +14,15 @@ here; ctns counted from the steps a cell makes; the brief's acceptance items.
   record is no mark; the product's save.
 - TestTheRequest (C7b, C7c, C7d, E1, R-NODEFIRST, R-RESTART): «Request» on a behind channel — the node's proof first, the
   request after it, the flag dropped at CLOSED.
+
+Fix round 1 (reviews A and B of tip c31579d24; A's and B's probes taken as cells):
+- TestTheRequest (A1 = B1): a press on a behind channel already WE_ARE_TOXIC (R-RESTART's «the person presses again»,
+  after a rebuilt Channel and the proof) or already REQUESTED_FCLOSE sets the upstream flag, opens the loop's gate, and
+  the next round sends the request.
+- TestTheRequest (B3): a channel not proven behind (no mark; an inert mark), node offline: the upstream flag.
+- TestTheMark C11 (B4): reads the wallet file the product wrote, instead of catching the call to save_db.
+- next_round (found while writing them): the graph harness re-opens every channel it is given, so the round after a
+  proof ran on an OPEN channel; it now runs on the states the channels had.
 """
 import asyncio
 import os
@@ -29,8 +38,12 @@ from electrum.lnworker import ChannelBehind
 from electrum.crypto import sha256
 from electrum.util import OldTaskGroup
 from electrum.interface import GracefulDisconnect
+from electrum.storage import WalletStorage
+from electrum.wallet_db import WalletDB
 
+from . import restore_wallet_from_text__for_unittest
 from . import test_lnpeer as _lp
+from .channel_backup_helpers import AnyKeystoreFactory, ELECTRUM_WORDS, _config, _finish
 from .lnhelpers import create_test_channels
 from .test_lnchannel import force_state_transition
 
@@ -262,11 +275,17 @@ class TestTheMark(_Behind):
                x.is_behind(), self.mark(alice, x, 5), x.is_behind()]
         self.assertEqual([[], False, [], False, [x.channel_id], True], got)
 
-    async def test_c11_the_product_saves_it(self):  # F9: the mark is in the db when the product saves
-        alice, bob = self.wallets()
-        x, bx = self.channels(alice, bob)
-        seen = []
-        real = alice.wallet.save_db
+    async def test_c11_the_product_saves_it(self):
+        """F9 (fix round 1: review B4): the mark is in the wallet FILE as the product left it — a wallet over a file, the
+        channel put into its db by the product's add_new_channel, the file read afresh before and after the mark"""
+        path = os.path.join(self.electrum_path, 'alice-file')
+        config = _config(self, self.TEST_ANCHOR_CHANNELS)
+        alice = _finish(self, restore_wallet_from_text__for_unittest(
+            ELECTRUM_WORDS, path=path, passphrase='alice', password=None, config=config,
+            wallet_factory=AnyKeystoreFactory, encrypt_file=False)['wallet'], config, None)
+        bob = self.create_mock_lnwallet(name='bob')
+        temp, _b = create_test_channels(alice_lnwallet=alice, bob_lnwallet=bob, random_seed=os.urandom(32))
+        x = alice.add_new_channel(temp)
         events = []
 
         def on_channel(wallet, chan):  # a strong reference: callbacks are held weakly
@@ -274,14 +293,14 @@ class TestTheMark(_Behind):
         util.register_callback(on_channel, ['channel'])
         self.addCleanup(util.unregister_callback, on_channel)
 
-        def save():
-            seen.append(dict(x.storage.get(Channel.BEHIND_KEY) or {}))
-            return real()
-        with mock.patch.object(alice.wallet, 'save_db', save):
-            self.mark(alice, x, 4, True)
-            self.mark(alice, x, 4, True)  # unchanged: no save
+        def in_the_file():
+            db = WalletDB(WalletStorage(path).read(), storage=None, upgrade=True)
+            return dict(db.get_dict('channels')[x.channel_id.hex()].get(Channel.BEHIND_KEY) or {})
+        before = in_the_file()
+        self.mark(alice, x, 4, True)
+        self.mark(alice, x, 4, True)  # unchanged: nothing
         await asyncio.sleep(0.05)  # the callback runs on the loop
-        self.assertEqual(([{'ctn': 4, 'final': True}], [x.channel_id]), (seen, events))
+        self.assertEqual(({}, {'ctn': 4, 'final': True}, [x.channel_id]), (before, in_the_file(), events))
 
 
 class TestTheRequest(_Behind):
@@ -328,6 +347,27 @@ class TestTheRequest(_Behind):
             pass
         return p1, p2, w1, w2
 
+    async def next_round(self, a0, b):
+        """the next reconnect round, as the loop runs it once its gate is open: what Alice sends («init» left out). The
+        graph harness re-opens every channel it is given (FUNDED, then mark_open): the round runs on the states the two
+        channels had before it"""
+        states = (a0.get_state(), b.get_state())
+        p1, p2, w1, w2 = self.prepare_peers(a0, b)
+        a0._state, b._state = states
+        sent = []
+        real_send = p1.send_message
+        p1.send_message = lambda name, **kw: (sent.append((name, kw.get('next_commitment_number'))), real_send(name, **kw))[1]
+        try:
+            async with util.async_timeout(3):
+                async with OldTaskGroup() as group:
+                    await group.spawn(p1._message_loop())
+                    await group.spawn(p2._message_loop())
+                    await group.spawn(p1.reestablish_channel(a0))
+                    await group.spawn(p2.reestablish_channel(b))
+        except (GracefulDisconnect, asyncio.TimeoutError, TimeoutError):
+            pass
+        return [m for m in sent if m[0] != 'init']
+
     def money(self, a0, b):
         ctx = b.force_close_tx()
         their_ctn = b.get_latest_ctn(LOCAL)
@@ -364,20 +404,7 @@ class TestTheRequest(_Behind):
         # the next round, as the loop runs it: gated by should_try_to_reestablish_peer
         a0.peer_state = PeerState.DISCONNECTED  # as LNPeerManager does after the disconnect
         self.assertTrue(a0.should_try_to_reestablish_peer())
-        p1, p2, w1, w2 = self.prepare_peers(a0, b)
-        sent = []
-        real_send = p1.send_message
-        p1.send_message = lambda name, **kw: (sent.append((name, kw.get('next_commitment_number'))), real_send(name, **kw))[1]
-        try:
-            async with util.async_timeout(3):
-                async with OldTaskGroup() as group:
-                    await group.spawn(p1._message_loop())
-                    await group.spawn(p2._message_loop())
-                    await group.spawn(p1.reestablish_channel(a0))
-                    await group.spawn(p2.reestablish_channel(b))
-        except (GracefulDisconnect, asyncio.TimeoutError, TimeoutError):
-            pass
-        sent = [m for m in sent if m[0] != 'init']
+        sent = await self.next_round(a0, b)
         self.assertEqual(([('channel_reestablish', 0), ('error', None)], False, CS.WE_ARE_TOXIC),
                          (sent[:2], a0.should_request_force_close, a0.get_state()))
 
@@ -421,3 +448,58 @@ class TestTheRequest(_Behind):
         await self.reestablish(again, b)
         self.assertEqual((CS.WE_ARE_TOXIC, False, True, [REQUEST]),
                          (again.get_state(), again.should_request_force_close, again.is_behind(), again.get_close_options()))
+
+    async def test_r_restart_the_press_again_sends_the_request(self):
+        """R-RESTART's last step (fix round 1: review A1 = B1): the first press died with the process, the node proved
+        it after the restart — WE_ARE_TOXIC, no flag, the loop's gate shut. The person presses «Request» again (the
+        window's default for a toxic channel): the upstream flag, the gate open, and the next round sends the request (a
+        zeroed channel_reestablish, then `error`)"""
+        alice, bob, a, b, a0 = self.old_and_new()
+        self.mark(alice, a0, a.get_latest_ctn(LOCAL))
+        await alice.request_force_close(a0.channel_id)  # the first press, offline: memory only
+        again = Channel(a0.storage, name='a0-again', lnworker=alice, initial_feerate=6000)  # the process restarted
+        alice._channels[a0.channel_id] = again
+        await self.reestablish(again, b)  # the proof
+        again.peer_state = PeerState.DISCONNECTED  # as LNPeerManager does after the disconnect
+        proven = (again.get_state(), again.should_request_force_close, again.should_try_to_reestablish_peer())
+        await alice.request_force_close(again.channel_id)  # the press again
+        pressed = (again.should_request_force_close, getattr(again, 'request_after_proof', None),
+                   again.should_try_to_reestablish_peer())
+        self.assertEqual(((CS.WE_ARE_TOXIC, False, False), (True, None, True)), (proven, pressed))
+        sent = await self.next_round(again, b)  # the gate is open: the loop reconnects
+        self.assertEqual(([('channel_reestablish', 0), ('error', None)], False, CS.WE_ARE_TOXIC),
+                         (sent[:2], again.should_request_force_close, again.get_state()))
+
+    async def test_requested_fclose_the_press_again_sends_the_request(self):
+        """the REQUESTED_FCLOSE sibling (fix round 1: review A1 = B1): a Request pressed before the mark landed went out
+        and left the channel REQUESTED_FCLOSE — the node's channel_reestablish is dropped in that state, so no proof can
+        come. The mark lands; a new press: the upstream flag, the loop's gate open, the next round sends the request"""
+        alice, bob, a, b, a0 = self.old_and_new()
+        await alice.request_force_close(a0.channel_id)  # no mark yet: the upstream flag
+        await self.reestablish(a0, b)  # the flag's round: REQUESTED_FCLOSE, the request sent, the flag served
+        self.mark(alice, a0, a.get_latest_ctn(LOCAL))  # the place read after it
+        a0.peer_state = PeerState.DISCONNECTED
+        before = (a0.get_state(), a0.is_behind(), a0.should_request_force_close, a0.should_try_to_reestablish_peer())
+        await alice.request_force_close(a0.channel_id)  # the press again
+        pressed = (a0.should_request_force_close, getattr(a0, 'request_after_proof', None),
+                   a0.should_try_to_reestablish_peer())
+        self.assertEqual(((CS.REQUESTED_FCLOSE, True, False, False), (True, None, True)), (before, pressed))
+        sent = await self.next_round(a0, b)  # the gate is open: the loop reconnects
+        self.assertEqual(([('channel_reestablish', 0), ('error', None)], False, CS.REQUESTED_FCLOSE),
+                         (sent[:2], a0.should_request_force_close, a0.get_state()))
+
+    async def test_not_behind_offline_keeps_the_upstream_flag(self):
+        """M2 (fix round 1: review B3): «Request» with the node offline on a channel NOT proven behind — no mark, or a
+        mark our local ctn has passed (inert) — is today's: the upstream flag, nothing waits for a proof"""
+        alice, bob = self.wallets()
+        a, b = self.channels(alice, bob)
+        a2, b2 = self.channels(alice, bob)
+        self.mark(alice, a2, 1)
+        pay_and_settle(a2, b2, b'\x06')  # our local ctn passes the mark
+        got = []
+        for chan in (a, a2):
+            chan.peer_state = PeerState.DISCONNECTED
+            await alice.request_force_close(chan.channel_id)
+            got.append((chan.get_latest_ctn(LOCAL), Channel.BEHIND_KEY in chan.storage, chan.is_behind(),
+                        chan.should_request_force_close, getattr(chan, 'request_after_proof', None)))
+        self.assertEqual([(0, False, False, True, None), (2, True, False, True, None)], got)

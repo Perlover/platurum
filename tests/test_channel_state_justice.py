@@ -363,6 +363,25 @@ class TestBR322TheDeleteRule(_Justice):
         self.assertEqual((False, False), (cb.channel_id in b.channel_backups,
                                           cb.channel_id.hex() in b.db.get_dict('imported_channel_backups')))
 
+    async def test_d1b_over_our_withdrawn_commitment(self):
+        """D-1b (plan v2 I1 #7 «M7 ∨ pending», C-J4's fixture; fix1, review B N3 / A F-A4): our commitment from the copy
+        published (`sent`: M7 refuses); withdrawn (the node answered: M7 lets go, the funding unspent → allowed); then
+        the node's revoked commitment confirmed → refused by the pending justice ALONE, the publish record still
+        `withdrawn`; our justice sweep of its to_local verified → allowed"""
+        self.setup_pair()
+        b, cb = self.restore()
+        tip = self.tip(b)
+        out = await b.close_channel_from_saved_state(self.mine.channel_id, trigger='person')
+        sent = (out.state, cb.can_be_deleted())
+        b._ss_withdraw(cb, 'reachable')
+        withdrawn = cb.can_be_deleted()
+        self.verified(b, self.old, tip - 1)
+        pending = (b._ss_entry(self.mine.channel_id.hex())['published']['state'], cb.can_be_deleted())
+        sweep = self.spend(cb.revoked_ctx_sweep(self.old)[1].txin, b.wallet.get_receiving_address())
+        self.verified(b, sweep, tip)
+        self.assertEqual((('sent', False), True, ('withdrawn', False), True),
+                         (sent, withdrawn, pending, cb.can_be_deleted()))
+
     async def test_d2_the_nodes_delayed_spend(self):
         """D-2: the node's own delayed-branch spend of its old to_local in the mempool → refused; confirmed → allowed
         (nothing is left to take)"""
@@ -378,9 +397,11 @@ class TestBR322TheDeleteRule(_Justice):
 
     async def test_d3_no_pending_justice_keeps_todays_rule(self):
         """D-3 (a–e, a-bis): today's rule (allowed) — the funding unspent; a spender the server reports with a height but
-        whose tx the wallet does not have; the node's LATEST commitment confirmed; our own commitment (signed by the old
-        phone) confirmed; the old commitment confirmed but no saved-state entry; the old commitment confirmed with a record
-        whose delayed basepoint is off the curve (the watcher builds nothing either)"""
+        whose tx the wallet does not have — `get_spender` itself answers None for it (fix1, review A F-A3: the claim
+        «step 2 is unreachable in one thread» of `_justice_pending`, asserted, not only its outcome, which step 2 would
+        give too); the node's LATEST commitment confirmed; our own commitment (signed by the old phone) confirmed; the old
+        commitment confirmed but no saved-state entry; the old commitment confirmed with a record whose delayed basepoint
+        is off the curve (the watcher builds nothing either)"""
         got = {}
         self.setup_pair()
         b, cb = self.restore()
@@ -388,7 +409,7 @@ class TestBR322TheDeleteRule(_Justice):
         ftxid, fidx = cb.funding_outpoint.to_str().split(':')
         b.wallet.adb.db.set_spent_outpoint(ftxid, int(fidx), 'ab' * 32)
         b.wallet.adb.add_unverified_or_unconfirmed_tx('ab' * 32, self.tip(b))
-        got['spender without its tx'] = cb.can_be_deleted()
+        got['spender without its tx'] = (b.wallet.adb.get_spender(cb.funding_outpoint.to_str()), cb.can_be_deleted())
         for name, ctx in (('latest', self.latest), ('our own', Transaction(self.mine.force_close_tx().serialize()))):
             b, cb = self.restore()
             self.verified(b, ctx, self.tip(b) - 1)
@@ -402,8 +423,71 @@ class TestBR322TheDeleteRule(_Justice):
                                                  remote_delayed_basepoint=b'\x05' + b'\x11' * 32))
         self.verified(b, self.old, self.tip(b) - 1)
         got['broken record'] = cb.can_be_deleted()
-        self.assertEqual({'unspent': True, 'spender without its tx': True, 'latest': True, 'our own': True, 'no entry': True,
-                          'broken record': True}, got)
+        self.assertEqual({'unspent': True, 'spender without its tx': (None, True), 'latest': True, 'our own': True,
+                          'no entry': True, 'broken record': True}, got)
+
+    def coop_close(self, mine_script, their_script, fee_sat):
+        """a co-operative close of the channel as both parties sign one (each side's own make_closing_tx: the same tx,
+        the funding's 2-of-2 signatures of both), serialized as the chain sees it"""
+        from electrum_ecc import ecdsa_der_sig_from_ecdsa_sig64
+        from electrum.transaction import Sighash
+        our_sig, tx = self.mine.make_closing_tx(mine_script, their_script, fee_sat=fee_sat)
+        their_sig, their_tx = self.theirs.make_closing_tx(their_script, mine_script, fee_sat=fee_sat)
+        self.assertEqual(tx.txid(), their_tx.txid())
+        for side, sig in ((LOCAL, our_sig), (REMOTE, their_sig)):
+            tx.add_signature_to_txin(txin_idx=0, signing_pubkey=self.mine.config[side].multisig_key.pubkey,
+                                     sig=ecdsa_der_sig_from_ecdsa_sig64(sig) + Sighash.to_sigbytes(Sighash.ALL))
+        self.assertTrue(tx.is_complete())
+        return Transaction(tx.serialize())
+
+    async def test_d3c_a_coop_close_keeps_todays_rule(self):
+        """D-3c (plan v2 I2 (c) «a non-commitment spender»; fix1, review B N3 / A F-A4): the funding spent by a
+        co-operative close (no to_local of the node in it), verified → the wallet's spender of the funding is that
+        close, no justice is built from it, today's rule (allowed); the contrast on the same pair: the node's revoked
+        commitment verified instead → refused"""
+        from electrum import bitcoin
+        self.setup_pair()
+        b, cb = self.restore()
+        coop = self.coop_close(bitcoin.address_to_script(b.wallet.get_receiving_address()),
+                               bitcoin.address_to_script(self.nobody()), 1000)
+        self.verified(b, coop, self.tip(b) - 1)
+        got = (b.wallet.adb.get_spender(cb.funding_outpoint.to_str()), cb.revoked_ctx_sweep(coop), cb.can_be_deleted())
+        b2, cb2 = self.restore()
+        self.verified(b2, self.old, self.tip(b2) - 1)
+        self.assertEqual(((coop.txid(), None, True), False), (got, cb2.can_be_deleted()))
+
+    async def test_d3x_an_unexpected_error_allows_deletion_and_logs_its_type(self):
+        """D-3x (plan v2 D1 #6; fix1, review B N4 / A F-A2): no state reaches the `except` of `_justice_pending` today
+        (every call of its steps is total), so the error is FORCED — the floor's fee estimate raises an exception of a
+        type the code does not know — over a pending justice (the node's revoked commitment verified, its to_local
+        unspent: refused before the error) → False: deletion ALLOWED (the plan's choice, today's rule), and one log line
+        per call naming the type only (never its message)"""
+        self.setup_pair()
+        b, cb = self.restore()
+        self.verified(b, self.old, self.tip(b) - 1)
+        before = (cb._justice_pending(), cb.can_be_deleted())
+
+        class Unforeseen(Exception):
+            pass
+        lines = []
+
+        class H(logging.Handler):
+            def emit(self, record):
+                if 'lnchannel' in record.name:
+                    lines.append(record.getMessage())
+        h = H(level=logging.DEBUG)
+        root = logging.getLogger()
+        old_level = root.level
+        root.addHandler(h)
+        root.setLevel(logging.DEBUG)
+        try:
+            with mock.patch('electrum.fee_policy.FeePolicy.estimate_fee', side_effect=Unforeseen('a value: never logged')):
+                during = (cb._justice_pending(), cb.can_be_deleted())
+        finally:
+            root.removeHandler(h)
+            root.setLevel(old_level)
+        self.assertEqual(((True, False), (False, True), ['saved state: no justice pending check: Unforeseen'] * 2),
+                         (before, during, lines))
 
     def with_to_local_value(self, value):
         """a copy of the node's revoked commitment with ONLY its to_local amount replaced (address, ctn kept): the chain
@@ -481,6 +565,48 @@ class TestBR322TheDeleteRule(_Justice):
         got.append(cb.can_be_deleted())
         self.assertEqual(('feerate:5000', [False, True, False]), (b.config.get('fee_policy.default'), got))
 
+    async def test_d3f_a_mempool_sweep_policy_has_the_eta_floor(self):
+        """D-3f, the `mempool:` row (plan v2 D1 4′ «`eta:*` / `mempool:*` → FEERATE_DEFAULT_RELAY»; fix1, review B N1 / A
+        F-A1, B's cell rb1 moved here): `fee_policy.lnwatcher = mempool:1000000`, the network's histogram empty (the
+        batcher's estimate clamped up to the floor) — the boundary is eta's of D-3f (the same size, asserted): the boundary
+        value is dust → deletable and the REAL batcher refuses it; boundary + 1 → refused for deletion and the batcher
+        takes it. Without the clamp of `mempool:` the floor has no estimate, the rule's `except` answers False and the
+        backup is deletable at any value"""
+        from electrum.fee_policy import FeeHistogram
+        self.setup_pair()
+        got = {}
+        sizes = set()
+        for value in (667, 668):
+            b, cb = self.restore()
+            b.config.FEE_POLICY_LIGHTNING = 'mempool:1000000'
+            b.wallet.network.mempool_fees = FeeHistogram()
+            b.wallet.network.mempool_fees.set_data([])
+            ctx = self.with_to_local_value(value)
+            self.verified(b, ctx, self.tip(b) - 1)
+            info = cb.revoked_ctx_sweep(ctx)[1]
+            sizes.add(84 + len(info.txin.make_witness(71 * b'\x00')) // 4)
+            got[value] = (cb.can_be_deleted(), self.batcher(b, info))
+        self.assertEqual(({121}, {667: (True, 'BelowDustLimit'), 668: (False, 'accepted')}), (sizes, got))
+
+    async def test_d3f_dust_at_todays_rate_above_the_floor_is_refused(self):
+        """D-3f, the reverse side of 4′ (plan v2 D1: «dust at today's rates but above the floor stays refused — it may be
+        taken when rates fall»; fix1, review B N5 — until now caught only through MockNetwork's own estimates): eta:2,
+        the network's estimates set HERE to 25 sat/vB at every target, the to_local at D-3f's eta boundary + 1 (the same
+        size, asserted) → the REAL batcher refuses it today (BelowDustLimit) and the rule refuses deletion; the estimates
+        fall to the floor → the batcher takes it, the rule still refuses (until that sweep is confirmed)"""
+        self.setup_pair()
+        b, cb = self.restore()
+        b.config.FEE_POLICY_LIGHTNING = 'eta:2'
+        self.floor_estimates(b, 25000)
+        ctx = self.with_to_local_value(668)
+        self.verified(b, ctx, self.tip(b) - 1)
+        info = cb.revoked_ctx_sweep(ctx)[1]
+        size = 84 + len(info.txin.make_witness(71 * b'\x00')) // 4
+        today = (cb.can_be_deleted(), self.batcher(b, info))
+        self.floor_estimates(b, 1000)
+        self.assertEqual((121, (False, 'BelowDustLimit'), (False, 'accepted')),
+                         (size, today, (cb.can_be_deleted(), self.batcher(b, info))))
+
     async def test_d3g_an_onchain_backup_keeps_todays_rule(self):
         """D-3g: a backup of the same channel restored from the chain (not imported), the node's revoked commitment
         confirmed and its to_local unspent, the saved-state entry present → today's `is_redeemed()`: CLOSED refused,
@@ -536,8 +662,9 @@ class TestBR322TheDeleteRule(_Justice):
     async def test_d5_the_watcher_keeps_watching_an_unspent_to_local(self):
         """D-5 (check F2 + E2): the real watcher pass over the node's revoked commitment deep in the chain (more than 20
         confirmations), its to_local unspent → the justice input is handed to the batcher (recorded) and the pass keeps
-        watching (the channel is never REDEEMED while it may be taken); every output it follows spent more than 20 blocks
-        deep → it stops watching"""
+        watching; every output it follows spent more than 20 blocks deep → it stops watching. Here every output is unspent
+        in the first pass, so «keeps watching» also holds through our unspent to_remote: the justice input ALONE keeping
+        the watch (the channel is never REDEEMED while it may be taken) is D-5b's (fix1, review B N2)"""
         self.setup_pair()
         b, cb = self.restore()
         cb.get_funding_tx = lambda: self.old  # J9's seam: the anchor to_remote path only reads its locktime
@@ -553,6 +680,30 @@ class TestBR322TheDeleteRule(_Justice):
                     self.verified(b, self.spend(info.txin, b.wallet.get_receiving_address()), tip - 25)
             second = await b.lnwatcher.sweep_commitment_transaction(point, self.old)
         self.assertEqual((True, True, False), ('to_local_for_revoked_ctx' in handed, first, second))
+
+    async def test_d5b_the_unspent_justice_input_alone_keeps_the_watch(self):
+        """D-5b (plan v2 I1 #5b, check F2: the REDEEMED-first short-circuit is safe only because the watcher never stops
+        while the justice input may be taken; fix1, review B N2, B's cell rb2 moved here): the real watcher pass, the
+        node's revoked commitment deep, EVERY other output it follows spent deep (our to_remote), the justice input alone
+        unspent → keeps watching; the justice input spent deep too → stops"""
+        self.setup_pair()
+        b, cb = self.restore()
+        cb.get_funding_tx = lambda: self.old  # J9's / D-5's seam: the anchor to_remote path only reads its locktime
+        tip = self.tip(b)
+        self.verified(b, self.old, tip - 30)
+        point = cb.funding_outpoint.to_str()
+        infos = cb.create_sweeptxs_for_their_ctx(self.old)
+        by_name = {v.name: v for v in infos.values() if v is not None}
+        handed = []
+        with mock.patch.object(b.wallet.txbatcher, 'add_sweep_input', lambda key, info: handed.append(info.name)):
+            self.verified(b, self.spend(by_name['their_ctx_to_remote_backup'].txin, b.wallet.get_receiving_address()),
+                          tip - 25)
+            alone = await b.lnwatcher.sweep_commitment_transaction(point, self.old)
+            self.verified(b, self.spend(by_name['to_local_for_revoked_ctx'].txin, b.wallet.get_receiving_address()),
+                          tip - 25)
+            after = await b.lnwatcher.sweep_commitment_transaction(point, self.old)
+        self.assertEqual((['remote_anchor', 'their_ctx_to_remote_backup', 'to_local_for_revoked_ctx'], True, False),
+                         (sorted(by_name), alone, after))
 
     async def test_d6_the_rule_takes_no_lock_under_db_lock(self):
         """D-6 (check F3): J10's recorder on db.lock, adb.lock (= wallet.lock) and lnworker.lock — the rule asked while it

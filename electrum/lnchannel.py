@@ -715,8 +715,14 @@ class ChannelBackup(AbstractChannel):
         """BR-322 (plan v2 D1): the funding is spent (mempool or block) by a commitment of the node that the saved state
         shows revoked, and the to_local the watcher sweeps from it (the same `revoked_ctx_sweep`) has no confirmed spender
         and is not dust at the floor of the sweep policy (4′). Any confirmed spender — ours or the node's — leaves nothing to
-        take; `conf`, never `height()`: a block a server claims without SPV is not a confirmation. Reads the wallet's own
-        history only (no network); an unexpected error → False (today's rule), its type name logged."""
+        take; `conf`, never the bare `_height`: a block a server claims without SPV has a height but `conf == 0`, it is not a
+        confirmation (`TxMinedInfo.height()` hides such a height too). Reads the wallet's own history only (no network).
+        An unexpected error → False, i.e. deletion ALLOWED (today's rule), its type name logged. Unreachable today: every
+        call of the steps is total on its domain — the adb reads are dict lookups, `revoked_ctx_sweep` swallows its own
+        errors, `FeePolicy` falls back to `eta:2` on a bad string, the floor's `estimate_fee` for `feerate:`/`fixed:` reads
+        no network (D-3x forces one). «Allow» is plan v2 D1 #6, the policy of `revoked_ctx_sweep`: an error there means the
+        watcher builds nothing either — true of steps 1–3; past step 3 the watcher hands the input to the batcher whatever
+        this arithmetic says, so an error there would allow deleting a backup whose watcher still sweeps (review A F-A2)."""
         try:
             adb = self.lnworker.wallet.adb
             ctx_txid = adb.get_spender(self.funding_outpoint.to_str())
@@ -724,7 +730,10 @@ class ChannelBackup(AbstractChannel):
                 return False
             ctx = adb.get_transaction(ctx_txid)
             if ctx is None:
-                return False  # unreachable: get_spender drops a spender whose tx is missing (it is LOCAL then)
+                # unreachable in one thread: get_spender drops a spender whose tx is missing (LOCAL) — D-3 asserts
+                # its None; the two reads are not under one adb.lock, so only a removal by another thread between them
+                # lands here, and False is what get_spender answers right after it (the removal drops the spent outpoint)
+                return False
             found = self.revoked_ctx_sweep(ctx)
             if found is None:
                 return False  # the watcher builds no justice here either

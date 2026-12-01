@@ -1097,6 +1097,9 @@ class QEChannelBackup(QObject):
         self._verified_at = {}       # place id -> monotonic time (memory only, edit E2)
         self._retry = {}             # place id -> (attempts, due monotonic)
         self._err_hash = {}          # place id -> the package hash its error was found with
+        # track carry-harden (plan v1 D4, BR-338 E1): place id -> the `known` its last submitted job was judged with
+        # (the coordinator thread only: _round → _due)
+        self._due_known = {}
         self._resched = threading.Event()
         self._stalled = set()
         self._locked = False
@@ -1122,7 +1125,9 @@ class QEChannelBackup(QObject):
         self._cb_channel = self._on_channel_event
         self._cb_channels_updated = self._on_channels_updated_event
         register_callback(self._cb_channel, ['channel'])
-        register_callback(self._cb_channels_updated, ['channels_updated'])
+        # track carry-harden (plan v1 D3, BR-338 F13): the core's own event after a stored carry fact changed (a proof, a
+        # merge) — the same handler; a dedicated name, so that no other listener of channels_updated runs for it
+        register_callback(self._cb_channels_updated, ['channels_updated', 'saved_state_carry'])
         self._coordinator = None
         QEChannelBackup._instances.add(self)
         self._package = self._compute_package_here()
@@ -1234,8 +1239,10 @@ class QEChannelBackup(QObject):
         state records, carry) — on the thread that may read the core's channels (the asyncio loop, or the GUI thread for the
         first look). BR-267 (plan v2 D2, E11): the state records [(channel id, ChannelStateRecord)] of the live channels
         the package carries; with_states=False (the GUI thread's first look, fork 5): None. BR-299 (plan v2 D3, D4):
-        carry — (ids, records, known) of field 5 from the core, asked only with states and while CARRY_STATES is on
-        (the module global, read here at each call); else None"""
+        carry — (ids, records, known) of field 5 from the core, asked only with states; else None. Track carry-harden
+        (plan v1 D2, BR-337 R-CARRY-DOWNGRADE): asked in every round; while CARRY_STATES is off (the module global, read
+        here at each call) only `known` is handed on — (no ids, no records, known): the judge's input, nothing written,
+        the package and its hash the base's"""
         lw = self.lnworker
         records = lw.wallet_channel_backup_records()
         live = lw.channels
@@ -1250,8 +1257,9 @@ class QEChannelBackup(QObject):
         carry = None
         if with_states:
             states = lw.wallet_channel_state_records(frozenset(cid for cid, _r in records), self._saved_at_for)
-            if CARRY_STATES:
-                carry = lw.wallet_carried_state_records(frozenset(cid for cid, _r in records))
+            carry = lw.wallet_carried_state_records(frozenset(cid for cid, _r in records))
+            if not CARRY_STATES:
+                carry = (frozenset(), (), carry[2])
         return records, frozenset(live), finished, incoming, own, unfunded, states, carry
 
     def _saved_at_for(self, cid: bytes, ctn: int, kind: str) -> int:
@@ -1574,7 +1582,16 @@ class QEChannelBackup(QObject):
     def _due(self, p: dict, package: Package, explicit: Set[str], now: float) -> bool:
         """plan v2 Р-Ж: the first round after a load takes every place; then a place written with this hash waits for
         verify_if_stale; a temporary error waits for its retry or a new hash; no_access / gone / unreadable / other_node
-        wait for the next load or the user; second_device / diverged are read again at a new hash"""
+        wait for the next load or the user; second_device / diverged are read again at a new hash. Track carry-harden
+        (plan v1 D4, BR-338 E1): a place stopped `state_ahead` is also read again when `known` differs from the one its
+        last submitted job was judged with (rule (г) branches b/c read `known` and give only `state_ahead`); every True
+        keeps the `known` that job carries"""
+        due = self._due_of(p, package, explicit, now)
+        if due:
+            self._due_known[p['id']] = package.known
+        return due
+
+    def _due_of(self, p: dict, package: Package, explicit: Set[str], now: float) -> bool:
         pid = p['id']
         if not self._first_round_done or pid in explicit:
             return True
@@ -1583,7 +1600,7 @@ class QEChannelBackup(QObject):
         if err in ('no_access', 'gone', 'unreadable', 'other_node'):
             return False
         if err in STOPPED:
-            return changed
+            return changed or (err == 'state_ahead' and self._due_known.get(pid) != package.known)
         if err in TEMPORARY:
             retry = self._retry.get(pid)
             return changed or retry is None or retry[1] <= now

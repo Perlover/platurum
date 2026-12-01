@@ -160,9 +160,11 @@ class TestTheCarryJudge(_Case):
             ('N1-6 field 5 above known', self.j(place_reading(f5=[K1]), carried={CID1: ()}, known={CID1: (K,)},
                                                live=set(), place=own_z),
              (False, 'state_ahead', 'state_ahead', CID1)),
-            # R-CARRY-DOWNGRADE (F6): pinned — a build with the constant off on its own place written with it on
-            ('J-DOWN the residual', self.j(place_reading(f5=[K]), carried=None, known=None, live=set(), place=own_z),
-             (False, 'state_ahead', 'state_ahead', CID1)),
+            # R-CARRY-DOWNGRADE (F6), closed by carry-harden plan v1 D2: a build with the constant off on its own place
+            # written with it on — the job now carries the core's `known` (and no carry); N1-5 keeps «no known → stop»
+            ('J-DOWN with the core\'s known', self.j(place_reading(f5=[K]), carried={}, known={CID1: (K,)}, live=set(),
+                                                    place=own_z),
+             (True, None, 'v', None)),
             ('an unknown field 5', self.j(place_reading(unknown5=True), states=a_states, live={CID1}),
              (False, 'diverged', 'diverged', None)),
         ]

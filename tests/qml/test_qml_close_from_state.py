@@ -913,6 +913,8 @@ class TestFix1ThePageProgress(_Window):
 
 P_MINED_NOW = ('Closed: the closing transaction is in a block. Your part can be taken now; the wallet takes it while it '
                'is open.')
+P_MISSED = ('Kestrel published an old state of the channel and took the funds of that state itself: the wallet did not take '
+            'them in time.')  # BR-324 (track justice-tails, plan v2 §5)
 P_JUSTICE = ('Kestrel published an old state of the channel. The wallet takes the funds of that state, as the protocol '
              'allows.')
 P_OFTEN_6 = ('Open the wallet at least every 6 days until the channel is closed: this way it notices if Kestrel publishes '
@@ -1136,8 +1138,9 @@ class TestBR297ThePageLines(_Window):
         self.assertEqual(('', '', ''), self.read(d))
 
     async def test_c_j3_the_node_took_its_old_to_local_by_the_delay(self):
-        """plan v1 P4: the node's own delayed spend of its old to_local confirmed (the wallet was not open in time) → no
-        line: «The wallet takes the funds» would be false"""
+        """plan v1 P4 + BR-324 (track justice-tails, plan v2 D3): the node's own delayed spend of its old to_local confirmed
+        → «The wallet takes the funds» would be false; the BR-324 line says the node took them and the wallet did not in
+        time (no cause claimed)"""
         b, cb = self.restored(node_ctx=True)
         d = self.details()
         old = self.node_old()
@@ -1147,7 +1150,7 @@ class TestBR297ThePageLines(_Window):
         info = next(v for v in self.theirs.create_sweeptxs_for_our_ctx(old).values()
                     if v is not None and v.name == 'our_ctx_to_local')
         self.confirm(b, TestFix1ThePageProgress.signed_spend(info.txin, self.foreign_address()), tip)
-        self.assertEqual((('justice', P_JUSTICE, ''), ('', '', '')), (before, self.read(d)))
+        self.assertEqual((('justice', P_JUSTICE, ''), ('justice_missed', P_MISSED, '')), (before, self.read(d)))
 
     foreign_address = staticmethod(TestFix1ThePageProgress.foreign_address)
 
@@ -1165,7 +1168,7 @@ class TestBR297ThePageLines(_Window):
     async def test_c_j5_the_nodes_delayed_spend_in_the_mempool(self):
         """review B2, the mirror of C-J3 (plan v1 P4: no line only once the node's delayed-branch spend of its old
         to_local is CONFIRMED — the confirmation of that spend, not of the commitment): the spend in the mempool → still
-        `justice`; mined → no line"""
+        `justice`; mined → BR-324's `justice_missed` (track justice-tails, plan v2 D3)"""
         b, cb = self.restored(node_ctx=True)
         d = self.details()
         old = self.node_old()
@@ -1178,7 +1181,38 @@ class TestBR297ThePageLines(_Window):
         b.wallet.adb.add_unverified_or_unconfirmed_tx(spend.txid(), 0)
         pending = self.read(d)
         self.confirm(b, spend, tip)
-        self.assertEqual((('justice', P_JUSTICE, ''), ('', '', '')), (pending, self.read(d)))
+        self.assertEqual((('justice', P_JUSTICE, ''), ('justice_missed', P_MISSED, '')), (pending, self.read(d)))
+
+    async def test_c_j6_the_nodes_delayed_spend_reorged_back(self):
+        """BR-324 (track justice-tails, plan v2 §3): the node's delayed spend confirmed → `justice_missed`; a reorg puts it
+        back in the mempool → `justice` again (the line needs the spend's confirmation, not its memory)"""
+        b, cb = self.restored(node_ctx=True)
+        d = self.details()
+        old = self.node_old()
+        tip = b.wallet.adb.get_local_height()
+        self.confirm(b, old, tip - 1)
+        info = next(v for v in self.theirs.create_sweeptxs_for_our_ctx(old).values()
+                    if v is not None and v.name == 'our_ctx_to_local')
+        spend = TestFix1ThePageProgress.signed_spend(info.txin, self.foreign_address())
+        self.confirm(b, spend, tip)
+        missed = self.read(d)
+        b.wallet.adb.add_unverified_or_unconfirmed_tx(spend.txid(), 0)
+        self.assertEqual((('justice_missed', P_MISSED, ''), ('justice', P_JUSTICE, '')), (missed, self.read(d)))
+
+    async def test_c_d1_can_delete_follows_the_core_rule(self):
+        """BR-322 (track justice-tails, plan v2 §3 #3): the page's `canDelete` (the overflow menu and «Delete channel») —
+        the node's revoked commitment confirmed, its to_local unspent → False; our justice sweep of it confirmed → True;
+        before any of it → True (today)"""
+        b, cb = self.restored(node_ctx=True)
+        d = self.details()
+        before = d.canDelete
+        old = self.node_old()
+        tip = b.wallet.adb.get_local_height()
+        self.confirm(b, old, tip - 1)
+        pending = d.canDelete
+        sweep = TestFix1ThePageProgress.signed_spend(cb.revoked_ctx_sweep(old)[1].txin, b.wallet.get_receiving_address())
+        self.confirm(b, sweep, tip)
+        self.assertEqual((True, False, True), (before, pending, d.canDelete))
 
 
 class TestTheSignedFloor(_Window):

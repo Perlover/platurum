@@ -63,6 +63,8 @@ from .lnutil import ChannelBackupStorage, ImportedChannelBackupStorage, OnchainC
 from .lnutil import format_short_channel_id
 from .lnutil import ChannelStateRecord, STATE_CLEAN, STATE_STALE, STATE_FINAL
 from .fee_policy import FEERATE_PER_KW_MIN_RELAY_LIGHTNING
+from .fee_policy import FeePolicy, FeeMethod, FEERATE_DEFAULT_RELAY  # Platurum (BR-322): the sweep policy's floor
+from .bitcoin import dust_threshold
 
 if TYPE_CHECKING:
     from .lnworker import LNWallet
@@ -702,10 +704,59 @@ class ChannelBackup(AbstractChannel):
 
     def can_be_deleted(self):
         # Platurum (BR-270, track state-restore, plan v4 D2 = M7): not while our commitment from the saved state is
-        # published and the channel is not REDEEMED — deleting the backup would drop its watcher and lock our to_local
-        if self.is_imported and not self.is_redeemed() and self._saved_state_published():
+        # published and the channel is not REDEEMED — deleting the backup would drop its watcher and lock our to_local.
+        # BR-322 (track justice-tails, plan v2 D1): nor while the node's revoked commitment leaves a to_local this backup's
+        # watcher may still take. REDEEMED is asked first: the auto-removal of a redeemed backup never meets the refusal
+        if self.is_imported and not self.is_redeemed() and (self._saved_state_published() or self._justice_pending()):
             return False
         return self.is_imported or self.is_redeemed()
+
+    def _justice_pending(self) -> bool:
+        """BR-322 (plan v2 D1): the funding is spent (mempool or block) by a commitment of the node that the saved state
+        shows revoked, and the to_local the watcher sweeps from it (the same `revoked_ctx_sweep`) has no confirmed spender
+        and is not dust at the floor of the sweep policy (4′). Any confirmed spender — ours or the node's — leaves nothing to
+        take; `conf`, never the bare `_height`: a block a server claims without SPV has a height but `conf == 0`, it is not a
+        confirmation (`TxMinedInfo.height()` hides such a height too). Reads the wallet's own history only (no network).
+        An unexpected error → False, i.e. deletion ALLOWED (today's rule), its type name logged. Unreachable today: every
+        call of the steps is total on its domain — the adb reads are dict lookups, `revoked_ctx_sweep` swallows its own
+        errors, `FeePolicy` falls back to `eta:2` on a bad string, the floor's `estimate_fee` for `feerate:`/`fixed:` reads
+        no network (D-3x forces one). «Allow» is plan v2 D1 #6, the policy of `revoked_ctx_sweep`: an error there means the
+        watcher builds nothing either — true of steps 1–3; past step 3 the watcher hands the input to the batcher whatever
+        this arithmetic says, so an error there would allow deleting a backup whose watcher still sweeps (review A F-A2)."""
+        try:
+            adb = self.lnworker.wallet.adb
+            ctx_txid = adb.get_spender(self.funding_outpoint.to_str())
+            if not ctx_txid:
+                return False
+            ctx = adb.get_transaction(ctx_txid)
+            if ctx is None:
+                # unreachable in one thread: get_spender drops a spender whose tx is missing (LOCAL) — D-3 asserts
+                # its None; the two reads are not under one adb.lock, so only a removal by another thread between them
+                # lands here, and False is what get_spender answers right after it (the removal drops the spent outpoint)
+                return False
+            found = self.revoked_ctx_sweep(ctx)
+            if found is None:
+                return False  # the watcher builds no justice here either
+            prevout, info = found
+            spender = adb.get_spender(prevout)
+            if spender and adb.get_tx_height(spender).conf > 0:
+                return False
+            return not self._justice_dust_at_floor(info)
+        except Exception as e:
+            self.logger.info(f'saved state: no justice pending check: {type(e).__name__}')
+            return False
+
+    def _justice_dust_at_floor(self, info: SweepInfo) -> bool:
+        """BR-322 (plan v2 D1 4′ + check E1): TxBatch.is_dust's own inequality (txbatcher.py) at the LOWEST fee the sweep
+        policy `fee_policy.lnwatcher` (the batch the watcher uses) can produce — `eta:` / `mempool:` are clamped up to
+        FEERATE_DEFAULT_RELAY (fee_policy.impose_hard_limits_on_fee), `feerate:R` is the person's R, `fixed:N` is N — computed
+        by FeePolicy's own arithmetic, read on every call. True: the batcher refuses this input at every rate of the policy,
+        so the watcher can never take it"""
+        policy = FeePolicy(self.lnworker.config.FEE_POLICY_LIGHTNING)
+        if policy.method in (FeeMethod.ETA, FeeMethod.MEMPOOL):
+            policy = FeePolicy(f'feerate:{FEERATE_DEFAULT_RELAY}')
+        size = 84 + len(info.txin.make_witness(71 * b'\x00')) // 4  # as TxBatch.is_dust: no batching, to p2wpkh
+        return info.txin.value_sats() - policy.estimate_fee(size) <= dust_threshold()
 
     def _saved_state_published(self) -> bool:
         try:

@@ -854,6 +854,11 @@ msgstr "{node} memublikasikan keadaan lama saluran. Dompet mengambil dana dari k
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "{node} memublikasikan keadaan lama saluran dan mengambil sendiri dana dari keadaan itu: dompet tidak mengambilnya tepat waktu."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Salinan ini disimpan pada {date} pukul {time}. Jika setelah saat itu ada pembayaran yang dikirim atau diterima di ponsel lama, atau salinan belum keluar dari ponsel (misalnya tanpa Wi-Fi), salinan ini usang. Maka, jika {node} kembali sebelum dompet mengambil dana dan menyadarinya, node itu mengambil semua yang ada di saluran ini, termasuk bagian Anda yang ditampilkan di atas. Jika {node} hilang untuk selamanya dan tidak memiliki layanan pengawas, tidak ada yang dapat mengambilnya. Tidak yakin? Sebagai gantinya, pilih “Minta tutup paksa”: jika {node} tidak menjawab, dompet menawarkan untuk menunggu satu hari atau 7 hari, dan sementara itu menghubungi {node} lagi."
 

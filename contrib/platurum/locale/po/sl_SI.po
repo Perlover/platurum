@@ -883,6 +883,11 @@ msgstr "Vozlišče {node} je objavilo staro stanje kanala. Denarnica vzame sreds
 
 #, python-brace-format
 msgctxt "ChannelBackup"
+msgid "{node} published an old state of the channel and took the funds of that state itself: the wallet did not take them in time."
+msgstr "Vozlišče {node} je objavilo staro stanje kanala in samo vzelo sredstva tega stanja: denarnica jih ni vzela pravočasno."
+
+#, python-brace-format
+msgctxt "ChannelBackup"
 msgid "This copy was saved on {date} at {time}. If payments were sent or received on the old phone after that moment, or the copy had not left the phone yet (for example, without Wi-Fi), the copy is out of date. Then, if {node} comes back before the wallet takes the funds and notices it, it takes everything in this channel, including your part shown above. If {node} is gone for good and has no watchtower, nobody can take them. Not sure? Choose Request Force-close instead: if {node} does not answer, the wallet offers to wait one day or 7 days, and asks {node} again meanwhile."
 msgstr "Ta kopija je bila shranjena {date} ob {time}. Če so bila po tem trenutku na starem telefonu poslana ali prejeta plačila ali kopija še ni zapustila telefona (na primer brez Wi-Fi), je kopija zastarela. Če se tedaj vozlišče {node} vrne, preden denarnica prevzame sredstva, in to opazi, vzame vse v tem kanalu, vključno z vašim delom, prikazanim zgoraj. Če je vozlišče {node} izginilo za vedno in nima nadzorne službe (watchtower), jih ne more vzeti nihče. Niste prepričani? Raje izberite „Zahtevaj prisilno zaprtje“: če se vozlišče {node} ne odzove, denarnica ponudi, da počakate en dan ali 7 dni, in medtem znova vpraša vozlišče {node}."
 

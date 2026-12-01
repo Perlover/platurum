@@ -202,7 +202,8 @@ class TestWhatTravels(_Restore):
         a, mine, _t = self.old_phone()
         k = r(mine.channel_id, 1, 9, saved_at=1_700_000_555)
         b, ids = self.b_with(a, mine, self.pkg(a, mine, k, seq=7))
-        self.assertEqual((frozenset({mine.channel_id}), (k,), {}), b.wallet_carried_state_records(ids))
+        # carry-harden plan v1 D2: `known` covers every channel with merge records
+        self.assertEqual((frozenset({mine.channel_id}), (k,), {mine.channel_id: (k,)}), b.wallet_carried_state_records(ids))
 
     async def test_w2_a_proof_the_id_only_with_known(self):
         a, mine, _t = self.old_phone()
@@ -231,7 +232,8 @@ class TestWhatTravels(_Restore):
         k1, k2 = r(mine.channel_id, 1, 9), r(mine.channel_id, 1, 9, commitment=b'\xab' * 125)
         b, ids = self.b_with(a, mine, self.pkg(a, mine, k1, seq=7), self.pkg(a, mine, k2, seq=8))
         self.assertEqual('conflict', saved_state_verdict(b._ss_entry(mine.channel_id.hex())['records'], {}).verdict)
-        self.assertEqual((frozenset({mine.channel_id}), tuple(sorted([k1, k2])), {}), b.wallet_carried_state_records(ids))
+        self.assertEqual((frozenset({mine.channel_id}), tuple(sorted([k1, k2])), {mine.channel_id: tuple(sorted([k1, k2]))}),
+                         b.wallet_carried_state_records(ids))  # carry-harden plan v1 D2
 
     async def test_w6_a_live_channel_never(self):
         a, mine, _t = self.old_phone()

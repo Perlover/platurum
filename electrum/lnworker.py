@@ -2082,6 +2082,14 @@ def saved_state_verdict(records: Sequence[Mapping], nostate: Mapping[str, int]) 
     for node, seq in dict(nostate or {}).items():  # rule 6: a newer package of that node without a readable field 4
         if node not in seen or int(seq) > seen[node]:
             return SavedStateVerdict('gap', rep, seen, m)
+    # rule 4′ (track carry-harden plan v1 D5, BR-339; after rule 6 — the coordinator's decision of 01.12): a CLEAN winner of
+    # rule 4 needs every record of every losing group ordered against it by ITS OWN provenance — a group's union lets a
+    # record with an empty one (a carried record, a package with no order) or of another node only hide behind its
+    # neighbour's number
+    if len(reps) > 1 and winner_key[0] == STATE_CLEAN:
+        for key, members in groups.items():
+            if key != winner_key and any(not common <= set(s) for _rec, s in members):
+                return SavedStateVerdict('conflict', ctn=m)
     return SavedStateVerdict(rep.kind, rep, seen, m)
 
 
@@ -6112,9 +6120,14 @@ class LNWallet(Logger):
         `record_ids` this wallet does not hold itself (an imported record the package carries); records: the stored bytes
         of each one's merge top (imported_channel_states, never re-serialized), except a channel the node proved revoked
         (imported_channel_proofs), one whose merge verdict is 'gap', and one without an entry — those travel as their id
-        only; known: for an id-only channel that HAS merge records (a proof, a gap), those bytes — a judge input only,
-        never written (D5.3c). Called where the core changes the channels (the asyncio loop). Under db.lock only the
-        copies of the two dicts: nothing else is taken under it (never lnworker.lock / wallet.lock)."""
+        only; known: for every channel that HAS merge records, those bytes — a judge input only, never written (D5.3c).
+        Track carry-harden (plan v1 D1, BR-337 F-A4): a channel with any stored top record this build cannot read (another
+        record version, a broken byte, a record of another channel, a malformed entry) travels as its id only and has no
+        `known` — its stored bytes are never touched; D2 (R-CARRY-DOWNGRADE, remedy E3 of state-carry's review A): `known`
+        covers every channel with readable merge records, whatever qechannelbackup.CARRY_STATES says (the writer asks for it
+        in every round; the constant gates only what is written). Called where the core changes the channels (the asyncio
+        loop). Under db.lock only the copies of the two dicts: nothing else is taken under it (never lnworker.lock /
+        wallet.lock); the bytes are parsed after it."""
         live = self._channels
         ids = frozenset(bytes(x) for x in record_ids if bytes(x) not in live)
         with self.db.lock:
@@ -6125,14 +6138,19 @@ class LNWallet(Logger):
         records, known = [], {}
         for cid in sorted(entries):
             entry = entries[cid]
-            raw = tuple(bytes.fromhex(e['r']) for e in (entry.get('records') or []))
+            try:  # D1: one unreadable record of the top → the whole channel as its id only (never a subset of the top)
+                raw = tuple(bytes.fromhex(e['r']) for e in (entry.get('records') or []))
+                if any(ChannelStateRecord.from_bytes(r).channel_id != cid for r in raw):
+                    continue
+                to_known = cid in proven or saved_state_verdict(entry.get('records') or [],
+                                                                entry.get('nostate') or {}).verdict == 'gap'
+            except Exception:
+                continue
             if not raw:
                 continue
-            if cid in proven or saved_state_verdict(entry.get('records') or [],
-                                                    entry.get('nostate') or {}).verdict == 'gap':
-                known[cid] = tuple(sorted(raw))
-                continue
-            records.extend(raw)
+            known[cid] = tuple(sorted(raw))
+            if not to_known:
+                records.extend(raw)
         return ids, tuple(sorted(records)), known
 
     def export_channel_backup_records(self, records: Sequence[bytes], *, seq: int, node: bytes, gone=(),
@@ -6524,6 +6542,8 @@ class LNWallet(Logger):
                         if meta_up:
                             meta[channel_id.hex()] = new_meta
                         self.wallet.save_db()
+                if merged is not None:  # track carry-harden (plan v1 D3): the carry changed, after the save, outside db.lock
+                    util.trigger_callback('saved_state_carry', self.wallet)
                 return self.CB_ALREADY_PRESENT if d.get(channel_id.hex()) == cb_blob.hex() else self.CB_OLDER_THAN_PRESENT
             replaced = True
         elif channel_id in tombstones:
@@ -7142,11 +7162,15 @@ class LNWallet(Logger):
             return
         if bytes(secret) != ours:
             return
+        written = False
         with self.db.lock:
             proofs = self.db.get_dict('imported_channel_proofs')
             if h not in proofs:
                 proofs[h] = {'ts': int(time.time()), 'nrn': int(nrn), 'ctn': int(verdict.ctn)}
                 self.wallet.save_db()
+                written = True
+        if written:  # track carry-harden (plan v1 D3, BR-338 F13): the carry changed — the channel backup writer's round
+            util.trigger_callback('saved_state_carry', self.wallet)
         self.logger.info(f'saved state: the node proved the saved state of {h[:16]} revoked (next number {nrn})')
 
     # -- the re-read (plan v4 D8) --
@@ -7261,7 +7285,7 @@ class LNWallet(Logger):
                     if good:
                         entry['ids'] = ids
                     sources[key] = entry
-            self._ss_merge_locked(h, cands, {})  # the stored entry gets no gap evidence from a re-read (D8)
+            merged = self._ss_merge_locked(h, cands, {})  # the stored entry gets no gap evidence from a re-read (D8)
             self.wallet.save_db()
             if gap_seen:
                 entry = self._ss_entry(h)
@@ -7270,6 +7294,8 @@ class LNWallet(Logger):
                     ns[node] = max(int(seq), int(ns.get(node, 0)))
                 gap = (saved_state_verdict(entry['records'], entry['nostate']).verdict == STATE_CLEAN
                        and saved_state_verdict(entry['records'], ns).verdict == 'gap')
+        if merged:  # track carry-harden (plan v1 D3, BR-338 F13): after the save, outside db.lock
+            util.trigger_callback('saved_state_carry', self.wallet)
         if unread:
             return 'unread'
         if not carried:

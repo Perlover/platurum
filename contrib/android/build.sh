@@ -30,6 +30,14 @@ else
     exit 1
 fi
 
+# Platurum (BR-260, track cloud-play, plan v2 D3): the build variant, play (default: the owner's phone, Google Play, the website) or
+# libre (F-Droid: no Google code); handed to make_apk.sh in the container as the one -e, a value checked here
+PLATURUM_VARIANT="${PLATURUM_VARIANT:-play}"
+case "$PLATURUM_VARIANT" in
+    play|libre) info "variant $PLATURUM_VARIANT" ;;
+    *) fail "PLATURUM_VARIANT must be play or libre, got '$PLATURUM_VARIANT'" ;;
+esac
+
 # create symlink
 rm -f ${PROJECT_ROOT}/.buildozer
 mkdir -p "${PROJECT_ROOT}/.buildozer_$1"
@@ -103,6 +111,7 @@ docker run --rm \
     --name electrum-android-builder-cont-platurum \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/home/user/wspace/electrum \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT"/.buildozer/.gradle:/home/user/.gradle \
+    -e PLATURUM_VARIANT="$PLATURUM_VARIANT" \
     $DOCKER_RUN_FLAGS \
     --workdir /home/user/wspace/electrum \
     electrum-android-builder-img-platurum \

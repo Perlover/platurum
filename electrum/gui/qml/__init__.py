@@ -60,6 +60,26 @@ def switch_off_label_sync_on_android(plugins: 'Plugins') -> bool:
     return True
 
 
+def install_build_extensions() -> list:
+    """Platurum (BR-260, cloud-play plan v2 D2): a build may carry extra packages inside this one; each that has a callable
+    install_build_extension() gets it called once, at app start, on the main thread. No package is named here: a build
+    without one finds nothing. A failure is logged, never raised. Returns the names of the packages whose call returned."""
+    import importlib
+    import pkgutil
+    done = []
+    for entry in pkgutil.iter_modules(__path__):
+        if not entry.ispkg:
+            continue
+        try:
+            install = getattr(importlib.import_module(f'{__name__}.{entry.name}'), 'install_build_extension', None)
+            if callable(install):
+                install()
+                done.append(entry.name)
+        except Exception as e:
+            get_logger(__name__).warning(f'build extension {entry.name}: {type(e).__name__}: {e}')
+    return done
+
+
 class ElectrumGui(BaseElectrumGui, Logger):
     @profiler
     def __init__(self, config: 'SimpleConfig', daemon: 'Daemon', plugins: 'Plugins'):
@@ -96,6 +116,7 @@ class ElectrumGui(BaseElectrumGui, Logger):
             os.environ["QT_QUICK_CONTROLS_STYLE"] = "Material"
 
         self.gui_thread = threading.current_thread()
+        install_build_extensions()  # Platurum (BR-260): before any QML or wallet load, on the main thread
         self.app = ElectrumQmlApplication(sys.argv, config=config, daemon=daemon, plugins=plugins)
         self.translator = ElectrumTranslator()
         self.app.installTranslator(self.translator)

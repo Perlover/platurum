@@ -9,6 +9,7 @@ One interface, two implementations:
   thread_done() before it ends).
 - PlainDocuments: plain paths (file://...), for the cells and the regtest stand, and on every platform that is not
   Android.
+get_documents() gives them behind RoutedDocuments (BR-260): a cloud place's URI (drive:...) goes to the cloud of qecloud.py.
 
 A place is a URI the user chose: no folder is ever listed, and a sync program's conflict copies (*.sync-conflict-*)
 are never searched (the owner's rule (5), design v2 §10).
@@ -428,18 +429,98 @@ def write_descriptor(pfd, data: bytes) -> None:
         raise DocumentIOError(f'the provider refused the file at its close: {e}') from e
 
 
-_documents = None  # type: Optional[Documents]
+# Platurum (BR-260 slice 1, track cloud-seam, plan v1 D2 + edits E2, N3-N5 of its check): the router. A place's URI decides who
+# serves it — the scheme as urllib.parse.urlparse reads it (lowercased): CLOUD_SCHEME → the cloud of qecloud.get_cloud(),
+# looked up at every call; BASE_SCHEMES → the documents of the file places (SAF on Android, plain paths elsewhere), unchanged;
+# any other scheme → nobody: a reading or writing call raises DocumentNoAccess (fail closed), release() and thread_done() do
+# nothing. qecloud is imported inside the call (it imports this module).
+
+CLOUD_SCHEME = 'drive'
+BASE_SCHEMES = ('content', 'file')
+
+
+class RoutedDocuments(Documents):
+    """the documents of the app's places, routed by the URI's scheme (above); the system windows are the base's"""
+
+    def __init__(self, base: Documents):
+        self.base = base
+
+    @staticmethod
+    def _cloud() -> Documents:
+        from . import qecloud
+        return qecloud.get_cloud()
+
+    def _target(self, uri) -> Optional[Documents]:
+        try:
+            scheme = urlparse(uri).scheme if isinstance(uri, str) else ''
+        except ValueError:
+            scheme = ''
+        if scheme == CLOUD_SCHEME:
+            return self._cloud()
+        if scheme in BASE_SCHEMES:
+            return self.base
+        return None
+
+    def _served(self, uri) -> Documents:
+        target = self._target(uri)
+        if target is None:
+            raise DocumentNoAccess(f'no documents serve this URI: {uri!r}')
+        return target
+
+    def create(self, suggested_name, mime, on_result):
+        self.base.create(suggested_name, mime, on_result)
+
+    def open(self, mimes, on_result, *, writable=False):
+        self.base.open(mimes, on_result, writable=writable)
+
+    def persist(self, uri, *, write=True):
+        self._served(uri).persist(uri, write=write)
+
+    def release(self, uri):
+        """never raises (edit E2: the sheet's «remove» calls it after the store changed)"""
+        target = self._target(uri)
+        if target is None:
+            return
+        try:
+            target.release(uri)
+        except Exception:
+            _logger.info('could not release a document')
+
+    def describe(self, uri):
+        return self._served(uri).describe(uri)
+
+    def read(self, uri, max_bytes):
+        return self._served(uri).read(uri, max_bytes)
+
+    def write_truncate(self, uri, data):
+        self._served(uri).write_truncate(uri, data)
+
+    def thread_done(self):
+        for target in (self.base, self._cloud()):
+            try:
+                target.thread_done()
+            except Exception:
+                _logger.info('a documents thread_done failed')
+
+
+_documents = None  # type: Optional[Documents]       # the base: SAF on Android, plain paths elsewhere
+_router = None  # type: Optional[RoutedDocuments]
 
 
 def get_documents() -> Documents:
-    """the documents of this app: SAF on Android, plain paths elsewhere (made on first use, on the GUI thread)"""
-    global _documents
-    if _documents is None:
-        _documents = AndroidDocuments() if platform.is_android() else PlainDocuments()
-    return _documents
+    """the documents of this app: the router over the base (SAF on Android, plain paths elsewhere), made on first use, on the
+    GUI thread"""
+    global _documents, _router
+    if _router is None:
+        if _documents is None:
+            _documents = AndroidDocuments() if platform.is_android() else PlainDocuments()
+        _router = RoutedDocuments(_documents)
+    return _router
 
 
 def set_documents(documents: Optional[Documents]) -> None:
-    """for the cells and the regtest stand: the documents get_documents() gives"""
-    global _documents
+    """for the cells and the regtest stand: the BASE the router of get_documents() serves the file places with; None: the next
+    get_documents() makes a new base and a new router (a router a live QEChannelBackup holds keeps its base, as before)"""
+    global _documents, _router
     _documents = documents
+    _router = None

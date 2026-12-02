@@ -1040,7 +1040,13 @@ if has_flag "$fl" "user PIN count low" $((0x10000)); then echo "W count-low"; fi
 [ -n "$mlabel" ] || exit 50
 echo "OK $mslot"
 [ "$mode" != check ] || exit 0
-printf "name = platurum\nlibrary = %s\nslot = %d\n" /usr/lib/x86_64-linux-gnu/pkcs11-spy.so "$((16#${mslot#0x}))" > /tmp/p11.cfg
+# SunPKCS11 is given the slot by its INDEX in C_GetSlotList (slotListIndex), never by its id (slot =): with an id it
+# skips C_GetSlotList, and ykcs11 (YubiKey) learns its slots only in that call, so C_OpenSession on an id it has not
+# listed answers CKR_SLOT_ID_INVALID (02.12.2026, the first release with a real token; the fixed ids of SoftHSM hid it).
+# pkcs11-tool -L prints each slot as "Slot <index> (0x<id>)", in C_GetSlotList(FALSE) order, which SunPKCS11 also takes.
+idx=$(awk -v s="$mslot" '"'"'/^Slot [0-9]+ \(0x[0-9a-f]+\)/ { c = $3; gsub(/[():]/, "", c); if (c == s) { print $2; exit } }'"'"' /tmp/L1)
+[[ "$idx" =~ ^[0-9]+$ ]] || exit 53
+printf "name = platurum\nlibrary = %s\nslotListIndex = %d\n" /usr/lib/x86_64-linux-gnu/pkcs11-spy.so "$idx" > /tmp/p11.cfg
 printf "security.provider.13=SunPKCS11 /tmp/p11.cfg\n" > /tmp/p11.security
 mkfifo /tmp/spy.fifo || exit 51
 } 3<&-
@@ -1147,6 +1153,7 @@ token_result() {   # token_result EXIT OUTPUT
         49) die "refused: the PC/SC daemon or the token did not answer within 30 s (README \"The token\")" ;;
         50) die "refused: the certificate object on the token has no label (the key is named by it)" ;;
         51) die "refused: the token container could not prepare the touch prompt (mkfifo); nothing was signed" ;;
+        53) die "refused: the token's slot was not found in the PKCS#11 slot list (pkcs11-tool -L); nothing was signed" ;;
         *) die "token container failed (exit $rc)" ;;
     esac
     if grep -qx 'W count-low' <<<"$out"; then

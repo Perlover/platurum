@@ -31,7 +31,7 @@ import asyncio
 from typing import TYPE_CHECKING, Optional, Dict, List, Callable, Sequence, Set, Tuple, Any, FrozenSet
 from urllib.parse import urlparse
 
-from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QLocale, QDateTime, QDate, QTimer, QThread
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, pyqtProperty, Qt, QTimer, QThread
 
 from electrum.i18n import _, ngettext
 from electrum.logging import get_logger
@@ -455,19 +455,23 @@ class StateView:
 
 
 def _fmt_time(ts) -> str:
+    """Platurum (BR-356): local time written as the History tab writes an older date (yyyy-MM-dd HH:mm, the same in
+    every language), not by the process locale (en_GB whatever the app's language, __init__.py: its short format
+    was 24/11/2025 22:45) — as the invoice and request pages since BR-353"""
     if not ts:
         return ''
-    return QLocale().toString(QDateTime.fromSecsSinceEpoch(int(ts)), QLocale.FormatType.ShortFormat)
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(int(ts)))
 
 
 def _fmt_when(ts) -> str:
-    """design v2 §4 (К16): the time when it is today, else the date and the time"""
+    """design v2 §4 (К16): the time when it is today, else the date and the time; Platurum (BR-356): as History, its
+    `today` (HH:mm) and `older` (yyyy-MM-dd HH:mm) formats, local time"""
     if not ts:
         return ''
-    dt = QDateTime.fromSecsSinceEpoch(int(ts))
-    if dt.date() == QDate.currentDate():
-        return QLocale().toString(dt.time(), QLocale.FormatType.ShortFormat)
-    return QLocale().toString(dt, QLocale.FormatType.ShortFormat)
+    when = time.localtime(int(ts))
+    if when[:3] == time.localtime()[:3]:
+        return time.strftime('%H:%M', when)
+    return _fmt_time(ts)
 
 
 def outside(place: dict) -> bool:

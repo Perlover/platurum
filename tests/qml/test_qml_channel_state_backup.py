@@ -20,7 +20,7 @@ Fix round 1 (reviews A and B of tip baea08a73; B's probes P1-P4 taken as cells):
 - TestTheRounds P2 (MA): a channel leaving calm DURING the pause after a calm event is written at once; P3 (MB): a newer
   `stale` / `final` in the place is kept; W15 (A F5): state_conflict through the real writer and the shipped digest.
 - TestTheNode P4, W16 (B N2 = A N1): the node of [card.state_ahead] / [card.state_conflict] in the sheet and in state 2.
-- TestTheTexts W10b (B N4): _fmt_when with expected strings typed here.
+- TestTheTexts W10b (B N4): _fmt_when with expected strings typed here (BR-356: another day in ISO, yyyy-MM-dd HH:mm).
 """
 import asyncio
 import concurrent.futures
@@ -898,7 +898,8 @@ class TestTheTexts(_StateCase):
         try:
             today = QDateTime(QDate.currentDate(), QTime(14, 5)).toSecsSinceEpoch()  # local time, as _fmt_when reads it
             another_day = QDateTime(QDate(2001, 3, 7), QTime(9, 4)).toSecsSinceEpoch()
-            self.assertEqual(('14:05', '07/03/2001 09:04'), (cbm._fmt_when(today), cbm._fmt_when(another_day)))
+            # BR-356: another day as History writes an older date (yyyy-MM-dd HH:mm), not by the en_GB process locale
+            self.assertEqual(('14:05', '2001-03-07 09:04'), (cbm._fmt_when(today), cbm._fmt_when(another_day)))
         finally:
             QLocale.setDefault(saved)
 

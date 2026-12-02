@@ -178,12 +178,16 @@ M3ListItem {
     }
 
     // as the classic fiat label: historic rate when enabled and known, else a recent rate, else nothing
+    // Platurum (BR-357): a figure or nothing, never «NaN <CCY>» / «No data <CCY>» — the historic value only when its
+    // day's rate is known (historicRateKnown), the current one only with a quote (rateKnown); the figure comes with
+    // quotesUpdated / historyUpdated
     function updateFiatText() {
         if (!Daemon.fx.enabled || !root.txValue) {
             root._fiatText = ''
         } else if (Daemon.fx.historicRates && root.txTimestamp) {
-            root._fiatText = Daemon.fx.fiatValueHistoric(root.txValue, root.txTimestamp) + ' ' + Daemon.fx.fiatCurrency
-        } else if (Daemon.fx.isRecent(root.txTimestamp)) {
+            root._fiatText = Daemon.fx.historicRateKnown(root.txTimestamp)
+                ? Daemon.fx.fiatValueHistoric(root.txValue, root.txTimestamp) + ' ' + Daemon.fx.fiatCurrency : ''
+        } else if (Daemon.fx.isRecent(root.txTimestamp) && Daemon.fx.rateKnown) {
             root._fiatText = Daemon.fx.fiatValue(root.txValue, false) + ' ' + Daemon.fx.fiatCurrency
         } else {
             root._fiatText = ''

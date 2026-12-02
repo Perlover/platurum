@@ -103,9 +103,15 @@ class AppController(QObject):
 
 class Fx(QObject):
     quotesUpdated = pyqtSignal()
+    historyUpdated = pyqtSignal()
     enabledUpdated = pyqtSignal()
     @pyqtProperty(bool, constant=True)
     def enabled(self): return True
+    # BR-357: the rows and M3Amount show the fiat value only with a known rate — here always known
+    @pyqtProperty(bool, constant=True)
+    def rateKnown(self): return True
+    @pyqtSlot(int, result=bool)
+    def historicRateKnown(self, t): return True
     @pyqtProperty(bool, constant=True)
     def historicRates(self): return False
     @pyqtProperty(str, constant=True)

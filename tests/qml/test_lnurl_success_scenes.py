@@ -102,6 +102,7 @@ class Fx(QObject):
     @pyqtSlot(QEAmount, int, bool, result=str)
     def fiatValueHistoric(self, v, ts, plain=True): return ''
     quotesUpdated = pyqtSignal()
+    historyUpdated = pyqtSignal()   # (as qefx.py: M3Amount listens to it since BR-357)
     @pyqtProperty(QRegularExpression, constant=True)
     def fiatAmountRegex(self): return QRegularExpression('[0-9]*')
 

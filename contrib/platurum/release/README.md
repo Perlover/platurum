@@ -65,7 +65,11 @@ On the maintainer's own computer, alone, with nothing of the build machine:
     Without a pin, `sign` refuses and names this step.
 
 `make -C contrib/platurum/release help` lists the targets. With the developer key in a YubiKey, signing needs no
-keystore and no password file on the machine that signs (The token, below). The selftest needs the builder image, a
+keystore and no password file on the machine that signs (The token, below). Two more targets for Google Play:
+`make -C contrib/platurum/release password-file` (once: the upload key's password into `KEY_DIR/upload.password`, for
+`make release SIGN=aab` — Where the key and the password live) and `make -C contrib/platurum/release pepk PEPK_JAR=…
+ENC_KEY=… OUT=…` (PEPK, Google Play). For the release in parts: `release SIGN=aab|apk`, `release-export`,
+`release-finish` (The release command). The selftest needs the builder image, a
 token image and a test APK, so it runs on the build machine only (Selftest, below).
 
 ```
@@ -73,6 +77,9 @@ release-key.sh image
 release-key.sh create --dir DIR --name developer --password generate
 release-key.sh create --dir DIR --name upload    --password generate
 release-key.sh check  --dir DIR --name developer
+release-key.sh password-file --dir DIR --name upload
+release-key.sh pepk   --dir DIR --name developer --jar /abs/pepk.jar --enc-key /abs/encryption_public_key.pem \
+                      --out /abs/developer-pepk.zip
 release-key.sh pin    --expect DIR/developer.cert-sha256 --image sha256:<the ID your build printed> \
                       --reviewed sha256:<the same ID>
 release-key.sh sign   --keystore DIR/developer.p12 --name developer --expect DIR/developer.cert-sha256 \
@@ -200,6 +207,17 @@ of a trusted image can run it.
 | D. The developer key in a YubiKey (The token, below); `NAME.token-pin` (0600) in `KEY_DIR` | nobody: the private key never leaves the token. The PIN: every process of this uid and root (the file) | any process of this uid, but only while the token is inserted and touched (touch policy `always`: one touch per signature); with the polkit rule also processes of this uid outside the desktop session (cron, containers). Three wrong PINs block the token's PIV (PUK unblocks) |
 
 Never put DIR inside the code repository: the build container mounts it.
+
+**The upload key's password file** (`make -C contrib/platurum/release password-file`, BR-252): the owner types the
+password of the EXISTING upload key twice; it is proven to open `upload.p12` (the same proof as `check`) and only then
+written to `KEY_DIR/upload.password`, mode 0600 (never over an existing file; `KEY_DIR` outside any git work tree and
+Syncthing folder). Option A for the upload key: **from then on any process of this user (and root) can read that file
+and sign an AAB with the upload key**, unattended — which is what `make release SIGN=aab` needs to run from the phone,
+through the chain, without a prompt. What such a process can do with it: upload a bundle signed with the upload key to
+Google Play, where the Play upload API key (a separate key, BR-365) still decides what may be uploaded. If the file or
+the key leaks, Play support resets the upload key (a new `upload-key`, its certificate uploaded in Play Console); the
+app-signing (developer) key, which nothing can replace, stays on the token and never in a file. Delete
+`upload.password` to go back to typing it (`SIGN=both` then asks for it; `SIGN=aab` refuses).
 
 ## The token
 
@@ -397,6 +415,24 @@ token-cert-export OUT=<that directory>/developer.cert.pem` (it writes the certif
 other token has, so the PIN files stay right (any other PIN must go on both tokens, into a PIN file written anew on every
 signing machine, and into KeePass). Both tokens lost: the KeePass `.p12` still signs with `sign --keystore`.
 
+**Signing the website APK on another computer** (BR-366, e.g. the laptop with the second token while travelling). This
+computer builds; the laptop only signs; this computer checks and files the result. From our side:
+1. Here: `make -C contrib/platurum/release release TAG=vX.Y.Z SIGN=aab` (Google Play's AAB; the unsigned APK is kept),
+   then `make -C contrib/platurum/release release-export TAG=vX.Y.Z EXPORT=<a folder the laptop sees, e.g. Syncthing>`:
+   it writes `Platurum-X.Y.Z-arm64-v8a-unsigned.apk` and its `.sha256` there and prints the next two commands.
+2. On the laptop, in a checkout of the SAME commit of this repository (its `release-key.sh` and its own token image,
+   built and pinned there from that commit's `Dockerfile.token`, build-tools 36.0.0; another apksigner may lay out the
+   signing block differently and step 3 refuses it): `sha256sum -c Platurum-X.Y.Z-arm64-v8a-unsigned.apk.sha256` in
+   that folder, then `make -C contrib/platurum/release token-sign IN=<folder>/Platurum-X.Y.Z-arm64-v8a-unsigned.apk
+   OUT=<folder>/Platurum-X.Y.Z-arm64-v8a.apk` (the token, its PIN file and the polkit rule there as in steps 1–8).
+   The `.pin-refused` guard of the release command does not exist for a direct `token-sign`: after "the token refused
+   the PIN", look at `token-piv-info` before the next try.
+3. Here, once Syncthing brought the file back: `make -C contrib/platurum/release release-finish TAG=vX.Y.Z
+   SIGNED=<folder>/Platurum-X.Y.Z-arm64-v8a.apk`. The file is copied first; the copy must be OUR kept unsigned build
+   byte for byte plus one v2 + v3 signing block whose only signer, in both schemes, is the developer certificate
+   (`apk-entries.py`), and must verify (`release-key.sh verify`). The file that travelled to the laptop is never the
+   reference. Then the APK's code is logged and `Platurum-X.Y.Z-apk/` placed (The release command).
+
 ## The release command
 
 One command turns a tag into the signed release files: `release-tag.sh` next to this file, or
@@ -413,8 +449,9 @@ when the build is done, so it needs a terminal; for the `.p12` from KeePass, `SI
 `KEY_DIR=<a 0700 directory with developer.p12, developer.cert.pem and developer.cert-sha256>` (the password is typed
 when there is no `developer.password`; pin the signing image for that directory first, The image pin). Always, in the
 same `KEY_DIR`: the Play upload key — `upload.p12`, `upload.cert-sha256` and its image pin `upload.image-id`
-(`make pin KEY_NAME=upload …`, The image pin), and `upload.password` or a terminal to type it. A release without the
-upload key does not run: every release builds and signs its AAB. The first AAB build on a machine builds the bundletool
+(`make pin KEY_NAME=upload …`, The image pin), and `upload.password` or a terminal to type it (`SIGN=aab`: the file
+only). A release that signs an AAB (`SIGN=both`, the default, and `SIGN=aab`) does not run without the upload key;
+`SIGN=apk` does not need it. The first AAB build on a machine builds the bundletool
 image once (`contrib/platurum/Dockerfile.bundletool`: the pinned builder image plus bundletool 1.18.1, its jar fetched
 from the GitHub release of google/bundletool and checked by its sha256) — the one network step besides the build's own.
 
@@ -439,19 +476,54 @@ developer-cert-sha256, rehearsal, aab, aab-sha256, aab-versionCode (read from th
 unsigned-aab-build, upload-cert-sha256, date). The unsigned builds stay in the build area (`.apk-build/release/out/`).
 
 **The codes log** `released-codes.txt` next to this file: the run appends two lines (versionCode, kind `apk` and `aab`,
-abi, version, tag, commit, date, certificate) — commit them right away. Both lines carry the developer certificate:
+abi, version, tag, commit, date, certificate) — one for `SIGN=aab` (the AAB's), `SIGN=apk` and `release-finish` (the
+APK's) — commit them right away. Both lines carry the developer certificate:
 Google Play signs what it delivers with the developer key (PEPK, "Google Play"). The codes: the website's APK
 `((MAJOR·100+MINOR)·100+PATCH)·10+3`, the AAB the same with 0 (`contrib/android/get_apk_versioncode.py`): 0.1.0 gives
 1003 and 1000, 0.1.1 gives 1013 and 1010. Within a version the AAB is below the APK, so Play never moves a website user
-sideways to the same version; every next version's AAB is above every code of the version before. Every new code must
-be strictly above every code on that log, on the log at the tip of `platurum`, and in the manifests of the release root
-(`versionCode` and `aab-versionCode`); one sequence for the website and Play (one package, one app-signing key). A code
+sideways to the same version; every next version's AAB is above every code of the version before. A new code, over the
+codes on that log, on the log at the tip of `platurum` and in the manifests of the release root (`versionCode`, the
+APK's, and `aab-versionCode`, the AAB's, of `Platurum-<version>`, `-aab` and `-apk`), must be (a) above every code of
+its own kind, (b) not a code of the other kind, and (c) of a version not below the version of any released code — in
+that order, each refusal naming its rule. So the two codes of one version are released in either order (1.0.2's AAB
+100020 after its APK 100023, and back), a re-run is refused by (a), and a part of an older version after a newer one by
+(a) or (c); one package, one app-signing key. A code
 once logged is burnt, also when nothing was uploaded: a broken release is fixed by the next PATCH. One directory per
 version: a second ABI of a released version is not possible. The log's lines must all carry the certificate of the key
 that signs; a run with another key is refused.
 
 **Never overwritten**: an existing `Platurum-<version>` (or a symlink there) refuses the run before the build; so does
 a released code. Re-running a released tag is therefore always refused.
+
+**A release in parts** (BR-366: Google Play from the phone, the website when the owner is at a computer with a token).
+`SIGN=both` (the default) is everything above. Every mode builds both files and compares their permissions (BR-27).
+- `make … release TAG=vX.Y.Z SIGN=aab` — Google Play only: no token, no PIN, no terminal, no prompt. It needs
+  `upload.p12`, `upload.cert-sha256`, its pin and `upload.password` (`make password-file`; without it the run is refused
+  before the build, never a prompt) and `developer.cert-sha256` (its line in the codes log). It writes
+  `Platurum-<version>-aab/` (the AAB, `SHA256SUMS`, `manifest.txt` beginning with `kind: aab`: no APK line), logs the
+  AAB's code only, and keeps OUR unsigned APK with its build record in `<root>/.pending/Platurum-<version>-apk/`
+  (`pending.txt`: `kind: pending-apk`, tag, commit, versionName, versionCode, abi, package, unsigned-apk-sha256,
+  unsigned-build, developer-cert-sha256, rehearsal, date) — not when the APK's code can no longer be released (a note).
+- `make … release TAG=vX.Y.Z SIGN=apk` — the website only, signed here (the token, or `SIGN_WITH=keystore`): writes
+  `Platurum-<version>-apk/` (the APK, `SHA256SUMS`, `developer-cert-sha256.txt`, `manifest.txt` beginning with
+  `kind: apk`: no AAB line) and logs the APK's code only.
+- `make … release-export TAG=vX.Y.Z EXPORT=/abs/folder` — the kept APK (its sha256 checked against `pending.txt` and its
+  build record) and its `.sha256` into the folder (a Syncthing folder is fine; a git work tree is refused; nothing is
+  overwritten); refused when its code can no longer be released, so the token is not touched for nothing. Nothing is
+  logged.
+- `make … release-finish TAG=vX.Y.Z SIGNED=/abs/signed.apk` — the laptop's file (The token, "Signing the website APK on
+  another computer"): not a symbolic link, a regular file outside `KEY_DIR`, at most the kept APK plus 1 MiB; copied
+  into a 0700 staging of the root, proven byte for byte against the kept build (`apk-entries.py`: everything before the
+  central directory equal, then zero padding to 4096, one signing block holding only v2, v3 and padding, its one signer
+  in each scheme the developer certificate, no key-rotation attribute, the central directory equal, the end record
+  equal but for its offset), verified, logged (the APK's code is spent HERE, not at the export) and placed as
+  `Platurum-<version>-apk/` (`signed-with: elsewhere (release-finish)`); the kept APK is then removed.
+- export and finish take the root's lock at once or refuse: "a release run holds … (a build is running); nothing was
+  changed — run the same command again when it has ended".
+- A successful `SIGN=apk` or finish names every kept APK that can no longer be finished (delete it by hand); nothing
+  else deletes one.
+The website reads `Platurum-<version>/` or `Platurum-<version>-apk/`; `Platurum-<version>-aab/` and `.pending/` are not
+for it.
 
 **Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `make -C contrib/platurum/release token-piv-info`
 (tries left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
@@ -536,12 +608,18 @@ Play App Signing with our own key, and a separate upload key, as Play recommends
 1. In Play Console, at the first release: App integrity → App signing → choose to use your own key, "Export and upload
    a key from Java keystore". The page gives the PEPK tool (`pepk.jar`) and Google's encryption public key; the
    maintainer downloads them from that page.
-2. Run PEPK on this machine, offline, with the developer keystore, roughly:
-   `java -jar pepk.jar --keystore=developer.p12 --alias=developer --output=developer-pepk.zip --include-cert
-   --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem` (PEPK asks for the password) and upload the
-   zip. Not automated here, on purpose. Delete the zip afterwards.
+2. Run PEPK on this machine, offline, with the developer keystore: `make -C contrib/platurum/release pepk
+   PEPK_JAR=/abs/pepk.jar ENC_KEY=/abs/encryption_public_key.pem OUT=/abs/developer-pepk.zip` (KEY_DIR's
+   `developer.p12`; `KEY_NAME=` for another). PEPK is foreign code holding the open key, so it runs in the key image (by
+   its digest, never pulled), `--network none`, no home directory, mounts only the keystore, the jar and the encryption
+   key read-only and a fresh directory next to OUT; it asks for the passwords on the terminal (`java -jar /w/pepk.jar
+   --keystore=/k/key.p12 --alias=developer --output=… --include-cert --rsa-aes-encryption
+   --encryption-key-path=/w/encryption_public_key.pem`). The jar's SHA-256 is printed first; OUT is placed 0600 and
+   never over an existing file, outside any git work tree and Syncthing folder. Upload the zip, then delete it.
 3. Create the upload key (`create --name upload`), upload `upload.cert.pem` in the same page, and sign every AAB with
    it (`sign … .aab`). A lost or leaked upload key can be reset through Play support; the app-signing key cannot.
+4. Unattended Play releases: `make -C contrib/platurum/release password-file` once (Where the key and the password
+   live), then `make -C contrib/platurum/release release TAG=vX.Y.Z SIGN=aab` for each version (The release command).
 
 ## F-Droid
 
@@ -586,6 +664,12 @@ which case the host is.
   unfinished keystore. No final file is placed in that case. Delete the directory by hand once no `create` runs.
   Any other failure or a normal signal removes it.
 - `sign` killed with SIGKILL may leave `OUTDIR/.sign.XXXXXX` with an unverified signed copy (no secret). Delete it.
+- `password-file` killed with SIGKILL may leave `KEY_DIR/.password.XXXXXX` holding the typed password (0600). Delete it.
+- `pepk` killed with SIGKILL may leave `.pepk.XXXXXX` next to OUT with PEPK's output (the key, encrypted for Google).
+  Delete it.
+- The release command: a staging is `.Platurum-<version>[-aab|-apk].partial.XXXXXX` (its note names the folder of its
+  kind), a kept APK's `.pending/.Platurum-<version>-apk.partial.XXXXXX` (never a release: delete it), an export's
+  `.Platurum-<version>-<abi>-unsigned.apk.XXXXXX` in the export folder (delete it).
 
 ## Decisions for the maintainer
 
@@ -632,7 +716,13 @@ build. The cells cover every refusal before the build (tag, branch, version, cod
 root, key files), real runs and rehearsals with the keystore and with SoftHSM (the AAB too), the token's prompts on a
 pseudo-terminal, a refused PIN and its marker, a failure at every step and what it leaves, faults injected into the
 rename and the append of the code, and the `release` target of the Makefile (`make -n` and its refusals; a whole
-`make release` is not run). The real builder goes through the same checks only in a real run or a rehearsal. When a
+`make release` is not run). The release in parts (BR-366): `SIGN=aab` without a terminal and without the password file,
+`SIGN=apk`, both orders of one version, export into a Syncthing folder and finish of a file signed by the product's
+`sign --token` on SoftHSM (as the laptop), and every refusal of finish on a file built to reach exactly that rule (an
+entry byte changed and re-signed, a foreign or extra pair in the block, two signers, a v2 signer of another key with a
+rotation lineage to the developer key, another certificate, the travelled copy altered, the kept copy altered);
+`apk-entries.py` directly on hand-made blocks; `password-file` on a pseudo-terminal; `pepk` with a fake PEPK jar
+compiled in the builder image (the real PEPK is not run here). The real builder goes through the same checks only in a real run or a rehearsal. When a
 cell fails, the runs' stdout, stderr and terminal transcripts are kept in a directory named at the end (the temporary
 tree itself is deleted).
 

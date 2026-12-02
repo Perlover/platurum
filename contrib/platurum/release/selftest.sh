@@ -947,12 +947,14 @@ import re, sys
 lines = [l for l in open(sys.argv[1]).read().splitlines() if not l.lstrip().startswith('#')]
 text = '\n'.join(lines)
 bad = [l for l in lines if re.search(r'\$\((shell|file)\b|\brm\b|\bcat\b|\.password|\?=|\bPASSWORD\b(?!_)', l)]
-bad += [l for l in lines if re.match(r'^\s*export\b', l) and l.strip() != 'export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE']
+bad += [l for l in lines if re.match(r'^\s*export\b', l) and l.strip() != 'export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY']
 bad += [l for l in lines if '$(PASSWORD_MODE)' in l and not re.match(r'^(else )?ifeq \(\$\(PASSWORD_MODE\),(generate|tty)\)$', l.strip())]
 bad += [l for l in lines if '$(SIGN_WITH)' in l and not re.match(r'^(else )?ifeq \(\$\(SIGN_WITH\),(token|keystore)\)$', l.strip())]
-for v in ('KEY_DIR', 'PASSWORD_MODE', 'KEY_NAME', 'SIGN_IMAGE', 'REVIEWED_ID', 'IN', 'OUT', 'TAG', 'RELEASE_ROOT', 'SEED_CACHE', 'SIGN_WITH'):
+bad += [l for l in lines if '$(SIGN)' in l and not re.match(r'^(else )?ifeq \(\$\(SIGN\),(both|aab|apk)\)$', l.strip())]
+for v in ('KEY_DIR', 'PASSWORD_MODE', 'KEY_NAME', 'SIGN_IMAGE', 'REVIEWED_ID', 'IN', 'OUT', 'TAG', 'RELEASE_ROOT', 'SEED_CACHE', 'SIGN_WITH',
+          'SIGN', 'EXPORT', 'SIGNED', 'PEPK_JAR', 'ENC_KEY'):
     if 'ifneq ($(origin %s),command line)' % v not in text: bad.append('no command-line rule for ' + v)
-for req in ('unexport PASSWORD_MODE SIGN_WITH', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
+for req in ('unexport PASSWORD_MODE SIGN_WITH SIGN', 'MAKEOVERRIDES :=', '.NOTPARALLEL:'):
     if req not in lines: bad.append('missing ' + req)
 print(len(bad))
 for b in bad[:5]: print('  ' + b.strip())
@@ -2452,9 +2454,26 @@ rgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$RREPO" -c us
 mkdir -p "$RREPO"/{electrum,contrib/android,contrib/platurum/release}
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q -b platurum "$RREPO"
 cp -- "$REPO/contrib/android/get_apk_versioncode.py" "$RREPO/contrib/android/"
-for f in release-tag.sh release-key.sh Dockerfile.token Makefile released-codes.txt aab-entries.py; do cp -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/"; done
+for f in release-tag.sh release-key.sh Dockerfile.token Makefile aab-entries.py apk-entries.py; do cp -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/"; done
+# the codes log: the product's header only — its data lines are real releases of the real key, and a throwaway key on a
+# real path would meet the certificate rule (D10) instead of the case its cell builds
+grep '^#' "$SELF_DIR/released-codes.txt" > "$RREPO/contrib/platurum/release/released-codes.txt"
 cp -- "$RLOG" "$RR/log.header"
-cp -- "$APK" "$RR/ctl/in.apk"
+# BR-366: the fake builder's APK is UNSIGNED, as the real builder's release-unsigned APK: the test APK with its v2 signing
+# block cut out by the selftest's own reading of the zip format (entries and central directory kept, the end record's
+# central directory offset moved back to where the block began); --finish compares a signed APK with exactly this file
+python3 -I - "$APK" "$RR/ctl/in.apk" <<'EOF'
+import struct, sys
+d = open(sys.argv[1], 'rb').read()
+e = len(d) - 22
+assert d[e:e + 4] == b'PK\x05\x06' and struct.unpack_from('<H', d, e + 20)[0] == 0
+c = struct.unpack_from('<I', d, e + 16)[0]
+assert d[c - 16:c] == b'APK Sig Block 42'
+b0 = c - (struct.unpack_from('<Q', d, c - 24)[0] + 8)
+open(sys.argv[2], 'wb').write(d[:b0] + d[c:e] + d[e:e + 16] + struct.pack('<I', b0) + d[e + 20:])
+EOF
+ok_eq RT0 "fixture: the fake builder's APK holds no signing block (own reading: the 16 bytes before its central directory), its entries = the test APK's" \
+    "$(python3 -I -c 'import struct, sys; d = open(sys.argv[1], "rb").read(); c = struct.unpack_from("<I", d, len(d) - 6)[0]; print("block" if d[c - 16:c] == b"APK Sig Block 42" else "none")' "$RR/ctl/in.apk") $(cmp -s <(unzip -Z1 "$APK") <(unzip -Z1 "$RR/ctl/in.apk") && echo same)" "none same"
 # the fake builder's unsigned bundle: C9's kind of zip (no META-INF), made by TS's fixture above; and TS2's
 # token-signed copy of it, for the builder that hands back a signed bundle (R12c)
 cp -- "$T/work/t.aab" "$RR/ctl/in.aab"
@@ -2661,8 +2680,8 @@ rgit checkout -q -b other; ver 0.1.1; rgit commit -qam c2; rgit tag v0.1.1; rgit
 ver 0.1.2; rgit commit -qam c3; rgit tag v0.1.3; C3=$(rgit rev-parse HEAD)
 ver 0.9.10; rgit commit -qam c4; rgit tag v0.9.10
 ver 0.2.0; rgit commit -qam c5; rgit tag v0.2.0; C5=$(rgit rev-parse HEAD)
-ok_eq RT0 "LINTER (reads the product files as bytes; a fixture check, not behaviour): throwaway repository: copies of release-tag.sh, release-key.sh, Dockerfile.token, Makefile, released-codes.txt, aab-entries.py identical to the product (of 6); 5 tags" \
-    "$(for f in release-tag.sh release-key.sh Dockerfile.token Makefile released-codes.txt aab-entries.py; do cmp -s -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/$f" && echo same; done | grep -c same) $(rgit tag | wc -l)" "6 5"
+ok_eq RT0 "LINTER (reads the product files as bytes; a fixture check, not behaviour): throwaway repository: copies of release-tag.sh, release-key.sh, Dockerfile.token, Makefile, aab-entries.py, apk-entries.py identical to the product, released-codes.txt its header lines (of 7); 5 tags" \
+    "$(for f in release-tag.sh release-key.sh Dockerfile.token Makefile aab-entries.py apk-entries.py; do cmp -s -- "$SELF_DIR/$f" "$RREPO/contrib/platurum/release/$f" && echo same; done | grep -c same) $(grep '^#' "$SELF_DIR/released-codes.txt" | cmp -s - "$RREPO/contrib/platurum/release/released-codes.txt" && echo same) $(rgit tag | wc -l)" "6 same 5"
 # pins of $MK's keys to the builder image (as pin writes them), key directories of links
 printf '%s\n' "$PIN_ID" > "$MK/developer.image-id"; printf '%s\n' "$PIN_ID" > "$MK/upload.image-id"
 kdl() { local d="$RR/keys/$1" m; shift; mkdir -m 700 "$d"; for m in "$@"; do ln -s -- "${m#*=}" "$d/${m%%=*}"; done; }
@@ -2923,27 +2942,27 @@ r24 R2b r2b "release-tag: refused: $RO/r2b/Platurum-0.1.0 already exists; a rele
     v0.1.0 "${KK[@]}" --out-root "$RO/r2b"
 
 # ---------- R6: versionCode only grows (sources, numeric order) ----------
-r24 R6a r6a 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1003)' "an equal code" \
+r24 R6a r6a 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 1003)' "an equal code" \
     v0.1.0 "${KK[@]}" --out-root "$RO/r6a"
 lline 1013 0.1.1 v0.1.1 "$C1" "$DM" >> "$RLOG"
-r24 R6b r6b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1013)' "a higher code" \
+r24 R6b r6b 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 1013)' "a higher code" \
     v0.1.0 "${KK[@]}" --out-root "$RO/r6b"
 rlog_reset; printf '%s\n' "$RLINES1" >> "$RLOG"; lline 10003 0.10.0 v0.10.0 "$C1" "$DM" >> "$RLOG"
-r24 R6c r6c 'release-tag: refused: versionCode 2003 of v0.2.0 is not above every code already released (highest: 10003)' "10003 on the log, v0.2.0 (2003: above as text)" \
+r24 R6c r6c 'release-tag: refused: versionCode 2003 of v0.2.0 (the APK) is not above every APK code already released (highest: 10003)' "10003 on the log, v0.2.0 (2003: above as text)" \
     v0.2.0 "${KK[@]}" --out-root "$RO/r6c"
 lline 9093 0.9.9 v0.9.9 "$C1" "$DM" >> "$RLOG"
-r24 R6d r6d 'release-tag: refused: versionCode 9103 of v0.9.10 is not above every code already released (highest: 10003)' "9093 and 10003 on the log, v0.9.10 (9103)" \
+r24 R6d r6d 'release-tag: refused: versionCode 9103 of v0.9.10 (the APK) is not above every APK code already released (highest: 10003)' "9093 and 10003 on the log, v0.9.10 (9103)" \
     v0.9.10 "${KK[@]}" --out-root "$RO/r6d"
 # R6e: a stale working tree; the tip of platurum holds a higher code
 rlog_reset; printf '%s\n' "$RLINES1" >> "$RLOG"; lline 5003 0.5.0 v0.5.0 "$C1" "$DM" >> "$RLOG"
 rgit add "$RLOGREL"; rgit commit -qm "log with 5003"
 rlog_reset; printf '%s\n' "$RLINES1" >> "$RLOG"
-r24 R6e r6e 'release-tag: refused: versionCode 2003 of v0.2.0 is not above every code already released (highest: 5003)' "the tip's log above the working tree's" \
+r24 R6e r6e 'release-tag: refused: versionCode 2003 of v0.2.0 (the APK) is not above every APK code already released (highest: 5003)' "the tip's log above the working tree's" \
     v0.2.0 "${KK[@]}" --out-root "$RO/r6e"
 rgit add "$RLOGREL"; rgit commit -qm "log back to 1003"
 mkdir -p "$RO/r6f/Platurum-0.3.0" "$RO/r6g/Platurum-0.0.9"
 printf 'versionCode: 3003\nrehearsal: no\n' > "$RO/r6f/Platurum-0.3.0/manifest.txt"
-r24 R6f r6f 'release-tag: refused: versionCode 2003 of v0.2.0 is not above every code already released (highest: 3003)' "a manifest in the root above" \
+r24 R6f r6f 'release-tag: refused: versionCode 2003 of v0.2.0 (the APK) is not above every APK code already released (highest: 3003)' "a manifest in the root above" \
     v0.2.0 "${KK[@]}" --out-root "$RO/r6f"
 r24 R6g r6g "release-tag: refused: $RO/r6g/Platurum-0.0.9 is not a release directory with a manifest.txt" "a release directory without a manifest" \
     v0.2.0 "${KK[@]}" --out-root "$RO/r6g"
@@ -3074,7 +3093,7 @@ br
 rr r15 v0.1.0 "${REH[@]}" --codes-log "$L15" --key-dir "$RR/keys/kt" --out-root "$RO/r15"
 rm -f -- "$RR/ctl/hook-append"
 ok_eq R15 "a higher code logged during the build: exit code, the refusal at the log step, the log holds only that line, nothing placed, no staging" \
-    "$RC $(inerr r15 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1013)') $(wc -l < "$L15") $(cut -d' ' -f1 "$L15") $(absent "$RO/r15/Platurum-0.1.0") $(partials "$RO/r15")" \
+    "$RC $(inerr r15 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 1013)') $(wc -l < "$L15") $(cut -d' ' -f1 "$L15") $(absent "$RO/r15/Platurum-0.1.0") $(partials "$RO/r15")" \
     "1 1 1 1013 absent 0"
 # R22 (R5): the tag moves during the build
 printf 'v0.1.0 %s\n' "$C3" > "$RR/ctl/hook-move-tag"; L22=$(logs l22)
@@ -3101,7 +3120,7 @@ sed 's/^date: .*/date: 2026-11-26T00:00:00Z/' "$S23/manifest.txt" > "$RO/r23/.Pl
 br
 rr r23b v0.1.0 "${REH[@]}" --codes-log "$L23" --key-dir "$RR/keys/kt" --out-root "$RO/r23"
 ok_eq R23b "a re-run next to R23's staging: exit code, the note to move it, the other staging's note to delete it, the refusal of the logged code, no build, the staging's files kept" \
-    "$RC $(inout r23b "release-tag: note: $S23 holds the release logged as versionCode 1003: move it to $RO/r23/Platurum-0.1.0 by hand (it is not reused)") $(inout r23b "release-tag: note: $RO/r23/.Platurum-0.1.0.partial.OTHER1 is left by an interrupted run; it is not reused (delete it by hand)") $(inerr r23b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1003)') $(dB) $(find "$S23" -mindepth 1 | wc -l)" \
+    "$RC $(inout r23b "release-tag: note: $S23 holds the release logged as versionCode 1003: move it to $RO/r23/Platurum-0.1.0 by hand (it is not reused)") $(inout r23b "release-tag: note: $RO/r23/.Platurum-0.1.0.partial.OTHER1 is left by an interrupted run; it is not reused (delete it by hand)") $(inerr r23b 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 1003)') $(dB) $(find "$S23" -mindepth 1 | wc -l)" \
     "1 1 1 1 0 5"
 # R26: an mv that exits 0 without moving (older coreutils with --no-clobber)
 L26=$(logs l26)
@@ -3126,14 +3145,14 @@ ok_eq R27 "SIGTERM at the append: the log's one write and the signal in the own 
 # key-file guards, the stagings' notes, the locks, the record checks, the tip's log, the manifest forms, the tries ==========
 # R6i: the AAB's own growth branch — a log holding only 1000 aab: the APK's 1003 is above, the AAB's 1000 is not
 L6I=$(logs l6i); lline 1000 0.1.0 v0.1.0 "$C1" "$DT" | sed 's/ apk / aab /' > "$L6I"
-r24 R6i r6i 'release-tag: refused: versionCode 1000 (the AAB) of v0.1.0 is not above every code already released (highest: 1000)' \
+r24 R6i r6i 'release-tag: refused: versionCode 1000 of v0.1.0 (the AAB) is not above every AAB code already released (highest: 1000)' \
     "an AAB code equal to this release's" v0.1.0 "${REH[@]}" --codes-log "$L6I" --key-dir "$RR/keys/kt" --out-root "$RO/r6i"
 # R6j, R6k: the root's manifests carry the AAB's code (aab-versionCode): a source, at most one line, well-formed
 mkdir -p "$RO/r6j/Platurum-0.0.9" "$RO/r6k/Platurum-0.0.9" "$RO/r6l/Platurum-0.0.9"
 printf 'versionCode: 993\naab-versionCode: 2000\nrehearsal: yes\n' > "$RO/r6j/Platurum-0.0.9/manifest.txt"
 printf 'versionCode: 993\naab-versionCode: 990\naab-versionCode: 990\nrehearsal: no\n' > "$RO/r6k/Platurum-0.0.9/manifest.txt"
 printf 'versionCode: 993\naab-versionCode: 0990\nrehearsal: no\n' > "$RO/r6l/Platurum-0.0.9/manifest.txt"
-r24 R6j r6j 'release-tag: refused: versionCode 2000 (the AAB) of v0.2.0 is not above every code already released (highest: 2000)' \
+r24 R6j r6j 'release-tag: refused: versionCode 2000 of v0.2.0 (the AAB) is not above every AAB code already released (highest: 2000)' \
     "a root manifest's aab-versionCode equal to this release's AAB" v0.2.0 "${REH[@]}" --codes-log "$(logs l6j)" --key-dir "$RR/keys/kt" --out-root "$RO/r6j"
 r24 R6k r6k "release-tag: refused: $RO/r6k/Platurum-0.0.9/manifest.txt must hold at most one aab-versionCode line" \
     "two aab-versionCode lines" v0.2.0 "${KK[@]}" --out-root "$RO/r6k"
@@ -3204,7 +3223,7 @@ rr r15b v0.1.0 "${REH[@]}" --codes-log "$L15B" --key-dir "$RR/keys/kt" --out-roo
 rm -f -- "$RR/ctl/hook-hold-log"
 for i in $(seq 1 200); do [ ! -e "$RR/ctl/hold-log.done" ] || break; sleep 0.1; done
 ok_eq R15b "the log's lock held by another run that logs 1013: the hold was taken and released, exit code, the refusal at the log step, the log holds only that line, nothing placed, no staging" \
-    "$(absent "$RR/ctl/hold-log.taken") $(absent "$RR/ctl/hold-log.done") $RC $(inerr r15b 'release-tag: refused: versionCode 1003 of v0.1.0 is not above every code already released (highest: 1013)') $(cut -d' ' -f1 "$L15B" | paste -sd' ') $(absent "$RO/r15b/Platurum-0.1.0") $(partials "$RO/r15b")" \
+    "$(absent "$RR/ctl/hold-log.taken") $(absent "$RR/ctl/hold-log.done") $RC $(inerr r15b 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 1013)') $(cut -d' ' -f1 "$L15B" | paste -sd' ') $(absent "$RO/r15b/Platurum-0.1.0") $(partials "$RO/r15b")" \
     "present present 1 1 1013 absent 0"
 # R15c: an AAB code logged during the build: the AAB's branch of the re-check refuses (the APK's 1003 is above 1000)
 L15C=$(logs l15c); { printf '%s\n' "$L15C"; lline 1000 0.1.0 v0.1.0 "$C1" "$DT" | sed 's/ apk / aab /'; } > "$RR/ctl/hook-append"
@@ -3212,7 +3231,7 @@ br
 rr r15c v0.1.0 "${REH[@]}" --codes-log "$L15C" --key-dir "$RR/keys/kt" --out-root "$RO/r15c"
 rm -f -- "$RR/ctl/hook-append"
 ok_eq R15c "1000 aab logged during the build: exit code, the AAB's refusal at the log step, the log holds only that line, nothing placed, no staging" \
-    "$RC $(inerr r15c 'release-tag: refused: versionCode 1000 (the AAB) of v0.1.0 is not above every code already released (highest: 1000)') $(wc -l < "$L15C") $(cut -d' ' -f1,2 "$L15C") $(absent "$RO/r15c/Platurum-0.1.0") $(partials "$RO/r15c")" \
+    "$RC $(inerr r15c 'release-tag: refused: versionCode 1000 of v0.1.0 (the AAB) is not above every AAB code already released (highest: 1000)') $(wc -l < "$L15C") $(cut -d' ' -f1,2 "$L15C") $(absent "$RO/r15c/Platurum-0.1.0") $(partials "$RO/r15c")" \
     "1 1 1 1000 aab absent 0"
 # R23c (BR-244): a rehearsal next to a staging of a line on the REPOSITORY's log (a real run killed after logging) → "move it"
 mkdir -m 755 "$RO/r23c"; mkdir -m 755 "$RO/r23c/.Platurum-0.1.0.partial.REAL01"
@@ -3339,7 +3358,7 @@ ok_eq RT1 "the fake builder's argv/env dumps hold no password or PIN (also C4e)"
 mk mrt1 -n release TAG=v0.1.0 KEY_DIR="$T/mrt"
 mk mrt1b -n release TAG=v0.1.0 KEY_DIR="$T/mrt" SIGN_WITH=keystore
 ok_eq M-RT1 "make -n release: the recipe line, token by default, keystore when asked" \
-    "$(grep -cxF 'bash release-tag.sh "$TAG" --key-dir "$KEY_DIR" --sign-with token ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"} ${SEED_CACHE:+--seed-cache "$SEED_CACHE"}' "$T/io/mrt1.out") $(grep -cxF 'bash release-tag.sh "$TAG" --key-dir "$KEY_DIR" --sign-with keystore ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"} ${SEED_CACHE:+--seed-cache "$SEED_CACHE"}' "$T/io/mrt1b.out")" \
+    "$(grep -cxF 'bash release-tag.sh "$TAG" --key-dir "$KEY_DIR" --sign-with token --sign both ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"} ${SEED_CACHE:+--seed-cache "$SEED_CACHE"}' "$T/io/mrt1.out") $(grep -cxF 'bash release-tag.sh "$TAG" --key-dir "$KEY_DIR" --sign-with keystore --sign both ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"} ${SEED_CACHE:+--seed-cache "$SEED_CACHE"}' "$T/io/mrt1b.out")" \
     "1 1"
 mk mrt2 release TAG=v0.1.0 KEY_DIR="$T/mrt" SIGN_WITH=bogus-sign-MRT2
 ok_eq M-RT2 "SIGN_WITH=bogus: make's exit code, the line, the value not echoed" \
@@ -3370,6 +3389,463 @@ EOF
 )
 ok_eq R19 "LINTER: release-tag.sh lines reading a PIN or password file" "$(head -n1 <<<"$LINTR")" 0
 [ "$(head -n1 <<<"$LINTR")" = 0 ] || tail -n +2 <<<"$LINTR"
+
+# ========== BR-366 / BR-361 / BR-252 (track release-split): the release in parts, apk-entries.py, password-file, pepk ==========
+# The expected values are literals, the selftest's own tools (sha256sum, unzip, its own apksigner and keytool in its own
+# containers, its own reading of the zip format) or offsets of fixtures it made itself; never the product's output.
+AE="$T/ae"; mkdir -m 700 "$AE"
+cp -- "$RR/ctl/in.apk" "$AE/u.apk"
+# own apksigner over $AE (the keys of $KD read-only; passwords as files inside its own container): prints its exit code
+own_sign() {   # own_sign OUT IN ARGS...
+    own_box "$KD:/k:ro" "$AE:/w:rw" -- 'o=$1; i=$2; shift 2; rc=0; "$BT/apksigner" sign "$@" --v1-signing-enabled false --v4-signing-enabled false --alignment-preserved true --out "/w/$o" "/w/$i" >/dev/null 2>&1 || rc=$?; echo "rc $rc"' \
+        "$@" < /dev/null 2>/dev/null | sed -n 's/^rc //p'
+}
+ks_args() { echo "--ks /k/$1.p12 --ks-key-alias $1 --ks-pass file:/k/$1.password"; }
+own_verify() { own_box "$AE:/w:ro" -- 'rc=0; "$BT/apksigner" verify -v --print-certs "/w/$1" > /tmp/v 2>&1 || rc=$?; echo "rc $rc"; cat /tmp/v' "$1" < /dev/null 2>/dev/null; }
+apk_entries() { python3 -I "$SELF_DIR/apk-entries.py" "$@" > "$T/io/ae.out" 2> "$T/io/ae.err"; echo "$? $(cat "$T/io/ae.out" "$T/io/ae.err")"; }
+# the selftest's own zip and signing-block arithmetic (a second implementation, for the fixtures)
+cat > "$AE/blk.py" <<'EOF'
+import struct, sys, zipfile
+MAGIC = b'APK Sig Block 42'
+def parts(d):
+    e = len(d) - 22
+    c = struct.unpack_from('<I', d, e + 16)[0]
+    return e, c
+def pairs(d):
+    e, c = parts(d)
+    size = struct.unpack_from('<Q', d, c - 24)[0]
+    b0 = c - (size + 8)
+    out, p = [], b0 + 8
+    while p < c - 24:
+        n = struct.unpack_from('<Q', d, p)[0]
+        out.append((struct.unpack_from('<I', d, p + 8)[0], d[p + 12:p + 8 + n]))
+        p += 8 + n
+    return b0, out
+def block(prs, pad_to=4096):
+    """a signing block of the pairs, a padding pair (zeros) appended so that its length is a multiple of pad_to"""
+    body = b''.join(struct.pack('<QI', 4 + len(v), i) + v for i, v in prs)
+    n = (-(8 + len(body) + 12 + 24)) % pad_to
+    body += struct.pack('<QI', 4 + n, 0x42726577) + bytes(n)
+    size = len(body) + 24
+    return struct.pack('<Q', size) + body + struct.pack('<Q', size) + MAGIC
+def assemble(u, blk):
+    e, c = parts(u)
+    g = (4096 - c % 4096) % 4096
+    return u[:c] + bytes(g) + blk + u[c:e] + u[e:e + 16] + struct.pack('<I', c + g + len(blk)) + u[e + 20:]
+cmd, a = sys.argv[1], sys.argv[2:]
+if cmd == 'flip-entry':          # IN OUT: one byte inside the data of a stored entry flipped; prints its offset
+    d = bytearray(open(a[0], 'rb').read())
+    z = zipfile.ZipFile(a[0])
+    i = next(i for i in z.infolist() if i.compress_type == 0 and i.file_size > 16)
+    h = i.header_offset
+    off = h + 30 + struct.unpack_from('<H', d, h + 26)[0] + struct.unpack_from('<H', d, h + 28)[0] + 8
+    d[off] ^= 0x01
+    open(a[1], 'wb').write(d); print(off)
+elif cmd == 'gap':               # IN: the unsigned file's CD offset and the zero gap a signer adds
+    e, c = parts(open(a[0], 'rb').read()); print(c, (4096 - c % 4096) % 4096)
+elif cmd == 'ids':               # IN: the pair ids of the signing block, in order
+    print(' '.join('%08x' % i for i, v in pairs(open(a[0], 'rb').read())[1]))
+elif cmd == 'rebuild':           # UNSIGNED SIGNED OUT: SIGNED's v2 and v3 pairs reassembled by this builder
+    s = open(a[1], 'rb').read()
+    prs = [(i, v) for i, v in pairs(s)[1] if i != 0x42726577]
+    open(a[2], 'wb').write(assemble(open(a[0], 'rb').read(), block(prs)))
+elif cmd == 'foreign':           # SIGNED OUT: a foreign pair (0x2146444e) inserted before the padding, the padding shortened by its length
+    s = open(a[0], 'rb').read(); b0, prs = pairs(s); e, c = parts(s)
+    pad = [v for i, v in prs if i == 0x42726577][0]
+    extra = struct.pack('<QI', 8, 0x2146444e) + b'\0\0\0\0'
+    prs = [(i, v) for i, v in prs if i != 0x42726577]
+    body = b''.join(struct.pack('<QI', 4 + len(v), i) + v for i, v in prs) + extra
+    n = len(pad) - len(extra)
+    body += struct.pack('<QI', 4 + n, 0x42726577) + bytes(n)
+    size = len(body) + 24
+    blk = struct.pack('<Q', size) + body + struct.pack('<Q', size) + MAGIC
+    assert b0 + len(blk) == c
+    open(a[1], 'wb').write(s[:b0] + blk + s[c:])
+elif cmd == 'dup-v2':            # SIGNED OUT: the padding pair's id replaced by v2's (sizes unchanged)
+    s = bytearray(open(a[0], 'rb').read()); b0, prs = pairs(bytes(s)); p = b0 + 8
+    for i, v in prs:
+        if i == 0x42726577: struct.pack_into('<I', s, p + 8, 0x7109871a)
+        p += 12 + len(v)
+    open(a[1], 'wb').write(s)
+elif cmd == 'pad-byte':          # SIGNED OUT: one non-zero byte in the padding value
+    s = bytearray(open(a[0], 'rb').read()); b0, prs = pairs(bytes(s)); p = b0 + 8
+    for i, v in prs:
+        if i == 0x42726577: s[p + 12] = 1
+        p += 12 + len(v)
+    open(a[1], 'wb').write(s)
+elif cmd == 'two-v2':            # UNSIGNED V2ONLY SIGNED OUT: v2 pair of V2ONLY (two signers), v3 pair of SIGNED
+    v2 = [v for i, v in pairs(open(a[1], 'rb').read())[1] if i == 0x7109871a][0]
+    v3 = [v for i, v in pairs(open(a[2], 'rb').read())[1] if i == 0xf05368c0][0]
+    open(a[3], 'wb').write(assemble(open(a[0], 'rb').read(), block([(0x7109871a, v2), (0xf05368c0, v3)])))
+elif cmd == 'v2-signers':        # SIGNED: the number of signers in its v2 pair (own length-prefix reading)
+    v2 = [v for i, v in pairs(open(a[0], 'rb').read())[1] if i == 0x7109871a][0]
+    seq = v2[4:4 + struct.unpack_from('<I', v2, 0)[0]]; n, p = 0, 0
+    while p < len(seq): p += 4 + struct.unpack_from('<I', seq, p)[0]; n += 1
+    print(n)
+EOF
+blk() { python3 -I "$AE/blk.py" "$@"; }
+UENT=$(unzip -Z1 "$AE/u.apk" | wc -l)
+
+# ---------- E0: the green control — our unsigned build signed by dev-t; the hand builder reproduces it ----------
+E0RC=$(own_sign s0.apk u.apk $(ks_args dev-t))
+ok_eq E0 "fixture: own apksigner signs U with dev-t; pairs v2, v3, padding" "$E0RC $(blk ids "$AE/s0.apk")" "0 7109871a f05368c0 42726577"
+ok_eq E0 "apk-entries U S0 dev-t: exit 0, the OK line (n = own unzip -Z1)" "$(apk_entries "$AE/u.apk" "$AE/s0.apk" "$DT")" "0 apk-entries: OK $UENT entries"
+blk rebuild "$AE/u.apk" "$AE/s0.apk" "$AE/s0r.apk"
+ok_eq E0 "fixture: the selftest's own block builder reassembles S0 byte for byte (its arithmetic = apksigner's layout)" \
+    "$(cmp -s "$AE/s0.apk" "$AE/s0r.apk" && echo same)" same
+read -r UC UG4 <<<"$(blk gap "$AE/u.apk")"
+
+# ---------- E1: one byte inside a stored entry changed, VALIDLY signed (only the byte proof sees it) ----------
+E1OFF=$(blk flip-entry "$AE/u.apk" "$AE/u1.apk")
+E1RC=$(own_sign s1.apk u1.apk $(ks_args dev-t))
+ok_eq E1 "fixture: U1 signed by dev-t, own apksigner verify accepts it (the state is reached)" \
+    "$E1RC $(own_verify s1.apk | head -n1)" "0 rc 0"
+ok_eq E1 "apk-entries U S1: exit 1, the offset of the flipped byte" "$(apk_entries "$AE/u.apk" "$AE/s1.apk" "$DT")" \
+    "1 apk-entries: refused: the signed APK differs from the unsigned build at offset $E1OFF (inside the entries)"
+
+# ---------- E2: a foreign pair inserted, the padding shortened (CD offset unmoved; apksigner still verifies) ----------
+blk foreign "$AE/s0.apk" "$AE/s2.apk"
+ok_eq E2 "fixture: own apksigner verify accepts the block with a foreign pair; its ids" \
+    "$(own_verify s2.apk | head -n1) $(blk ids "$AE/s2.apk")" "rc 0 7109871a f05368c0 2146444e 42726577"
+ok_eq E2 "apk-entries: exit 1, the foreign pair named" "$(apk_entries "$AE/u.apk" "$AE/s2.apk" "$DT")" \
+    "1 apk-entries: refused: the signing block holds a pair with id 0x2146444e (only v2, v3 and padding are allowed)"
+# ---------- E3: the padding pair's id replaced by v2's: v2 twice ----------
+blk dup-v2 "$AE/s0.apk" "$AE/s3.apk"
+ok_eq E3 "apk-entries: exit 1, the v2 pair twice" "$(apk_entries "$AE/u.apk" "$AE/s3.apk" "$DT")" \
+    "1 apk-entries: refused: the signing block holds the v2 pair twice"
+# ---------- E4: a non-zero byte in the zero gap before the block ----------
+ok_eq E4 "fixture: U's central directory is not 4096-aligned (a gap exists)" "$([ "$UG4" -gt 0 ] && echo gap)" gap
+python3 -I -c 'import sys; d = bytearray(open(sys.argv[1], "rb").read()); d[int(sys.argv[3])] = 1; open(sys.argv[2], "wb").write(d)' "$AE/s0.apk" "$AE/s4.apk" "$UC"
+ok_eq E4 "apk-entries: exit 1, the gap byte's offset" "$(apk_entries "$AE/u.apk" "$AE/s4.apk" "$DT")" \
+    "1 apk-entries: refused: the signed APK holds a non-zero byte at offset $UC before its signing block"
+# ---------- E5: one byte of the central directory; one field of the end record other than its offset ----------
+python3 -I -c 'import struct, sys; d = bytearray(open(sys.argv[1], "rb").read()); c = struct.unpack_from("<I", d, len(d) - 6)[0]; d[c + 10] ^= 1; open(sys.argv[2], "wb").write(d)' "$AE/s0.apk" "$AE/s5.apk"
+ok_eq E5 "apk-entries: exit 1, the central directory's byte 10" "$(apk_entries "$AE/u.apk" "$AE/s5.apk" "$DT")" \
+    "1 apk-entries: refused: the signed APK central directory differs from the unsigned build at its byte 10"
+python3 -I -c 'import sys; d = bytearray(open(sys.argv[1], "rb").read()); d[len(d) - 22 + 8] ^= 1; open(sys.argv[2], "wb").write(d)' "$AE/s0.apk" "$AE/s5b.apk"
+ok_eq E5 "apk-entries: exit 1, the end record's entry count changed" "$(apk_entries "$AE/u.apk" "$AE/s5b.apk" "$DT")" \
+    "1 apk-entries: refused: the signed APK end record differs from the unsigned build beyond its central directory offset"
+# ---------- E6: a byte after the end record ----------
+{ cat -- "$AE/s0.apk"; printf 'x'; } > "$AE/s6.apk"
+ok_eq E6 "apk-entries: exit 1, no end record at the end" "$(apk_entries "$AE/u.apk" "$AE/s6.apk" "$DT")" \
+    "1 apk-entries: refused: the signed APK does not end with an end of central directory record without a comment"
+# ---------- E7: a non-zero byte in the padding value ----------
+blk pad-byte "$AE/s0.apk" "$AE/s7.apk"
+ok_eq E7 "apk-entries: exit 1, the padding" "$(apk_entries "$AE/u.apk" "$AE/s7.apk" "$DT")" \
+    "1 apk-entries: refused: the signing block padding holds a non-zero byte"
+# ---------- E8: v2 signed by dev-b, v3 by dev-t with a lineage dev-b -> dev-t (apksigner accepts it) ----------
+E8L=$(own_box "$KD:/k:ro" "$AE:/w:rw" -- 'rc=0; "$BT/apksigner" rotate --out /w/lineage --old-signer --ks /k/dev-b.p12 --ks-key-alias dev-b --ks-pass file:/k/dev-b.password --new-signer --ks /k/dev-t.p12 --ks-key-alias dev-t --ks-pass file:/k/dev-t.password >/dev/null 2>&1 || rc=$?; echo "rc $rc"' < /dev/null 2>/dev/null | sed -n 's/^rc //p')
+E8RC=$(own_sign s8.apk u.apk $(ks_args dev-b) --next-signer $(ks_args dev-t) --lineage /w/lineage --rotation-min-sdk-version 28)
+E8V=$(own_verify s8.apk)
+ok_eq E8 "fixture: lineage made, U signed with it; own apksigner verify: exit 0, v2 and v3 true" \
+    "$E8L $E8RC $(head -n1 <<<"$E8V") $(grep -cE '^Verified using v[23] scheme \(APK Signature Scheme v[23]\): true$' <<<"$E8V")" "0 0 rc 0 2"
+ok_eq E8 "apk-entries: exit 1, the v2 signer is dev-b, not dev-t" "$(apk_entries "$AE/u.apk" "$AE/s8.apk" "$DT")" \
+    "1 apk-entries: refused: the v2 signer certificate is $DB, expected $DT"
+# ---------- E9: v2 with two signers (a v2-only run with two keys) beside a valid v3 of dev-t, assembled by hand ----------
+E9RC=$(own_sign s9v2.apk u.apk $(ks_args dev-t) --next-signer $(ks_args dev-a) --v3-signing-enabled false --v2-signing-enabled true)
+blk two-v2 "$AE/u.apk" "$AE/s9v2.apk" "$AE/s0.apk" "$AE/s9.apk"
+ok_eq E9 "fixture: the v2-only run with two keys; its v2 pair holds 2 signers (own reading); the hand-made file's ids" \
+    "$E9RC $(blk v2-signers "$AE/s9v2.apk") $(blk ids "$AE/s9.apk")" "0 2 7109871a f05368c0 42726577"
+ok_eq E9 "apk-entries: exit 1, two v2 signers" "$(apk_entries "$AE/u.apk" "$AE/s9.apk" "$DT")" \
+    "1 apk-entries: refused: the v2 block holds more than one signer"
+# ---------- E10: another certificate (dev-a signs U) ----------
+E10RC=$(own_sign s10.apk u.apk $(ks_args dev-a))
+ok_eq E10 "apk-entries: exit 1, the v2 certificate is dev-a's" "$E10RC $(apk_entries "$AE/u.apk" "$AE/s10.apk" "$DT")" \
+    "0 1 apk-entries: refused: the v2 signer certificate is $DA, expected $DT"
+
+# ---------- the release command in parts (rehearsals, dev-t as the developer key, $MK's upload key) ----------
+kdl kaab "developer.cert-sha256=$KD/dev-t.cert-sha256" "${UPL[@]}"
+kdl kaabnp "developer.cert-sha256=$KD/dev-t.cert-sha256" "upload.p12=$MK/upload.p12" "upload.cert-sha256=$MK/upload.cert-sha256"
+sha() { sha256sum < "$1" | cut -c1-64; }
+UNS=Platurum-0.1.0-arm64-v8a-release-unsigned
+IN_SHA=$(sha "$RR/ctl/in.apk"); INAAB_SHA=$(sha "$RR/ctl/in.aab")
+nodate() { grep -v '^date: ' "$1" | tr '\n' '|'; }
+# S1 (acceptance 1): --sign aab without a terminal, without a PIN file, without the developer keystore
+LS1=$(logs ls1)
+br
+rr_nott s1 v0.1.0 --sign aab --codes-log "$LS1" --key-dir "$RR/keys/kaab" --out-root "$RO/s1"
+FS1="$RO/s1/Platurum-0.1.0-aab"; PS1="$RO/s1/.pending/Platurum-0.1.0-apk"
+S1A=$(sed -n 's/^aab: //p' "$T/io/s1.out"); S1U=$(sed -n 's/^apk: //p' "$T/io/s1.out")
+S1DATE=$(sed -n 's/^date: //p' "$FS1/manifest.txt")
+ok_eq S1 "--sign aab, no terminal: exit code, the OK line, 2 builds, no token container" \
+    "$RC $(inout s1 "release-tag: OK: $FS1") $(dB) $(dT)" "0 1 2 0"
+ok_eq S1 "the -aab folder: its files and modes" "$(stat -c %a -- "$FS1") $(cd "$FS1" && stat -c '%n %a' -- * | LC_ALL=C sort | tr '\n' ' ')" \
+    "755 Platurum-0.1.0.aab 644 SHA256SUMS 644 manifest.txt 644 "
+ok_eq S1 "the -aab manifest: every line (date apart)" "$(nodate "$FS1/manifest.txt")" \
+    "kind: aab|tag: v0.1.0|commit: $C1|versionName: 0.1.0|abi: arm64-v8a|package: app.platurum.wallet|developer-cert-sha256: $DT|rehearsal: yes|aab: Platurum-0.1.0.aab|aab-sha256: $(sha "$FS1/Platurum-0.1.0.aab")|aab-versionCode: 1000|unsigned-aab-sha256: $INAAB_SHA|unsigned-aab-build: ${S1A#"$RR/area/"}|upload-cert-sha256: $DMU|"
+ok_eq S1 "own sha256sum -c of SHA256SUMS (one line); the AAB's signer = \$MK upload key (own keytool)" \
+    "$(cd "$FS1" && LC_ALL=C sha256sum -c SHA256SUMS 2>&1 | tr '\n' '|') $(own_box "$FS1/Platurum-0.1.0.aab:/a/x.aab:ro" -- 'keytool -printcert -jarfile /a/x.aab' < /dev/null 2>/dev/null | sed -n 's/^[[:space:]]*SHA256: *//p' | tr -d ': ' | tr 'A-F' 'a-f')" \
+    "Platurum-0.1.0.aab: OK| $DMU"
+ok_eq S1 "the codes log: exactly the AAB's line" "$(cat "$LS1")" "1000 aab arm64-v8a 0.1.0 v0.1.0 $C1 $S1DATE $DT"
+ok_eq S1 "the kept APK: its files, the APK = the fake builder's (own sha256), pending.txt (every line, date apart)" \
+    "$(LC_ALL=C ls "$PS1" | tr '\n' ' ')$(sha "$PS1/$UNS.apk") $(nodate "$PS1/pending.txt")" \
+    "$UNS.apk $UNS.txt pending.txt $IN_SHA kind: pending-apk|tag: v0.1.0|commit: $C1|versionName: 0.1.0|versionCode: 1003|abi: arm64-v8a|package: app.platurum.wallet|unsigned-apk-sha256: $IN_SHA|unsigned-build: ${S1U#"$RR/area/"}|developer-cert-sha256: $DT|rehearsal: yes|"
+# S1b (BR-27 in --sign aab): the AAB's record lacks one more permission than the APK's
+L1B=$(logs ls1b)
+printf '%s\n' "/^uses-permission: name='android.permission.CAMERA'/d" > "$RR/ctl/hook-sed-aab"
+br
+rr_nott s1b v0.1.0 --sign aab --codes-log "$L1B" --key-dir "$RR/keys/kaab" --out-root "$RO/s1b"
+rm -f -- "$RR/ctl/hook-sed-aab"
+ok_eq S1b "--sign aab, the AAB's permissions off by one: exit code, the BR-27 line, nothing logged, no folder, nothing kept" \
+    "$RC $(inerr s1b 'release-tag: FAILED at step check the build (aab): its permissions are not the APK'"'"'s without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS') $(wc -c < "$L1B") $(absent "$RO/s1b/Platurum-0.1.0-aab") $(absent "$RO/s1b/.pending/Platurum-0.1.0-apk")" \
+    "1 1 0 absent absent"
+# S2 (acceptance 1, 6): --sign aab without upload.password, ON a terminal: refused, never a prompt
+br
+rr_tty s2 -- v0.1.0 --sign aab --codes-log "$(logs ls2)" --key-dir "$RR/keys/kaabnp" --out-root "$RO/s2"
+ok_eq S2 "--sign aab, no upload.password, a terminal: exit code, the refusal, no prompt, no build, no container" \
+    "$RC $(tr -d '\r' < "$T/tty/s2.typescript" | grep -cxF "release-tag: refused: no upload.password in $RR/keys/kaabnp: SIGN=aab never asks for the upload key's password; write it once with make -C contrib/platurum/release password-file (README \"Google Play\")") $(tr -d '\r' < "$T/tty/s2.typescript" | grep -c 'Password for key') $(dB) $(dS)" \
+    "1 1 0 0 0"
+# S3: export into a Syncthing folder; again (nothing overwritten); into a git work tree
+mkdir -m 700 "$RR/st/x1" "$RREPO/xg"
+rr s3 v0.1.0 --export "$RR/st/x1" --codes-log "$LS1" --out-root "$RO/s1"
+X1="$RR/st/x1/Platurum-0.1.0-arm64-v8a-unsigned.apk"
+ok_eq S3 "export into a Syncthing folder: exit code, the two files, the APK = ours (own sha256), the .sha256 line, own sha256sum -c, nothing logged" \
+    "$RC $(LC_ALL=C ls "$RR/st/x1" | tr '\n' ' ')$(sha "$X1") $(cat "$X1.sha256") $(cd "$RR/st/x1" && LC_ALL=C sha256sum -c Platurum-0.1.0-arm64-v8a-unsigned.apk.sha256 2>&1) $(wc -l < "$LS1")" \
+    "0 Platurum-0.1.0-arm64-v8a-unsigned.apk Platurum-0.1.0-arm64-v8a-unsigned.apk.sha256 $IN_SHA $IN_SHA  Platurum-0.1.0-arm64-v8a-unsigned.apk Platurum-0.1.0-arm64-v8a-unsigned.apk: OK 1"
+H_X1=$(sha256sum -- "$X1" "$X1.sha256")
+rr s3b v0.1.0 --export "$RR/st/x1" --codes-log "$LS1" --out-root "$RO/s1"
+ok_eq S3 "export again: exit code, the refusal, the files unchanged" \
+    "$RC $(inerr s3b "release-tag: refused: $X1 already exists; nothing is overwritten") $(sha256sum -- "$X1" "$X1.sha256" | cmp -s - <(printf '%s\n' "$H_X1") && echo same)" "1 1 same"
+rr s3c v0.1.0 --export "$RREPO/xg" --codes-log "$LS1" --out-root "$RO/s1"
+ok_eq S3 "export into a git work tree: exit code, the refusal, nothing written" \
+    "$RC $(inerr s3c "release-tag: refused: the export directory $RREPO/xg is inside a git work tree") $(ls -A "$RREPO/xg" | wc -l)" "1 1 0"
+# S13 (A5): export while a release run holds the root's lock: refused at once, with what to do
+flock -o "$RO/s1/.release.lock" sleep 120 & S13P=$!; FAKE_PIDS+=("$S13P")
+for i in $(seq 1 100); do flock -n "$RO/s1/.release.lock" true 2>/dev/null || break; sleep 0.05; done
+mkdir -m 700 "$RR/st/x13"
+rr s13 v0.1.0 --export "$RR/st/x13" --codes-log "$LS1" --out-root "$RO/s1"
+kill "$S13P" 2>/dev/null; wait "$S13P" 2>/dev/null
+ok_eq S13 "export while the root is locked: exit code, the refusal line, nothing written" \
+    "$RC $(inerr s13 "release-tag: refused: a release run holds $RO/s1/.release.lock (a build is running); nothing was changed — run the same command again when it has ended") $(ls -A "$RR/st/x13" | wc -l)" "1 1 0"
+# S4 (acceptance 2): the laptop signs the exported file with the token (the product's sign --token, SoftHSM), finish
+rk s4t sign --token --expect "$KD/dev-t.cert-sha256" --pin-file "$TP" --module softhsm --softhsm-dir "$H/rt" "$X1" "$RR/st/x1/Platurum-0.1.0-arm64-v8a.apk"
+SX1="$RR/st/x1/Platurum-0.1.0-arm64-v8a.apk"
+ok_eq S4 "fixture: the laptop's sign --token of the exported file: exit code" "$RC" 0
+br
+rr s4 v0.1.0 --finish "$SX1" --codes-log "$LS1" --key-dir "$RR/keys/kaab" --out-root "$RO/s1"
+FS4="$RO/s1/Platurum-0.1.0-apk"
+S4DATE=$(sed -n 's/^date: //p' "$FS4/manifest.txt")
+ok_eq S4 "finish of a file in a Syncthing folder: exit code, the OK line, apk-entries' OK line (n = own unzip), no build" \
+    "$RC $(inout s4 "release-tag: OK: $FS4") $(inout s4 "apk-entries: OK $UENT entries") $(dB)" "0 1 1 0"
+ok_eq S4 "the -apk folder: its files and modes; the APK = the laptop's file; own apksigner: signer dev-t" \
+    "$(stat -c %a -- "$FS4") $(cd "$FS4" && stat -c '%n %a' -- * | LC_ALL=C sort | tr '\n' ' ')$(cmp -s "$SX1" "$FS4/Platurum-0.1.0-arm64-v8a.apk" && echo same) $(apk_digest "$(apk_view "$FS4/Platurum-0.1.0-arm64-v8a.apk")")" \
+    "755 Platurum-0.1.0-arm64-v8a.apk 644 SHA256SUMS 644 developer-cert-sha256.txt 644 manifest.txt 644 same $DT"
+ok_eq S4 "the -apk manifest: every line (date apart; unsigned-build from the kept record)" "$(nodate "$FS4/manifest.txt")" \
+    "kind: apk|tag: v0.1.0|commit: $C1|versionName: 0.1.0|versionCode: 1003|abi: arm64-v8a|package: app.platurum.wallet|apk: Platurum-0.1.0-arm64-v8a.apk|apk-sha256: $(sha "$SX1")|unsigned-apk-sha256: $IN_SHA|unsigned-build: ${S1U#"$RR/area/"}|signed-with: elsewhere (release-finish)|developer-cert-sha256: $DT|rehearsal: yes|"
+ok_eq S4 "(acceptance 4) the log: the AAB's line, then the APK's spent at finish; the kept APK removed; no staging" \
+    "$(cut -d' ' -f1,2,7 "$LS1" | paste -sd'|') $(absent "$PS1") $(partials "$RO/s1")" "1000 aab $S1DATE|1003 apk $S4DATE absent 0"
+
+# S5: finish refusals — each: exit code, its text, log unchanged, no -apk folder, the kept APK kept
+s5_root() {   # s5_root NAME: a root and log of its own with v0.1.0's AAB released and its APK kept
+    S5L=$(logs "l$1"); br; rr_nott "$1-aab" v0.1.0 --sign aab --codes-log "$S5L" --key-dir "$RR/keys/kaab" --out-root "$RO/$1"
+    [ "$RC" = 0 ] || echo "selftest: $1: the AAB run failed"
+}
+s5() {   # s5 CELL ID SIGNED APK_ENTRIES_LINE RELEASE_TAG_LINE WHAT
+    local cell=$1 id=$2 f=$3 l1=$4 l2=$5 what=$6 h
+    h=$(cat "$S5L")
+    rr "$id" v0.1.0 --finish "$f" --codes-log "$S5L" --key-dir "${S5K:-$RR/keys/kaab}" --out-root "$S5R"
+    ok_eq "$cell" "$what: exit code, the lines, log unchanged, no -apk folder, the kept APK kept" \
+        "$RC $([ -z "$l1" ] && echo 1 || inerr "$id" "$l1") $(inerr "$id" "$l2") $([ "$(cat "$S5L")" = "$h" ] && echo same) $(absent "$S5R/Platurum-0.1.0-apk") $(absent "$S5R/.pending/Platurum-0.1.0-apk") $(partials "$S5R")" \
+        "1 1 1 same absent present 0"
+}
+s5_root s5; S5R="$RO/s5"
+NOTK="release-tag: refused: %s is not the kept $UNS.apk plus a v2 + v3 signature of the developer certificate $DT (the line above names the difference); nothing was changed — export it again and sign the exported file with make token-sign"
+# shellcheck disable=SC2059
+s5 S5a s5a "$AE/s1.apk" "apk-entries: refused: the signed APK differs from the unsigned build at offset $E1OFF (inside the entries)" "$(printf "$NOTK" "$AE/s1.apk")" "an entry byte changed, validly signed"
+# shellcheck disable=SC2059
+s5 S5b s5b "$AE/s2.apk" "apk-entries: refused: the signing block holds a pair with id 0x2146444e (only v2, v3 and padding are allowed)" "$(printf "$NOTK" "$AE/s2.apk")" "a foreign pair in the block"
+# shellcheck disable=SC2059
+s5 S5c s5c "$AE/s10.apk" "apk-entries: refused: the v2 signer certificate is $DA, expected $DT" "$(printf "$NOTK" "$AE/s10.apk")" "signed by another key (dev-a)"
+# S5d: the travelled copy altered and its .sha256 rewritten to match, then signed by the laptop's token: compared with OUR copy
+mkdir -m 700 "$RR/st/x5"
+rr s5d-x v0.1.0 --export "$RR/st/x5" --codes-log "$S5L" --out-root "$S5R"
+X5="$RR/st/x5/Platurum-0.1.0-arm64-v8a-unsigned.apk"
+X5OFF=$(blk flip-entry "$X5" "$X5.new"); mv -f -- "$X5.new" "$X5"; ( cd "$RR/st/x5" && sha256sum -- "$(basename -- "$X5")" > "$X5.sha256" )
+rk s5d-t sign --token --expect "$KD/dev-t.cert-sha256" --pin-file "$TP" --module softhsm --softhsm-dir "$H/rt" "$X5" "$RR/st/x5/s.apk"
+ok_eq S5d "fixture: the altered travelled copy passes its own (rewritten) .sha256 and is signed by the token" \
+    "$(cd "$RR/st/x5" && LC_ALL=C sha256sum -c Platurum-0.1.0-arm64-v8a-unsigned.apk.sha256 2>&1) $RC" "Platurum-0.1.0-arm64-v8a-unsigned.apk: OK 0"
+# shellcheck disable=SC2059
+s5 S5d s5d "$RR/st/x5/s.apk" "apk-entries: refused: the signed APK differs from the unsigned build at offset $X5OFF (inside the entries)" "$(printf "$NOTK" "$RR/st/x5/s.apk")" "the travelled copy altered, validly signed"
+# shellcheck disable=SC2059
+s5 S5g s5g "$AE/s8.apk" "apk-entries: refused: the v2 signer certificate is $DB, expected $DT" "$(printf "$NOTK" "$AE/s8.apk")" "v2 of dev-b, v3 of dev-t with a lineage dev-b -> dev-t"
+ln -s -- "$AE/s0.apk" "$RR/st/link.apk"
+s5 S5h s5h "$RR/st/link.apk" "" "release-tag: refused: $RR/st/link.apk is a symbolic link; give the signed file itself; nothing was changed" "a symbolic link"
+kdl kaab2 "developer.cert-sha256=$KD/dev-t.cert-sha256" "${UPL[@]}"; cp -- "$AE/s0.apk" "$RR/keys/kaab2/x.apk"
+S5K="$RR/keys/kaab2" s5 S5i s5i "$RR/keys/kaab2/x.apk" "" "release-tag: refused: $RR/keys/kaab2/x.apk is inside the key directory $RR/keys/kaab2; nothing was changed" "a file inside the key directory"
+{ cat -- "$AE/s0.apk"; head -c 1048577 /dev/zero; } > "$AE/big.apk"
+s5 S5j s5j "$AE/big.apk" "" "release-tag: refused: $AE/big.apk is larger than the kept APK plus 1 MiB, so it is not its signed copy; nothing was changed" "larger than the kept APK plus 1 MiB"
+# S5e (A2): the KEPT copy altered and a file validly signed from it: the byte proof passes, only the re-hash catches it
+cp -- "$AE/u1.apk" "$S5R/.pending/Platurum-0.1.0-apk/$UNS.apk"
+ok_eq S5e "fixture: apk-entries itself accepts S1 against the altered kept copy (only the hash rule can refuse)" \
+    "$(apk_entries "$S5R/.pending/Platurum-0.1.0-apk/$UNS.apk" "$AE/s1.apk" "$DT" | cut -d' ' -f1-3)" "0 apk-entries: OK"
+s5 S5e s5e "$AE/s1.apk" "" "release-tag: refused: the kept unsigned APK in $S5R/.pending/Platurum-0.1.0-apk is not the build recorded with it (its sha256 differs); nothing was changed — build the website APK again: make release TAG=v0.1.0 SIGN=apk" "the kept copy altered"
+# S5f: no kept APK at all
+S5L=$(logs ls5f); S5R="$RO/s5f"
+rr s5f v0.1.0 --finish "$AE/s0.apk" --codes-log "$S5L" --key-dir "$RR/keys/kaab" --out-root "$S5R"
+ok_eq S5f "no kept APK: exit code, the refusal, nothing logged, no folder" \
+    "$RC $(inerr s5f "release-tag: refused: no unsigned APK of v0.1.0 is kept in $S5R/.pending/Platurum-0.1.0-apk; make release TAG=v0.1.0 SIGN=aab keeps one (or sign the website APK on this computer: SIGN=apk)") $(wc -c < "$S5L") $(absent "$S5R/Platurum-0.1.0-apk")" \
+    "1 1 0 absent"
+
+# S6 (acceptance 4): the reverse order — the APK of v0.2.0 signed here (token, SoftHSM), then its AAB
+LS6=$(logs ls6)
+br
+rr s6a v0.2.0 --sign apk "${REH[@]}" --codes-log "$LS6" --key-dir "$RR/keys/kt" --out-root "$RO/s6"
+ok_eq S6 "--sign apk v0.2.0: exit code, the -apk folder's files, its manifest's kind, versionCode and signer, one log line, no AAB built into it" \
+    "$RC $(cd "$RO/s6/Platurum-0.2.0-apk" && LC_ALL=C ls | tr '\n' ' ')$(head -n1 "$RO/s6/Platurum-0.2.0-apk/manifest.txt") $(grep -cxF 'versionCode: 2003' "$RO/s6/Platurum-0.2.0-apk/manifest.txt") $(grep -cxF 'signed-with: token (softhsm)' "$RO/s6/Platurum-0.2.0-apk/manifest.txt") $(cut -d' ' -f1,2 "$LS6" | paste -sd'|')" \
+    "0 Platurum-0.2.0-arm64-v8a.apk SHA256SUMS developer-cert-sha256.txt manifest.txt kind: apk 1 1 2003 apk"
+rr_nott s6b v0.2.0 --sign aab --codes-log "$LS6" --key-dir "$RR/keys/kaab" --out-root "$RO/s6"
+ok_eq S6 "then --sign aab v0.2.0 (2000 below 2003, other kind): exit code, the OK line, the log, the APK not kept (its code is spent), its note" \
+    "$RC $(inout s6b "release-tag: OK: $RO/s6/Platurum-0.2.0-aab") $(cut -d' ' -f1,2 "$LS6" | paste -sd'|') $(absent "$RO/s6/.pending/Platurum-0.2.0-apk") $(inout s6b 'release-tag: note: the unsigned APK of v0.2.0 is not kept for release-finish: versionCode 2003 of v0.2.0 (the APK) is not above every APK code already released (highest: 2003)')" \
+    "0 1 2003 apk|2000 aab absent 1"
+# S7: the code rule — (a) a re-run of the AAB, (b) a code released as the other kind, (c) a version below a released one
+cp -- "$LS1" "$RR/logs/ls7a"
+r24 S7a s7a 'release-tag: refused: versionCode 1000 of v0.1.0 (the AAB) is not above every AAB code already released (highest: 1000)' \
+    "(a) the AAB of v0.1.0 again" v0.1.0 --sign aab --codes-log "$RR/logs/ls7a" --key-dir "$RR/keys/kaab" --out-root "$RO/s7a"
+L7B=$(logs ls7b); lline 1003 0.1.0 v0.1.0 "$C1" "$DT" | sed 's/ apk / aab /' > "$L7B"
+r24 S7b s7b 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is already released as an AAB' \
+    "(b) the APK's code on the log as an AAB" v0.1.0 --sign apk "${REH[@]}" --codes-log "$L7B" --key-dir "$RR/keys/kt" --out-root "$RO/s7b"
+L7C=$(logs ls7c); lline 2003 0.2.0 v0.2.0 "$C5" "$DT" > "$L7C"
+r24 S7c s7c 'release-tag: refused: versionCode 1000 of v0.1.0 (the AAB) belongs to version 0.1.0, below version 0.2.0 already released (versionCode 2003)' \
+    "(c) the AAB of v0.1.0 after the APK of v0.2.0" v0.1.0 --sign aab --codes-log "$L7C" --key-dir "$RR/keys/kaab" --out-root "$RO/s7c"
+# S8: the forms of the new folders
+mkdir -p "$RO/s8a/Platurum-0.0.9-aab" "$RO/s8b/Platurum-0.0.9-apk"
+printf 'kind: aab\nversionCode: 93\naab-versionCode: 90\nrehearsal: yes\n' > "$RO/s8a/Platurum-0.0.9-aab/manifest.txt"
+printf 'kind: aab\nversionCode: 93\nrehearsal: yes\n' > "$RO/s8b/Platurum-0.0.9-apk/manifest.txt"
+r24 S8a s8a "release-tag: refused: $RO/s8a/Platurum-0.0.9-aab/manifest.txt of an AAB release may not hold a versionCode line" \
+    "an -aab manifest with a versionCode line" v0.2.0 --sign aab --codes-log "$(logs ls8a)" --key-dir "$RR/keys/kaab" --out-root "$RO/s8a"
+r24 S8b s8b "release-tag: refused: $RO/s8b/Platurum-0.0.9-apk/manifest.txt must hold the one line kind: apk" \
+    "an -apk folder whose manifest says kind: aab" v0.2.0 --sign aab --codes-log "$(logs ls8b)" --key-dir "$RR/keys/kaab" --out-root "$RO/s8b"
+# S9: finish as a codes-log writer — the APK of v0.2.0 released after v0.1.0's AAB: v0.1.0's kept APK is dead
+LS9=$(logs ls9)
+br
+rr_nott s9a v0.1.0 --sign aab --codes-log "$LS9" --key-dir "$RR/keys/kaab" --out-root "$RO/s9"
+rr s9b v0.2.0 --sign apk "${REH[@]}" --codes-log "$LS9" --key-dir "$RR/keys/kt" --out-root "$RO/s9"
+ok_eq S9 "--sign apk v0.2.0 next to v0.1.0's kept APK: exit code, the note naming it dead" \
+    "$RC $(inout s9b "release-tag: note: $RO/s9/.pending/Platurum-0.1.0-apk can no longer be finished (versionCode 1003: is not above every APK code already released (highest: 2003)); delete it by hand")" "0 1"
+H9=$(cat "$LS9")
+rr s9 v0.1.0 --finish "$AE/s0.apk" --codes-log "$LS9" --key-dir "$RR/keys/kaab" --out-root "$RO/s9"
+ok_eq S9 "finish of the dead v0.1.0: exit code, D5 (a), log unchanged, no folder, the kept APK kept" \
+    "$RC $(inerr s9 'release-tag: refused: versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 2003)') $([ "$(cat "$LS9")" = "$H9" ] && echo same) $(absent "$RO/s9/Platurum-0.1.0-apk") $(absent "$RO/s9/.pending/Platurum-0.1.0-apk")" \
+    "1 1 same absent present"
+# S11 (A6): exporting that dead kept APK is refused; the token is never touched for it
+mkdir -m 700 "$RR/st/x11"
+rr s11 v0.1.0 --export "$RR/st/x11" --codes-log "$LS9" --out-root "$RO/s9"
+ok_eq S11 "export of a dead kept APK: exit code, the refusal, nothing written" \
+    "$RC $(inerr s11 'release-tag: refused: the kept unsigned APK of v0.1.0 can no longer be released (versionCode 1003 of v0.1.0 (the APK) is not above every APK code already released (highest: 2003)); nothing was exported — release the website APK of a newer version instead (make release TAG=<newer> SIGN=apk, or its SIGN=aab and export)') $(ls -A "$RR/st/x11" | wc -l)" "1 1 0"
+# S10 (P1): the new folders are sources of codes — a HIGHER version's -apk and -aab folder in the root
+mkdir -p "$RO/s10a/Platurum-0.3.0-apk" "$RO/s10b/Platurum-0.3.0-aab"
+printf 'kind: apk\nversionCode: 3003\nrehearsal: yes\n' > "$RO/s10a/Platurum-0.3.0-apk/manifest.txt"
+printf 'kind: aab\naab-versionCode: 3000\nrehearsal: yes\n' > "$RO/s10b/Platurum-0.3.0-aab/manifest.txt"
+r24 S10a s10a 'release-tag: refused: versionCode 2003 of v0.2.0 (the APK) is not above every APK code already released (highest: 3003)' \
+    "a Platurum-0.3.0-apk folder, an empty log" v0.2.0 --sign apk "${REH[@]}" --codes-log "$(logs ls10a)" --key-dir "$RR/keys/kt" --out-root "$RO/s10a"
+r24 S10b s10b 'release-tag: refused: versionCode 2000 of v0.2.0 (the AAB) is not above every AAB code already released (highest: 3000)' \
+    "a Platurum-0.3.0-aab folder, an empty log" v0.2.0 --sign aab --codes-log "$(logs ls10b)" --key-dir "$RR/keys/kaab" --out-root "$RO/s10b"
+# S12 (D8): --sign aab whose rename fails after the log; the next run names the staging with the AAB's code and folder
+L12=$(logs ls12)
+RK_STRACE=(-e trace=execve,rename,renameat,renameat2 -e inject=rename,renameat,renameat2:error=EIO)
+br
+rr s12 v0.1.0 --sign aab --codes-log "$L12" --key-dir "$RR/keys/kaab" --out-root "$RO/s12"
+S12S=$(find "$RO/s12" -maxdepth 1 -name '.Platurum-0.1.0-aab.partial.*')
+ok_eq S12 "--sign aab, the rename fails after the log: exit code, the line (the AAB's code and -aab folder), the log, nothing kept, no pending staging" \
+    "$RC $(grep -cxF "release-tag: code 1000 is logged; the files are in $S12S (move it to $RO/s12/Platurum-0.1.0-aab by hand)" "$T/io/s12.err") $(cut -d' ' -f1,2 "$L12") $(absent "$RO/s12/.pending/Platurum-0.1.0-apk") $(find "$RO/s12/.pending" -mindepth 1 2>/dev/null | wc -l)" \
+    "1 1 1000 aab absent 0"
+br
+rr s12b v0.1.0 --sign aab --codes-log "$L12" --key-dir "$RR/keys/kaab" --out-root "$RO/s12"
+ok_eq S12 "the next run: the note names the staging as the release logged as 1000, to move to -aab; the refusal (a)" \
+    "$RC $(inout s12b "release-tag: note: $S12S holds the release logged as versionCode 1000: move it to $RO/s12/Platurum-0.1.0-aab by hand (it is not reused)") $(inerr s12b 'release-tag: refused: versionCode 1000 of v0.1.0 (the AAB) is not above every AAB code already released (highest: 1000)') $(dB)" \
+    "1 1 1 0"
+
+# ---------- MS: the Makefile's new targets (make -n and refusals) ----------
+mk ms1 -n release TAG=v0.1.0 KEY_DIR="$T/mrt" SIGN=aab
+mk ms1b -n release TAG=v0.1.0 KEY_DIR="$T/mrt" SIGN=apk
+ok_eq MS1 "make -n release SIGN=aab / SIGN=apk: the recipe lines" \
+    "$(grep -cxF 'bash release-tag.sh "$TAG" --key-dir "$KEY_DIR" --sign-with token --sign aab ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"} ${SEED_CACHE:+--seed-cache "$SEED_CACHE"}' "$T/io/ms1.out") $(grep -cxF 'bash release-tag.sh "$TAG" --key-dir "$KEY_DIR" --sign-with token --sign apk ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"} ${SEED_CACHE:+--seed-cache "$SEED_CACHE"}' "$T/io/ms1b.out")" "1 1"
+mk ms2 release TAG=v0.1.0 KEY_DIR="$T/mrt" SIGN=bogus-sign-MS2
+ok_eq MS2 "SIGN=bogus: make's exit code, the line, the value not echoed" \
+    "$RC $(grep -cx 'release: SIGN must be both, aab or apk' "$T/io/ms2.err") $(cat -- "$T/io/ms2.out" "$T/io/ms2.err" | grep -c bogus-sign-MS2)" "2 1 0"
+RK_ENV=(SIGN=aab EXPORT=/x SIGNED=/y)
+mk ms3 -n release TAG=v0.1.0 KEY_DIR="$T/mrt"
+ok_eq MS3 "SIGN, EXPORT, SIGNED from the environment ignored: --sign both" "$(grep -c -- '--sign both' "$T/io/ms3.out") $(grep -c -- '--sign aab' "$T/io/ms3.out")" "1 0"
+mk ms4 -n release-export TAG=v0.1.0 EXPORT=/abs/x
+mk ms4b -n release-finish TAG=v0.1.0 SIGNED=/abs/s.apk KEY_DIR="$T/mrt"
+mk ms4c -n password-file KEY_DIR="$T/mrt"
+mk ms4d -n pepk KEY_DIR="$T/mrt" PEPK_JAR=/abs/pepk.jar ENC_KEY=/abs/enc.pem OUT=/abs/o.zip
+ok_eq MS4 "make -n release-export, release-finish, password-file, pepk: the recipe lines" \
+    "$(grep -cxF 'bash release-tag.sh "$TAG" --export "$EXPORT" ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"}' "$T/io/ms4.out") $(grep -cxF 'bash release-tag.sh "$TAG" --finish "$SIGNED" --key-dir "$KEY_DIR" ${RELEASE_ROOT:+--out-root "$RELEASE_ROOT"}' "$T/io/ms4b.out") $(grep -cxF 'bash release-key.sh password-file --dir "$KEY_DIR" --name upload' "$T/io/ms4c.out") $(grep -cxF 'bash release-key.sh pepk --dir "$KEY_DIR" --name "$KEY_NAME" --jar "$PEPK_JAR" --enc-key "$ENC_KEY" --out "$OUT"' "$T/io/ms4d.out")" \
+    "1 1 1 1"
+mk ms5 release-export TAG=v0.1.0 EXPORT=rel/x
+mk ms5b release-finish TAG=v0.1.0 SIGNED=rel/s.apk KEY_DIR="$T/mrt"
+mk ms5c pepk KEY_DIR="$T/mrt" PEPK_JAR=rel.jar ENC_KEY=/abs/enc.pem OUT=/abs/o.zip
+ok_eq MS5 "relative EXPORT, SIGNED, PEPK_JAR: make's exit codes, the lines" \
+    "$RC $(grep -cx 'release: EXPORT must be an absolute path' "$T/io/ms5.err") $(grep -cx 'release: SIGNED must be an absolute path' "$T/io/ms5b.err") $(grep -cx 'release keys: PEPK_JAR must be an absolute path' "$T/io/ms5c.err")" "2 1 1 1"
+
+# ---------- PW: password-file (BR-252) on a pseudo-terminal ----------
+pwdir() { mkdir -m 700 "$1"; cp -p -- "$MK/upload.p12" "$MK/upload.cert.pem" "$MK/upload.cert-sha256" "$1/"; chmod 600 "$1/upload.p12"; }
+pwdir "$T/pwk"; pwdir "$T/pwk2"
+rk_tty pw1 "Password for key 'upload': =$MK/upload.password" "Repeat the password for key 'upload': =$MK/upload.password" -- \
+    password-file --dir "$T/pwk" --name upload
+ok_eq PW1 "the upload key's password typed twice: exit code, the line, the file 0600 = the key's password, it opens the key (own keytool), no staging left" \
+    "$RC $(tr -d '\r' < "$T/tty/pw1.typescript" | grep -cxF "password file: $T/pwk/upload.password (0600)") $(stat -c %a -- "$T/pwk/upload.password" 2>&1) $(cmp -s "$T/pwk/upload.password" "$MK/upload.password" && echo same) $(ks_digest "$T/pwk/upload.p12" "$T/pwk/upload.password") $(leftovers "$T/pwk" '.password.*')" \
+    "0 1 600 same $DMU 0"
+mkpw pwwrong
+rk_tty pw2 "Password for key 'upload': =$T/secrets/pwwrong.pw" "Repeat the password for key 'upload': =$T/secrets/pwwrong.pw" -- \
+    password-file --dir "$T/pwk2" --name upload
+ok_eq PW2 "a wrong password typed twice: exit code, the check's line, no file, no staging left" \
+    "$RC $(tr -d '\r' < "$T/tty/pw2.typescript" | grep -cxF "release-key: check failed: $T/pwk2/upload.p12 does not open with the password from the typed password") $(absent "$T/pwk2/upload.password") $(leftovers "$T/pwk2" '.password.*')" \
+    "1 1 absent 0"
+H_PW=$(sha "$T/pwk/upload.password")
+rk pw3 password-file --dir "$T/pwk" --name upload
+ok_eq PW3 "the file exists: exit code, the refusal, unchanged" \
+    "$RC $(inerr pw3 "release-key: refused: $T/pwk/upload.password already exists") $(sha "$T/pwk/upload.password")" "1 1 $H_PW"
+pwdir "$RR/st/pwk"
+rk pw4 password-file --dir "$RR/st/pwk" --name upload
+ok_eq PW4 "a key directory in a Syncthing folder: exit code, the refusal, no file" \
+    "$RC $(inerr pw4 "release-key: refused: $RR/st/pwk is inside a Syncthing folder ($RR/st)") $(absent "$RR/st/pwk/upload.password")" "1 1 absent"
+
+# ---------- PE: pepk (BR-361) with a fake PEPK jar compiled in the builder image ----------
+mkdir -m 700 "$T/pkin" "$T/pkout" "$T/pkjar"
+cat > "$T/pkjar/FakePepk.java" <<'EOF'
+import java.nio.file.*;
+import java.util.*;
+// the selftest's stand-in for Google's PEPK: writes its arguments, whether it can read the keystore and whether it can
+// open any network socket into --output (as the zip)
+public class FakePepk {
+    public static void main(String[] a) throws Exception {
+        String out = null;
+        List<String> lines = new ArrayList<>(Arrays.asList(a));
+        for (String s : a) if (s.startsWith("--output=")) out = s.substring(9);
+        lines.add("key: " + (Files.isReadable(Paths.get("/k/key.p12")) ? "readable" : "unreadable"));
+        String net = "none";
+        try (java.net.Socket s = new java.net.Socket()) { s.connect(new java.net.InetSocketAddress("1.1.1.1", 443), 2000); net = "reached"; }
+        catch (Exception e) { net = "none"; }
+        lines.add("network: " + net);
+        Files.write(Paths.get(out), String.join("\n", lines).concat("\n").getBytes());
+    }
+}
+EOF
+own_box "$T/pkjar:/j:rw" -- 'cd /j && javac --release 21 -d /j/c FakePepk.java && printf "Main-Class: FakePepk\n" > m.txt && jar cfm /j/pepk.jar m.txt -C /j/c . && echo built' < /dev/null > "$T/pkjar/build.log" 2>&1
+cp -- "$T/pkjar/pepk.jar" "$T/pkin/pepk.jar" 2>/dev/null
+printf -- '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----\n' > "$T/pkin/enc.pem"
+ok_eq PE0 "fixture: the fake PEPK jar built in the builder image" "$(grep -c '^built$' "$T/pkjar/build.log") $(absent "$T/pkin/pepk.jar")" "1 present"
+shim_mark
+rk_tty pepk1 -- pepk --dir "$MK" --name developer --jar "$T/pkin/pepk.jar" --enc-key "$T/pkin/enc.pem" --out "$T/pkout/developer-pepk.zip"
+ok_eq PE1 "pepk: exit code, the jar's sha256 line (own sha256sum), OUT 0600, its content (PEPK's argv, the key readable, no network), no staging left" \
+    "$RC $(tr -d '\r' < "$T/tty/pepk1.typescript" | grep -cxF "PEPK jar SHA-256: $(sha "$T/pkin/pepk.jar")") $(stat -c %a -- "$T/pkout/developer-pepk.zip" 2>&1) $(tr '\n' '|' < "$T/pkout/developer-pepk.zip") $(leftovers "$T/pkout" '.pepk.*')" \
+    "0 1 600 --keystore=/k/key.p12|--alias=developer|--output=/out/out.zip|--include-cert|--rsa-aes-encryption|--encryption-key-path=/w/encryption_public_key.pem|key: readable|network: none| 0"
+ok_eq PE1 "the pepk container's mounts (the shim): exactly the keystore, the jar, the key ro and the staging rw" \
+    "$(mounts_of pepk | sed -E 's#/\.pepk\.[A-Za-z0-9]{6}:#/.pepk.X:#')" \
+    "$MK/developer.p12:/k/key.p12:ro|$T/pkin/pepk.jar:/w/pepk.jar:ro|$T/pkin/enc.pem:/w/encryption_public_key.pem:ro|$T/pkout/.pepk.X:/out:rw|"
+H_PK=$(sha "$T/pkout/developer-pepk.zip")
+shim_mark
+rk_tty pepk2 -- pepk --dir "$MK" --name developer --jar "$T/pkin/pepk.jar" --enc-key "$T/pkin/enc.pem" --out "$T/pkout/developer-pepk.zip"
+ok_eq PE2 "OUT exists: exit code, the refusal, unchanged, no container" \
+    "$RC $(tr -d '\r' < "$T/tty/pepk2.typescript" | grep -cxF "release-key: refused: $T/pkout/developer-pepk.zip already exists; it is never overwritten") $(sha "$T/pkout/developer-pepk.zip") $(runs_of pepk)" "1 1 $H_PK 0"
+rk_tty pepk3 -- pepk --dir "$MK" --name developer --jar "$T/pkin/pepk.jar" --enc-key "$T/pkin/enc.pem" --out "$RREPO/x.zip"
+ok_eq PE3 "OUT inside a git work tree: exit code, the refusal, nothing written" \
+    "$RC $(tr -d '\r' < "$T/tty/pepk3.typescript" | grep -cxF "release-key: refused: $RREPO/x.zip is inside a git work tree ($RREPO)") $(absent "$RREPO/x.zip")" "1 1 absent"
+mk pepk4 pepk KEY_DIR="$MK" PEPK_JAR="$T/pkin/pepk.jar" ENC_KEY="$T/pkin/enc.pem" OUT="$T/pkout/other.zip"
+ok_eq PE4 "make pepk without a terminal: make's exit code, the refusal, nothing written" \
+    "$RC $(inerr pepk4 "release-key: refused: PEPK asks for the keystore's passwords: it needs a terminal") $(absent "$T/pkout/other.zip")" "2 1 absent"
 
 # ---------- stop the sampler ----------
 : > "$T/sample/stop"
@@ -3407,9 +3883,9 @@ TOKEN_IDS = {token_id} | set(derived.split())
 SIGN_IDS = {image} | ({z_id} if z_id else set()) | TOKEN_IDS
 IMAGES = {'create': {key_id}, 'check': {key_id}, 'precheck': SIGN_IDS, 'sign': SIGN_IDS, 'verify': SIGN_IDS,
           'pin': SIGN_IDS | {key_id}, 'tprobe': TOKEN_IDS, 'tcheck': TOKEN_IDS, 'tsign': TOKEN_IDS,
-          'typrobe': TOKEN_IDS, 'tyimport': TOKEN_IDS, 'tykman': TOKEN_IDS, 'tyslot': TOKEN_IDS}
-# ykman's own prompts need a terminal: -t only for these (BR-237 D2/D3)
-TTY_LABELS = {'tyimport', 'tykman', 'tyslot'}
+          'typrobe': TOKEN_IDS, 'tyimport': TOKEN_IDS, 'tykman': TOKEN_IDS, 'tyslot': TOKEN_IDS, 'pepk': {key_id}}
+# ykman's own prompts need a terminal: -t only for these (BR-237 D2/D3); PEPK asks for the passwords too (BR-361)
+TTY_LABELS = {'tyimport', 'tykman', 'tyslot', 'pepk'}
 K_TAGS = ('eclipse-temurin:21-jre', key_tag)
 VAL = {'--network', '--user', '--tmpfs', '--workdir', '-e', '--cap-drop', '--security-opt', '--pids-limit', '--ulimit',
        '--log-driver', '--label', '-v', '--entrypoint', '--pull'}
@@ -3431,6 +3907,9 @@ MOUNTS = {
     'tcheck': [r'^(?P<s>/.+/pcscd):/run/pcscd:ro$|^(?P<s2>/.+):/softhsm:rw$'],
     'tsign': [r'^(?P<s>/.+):/in/input\.(apk|aab):ro$', r'^(?P<s>/.+/\.sign\.' + st + '):/out:rw$',
               r'^(?P<s>/.+/pcscd):/run/pcscd:ro$|^(?P<s2>/.+):/softhsm:rw$'],
+    # PEPK (BR-361): the keystore, the jar and Google's encryption key read-only, a fresh staging next to OUT
+    'pepk': [r'^(?P<s>/.+/[a-z][a-z0-9-]*\.p12):/k/key\.p12:ro$', r'^(?P<s>/.+):/w/pepk\.jar:ro$',
+             r'^(?P<s>/.+):/w/encryption_public_key\.pem:ro$', r'^(?P<s>/.+/\.pepk\.' + st + '):/out:rw$'],
 }
 # ykman (BR-237): the key's certificate, its keystore only when the key is written, the PC/SC daemon's directory
 CERT_M = r'^(?P<s>/.+/(?P<n>[a-z][a-z0-9-]*)\.cert\.pem):/key/(?P=n)\.cert\.pem:ro$'
@@ -3488,6 +3967,7 @@ for line in open(log, encoding='utf-8', errors='replace'):
         if re.search(r'(^|/)(\.ssh|\.docker)(/|$)|docker\.sock', s): bad.append('forbidden mount')
 print('runs ' + ' '.join('%s=%d' % (k, counts.get(k, 0)) for k in ('create', 'precheck', 'sign', 'verify', 'check', 'pin', 'tprobe', 'tcheck', 'tsign', 'typrobe', 'tyimport', 'tykman', 'tyslot')))
 print('violations %d' % len(bad))
+print('pepk %d' % counts.get('pepk', 0))
 print('ktag %d' % ktag)
 for b in bad[:5]: print('  ' + b)
 EOF
@@ -3496,6 +3976,7 @@ while IFS= read -r l; do echo "selftest: shim: $l"; done <<<"$SHIM"
 ok_eq C5 "shim saw runs of every container kind (each >= 1)" \
     "$(sed -n 's/^runs //p' <<<"$SHIM" | grep -cE '^create=[1-9][0-9]* precheck=[1-9][0-9]* sign=[1-9][0-9]* verify=[1-9][0-9]* check=[1-9][0-9]* pin=[1-9][0-9]* tprobe=[1-9][0-9]* tcheck=[1-9][0-9]* tsign=[1-9][0-9]* typrobe=[1-9][0-9]* tyimport=[1-9][0-9]* tykman=[1-9][0-9]* tyslot=[1-9][0-9]*$')" 1
 ok_eq C5 "docker run calls violating the flag set, the image per kind or the mount whitelist" "$(sed -n 's/^violations //p' <<<"$SHIM")" 0
+ok_eq C5 "pepk runs seen by the shim (PE1, BR-361)" "$(sed -n 's/^pepk //p' <<<"$SHIM")" 1
 ok_eq M11 "docker calls of the product naming the key image by a tag (eclipse-temurin:21-jre, $KEY_TAG), except image's own tag call" \
     "$(sed -n 's/^ktag //p' <<<"$SHIM")" 0
 
@@ -3519,7 +4000,8 @@ KNOWN="$T/known.list"
         "$T/work/open.password" "$T/sync/dev-a.password" "$PATS" "$T"/secrets/tty{1,2,3a,3b}.pw \
         "$T/pinz/dev-a.password" "$MK/developer.password" "$MK/upload.password" "$DEF/developer.password" "$DEF/upload.password" \
         "$T"/{k0,k2,k3,k4,k5a,k5b,k6,k9,k10a,k10b,k10d,mk2,sync/k11}/developer.password "$T/secrets/k5.pw" \
-        "$KD/dev-t.password" "$KD/dev-u.password" "$KD/dev-t.token-pin" "$KD/dev-r.token-pin" "$T/sync/dev-t.token-pin"
+        "$KD/dev-t.password" "$KD/dev-u.password" "$KD/dev-t.token-pin" "$KD/dev-r.token-pin" "$T/sync/dev-t.token-pin" \
+        "$T/pwk/upload.password" "$T/secrets/pwwrong.pw"
     find "$D17" -path "$D17/.create.*/k17.password"
     find "$T/pins" -type f
 } > "$KNOWN"
@@ -3527,8 +4009,8 @@ HITS="$T/hits.list"
 grep -rlaF -D skip -f "$PATS" -- "$T" > "$HITS" 2>/dev/null
 ok_eq C4e "files holding a password that are not known password files" "$(grep -vxcF -f "$KNOWN" "$HITS")" 0
 ok_eq C4e "known password files that hold a password (each of the list)" "$(grep -xcF -f "$KNOWN" "$HITS")" "$(wc -l < "$KNOWN")"
-ok_eq C4e "pattern file: passwords and PINs known (tty 4 + generated 10 + own 1 + token PINs 4: right, wrong, differing, SO + PUK, new PIN, management key 3), no empty line" \
-    "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "22 0"
+ok_eq C4e "pattern file: passwords and PINs known (tty 4 + generated 10 + own 1 + token PINs 4: right, wrong, differing, SO + PUK, new PIN, management key 3, password-file's wrong one 1), no empty line" \
+    "$(awk 'length == 0 { e++ } END { print NR, e + 0 }' "$PATS")" "23 0"
 # C25: the processes release-key.sh starts (the docker CLI, seen by the shim) inherit its core limit 0
 ok_eq C25 "the product's runs start with a soft core limit above 0 (raised to the hard limit: $CORE_HARD)" \
     "$([ "$CORE_HARD" != 0 ] && echo yes || echo no)" yes

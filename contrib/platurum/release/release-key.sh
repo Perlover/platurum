@@ -9,6 +9,8 @@
 #   release-key.sh create --dir DIR --name NAME --password generate
 #   release-key.sh create --dir DIR --name NAME --password tty [--store-password]
 #   release-key.sh check  --dir DIR --name NAME
+#   release-key.sh password-file --dir DIR --name NAME   (an existing keystore; the password typed twice)
+#   release-key.sh pepk   --dir DIR --name NAME --jar PEPK_JAR --enc-key ENC_KEY --out OUT.zip
 #   release-key.sh pin    --expect CERT_SHA256_FILE --image IMAGE --reviewed IMAGE_ID
 #   release-key.sh sign   --keystore KS --name NAME --expect CERT_SHA256_FILE
 #                         (--password-file FILE | --password-tty) IN OUT
@@ -37,6 +39,8 @@
 # check opens DIR/NAME.p12 with DIR/NAME.password (or a typed password when there is no password file) and proves the
 # entry, the DN, RSA 4096, that the private key matches the certificate, and that NAME.cert.pem and NAME.cert-sha256
 # are that certificate. It writes nothing.
+# password-file writes DIR/NAME.password (0600) for an existing keystore once the typed password passed check's proof.
+# pepk runs Google Play's PEPK jar on DIR/NAME.p12 in the key image, offline, and places its zip at OUT (0600).
 # sign writes OUT only after OUT has verified against CERT_SHA256_FILE; on any failure nothing is left at OUT.
 # APK: v2 + v3 signatures (no v1, no v4), zip layout of the input preserved (F-Droid can copy the signature);
 # AAB: one JAR signature (jarsigner, SHA-256), for the Play upload key.
@@ -469,6 +473,72 @@ cmd_image() {
 
 # ---------- check ----------
 
+# every line comes back prefixed (R/X/Q exit codes, L keytool's listing, D/P certificate digests, V/M key match);
+# the private key never leaves the keystore: keytool signs a certificate request with it, openssl checks that
+# signature against the certificate's public key; a password file without a final newline is read as its one line
+CHECK_SCRIPT='
+    IFS= read -r pw || [ -n "$pw" ]
+    J=-J-XX:-CreateCoredumpOnCrash
+    rc=0
+    printf "%s\n" "$pw" | keytool $J -list -v -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
+        > /tmp/list 2>&1 || rc=$?
+    echo "R $rc"
+    if [ "$rc" = 0 ]; then
+        sed "s/^/L /" /tmp/list
+        rc=0
+        printf "%s\n" "$pw" | keytool $J -exportcert -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
+            -alias "$1" -file /tmp/cert.der >/dev/null 2>&1 || rc=$?
+        echo "X $rc"
+        rc=0
+        printf "%s\n" "$pw" | keytool $J -certreq -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
+            -alias "$1" -file /tmp/req.csr >/dev/null 2>&1 || rc=$?
+        echo "Q $rc"
+    fi
+    pw=
+    if [ -s /tmp/cert.der ]; then
+        echo "D $(sha256sum < /tmp/cert.der | cut -d " " -f1)"
+        echo "P $( { openssl x509 -in /key/cert.pem -outform DER | sha256sum | cut -d " " -f1; } 2>/dev/null)"
+    fi
+    if [ -s /tmp/req.csr ]; then
+        if openssl req -in /tmp/req.csr -noout -verify >/dev/null 2>&1; then echo "V ok"; else echo "V bad"; fi
+        a=$( { openssl req -in /tmp/req.csr -noout -pubkey | sha256sum; } 2>/dev/null)
+        b=$( { openssl x509 -in /tmp/cert.der -inform DER -noout -pubkey | sha256sum; } 2>/dev/null)
+        if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "M ok"; else echo "M bad"; fi
+    fi'
+
+# check_results OUT KS SRC: the lines CHECK_SCRIPT printed prove that KS opened with the password from SRC, holds
+# exactly one PrivateKeyEntry of alias $name with the DN, RSA 4096, the certificate EXPECT, $pem being that certificate,
+# and a private key that matches it; sets fp; dies otherwise
+check_results() {
+    local out=$1 ks=$2 src=$3 list v
+    STEP="check results"
+    [ "$(sed -n 's/^R //p' <<<"$out")" = 0 ] || die "check failed: $ks does not open with the password from $src"
+    list=$(sed -n 's/^L //p' <<<"$out")
+    if [ "$(field "$list" 'Your keystore contains ')" != "1 entry" ] || [ "$(field "$list" 'Alias name: ')" != "$name" ] \
+        || [ "$(field "$list" 'Entry type: ')" != PrivateKeyEntry ]; then
+        die "check failed: $ks must hold exactly one PrivateKeyEntry with alias $name"
+    fi
+    v=$(field "$list" 'Owner: ')
+    [ "$v" = "$DNAME" ] || die "check failed: the certificate's DN is '$v', expected '$DNAME'"
+    v=$(field "$list" 'Issuer: ')
+    [ "$v" = "$DNAME" ] || die "check failed: the certificate's issuer is '$v', expected '$DNAME'"
+    v=$(field "$list" 'Subject Public Key Algorithm: ')
+    [ "$v" = "4096-bit RSA key" ] || die "check failed: the key is '$v', expected '4096-bit RSA key'"
+    [ "$(grep -cE '^[[:space:]]*SHA256:' <<<"$list" || true)" = 1 ] || die "check failed: expected one certificate in $ks"
+    fp=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$list" | tr -d ': ' | tr 'A-F' 'a-f')
+    [[ "$fp" =~ ^[0-9a-f]{64}$ ]] || die "check failed: could not read the certificate fingerprint of $ks"
+    [ "$fp" = "$EXPECT" ] || die "check failed: certificate mismatch: expected $EXPECT got $fp"
+    if [ "$(sed -n 's/^X //p' <<<"$out")" != 0 ] || [ "$(sed -n 's/^D //p' <<<"$out")" != "$fp" ]; then
+        die "check failed: could not export the certificate of $ks"
+    fi
+    [ "$(sed -n 's/^P //p' <<<"$out")" = "$fp" ] || die "check failed: $pem is not the keystore's certificate"
+    if [ "$(sed -n 's/^Q //p' <<<"$out")" != 0 ] || [ "$(sed -n 's/^V //p' <<<"$out")" != ok ] \
+        || [ "$(sed -n 's/^M //p' <<<"$out")" != ok ]; then
+        die "check failed: the private key does not match the certificate"
+    fi
+}
+
+
 cmd_check() {
     local dir="" name="" ks pwf pem sha src pw="" out fp list v
     while [ $# -gt 0 ]; do
@@ -502,79 +572,153 @@ cmd_check() {
     key_image
 
     STEP="check key in container"
-    # every line comes back prefixed (R/X/Q exit codes, L keytool's listing, D/P certificate digests, V/M key match);
-    # the private key never leaves the keystore: keytool signs a certificate request with it, openssl checks that
-    # signature against the certificate's public key; a password file without a final newline is read as its one line
-    local script='
-        IFS= read -r pw || [ -n "$pw" ]
-        J=-J-XX:-CreateCoredumpOnCrash
-        rc=0
-        printf "%s\n" "$pw" | keytool $J -list -v -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
-            > /tmp/list 2>&1 || rc=$?
-        echo "R $rc"
-        if [ "$rc" = 0 ]; then
-            sed "s/^/L /" /tmp/list
-            rc=0
-            printf "%s\n" "$pw" | keytool $J -exportcert -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
-                -alias "$1" -file /tmp/cert.der >/dev/null 2>&1 || rc=$?
-            echo "X $rc"
-            rc=0
-            printf "%s\n" "$pw" | keytool $J -certreq -keystore /key/ks.p12 -storetype PKCS12 -storepass:file /dev/stdin \
-                -alias "$1" -file /tmp/req.csr >/dev/null 2>&1 || rc=$?
-            echo "Q $rc"
-        fi
-        pw=
-        if [ -s /tmp/cert.der ]; then
-            echo "D $(sha256sum < /tmp/cert.der | cut -d " " -f1)"
-            echo "P $( { openssl x509 -in /key/cert.pem -outform DER | sha256sum | cut -d " " -f1; } 2>/dev/null)"
-        fi
-        if [ -s /tmp/req.csr ]; then
-            if openssl req -in /tmp/req.csr -noout -verify >/dev/null 2>&1; then echo "V ok"; else echo "V bad"; fi
-            a=$( { openssl req -in /tmp/req.csr -noout -pubkey | sha256sum; } 2>/dev/null)
-            b=$( { openssl x509 -in /tmp/cert.der -inform DER -noout -pubkey | sha256sum; } 2>/dev/null)
-            if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "M ok"; else echo "M bad"; fi
-        fi'
     local mounts=("$ks:/key/ks.p12:ro" "$pem:/key/cert.pem:ro")
     if [ "$src" = "the terminal" ]; then
         warn_core_pipe
         read_tty_password "Password for key '$name': " pw
-        out=$(printf '%s\n' "$pw" | box check "${mounts[@]}" -- "$script" "$name" 2>/dev/null) \
+        out=$(printf '%s\n' "$pw" | box check "${mounts[@]}" -- "$CHECK_SCRIPT" "$name" 2>/dev/null) \
             || { pw=; die "check container failed"; }
         pw=
     else
-        out=$(box check "${mounts[@]}" -- "$script" "$name" < "$pwf" 2>/dev/null) || die "check container failed"
+        out=$(box check "${mounts[@]}" -- "$CHECK_SCRIPT" "$name" < "$pwf" 2>/dev/null) || die "check container failed"
     fi
 
-    STEP="check results"
-    [ "$(sed -n 's/^R //p' <<<"$out")" = 0 ] || die "check failed: $ks does not open with the password from $src"
-    list=$(sed -n 's/^L //p' <<<"$out")
-    if [ "$(field "$list" 'Your keystore contains ')" != "1 entry" ] || [ "$(field "$list" 'Alias name: ')" != "$name" ] \
-        || [ "$(field "$list" 'Entry type: ')" != PrivateKeyEntry ]; then
-        die "check failed: $ks must hold exactly one PrivateKeyEntry with alias $name"
-    fi
-    v=$(field "$list" 'Owner: ')
-    [ "$v" = "$DNAME" ] || die "check failed: the certificate's DN is '$v', expected '$DNAME'"
-    v=$(field "$list" 'Issuer: ')
-    [ "$v" = "$DNAME" ] || die "check failed: the certificate's issuer is '$v', expected '$DNAME'"
-    v=$(field "$list" 'Subject Public Key Algorithm: ')
-    [ "$v" = "4096-bit RSA key" ] || die "check failed: the key is '$v', expected '4096-bit RSA key'"
-    [ "$(grep -cE '^[[:space:]]*SHA256:' <<<"$list" || true)" = 1 ] || die "check failed: expected one certificate in $ks"
-    fp=$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$list" | tr -d ': ' | tr 'A-F' 'a-f')
-    [[ "$fp" =~ ^[0-9a-f]{64}$ ]] || die "check failed: could not read the certificate fingerprint of $ks"
-    [ "$fp" = "$EXPECT" ] || die "check failed: certificate mismatch: expected $EXPECT got $fp"
-    if [ "$(sed -n 's/^X //p' <<<"$out")" != 0 ] || [ "$(sed -n 's/^D //p' <<<"$out")" != "$fp" ]; then
-        die "check failed: could not export the certificate of $ks"
-    fi
-    [ "$(sed -n 's/^P //p' <<<"$out")" = "$fp" ] || die "check failed: $pem is not the keystore's certificate"
-    if [ "$(sed -n 's/^Q //p' <<<"$out")" != 0 ] || [ "$(sed -n 's/^V //p' <<<"$out")" != ok ] \
-        || [ "$(sed -n 's/^M //p' <<<"$out")" != ok ]; then
-        die "check failed: the private key does not match the certificate"
-    fi
+    check_results "$out" "$ks" "$src"
     SUCCESS=1
     echo "key ok: $ks"
     echo "certificate SHA-256: $fp"
     echo "DN: $DNAME"
     echo "key: 4096-bit RSA key"
+}
+
+# ---------- password-file (BR-252, BR-366) ----------
+
+# password-file writes DIR/NAME.password for an EXISTING keystore DIR/NAME.p12 (make password-file: the upload key), so
+# that make release SIGN=aab signs the Play bundle unattended. The password is typed twice, written 0600 into a staging
+# directory of DIR, proven by check's own container script (it opens the keystore: one PrivateKeyEntry NAME, the DN,
+# RSA 4096, the certificate NAME.cert-sha256, NAME.cert.pem that certificate, a matching private key) and only then
+# linked into place (no clobber). From then on any process of this uid (and root) can read it and sign with that key.
+cmd_password_file() {
+    local dir="" name="" ks pwf pem sha src pw="" pw2="" out fp
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) [ $# -ge 2 ] || die "--dir needs a value"; dir=$2; shift 2 ;;
+            --name) [ $# -ge 2 ] || die "--name needs a value"; name=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$dir" ] && [ -n "$name" ] || die "usage: release-key.sh password-file --dir DIR --name NAME"
+    valid_name "$name"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+
+    STEP="check target"
+    dir=$(realpath -m -- "$dir")
+    check_key_dir "$dir"
+    ks="$dir/$name.p12" pwf="$dir/$name.password" pem="$dir/$name.cert.pem" sha="$dir/$name.cert-sha256"
+    safe_path "$ks"; safe_path "$pem"
+    [ ! -e "$pwf" ] && [ ! -L "$pwf" ] || die "refused: $pwf already exists"
+    [ -e "$ks" ] || [ -L "$ks" ] || die "refused: no keystore $ks (make upload-key creates one)"
+    check_secret_file keystore "$ks"
+    [ -f "$pem" ] && [ ! -L "$pem" ] || die "refused: certificate $pem is not a regular file"
+    read_expect "$sha"
+    key_image
+
+    STEP=password
+    warn_core_pipe
+    read_tty_password "Password for key '$name': " pw
+    valid_tty_password "$pw"
+    read_tty_password "Repeat the password for key '$name': " pw2
+    [ "$pw" = "$pw2" ] || { pw=; pw2=; die "refused: the two entries differ"; }
+    pw2=
+    STEP=staging
+    STAGING=$(mktemp -d "$dir/.password.XXXXXX")
+    ( set -o noclobber; printf '%s\n' "$pw" > "$STAGING/$name.password" )
+    pw=
+    [ "$(stat -c %a -- "$STAGING/$name.password")" = 600 ] || die "password file mode is not 0600"
+
+    STEP="check key in container"
+    src="the typed password"
+    out=$(box check "$ks:/key/ks.p12:ro" "$pem:/key/cert.pem:ro" -- "$CHECK_SCRIPT" "$name" < "$STAGING/$name.password" 2>/dev/null) \
+        || die "check container failed"
+    check_results "$out" "$ks" "$src"
+
+    STEP="place password file"
+    ln -T -- "$STAGING/$name.password" "$pwf" || die "refused: $pwf appeared meanwhile; it is not overwritten"
+    PLACED+=("$pwf")
+    SUCCESS=1
+    rm -rf -- "$STAGING"; STAGING=""
+    echo "password file: $pwf (0600)"
+    echo "it opens $ks (certificate SHA-256: $fp)"
+    echo "from now on any process of this user can read it and sign with this key (README \"Where the key and the password live\")"
+}
+
+# ---------- pepk (BR-361) ----------
+
+# pepk runs Google Play's PEPK tool (a jar from the Play Console page, foreign code holding the open key) on
+# DIR/NAME.p12 in the key image by its digest, offline: --network none, a terminal for PEPK's own password prompts, and
+# exactly four mounts — the keystore, the jar and Google's encryption public key read-only, a fresh staging directory
+# next to OUT read-write. OUT (the encrypted key for the Play Console upload) is placed with no clobber, mode 0600, and
+# must lie outside any git work tree and Syncthing folder. The arguments are the README's ("Google Play", step 2).
+cmd_pepk() {
+    local dir="" name="" jar="" enc="" out="" ks outdir rc
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) [ $# -ge 2 ] || die "--dir needs a value"; dir=$2; shift 2 ;;
+            --name) [ $# -ge 2 ] || die "--name needs a value"; name=$2; shift 2 ;;
+            --jar) [ $# -ge 2 ] || die "--jar needs a file"; jar=$2; shift 2 ;;
+            --enc-key) [ $# -ge 2 ] || die "--enc-key needs a file"; enc=$2; shift 2 ;;
+            --out) [ $# -ge 2 ] || die "--out needs a file"; out=$2; shift 2 ;;
+            *) die "unknown argument: $1" ;;
+        esac
+    done
+    [ -n "$dir" ] && [ -n "$name" ] && [ -n "$jar" ] && [ -n "$enc" ] && [ -n "$out" ] \
+        || die "usage: release-key.sh pepk --dir DIR --name NAME --jar PEPK_JAR --enc-key ENC_KEY --out OUT.zip"
+    valid_name "$name"
+    command -v docker >/dev/null || die "docker not found"
+    check_docker_endpoint
+
+    STEP="check inputs"
+    dir=$(realpath -e -- "$dir") || die "key directory not found"
+    safe_path "$dir"
+    guard_private "$dir"
+    ks="$dir/$name.p12"
+    safe_path "$ks"
+    check_secret_file keystore "$ks"
+    jar=$(realpath -e -- "$jar") || die "refused: the PEPK jar not found"
+    [ -f "$jar" ] || die "refused: the PEPK jar is not a regular file: $jar"
+    safe_path "$jar"
+    enc=$(realpath -e -- "$enc") || die "refused: the encryption public key not found"
+    [ -f "$enc" ] || die "refused: the encryption public key is not a regular file: $enc"
+    safe_path "$enc"
+    case "$out" in *.zip) ;; *) die "refused: OUT must end with .zip: $out" ;; esac
+    out=$(realpath -m -- "$out")
+    safe_path "$out"
+    [ ! -e "$out" ] && [ ! -L "$out" ] || die "refused: $out already exists; it is never overwritten"
+    outdir=$(dirname -- "$out")
+    [ -d "$outdir" ] || die "refused: the output directory does not exist: $outdir"
+    guard_private "$out"
+    { exec 3<>/dev/tty; } 2>/dev/null || die "refused: PEPK asks for the keystore's passwords: it needs a terminal"
+    exec 3>&-
+    key_image
+    echo "PEPK jar: $jar"
+    echo "PEPK jar SHA-256: $(sha256sum -- "$jar" | cut -d' ' -f1)"
+
+    STEP="pepk in container"
+    STAGING=$(mktemp -d "$outdir/.pepk.XXXXXX")
+    rc=0
+    BOX_TTY=1 box pepk "$ks:/k/key.p12:ro" "$jar:/w/pepk.jar:ro" "$enc:/w/encryption_public_key.pem:ro" "$STAGING:/out:rw" -- \
+        'java -XX:-CreateCoredumpOnCrash -jar /w/pepk.jar --keystore=/k/key.p12 --alias="$1" --output=/out/out.zip --include-cert --rsa-aes-encryption --encryption-key-path=/w/encryption_public_key.pem' \
+        "$name" < /dev/tty || rc=$?
+    [ "$rc" = 0 ] || die "PEPK failed (exit $rc); nothing was written to $out"
+    [ -f "$STAGING/out.zip" ] && [ -s "$STAGING/out.zip" ] || die "PEPK wrote no output; nothing was written to $out"
+    chmod 600 -- "$STAGING/out.zip"
+    STEP="place output"
+    ln -T -- "$STAGING/out.zip" "$out" || die "refused: $out appeared meanwhile; it is not overwritten"
+    PLACED+=("$out")
+    SUCCESS=1
+    rm -rf -- "$STAGING"; STAGING=""
+    echo "PEPK output: $out (0600): upload it in Play Console, then delete it"
 }
 
 # ---------- pin ----------
@@ -1716,6 +1860,8 @@ case "$sub" in
     image) cmd_image "$@" ;;
     create) cmd_create "$@" ;;
     check) cmd_check "$@" ;;
+    password-file) cmd_password_file "$@" ;;
+    pepk) cmd_pepk "$@" ;;
     pin) cmd_pin "$@" ;;
     sign) cmd_sign "$@" ;;
     verify) cmd_verify "$@" ;;

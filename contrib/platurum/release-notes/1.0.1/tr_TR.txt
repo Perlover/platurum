@@ -1,0 +1,4 @@
+• Kanal yedeği seçtiğiniz yerlerde kendiliğinden güncellenir.
+• Kanallarınızın durumunu saklar: diğer düğüm yanıt vermezse, bir kanalı bu yedekten kendiniz kapatabilirsiniz.
+• “Cüzdan” sekmesi tutarları yerel para biriminizde de gösterir.
+• Bir güncellemeden sonra kırmızı noktalar “Hakkında” içindeki “Yenilikler”e götürür. Hiçbir şey kendiliğinden açılmaz.

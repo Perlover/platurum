@@ -1,0 +1,4 @@
+• Kanalsäkerhetskopian uppdateras av sig själv på de platser du väljer.
+• Den sparar dina kanalers tillstånd: om den andra noden inte svarar kan du stänga en kanal själv från säkerhetskopian.
+• Fliken ”Plånbok” visar också belopp i din lokala valuta.
+• Efter en uppdatering leder röda prickar till ”Nyheter” under ”Om”. Inget öppnas av sig självt.

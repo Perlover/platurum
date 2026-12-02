@@ -1,0 +1,4 @@
+• A csatornák biztonsági mentése magától frissül az általad választott helyeken.
+• Megőrzi a csatornáid állapotát: ha a másik csomópont nem válaszol, egy csatornát magad lezárhatsz a mentésből.
+• A „Pénztárca” lap az összegeket a helyi pénznemedben is mutatja.
+• Frissítés után piros pöttyök vezetnek az „Újdonságok” ponthoz a „Névjegy” alatt. Semmi sem nyílik meg magától.

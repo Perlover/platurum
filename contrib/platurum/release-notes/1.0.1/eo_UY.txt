@@ -1,0 +1,4 @@
+• La kanala savkopio ĝisdatiĝas mem en la lokoj, kiujn vi elektas.
+• Ĝi tenas la staton de viaj kanaloj: se la alia nodo ne respondas, vi povas mem fermi kanalon per la savkopio.
+• La langeto “Monujo” montras sumojn ankaŭ en via loka valuto.
+• Post ĝisdatigo ruĝaj punktoj kondukas al “Kio novas” en “Pri”. Nenio malfermiĝas memstare.

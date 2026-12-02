@@ -11,12 +11,21 @@
 # only orders the nodes: it is not shown (BR-47, the owner's decision 19.11: it is not the capacity).
 # Pure Python, no Qt: it runs on a worker thread and reads the db only through copies taken under its lock,
 # or per node with errors caught.
+#
+# Platurum (BR-370): a node's address is the one this phone last connected to, else one of its LATEST announcement,
+# never one of an older announcement the map still holds (choose_address).
+# Platurum (BR-371): a node whose connect or channel opening from the open-channel window failed is not suggested for
+# SUGGEST_SKIP_SECONDS (failed_nodes / record_failure / clear_failure: the app's config, not a wallet; pick()).
 
 import random
+import threading
+import time
 import unicodedata
 from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
-from electrum.channel_db import ChannelDBNotLoaded
+from aiorpcx import NetAddress
+
+from electrum.channel_db import ChannelDBNotLoaded, NodeInfo
 from electrum.lnrater import LNRater
 from electrum.lnutil import LnFeatures, ln_compare_features, IncompatibleLightningFeatures
 from electrum.lntransport import LNPeerAddr
@@ -24,14 +33,17 @@ from electrum.logging import get_logger
 from electrum.util import is_ip_address
 
 if TYPE_CHECKING:
-    from electrum.channel_db import ChannelDB, NodeInfo
+    from electrum.channel_db import ChannelDB
     from electrum.lnworker import LNWallet
     from electrum.network import Network
+    from electrum.simple_config import SimpleConfig
 
 _logger = get_logger(__name__)
 
 TOP_N = 30
 SEARCH_LIMIT = 10
+SUGGEST_SKIP_SECONDS = 7 * 24 * 3600  # BR-371: a week, the owner's decision
+SUGGEST_SKIP_MAX = 100  # BR-371: the newest records kept
 
 
 class MapNotLoaded(Exception):
@@ -117,11 +129,66 @@ def _features_compatible(lnworker: 'LNWallet', node_info: Optional['NodeInfo']) 
     return True
 
 
-def _address_of(db: 'ChannelDB', node_id: bytes, tor_proxy: bool) -> Optional[Tuple[str, int]]:
+def announced_addresses(node_info: Optional['NodeInfo']) -> Optional[List[Tuple[str, int]]]:
+    """Platurum (BR-370): the (host, port) list of the node's LATEST announcement, the one the map keeps
+    (ChannelDB._nodes is replaced only by a newer one; NodeInfo.raw holds its bytes, also after a restart), in its own
+    order, hosts written as the map writes them. Only its addresses field is read (BOLT 7 node_announcement: signature,
+    flen, features, timestamp, node_id, rgb_color, alias, addrlen, addresses) and parsed as NodeInfo.from_msg does:
+    a full decode of every node would slow the search index of the whole map. None when there is no announcement or
+    it does not parse."""
+    raw = node_info.raw if node_info is not None else None
+    if not raw:
+        return None
     try:
-        return usable_address(db.get_node_addresses(node_id), tor_proxy=tor_proxy)
+        off = 2 + 64
+        flen = int.from_bytes(raw[off:off + 2], 'big')
+        off += 2 + flen + 4 + 33 + 3 + 32
+        if len(raw) < off + 2:
+            return None
+        addrlen = int.from_bytes(raw[off:off + 2], 'big')
+        field = raw[off + 2:off + 2 + addrlen]
+        if len(field) != addrlen:
+            return None
+        parsed = NodeInfo.parse_addresses_field(field)
+    except Exception:
+        return None
+    out = []
+    for host, port in parsed:
+        try:
+            out.append((str(NetAddress(host, port).host), port))
+        except Exception:  # as NodeInfo.from_msg: an address LNPeerAddr refuses is left out
+            continue
+    return out
+
+
+def choose_address(known: Sequence[Tuple[str, int, int]], announced: Optional[Sequence[Tuple[str, int]]], *,
+                   tor_proxy: bool) -> Optional[Tuple[str, int]]:
+    """Platurum (BR-370). known: the map's (host, port, time) list (get_node_addresses: every address of every
+    announcement that ever came, time 0, and the addresses this phone connected to, time of the last success);
+    announced: the latest announcement's (host, port) list, None if not known.
+    1. an address this phone connected to: the last success wins (usable_address over them, as before);
+    2. else the latest announcement's addresses, by usable_address's rules (IP, then a clearnet name, then .onion
+       with a Tor proxy), in the announcement's order — and nothing else: the node signed that this is its list now,
+       an older announcement's address is one it gave up (an onion-only node is not offered without a Tor proxy);
+    3. only when the latest announcement is not known: the map's list, as before."""
+    connected = [a for a in known if a[2] > 0]
+    if connected:
+        address = usable_address(connected, tor_proxy=tor_proxy)
+        if address is not None:
+            return address
+    if announced is not None:
+        return usable_address([(host, port, 0) for host, port in announced], tor_proxy=tor_proxy)
+    return usable_address(known, tor_proxy=tor_proxy)
+
+
+def _address_of(db: 'ChannelDB', node_id: bytes, tor_proxy: bool) -> Optional[Tuple[str, int]]:
+    """The one door of the suggestion and the search to a node's address (BR-370: choose_address)."""
+    try:
+        known = db.get_node_addresses(node_id)
+        node_info = db.get_node_info_for_node_id(node_id)
     except (RuntimeError, ChannelDBNotLoaded):  # changed while we read it
         return None
+    return choose_address(known, announced_addresses(node_info), tor_proxy=tor_proxy)
 
 
 def top_candidates(lnworker: 'LNWallet', network: 'Network', *, tor_proxy: bool, top_n: int = TOP_N) -> List[NodeEntry]:
@@ -150,10 +217,72 @@ def top_candidates(lnworker: 'LNWallet', network: 'Network', *, tor_proxy: bool,
     return out
 
 
-def pick(candidates: Sequence[NodeEntry], rng: random.Random, *, exclude: Optional[bytes] = None) -> Optional[NodeEntry]:
-    """One of the candidates at random; another than `exclude` (a node id) when there is another."""
+def pick(candidates: Sequence[NodeEntry], rng: random.Random, *, exclude: Optional[bytes] = None,
+         failed: Optional[Dict[bytes, int]] = None) -> Optional[NodeEntry]:
+    """One of the candidates at random; another than `exclude` (a node id) when there is another.
+    Platurum (BR-371): failed (node id -> time of its last failure, failed_nodes()): those are left out; when every
+    one left is in it, the one whose failure is the oldest (the button never runs out)."""
     pool = [c for c in candidates if c.node_id != exclude] or list(candidates)
+    if failed and pool:
+        fresh = [c for c in pool if c.node_id not in failed]
+        if not fresh:
+            return min(pool, key=lambda c: (failed[c.node_id], c.node_id))
+        pool = fresh
     return rng.choice(pool) if pool else None
+
+
+# --- Platurum (BR-371): the nodes "Suggest a node" skips. The app's config (SimpleConfig.SUGGEST_FAILED_NODES:
+# node id hex -> time of the last failure), not a wallet's file: it is a property of the node. Written by the
+# open-channel window (QEChannelOpener: a failed connect or opening records, a successful one clears), read by pick().
+_failed_lock = threading.Lock()  # one read-modify-write at a time (the open thread and the Qt thread)
+
+
+def _now() -> int:
+    return int(time.time())
+
+
+def failed_nodes(config: 'SimpleConfig', *, now: Optional[int] = None) -> Dict[bytes, int]:
+    """The records younger than SUGGEST_SKIP_SECONDS (a time ahead of the clock by as much counts too, else a
+    clock set back would keep a node out for good); anything else in the key is ignored."""
+    now = _now() if now is None else now
+    try:
+        stored = config.SUGGEST_FAILED_NODES
+    except Exception:  # a value of another type in the file: read as empty, the next record writes over it
+        stored = None
+    out = {}  # type: Dict[bytes, int]
+    if not isinstance(stored, dict):
+        return out
+    for key, value in stored.items():
+        try:
+            node_id = bytes.fromhex(key)
+            ts = int(value)
+        except (TypeError, ValueError):
+            continue
+        if len(node_id) == 33 and abs(now - ts) < SUGGEST_SKIP_SECONDS:
+            out[node_id] = ts
+    return out
+
+
+def _store_failed(config: 'SimpleConfig', records: Dict[bytes, int]) -> None:
+    newest = sorted(records.items(), key=lambda item: (-item[1], item[0]))[:SUGGEST_SKIP_MAX]
+    config.SUGGEST_FAILED_NODES = {node_id.hex(): ts for node_id, ts in newest} or None
+
+
+def record_failure(config: 'SimpleConfig', node_id: bytes, *, now: Optional[int] = None) -> None:
+    """The node failed now: kept with this time; expired records are dropped, at most SUGGEST_SKIP_MAX kept."""
+    now = _now() if now is None else now
+    with _failed_lock:
+        records = failed_nodes(config, now=now)
+        records[node_id] = now
+        _store_failed(config, records)
+
+
+def clear_failure(config: 'SimpleConfig', node_id: bytes, *, now: Optional[int] = None) -> None:
+    """The node worked: its record goes (nothing is written when it has none)."""
+    with _failed_lock:
+        records = failed_nodes(config, now=now)
+        if records.pop(node_id, None) is not None:
+            _store_failed(config, records)
 
 
 def build_alias_index(lnworker: 'LNWallet', network: 'Network', *, tor_proxy: bool) -> List[Tuple[str, NodeEntry]]:

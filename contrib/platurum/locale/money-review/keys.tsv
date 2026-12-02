@@ -1558,6 +1558,7 @@ OpenChannelDialog|	Connect	0	agent		connect button
 OpenChannelDialog|	Meanwhile you can paste the address of a node.	0	agent		node input hint
 OpenChannelDialog|	Suggest a node	0	agent		node suggestion
 OpenChannelDialog|	Another node	0	agent		node choice
+OpenChannelDialog|	Suggest another node	0	implementer		node suggestion (BR-373): the one button once a node is shown; no amount, unit or direction of money
 OpenChannelDialog|	Search a node by name	0	agent		node search
 OpenChannelDialog|	Choose the suggested node	0	implementer		count of channels / confirmations / a node choice: no amount, unit or direction of money
 OpenChannelDialog|	Node names are chosen by their owners and are not verified: check the node id.	0	agent		node name warning

@@ -1087,8 +1087,8 @@ class TestChannelWindowLinters(unittest.TestCase):
         self.assertIn("text: channelopener.connectError !== '' ? channelopener.connectError : channelopener.connectResult",
                       line)
         self.assertNotIn('textFormat', line)  # M3Text's own PlainText
-        self.assertIn('enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0'
-                      ' && !channelopener.connecting\n', dlg)
+        # track node-address (BR-372): the funds rule of Max (channelopener.canFund), not a confirmed balance
+        self.assertIn('enabled: channelopener.valid && channelopener.canFund && !channelopener.connecting\n', dlg)
 
     def test_the_search_enter_and_completion(self):
         dlg = self.dlg

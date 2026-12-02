@@ -10220,12 +10220,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "Pa to laiku varat ielīmēt mezgla adresi."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Ieteikt mezglu"
+msgid "Suggest another node"
+msgstr "Ieteikt citu mezglu"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Cits mezgls"
+msgid "Suggest a node"
+msgstr "Ieteikt mezglu"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12355,6 +12355,10 @@ msgstr "Pieprasīt OTP noslēpumu"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Noteikumi un nosacījumi"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Cits mezgls"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

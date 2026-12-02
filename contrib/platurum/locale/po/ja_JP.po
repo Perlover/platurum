@@ -10087,12 +10087,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "その間にノードのアドレスを貼り付けることもできます。"
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "ノードを提案"
+msgid "Suggest another node"
+msgstr "別のノードを提案"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "別のノード"
+msgid "Suggest a node"
+msgstr "ノードを提案"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12207,6 +12207,10 @@ msgstr "OTPシークレットを要求"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr ""
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "別のノード"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

@@ -10126,12 +10126,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "Trong lúc chờ, bạn có thể dán địa chỉ của một nút."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Gợi ý một nút"
+msgid "Suggest another node"
+msgstr "Gợi ý một nút khác"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Nút khác"
+msgid "Suggest a node"
+msgstr "Gợi ý một nút"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12249,6 +12249,10 @@ msgstr "Yêu cầu khoá bí mật OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Điều khoản và điều kiện"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Nút khác"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

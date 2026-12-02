@@ -300,7 +300,8 @@ M3Page {
             implicitHeight: actionsColumn.implicitHeight + 2 * m3.space16
             color: m3.surface
 
-            // the buttons, and under them (Platurum, BR-30) why a channel cannot be opened yet
+            // the buttons, and under them (Platurum, BR-30) why a channel cannot be opened yet — BR-372: by the
+            // open-channel window's own rule (QEWallet.channelFundingNote)
             ColumnLayout {
                 id: actionsColumn
                 readonly property int margin: m3.screenMargin(rootItem.width)

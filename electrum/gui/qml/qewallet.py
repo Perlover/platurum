@@ -64,6 +64,37 @@ def note_request_for_payment_hold(wallet, key: str, logger) -> None:
         logger.warning(f'payment hold: {type(e).__name__}: {e}')
 
 
+# --- Platurum (BR-372): the one rule "has funds to open a channel" ----------------------------------------------------
+# Read by the open-channel window (QEChannelOpener: Max, the opening, canFund / fundingNote) and by the note under the
+# "Open Channel" buttons of the Channels tab and the Balance page (QEWallet.channelFundingNote), so those screens never
+# say otherwise than the window. Here and not in qechannelopener.py, which imports this module.
+
+def funding_coins(wallet) -> list:
+    """Platurum (BR-372): the coins a channel is funded from — Max, the opening and the "has funds" rule of the
+    button read this one list: the spendable coins by the setting "Spend unconfirmed" (WALLET_SPEND_CONFIRMED_ONLY off:
+    unconfirmed coins too, as in Electrum; on: confirmed only), not those of a local (unbroadcast) transaction."""
+    return wallet.get_spendable_coins(None, nonlocal_only=True)
+
+
+def can_fund_channel(wallet) -> bool:
+    """Platurum (BR-372, the owner's rule 02.12.2026): "Open Channel..." may be pressed while those coins hold more
+    than the reserve the wallet keeps for anchor channels (LN_UTXO_RESERVE): exactly when Max can make a channel of
+    them; whether the amount is enough is the opener's validate()."""
+    return sum(c.value_sats() for c in funding_coins(wallet)) > wallet.config.LN_UTXO_RESERVE
+
+
+def funding_note(wallet) -> str:
+    """Platurum (BR-372): why "Open Channel..." waits, '' when can_fund_channel(). With "Spend unconfirmed" off
+    and unconfirmed coins that would be enough: the note that they can be used once confirmed (BR-30's text); else
+    BR-30's "receive some first" (no coins, or not more than the reserve even with the unconfirmed ones)."""
+    if can_fund_channel(wallet):
+        return ''
+    with_unconfirmed = wallet.get_spendable_coins(None, nonlocal_only=True, confirmed_only=False)
+    if sum(c.value_sats() for c in with_unconfirmed) > wallet.config.LN_UTXO_RESERVE:
+        return QEWallet.funding_note_for(0, 1)
+    return QEWallet.funding_note_for(0, 0)
+
+
 # --- Platurum (BR-156): the explanation windows of "Lightning" and "Can send" -----------------------------------------
 # One snapshot of the core's breakdowns (LNWallet.lightning_breakdown / can_send_breakdown, next to the unchanged
 # get_balance / num_sats_can_send) feeds BOTH the figures on the pages (the QEWallet properties) and the "Right now"
@@ -477,6 +508,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
                 self._money_config.useGossipChanged.connect(self._balance_changed, Qt.ConnectionType.QueuedConnection)
                 self._money_config.lightningPaymentFeeMaxMillionthsChanged.connect(
                     self._balance_changed, Qt.ConnectionType.QueuedConnection)
+                # Platurum (BR-372, node-address fix round 1): "Spend unconfirmed" decides which coins are funds
+                # (channelFundingNote, the window's canFund): the Channels tab stays alive beside Settings
+                self._money_config.spendUnconfirmedChanged.connect(
+                    self._balance_changed, Qt.ConnectionType.QueuedConnection)
             except RuntimeError:  # an instance whose C++ object is gone (a test that deleted its QEConfig)
                 self._money_config = None
 
@@ -641,7 +676,8 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
         if self._money_config is not None:
             try:
                 for sig in (self._money_config.useGossipChanged,
-                            self._money_config.lightningPaymentFeeMaxMillionthsChanged):
+                            self._money_config.lightningPaymentFeeMaxMillionthsChanged,
+                            self._money_config.spendUnconfirmedChanged):
                     sig.disconnect(self._balance_changed)
             except (TypeError, RuntimeError):  # not connected, or the QEConfig is gone already
                 pass
@@ -839,8 +875,9 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
     @staticmethod
     def funding_note_for(confirmed_sat: int, unconfirmed_sat: int) -> str:
-        """Platurum (BR-30): why a channel cannot be opened yet, '' when it can. "Funds" is the rule of the Open
-        Channel buttons: confirmedBalance (confirmed + unmatured) above 0."""
+        """Platurum (BR-30): the texts of the note: '' with usable funds (confirmed_sat > 0), "once it is confirmed"
+        with only unconfirmed ones (unconfirmed_sat > 0), else "receive some first". Which coins are usable is not
+        decided here: funding_note() (BR-372) passes its verdict in."""
         if confirmed_sat > 0:
             return ''
         if unconfirmed_sat > 0:
@@ -849,8 +886,10 @@ class QEWallet(AuthMixin, QObject, QtEventListener):
 
     @pyqtProperty(str, notify=balanceChanged)
     def channelFundingNote(self):
-        c, u, x = self.wallet.get_balance()
-        return self.funding_note_for(c + x, u)
+        """Platurum (BR-30, BR-372): the note under the "Open Channel" buttons of the Channels tab and the Balance page:
+        the open-channel window's own (funding_note: the coins of Max by "Spend unconfirmed", above the reserve).
+        balanceChanged also follows that setting (QEConfig.spendUnconfirmedChanged, connected in __init__)."""
+        return funding_note(self.wallet)
 
     # --- Platurum (BR-156): one snapshot for the four Lightning figures and the explanation windows ---
     @pyqtSlot()

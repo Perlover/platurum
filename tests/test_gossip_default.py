@@ -492,7 +492,8 @@ class TestLinters(ElectrumTestCase):
         self.assertIn('visible: Config.useGossip && Network.gossipMapLoading', dlg)
         self.assertIn('text: Network.gossipMapNotice + ', dlg)
         self.assertIn('visible: Config.useGossip && !Network.gossipMapLoading', dlg)  # suggestion + search
-        self.assertEqual(2, dlg.count('enabled: !Network.gossipMapLoading && !channelopener.suggesting'))
+        # track node-address (BR-373): one suggestion button
+        self.assertEqual(1, dlg.count('enabled: !Network.gossipMapLoading && !channelopener.suggesting'))
         # track node-search (BR-53): the search runs on the shown text, a word the keyboard still composes included
         self.assertIn('onTriggered: channelopener.searchText = searchField.displayText', dlg)
         self.assertIn('interval: 300', dlg)
@@ -578,7 +579,8 @@ class TestLinters(ElectrumTestCase):
         blocks = [m.group(0) for m in re.finditer(r'^( *)M3InfoText \{.*?\n\1\}', dlg, re.M | re.S)]
         # two recoverability warnings, the map notice, the opener's warning, + the funding note above the bar
         self.assertEqual(5, len(blocks))
-        self.assertEqual(1, sum('channelFundingNote' in block for block in blocks))
+        # track node-address (BR-372): the dialog's note is the opener's, by the rule of its button
+        self.assertEqual(1, sum('channelopener.fundingNote' in block for block in blocks))
         for block in blocks:
             # one whole element per block (phone-fixes plan v3, check edit E1)
             self.assertEqual(block.count('{'), block.count('}'), block)

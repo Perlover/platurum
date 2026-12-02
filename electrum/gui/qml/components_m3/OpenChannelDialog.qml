@@ -24,8 +24,10 @@ import "controls"
 // (user change only, as the classic onCheckedChanged + activeFocus).
 // Platurum (BR-192): no choice of a trampoline node (the classic's other mode): the app always has the map.
 // New Material 3 calls pass the Material 3 warning glyph (the Material 3 MessageDialog takes it as is).
-// Platurum (BR-30): the dialog opens without funds (suggestion and search to look at); "Open Channel..." also needs a
-// confirmed balance, and the note above the bar (QEWallet.channelFundingNote) says why.
+// Platurum (BR-30): the dialog opens without funds (suggestion and search to look at); "Open Channel..." also needs
+// funds, and the note above the bar says why. Platurum (BR-372): "funds" is the rule of Max and of the core
+// (QEChannelOpener.canFund: the coins "Spend unconfirmed" allows, above LN_UTXO_RESERVE), the note is
+// QEChannelOpener.fundingNote.
 // Platurum (track channel-window): Connect under the node field connects without opening a channel (BR-39); node
 // rows show no capacity (BR-47); the search lists names starting with the typed text first, shows the rest of the
 // first one pale in the field, and Enter takes it (BR-50).
@@ -330,7 +332,8 @@ M3FullScreenDialog {
 
                 // Platurum (BR-17, plan v3 §3/§3a): gossip mode. While the map of the network is loading
                 // (Network.gossipMapLoading) its notice replaces the suggestion and the search; then "Suggest a
-                // node" (one of the 30 largest at random, "Another node" again) and the search by alias. The
+                // node" (one of the 30 largest at random; once a node is shown the same button is "Suggest another
+                // node", BR-373) and the search by alias. The
                 // decisions are in Python (QENetwork, QEChannelOpener); here they are only bound.
                 // Aliases are chosen by the node owners: only in plain-text controls (M3Text, M3ListItem).
                 M3InfoText {
@@ -346,26 +349,38 @@ M3FullScreenDialog {
                     visible: Config.useGossip && !Network.gossipMapLoading
                     spacing: m3.space8
 
-                    // a Flow, not a RowLayout: with a large text size the two buttons together are wider than the
-                    // column (x2 on a 360 dp phone); a RowLayout cannot shrink them and widened the whole column (search
-                    // field, results) past the screen; the Flow puts "Another node" on the next line instead
+                    // a Flow, not a RowLayout: with a large text size the button and the busy indicator together are
+                    // wider than the column; the Flow puts the indicator on the next line instead
                     Flow {
                         Layout.fillWidth: true
                         spacing: m3.space8
+                        // Platurum (BR-373): one button: "Suggest a node" until a node is shown (a suggestion or a
+                        // search result), then "Suggest another node", which never gives the node shown
                         M3Button {
+                            id: suggestButton
+                            readonly property bool _another: channelopener.suggestion.alias !== undefined
                             variant: 'tonal'
-                            text: qsTranslate('OpenChannelDialog', 'Suggest a node')
+                            text: _another ? qsTranslate('OpenChannelDialog', 'Suggest another node')
+                                           : qsTranslate('OpenChannelDialog', 'Suggest a node')
                             width: Math.min(implicitWidth, content.width)  // (BR-61: as Connect)
+                            // node-address fix round 1: a label wider than the column (a large text size, a long
+                            // translation) takes more lines instead of ending with "…" (as ChannelBackupRestorePage's
+                            // request button); M3Button's height follows its content, and it has no icon to keep
+                            contentItem: M3Text {
+                                role: 'labelLarge'
+                                color: suggestButton._fg
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: suggestButton.text
+                            }
                             enabled: !Network.gossipMapLoading && !channelopener.suggesting
-                            onClicked: channelopener.suggestPeer()
-                        }
-                        M3Button {
-                            variant: 'text'
-                            visible: channelopener.suggestion.alias !== undefined
-                            text: qsTranslate('OpenChannelDialog', 'Another node')
-                            width: Math.min(implicitWidth, content.width)  // (BR-61: as Connect)
-                            enabled: !Network.gossipMapLoading && !channelopener.suggesting
-                            onClicked: channelopener.suggestAnother()
+                            onClicked: {
+                                if (_another)
+                                    channelopener.suggestAnother()
+                                else
+                                    channelopener.suggestPeer()
+                            }
                         }
                         // centred on the buttons' height, as in the row before
                         Item {
@@ -588,8 +603,9 @@ M3FullScreenDialog {
                 compact: true
                 textFormat: Text.PlainText
                 // Platurum (BR-259, track open-gate): first why the backup's place is needed, then the funds
+                // Platurum (BR-372): the funds part follows the button's own rule (channelopener.canFund)
                 text: [root._gate ? root._gate.noteChoose : '',
-                       Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''].filter(function(t) { return t !== '' }).join('\n')
+                       channelopener.fundingNote].filter(function(t) { return t !== '' }).join('\n')
             }
 
             // shown all the time the note scrolls; Qt writes `active` itself when the box stops moving (false), which
@@ -611,10 +627,11 @@ M3FullScreenDialog {
             visible: !root._searching
             text: qsTranslate('OpenChannelDialog', 'Open Channel...')
             iconName: 'check'
-            // Platurum (BR-30): the dialog opens without funds too; opening waits for confirmed funds
+            // Platurum (BR-30): the dialog opens without funds too; opening waits for funds — Platurum (BR-372): the
+            // coins Max uses ("Spend unconfirmed" on: unconfirmed ones too) above the reserve (channelopener.canFund)
             // Platurum (BR-39): and not while Connect runs from this window
             // Platurum (BR-259, track open-gate): and only once a place of the backup is chosen
-            enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0 && !channelopener.connecting
+            enabled: channelopener.valid && channelopener.canFund && !channelopener.connecting
                 && root._placeChosen
             onClicked: channelopener.openChannel()
         }

@@ -301,7 +301,8 @@ Item {
                     }
                 }
 
-                // Platurum (BR-30): why a channel cannot be opened yet ('' once there are confirmed funds)
+                // Platurum (BR-30): why a channel cannot be opened yet; BR-372: by the open-channel window's own rule
+                // ('' once the coins "Spend unconfirmed" allows hold more than the reserve: QEWallet.channelFundingNote)
                 M3InfoText {
                     Layout.fillWidth: true
                     compact: true

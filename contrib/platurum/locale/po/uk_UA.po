@@ -10217,12 +10217,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "Тим часом можна вставити адресу вузла."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Запропонувати вузол"
+msgid "Suggest another node"
+msgstr "Запропонувати інший вузол"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Інший вузол"
+msgid "Suggest a node"
+msgstr "Запропонувати вузол"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12352,6 +12352,10 @@ msgstr "Запросити секрет OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Умови та положення"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Інший вузол"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

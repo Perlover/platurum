@@ -10176,12 +10176,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "இதற்கிடையில் ஒரு நோடின் முகவரியை ஒட்டலாம்."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "ஒரு நோடைப் பரிந்துரை"
+msgid "Suggest another node"
+msgstr "மற்றொரு நோடைப் பரிந்துரை"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "மற்றொரு நோட்"
+msgid "Suggest a node"
+msgstr "ஒரு நோடைப் பரிந்துரை"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12305,6 +12305,10 @@ msgstr "OTP ரகசியத்தைக் கோரு"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "விதிமுறைகள் மற்றும் நிபந்தனைகள்"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "மற்றொரு நோட்"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

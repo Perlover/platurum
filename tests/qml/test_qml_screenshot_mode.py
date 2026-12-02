@@ -2,11 +2,15 @@
 writes the raw config key `platurum_screenshot_mode` (JSON true) before the app starts, and only a test build hides the
 network chip of Home; a release build (package app.platurum.wallet) never does, whatever its config holds.
 
-- TestScreenshotModeDecision (U1-U8): QEConfig.screenshotMode over a real SimpleConfig whose file is written as the
+- TestScreenshotModeDecision (U1-U8, U2b): QEConfig.screenshotMode over a real SimpleConfig whose file is written as the
   stand writes it. Only the inputs are patched — Android, the package of the running app, the debuggable flag — never
   the decision. The order is the plan's: the stored key first (nothing else asked when it is not exactly true), then
-  Android, the package (equality with the test package), the debuggable build.
-- TestScreenshotModeOnHome (B1-B5): the real HomeTab and the real QEConfig in a subprocess (offscreen, Material,
+  Android, the package (equality with the test package), the debuggable build. U2b: the release build as it is built
+  (the release package AND not debuggable).
+- TestScreenshotModeWriters (P-1, P-2): who may turn the mode on, by behaviour (no source read): a release build as it
+  is built, over a config whose every raw key (one that is not a ConfigVar) reads true, keeps the mode off; the Qt
+  property is constant, not writable, without a notify signal, and no method of QEConfig carries the mode's name.
+- TestScreenshotModeOnHome (B1-B6): the real HomeTab and the real QEConfig in a subprocess (offscreen, Material,
   Roboto; the fixture and the driver of test_qml_icon_themes.py, the driver COPIED here with the three inputs patched
   around the one construction of QEConfig), the network stubbed: connected, a test network named regtest, the map's
   progress without a number. Which chips Home shows, and that nothing else of Home moves.
@@ -29,7 +33,7 @@ from electrum.gui.qml.qeconfig import QEConfig
 
 from . import test_qml_icon_themes as theme_cells
 from . import test_qml_icons as icon_cells
-from .qt_util import QETestCase
+from .qt_util import QETestCase, qt_test
 
 KEY = 'platurum_screenshot_mode'
 TEST_ID = 'app.platurum.test.electrum'
@@ -47,9 +51,11 @@ def _inputs(android, package=TEST_ID, debuggable=True):
         yield pkg, dbg
 
 
-class TestScreenshotModeDecision(QETestCase):
-    """U1-U8: QEConfig.screenshotMode, decided once when QEConfig is made, over a config file written as the stand
-    writes it"""
+class _MadeOverAConfig:
+    """the helpers of the cells that make a QEConfig (U, P): a SimpleConfig over a fresh directory whose config file is
+    written as the stand writes it, and the one QEConfig made over it (QEConfig.instance restored after the cell). The
+    cells run in the Qt thread of QETestCase (@qt_test): it waits for the app of the harness before the cell, so that
+    tearDown never meets an app not yet made"""
 
     def setUp(self):
         super().setUp()
@@ -77,6 +83,12 @@ class TestScreenshotModeDecision(QETestCase):
         self.addCleanup(setattr, QEConfig, 'instance', None)
         return q
 
+
+class TestScreenshotModeDecision(_MadeOverAConfig, QETestCase):
+    """U1-U8, U2b: QEConfig.screenshotMode, decided once when QEConfig is made, over a config file written as the stand
+    writes it"""
+
+    @qt_test
     def test_u1_a_test_build_with_the_key_hides_the_chip(self):
         config = self._config(True)
         with _inputs(True, TEST_ID, True):
@@ -86,12 +98,23 @@ class TestScreenshotModeDecision(QETestCase):
         self.assertEqual([r.split(':', 2)[2] for r in logs.output],
                          ['screenshot mode: the network chip of Home is hidden (test build)'])
 
+    @qt_test
     def test_u2_a_release_package_is_refused(self):
         config = self._config(True)
         with _inputs(True, RELEASE_ID, True):
             q = self._make(config)
         self.assertIs(q.screenshotMode, False)
 
+    @qt_test
+    def test_u2b_a_release_build_as_it_is_built_is_refused(self):
+        # the release build is the release package AND not debuggable (U2 and U8 each allow one of the two, so that
+        # only the other refuses): a refusal that needs both «no» at once lets this build through
+        config = self._config(True)
+        with _inputs(True, RELEASE_ID, False):
+            q = self._make(config)
+        self.assertIs(q.screenshotMode, False)
+
+    @qt_test
     def test_u3_the_key_is_read_first_and_only_true_counts(self):
         # (the other inputs allow: only the stored value can refuse)
         for stored in (ABSENT, False, 1, 'true', None):
@@ -102,6 +125,7 @@ class TestScreenshotModeDecision(QETestCase):
                 self.assertIs(q.screenshotMode, False)
                 self.assertEqual((pkg.call_count, dbg.call_count), (0, 0))
 
+    @qt_test
     def test_u4_not_android_is_refused_before_the_package(self):
         config = self._config(True)
         with _inputs(False, TEST_ID, True) as (pkg, dbg):
@@ -109,6 +133,7 @@ class TestScreenshotModeDecision(QETestCase):
         self.assertIs(q.screenshotMode, False)
         self.assertEqual((pkg.call_count, dbg.call_count), (0, 0))
 
+    @qt_test
     def test_u5_every_other_package_is_refused(self):
         for package in ('org.electrum.regtest.electrum', 'org.electrum.electrum', 'app.platurum.test.electrum.x',
                         'app.platurum.test', ''):
@@ -118,6 +143,7 @@ class TestScreenshotModeDecision(QETestCase):
                     q = self._make(config)
                 self.assertIs(q.screenshotMode, False)
 
+    @qt_test
     def test_u6_the_key_written_after_the_start_changes_nothing(self):
         # E4: the three inputs allow for the WHOLE cell, so "decided once" is the only reason for False
         config = self._config(ABSENT)
@@ -128,15 +154,51 @@ class TestScreenshotModeDecision(QETestCase):
             self.assertIs(config.get(KEY), True)  # (the key is there now)
             self.assertIs(q.screenshotMode, False)
 
+    @qt_test
     def test_u7_the_key_is_not_a_setting(self):
         config = self._config(ABSENT)
         self.assertNotIn(KEY, config.list_config_vars())
 
+    @qt_test
     def test_u8_a_build_that_is_not_debuggable_is_refused(self):
         config = self._config(True)
         with _inputs(True, TEST_ID, False):
             q = self._make(config)
         self.assertIs(q.screenshotMode, False)
+
+
+class TestScreenshotModeWriters(_MadeOverAConfig, QETestCase):
+    """P-1, P-2: who may turn the mode on — behaviour, no source read. The decision of U is the one writer of the mode,
+    and nothing sets it later"""
+
+    @qt_test
+    def test_p1_a_release_build_over_a_config_of_raw_keys_all_true_keeps_the_mode_off(self):
+        # a release build as it is built; the config answers true for every raw key (one that is not a ConfigVar —
+        # the switch is one of them, U7) and passes the ConfigVars through: a second writer of the mode that reads
+        # another raw key, or a refusal a release build gets through, turns the mode on here
+        config = self._config(True)
+        settings = set(config.list_config_vars())
+        real_get = config.get
+
+        def get(key, *args, **kwargs):
+            return real_get(key, *args, **kwargs) if key in settings else True
+
+        with mock.patch.object(config, 'get', side_effect=get) as asked:
+            with _inputs(True, RELEASE_ID, False):
+                q = self._make(config)
+                self.assertIn(KEY, [c.args[0] if c.args else c.kwargs.get('key') for c in asked.call_args_list])
+                self.assertIs(q.screenshotMode, False)
+
+    @qt_test
+    def test_p2_the_mode_is_a_constant_property_and_no_method_sets_it(self):
+        q = self._make(self._config(ABSENT))
+        meta = q.metaObject()
+        prop = meta.property(meta.indexOfProperty('screenshotMode'))
+        self.assertEqual(prop.name(), 'screenshotMode')
+        self.assertEqual((prop.isConstant(), prop.isWritable(), prop.hasNotifySignal()), (True, False, False))
+        # (the slots and signals of QEConfig and of its bases; `alwaysAllowScreenshotsChanged` is another setting's)
+        names = [bytes(meta.method(i).name()).decode() for i in range(meta.methodCount())]
+        self.assertEqual([n for n in names if 'screenshotmode' in n.lower()], [])
 
 
 # ------------------------------------------------------------------------------------------------------------ scenes
@@ -245,12 +307,13 @@ CASES = {
     'B2-release-key': (True, [RELEASE_ID, True]),   # debuggable, so that only the package refuses
     'B3-test-no-key': (ABSENT, [TEST_ID, True]),
     'B4-computer-key': (True, None),
+    'B6-release-as-built': (True, [RELEASE_ID, False]),   # the release build as it is built
 }
 DENSITIES = ('1', '3')
 
 
 class TestScreenshotModeOnHome(theme_cells._Scenes):
-    """B1-B5: the real HomeTab over the real QEConfig"""
+    """B1-B6: the real HomeTab over the real QEConfig"""
     SETS = SETS
     SCENE = _SCENE
 
@@ -287,7 +350,7 @@ class TestScreenshotModeOnHome(theme_cells._Scenes):
         shown = [['Connected', ''], ['regtest', 'tertiary'], ['Gossip', '']]
         hidden = [['Connected', ''], ['Gossip', '']]
         for name, chips in (('B1-test-key', hidden), ('B2-release-key', shown), ('B3-test-no-key', shown),
-                            ('B4-computer-key', shown)):
+                            ('B4-computer-key', shown), ('B6-release-as-built', shown)):
             for density in DENSITIES:
                 with self.subTest(scene=name, density=density):
                     state, said = self.read[(name, density)]

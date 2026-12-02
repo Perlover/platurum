@@ -41,7 +41,8 @@ from electrum.simple_config import SimpleConfig
 from . import ElectrumTestCase
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OLD_CONFIG = '{"config_version": 3, "use_gossip": false}'
+# BR-248: the old install accepted the terms of use (version 1) and has a wallet (_Start.setUp), as one that ran catch-ups
+OLD_CONFIG = '{"config_version": 3, "use_gossip": false, "platurum_terms_of_use_accepted": 1}'
 
 
 class _Captured(Exception):
@@ -84,6 +85,9 @@ class _Start(ElectrumTestCase):
         os.makedirs(self.electrum_path, exist_ok=True)
         self.config_path = os.path.join(self.electrum_path, 'config')
         self.write_old_config()
+        os.makedirs(os.path.join(self.electrum_path, 'wallets'))
+        with open(os.path.join(self.electrum_path, 'wallets', 'default_wallet'), 'wb') as f:
+            f.write(b'a wallet')
 
     def write_old_config(self):
         with open(self.config_path, 'w', encoding='utf-8') as f:

@@ -13,6 +13,14 @@ from electrum.simple_config import SimpleConfig
 from . import ElectrumTestCase
 
 
+def give_consent_and_a_wallet(config: SimpleConfig) -> None:
+    """BR-248: what an install that runs catch-ups has: the terms of use (version 1) accepted, and a wallet file"""
+    config.TERMS_OF_USE_ACCEPTED = 1
+    os.makedirs(os.path.join(config.path, 'wallets'), exist_ok=True)
+    with open(os.path.join(config.path, 'wallets', 'default_wallet'), 'wb') as f:
+        f.write(b'a wallet')
+
+
 class _FakeLNGossip:
 
     def __init__(self, *, caught_up_after_checks):
@@ -64,6 +72,7 @@ class TestGossipCatchUp(ElectrumTestCase):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
         self.config.LIGHTNING_USE_GOSSIP = True
+        give_consent_and_a_wallet(self.config)
         _FakeNetwork.instances = []
         _FakeNetwork.db_load_time = 0
         _FakeNetwork.lngossip_factory = lambda _: _FakeLNGossip(caught_up_after_checks=2)
@@ -357,6 +366,7 @@ class TestBackgroundCatchUpManager(ElectrumTestCase):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
         self.config.LIGHTNING_USE_GOSSIP = True
+        give_consent_and_a_wallet(self.config)
         self.job_service = mock.Mock()
         self.job_service.schedule.return_value = True
         self.context = object()

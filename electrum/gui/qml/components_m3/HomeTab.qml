@@ -469,8 +469,9 @@ Item {
                     text: qsTranslate('NetworkOverview', 'Proxy')
                     onClicked: app.pushPageOnRoot(app.routes.networkOverview)
                 }
+                // the test network's name; BR-212: hidden only in a test build's store-screenshot mode (QEConfig)
                 M3Chip {
-                    visible: Network.isTestNet
+                    visible: Network.isTestNet && Config.screenshotMode !== true
                     tone: 'tertiary'
                     iconName: 'info'
                     text: Network.networkName

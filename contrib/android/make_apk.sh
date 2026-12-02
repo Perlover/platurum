@@ -136,6 +136,11 @@ info "apk building phase starts."
 # installs next to Electrum and next to other test builds, with its own data. Never a domain of the form
 # org.electrum.<chain>: simple_config.py would switch the network for it.
 export APP_PACKAGE_DOMAIN=app.platurum.test
+# Platurum (BR-226): a test build installs next to the release; its launcher label says so with the word FIRST (launchers
+# cut a label after ~10 characters: "Platurum Te..." would hide it). buildozer's own override of the spec's title (the
+# p4a --name, the app_name of the launcher and of the service's notification). A release build unsets it below and
+# keeps the spec's "Platurum".
+export APP_TITLE="Test Platurum"
 
 # Platurum (BR-20): a release build is the app itself, package id app.platurum.wallet (the owner's choice of
 # 26.11.2026; permanent on Google Play), versionCode from PLATURUM_VERSION (get_apk_versioncode.py --release), APK
@@ -149,6 +154,7 @@ if [[ "$3" == "release" || "$3" == "release-unsigned" || "$3" == "release-unsign
     RELEASE_MODE="$3"
     export APP_PACKAGE_DOMAIN=app.platurum
     export APP_PACKAGE_NAME=wallet
+    unset APP_TITLE  # the spec's title, Platurum (BR-226)
     APK_VERSION=$(python3 -c 'import re, sys; print(re.search(r"PLATURUM_VERSION = '"'"'(.*)'"'"'", open(sys.argv[1], encoding="utf-8").read()).group(1))' \
         "$PROJECT_ROOT/electrum/version.py") || fail "could not read PLATURUM_VERSION"
 fi

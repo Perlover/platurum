@@ -191,23 +191,34 @@ class TestVerifyOnlyVariant(unittest.TestCase):
         return r.returncode, (r.stdout + r.stderr)
 
     def test_v1_the_recorded_apks_as_themselves_and_as_the_other(self):
+        # BR-226 (track invoice-test-label): a test build's launcher label is «Test Platurum»; the recordings predate it,
+        # their two label lines are set to it by hand (each present once), the rest of each recording as recorded
+        relabel = {"application-label:'Platurum'\n": "application-label:'Test Platurum'\n",
+                   "application: label='Platurum' ": "application: label='Test Platurum' "}
+        self.assertEqual([1] * 4, [rec.count(old) for rec in (RECORDED_PLAY, RECORDED_LIBRE) for old in relabel])
+        play, libre = RECORDED_PLAY, RECORDED_LIBRE
+        for old, new in relabel.items():
+            play, libre = play.replace(old, new), libre.replace(old, new)
         rows = {
-            'play as play': (RECORDED_PLAY, 'play', 0, 'verify OK (play)'),
-            'libre as libre': (RECORDED_LIBRE, 'libre', 0, 'verify OK (libre)'),
-            'play as libre': (RECORDED_PLAY, 'libre', 1, 'libre: gms_dex is 3, expected 0'),
-            'libre as play': (RECORDED_LIBRE, 'play', 1, 'play: the Authorization API (com/google/android/gms/auth/api/identity) is in no dex'),
-            'play without its glue line': (RECORDED_PLAY.replace('glue_dex 1\n', ''), 'play', 1, "printed no 'glue_dex' line"),
-            'libre without its androidx line': (RECORDED_LIBRE.replace('androidx_dex 0\n', ''), 'libre', 1, "printed no 'androidx_dex' line"),
-            'play with AD_ID': (RECORDED_PLAY.replace('### aapt resources', AD_ID_LINE + '### aapt resources'), 'play', 1,
+            # BR-226: a test APK labelled as the release is refused
+            'play with the release label': (play.replace("application-label:'Test Platurum'\n", "application-label:'Platurum'\n"),
+                                            'play', 1, "application-label is 'Platurum', expected 'Test Platurum'"),
+            'play as play': (play, 'play', 0, 'verify OK (play)'),
+            'libre as libre': (libre, 'libre', 0, 'verify OK (libre)'),
+            'play as libre': (play, 'libre', 1, 'libre: gms_dex is 3, expected 0'),
+            'libre as play': (libre, 'play', 1, 'play: the Authorization API (com/google/android/gms/auth/api/identity) is in no dex'),
+            'play without its glue line': (play.replace('glue_dex 1\n', ''), 'play', 1, "printed no 'glue_dex' line"),
+            'libre without its androidx line': (libre.replace('androidx_dex 0\n', ''), 'libre', 1, "printed no 'androidx_dex' line"),
+            'play with AD_ID': (play.replace('### aapt resources', AD_ID_LINE + '### aapt resources'), 'play', 1,
                                 'declares com.google.android.gms.permission.AD_ID'),
-            'libre with AD_ID': (RECORDED_LIBRE.replace('### aapt resources', AD_ID_LINE + '### aapt resources'), 'libre', 1,
+            'libre with AD_ID': (libre.replace('### aapt resources', AD_ID_LINE + '### aapt resources'), 'libre', 1,
                                  'declares com.google.android.gms.permission.AD_ID'),
             # one Google element alone in a libre APK (the libre check's later lines; gms_dex alone is 'play as libre' above)
-            'libre with only the Play Python': (RECORDED_LIBRE.replace('play_python 0\n', 'play_python 5\n'), 'libre', 1,
+            'libre with only the Play Python': (libre.replace('play_python 0\n', 'play_python 5\n'), 'libre', 1,
                                                 'libre: play_python is 5, expected 0'),
-            'libre with only AndroidX': (RECORDED_LIBRE.replace('androidx_dex 0\n', 'androidx_dex 2\n'), 'libre', 1,
+            'libre with only AndroidX': (libre.replace('androidx_dex 0\n', 'androidx_dex 2\n'), 'libre', 1,
                                          'libre: androidx_dex is 2, expected 0'),
-            'libre with only the glue': (RECORDED_LIBRE.replace('glue_dex 0\n', 'glue_dex 1\n'), 'libre', 1,
+            'libre with only the glue': (libre.replace('glue_dex 0\n', 'glue_dex 1\n'), 'libre', 1,
                                          'libre: glue_dex is 1, expected 0'),
         }
         got, want = {}, {}

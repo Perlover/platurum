@@ -363,6 +363,17 @@ M3FullScreenDialog {
                             text: _another ? qsTranslate('OpenChannelDialog', 'Suggest another node')
                                            : qsTranslate('OpenChannelDialog', 'Suggest a node')
                             width: Math.min(implicitWidth, content.width)  // (BR-61: as Connect)
+                            // node-address fix round 1: a label wider than the column (a large text size, a long
+                            // translation) takes more lines instead of ending with "…" (as ChannelBackupRestorePage's
+                            // request button); M3Button's height follows its content, and it has no icon to keep
+                            contentItem: M3Text {
+                                role: 'labelLarge'
+                                color: suggestButton._fg
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: suggestButton.text
+                            }
                             enabled: !Network.gossipMapLoading && !channelopener.suggesting
                             onClicked: {
                                 if (_another)

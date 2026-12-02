@@ -6,10 +6,12 @@ Behaviour (real objects; expected values are literals from the brief or the plan
   shows; the editing text of an amount at dp 0 has no point and passes the field's own regex.
 - TestNodeDetailsWithoutCapacity (C9, BR-47): the dialog's own _nodeDetails (QJSEngine) never shows a capacity (the
   cells of the approximate capacity in BTC, C3/BR-32, went with it: track channel-window).
-- TestChannelFundingNote (C5a, C5c, BR-30): a real wallet (testnet WIF, no network): empty -> "receive some first";
-  an incoming unconfirmed tx -> "once it is confirmed"; the same tx confirmed -> no note; confirmedBalance agrees at each
-  step; unmatured coins count as funds for the note as for the buttons; confirmed funds with an incoming unconfirmed
-  payment -> no note; the property's notify signal is balanceChanged and a QML binding to it follows the wallet.
+- TestChannelFundingNote (C5a, C5c, BR-30; BR-372 and node-address fix round 1: the note follows the open-channel
+  window's rule, the coins «Spend unconfirmed» allows above the reserve): a real wallet (testnet WIF, no network): empty
+  -> "receive some first"; an incoming unconfirmed tx -> "once it is confirmed" with the setting off, no note with it on;
+  the same tx confirmed -> no note; the balance figures (get_balance) no longer decide it; confirmed funds with an
+  incoming unconfirmed payment -> no note; the property's notify signal is balanceChanged and a QML binding to it
+  follows the wallet.
 - TestNoBatteryQuestionAfterTheWarnings (BR-26, fix round 1): main.qml's own showStartupWarnings() in a QJSEngine over
   stand-ins: after the wallet's warnings no request to the OS and no other dialog.
 - TestMaterial3QmlCompiles (fix round 1): every components_m3 QML file compiles to Ready in a real QQmlEngine
@@ -186,25 +188,31 @@ class TestChannelFundingNote(ElectrumTestCase):  # C5a, C5c
             QCoreApplication.processEvents()
 
     async def test_note_follows_the_funds(self):
-        wallet, qewallet = self._qewallet()
-        self.assertEqual(NOTE_RECEIVE, qewallet.channelFundingNote)
-        self.assertEqual(0, qewallet.confirmedBalance.satsInt)
-        txid = receive_incoming_tx(wallet, 'aa', [(wallet.get_addresses()[0], 100_000)])
-        self.assertEqual(NOTE_CONFIRM, qewallet.channelFundingNote)
-        self.assertEqual(0, qewallet.confirmedBalance.satsInt)
-        self.assertEqual(100_000, qewallet.unconfirmedBalance.satsInt)
-        self._confirm(wallet, txid)
-        self.assertEqual('', qewallet.channelFundingNote)
-        self.assertEqual(100_000, qewallet.confirmedBalance.satsInt)
+        # BR-372 (node-address fix round 1): «Spend unconfirmed» off -> the unconfirmed coin waits ("once it is
+        # confirmed"); on (the default) -> it is a funding coin already (as the window's Max), no note
+        for spend_unconfirmed, while_unconfirmed in ((False, NOTE_CONFIRM), (True, '')):
+            with self.subTest(spend_unconfirmed=spend_unconfirmed):
+                wallet, qewallet = self._qewallet()
+                wallet.config.WALLET_SPEND_CONFIRMED_ONLY = not spend_unconfirmed
+                self.assertEqual(NOTE_RECEIVE, qewallet.channelFundingNote)
+                self.assertEqual(0, qewallet.confirmedBalance.satsInt)
+                txid = receive_incoming_tx(wallet, 'aa', [(wallet.get_addresses()[0], 100_000)])
+                self.assertEqual(while_unconfirmed, qewallet.channelFundingNote)
+                self.assertEqual(0, qewallet.confirmedBalance.satsInt)
+                self.assertEqual(100_000, qewallet.unconfirmedBalance.satsInt)
+                self._confirm(wallet, txid)
+                self.assertEqual('', qewallet.channelFundingNote)
+                self.assertEqual(100_000, qewallet.confirmedBalance.satsInt)
 
-    async def test_unmatured_coins_count_as_funds_like_the_button(self):
-        # the rule of the Open Channel buttons is confirmedBalance = confirmed + unmatured (qewallet.py); the note must
-        # agree with it. A coinbase coin cannot be produced without a chain, so the wallet's get_balance is stood in by
-        # (confirmed 0, unconfirmed 0, unmatured 5000) — the cell found by the track's own mutation (note read c only)
+    async def test_the_balance_figures_no_longer_decide_the_note(self):
+        # BR-30 had the note follow confirmedBalance (confirmed + unmatured), the rule of the buttons then; BR-372 made
+        # the window's button follow the coins of Max (node-address fix round 1: the note too). The wallet's
+        # get_balance stood in as in BR-30's cell (confirmed 0, unconfirmed 0, unmatured 5000): the figure says 5000,
+        # the wallet has no coin to spend -> "receive some first"
         wallet, qewallet = self._qewallet()
         wallet.get_balance = lambda **kwargs: (0, 0, 5000)
         self.assertEqual(5000, qewallet.confirmedBalance.satsInt)
-        self.assertEqual('', qewallet.channelFundingNote)
+        self.assertEqual(NOTE_RECEIVE, qewallet.channelFundingNote)
 
     async def test_confirmed_funds_and_an_incoming_payment_have_no_note(self):
         # confirmed 100 000 and an incoming 50 000 unconfirmed at the same time: the buttons are enabled, so no note
@@ -222,6 +230,7 @@ class TestChannelFundingNote(ElectrumTestCase):  # C5a, C5c
     async def test_the_note_notifies_with_the_balance(self):
         from PyQt6.QtQml import QQmlComponent, QQmlEngine
         wallet, qewallet = self._qewallet()
+        wallet.config.WALLET_SPEND_CONFIRMED_ONLY = True  # BR-372: else the unconfirmed step has no note of its own
         mo = qewallet.metaObject()
         prop = mo.property(mo.indexOfProperty('channelFundingNote'))
         self.assertTrue(prop.hasNotifySignal())

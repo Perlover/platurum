@@ -12,21 +12,28 @@ under test):
   announced_addresses() reads IPv4, IPv6, onion v3 and a DNS name as the core's own full decode does.
 - TestSkippedNodesStore (BR-371): the record in the app's config — a week (the clock injected), restart, size cap,
   expired records dropped, a success clears, foreign values ignored; pick() leaves recorded nodes out, gives the one
-  with the oldest failure when every candidate is recorded.
+  with the oldest failure when every candidate is recorded; fix round 1 (R1): two writers at once (the open thread
+  and the Qt thread) lose no record and bring no cleared one back — the worst interleaving forced, not left to chance.
 - TestSkippedNodesInTheWindow (BR-371): the real QEChannelOpener (the stand-in wallet of test_qml_channel_window): a
   failed opening or connect records the node, «Suggest a node» then never gives it for a week and gives it again
-  after, a successful connect clears it; a pasted node and a search result are not affected.
+  after, a successful connect clears it, and (fix round 1, R2) so does a successful opening; a pasted node and a
+  search result are not affected.
 - TestFundsRule (BR-372): a wallet restored from a seed, its real LNWallet, QEWallet and QEChannelOpener (the fixture
   of test_qml_max_channel); coins of made-up incoming transactions, unconfirmed unless mined. With «Spend
   unconfirmed» on, unconfirmed change opens a channel: canFund, no note, Max and the real finalizer valid; with it
   off: Max counts the confirmed coins only, canFund false and the note says why; no coins: BR-30's note; the edge at
-  the on-chain reserve (its value is the cell's literal); the notification a QML binding sees.
+  the on-chain reserve (its value is the cell's literal); the notification a QML binding sees. Fix round 1 (item 1):
+  the note of the Channels tab and the Balance page (QEWallet.channelFundingNote) says what the window says, and
+  follows the setting «Spend unconfirmed» at once.
 - TestOneSuggestButton (BR-373): the window's real content column (cut out of OpenChannelDialog.qml as text: linter)
   with a stand-in opener in a real QML engine (offscreen, subprocess): one button «Suggest a node» without a node
   shown, «Suggest another node» with one, each calling its slot; and the real opener's suggestAnother never repeats
   the node shown.
+- TestTheSuggestLabelIsWhole (fix round 1, N1): the same column in the translated scene of test_qml_light_batch_layouts:
+  at a large text size the button's label in Russian, German and Tamil takes more lines, never ends with "…".
 
-Linters (they read product sources as text): TestOneSuggestButton (scene built from the dialog's text).
+Linters (they read product sources as text): TestOneSuggestButton, TestTheSuggestLabelIsWhole (scenes built from the
+dialog's text).
 """
 import base64
 import ipaddress
@@ -36,6 +43,7 @@ import random
 import subprocess
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from unittest import mock
@@ -56,11 +64,13 @@ from electrum.gui.qml.qepeersuggestion import (NodeEntry, announced_addresses, b
 from electrum.gui.qml.qetypes import QEAmount
 
 from .. import ElectrumTestCase
+from .qt_util import delete_qobject
 from ..test_gossip_default import GraphBuilder, FakeWallet, nid, node_features, HEIGHT, ONION
 from .test_qml_channel_window import (_OpenerCase, _FakeFinalizer, _FakeTx, FakePeerMgr, MOD as OPENER_MOD,
                                       PK, TARGET, OTHER)
 from .test_qml_max_channel import _MaxCase
 from . import test_qml_open_channel_width as ocw
+from . import test_qml_light_batch_layouts as layouts
 
 WEEK = 7 * 24 * 3600  # the owner's decision (BR-371): a week
 T0 = 1_764_000_000  # a made-up "now" (clock injected)
@@ -279,6 +289,76 @@ class TestSkippedNodesStore(unittest.TestCase):
         # the shown node stays out while another one is there
         self.assertEqual(Z.node_id, pick([X, Y, Z], rng, exclude=Y.node_id, failed=failed).node_id)
 
+    def race(self, first, second):
+        """Two writers of the record (the open thread and the Qt thread do it), the worst interleaving forced, no
+        chance involved: `first` stops right after it has read the records and goes on only once `second` has ended
+        or waits for the module's lock (the lock is the module's own, only told to say when a writer waits for it).
+        Returns the records the config holds after both and those its file holds."""
+        real_read = qepeersuggestion.failed_nodes
+        lock = qepeersuggestion._failed_lock
+        first_read, go = threading.Event(), threading.Event()
+        threads, errors = [], []
+
+        class SaysWhenWaitedFor:
+            def __enter__(self):
+                if not lock.acquire(blocking=False):
+                    go.set()  # the second writer waits for the first one's write
+                    lock.acquire()
+
+            def __exit__(self, *exc):
+                lock.release()
+
+        def read(config, *, now=None):
+            records = real_read(config, now=now)
+            if threading.current_thread() is threads[0] and not first_read.is_set():
+                first_read.set()
+                if not go.wait(20):
+                    errors.append('hang guard: the second writer neither ended nor waited')
+            return records
+
+        def run(fn, then=None):
+            try:
+                fn()
+            except BaseException as e:
+                errors.append(e)
+            finally:
+                if then is not None:
+                    then()
+
+        with mock.patch.object(qepeersuggestion, 'failed_nodes', read), \
+                mock.patch.object(qepeersuggestion, '_failed_lock', SaysWhenWaitedFor()):
+            threads.append(threading.Thread(target=run, args=(first,)))
+            threads[0].start()
+            if not first_read.wait(20):
+                raise AssertionError('hang guard: the first writer never read')
+            threads.append(threading.Thread(target=run, args=(second, go.set)))
+            threads[1].start()
+            for t in threads:
+                t.join(20)
+        self.assertEqual([], errors)
+        self.assertEqual([False, False], [t.is_alive() for t in threads])  # hang guard
+        again = SimpleConfig({'electrum_path': os.path.join(self.base, 'electrum')})
+        return real_read(self.config, now=T0), real_read(again, now=T0)
+
+    def test_two_writers_one_at_a_time(self):  # fix round 1, R1: the module lock of BR-371
+        # each without the lock: the first writer writes back what it read before the second one's write
+        with self.subTest('two failures'):  # else the second record is lost
+            got = self.race(lambda: record_failure(self.config, PK, now=T0),
+                            lambda: record_failure(self.config, Y.node_id, now=T0))
+            self.assertEqual(({PK: T0, Y.node_id: T0}, {PK: T0, Y.node_id: T0}), got)
+        self.config.set_key('platurum_suggest_failed_nodes', None)
+        with self.subTest('a failure while a success clears'):  # else the cleared record comes back
+            record_failure(self.config, Z.node_id, now=T0 - 10)
+            got = self.race(lambda: record_failure(self.config, PK, now=T0),
+                            lambda: clear_failure(self.config, Z.node_id, now=T0))
+            self.assertEqual(({PK: T0}, {PK: T0}), got)
+        self.config.set_key('platurum_suggest_failed_nodes', None)
+        with self.subTest('a success clears while a failure records'):  # else the new record is lost
+            record_failure(self.config, Z.node_id, now=T0 - 10)
+            got = self.race(lambda: clear_failure(self.config, Z.node_id, now=T0),
+                            lambda: record_failure(self.config, PK, now=T0))
+            self.assertEqual(({PK: T0}, {PK: T0}), got)
+
 
 class TestSkippedNodesInTheWindow(_OpenerCase):
 
@@ -325,6 +405,25 @@ class TestSkippedNodesInTheWindow(_OpenerCase):
             self.opener.suggestAnother()  # never the shown one, never the failed one
             self.assertEqual(Z.connect_str, self.opener.connectStr)
             self.opener._choose(Y)
+
+    def test_a_successful_opening_clears(self):  # acceptance 5 (fix round 1, R2; the reviewer's probe adapted)
+        record_failure(self.config, PK, now=T0 - 100)
+        record_failure(self.config, Y.node_id, now=T0 - 50)  # another node's record stays
+        chan = types.SimpleNamespace(channel_id=b'\x01' * 32, has_onchain_backup=lambda: True,
+                                     constraints=types.SimpleNamespace(funding_txn_minimum_depth=3))
+
+        def opened(**kw):
+            self.open_calls.append(kw)
+            return chan, None
+        self.lnworker.open_channel = opened
+        successes = []
+        self.opener.channelOpenSuccess.connect(lambda *args: successes.append(args))
+        self.opener.do_open_channel(_FakeTx(), TARGET, 'pw')
+        self.opener.authProceed()
+        self.settle(lambda: not self.opener.opening and successes, 'the opening to end')
+        self.assertEqual([TARGET], [kw['connect_str'] for kw in self.open_calls])
+        self.assertEqual([('01' * 32, True, 3)], [args[:3] for args in successes])  # it did open
+        self.assertEqual({Y.node_id: T0 - 50}, failed_nodes(self.config, now=T0))
 
     def test_a_failed_connect_records_and_a_successful_one_clears(self):
         self.connect_and_finish(FakePeerMgr(exc=OSError('unreachable')))
@@ -439,6 +538,49 @@ class TestFundsRule(_MaxCase):
         QCoreApplication.processEvents()
         self.assertEqual((True, ''), (obj.property('f'), obj.property('n')))
 
+    async def test_the_tab_says_what_the_window_says(self):  # fix round 1, item 1
+        """ChannelsTab and BalanceDetailsPage show QEWallet.channelFundingNote under their "Open Channel": the same
+        line as the window's own (QEChannelOpener.fundingNote), each compared with the literal of the state"""
+        cases = (
+            ('no coins', True, [], NOTE_RECEIVE),
+            ('only unconfirmed, the setting on', True, [(5_000_000, 0)], ''),
+            ('only unconfirmed, the setting off', False, [(5_000_000, 0)], NOTE_CONFIRM),
+            ('enough confirmed', False, [(300_000, 1000)], ''),
+        )
+        for name, on, coins, note in cases:
+            with self.subTest(name):
+                self.spend_unconfirmed(on)
+                self.make(coins)
+                self.assertEqual((note, note), (self.qewallet.channelFundingNote, self.opener.fundingNote))
+
+    async def test_the_tab_follows_the_setting(self):  # fix round 1, item 1
+        """the Channels tab stays alive beside Settings (WalletMainView's StackLayout): the switch «Spend unconfirmed»
+        (SettingsTab: Config.spendUnconfirmed = checked) changes the note of a binding at once, with no balance event"""
+        from electrum.gui.qml.qeconfig import QEConfig
+        saved = QEConfig.instance
+        QEConfig.instance = None
+        qeconfig = QEConfig(self.config)
+        self.addCleanup(setattr, QEConfig, 'instance', saved)
+        self.addCleanup(delete_qobject, qeconfig)
+        qeconfig.spendUnconfirmed = False
+        self.make([(5_000_000, 0)])
+        engine = QQmlEngine()
+        self.addCleanup(engine.deleteLater)
+        engine.rootContext().setContextProperty('w', self.qewallet)
+        engine.rootContext().setContextProperty('o', self.opener)
+        component = QQmlComponent(engine)
+        component.setData(b'import QtQml\nQtObject { property string t: w.channelFundingNote; '
+                          b'property string n: o.fundingNote }', QUrl())
+        obj = component.create()
+        self.assertIsNotNone(obj, component.errorString())
+        self.addCleanup(obj.deleteLater)
+        self.assertEqual((NOTE_CONFIRM, NOTE_CONFIRM), (obj.property('t'), obj.property('n')))
+        for on, note in ((True, ''), (False, NOTE_CONFIRM)):
+            qeconfig.spendUnconfirmed = on
+            for _ in range(5):  # the connection is queued (after the setting's own handlers)
+                QCoreApplication.processEvents()
+            self.assertEqual((note, note), (obj.property('t'), obj.property('n')))
+
 
 _BUTTONS_TAIL = r'''
         }
@@ -452,7 +594,7 @@ _BUTTONS_TAIL = r'''
                 if (!c.visible)
                     continue
                 if (('' + c).indexOf('M3Button') === 0)
-                    out.push({ text: '' + c.text, enabled: c.enabled, right: c.mapToItem(content, 0, 0).x + c.width })
+                    out.push({ text: '' + c.text, enabled: c.enabled })
                 walk(c)
             }
         }
@@ -520,7 +662,78 @@ class TestOneSuggestButton(unittest.TestCase):
                 self.assertEqual('suggestPeer;', out['callsNone'])
                 for b in out['shown'] + out['none']:
                     self.assertIs(True, b['enabled'])
-                    self.assertLessEqual(b['right'], out['contentWidth'] + 0.5, b)  # nothing past the column
+
+
+# the scene of test_qml_light_batch_layouts (a translator, the app window's font) with this measure: the suggestion
+# button's shown label(s) — every visible text item inside the button — and the box of its container, in its two names
+_LABEL_MEASURE = r'''
+    function _labels() {
+        var out = []
+        var bg = suggestButton.background
+        function walk(item) {
+            for (var i = 0; i < item.children.length; i++) {
+                var c = item.children[i]
+                if (!c.visible)
+                    continue
+                if (c.truncated !== undefined && ('' + c.text) !== '') {
+                    var p = c.mapToItem(suggestButton, 0, 0)
+                    var top = p.y + (c.height - c.contentHeight) / 2  // (both labels centre their text vertically)
+                    out.push({ text: '' + c.text, truncated: c.truncated, width: c.width, contentWidth: c.contentWidth,
+                               top: top, bottom: top + c.contentHeight, bgTop: bg.y, bgBottom: bg.y + bg.height })
+                }
+                walk(c)
+            }
+        }
+        walk(suggestButton)
+        return { text: '' + suggestButton.text, width: suggestButton.width,
+                 implicitWidth: suggestButton.implicitWidth, labels: out }
+    }
+
+    function measure() {
+        var r = { contentWidth: content.width, shown: _labels() }
+        channelopener.suggestion = ({})
+        r.none = _labels()
+        return JSON.stringify(r)
+    }
+}
+'''
+
+# the button's two names as the catalog has them (po/ru_RU, de_DE, ta_IN): (Suggest another node, Suggest a node)
+_NAMES = {
+    'ru': ('Предложить другой узел', 'Предложить узел'),
+    'de': ('Anderen Knoten vorschlagen', 'Knoten vorschlagen'),
+    'ta': ('மற்றொரு நோடைப் பரிந்துரை', 'ஒரு நோடைப் பரிந்துரை'),
+}
+
+
+class TestTheSuggestLabelIsWhole(unittest.TestCase):
+    """linter (the scene is built from OpenChannelDialog.qml's text, test_qml_light_batch_layouts._content_scene):
+    fix round 1, N1 — at x2 and x3 on a 360 dp phone the label of the one suggestion button («Suggest another node»
+    with a node shown, «Suggest a node» without) in Russian, German and Tamil is wider than the column; it takes more
+    lines inside the button instead of ending with "…": not truncated, no line wider than the label, every line inside
+    the button's container"""
+
+    def test_the_label_is_whole_at_a_large_text_size(self):
+        scene = layouts._content_scene().replace('%MEASURE%' + layouts._CONTENT_MEASURE, '%MEASURE%' + _LABEL_MEASURE)
+        self.assertIn(_LABEL_MEASURE, scene)
+        for lang, (another, a_node) in _NAMES.items():
+            names = {('OpenChannelDialog', 'Suggest another node'): another,
+                     ('OpenChannelDialog', 'Suggest a node'): a_node}
+            for scale, (setting, phone) in (('x2', (200, 1.0)), ('x3', (200, 1.5))):
+                with self.subTest(lang=lang, scale=scale), mock.patch.dict(layouts.RU, names):
+                    out = layouts.run(scene, setting, phone)
+                    self.assertEqual(328, out['contentWidth'])  # 360 - 2 * 16
+                    self.assertEqual(another, out['shown']['text'])
+                    # the state that used to end with "…": the label alone is wider than the column
+                    self.assertGreater(out['shown']['implicitWidth'], out['contentWidth'], out['shown'])
+                    self.assertEqual(a_node, out['none']['text'])
+                    for state in (out['shown'], out['none']):
+                        self.assertEqual([state['text']], [lab['text'] for lab in state['labels']], state)
+                        lab = state['labels'][0]
+                        self.assertIs(False, lab['truncated'], lab)
+                        self.assertLessEqual(lab['contentWidth'], lab['width'] + 0.5, lab)
+                        self.assertGreaterEqual(lab['top'], lab['bgTop'] - 0.5, lab)
+                        self.assertLessEqual(lab['bottom'], lab['bgBottom'] + 0.5, lab)
 
 
 class TestSuggestAnotherNeverRepeats(_OpenerCase):

@@ -25,7 +25,7 @@ from .auth import AuthMixin, auth_protect
 from .qetxfinalizer import QETxFinalizer
 from .qetxdetails import QETxDetails
 from .qetypes import QEAmount
-from .qewallet import QEWallet
+from .qewallet import QEWallet, funding_coins, can_fund_channel, funding_note  # Platurum (BR-372)
 from .qepeersuggestion import (MapNotLoaded, NodeEntry, top_candidates, pick, build_alias_index, search, tor_proxy_of,
                                completion_of, failed_nodes, record_failure, clear_failure)
 
@@ -34,32 +34,6 @@ def _channel_sat(tx: PartialTransaction) -> int:
     """the channel's size in a funding transaction: its channel output (not every output: the change and the
     LN_UTXO_RESERVE output stay the wallet's)"""
     return tx.output_value_for_address(DummyAddress.CHANNEL)
-
-
-def funding_coins(wallet) -> list:
-    """Platurum (BR-372): the coins a channel is funded from — Max, the opening and the "has funds" rule of the
-    button read this one list: the spendable coins by the setting "Spend unconfirmed" (WALLET_SPEND_CONFIRMED_ONLY off:
-    unconfirmed coins too, as in Electrum; on: confirmed only), not those of a local (unbroadcast) transaction."""
-    return wallet.get_spendable_coins(None, nonlocal_only=True)
-
-
-def can_fund_channel(wallet) -> bool:
-    """Platurum (BR-372, the owner's rule 02.12.2026): "Open Channel..." may be pressed while those coins hold more
-    than the reserve the wallet keeps for anchor channels (LN_UTXO_RESERVE): exactly when Max can make a channel of
-    them; whether the amount is enough is the opener's validate()."""
-    return sum(c.value_sats() for c in funding_coins(wallet)) > wallet.config.LN_UTXO_RESERVE
-
-
-def funding_note(wallet) -> str:
-    """Platurum (BR-372): why "Open Channel..." waits, '' when can_fund_channel(). With "Spend unconfirmed" off
-    and unconfirmed coins that would be enough: the note that they can be used once confirmed (BR-30's text); else
-    BR-30's "receive some first" (no coins, or not more than the reserve even with the unconfirmed ones)."""
-    if can_fund_channel(wallet):
-        return ''
-    with_unconfirmed = wallet.get_spendable_coins(None, nonlocal_only=True, confirmed_only=False)
-    if sum(c.value_sats() for c in with_unconfirmed) > wallet.config.LN_UTXO_RESERVE:
-        return QEWallet.funding_note_for(0, 1)
-    return QEWallet.funding_note_for(0, 0)
 
 
 def _mktx_max_channel(lnworker, config, *, coins, node_id: bytes, fee_policy) -> PartialTransaction:
@@ -689,7 +663,9 @@ class QEChannelOpener(QObject, AuthMixin):
     def _on_connect_done(self, target: str, ok: bool, text: str):
         self._connect_future = None
         self._set_connecting(False)
-        self._note_result(target, ok)  # Platurum (BR-371): whatever the field holds now
+        # Platurum (BR-371): the node Connect was pressed for (target: the field's text at that moment), recorded or
+        # cleared even when the field holds another node now
+        self._note_result(target, ok)
         if target != self._node_text():
             return  # the node was changed meanwhile: the result is not about the current text
         self._set_connect_line(text if ok else '', '' if ok else text)

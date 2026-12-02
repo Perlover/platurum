@@ -11,6 +11,7 @@ from electrum import logging as electrum_logging
 from electrum.logging import get_logger
 from electrum.util import base_unit_name_to_decimal_point, decimal_point_to_base_unit_name, format_satoshis_plain
 from electrum import platform
+from electrum import util
 from electrum.gui import messages
 
 from .qetypes import QEAmount
@@ -28,6 +29,33 @@ _AMOUNT_SEPARATORS_RE = '[' + ''.join('\\x{%04x}' % ord(c) for c in AMOUNT_SEPAR
 # Platurum (BR-100): the units the phone offers (Settings); a stored mBTC or bits becomes sat on the phone
 PHONE_BASE_UNITS = ('BTC', 'sat')
 
+# Platurum (BR-212): the store screenshots' stand hides the network chip of Home in a TEST build only. The one package
+# that may honour the switch, compared by equality (a release build is app.platurum.wallet and is refused).
+SCREENSHOT_MODE_PACKAGE = 'app.platurum.test.electrum'
+
+
+def _screenshot_mode(config: 'SimpleConfig') -> bool:
+    """BR-212: is the hidden screenshot mode on in this process? A raw config key (no ConfigVar, no setting, no text),
+    written by the screenshots' stand before the app starts. The stored key is read FIRST: when it is not exactly
+    true nothing else is asked and nothing is logged (an ordinary start makes no Android call here). Then, each a
+    refusal of its own: Android, the package of the running app (equality with the test package), a debuggable
+    build (release builds are not)."""
+    if config.get('platurum_screenshot_mode') is not True:
+        return False
+    logger = QEConfig._logger
+    if not platform.is_android():
+        logger.info('screenshot mode refused: not Android')
+        return False
+    package = util.get_android_package_name()
+    if package != SCREENSHOT_MODE_PACKAGE:
+        logger.info(f'screenshot mode refused: package {package}')
+        return False
+    if not util.is_android_debug_apk():
+        logger.info('screenshot mode refused: not a debuggable build')
+        return False
+    logger.info('screenshot mode: the network chip of Home is hidden (test build)')
+    return True
+
 
 class QEConfig(AuthMixin, QObject):
     instance = None  # type: Optional[QEConfig]
@@ -44,6 +72,12 @@ class QEConfig(AuthMixin, QObject):
         # Platurum (BR-31): in this process amounts in sat and BTC take the phone's look (whole bitcoins, then eight
         # digits 2-3-3, non-breaking spaces between groups) — SimpleConfig.format_amount; a runtime flag, never stored
         config.amt_grouped_sats = True
+        # Platurum (BR-212): decided once, at the start of the process (the stand writes the key before it)
+        self._screenshot_mode = _screenshot_mode(config)
+
+    @pyqtProperty(bool, constant=True)
+    def screenshotMode(self) -> bool:
+        return self._screenshot_mode
 
     def _drop_legacy_base_unit(self):
         # Platurum (BR-100): the phone offers only BTC and sat; a wallet saved with mBTC (5) or bits (2) shows sat from

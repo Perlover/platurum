@@ -63,3 +63,5 @@ contrib/osx/*.dylib
 *.keystore
 *.password
 *.token-pin
+# PEPK's output (make pepk, BR-361): the developer key encrypted for Google Play; make pepk refuses a git work tree anyway
+*pepk*.zip

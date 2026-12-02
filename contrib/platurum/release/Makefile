@@ -20,10 +20,24 @@
 #   make -C contrib/platurum/release token-check    find the inserted token with KEY_NAME's certificate (no PIN)
 #   make -C contrib/platurum/release token-sign IN=/abs/in.apk OUT=/abs/out.apk
 #                                                   sign IN with the key in the token (APK or AAB)
-#   make -C contrib/platurum/release release TAG=vX.Y.Z [SIGN_WITH=keystore] [RELEASE_ROOT=/abs] [SEED_CACHE=/abs]
-#                                                   build TAG's release APK, sign it with the developer key (the token;
-#                                                   SIGN_WITH=keystore: KEY_DIR/developer.p12) and file it
-#                                                   (release-tag.sh; README "The release command")
+#   make -C contrib/platurum/release release TAG=vX.Y.Z [SIGN=both|aab|apk] [SIGN_WITH=keystore] [RELEASE_ROOT=/abs]
+#                                            [SEED_CACHE=/abs]
+#                                                   build TAG's release APK and AAB, sign the APK with the developer key
+#                                                   (the token; SIGN_WITH=keystore: KEY_DIR/developer.p12) and the AAB
+#                                                   with the upload key file, and file them (release-tag.sh; README "The
+#                                                   release command"). SIGN=aab: the AAB alone, no token, no prompt
+#                                                   (upload.password required), the unsigned APK kept for export;
+#                                                   SIGN=apk: the APK alone
+#   make -C contrib/platurum/release release-export TAG=vX.Y.Z EXPORT=/abs [RELEASE_ROOT=/abs]
+#                                                   copy the kept unsigned APK and its .sha256 into EXPORT
+#   make -C contrib/platurum/release release-finish TAG=vX.Y.Z SIGNED=/abs/signed.apk [RELEASE_ROOT=/abs]
+#                                                   accept the APK signed on another computer (token-sign) only if it is
+#                                                   the kept build plus the developer key's signature, and file it
+#   make -C contrib/platurum/release password-file  write KEY_DIR/upload.password for the existing upload key (typed
+#                                                   twice, proven to open it); afterwards any process of this user can
+#                                                   sign an AAB with it
+#   make -C contrib/platurum/release pepk PEPK_JAR=/abs/pepk.jar ENC_KEY=/abs/encryption_public_key.pem OUT=/abs/x.zip
+#                                                   run Google Play's PEPK on KEY_NAME's .p12 offline in the key image
 #   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
 #
@@ -36,6 +50,7 @@
 .SUFFIXES:
 .DEFAULT_GOAL := help
 .PHONY: help image key upload-key verify pin token-image token-polkit token-import token-pin-file token-check token-sign release selftest \
+    release-export release-finish password-file pepk \
     token-info token-piv-info token-change-pin token-change-puk token-change-management-key token-unblock-pin token-piv-reset \
     token-slot-clear token-cert-export
 
@@ -89,8 +104,23 @@ endif
 ifneq ($(origin SIGN_WITH),command line)
 override SIGN_WITH := token
 endif
-export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE
-unexport PASSWORD_MODE SIGN_WITH
+ifneq ($(origin SIGN),command line)
+override SIGN := both
+endif
+ifneq ($(origin EXPORT),command line)
+override EXPORT :=
+endif
+ifneq ($(origin SIGNED),command line)
+override SIGNED :=
+endif
+ifneq ($(origin PEPK_JAR),command line)
+override PEPK_JAR :=
+endif
+ifneq ($(origin ENC_KEY),command line)
+override ENC_KEY :=
+endif
+export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY
+unexport PASSWORD_MODE SIGN_WITH SIGN
 
 # the password mode becomes literal flags; any other value stops here and is not echoed
 ifeq ($(PASSWORD_MODE),generate)
@@ -108,6 +138,17 @@ else ifeq ($(SIGN_WITH),keystore)
 override SIGN_FLAGS := --sign-with keystore
 else
 override SIGN_FLAGS :=
+endif
+
+# what release signs becomes literal flags; any other value stops here and is not echoed
+ifeq ($(SIGN),both)
+override SIGN_MODE_FLAGS := --sign both
+else ifeq ($(SIGN),aab)
+override SIGN_MODE_FLAGS := --sign aab
+else ifeq ($(SIGN),apk)
+override SIGN_MODE_FLAGS := --sign apk
+else
+override SIGN_MODE_FLAGS :=
 endif
 
 override define need_dir
@@ -186,8 +227,31 @@ token-sign:
 release:
 	$(need_dir)
 	@$(if $(SIGN_FLAGS),:,echo "release: SIGN_WITH must be token or keystore" >&2; exit 1)
+	@$(if $(SIGN_MODE_FLAGS),:,echo "release: SIGN must be both, aab or apk" >&2; exit 1)
 	@case "$$TAG" in v*) ;; *) echo "release: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
-	bash release-tag.sh "$$TAG" --key-dir "$$KEY_DIR" $(SIGN_FLAGS) $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"} $${SEED_CACHE:+--seed-cache "$$SEED_CACHE"}
+	bash release-tag.sh "$$TAG" --key-dir "$$KEY_DIR" $(SIGN_FLAGS) $(SIGN_MODE_FLAGS) $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"} $${SEED_CACHE:+--seed-cache "$$SEED_CACHE"}
+
+release-export:
+	@case "$$TAG" in v*) ;; *) echo "release: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
+	@case "$$EXPORT" in /*) ;; *) echo "release: EXPORT must be an absolute path" >&2; exit 1 ;; esac
+	bash release-tag.sh "$$TAG" --export "$$EXPORT" $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"}
+
+release-finish:
+	$(need_dir)
+	@case "$$TAG" in v*) ;; *) echo "release: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
+	@case "$$SIGNED" in /*) ;; *) echo "release: SIGNED must be an absolute path" >&2; exit 1 ;; esac
+	bash release-tag.sh "$$TAG" --finish "$$SIGNED" --key-dir "$$KEY_DIR" $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"}
+
+password-file:
+	$(need_dir)
+	bash release-key.sh password-file --dir "$$KEY_DIR" --name upload
+
+pepk:
+	$(need_dir)
+	@case "$$PEPK_JAR" in /*) ;; *) echo "release keys: PEPK_JAR must be an absolute path" >&2; exit 1 ;; esac
+	@case "$$ENC_KEY" in /*) ;; *) echo "release keys: ENC_KEY must be an absolute path" >&2; exit 1 ;; esac
+	@case "$$OUT" in /*) ;; *) echo "release keys: OUT must be an absolute path" >&2; exit 1 ;; esac
+	bash release-key.sh pepk --dir "$$KEY_DIR" --name "$$KEY_NAME" --jar "$$PEPK_JAR" --enc-key "$$ENC_KEY" --out "$$OUT"
 
 selftest:
 	bash release-key.sh selftest

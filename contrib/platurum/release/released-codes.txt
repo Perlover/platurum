@@ -1,6 +1,7 @@
-# Platurum: the versionCodes already released (contrib/platurum/release/release-tag.sh appends two lines per release,
-# kind apk and aab; commit them). A new release must have a versionCode strictly above every code here, on the tip of
-# the branch platurum and in the release root (README "The release command"). Never delete or edit a line: a code once
+# Platurum: the versionCodes already released (contrib/platurum/release/release-tag.sh appends the lines of each run,
+# kind apk and aab, or one of them for SIGN=aab, SIGN=apk and release-finish; commit them). A new code must be above
+# every code of its own kind here, on the tip of the branch platurum and in the release root, never one of the other
+# kind, and its version not below any released one (README "The codes log"). Never delete or edit a line: a code once
 # released is burnt.
 # versionCode kind abi versionName tag commit date-utc certificate-sha256
 100013 apk arm64-v8a 1.0.1 v1.0.1 d8f032f135ef7d143cfd25c688235cd5e41c4ff1 2026-12-02T15:32:20Z 0559e33ee03b7a92dcad78179b8e82109f6a90b9ae532d5cde5f4475b4854375

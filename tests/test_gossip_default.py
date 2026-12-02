@@ -4,8 +4,8 @@ Behaviour (the real code; fakes only where noted):
 - TestDefault (C1, C2, C3): the default of `use_gossip` per platform (electrum.platform.is_android patched, not
   the environment: ANDROID_DATA would make the QML network object try jnius); an explicit `false` always wins,
   also in a config file from before config versions; the start of the gossip at daemon start and the guard of
-  Network.start_gossip (stub `self` objects, the real methods); the Android background job scheduled for a
-  fresh install.
+  Network.start_gossip (stub `self` objects, the real methods); the Android background job: none for a fresh
+  install, scheduled once the terms of use are accepted and a wallet exists (BR-248).
 - TestPaymentFailureReason (C6c): the reason a real LNWallet.pay_invoice hands to the `payment_failed` event when
   the path finding raises NoPathFound — the exact text the QML wording of payment errors recognises — and the
   text of ChannelDBNotLoaded as a real unloaded ChannelDB raises it.
@@ -102,15 +102,25 @@ class TestDefault(ElectrumTestCase):
             self.assertIsNone(stub.channel_db)
             self.assertIsNone(stub.lngossip)
 
-    def test_background_job_scheduled_for_a_fresh_android_install(self):  # C3
+    def test_background_job_scheduled_once_the_terms_are_accepted_and_a_wallet_exists(self):  # C3
+        """BR-248: a fresh install has accepted nothing, so its first start schedules nothing (it cancels); once the terms
+        of use (version 1) are accepted and a wallet exists, the next start schedules the job, the map being on"""
         with mock.patch('electrum.platform.is_android', return_value=True):
             job_service = mock.Mock()
-            manager = BackgroundCatchUpManager(self._config(), job_service=job_service, context=object())
+            config = self._config()
+            manager = BackgroundCatchUpManager(config, job_service=job_service, context=object())
             manager.LOCK_TIMEOUT = 0.3
             manager.on_app_start()
             self.addCleanup(manager.lock.release)
+            self.assertEqual(0, job_service.schedule.call_count)
+            self.assertEqual(1, job_service.cancel.call_count)
+            config.TERMS_OF_USE_ACCEPTED = 1
+            os.makedirs(os.path.join(config.path, 'wallets'))
+            with open(os.path.join(config.path, 'wallets', 'default_wallet'), 'wb') as f:
+                f.write(b'a wallet')
+            manager.update_schedule()   # what the next start does after its lock
             self.assertEqual(1, job_service.schedule.call_count)
-            job_service.cancel.assert_not_called()
+            self.assertEqual(1, job_service.cancel.call_count)
 
 
 class TestPaymentFailureReason(ElectrumTestCase):

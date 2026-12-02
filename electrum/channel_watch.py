@@ -861,6 +861,15 @@ def run(config: 'SimpleConfig', *, timeout: Optional[float] = None) -> dict:
 
 # ---- the app's side on Android: the schedule, and the check when the app is alive
 
+def was_any_terms_of_use_accepted(config: 'SimpleConfig') -> bool:
+    """Platurum (BR-248): whether the person ever accepted a version of the terms of use. When it cannot be told: no."""
+    try:
+        return config.TERMS_OF_USE_ACCEPTED > 0
+    except Exception as e:
+        _logger.warning(f"could not tell whether the terms of use were accepted: {e!r}")
+        return False
+
+
 class ChannelWatchManager(EventListener):
     """`job_service` is the java class ChannelWatchJobService, which has the details."""
 
@@ -913,6 +922,12 @@ class ChannelWatchManager(EventListener):
         self.update_schedule()
 
     def update_schedule(self) -> None:
+        if not was_any_terms_of_use_accepted(self.config):
+            # Platurum (BR-248): nothing in the background before the person accepted the terms of use once. A later
+            # version of the terms keeps the check: it guards the money already in the channels.
+            self.job_service.cancel(self.context)
+            _logger.info("no channel check in the background: the terms of use were never accepted")
+            return
         num = count_watched_channels(self.config)
         if num is None:
             return  # the store cannot be read now: the job stays as it is

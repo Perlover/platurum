@@ -172,6 +172,31 @@ async def catch_up(network: 'Network', *, timeout: float = DEFAULT_TIMEOUT) -> d
     return result
 
 
+def has_wallet_file(config: 'SimpleConfig') -> bool:
+    """Whether the data dir holds a wallet: a file in its wallets dir, as the app's list of wallets counts them
+    (qedaemon.py). The dir is not created here, unlike config.get_datadir_wallet_path()."""
+    try:
+        with os.scandir(os.path.join(config.path, 'wallets')) as it:
+            return any(entry.is_file() for entry in it)
+    except OSError:
+        return False
+
+
+def may_catch_up_in_background(config: 'SimpleConfig') -> bool:
+    """Platurum (BR-248): nothing reaches Lightning nodes from the background before the person accepted the current
+    terms of use, nor while there is no wallet: a catch-up then buys nothing. When it cannot be told, the answer is no."""
+    try:
+        # imported here, not at the top: messages.py translates its texts when it is imported, and run_electrum
+        # imports this module before it sets the language, which would leave those texts in English
+        from .gui.messages import TERMS_OF_USE_LATEST_VERSION
+        if config.TERMS_OF_USE_ACCEPTED < TERMS_OF_USE_LATEST_VERSION:
+            return False
+        return has_wallet_file(config)
+    except Exception as e:
+        _logger.warning(f"could not tell whether the terms of use were accepted: {e!r}")
+        return False
+
+
 def set_config_options_for_android_service(config_options: dict) -> bool:
     """If the OS started us as the background service (see GossipSyncService.java), sets the
     options for that, and returns True."""
@@ -199,6 +224,10 @@ def run(config: 'SimpleConfig', *, timeout: float = DEFAULT_TIMEOUT) -> bool:
         if not config.LIGHTNING_USE_GOSSIP or not config.LIGHTNING_GOSSIP_BACKGROUND_SYNC:
             # (the app cancels the job when the user changes these settings)
             _logger.info("gossip, or updating it in the background, is disabled. nothing to do")
+            return False
+        if not may_catch_up_in_background(config):
+            # (the app cancels the job at its next start)
+            _logger.info("the terms of use are not accepted, or there is no wallet. nothing to do")
             return False
         _save_history_entry(config, entry)
         traffic_before = _android_traffic()
@@ -288,9 +317,11 @@ class BackgroundCatchUpManager:
         self.update_schedule()
 
     def update_schedule(self) -> None:
-        """To be called when a setting it depends on changes."""
+        """To be called when a setting it depends on changes. Platurum (BR-248): and only once the terms of use are
+        accepted and a wallet exists, which it looks at when the app starts."""
         config = self.config
-        if config.LIGHTNING_USE_GOSSIP and config.LIGHTNING_GOSSIP_BACKGROUND_SYNC:
+        if (config.LIGHTNING_USE_GOSSIP and config.LIGHTNING_GOSSIP_BACKGROUND_SYNC
+                and may_catch_up_in_background(config)):
             interval = max(self.MIN_INTERVAL, config.LIGHTNING_GOSSIP_BACKGROUND_SYNC_INTERVAL)
             unmetered_only = config.LIGHTNING_GOSSIP_BACKGROUND_SYNC_UNMETERED_ONLY
             charging_only = config.LIGHTNING_GOSSIP_BACKGROUND_SYNC_CHARGING_ONLY

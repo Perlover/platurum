@@ -3,3 +3,5 @@
 # the branch platurum and in the release root (README "The release command"). Never delete or edit a line: a code once
 # released is burnt.
 # versionCode kind abi versionName tag commit date-utc certificate-sha256
+100013 apk arm64-v8a 1.0.1 v1.0.1 d8f032f135ef7d143cfd25c688235cd5e41c4ff1 2026-12-02T15:32:20Z 0559e33ee03b7a92dcad78179b8e82109f6a90b9ae532d5cde5f4475b4854375
+100010 aab arm64-v8a 1.0.1 v1.0.1 d8f032f135ef7d143cfd25c688235cd5e41c4ff1 2026-12-02T15:32:20Z 0559e33ee03b7a92dcad78179b8e82109f6a90b9ae532d5cde5f4475b4854375

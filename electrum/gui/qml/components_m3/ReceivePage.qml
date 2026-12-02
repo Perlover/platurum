@@ -229,15 +229,17 @@ M3Page {
                             text: request.message ? request.message : qsTranslate('ReceiveDialog', 'unspecified')
                         }
                         M3DetailRow {
-                            // a request that never expires: 'Never' (the choice of RequestExpiryComboBox)
-                            visible: root._expiryKind !== ''
+                            // a request that never expires: 'Never' (the choice of RequestExpiryComboBox).
+                            // Platurum (BR-352): a paid request (Paid or Unconfirmed, the page's _paid) has no row
+                            visible: root._expiryKind !== '' && !root._paid
                             label: root._expiryKind === 'date' && request.status == RequestDetails.Expired
                                 ? qsTranslate('InvoicePage', 'Expired')
                                 : qsTranslate('InvoicePage', 'Expires')
                             text: root._expiryKind === 'never'
                                 ? qsTranslate('RequestExpiryComboBox', 'Never')
                                 : root._expiryKind === 'date'
-                                    ? new Date(request.expiration * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                                    // Platurum (BR-353): local time as the History tab writes an older date
+                                    ? Qt.formatDateTime(new Date(request.expiration * 1000), 'yyyy-MM-dd HH:mm')
                                     : ''
                         }
                         M3DetailRow {

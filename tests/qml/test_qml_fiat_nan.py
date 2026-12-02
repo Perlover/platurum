@@ -9,10 +9,12 @@ missing rate and every fall-back to the current rate for a recent date is the co
 fiat_value, value_str, ccy_amount_str, ExchangeBase.get_cached_spot_quote / get_historical_rate.
 
 The rows and the amounts: a transaction older than the provider's history (no rate for its date, ever), one of a date
-whose rate comes with the history download, one of an hour ago (a recent date: the current rate stands in for the day's
-rate), and an unconfirmed one (timestamp 0). The steps, in one scene, without reopening anything (acceptance 3): no
-quote (the first seconds of a launch, offline), a quote too old (after a sleep longer than the quote's life), a fresh
-quote, then the history downloaded. Historic rates on (the default) and off.
+whose rate comes with the history download, one of a day and a half ago (no rate of its day ever: the core falls back
+to the current rate for a date of the last two days, while QEFX.isRecent — one day — is false), one of an hour ago (a
+recent date: the current rate stands in for the day's rate), and an unconfirmed one (timestamp 0). The steps, in one
+scene, without reopening anything (acceptance 3): no quote (the first seconds of a launch, offline), a quote too old
+(after a sleep longer than the quote's life), a fresh quote, then the history downloaded. Historic rates on (the
+default) and off.
 
 Expected values: literals computed by hand from MADE-UP rates (not market data) — the amount in sat over the sats of a
 bitcoin times the rate, with the currency's two decimals; the History row's current-rate line with the thousands
@@ -155,6 +157,7 @@ def settle(s):
 ex = fxthread.exchange
 out = []
 settle(0.4)
+start = sorted(set(x for x in messages if 'pipewire' not in x))   # the messages of the scene's load
 for step in args['steps']:
     seen = len(messages)
     if 'quote' in step:   # the quote of a download: the cache and its time, then the signal (FxThread.on_quotes)
@@ -169,7 +172,7 @@ for step in args['steps']:
     m['name'] = step['name']
     m['messages'] = sorted(set(x for x in messages[seen:] if 'pipewire' not in x))
     out.append(m)
-print('JSON ' + json.dumps({'steps': out, 'start_messages': sorted(set(messages))}))
+print('JSON ' + json.dumps({'steps': out, 'start_messages': start}))
 sys.stdout.flush()
 os._exit(0)
 '''
@@ -244,9 +247,11 @@ DATED = _ts(2025, 3, 10)   # its day's rate comes with the history download
 DATED_DAY = '2025-03-10'
 
 
-def _rows(recent):
+def _rows(day_half, recent):
     return [dict(label='Old', sats=SATS, ts=OLD, date='2024-06-15 12:00', conf=1000, section='older'),
             dict(label='Dated', sats=SATS, ts=DATED, date='2025-03-10 12:00', conf=500, section='older'),
+            dict(label='Day and a half', sats=SATS, ts=day_half,
+                 date=datetime.fromtimestamp(day_half).strftime('%Y-%m-%d %H:%M'), conf=200, section='older'),
             dict(label='Recent', sats=SATS, ts=recent, date='today', conf=6, section='today'),
             dict(label='Unconfirmed', sats=SATS, ts=0, date='', conf=0, section='mempool')]
 
@@ -258,11 +263,12 @@ STEPS = [dict(name='no quote'),
 
 
 def _run(historic):
-    recent = int(time.time()) - 3600
+    now = int(time.time())
+    day_half, recent = now - 36 * 3600, now - 3600   # a date of the last two days but not of the last 24 hours; an hour
     tmp = tempfile.mkdtemp(prefix='fiat-nan-')
     try:
-        a = dict(m3=M3, scene=_SCENE, tmp=tmp, ccy=CCY, historic=historic, sats=SATS, rows=_rows(recent),
-                 stamps=[OLD, DATED, recent, 0], steps=STEPS)
+        a = dict(m3=M3, scene=_SCENE, tmp=tmp, ccy=CCY, historic=historic, sats=SATS, rows=_rows(day_half, recent),
+                 stamps=[OLD, DATED, day_half, recent, 0], steps=STEPS)
         path = os.path.join(tmp, 'args.json')
         with open(path, 'w', encoding='utf-8') as fh:
             json.dump(a, fh)
@@ -295,20 +301,22 @@ def _steps(historic):
     return {s['name']: s for s in _RUNS[historic]['steps']}
 
 
-# per step, the fiat line of each row / amount: old, dated, recent, unconfirmed ([] = no line)
-NONE4 = [[], [], [], []]
-ROWS_ON = {'no quote': NONE4, 'stale quote': NONE4,
-           'quote': [[], [], [AT_QUOTE], [AT_QUOTE_SEP]],
-           'history': [[], [AT_DAY], [AT_QUOTE], [AT_QUOTE_SEP]]}
-ROWS_OFF = {'no quote': NONE4, 'stale quote': NONE4,
-            'quote': [[], [], [AT_QUOTE_SEP], [AT_QUOTE_SEP]],
-            'history': [[], [], [AT_QUOTE_SEP], [AT_QUOTE_SEP]]}
-AMOUNTS_ON = {'no quote': NONE4, 'stale quote': NONE4,
-              'quote': [[], [], [AT_QUOTE], [AT_QUOTE]],
-              'history': [[], [AT_DAY], [AT_QUOTE], [AT_QUOTE]]}
-AMOUNTS_OFF = {'no quote': NONE4, 'stale quote': NONE4,
-               'quote': [[], [], [AT_QUOTE], [AT_QUOTE]],
-               'history': [[], [], [AT_QUOTE], [AT_QUOTE]]}
+# per step, the fiat line of each row / amount: old, dated, a day and a half, recent, unconfirmed ([] = no line).
+# The day and a half on: no rate of its day, the core falls back to the quote for a date of the last two days.
+# The day and a half off: no line at any step — older than one day, so not recent (QEFX.isRecent), no current-rate line
+NONE5 = [[], [], [], [], []]
+ROWS_ON = {'no quote': NONE5, 'stale quote': NONE5,
+           'quote': [[], [], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE_SEP]],
+           'history': [[], [AT_DAY], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE_SEP]]}
+ROWS_OFF = {'no quote': NONE5, 'stale quote': NONE5,
+            'quote': [[], [], [], [AT_QUOTE_SEP], [AT_QUOTE_SEP]],
+            'history': [[], [], [], [AT_QUOTE_SEP], [AT_QUOTE_SEP]]}
+AMOUNTS_ON = {'no quote': NONE5, 'stale quote': NONE5,
+              'quote': [[], [], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE]],
+              'history': [[], [AT_DAY], [AT_QUOTE], [AT_QUOTE], [AT_QUOTE]]}
+AMOUNTS_OFF = {'no quote': NONE5, 'stale quote': NONE5,
+               'quote': [[], [], [], [AT_QUOTE], [AT_QUOTE]],
+               'history': [[], [], [], [AT_QUOTE], [AT_QUOTE]]}
 
 
 class TestHistoryRows(unittest.TestCase):
@@ -318,11 +326,12 @@ class TestHistoryRows(unittest.TestCase):
     def _check(self, historic, expected):
         steps = _steps(historic)
         self.assertEqual(list(steps), [s['name'] for s in STEPS])
+        self.assertEqual(_RUNS[historic]['start_messages'], [])
         for name, want in expected.items():
             with self.subTest(historic=historic, step=name):
                 got = [_fiat_texts(r['texts']) for r in steps[name]['rows']]
                 self.assertEqual(got, want)
-                self.assertEqual([r['h'] for r in steps[name]['rows']], [ROW_HEIGHT] * 4)
+                self.assertEqual([r['h'] for r in steps[name]['rows']], [ROW_HEIGHT] * 5)
                 self.assertEqual(steps[name]['messages'], [])
 
     def test_historic_on(self):
@@ -338,6 +347,7 @@ class TestTransactionAmount(unittest.TestCase):
 
     def _check(self, historic, expected):
         steps = _steps(historic)
+        self.assertEqual(_RUNS[historic]['start_messages'], [])
         for name, want in expected.items():
             with self.subTest(historic=historic, step=name):
                 self.assertEqual([_fiat_texts(a['texts']) for a in steps[name]['amounts']], want)

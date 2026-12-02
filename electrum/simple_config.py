@@ -1037,6 +1037,10 @@ Warning: setting this to too low will result in lots of payment failures."""),
     # was last decided for, automatically or by hand; an opening of the wallet in ANOTHER network country switches to
     # that country's currency (electrum/gui/qml/qefxcountry.py). Written on Android only; None: not known yet
     FX_COUNTRY = ConfigVar('platurum_fx_country', default=None, type_=str)
+    # Platurum (BR-371): the nodes "Suggest a node" skips for a week: node id hex -> time of the last failed connect or
+    # channel opening from the open-channel window (electrum/gui/qml/qepeersuggestion.py). The app's config, not a
+    # wallet's file; optional, None when empty
+    SUGGEST_FAILED_NODES = ConfigVar('platurum_suggest_failed_nodes', default=None, type_=dict)
 
     # connect to remote submarine swap server
     SWAPSERVER_URL = ConfigVar('swapserver_url', default='', type_=str)

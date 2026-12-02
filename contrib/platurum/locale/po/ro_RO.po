@@ -10226,12 +10226,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "Între timp poți lipi adresa unui nod."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Sugerează un nod"
+msgid "Suggest another node"
+msgstr "Sugerează alt nod"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Alt nod"
+msgid "Suggest a node"
+msgstr "Sugerează un nod"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12361,6 +12361,10 @@ msgstr "Cere secretul OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Termeni și condiții"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Alt nod"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

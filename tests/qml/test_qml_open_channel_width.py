@@ -4,7 +4,7 @@ as the screen with a large text size.
 linter: this cell reads OpenChannelDialog.qml as TEXT to cut out the window's scrolled content column and its real
 `_nodeDetails` (the supporting text of the result rows, a plural string since the track translations); the measurement
 itself runs those real children (offscreen Qt, in a subprocess) with a stand-in `channelopener` in the state after a
-search result was picked (a suggestion is set, so the «Another node» button is shown), on a 360 dp window, at 100 %
+search result was picked (a suggestion is set, so the one suggestion button reads «Suggest another node», BR-373), on a 360 dp window, at 100 %
 and at an effective x2 (the setting 200 % with the phone at 1.0, and 100 % with the phone at 2.0). The content column
 is 360 - 2 * 16 (the screen margin below 600 dp) = 328 wide; the column of the node choice (suggestion buttons, chosen
 node, search field, results) and the search field must be exactly that wide, and no visible item of that column may

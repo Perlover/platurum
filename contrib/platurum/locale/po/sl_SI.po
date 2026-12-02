@@ -10276,12 +10276,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "Medtem lahko prilepite naslov vozlišča."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Predlagaj vozlišče"
+msgid "Suggest another node"
+msgstr "Predlagaj drugo vozlišče"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Drugo vozlišče"
+msgid "Suggest a node"
+msgstr "Predlagaj vozlišče"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12417,6 +12417,10 @@ msgstr "Zahtevaj skrivnost OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Pogoji in določila"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Drugo vozlišče"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

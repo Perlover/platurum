@@ -10223,12 +10223,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "W międzyczasie możesz wkleić adres węzła."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Zaproponuj węzeł"
+msgid "Suggest another node"
+msgstr "Zaproponuj inny węzeł"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Inny węzeł"
+msgid "Suggest a node"
+msgstr "Zaproponuj węzeł"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12358,6 +12358,10 @@ msgstr "Poproś o sekret OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Regulamin"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Inny węzeł"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

@@ -27,13 +27,39 @@ from .qetxdetails import QETxDetails
 from .qetypes import QEAmount
 from .qewallet import QEWallet
 from .qepeersuggestion import (MapNotLoaded, NodeEntry, top_candidates, pick, build_alias_index, search, tor_proxy_of,
-                               completion_of)
+                               completion_of, failed_nodes, record_failure, clear_failure)
 
 
 def _channel_sat(tx: PartialTransaction) -> int:
     """the channel's size in a funding transaction: its channel output (not every output: the change and the
     LN_UTXO_RESERVE output stay the wallet's)"""
     return tx.output_value_for_address(DummyAddress.CHANNEL)
+
+
+def funding_coins(wallet) -> list:
+    """Platurum (BR-372): the coins a channel is funded from — Max, the opening and the "has funds" rule of the
+    button read this one list: the spendable coins by the setting "Spend unconfirmed" (WALLET_SPEND_CONFIRMED_ONLY off:
+    unconfirmed coins too, as in Electrum; on: confirmed only), not those of a local (unbroadcast) transaction."""
+    return wallet.get_spendable_coins(None, nonlocal_only=True)
+
+
+def can_fund_channel(wallet) -> bool:
+    """Platurum (BR-372, the owner's rule 02.12.2026): "Open Channel..." may be pressed while those coins hold more
+    than the reserve the wallet keeps for anchor channels (LN_UTXO_RESERVE): exactly when Max can make a channel of
+    them; whether the amount is enough is the opener's validate()."""
+    return sum(c.value_sats() for c in funding_coins(wallet)) > wallet.config.LN_UTXO_RESERVE
+
+
+def funding_note(wallet) -> str:
+    """Platurum (BR-372): why "Open Channel..." waits, '' when can_fund_channel(). With "Spend unconfirmed" off
+    and unconfirmed coins that would be enough: the note that they can be used once confirmed (BR-30's text); else
+    BR-30's "receive some first" (no coins, or not more than the reserve even with the unconfirmed ones)."""
+    if can_fund_channel(wallet):
+        return ''
+    with_unconfirmed = wallet.get_spendable_coins(None, nonlocal_only=True, confirmed_only=False)
+    if sum(c.value_sats() for c in with_unconfirmed) > wallet.config.LN_UTXO_RESERVE:
+        return QEWallet.funding_note_for(0, 1)
+    return QEWallet.funding_note_for(0, 0)
 
 
 def _mktx_max_channel(lnworker, config, *, coins, node_id: bytes, fee_policy) -> PartialTransaction:
@@ -136,8 +162,31 @@ class QEChannelOpener(QObject, AuthMixin):
     def wallet(self, wallet: QEWallet):
         assert wallet is None or isinstance(wallet, QEWallet)
         if self._wallet != wallet:
+            if self._wallet is not None:
+                try:
+                    self._wallet.balanceChanged.disconnect(self.fundsChanged)
+                except (TypeError, RuntimeError):
+                    pass
             self._wallet = wallet
+            if wallet is not None:
+                wallet.balanceChanged.connect(self.fundsChanged)
             self.walletChanged.emit()
+            self.fundsChanged.emit()
+
+    # Platurum (BR-372): the rule of "Open Channel..." and its note, the same coins as Max (funding_coins)
+    fundsChanged = pyqtSignal()
+
+    @pyqtProperty(bool, notify=fundsChanged)
+    def canFund(self):
+        if not self._wallet:
+            return False
+        return can_fund_channel(self._wallet.wallet)
+
+    @pyqtProperty(str, notify=fundsChanged)
+    def fundingNote(self):
+        if not self._wallet:
+            return ''
+        return funding_note(self._wallet.wallet)
 
     connectStrChanged = pyqtSignal()
     @pyqtProperty(str, notify=connectStrChanged)
@@ -304,19 +353,45 @@ class QEChannelOpener(QObject, AuthMixin):
             self.suggestionChanged.emit()
             return
         if self._candidates:
-            self._choose(pick(self._candidates, self._rng))
+            self._choose(pick(self._candidates, self._rng, exclude=self._current_node_id(), failed=self._failed()))
             return
         self._start_work('suggest')
 
     @pyqtSlot()
     def suggestAnother(self):
+        """Platurum (BR-373): the one button once a node is shown ("Suggest another node"): never the node shown
+        (with another candidate); before the first analysis it runs it, and its pick leaves the shown node out too."""
         if not self._candidates:
             self.suggestPeer()
             return
-        current = None
-        if self._suggestion_connect_str:
-            current = bytes.fromhex(self._suggestion_connect_str.split('@', 1)[0])
-        self._choose(pick(self._candidates, self._rng, exclude=current))
+        self._choose(pick(self._candidates, self._rng, exclude=self._current_node_id(), failed=self._failed()))
+
+    def _current_node_id(self) -> Optional[bytes]:
+        """the node shown (from a suggestion or the search), None when none is"""
+        if self._suggestion and self._suggestion_connect_str:
+            return bytes.fromhex(self._suggestion_connect_str.split('@', 1)[0])
+        return None
+
+    def _failed(self) -> dict:
+        """Platurum (BR-371): the nodes the suggestion skips now (read at each pick: a failure in this window counts)"""
+        try:
+            return failed_nodes(self._wallet.wallet.config)
+        except Exception:
+            self._logger.exception('could not read the failed nodes')
+            return {}
+
+    def _note_result(self, node_text: str, ok: bool):
+        """Platurum (BR-371): a connect or a channel opening with the node of node_text ended: a failure is recorded
+        with its time, a success clears the record. Any node (pasted, scanned, found): only the suggestion reads it."""
+        try:
+            node_id, _rest = extract_nodeid(node_text)
+            config = self._wallet.wallet.config
+            if ok:
+                clear_failure(config, node_id)
+            else:
+                record_failure(config, node_id)
+        except Exception:
+            self._logger.exception('could not record the result of the node')
 
     @pyqtSlot(int)
     def chooseSearchResult(self, i: int):
@@ -365,7 +440,7 @@ class QEChannelOpener(QObject, AuthMixin):
                 self.suggestionChanged.emit()
             else:
                 self._candidates = result
-                self._choose(pick(result, self._rng))
+                self._choose(pick(result, self._rng, exclude=self._current_node_id(), failed=self._failed()))
         else:
             self._indexing = False
             if error:
@@ -614,6 +689,7 @@ class QEChannelOpener(QObject, AuthMixin):
     def _on_connect_done(self, target: str, ok: bool, text: str):
         self._connect_future = None
         self._set_connecting(False)
+        self._note_result(target, ok)  # Platurum (BR-371): whatever the field holds now
         if target != self._node_text():
             return  # the node was changed meanwhile: the result is not about the current text
         self._set_connect_line(text if ok else '', '' if ok else text)
@@ -644,7 +720,7 @@ class QEChannelOpener(QObject, AuthMixin):
         amount = '!' if self._amount.isMax else self._amount.satsInt
         self._logger.debug('amount = %s' % str(amount))
 
-        coins = self._wallet.wallet.get_spendable_coins(None, nonlocal_only=True)
+        coins = funding_coins(self._wallet.wallet)  # Platurum (BR-372): the coins of Max and of the button's rule
 
         config = self._wallet.wallet.config
 
@@ -693,6 +769,7 @@ class QEChannelOpener(QObject, AuthMixin):
         @ignore_if_destroyed(self)
         def open_thread():
             error = None
+            opened = False
             try:
                 chan, _funding_tx = lnworker.open_channel(
                     connect_str=conn_str,
@@ -702,6 +779,7 @@ class QEChannelOpener(QObject, AuthMixin):
                     password=password,
                     gate=gate)
                 self._logger.debug('opening channel succeeded')
+                opened = True
                 self.channelOpenSuccess.emit(chan.channel_id.hex(), chan.has_onchain_backup(),
                                              chan.constraints.funding_txn_minimum_depth, funding_tx.is_complete())
 
@@ -724,6 +802,8 @@ class QEChannelOpener(QObject, AuthMixin):
                 if error:
                     self._logger.exception("Problem opening channel: %s", error)
                     self.channelOpenError.emit(error)
+                if opened or error:  # Platurum (BR-371): neither when the window was gone before a result
+                    self._note_result(conn_str, opened)
                 self._openDone.emit()  # Platurum (BR-39): Connect may run again
 
         self._logger.debug('starting open thread')
@@ -753,7 +833,7 @@ class QEChannelOpener(QObject, AuthMixin):
 
         def calc_max():
             try:
-                coins = self._wallet.wallet.get_spendable_coins(None, nonlocal_only=True)
+                coins = funding_coins(self._wallet.wallet)  # Platurum (BR-372)
                 dummy_nodeid = ecc.GENERATOR.get_public_key_bytes(compressed=True)
                 lnworker = self._wallet.wallet.lnworker
                 config = self._wallet.wallet.config

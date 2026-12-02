@@ -10176,12 +10176,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "Bu arada bir düğümün adresini yapıştırabilirsiniz."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "Düğüm öner"
+msgid "Suggest another node"
+msgstr "Başka bir düğüm öner"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "Başka bir düğüm"
+msgid "Suggest a node"
+msgstr "Düğüm öner"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12305,6 +12305,10 @@ msgstr "OTP gizli anahtarını iste"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "Şartlar ve koşullar"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "Başka bir düğüm"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

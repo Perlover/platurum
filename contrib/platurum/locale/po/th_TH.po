@@ -10124,12 +10124,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "ระหว่างนี้คุณสามารถวางที่อยู่ของโหนดได้"
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "แนะนำโหนด"
+msgid "Suggest another node"
+msgstr "แนะนำโหนดอื่น"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "โหนดอื่น"
+msgid "Suggest a node"
+msgstr "แนะนำโหนด"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12247,6 +12247,10 @@ msgstr "ขอรหัสลับ OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "ข้อกำหนดและเงื่อนไข"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "โหนดอื่น"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

@@ -10176,12 +10176,12 @@ msgid "Meanwhile you can paste the address of a node."
 msgstr "در این میان می‌توانید آدرس یک گره را بچسبانید."
 
 msgctxt "OpenChannelDialog|"
-msgid "Suggest a node"
-msgstr "پیشنهاد یک گره"
+msgid "Suggest another node"
+msgstr "پیشنهاد گرهٔ دیگر"
 
 msgctxt "OpenChannelDialog|"
-msgid "Another node"
-msgstr "گرهٔ دیگر"
+msgid "Suggest a node"
+msgstr "پیشنهاد یک گره"
 
 msgctxt "OpenChannelDialog|"
 msgid "Search a node by name"
@@ -12305,6 +12305,10 @@ msgstr "درخواست کلید مخفی OTP"
 msgctxt "Terms|"
 msgid "Terms and conditions"
 msgstr "شرایط و ضوابط"
+
+#~ msgctxt "OpenChannelDialog|"
+#~ msgid "Another node"
+#~ msgstr "گرهٔ دیگر"
 
 #~ msgctxt "ChannelBackup"
 #~ msgid "A backup file — one in the list on the restore page, or this wallet's own backup file — cannot be read now. Check access to it, or remove a file you no longer have from the list on the restore page; the wallet tries again each time it is opened."

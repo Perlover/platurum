@@ -486,7 +486,7 @@ class TestChannelOpenerNodes(unittest.TestCase):
         fake = Blocking([E1, E2])
         self.opener.amount = QEAmount(amount_sat=300_000)
         with mock.patch('electrum.gui.qml.qechannelopener.top_candidates', fake), \
-                mock.patch('electrum.gui.qml.qechannelopener.pick', lambda c, rng, exclude=None: c[0]):
+                mock.patch('electrum.gui.qml.qechannelopener.pick', lambda c, rng, exclude=None, failed=None: c[0]):
             self.opener.suggestPeer()
             # the slot returned while the analysis is running
             self.assertTrue(self.opener.suggesting)

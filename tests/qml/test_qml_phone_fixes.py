@@ -431,22 +431,24 @@ class TestPhoneFixesLinters(unittest.TestCase):
         self.assertNotIn('enabled:', button)
         self.assertIn('text: Daemon.currentWallet.channelFundingNote', details)
         dlg = _read('electrum', 'gui', 'qml', 'components_m3', 'OpenChannelDialog.qml')
-        self.assertIn('enabled: channelopener.valid && Daemon.currentWallet.confirmedBalance.satsInt > 0'
-                      ' && !channelopener.connecting\n', dlg)  # BR-39: not while Connect runs
+        # BR-39: not while Connect runs; track node-address (BR-372): the funds rule of Max, channelopener.canFund
+        self.assertIn('enabled: channelopener.valid && channelopener.canFund && !channelopener.connecting\n', dlg)
         # the note's box is a direct child of the outer ColumnLayout (8 spaces), after the scrolled Flickable, before
         # the bar (track light-batch, BR-61: the note scrolls inside a box of its own when it is taller than its share)
         note = dlg.index('\n        Flickable {\n            id: fundingNoteBox\n')
         self.assertLess(dlg.index('\n        Flickable {\n            id: flickable\n'), note)
         self.assertLess(note, dlg.index('\n        TxDialogButtonBar {\n'))
         block = dlg[note:dlg.index('\n        }\n', note)]
-        self.assertIn('channelFundingNote', block)
+        self.assertIn('channelopener.fundingNote', block)  # track node-address (BR-372): the button's own rule
         self.assertIn('Layout.maximumWidth: m3.maxContentWidth', block)
         self.assertIn('Layout.alignment: Qt.AlignHCenter', block)
         self.assertIn("\n            visible: fundingNote.text !== '' && !root._searching\n", block)
         self.assertEqual(1, block.count('M3InfoText {'))
         for name, text in (('ChannelsTab', tab), ('BalanceDetailsPage', details), ('OpenChannelDialog', dlg)):
             # exactly one note block per file, else (a '}' inside the block) the check below would run on nothing
-            matches = list(re.finditer(r'M3InfoText \{[^}]*channelFundingNote[^}]*\}', text))
+            # track node-address (BR-372): the dialog's note is channelopener.fundingNote
+            note_name = r'channelopener\.fundingNote' if name == 'OpenChannelDialog' else 'channelFundingNote'
+            matches = list(re.finditer(r'M3InfoText \{[^}]*' + note_name + r'[^}]*\}', text))
             self.assertEqual(1, len(matches), name)
             self.assertIn('textFormat: Text.PlainText', matches[0].group(0), name)
             # shown exactly while there is a reason (the fixer's own mutation of round 1: the inverse hid the reason

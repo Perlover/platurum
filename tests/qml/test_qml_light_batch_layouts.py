@@ -49,7 +49,7 @@ RU = {
     ('MessageDialog', 'No'): 'Нет',
     ('OpenChannelDialog', 'Connect'): 'Подключиться',
     ('OpenChannelDialog', 'Suggest a node'): 'Предложить узел',
-    ('OpenChannelDialog', 'Another node'): 'Другой узел',
+    ('OpenChannelDialog', 'Suggest another node'): 'Предложить другой узел',  # BR-373: the button once a node is shown
     ('OpenChannelDialog', 'Max'): 'Максимум',
     ('OpenChannelDialog', 'Search a node by name'): 'Поиск узла по имени',
     ('OpenChannelDialog', 'Node names are chosen by their owners and are not verified: check the node id.'):
@@ -574,7 +574,8 @@ def _note_scene():
     content, in a column 600 high); the note text comes from the scene instead of the wallet"""
     src = _read('OpenChannelDialog.qml')
     box = _block(src, '        Flickable {\n            id: fundingNoteBox')
-    box = box.replace("Daemon.currentWallet ? Daemon.currentWallet.channelFundingNote : ''", 'app.note')
+    box = box.replace('channelopener.fundingNote', 'app.note')  # track node-address (BR-372)
+    assert 'app.note' in box
     bar = _block(src, '        TxDialogButtonBar {')
     return (_NOTE.replace('%NOTE%', json.dumps(NOTE, ensure_ascii=False)).replace('%NOTEBLOCK%', box)
             .replace('%BAR%', bar))
@@ -627,7 +628,7 @@ _CONTENT_MEASURE = r'''
 
 def _content_scene():
     """linter: the window's scrolled content column cut out of OpenChannelDialog.qml as text, in the scene of
-    test_qml_open_channel_width (a search result picked: both suggestion buttons shown) — without its measure(), with
+    test_qml_open_channel_width (a search result picked: the suggestion button reads «Suggest another node») — without its measure(), with
     the app window's font"""
     from . import test_qml_open_channel_width as ocw
     head = ocw._HEAD.replace('%NODE_DETAILS%', ocw._node_details())

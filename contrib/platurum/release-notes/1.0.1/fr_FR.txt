@@ -1,0 +1,4 @@
+• La sauvegarde des canaux se met à jour d'elle-même aux endroits que vous choisissez.
+• Elle garde l'état de vos canaux : si l'autre nœud ne répond pas, vous pouvez fermer un canal vous-même à partir de celle-ci.
+• L'onglet « Portefeuille » affiche aussi les montants dans votre monnaie locale.
+• Après une mise à jour, des points rouges mènent à « Nouveautés » dans « À propos ». Rien ne s'ouvre tout seul.

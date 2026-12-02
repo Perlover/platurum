@@ -1,0 +1,4 @@
+• La copia de seguridad de los canales se actualiza sola en los lugares que usted elija.
+• Guarda el estado de sus canales: si el otro nodo no responde, puede cerrar un canal usted mismo desde ella.
+• La pestaña «Cartera» también muestra los importes en su moneda local.
+• Tras una actualización, unos puntos rojos llevan a «Novedades» en «Acerca de». Nada se abre solo.

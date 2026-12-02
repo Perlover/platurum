@@ -1,3 +1,4 @@
-• After an update, a red dot shows where something is new: on Settings, on About and on the version row.
-• The version row in About opens a short list of what has changed.
-• Nothing opens by itself: a payment link still goes straight to the payment.
+• The channel backup updates by itself in the places you choose.
+• It keeps the state of your channels: if the other node does not answer, you can close a channel yourself from it.
+• The Wallet tab also shows amounts in your local currency.
+• After an update, red dots lead to “What's new” in About. Nothing opens by itself.

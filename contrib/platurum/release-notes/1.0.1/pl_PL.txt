@@ -1,0 +1,4 @@
+• Kopia zapasowa kanałów sama się aktualizuje w wybranych przez ciebie miejscach.
+• Przechowuje stan kanałów: jeśli drugi węzeł nie odpowiada, możesz sam zamknąć z niej kanał.
+• Karta „Portfel” pokazuje kwoty także w twojej lokalnej walucie.
+• Po aktualizacji czerwone kropki prowadzą do „Co nowego” w „O programie”. Nic nie otwiera się samo.

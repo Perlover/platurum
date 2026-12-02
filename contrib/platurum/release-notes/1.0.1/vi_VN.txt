@@ -1,0 +1,4 @@
+• Bản sao lưu kênh tự cập nhật ở những nơi bạn chọn.
+• Nó giữ trạng thái các kênh của bạn: nếu nút kia không phản hồi, bạn có thể tự đóng một kênh từ bản sao lưu đó.
+• Thẻ “Ví” cũng hiển thị số tiền bằng tiền tệ địa phương của bạn.
+• Sau khi cập nhật, các chấm đỏ dẫn đến “Có gì mới” trong “Giới thiệu”. Không có gì tự mở ra.

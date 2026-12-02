@@ -1,0 +1,4 @@
+• Das Kanal-Backup aktualisiert sich selbst an den Orten Ihrer Wahl.
+• Es enthält den Zustand Ihrer Kanäle: Antwortet der andere Knoten nicht, können Sie damit einen Kanal selbst schließen.
+• Der Tab „Geldbörse“ zeigt Beträge auch in Ihrer Landeswährung.
+• Nach einem Update führen rote Punkte zu „Neuigkeiten“ unter „Über“. Nichts öffnet sich von selbst.

@@ -1,0 +1,4 @@
+• Kanalbackuppen opdateres af sig selv på de steder, du vælger.
+• Den gemmer dine kanalers tilstand: hvis den anden node ikke svarer, kan du selv lukke en kanal fra backuppen.
+• Fanen »Tegnebog« viser også beløb i din lokale valuta.
+• Efter en opdatering fører røde prikker til »Nyheder« under »Om«. Intet åbner af sig selv.

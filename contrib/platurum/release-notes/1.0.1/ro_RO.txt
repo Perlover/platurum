@@ -1,0 +1,4 @@
+• Copia de rezervă a canalelor se actualizează singură în locurile alese de tine.
+• Păstrează starea canalelor tale: dacă celălalt nod nu răspunde, poți închide singur un canal din ea.
+• Fila „Portofel” arată sumele și în moneda ta locală.
+• După o actualizare, puncte roșii duc la „Noutăți” din „Despre”. Nimic nu se deschide singur.

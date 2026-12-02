@@ -1,0 +1,4 @@
+• Cadangan saluran diperbarui sendiri di tempat yang Anda pilih.
+• Cadangan menyimpan keadaan saluran Anda: jika node lain tidak menjawab, Anda dapat menutup saluran sendiri dari cadangan ini.
+• Tab “Dompet” juga menampilkan jumlah dalam mata uang lokal Anda.
+• Setelah pembaruan, titik merah mengarah ke “Yang baru” di “Tentang”. Tidak ada yang terbuka sendiri.

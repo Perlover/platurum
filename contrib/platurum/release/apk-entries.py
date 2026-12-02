@@ -13,10 +13,11 @@ directory record's offset (the record that ends the file, with no comment):
 where g = (4096 - c mod 4096) mod 4096, EOCD' is the unsigned record with its central directory offset set to
 c + g + len(B), that offset a multiple of 4096, and B one APK Signing Block (both size fields equal, the magic) holding
 exactly one v2 pair (0x7109871a), one v3 pair (0xf05368c0) and at most one padding pair (0x42726577, all zero bytes) —
-no other pair. In v2 and in v3: exactly one signer; the SHA-256 of the first certificate of its signed data is
-CERT_SHA256_HEX; v2's additional attributes only 0xbeeff00d (stripping protection), v3's none (a proof-of-rotation
-attribute 0x3ba06f8c names a key lineage). The unsigned file must hold no signing block. Any other difference: exit 1
-and one line naming the first one found. It only reads the two files.
+no other pair. In v2 and in v3: exactly one signer and no byte after it; the SHA-256 of the first certificate of its
+signed data is CERT_SHA256_HEX; v2's additional attributes only 0xbeeff00d (stripping protection), v3's none (a
+proof-of-rotation attribute 0x3ba06f8c names a key lineage); no byte after the signer's public key. The signatures
+themselves are not checked here: release-key.sh verify does that. The unsigned file must hold no signing block. Any
+other difference: exit 1 and one line naming the first one found. It only reads the two files.
 """
 import hashlib
 import struct
@@ -87,7 +88,13 @@ class Reader:
 
 
 def check_scheme(value, name, cert, allowed_attributes):
-    signers = Reader(value, name + ' block').prefixed(name + ' signers')
+    # the pair value is the signer sequence and nothing after it; a signer is its signed data, (v3) its SDK range, its
+    # signatures and its public key, and nothing after them — bytes outside the signed data are covered by no signature
+    # and apksigner skips them, so they are refused here
+    block = Reader(value, name + ' block')
+    signers = block.prefixed(name + ' signers')
+    if not block.done():
+        raise Refused('the %s block holds bytes after its signers' % name)
     count = 0
     while not signers.done():
         signer = signers.prefixed(name + ' signer')
@@ -112,6 +119,13 @@ def check_scheme(value, name, cert, allowed_attributes):
             aid = attribute.u32()
             if aid not in allowed_attributes:
                 raise Refused('the %s signer carries the attribute 0x%08x' % (name, aid))
+        if name == 'v3':
+            signer.u32()   # minSdkVersion
+            signer.u32()   # maxSdkVersion
+        signer.prefixed(name + ' signatures')
+        signer.prefixed(name + ' public key')
+        if not signer.done():
+            raise Refused('the %s signer holds bytes after its public key' % name)
     if count != 1:
         raise Refused('the %s block holds no signer' % name)
 

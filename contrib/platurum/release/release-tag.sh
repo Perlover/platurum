@@ -898,7 +898,11 @@ pend_check
 STAGING=$(mktemp -d "$ROOT/.Platurum-$V-apk.partial.XXXXXX")
 chmod 700 -- "$STAGING"
 OUT="$STAGING/$APK_NAME"
-cp -- "$SG" "$OUT"
+# -P: should a Syncthing peer have put a symbolic link in its place since the checks above, the link itself is copied
+# (never what it points to: /dev/zero, a key file) and refused right here, before anything reads the copy
+cp -P -- "$SG" "$OUT"
+[ -f "$OUT" ] && [ ! -L "$OUT" ] \
+    || die "refused: $SIGNED was replaced by a symbolic link or another kind of file while it was copied; nothing was changed"
 [ "$(stat -c %s -- "$OUT")" -le "$MAXSZ" ] \
     || die "refused: $SIGNED grew while it was copied, beyond the kept APK plus 1 MiB; nothing was changed"
 # ---------- 3f. it is our kept build plus a v2 + v3 signing block of the developer certificate, and nothing else ----------

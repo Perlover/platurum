@@ -711,6 +711,8 @@ cmd_pepk() {
         'java -XX:-CreateCoredumpOnCrash -jar /w/pepk.jar --keystore=/k/key.p12 --alias="$1" --output=/out/out.zip --include-cert --rsa-aes-encryption --encryption-key-path=/w/encryption_public_key.pem' \
         "$name" < /dev/tty || rc=$?
     [ "$rc" = 0 ] || die "PEPK failed (exit $rc); nothing was written to $out"
+    # the staging was writable by the foreign jar: a symbolic link there is never followed (chmod, -f) nor placed (ln)
+    [ ! -L "$STAGING/out.zip" ] || die "refused: the PEPK output is a symbolic link, not a file; nothing was written to $out"
     [ -f "$STAGING/out.zip" ] && [ -s "$STAGING/out.zip" ] || die "PEPK wrote no output; nothing was written to $out"
     chmod 600 -- "$STAGING/out.zip"
     STEP="place output"

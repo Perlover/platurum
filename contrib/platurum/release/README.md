@@ -488,12 +488,14 @@ its own kind, (b) not a code of the other kind, and (c) of a version not below t
 that order, each refusal naming its rule. So the two codes of one version are released in either order (1.0.2's AAB
 100020 after its APK 100023, and back), a re-run is refused by (a), and a part of an older version after a newer one by
 (a) or (c); one package, one app-signing key. A code
-once logged is burnt, also when nothing was uploaded: a broken release is fixed by the next PATCH. One directory per
-version: a second ABI of a released version is not possible. The log's lines must all carry the certificate of the key
-that signs; a run with another key is refused.
+once logged is burnt, also when nothing was uploaded: a broken release is fixed by the next PATCH. A version has either
+one directory, `Platurum-<version>` (both files), or up to two, its parts `Platurum-<version>-aab` and
+`Platurum-<version>-apk` (the code rule refuses a part beside the whole, and a part twice): a second ABI of a
+released version is not possible. The log's lines must all carry the certificate of the key that signs; a run with
+another key is refused.
 
-**Never overwritten**: an existing `Platurum-<version>` (or a symlink there) refuses the run before the build; so does
-a released code. Re-running a released tag is therefore always refused.
+**Never overwritten**: an existing directory of the run's kind (`Platurum-<version>`, `-aab` or `-apk`, or a symlink
+there) refuses the run before the build; so does a released code. Re-running a released tag is therefore always refused.
 
 **A release in parts** (BR-366: Google Play from the phone, the website when the owner is at a computer with a token).
 `SIGN=both` (the default) is everything above. Every mode builds both files and compares their permissions (BR-27).
@@ -513,10 +515,12 @@ a released code. Re-running a released tag is therefore always refused.
   logged.
 - `make … release-finish TAG=vX.Y.Z SIGNED=/abs/signed.apk` — the laptop's file (The token, "Signing the website APK on
   another computer"): not a symbolic link, a regular file outside `KEY_DIR`, at most the kept APK plus 1 MiB; copied
-  into a 0700 staging of the root, proven byte for byte against the kept build (`apk-entries.py`: everything before the
+  into a 0700 staging of the root (a link put in its place meanwhile is copied as a link and refused), proven byte for
+  byte against the kept build of the tag's commit (`apk-entries.py`: everything before the
   central directory equal, then zero padding to 4096, one signing block holding only v2, v3 and padding, its one signer
-  in each scheme the developer certificate, no key-rotation attribute, the central directory equal, the end record
-  equal but for its offset), verified, logged (the APK's code is spent HERE, not at the export) and placed as
+  in each scheme the developer certificate, no key-rotation attribute, no byte beside the signer's parts, the central
+  directory equal, the end record equal but for its offset), verified (the signatures themselves:
+  `release-key.sh verify`), logged (the APK's code is spent HERE, not at the export) and placed as
   `Platurum-<version>-apk/` (`signed-with: elsewhere (release-finish)`); the kept APK is then removed.
 - export and finish take the root's lock at once or refuse: "a release run holds … (a build is running); nothing was
   changed — run the same command again when it has ended".
@@ -720,11 +724,13 @@ rename and the append of the code, and the `release` target of the Makefile (`ma
 `SIGN=apk`, both orders of one version, export into a Syncthing folder and finish of a file signed by the product's
 `sign --token` on SoftHSM (as the laptop), and every refusal of finish on a file built to reach exactly that rule (an
 entry byte changed and re-signed, a foreign or extra pair in the block, two signers, a v2 signer of another key with a
-rotation lineage to the developer key, another certificate, the travelled copy altered, the kept copy altered);
-`apk-entries.py` directly on hand-made blocks; `password-file` on a pseudo-terminal; `pepk` with a fake PEPK jar
-compiled in the builder image (the real PEPK is not run here). The real builder goes through the same checks only in a real run or a rehearsal. When a
-cell fails, the runs' stdout, stderr and terminal transcripts are kept in a directory named at the end (the temporary
-tree itself is deleted).
+rotation lineage to the developer key, another certificate, the travelled copy altered, the kept copy altered, broken
+signatures of the right certificate (refused by the verify step), the tag moved to another commit, the signed file
+turned into a link while it is copied); `apk-entries.py` directly on hand-made blocks (also a v3 signer of another key
+or with a rotation attribute, bytes outside the signed data); `password-file` on a pseudo-terminal; `pepk` with a fake
+PEPK jar compiled in the builder image (the real PEPK is not run here; its output made a link is refused). The real
+builder goes through the same checks only in a real run or a rehearsal. When a cell fails, the runs' stdout, stderr and
+terminal transcripts are kept in a directory named at the end (the temporary tree itself is deleted).
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,

@@ -1,0 +1,4 @@
+• Kanalsikkerhetskopien oppdateres av seg selv på stedene du velger.
+• Den lagrer tilstanden til kanalene dine: hvis den andre noden ikke svarer, kan du lukke en kanal selv fra sikkerhetskopien.
+• Fanen «Lommebok» viser også beløp i din lokale valuta.
+• Etter en oppdatering leder røde prikker til «Nyheter» under «Om». Ingenting åpnes av seg selv.

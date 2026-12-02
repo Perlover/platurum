@@ -1,0 +1,4 @@
+• A cópia de segurança dos canais atualiza-se sozinha nos locais que escolher.
+• Guarda o estado dos seus canais: se o outro nó não responder, pode fechar um canal por conta própria a partir dela.
+• O separador «Carteira» também mostra os montantes na sua moeda local.
+• Após uma atualização, pontos vermelhos levam a «Novidades» em «Sobre». Nada se abre sozinho.

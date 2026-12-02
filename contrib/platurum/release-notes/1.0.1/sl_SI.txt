@@ -1,0 +1,4 @@
+• Varnostna kopija kanalov se sama posodablja na mestih, ki jih izberete.
+• Hrani stanje vaših kanalov: če se drugo vozlišče ne odziva, lahko kanal iz nje zaprete sami.
+• Zavihek »Denarnica« prikazuje zneske tudi v vaši lokalni valuti.
+• Po posodobitvi rdeče pike vodijo do »Novosti« v »O aplikaciji«. Nič se ne odpre samo.

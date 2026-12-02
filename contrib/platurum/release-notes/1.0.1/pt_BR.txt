@@ -1,0 +1,4 @@
+• O backup dos canais se atualiza sozinho nos lugares que você escolher.
+• Ele guarda o estado dos seus canais: se o outro nó não responder, você pode fechar um canal por conta própria a partir do backup.
+• A aba “Carteira” também mostra os valores na sua moeda local.
+• Depois de uma atualização, pontos vermelhos levam a “Novidades” em “Sobre”. Nada abre sozinho.

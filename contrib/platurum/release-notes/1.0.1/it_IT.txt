@@ -1,0 +1,4 @@
+• Il backup dei canali si aggiorna da solo nei posti che scegli.
+• Conserva lo stato dei tuoi canali: se l'altro nodo non risponde, puoi chiudere un canale da te a partire dal backup.
+• La scheda «Portafogli» mostra gli importi anche nella tua valuta locale.
+• Dopo un aggiornamento, dei punti rossi portano a «Novità» in «Informazioni». Niente si apre da solo.

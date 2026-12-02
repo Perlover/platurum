@@ -1,0 +1,4 @@
+• De kanaalback-up werkt zichzelf bij op de plekken die je kiest.
+• Deze bewaart de toestand van je kanalen: als de andere node niet antwoordt, kun je er zelf een kanaal mee sluiten.
+• Het tabblad “Portemonnee” toont bedragen ook in je lokale valuta.
+• Na een update leiden rode stippen naar “Wat is er nieuw” onder “Over”. Niets opent vanzelf.

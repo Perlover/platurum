@@ -1,0 +1,4 @@
+• Záloha kanálů se sama aktualizuje na místech, která zvolíte.
+• Uchovává stav vašich kanálů: pokud druhý uzel neodpovídá, můžete z ní kanál zavřít sami.
+• Karta „Peněženka“ ukazuje částky i ve vaší místní měně.
+• Po aktualizaci vedou červené tečky k „Co je nového“ v části „O programu“. Nic se neotevře samo.

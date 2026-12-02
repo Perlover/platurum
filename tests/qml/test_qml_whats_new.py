@@ -21,8 +21,8 @@ Behaviour (the real code):
 - TestReleaseNotesFormat / TestReleaseNotesRelease: the real check.py (its functions and its command line) on temporary
   trees: each rule of the format of design 8.2 refused alone, 500 characters accepted and 501 refused; the release
   check of design 8.6 names the version, the language and the reason; a version up to 1.0.0 has nothing to check.
-- TestReleaseNotesOfTheTree: the tree's own notes pass the format check (the general run, design 8.6: format only)
-  and the draft of 1.0.1 is en.txt and ru_RU.txt.
+- TestReleaseNotesOfTheTree: the tree's own notes pass the format check (the general run, design 8.6: format only),
+  and the notes of 1.0.1 are complete (en.txt + one file per po language) and pass the release check (BR-348).
 - TestReleaseApkNotesCount: the real contrib/platurum/build-release-apk.sh --verify-only (the stand-in docker of
   tests/test_android_release_id.py printing a recorded verification output, with release_note lines added here): a
   tree with release notes needs en.txt + one file per language of version 1.2.3 in the APK; a draft refuses.
@@ -499,8 +499,13 @@ class TestReleaseNotesOfTheTree(unittest.TestCase):
     def test_the_tree(self):
         r = subprocess.run([sys.executable, '-I', CHECK_PY], capture_output=True, text=True, timeout=60)
         self.assertEqual((r.returncode, r.stdout), (0, 'release notes: format: ok\n'))
+        # BR-348: the notes of 1.0.1 are complete — en.txt and one file per language of locale/po, and the release check passes
+        po = os.path.join(ROOT, 'contrib', 'platurum', 'locale', 'po')
+        langs = sorted(n[:-3] for n in os.listdir(po) if n.endswith('.po'))
         d = os.path.join(ROOT, 'contrib', 'platurum', 'release-notes', '1.0.1')
-        self.assertEqual(sorted(os.listdir(d)), ['en.txt', 'ru_RU.txt'])
+        self.assertEqual(sorted(os.listdir(d)), sorted(['en.txt'] + [lang + '.txt' for lang in langs]))
+        r = subprocess.run([sys.executable, '-I', CHECK_PY, '--release', '1.0.1'], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout), (0, 'release notes: release 1.0.1: ok\n'))
 
 
 class TestReleaseApkNotesCount(unittest.TestCase):

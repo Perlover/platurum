@@ -9,7 +9,8 @@ tests/qml/test_lnurl_success_scenes.py, its own jobs after them):
   «Expired» with its date.
 - TestRequestRow (BR-352, BR-353): a Lightning request made at T (the core's clock held at T while it is made) — the
   same row unpaid, gone once the core marks it paid while the page is shown; expired: «Expired» with its date; a
-  request that never expires: «Expires» «Never», gone once paid.
+  request that never expires: «Expires» «Never», gone once paid; a request paid on the page that the core marks unpaid
+  again (set_request_status: the core's request_status, as when a payment is undone) has the row «Expires» back.
 - every job runs with the process locale the app sets (en_GB, electrum/gui/qml/__init__.py) and with ru_RU and ar_EG
   as the process locale: the date is the same text (BR-353: one rule for every language, no process locale).
 - the time zone of the scene is UTC+05:45 (TZ given to the subprocess): the date is local time, not UTC.
@@ -73,18 +74,25 @@ for job in args['jobs']:
             lnworker.save_preimage(bytes.fromhex(key), preimage)
             lnworker.set_invoice_status(key, PR_PAID)
             util.trigger_callback('payment_succeeded', wallet, key)
+        unpay = None   # (no revert on the invoice page: its _paid is a binding on the status)
     else:
         with mock.patch.object(BaseInvoice, '_get_cur_time', staticmethod(lambda: job['t'])):
             key = wallet.create_request(21_000, 'expiry row', job['exp'], None)
         err = w.showRequest(key)
         def pay():
             lnworker.set_request_status(bytes.fromhex(key), PR_PAID)
+        def unpay():
+            lnworker.set_request_status(bytes.fromhex(key), PR_UNPAID)
     settle(0.8)
     r = dict(name=job['name'], locale=job['locale'], err=err, before=json.loads(w.rows()))
     if job.get('pay'):
         on_loop(pay)
         settle(1.0)
         r['after'] = json.loads(w.rows())
+    if job.get('unpay'):
+        on_loop(unpay)
+        settle(1.0)
+        r['again'] = json.loads(w.rows())
     w.hidePage()
     settle(0.2)
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
@@ -206,7 +214,8 @@ class TestRequestRow(_Rows, unittest.TestCase):
     page = 'request'
     cases = (dict(name='unpaid, then paid', t=T, exp=LONG, pay=True),
              dict(name='expired', t=T, exp=HOUR),
-             dict(name='never, then paid', t=T, exp=0, pay=True))
+             dict(name='never, then paid', t=T, exp=0, pay=True),
+             dict(name='paid, then unpaid again', t=T, exp=LONG, pay=True, unpay=True))
 
     def test_unpaid_shows_the_local_iso_date(self):
         self.assertRows('unpaid, then paid', 'before', [['Expires', '2035-05-29 03:05']])
@@ -220,6 +229,14 @@ class TestRequestRow(_Rows, unittest.TestCase):
 
     def test_never_shows_never(self):
         self.assertRows('never, then paid', 'before', [['Expires', 'Never']])
+
+    def test_unpaid_again_shows_the_row_again(self):
+        # BR-352 the other way: a request shown paid that goes back to unpaid while the page is shown (its payment
+        # undone, the core's request_status) shows «Expires» again; the rows unpaid, paid, unpaid again
+        want = [[['Expires', '2035-05-29 03:05']], [], [['Expires', '2035-05-29 03:05']]]
+        got = {loc: [_shown(self.j[('paid, then unpaid again', loc)][key]) for key in ('before', 'after', 'again')]
+               for loc in LOCALES}
+        self.assertEqual({loc: want for loc in LOCALES}, got)
 
 
 if __name__ == '__main__':

@@ -19,7 +19,9 @@ Two schemes (Platurum, BR-20):
   is 1003, 1.0.0 on arm64-v8a is 100003. The Google Play bundle (AAB, BR-182) takes the digit of null, 0, whatever
   ABIs it carries (`--release null`): 0.1.0's AAB is 1000, below the website's APK of the same version (1003, so Play
   never moves a website user sideways to the same version), and every next version's AAB (0.1.1: 1010) is above every
-  code of the version before it. A versionCode once uploaded to Google Play is burnt for good: a broken upload is fixed
+  code of the version before it. The two codes of one version may be released in either order (the release command,
+  BR-366: each kind only grows, no code is released twice, no version below a released one). A versionCode once
+  uploaded to Google Play is burnt for good: a broken upload is fixed
   by the next PATCH version, never by reusing its code. This docstring is the one place where the release scheme is
   written down.
 """

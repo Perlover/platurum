@@ -8,7 +8,7 @@ link to upstream's GitHub.
 
 TestTheShownReportNamesTheBuild (behaviour) calls the real crashData slot on a crash reporter without its Qt object:
 the shown text has the Platurum and the Electrum versions, the dict a desktop would send keeps its upstream keys
-(BR-142).
+(BR-142); on a phone the shown text names the package of the build, the sent dict does not (BR-226).
 
 TestNoSendPath is a linter (it reads product sources as text): no packaged Python module (electrum/**/*.py minus the
 spec's source.exclude_dirs) calls send_report / do_post or names the crash server outside the definitions in
@@ -97,6 +97,27 @@ class TestTheShownReportNamesTheBuild(unittest.TestCase):
         self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},
                          set(data['extra']))
         self.assertEqual('4.8.4', data['extra']['app_version'])
+
+    def test_the_shown_report_names_the_package(self):
+        """BR-226 (track invoice-test-label): on a phone (its package name given by a stand-in) the shown text names the
+        package after the version — the test build and the release say the same version; the dict a desktop would
+        send has neither the package nor the product's name (BR-147). Literals: the two package ids of BR-20."""
+        try:
+            raise ValueError('boom')
+        except ValueError as e:
+            reporter = _Reporter(type(e), e, e.__traceback__)
+        for package in ('app.platurum.test.electrum', 'app.platurum.wallet'):
+            with self.subTest(package=package):
+                with mock.patch('electrum.base_crash_reporter.get_git_version', return_value=None), \
+                        mock.patch('electrum.platform.is_android', return_value=True), \
+                        mock.patch('electrum.util.get_android_package_name', return_value=package), \
+                        mock.patch('electrum.base_crash_reporter.describe_os_version', return_value='Android 15'):
+                    data = QEAppController.crashData(reporter)
+                self.assertIn(f'<li>Platurum version: 1.0.1</li>\n  <li>Package: {package}</li>\n',
+                              data['reportstring'])
+                self.assertEqual({'app_version', 'python_version', 'os', 'wallet_type', 'locale', 'description'},
+                                 set(data['extra']))
+                self.assertEqual([], [v for v in data['extra'].values() if 'platurum' in str(v).lower()])
 
 
 def _strip_comment(line, marker):

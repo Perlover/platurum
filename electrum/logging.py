@@ -358,6 +358,7 @@ def _log_versions() -> None:
     from .constants import GIT_REPO_URL
     from .version import PLATURUM_VERSION
     _logger.info(f"Platurum version: {PLATURUM_VERSION}")  # Platurum: tells the builds apart (BR-142)
+    _logger.info(f"Platurum package: {describe_app_package()}")  # Platurum: the test build from the release (BR-226)
     _logger.info(f"Electrum version: {ELECTRUM_VERSION} - https://electrum.org - {GIT_REPO_URL}")
     _logger.info(f"Python version: {sys.version}. On platform: {describe_os_version()}")
 
@@ -693,6 +694,20 @@ def describe_os_version() -> str:
         return "Android {} on {} {} ({})".format(bv.RELEASE, b.BRAND, b.DEVICE, b.DISPLAY)
     else:
         return py_platform.platform()
+
+
+def describe_app_package() -> str:
+    """Platurum (BR-226): which build of the app runs — on Android its package id (app.platurum.wallet is the release,
+    app.platurum.test.electrum a test build: both say the same version), so that a log or an error report shared from a
+    test build is told from one of the release; elsewhere 'not Android'. Never raises: the log header and the error
+    report must not fail on it."""
+    if not platform.is_android():
+        return 'not Android'
+    try:
+        from .util import get_android_package_name
+        return get_android_package_name()
+    except Exception as e:
+        return f'unknown ({type(e).__name__})'
 
 
 @lru_cache  # result unlikely to change while running. though "-dirty" could technically change

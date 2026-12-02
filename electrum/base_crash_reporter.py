@@ -32,7 +32,7 @@ from .version import ELECTRUM_VERSION, PLATURUM_VERSION
 from . import constants
 from .i18n import _
 from .util import make_aiohttp_session, error_text_str_to_safe_str
-from .logging import describe_os_version, Logger, get_logger, get_git_version
+from .logging import describe_os_version, describe_app_package, Logger, get_logger, get_git_version
 from .crypto import sha256
 
 if TYPE_CHECKING:
@@ -61,6 +61,7 @@ class BaseCrashReporter(Logger):
 <h2>Additional information</h2>
 <ul>
   <li>Platurum version: {platurum_version}</li>
+  <li>Package: {platurum_package}</li>
   <li>Electrum version: {app_version}</li>
   <li>Python version: {python_version}</li>
   <li>Operating system: {os}</li>
@@ -205,6 +206,7 @@ class BaseCrashReporter(Logger):
         # Platurum: only in the text SHOWN to the user, never in get_additional_info (the desktop POSTs that dict to
         # Electrum's crash server, BR-147)
         info["platurum_version"] = PLATURUM_VERSION
+        info["platurum_package"] = describe_app_package()  # BR-226: a test build or the release, same version
         info["traceback"] = self._get_traceback_str_to_display()
         return self.issue_template.format(**info)
 

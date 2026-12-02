@@ -90,6 +90,27 @@ class TestTheSharedLogNamesTheBuild(unittest.TestCase):
         self.assertIn('Platurum version: 1.0.1', lines)
         self.assertIn('Electrum version: 4.8.4 - https://electrum.org - https://github.com/spesmilo/electrum', lines)
 
+    def test_the_shared_file_names_the_test_package(self):
+        """BR-226 (track invoice-test-label): the shared file of a test build (its package name given by a stand-in for
+        the phone) says which build wrote it, after the version. Literal: the test package id of BR-20."""
+        from electrum import logging as electrum_logging
+        if electrum_logging.get_logfile_path() is not None:
+            raise unittest.SkipTest('the test process writes logs to a file already')
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as path:
+            config = SimpleConfig({'electrum_path': path})
+            with mock.patch('electrum.platform.is_android', return_value=True), \
+                    mock.patch('electrum.util.get_android_package_name', return_value='app.platurum.test.electrum'), \
+                    mock.patch('electrum.logging.describe_os_version', return_value='Android 15 on a phone'):
+                electrum_logging.set_file_logging(config, True)
+            try:
+                shared = share_log_file(path)
+            finally:
+                electrum_logging.set_file_logging(config, False)
+        lines = [line.split(' | ', 3)[3] for line in shared.splitlines() if ' | logging | ' in line]
+        i = lines.index('Platurum version: 1.0.1')
+        self.assertEqual('Platurum package: app.platurum.test.electrum', lines[i + 1])
+
 
 class TestNetworkChannelCount(unittest.TestCase):
 

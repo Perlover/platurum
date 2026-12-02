@@ -839,6 +839,7 @@ class TestStoreFillerLogVolume(_DamagedStore, _ChannelsBase):
         channels changed, so the background job gets scheduled (the real ChannelWatchManager, a recording stand-in for
         the java class): on the store with no channel yet the job is cancelled, after the pass it is scheduled"""
         config = SimpleConfig({'electrum_path': self.electrum_path})
+        config.TERMS_OF_USE_ACCEPTED = 1  # BR-248: the person accepted the terms of use
         self.assertEqual(store_path(config), self.store.path)
         job = FakeJobService()
         manager = ChannelWatchManager(config, job_service=job, context='context')
@@ -1847,6 +1848,7 @@ class TestManager(ElectrumTestCase):
     def setUp(self):
         super().setUp()
         self.config = SimpleConfig({'electrum_path': self.electrum_path})
+        self.config.TERMS_OF_USE_ACCEPTED = 1  # BR-248: the person accepted the terms of use
         self.job = FakeJobService()
 
     async def asyncTearDown(self):

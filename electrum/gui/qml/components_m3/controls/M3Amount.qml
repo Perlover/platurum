@@ -76,11 +76,15 @@ GridLayout {
         unitText: Daemon.fx.fiatCurrency
     }
 
+    // Platurum (BR-357): a figure or no line, never «NaN <CCY>» — the historic value only when its day's rate is known
+    // (historicRateKnown), the current one (timestamp 0: unconfirmed, or a recent date) only with a quote (rateKnown);
+    // the line appears with the quote or the history download, on the open page
     function _setFiatValue() {
         if (!root.showFiat)
             return
-        var value = root.historic && root.timestamp ? Daemon.fx.fiatValueHistoric(root.amount, root.timestamp)
-            : Daemon.fx.isRecent(root.timestamp) ? Daemon.fx.fiatValue(root.amount) : null
+        var value = root.historic && root.timestamp
+            ? (Daemon.fx.historicRateKnown(root.timestamp) ? Daemon.fx.fiatValueHistoric(root.amount, root.timestamp) : null)
+            : Daemon.fx.isRecent(root.timestamp) && Daemon.fx.rateKnown ? Daemon.fx.fiatValue(root.amount) : null
         fiatLines.amountText = value === null ? '' : value
         fiatLabel.text = value === null ? '' : value + ' ' + Daemon.fx.fiatCurrency
     }
@@ -90,6 +94,7 @@ GridLayout {
     Connections {
         target: Daemon.fx
         function onQuotesUpdated() { root._setFiatValue() }
+        function onHistoryUpdated() { root._setFiatValue() }
     }
 
     Connections {

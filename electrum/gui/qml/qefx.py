@@ -281,6 +281,19 @@ class QEFX(QObject, QtEventListener):
         else:
             return self.fx.historical_value_str(satoshis, dt)
 
+    # Platurum (BR-357): fiatValueHistoric gives a figure for this timestamp (not «NaN») — a rate of its day is known, or
+    # for a date of the last two days the current one (FxThread.history_rate); only reads, as rateKnown. The History
+    # row and M3Amount show a figure or no fiat line by it
+    @pyqtSlot(str, result=bool)
+    def historicRateKnown(self, timestamp):
+        try:
+            td = Decimal(timestamp)
+            if td == 0:
+                return False
+            return not self.fx.history_rate(datetime.fromtimestamp(int(td))).is_nan()
+        except Exception:
+            return False
+
     @pyqtSlot(str, result=str)
     @pyqtSlot(str, bool, result=str)
     def satoshiValue(self, fiat, plain=True):

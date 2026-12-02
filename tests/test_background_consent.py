@@ -7,11 +7,16 @@ records its creation):
   accepted AND a wallet file; a fresh install, no wallet (no folder, an empty folder, a folder with only a subfolder), a
   key of an older version of the terms, or a key that cannot be read → the job is cancelled.
 - TestGossipRun (C6): gossip_catch_up.run, the background process, refuses in the same cases: no network, no history.
+- A wallet is any file in the wallets folder, whatever its name (D1): the other cells' wallet is default_wallet, a
+  name the phone does not give, so the schedule (TestGossipSchedule) and run() (TestGossipRun) are also measured with
+  the name the phone's wizard suggests (wallet_1, qedaemon.py suggestWalletName) and with a name a person types.
 - TestChannelSchedule (C7, C9, damaged key): ChannelWatchManager.update_schedule cancels while the terms were never
   accepted, before it reads the store; a key of an older version keeps the check (D6).
 - TestAppStart (C8): run_electrum's Android `gui` start on a fresh install with a store of one channel: both managers
   cancel, nothing is scheduled.
-- TestMessagesNotImportedEarly (C11): the rule's import of electrum.gui.messages is not done at import time.
+- TestMessagesNotImportedEarly (C11 and the start's order): the rule's import of electrum.gui.messages is not done at
+  import time; and the real Android start of run_electrum main() calls set_language before anything imported them
+  (it runs code in a fresh interpreter, it is not a linter).
 
 Linters (they read product sources as text): TestLinters (C10).
 Expected values are literals of the plan (an interval of 120 minutes, 720 for the channel check, unmetered only, not
@@ -54,10 +59,16 @@ class RecordingJobService:
         return True
 
 
-def write_wallet_file(config):
+def write_wallet_file(config, name='default_wallet'):
     os.makedirs(os.path.join(config.path, 'wallets'), exist_ok=True)
-    with open(os.path.join(config.path, 'wallets', 'default_wallet'), 'wb') as f:
+    with open(os.path.join(config.path, 'wallets', name), 'wb') as f:
         f.write(b'a wallet')
+
+
+# the names a wallet has on the phone: the one the wizard suggests (qedaemon.py suggestWalletName), and one a person
+# types instead (the wizard takes any name but one with a slash or a backslash, or one starting with '..':
+# qedaemon.py isValidWalletName)
+PHONE_WALLET_NAMES = ('wallet_1', 'Мой кошелёк')
 
 
 def no_wallet(config, how):
@@ -119,6 +130,16 @@ class TestGossipSchedule(_Base):
         config.LIGHTNING_GOSSIP_BACKGROUND_SYNC = False   # the setting off still cancels
         self.assertEqual([('cancel',)], self.gossip_calls(config))
 
+    def test_a_wallet_named_as_on_the_phone_schedules(self):  # review B F1: D1 counts any file, not one name
+        base = self.electrum_path
+        for i, name in enumerate(PHONE_WALLET_NAMES):
+            with self.subTest(name=name):
+                self.electrum_path = os.path.join(base, f'phone_{i}')   # each name alone in its own data dir
+                config = self.new_config()
+                config.TERMS_OF_USE_ACCEPTED = 1
+                write_wallet_file(config, name)
+                self.assertEqual([('schedule', 120, True, False)], self.gossip_calls(config))
+
     def test_a_key_that_cannot_be_read_cancels(self):  # check finding 6: the rule fails closed
         config = self.new_config(**{TERMS_KEY: 'x'})
         write_wallet_file(config)
@@ -179,6 +200,18 @@ class TestGossipRun(_Base):
         self.assertEqual((False, 1), (result, created))
         entry, = history
         self.assertEqual("RuntimeError('the network got created')", entry['error'])
+
+    def test_a_wallet_named_as_on_the_phone_creates_the_network(self):  # review B F1
+        base = self.electrum_path
+        for i, name in enumerate(PHONE_WALLET_NAMES):
+            with self.subTest(name=name):
+                self.electrum_path = os.path.join(base, f'phone_{i}')   # each name alone in its own data dir
+                config = self.new_config()
+                config.TERMS_OF_USE_ACCEPTED = 1
+                write_wallet_file(config, name)
+                result, created, history = self.run_and_tell(config)
+                self.assertEqual((False, 1, ["RuntimeError('the network got created')"]),
+                                 (result, created, [entry.get('error') for entry in history]))
 
 
 class _WithStore(_Base):
@@ -262,6 +295,47 @@ class TestAppStart(_WithStore):
         self.assertEqual([('onAppStarted',), ('cancel',)], channel_job.calls)
 
 
+# for TestMessagesNotImportedEarly: run as `python3 -c` with the tree's root and the data dir as arguments; prints what
+# set_language saw (an empty list: main() never came to it)
+ANDROID_START_UP_TO_THE_LANGUAGE = r'''
+import importlib.machinery, importlib.util, os, sys
+from unittest import mock
+root, datadir = sys.argv[1], sys.argv[2]
+loader = importlib.machinery.SourceFileLoader('platurum_run_electrum_under_test', os.path.join(root, 'run_electrum'))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+module = importlib.util.module_from_spec(spec)
+loader.exec_module(module)
+from electrum.gossip_catch_up import BackgroundCatchUpManager
+seen = []
+
+class Stopped(Exception):
+    pass
+
+def set_language(lang):
+    seen.append('electrum.gui.messages' in sys.modules)
+    raise Stopped()
+
+def gossip_manager(config):
+    return BackgroundCatchUpManager(config, job_service=mock.Mock(), context=None)
+
+os.environ['ELECTRUMDIR'] = datadir
+os.environ.pop('PYTHON_SERVICE_ARGUMENT', None)
+try:
+    with mock.patch.object(sys, 'argv', ['run_electrum']), \
+            mock.patch('electrum.util.setup_thread_excepthook'), \
+            mock.patch('electrum.platform.is_android', return_value=True), \
+            mock.patch('electrum.util.is_android_debug_apk', return_value=False), \
+            mock.patch('electrum.util.get_android_package_name', return_value='app.platurum.test.electrum'), \
+            mock.patch.object(BackgroundCatchUpManager, 'for_android_app', side_effect=gossip_manager), \
+            mock.patch.object(module, 'set_language', side_effect=set_language):
+        module.main()
+except Stopped:
+    pass
+finally:
+    print(seen)
+'''
+
+
 class TestMessagesNotImportedEarly(ElectrumTestCase):
 
     def test_the_rule_module_does_not_import_the_messages(self):  # C11, check finding 4
@@ -279,6 +353,21 @@ class TestMessagesNotImportedEarly(ElectrumTestCase):
         out = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=120,
                              env=dict(os.environ, PYTHONPATH=ROOT))
         self.assertEqual('False', out.stdout.strip().splitlines()[-1], out.stderr[-2000:])
+
+    def test_the_android_start_sets_the_language_before_the_messages_are_imported(self):  # review A N1 = review B F2
+        """It runs code, it is not a linter. The rule is the first importer of electrum.gui.messages in the app, and
+        messages.py translates its texts when it is imported: a call of the rule (or of the gossip manager's start)
+        moved above set_language in main() would leave every messages.MSG_* in English for the session.
+        The real run_electrum main() of the Android app runs in a fresh interpreter (this one imported the messages
+        long ago) over the cell's data dir, with the stand-ins of test_android_start_gossip.TestAndroidStart for what
+        needs a phone, and one more: the gossip manager's for_android_app (jnius) gives a manager over a stand-in job
+        service, so that a start moved above set_language reaches the rule here as it would on the phone.
+        set_language records whether the messages are imported at that moment, and stops main().
+        Measured: only what main() does before set_language; what the GUI imports after it is not measured here."""
+        out = subprocess.run([sys.executable, '-c', ANDROID_START_UP_TO_THE_LANGUAGE, ROOT, self.electrum_path],
+                             cwd=ROOT, capture_output=True, text=True, timeout=120,
+                             env=dict(os.environ, PYTHONPATH=ROOT))
+        self.assertEqual('[False]', (out.stdout.strip().splitlines() or [''])[-1], out.stderr[-3000:])
 
 
 class TestLinters(ElectrumTestCase):

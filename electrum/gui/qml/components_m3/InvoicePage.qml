@@ -682,11 +682,16 @@ M3Page {
                     }
                     InfoItem {
                         // N-3: the absolute time of expiry, it needs no recounting; an invoice that never
-                        // expires (0, or LN_EXPIRY_NEVER as the core treats it, invoices.py:91,143) has no row
-                        visible: invoice.expiration > 0 && invoice.expiration != root._lnExpiryNever && invoice.time > 0
+                        // expires (0, or LN_EXPIRY_NEVER as the core treats it, invoices.py:91,143) has no row.
+                        // Platurum (BR-352): a paid invoice has no row either (its expiry no longer means anything)
+                        visible: !root._paid && invoice.expiration > 0 && invoice.expiration != root._lnExpiryNever
+                            && invoice.time > 0
                         headline: invoice.status == Invoice.Expired ? qsTr('Expired') : qsTr('Expires')
+                        // Platurum (BR-353): local time written as the History tab writes an older date (ISO, the same
+                        // in every language: the process locale is en_GB whatever the app's language, its short
+                        // format was 02/12/2026)
                         supporting: invoice.time > 0
-                            ? new Date((invoice.time + invoice.expiration) * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                            ? Qt.formatDateTime(new Date((invoice.time + invoice.expiration) * 1000), 'yyyy-MM-dd HH:mm')
                             : ''
                     }
                     InfoItem {

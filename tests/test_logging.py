@@ -404,6 +404,41 @@ class TestSetFileLogging(ElectrumTestCase):
             set_file_logging(self.config, False)
         self.assertIsNotNone(electrum_logging.get_logfile_path())
 
+    def test_the_header_names_the_package(self):
+        """BR-226 (track invoice-test-label): the test build and the release say the same version; the header line
+        after it names the package of the build (on a phone: Android's package name, given here by a stand-in), so a
+        log shared from a test build is told from one of the release. Literals: the two package ids of BR-20."""
+        for package in ('app.platurum.test.electrum', 'app.platurum.wallet'):
+            with self.subTest(package=package):
+                with mock.patch('electrum.platform.is_android', return_value=True), \
+                        mock.patch('electrum.util.get_android_package_name', return_value=package), \
+                        mock.patch('electrum.logging.describe_os_version', return_value='Android 15 on a phone'):
+                    set_file_logging(self.config, True)
+                path = electrum_logging.get_logfile_path()
+                set_file_logging(self.config, False)
+                header = [line.split(' | ', 3)[3] for line in path.read_text(encoding='utf-8').splitlines()
+                          if ' | logging | ' in line and line.split(' | ', 3)[3].startswith('Platurum ')]
+                self.assertEqual(['Platurum version: 1.0.1', f'Platurum package: {package}'], header)
+
+
+class TestDescribeAppPackage(ElectrumTestCase):
+    """BR-226: describe_app_package, the build named in the log header and in the shown error report"""
+
+    def test_on_a_phone_the_package(self):
+        with mock.patch('electrum.platform.is_android', return_value=True), \
+                mock.patch('electrum.util.get_android_package_name', return_value='app.platurum.test.electrum'):
+            self.assertEqual('app.platurum.test.electrum', electrum_logging.describe_app_package())
+
+    def test_elsewhere_not_android(self):
+        with mock.patch('electrum.platform.is_android', return_value=False):
+            self.assertEqual('not Android', electrum_logging.describe_app_package())
+
+    def test_never_raises(self):
+        # the header and the report must not fail on it: the package unreadable (jnius failing) is said so
+        with mock.patch('electrum.platform.is_android', return_value=True), \
+                mock.patch('electrum.util.get_android_package_name', side_effect=RuntimeError('no context')):
+            self.assertEqual('unknown (RuntimeError)', electrum_logging.describe_app_package())
+
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Platurum (BR-95): what "Share full log file" still cuts out of the log it otherwise keeps as it is.

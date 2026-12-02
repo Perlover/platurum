@@ -44,7 +44,7 @@ set -Eeuo pipefail
 # v37 (arm64-v8a, 26.11.2026, aapt badging of .apk-build/out/Platurum-test-2026-11-26-182844-arm64-v8a-43b47cffe.txt)
 MIN_VERSIONCODE=45408043
 EXPECT_PACKAGE=app.platurum.test.electrum
-EXPECT_LABEL=Platurum
+EXPECT_LABEL='Test Platurum'  # BR-226: the test build is told from the release on the launcher (make_apk.sh APP_TITLE)
 IMAGE=electrum-android-builder-img-platurum
 BUILD_TOOLS=/opt/android/android-sdk/build-tools/36.0.0
 

@@ -18,7 +18,18 @@ no elide): a second layout, not the one under test. A text is whole when
 Languages: en_UK and the three languages whose texts of the two items take the most lines at ×3 on this page, measured
 over every catalogue language of contrib/platurum/locale/po at the snapshot named in LANGS' comment, of the scripts
 the test image has a font for; and Tamil, which it has none for, as a stress case (boxes wider than letters).
-Sizes and themes: RUNS (×1 and ×3, light and dark).
+Sizes and themes: RUNS (×1 and ×3, light and dark). Each run reads back the font scale the page's theme ran at
+(m3.textScale) and asserts it (SCALE), so ×3 is proven by the run itself.
+
+The shared control alone (acceptance 2: no use of M3SectionHeader is cut at ×3): a long word is the one text a wrap that
+breaks only between words cannot hold, and the page's texts give none in a script the test image has a font for (Tamil
+catches it only while its boxes are drawn wider than letters). So the same scene holds one more REAL M3SectionHeader,
+outside the page, set as ChannelsTab's «Channel backups» header sets it (a plain width, the control's own paddings),
+at the width of the page's own header — the narrowest room a section header has on a 360 dp phone — showing WORD, typed
+by hand. The room is read from the control (its width less its left and right paddings) and asserted equal to ROOM;
+the word is asserted too wide for one line of it at ×3 (ONE_LINE: the case is produced, not assumed); then it is whole
+by the same rule as the page's texts — not truncated, on the lines the free Text needs, its laid-out width and height
+inside the room.
 """
 import json
 import os
@@ -35,6 +46,17 @@ RUNS = [(f, s, t) for f, s in ((1.0, 100), (2.0, 150)) for t in ('light', 'dark'
 # languages and en_UK at 774cf3b5c: hy_AM 18, el_GR 17, fr_FR 15; en_UK 11) + ta_IN as a stress case: the test image has
 # no Tamil font (fc-list :lang=ta is empty at 774cf3b5c), its text is drawn as boxes wider than a phone's glyphs (27 lines)
 LANGS = ('en_UK', 'hy_AM', 'el_GR', 'fr_FR', 'ta_IN')
+# the font scale the page's theme must report in each run: the phone's font × «Text size» / 100, typed by hand
+SCALE = {(1.0, 100): 1.0, (2.0, 150): 3.0}
+# nb_NO «Channel backups», the header of ChannelsTab's backups section (contrib/platurum/locale/po, typed by hand):
+# one word, Latin letters
+WORD = 'Kanalsikkerhetskopier'
+# the column and the text room of the narrowest section header on a 360 dp phone, by hand: the page column is the
+# window less two screen margins of 16; the room is that column less the control's own paddings, 16 left and 16 right
+# (the uses that set leftPadding: 0 have more room)
+ROOM = (360 - 2 * 16, 360 - 2 * 16 - 16 - 16)
+# does WORD fit on one line of that room: at ×1 yes, at ×3 no — the case the word is here for (by hand)
+ONE_LINE = {(1.0, 100): True, (2.0, 150): False}
 # per language: the header, the share row's headline, its second line (contrib/platurum/locale/po, typed by hand)
 WHOLE = {
     'en_UK': ('Where to keep it', 'Share the backup',
@@ -59,6 +81,15 @@ _SCENE_EDITS = [
     ("    property var _sheet: null\n",
      "    property var _sheet: null\n"
      "    Text { id: freeProbe; visible: false; wrapMode: Text.Wrap; textFormat: Text.PlainText }\n"
+     "    M3SectionHeader { id: wordHeader; y: app.height; text: " + json.dumps(WORD) + " }\n"
+     "    TextMetrics { id: wordMetrics; font: wordHeader.font; text: wordHeader.text }\n"
+     "    function probeWord(column) {   // the shared control alone, at the width of the page's own header\n"
+     "        wordHeader.width = column\n"
+     "        var g = geometry(wordHeader, '' + wordHeader.text, null)\n"
+     "        g.width = wordHeader.width\n"
+     "        g.oneLine = wordMetrics.advanceWidth\n"
+     "        return g\n"
+     "    }\n"
      "    function itemsOf(root, keep) {\n"
      "        var found = [], seen = []   // an item is reached as a child and as a contentItem: once\n"
      "        function walk(item) {\n"
@@ -90,6 +121,8 @@ _SCENE_EDITS = [
      "        var texts = share ? itemsOf(share, function(c) {\n"
      "            return c.visible && ('' + c).indexOf('M3Text') === 0 && ('' + c.text) !== '' }) : []\n"
      "        return {\n"
+     "            scale: m3.textScale,\n"
+     "            word: headers.length === 1 ? probeWord(headers[0].width) : 'page headers: ' + headers.length,\n"
      "            headers: headers.map(function(h) { return geometry(h, '' + h.text, null) }),\n"
      "            share: texts.length === 2 ? [geometry(texts[0], share.headline, share), geometry(texts[1], share.supporting, share)]\n"
      "                                      : 'texts: ' + texts.length\n"
@@ -166,6 +199,23 @@ class TestBackupPageTextsWhole(unittest.TestCase):
                 self.assertEqual({'header': [], 'headline': [], 'supporting': []},
                                  {'header': problems(fits['headers'][0]), 'headline': problems(fits['share'][0]),
                                   'supporting': problems(fits['share'][1])})
+
+    def test_the_page_ran_at_the_runs_font_scale(self):
+        for key, lang, fits in self.views():
+            with self.subTest(key=key, lang=lang):
+                self.assertEqual(SCALE[key[:2]], fits['scale'])
+
+    def test_a_long_word_of_a_section_header_breaks_inside_its_room(self):
+        for key, r in self.runs.items():
+            with self.subTest(key=key):
+                self.assertIsInstance(r, list, r)
+                # the run's first measure (the word is typed here, not translated: one view per run)
+                word = next(o for o in r[:-1] if o['lang'] == LANGS[0] and o['state'] == 0)['before']['fits']['word']
+                self.assertIsInstance(word, dict, word)
+                self.assertEqual(WORD, word['full'])
+                self.assertEqual(ROOM, (word['width'], word['roomW']))
+                self.assertEqual(ONE_LINE[key[:2]], word['oneLine'] <= word['roomW'], word['oneLine'])
+                self.assertEqual([], problems(word))
 
     def test_at_x1_the_header_keeps_one_line(self):
         for key, lang, fits in self.views():

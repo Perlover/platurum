@@ -11396,6 +11396,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr ""
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "更早的版本"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr ""

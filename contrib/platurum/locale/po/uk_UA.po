@@ -11548,6 +11548,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Поточний"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Попередні версії"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<без мітки>"

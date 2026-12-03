@@ -11470,6 +11470,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Actual"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Versiones anteriores"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<sin etiqueta>"

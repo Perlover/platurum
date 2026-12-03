@@ -45,6 +45,23 @@ the disk) and a temporary notes directory; AppController is a stub (the phone's 
   row (headline whole — «Version 1.0.1» not cut — the dot 8 dp inside the row, «What's new», the chevron inside the
   row), the row «About» of Settings with its dot inside the row, the sheet (every item drawn whole, nothing wider than
   the sheet; the first version's items wholly on the first screen of the sheet or the sheet scrolls).
+- TestEarlierVersions (BR-263, design 6.3): the real AboutPage, WhatsNewSheet and QENews at 1.0.2 over a seen 1.0.1:
+  the sheet shows «Version 1.0.2» and, below its last item, the text button «Earlier versions» (its label in line
+  with the heading, the ⌄ 4 dp after it); a tap appends «Version 1.0.1» below and the button goes; the config file the
+  same before and after the tap, no dot back; shown again, 1.0.2 and the button again. Eight invented versions: each
+  tap appends the next five, the button stays while an older one exists. A fresh install of 1.0.2: the button too.
+  Notes of one version only: no button.
+- TestEarlierNothingCut (BR-263): the button and the versions it appends at 360 dp ×1, 360 and 320 dp ×3, light and
+  dark: the label whole and inside the sheet (it wraps at ×3 rather than being cut), the ⌄ 4 dp after the end of its
+  last line (measured by a TextMetrics of that line, a second implementation) and centred on it, inside the sheet; the
+  label in primary.
+- TestEarlierRightToLeft (BR-263, design 6.1 and B6: mirrored as the "•" of the items): the label from the app's
+  translator over the shipped catalog — Arabic (ar_SA) and Persian (fa_IR), laid out from the right — at 320 dp ×3 (it
+  wraps) and Arabic at 360 dp ×1 (one line): the button at the right edge (the label's right edge in line with the
+  heading's), the ⌄ on the LEFT of the label's last line, 4 dp before where that line starts (its advance by a
+  TextMetrics, a second implementation) and centred on it, no ink of the label under the ⌄ nor beside it over the line
+  (the grabbed image with the ⌄ hidden), nothing cut, inside the sheet; English at 320 dp ×3 in the same cell as before
+  (in line with the heading on the left, the ⌄ on the right of the last line).
 
 Expected values: literals (the English texts of design 9, the notes written here, the colours and sizes of design
 4.8, the hanging indent of design 6.1, the nodes).
@@ -320,12 +337,12 @@ ctx.setContextProperty('AppController', controller)
 ctx.setContextProperty('Daemon', daemon)
 ctx.setContextProperty('Network', network)
 ctx.setContextProperty('FixedFont', 'Roboto')
-ctx.setContextProperty('BUILD', {'app_version': '1.0.1', 'electrum_version': '4.8.4', 'protocol_version': '[1.4, 1.6]',
+ctx.setContextProperty('BUILD', {'app_version': args.get('current', '1.0.1'), 'electrum_version': '4.8.4', 'protocol_version': '[1.4, 1.6]',
                                  'qt_version': 'qt-x', 'pyqt_version': 'pyqt-x'})
 ctx.setContextProperty('SCENE_WIDTH', args.get('width', 360))
 ctx.setContextProperty('SCENE_STACK', args.get('stack', 'immediate'))
 if args.get('news', True):
-    news = QENews(sc, current_version='1.0.1', notes_dir=args['notes'], debug_build=args.get('debug', False),
+    news = QENews(sc, current_version=args.get('current', '1.0.1'), notes_dir=args['notes'], debug_build=args.get('debug', False),
                   language=args.get('language', 'en_UK'))
     ctx.setContextProperty('News', news)
 engine.load(os.path.join(m3dir, 'main.qml'))
@@ -371,6 +388,37 @@ for op, arg in args['steps']:
         rows = [yy for yy in range(int(y * k), int((y + bh) * k))
                 if any(img.pixelColor(xx, yy).lightness() < 200 for xx in range(int(x * k), int((x + bw) * k)))]
         out.append(rows[0] / k - out[arg]['box'][1] if rows else None)
+    elif op == 'translate':  # BR-263: the app's translator over the shipped catalog of language arg, compiled by the
+        # shipped compiler (as tests/qml/explain_money_scene.py), installed once the scene stands (installed before, the
+        # QML loader thread would call the Python translator: a deadlock), every text re-translated
+        import importlib.util
+        from electrum import i18n
+        from electrum.gui.common_qt.i18n import ElectrumTranslator
+        locale = os.path.join(sys.argv[3], 'contrib', 'platurum', 'locale')
+        spec = importlib.util.spec_from_file_location('i18n_tool', os.path.join(locale, 'i18n_tool.py'))
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        fork, empty = os.path.join(args['data'], 'fork'), os.path.join(args['data'], 'empty')
+        os.makedirs(empty, exist_ok=True)
+        tool.compile_po(os.path.join(locale, 'po', arg + '.po'), os.path.join(fork, arg, 'LC_MESSAGES', 'platurum.mo'))
+        i18n.FORK_LOCALE_DIR, i18n.LOCALE_DIR = fork, empty
+        translator = ElectrumTranslator()
+        app.installTranslator(translator)
+        i18n.set_language(arg)
+        engine.retranslate()
+        settle(0.3)
+        out.append(None)
+    elif op == 'ink':  # BR-263: the ink (a pixel darker than the light page) of answer arg's boxes: the first and last
+        # column with ink inside `band`, and the count of ink pixels inside `icon` (window coordinates)
+        img = w.grabWindow()
+        k = w.devicePixelRatio()
+        x, y, bw, bh = out[arg]['band']
+        cols = [xx / k for xx in range(int(x * k), int((x + bw) * k))
+                if any(img.pixelColor(xx, yy).lightness() < 200 for yy in range(int(y * k), int((y + bh) * k)))]
+        x, y, bw, bh = out[arg]['icon']
+        under = sum(1 for xx in range(int(x * k), int((x + bw) * k)) for yy in range(int(y * k), int((y + bh) * k))
+                    if img.pixelColor(xx, yy).lightness() < 200)
+        out.append({'cols': [min(cols), max(cols)] if cols else None, 'under': under})
     else:
         raise SystemExit('unknown step ' + op)
 out = {'results': out, 'said': said}
@@ -475,6 +523,33 @@ ApplicationWindow {
                     versions: versions.map(function(v) { return { text: v.text, box: _box(v), truncated: v.truncated } }),
                     items: items.map(function(t) { return { text: t.text, box: _box(t), truncated: t.truncated,
                                                             lines: t.lineCount } }) }
+        // BR-263: the button "Earlier versions", its label and its ⌄
+        var b = _named(flick, 'whatsNewEarlier')
+        if (b) {
+            var label = _named(b, 'whatsNewEarlierLabel')
+            var icon = null
+            var kids = label.parent.children
+            for (var k = 0; k < kids.length; k++)
+                if (kids[k].iconName === 'expand_more')
+                    icon = kids[k]
+            // the second implementation: the advance of the label's last line in the same font (the label is two
+            // words: one line, or the last word on the second)
+            var tm = Qt.createQmlObject('import QtQuick; TextMetrics {}', app)
+            tm.font.family = label.font.family
+            tm.font.pixelSize = label.font.pixelSize
+            tm.font.letterSpacing = label.font.letterSpacing
+            tm.font.weight = label.font.weight
+            tm.text = label.lineCount === 1 ? label.text : label.text.split(' ').slice(-1)[0]
+            var lastAdvance = tm.advanceWidth
+            tm.destroy()
+            out.earlier = { visible: b.visible, box: _box(b), text: label.text, label: _box(label),
+                            lastAdvance: lastAdvance, align: label.effectiveHorizontalAlignment,
+                            truncated: label.truncated, lines: label.lineCount, color: '' + label.color,
+                            contentWidth: label.contentWidth,
+                            icon: icon ? _box(icon) : null, iconVisible: icon ? icon.visible : null }
+        } else {
+            out.earlier = null
+        }
         return out
     }
 '''
@@ -490,6 +565,29 @@ _ABOUT = _WINDOW_HEAD + r'''
     function tap() { _versionRow().clicked(); return measure() }
     function hold() { _versionRow().pressAndHold(); return measure() }
     function closeSheet() { page._whatsNewSheet.doClose(); return measure() }
+    // BR-263: a tap on "Earlier versions" of the open sheet
+    function earlier() { _named(page._whatsNewSheet.contentItem, 'whatsNewEarlier').clicked(); return measure() }
+    // BR-263: the open sheet scrolled to its end (the button in view for a grab)
+    function earlierInView() {
+        var flick = _named(page._whatsNewSheet.contentItem, 'whatsNewFlick')
+        flick.contentY = Math.max(0, flick.contentHeight - flick.height)
+        return 'null'
+    }
+    // BR-263: the ⌄ of "Earlier versions" hidden (the label's ink alone is grabbed next): the band of the label's last
+    // line across the whole button and the ⌄'s box, in window coordinates
+    function earlierInk() {
+        var b = _named(page._whatsNewSheet.contentItem, 'whatsNewEarlier')
+        var label = _named(b, 'whatsNewEarlierLabel')
+        var icon = null
+        var kids = label.parent.children
+        for (var k = 0; k < kids.length; k++)
+            if (kids[k].iconName === 'expand_more')
+                icon = kids[k]
+        var lb = _box(label), bb = _box(b), ib = _box(icon)
+        var line = label.height / Math.max(1, label.lineCount)
+        icon.visible = false
+        return JSON.stringify({ band: [bb[0], lb[1] + lb[3] - line, bb[2], line], icon: ib })
+    }
     // every item of the open sheet: its row, its text (the box and the alignment the text takes: 1 left, 2 right) and
     // the "•" of the row (the other Text of the row that shows "•"), in window coordinates
     function bullets() {
@@ -1186,3 +1284,202 @@ class TestTimesThree(_Scenes):
                 self.assertEqual((row['headline'], row['headTruncated'], row['dot']['size']), ('About', False, 8))
                 box, dot = row['box'], row['dot']['box']
                 self.assertLessEqual(dot[0] + dot[2], box[0] + box[2])
+
+
+# BR-263: "Earlier versions" (design 6.3) — notes of several versions, written here
+NOTES_102 = ['A change of 1.0.2.', 'Another change of 1.0.2.']
+SEEN_101 = {'platurum_terms_of_use_accepted': 1, 'platurum_news_installed_from': '1.0.0',
+            'platurum_news_seen': {'whatsnew': '1.0.1'}, 'platurum_whatsnew_from': '1.0.0'}
+NO_QML_ERROR = ('error', 'TypeError', 'ReferenceError')
+
+
+def _notes(tmp, name, notes):
+    top = os.path.join(tmp, 'notes-' + name)
+    for v, items in notes.items():
+        os.makedirs(os.path.join(top, v), exist_ok=True)
+        with open(os.path.join(top, v, 'en.txt'), 'w', encoding='utf-8') as f:
+            f.write(''.join('• ' + x + '\n' for x in items))
+    return top
+
+
+def _versions(sheet):
+    return [v['text'] for v in sheet['versions']]
+
+
+class TestEarlierVersions(_Scenes):
+    """behaviour (BR-263, design 6.3, acceptance 1-4): the real AboutPage, WhatsNewSheet and QENews; the button
+    "Earlier versions" at the bottom of the sheet appends the next 5 older versions and goes when none is left; the
+    config file read back from the disk is the same before and after a tap, the dots as they were"""
+
+    def qml_errors(self):
+        return [x for x in self.said if 'qml' in x.lower() and any(k in x for k in NO_QML_ERROR)]
+
+    def test_1_0_2_over_a_seen_1_0_1(self):
+        notes = _notes(self.tmp, 'two', {'1.0.1': NOTES_101, '1.0.2': NOTES_102})
+        r = self.play(_ABOUT, [M, ['q', ['tap']], ['settle', 0.6], M, ['stored', None],
+                               ['q', ['earlier']], ['settle', 0.3], M, ['stored', None],
+                               ['q', ['closeSheet']], ['settle', 0.5], ['q', ['tap']], ['settle', 0.6], M,
+                               ['stored', None]],
+                      keys=SEEN_101, notes=notes, current='1.0.2')
+        self.assertEqual(r[0]['lit'], NODES)
+        opened = r[3]['sheet']
+        self.assertEqual(_versions(opened), ['Version 1.0.2'])
+        self.assertEqual([i['text'] for i in opened['items']], NOTES_102)
+        button = opened['earlier']
+        self.assertEqual((button['visible'], button['text']), (True, 'Earlier versions'))
+        # at the bottom, below the last item; its label in line with the heading (a text button pulled out by its
+        # padding, the design's mockup v2), the ⌄ 4 dp after the label
+        last = opened['items'][-1]['box']
+        self.assertGreaterEqual(button['box'][1], last[1] + last[3])
+        self.assertAlmostEqual(button['label'][0], opened['versions'][0]['box'][0], delta=0.5)
+        self.assertAlmostEqual(button['icon'][0], button['label'][0] + button['label'][2] + 4, delta=0.5)
+        self.assertEqual(r[4], ['1.0.0', {'whatsnew': '1.0.2'}, '1.0.1'])
+        after = r[7]
+        self.assertEqual(_versions(after['sheet']), ['Version 1.0.2', 'Version 1.0.1'])   # newer above older
+        self.assertEqual([i['text'] for i in after['sheet']['items']], NOTES_102 + NOTES_101)
+        self.assertFalse(after['sheet']['earlier']['visible'])   # nothing older has notes
+        self.assertEqual(after['lit'], [])
+        self.assertIsNone(after['row']['dot'])
+        self.assertEqual(r[8], ['1.0.0', {'whatsnew': '1.0.2'}, '1.0.1'])   # the tap wrote nothing
+        again = r[13]['sheet']   # acceptance 3: the repeat show (no dots) — 1.0.2 again, the button again
+        self.assertEqual(_versions(again), ['Version 1.0.2'])
+        self.assertTrue(again['earlier']['visible'])
+        self.assertEqual(r[14], ['1.0.0', {'whatsnew': '1.0.2'}, '1.0.1'])
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_five_at_a_time(self):
+        # acceptance 2: eight invented versions; 1.0.8 shown, a tap: 1.0.7-1.0.3, the button stays; a tap: 1.0.2, 1.0.1
+        many = {'1.0.%d' % k: ['Item of 1.0.%d' % k] for k in range(1, 9)}
+        notes = _notes(self.tmp, 'many', many)
+        keys = dict(SEEN_101, platurum_news_seen={'whatsnew': '1.0.7'})
+        r = self.play(_ABOUT, [['q', ['tap']], ['settle', 0.6], M, ['q', ['earlier']], ['settle', 0.3], M,
+                               ['q', ['earlier']], ['settle', 0.3], M, ['stored', None]],
+                      keys=keys, notes=notes, current='1.0.8')
+        self.assertEqual(_versions(r[2]['sheet']), ['Version 1.0.8'])
+        self.assertTrue(r[2]['sheet']['earlier']['visible'])
+        self.assertEqual(_versions(r[5]['sheet']), ['Version 1.0.8', 'Version 1.0.7', 'Version 1.0.6',
+                                                    'Version 1.0.5', 'Version 1.0.4', 'Version 1.0.3'])
+        self.assertTrue(r[5]['sheet']['earlier']['visible'])
+        self.assertEqual([i['text'] for i in r[8]['sheet']['items']],
+                         ['Item of 1.0.8', 'Item of 1.0.7', 'Item of 1.0.6', 'Item of 1.0.5', 'Item of 1.0.4',
+                          'Item of 1.0.3', 'Item of 1.0.2', 'Item of 1.0.1'])
+        self.assertFalse(r[8]['sheet']['earlier']['visible'])
+        self.assertEqual(r[9], ['1.0.0', {'whatsnew': '1.0.8'}, '1.0.7'])
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_a_fresh_install_of_1_0_2(self):
+        # acceptance 3: no dots, the newest version and the button
+        notes = _notes(self.tmp, 'two', {'1.0.1': NOTES_101, '1.0.2': NOTES_102})
+        r = self.play(_ABOUT, [['q', ['tap']], ['settle', 0.6], M, ['q', ['earlier']], ['settle', 0.3], M,
+                               ['stored', None]], keys=FRESH, notes=notes, current='1.0.2')
+        self.assertEqual(r[2]['lit'], [])
+        self.assertEqual(_versions(r[2]['sheet']), ['Version 1.0.2'])
+        self.assertTrue(r[2]['sheet']['earlier']['visible'])
+        self.assertEqual(_versions(r[5]['sheet']), ['Version 1.0.2', 'Version 1.0.1'])
+        self.assertFalse(r[5]['sheet']['earlier']['visible'])
+        self.assertEqual(r[6], ['1.0.2', None, None])
+
+    def test_one_version_no_button(self):
+        # the app with notes of one version only (the scenes' own 1.0.1): no button
+        r = self.play(_ABOUT, [['q', ['tap']], ['settle', 0.6], M], keys=UPDATE)
+        self.assertEqual(_versions(r[2]['sheet']), ['Version 1.0.1'])
+        self.assertFalse(r[2]['sheet']['earlier']['visible'])
+
+
+# BR-263: the label of the button in a language laid out from the right — the shipped catalog's text (the cell's
+# expectation, written here) — and the notes of 1.0.1 and 1.0.2 in that language (written here)
+RTL_NOTES = {'ar_SA': {'1.0.1': ['تغيير أول.', 'تغيير ثان في التطبيق.', 'وثالث.'],
+                       '1.0.2': ['تغيير جديد.', 'وآخر.']},
+             'fa_IR': {'1.0.1': ['تغییر اول.', 'تغییر دوم در برنامه.', 'و سومی.'],
+                       '1.0.2': ['تغییر تازه.', 'و دیگری.']}}
+# (language, width, system font, Text size, the label, its lines)
+RTL_CASES = (('ar_SA', 320, 2.0, 150, 'الإصدارات السابقة', 2),
+             ('fa_IR', 320, 2.0, 150, 'نسخه\u200cهای قبلی', 2),
+             ('ar_SA', 360, 1.0, 100, 'الإصدارات السابقة', 1),
+             ('en_UK', 320, 2.0, 150, 'Earlier versions', 2))
+
+
+class TestEarlierRightToLeft(_Scenes):
+    """behaviour (BR-263, design 6.1 and B6): the button "Earlier versions" with the label of the app's translator over
+    the shipped catalog, laid out from the right (ar_SA, fa_IR) — mirrored as the "•" of the items: the button at the
+    right edge, the ⌄ on the left of the label's last line 4 dp before where it starts, centred on it, clear of its ink
+    (the grabbed image with the ⌄ hidden); English as before. Nothing cut, inside the sheet."""
+
+    def test_mirrored(self):
+        notes = _notes(self.tmp, 'rtl', {'1.0.1': NOTES_101, '1.0.2': NOTES_102})
+        for lang, texts in RTL_NOTES.items():
+            for v, items in texts.items():
+                with open(os.path.join(notes, v, lang + '.txt'), 'w', encoding='utf-8') as f:
+                    f.write(''.join('• ' + x + '\n' for x in items))
+        for lang, width, system, scale, text, lines in RTL_CASES:
+            with self.subTest(lang=lang, width=width, system=system):
+                rtl = lang != 'en_UK'
+                steps = [['q', ['tap']], ['settle', 0.6]] + ([['translate', lang]] if rtl else []) + \
+                        [['q', ['earlierInView']], ['settle', 0.3], M, ['q', ['earlierInk']]]
+                steps.append(['ink', len(steps) - 1])
+                r = self.play(_ABOUT, steps, keys=dict(SEEN_101, qml_m3_text_scale=scale, qml_m3_theme='light'),
+                              notes=notes, current='1.0.2', system=system, width=width, language=lang)
+                sheet, ink = r[-3]['sheet'], r[-1]
+                b, heading = sheet['earlier'], sheet['versions'][0]['box']
+                label, icon = b['label'], b['icon']
+                print('BR-263 rtl', lang, width, system, 'label', label, 'icon', icon, 'ink', ink)
+                self.assertEqual((b['visible'], b['text'], b['truncated'], b['align'], b['lines']),
+                                 (True, text, False, 2 if rtl else 1, lines))
+                # the last line's box by the second implementation: it starts at the label's right edge when laid out
+                # from the right, at its left edge otherwise; the ⌄ 4 dp beyond where the line ends, the heading's
+                # edge on the side where the text starts
+                if rtl:
+                    line = (label[0] + label[2] - b['lastAdvance'], label[0] + label[2])
+                    want, edge = line[0] - 4 - icon[2], (label[0] + label[2], heading[0] + heading[2])
+                else:
+                    line = (label[0], label[0] + b['lastAdvance'])
+                    want, edge = line[1] + 4, (label[0], heading[0])
+                self.assertEqual(ink['under'], 0)   # no ink of the label inside the ⌄'s box
+                cols = ink['cols']
+                self.assertLessEqual(min(icon[0] + icon[2], cols[1] + 1) - max(icon[0], cols[0]), 0)  # clear of the ink
+                self.assertLessEqual(min(icon[0] + icon[2], line[1]) - max(icon[0], line[0]), 0)  # and of the line
+                self.assertAlmostEqual(icon[0], want, delta=1.5)
+                self.assertAlmostEqual(icon[1] + icon[3] / 2, label[1] + label[3] - label[3] / lines / 2, delta=1)
+                self.assertAlmostEqual(edge[0], edge[1], delta=0.5)
+                self.assertLessEqual(b['contentWidth'], label[2] + 0.5)
+                self.assertGreaterEqual(min(label[0], icon[0]), sheet['box'][0])
+                self.assertLessEqual(max(label[0] + label[2], icon[0] + icon[2]), sheet['box'][0] + sheet['box'][2])
+
+
+class TestEarlierNothingCut(_Scenes):
+    """behaviour (BR-263, acceptance 6): the button "Earlier versions" and the versions it appends at 360 dp ×1 and at
+    360 and 320 dp ×3 (system font 2.0 × Text size 150 %), light and dark: the label whole (not cut, no wider than
+    itself), the label and its ⌄ inside the sheet; the label in primary (design 6.5: #A0CAFD dark; the mockups v2:
+    #36618E light)"""
+
+    def test_nothing_cut(self):
+        notes = _notes(self.tmp, 'two', {'1.0.1': NOTES_101, '1.0.2': NOTES_102})
+        for width, system, scale in ((360, 1.0, 100), (360, 2.0, 150), (320, 2.0, 150)):
+            for theme, primary in (('light', '#36618e'), ('dark', '#a0cafd')):
+                with self.subTest(width=width, system=system, theme=theme):
+                    r = self.play(_ABOUT, [['q', ['tap']], ['settle', 0.6], M, ['q', ['earlier']], ['settle', 0.3], M],
+                                  keys=dict(SEEN_101, qml_m3_text_scale=scale, qml_m3_theme=theme), notes=notes,
+                                  current='1.0.2', system=system, width=width)
+                    sheet = r[2]['sheet']
+                    right = sheet['box'][0] + sheet['box'][2]
+                    b = sheet['earlier']
+                    self.assertEqual((b['visible'], b['text'], b['truncated']), (True, 'Earlier versions', False))
+                    self.assertLessEqual(b['contentWidth'], b['label'][2] + 0.5)
+                    self.assertGreaterEqual(b['label'][0], sheet['box'][0])
+                    self.assertLessEqual(b['label'][0] + b['label'][2], right)
+                    self.assertTrue(b['iconVisible'])
+                    # the ⌄ 4 dp after the END of the label's last line (not after the box of a wrapped label),
+                    # centred on that line
+                    self.assertIn(b['lines'], (1, 2))
+                    label, icon = b['label'], b['icon']
+                    self.assertAlmostEqual(icon[0], label[0] + b['lastAdvance'] + 4, delta=1.5)
+                    line = label[3] / b['lines']
+                    self.assertAlmostEqual(icon[1] + icon[3] / 2, label[1] + label[3] - line / 2, delta=1)
+                    self.assertLessEqual(icon[0] + icon[2], right)
+                    self.assertEqual(b['color'], primary)
+                    print('BR-263 label lines', width, system, theme, b['lines'])
+                    after = r[5]['sheet']
+                    self.assertEqual(_versions(after), ['Version 1.0.2', 'Version 1.0.1'])
+                    for t in after['items'] + after['versions']:
+                        self.assertFalse(t['truncated'])
+                        self.assertLessEqual(t['box'][0] + t['box'][2], after['box'][0] + after['box'][2])

@@ -11610,6 +11610,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Trenutna"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Starejše različice"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<brez oznake>"

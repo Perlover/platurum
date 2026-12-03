@@ -13,6 +13,12 @@ Behaviour (the real code):
   to a phone with a newer version, the debug build's long press; plus a release build's long press, the sheet's
   language (its own file, en.txt for en_UK and for a language without a file), an unreadable file skipped, nothing
   written by a start or by a sheet shown again, a later news item of NEWS_ITEMS (design 4.2) lit and put out.
+- TestEarlierVersions (BR-263, design 6.3): the real QENews.earlier(below, n) and hasEarlier(below) — the button
+  "Earlier versions" of the sheet: 1.0.2 over a seen 1.0.1 gives 1.0.1 and then nothing; eight invented versions are
+  given five at a time, newest first; the same on a repeat show and on a fresh install; the config file is the same
+  byte for byte and no dot changes, with the dots lit and with them out; the app's language, an unreadable file
+  skipped, nothing above the current version or up to the floor, a bad argument gives nothing; no button
+  (hasEarlier false) when the only older version's notes cannot be read.
 - TestStartOrder: the real ElectrumGui.__init__ (electrum/gui/qml/__init__.py) with the real ElectrumQmlApplication in a
   subprocess (offscreen Qt), its network, daemon, app controller and biometrics replaced by stubs and main.qml's loading
   by a recorder: when main.qml would be loaded, installed_from is already in the config file — the current version for
@@ -27,7 +33,8 @@ Behaviour (the real code):
   and the notes of 1.0.1 are complete (en.txt + one file per po language) and pass the release check (BR-348); so do
   the notes of 1.0.2 (BR-257).
 - TestTheTreesVersion (BR-378): the real QENews with the tree's own version and notes (nothing passed in) takes 1.0.2
-  as current: after 1.0.1 was seen the dots are lit and the sheet shows 1.0.2; a fresh install starts at 1.0.2. (The
+  as current: after 1.0.1 was seen the dots are lit and the sheet shows 1.0.2; a fresh install starts at 1.0.2.
+  BR-263: below 1.0.2 the tree's notes give 1.0.1 to the button "Earlier versions", and nothing below 1.0.1. (The
   cells above pass CURRENT = 1.0.1 and temporary notes themselves: they do not depend on the tree's version.)
 - TestReleaseApkNotesCount: the real contrib/platurum/build-release-apk.sh --verify-only (the stand-in docker of
   tests/test_android_release_id.py printing a recorded verification output, with release_note lines added here): a
@@ -272,6 +279,116 @@ class TestNewsCases(_NewsBase):
         fresh = self.news(self.config(platurum_news_installed_from='1.0.2', platurum_news_seen=None),
                           current='1.0.3', items=items)
         self.assertEqual(fresh.lit, NODES)  # only the notes of 1.0.3
+
+
+# eight invented versions, one item each (BR-263: more than 5 older than the newest, so the button stays after a tap)
+MANY = {'1.0.%d' % k: {'en': ['Item of 1.0.%d' % k]} for k in range(1, 9)}
+
+
+class TestEarlierVersions(_NewsBase):
+    """behaviour (BR-263, design 6.3): QENews.earlier(below, n) — the next n older versions with notes below the lowest
+    shown one, newest first — and hasEarlier(below); read only: the config file and the dots stay as they were"""
+
+    def versions(self, notes):
+        return [n['version'] for n in notes]
+
+    def config_bytes(self):
+        with open(os.path.join(self.data, 'config'), 'rb') as f:
+            return f.read()
+
+    def test_1_0_2_over_a_seen_1_0_1(self):
+        # acceptance 1: the sheet shows 1.0.2; the button appends 1.0.1, then nothing older is left
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
+        news = self.news(cfg, current='1.0.2')
+        self.assertEqual(self.shown(news), ['1.0.2'])
+        self.assertTrue(news.hasEarlier('1.0.2'))
+        self.assertEqual(news.earlier('1.0.2', 5), [{'version': '1.0.1', 'items': ['One', 'Two', 'Three']}])
+        self.assertFalse(news.hasEarlier('1.0.1'))
+        self.assertEqual(news.earlier('1.0.1', 5), [])
+
+    def test_five_at_a_time_while_older_ones_exist(self):
+        # acceptance 2: 1.0.8 shown; a tap gives 1.0.7..1.0.3, the button stays; the next gives 1.0.2, 1.0.1, it goes
+        shutil.rmtree(self.notes)
+        write_notes(self.notes, MANY)
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.0.7'}, platurum_whatsnew_from='1.0.0')
+        news = self.news(cfg, current='1.0.8')
+        self.assertEqual(self.shown(news), ['1.0.8'])
+        first = news.earlier('1.0.8', 5)
+        self.assertEqual(self.versions(first), ['1.0.7', '1.0.6', '1.0.5', '1.0.4', '1.0.3'])
+        self.assertEqual(first[0]['items'], ['Item of 1.0.7'])
+        self.assertTrue(news.hasEarlier('1.0.3'))
+        self.assertEqual(news.earlier('1.0.3', 5), [{'version': '1.0.2', 'items': ['Item of 1.0.2']},
+                                                    {'version': '1.0.1', 'items': ['Item of 1.0.1']}])
+        self.assertFalse(news.hasEarlier('1.0.1'))
+        self.assertEqual(self.versions(news.earlier('1.0.8', 2)), ['1.0.7', '1.0.6'])
+
+    def test_repeat_show_and_fresh_install(self):
+        # acceptance 3: the same rule with no dots — the same sheet again, and a fresh install of 1.0.2
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.0.2'}, platurum_whatsnew_from='1.0.1')
+        news = self.news(cfg, current='1.0.2')
+        self.assertEqual(news.lit, [])
+        self.assertEqual(self.shown(news), ['1.0.2'])
+        self.assertEqual(self.versions(news.earlier('1.0.2', 5)), ['1.0.1'])
+        shutil.rmtree(self.data)
+        os.makedirs(self.data)
+        fresh = self.news(self.config(platurum_terms_of_use_accepted=0), current='1.0.2')
+        self.assertEqual(self.stored(), ('1.0.2', None, None))
+        self.assertEqual(self.shown(fresh), ['1.0.2'])
+        self.assertTrue(fresh.hasEarlier('1.0.2'))
+        self.assertEqual(self.versions(fresh.earlier('1.0.2', 5)), ['1.0.1'])
+
+    def test_read_only(self):
+        # acceptance 4: with the dots lit and with them out, earlier/hasEarlier write nothing and change no dot
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
+        news = self.news(cfg, current='1.0.3')
+        fired = []
+        news.litChanged.connect(lambda: fired.append(1))
+        before = self.config_bytes()
+        self.assertEqual(self.versions(news.earlier('1.0.2', 5)), ['1.0.1'])
+        self.assertTrue(news.hasEarlier('1.0.2'))
+        self.assertEqual(self.config_bytes(), before)
+        self.assertEqual(news.lit, NODES)
+        self.assertEqual(fired, [])
+        news.markSeen('whatsnew')  # as without the button
+        self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.0.3'}, '1.0.1'))
+        after = self.config_bytes()
+        self.assertEqual(self.versions(news.earlier('1.0.2', 5)), ['1.0.1'])
+        self.assertFalse(news.hasEarlier('1.0.1'))
+        self.assertEqual(self.config_bytes(), after)
+        self.assertEqual(news.lit, [])
+        self.assertEqual(fired, [1])  # only markSeen
+        self.assertEqual(self.shown(news), ['1.0.3', '1.0.2'])  # the repeat show: the same span as before
+
+    def test_language_unreadable_and_bounds(self):
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0')
+        write_notes(self.notes, {'1.0.4': {'en': ['Ten', 'Eleven', 'Twelve']}})
+        de = self.news(cfg, current='1.0.4', lang='de_DE')
+        self.assertEqual(de.earlier('1.0.4', 5), [{'version': '1.0.3', 'items': ['Sieben', 'Acht', 'Neun']},
+                                                  {'version': '1.0.2', 'items': ['Four', 'Five', 'Six']},
+                                                  {'version': '1.0.1', 'items': ['One', 'Two', 'Three']}])
+        with open(os.path.join(self.notes, '1.0.2', 'en.txt'), 'wb') as f:
+            f.write(b'\xff\xfe not utf-8\n')
+        news = self.news(cfg, current='1.0.3')
+        self.assertEqual(self.versions(news.earlier('1.0.3', 1)), ['1.0.1'])   # 1.0.2 skipped, not counted
+        self.assertTrue(news.hasEarlier('1.0.2'))
+        # never above the current version, never up to the floor
+        write_notes(self.notes, {'1.0.0': {'en': ['Old']}})
+        news = self.news(cfg, current='1.0.3')
+        self.assertEqual(self.versions(news.earlier('9.9.9', 5)), ['1.0.3', '1.0.1'])
+        self.assertFalse(news.hasEarlier('1.0.1'))
+        for below, n in (('', 5), ('not a version', 5), ('1.0.3', 0), ('1.0.3', -1)):
+            with self.subTest(below=below, n=n):
+                self.assertEqual(news.earlier(below, n), [])
+        # the only version below 1.0.2 (1.0.1; 1.0.0 is the floor) with notes that cannot be read: no button either
+        with open(os.path.join(self.notes, '1.0.1', 'en.txt'), 'wb') as f:
+            f.write(b'\xff\xfe not utf-8\n')
+        news = self.news(cfg, current='1.0.3')
+        self.assertEqual(news.earlier('1.0.2', 5), [])
+        self.assertFalse(news.hasEarlier('1.0.2'))
 
 
 _START = r'''
@@ -602,6 +719,17 @@ class TestTheTreesVersion(_NewsBase):
         news.markSeen('whatsnew')
         self.assertEqual(self.stored(), ('1.0.0', {'whatsnew': '1.0.2'}, '1.0.1'))
         self.assertEqual(news.lit, [])
+
+    def test_earlier_versions_of_the_tree(self):
+        # BR-263, acceptance 1 on the notes the APK bundles: below 1.0.2 only 1.0.1, then nothing
+        cfg = self.config(platurum_terms_of_use_accepted=1, platurum_news_installed_from='1.0.0',
+                          platurum_news_seen={'whatsnew': '1.0.1'}, platurum_whatsnew_from='1.0.0')
+        for lang in ('en_UK', 'ru_RU'):
+            with self.subTest(lang=lang):
+                news = self.tree_news(cfg, lang)
+                self.assertTrue(news.hasEarlier('1.0.2'))
+                self.assertEqual([n['version'] for n in news.earlier('1.0.2', 5)], ['1.0.1'])
+                self.assertFalse(news.hasEarlier('1.0.1'))
 
     def test_a_fresh_install(self):
         news = self.tree_news(self.config(platurum_terms_of_use_accepted=0), 'en_UK')

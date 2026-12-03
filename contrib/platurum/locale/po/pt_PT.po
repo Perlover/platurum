@@ -11504,6 +11504,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Atual"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Versões anteriores"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<sem etiqueta>"

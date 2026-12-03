@@ -11504,6 +11504,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Τρέχον"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Προηγούμενες εκδόσεις"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<χωρίς ετικέτα>"

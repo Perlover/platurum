@@ -11711,6 +11711,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "الحالية"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "الإصدارات السابقة"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<بلا تسمية>"

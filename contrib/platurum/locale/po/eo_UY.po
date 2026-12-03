@@ -11504,6 +11504,10 @@ msgctxt "Wallets|"
 msgid "Current"
 msgstr "Nuna"
 
+msgctxt "WhatsNew|"
+msgid "Earlier versions"
+msgstr "Pli fruaj versioj"
+
 msgctxt "AddressDelegate|"
 msgid "<no label>"
 msgstr "<sen etikedo>"

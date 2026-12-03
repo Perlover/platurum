@@ -1882,6 +1882,7 @@ Wallets|	Create Wallet	0	agent		create wallet
 Wallets|	Wallet unlock required	0	agent		unlock notice
 Wallets|	You have to unlock any existing wallet first before creating a new wallet.	0	agent		unlock notice
 Wallets|	Current	0	agent		current wallet marker
+WhatsNew|	Earlier versions	0	implementer		button: the notes of older versions (What's new, BR-263)
 AddressDelegate|	<no label>	1	agent	label	address label beside its balance
 AddressDelegate|	tx	0	agent		transaction count
 BtcField|	Amount	1	regex		MONEY_RE: Amount

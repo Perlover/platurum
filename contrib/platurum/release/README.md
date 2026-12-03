@@ -529,6 +529,62 @@ there) refuses the run before the build; so does a released code. Re-running a r
 The website reads `Platurum-<version>/` or `Platurum-<version>-apk/`; `Platurum-<version>-aab/` and `.pending/` are not
 for it.
 
+**Google Play by API** (BR-252): `make -C contrib/platurum/release play-upload TAG=vX.Y.Z` sends
+`Platurum-<version>-aab/` (`SIGN=aab` above) and the tag's release notes to Google Play's **internal testing** track
+through the Google Play Developer API, without a browser (`play-upload.py`). Production is never sent: promoting the
+release is your tap in the Play Console app. Google accepts API changes only for an app that already has a build
+uploaded by hand (1.0.1 was), so this is for 1.0.2 and later.
+
+Your one-time steps (on a phone or a computer):
+1. Google Cloud console → your project (or a new one, e.g. "Platurum release") → APIs & Services → Library → enable
+   **Google Play Android Developer API** (without it every call answers 403).
+2. IAM & Admin → Service accounts → Create service account (a name such as `platurum-upload`; no project role).
+3. The account → Keys → Add key → Create new key → JSON: a file downloads. If Google refuses to create keys (the
+   organisation policy `iam.disableServiceAccountKeyCreation`), stop and say so: the policy has to be lifted first.
+4. Play Console → Users and permissions → Invite new users → the account's e-mail address
+   (`…@….iam.gserviceaccount.com`) → App permissions → Platurum only → **Release apps to testing tracks** and nothing
+   else → Invite.
+5. Bring the JSON file to the release computer (Syncthing is fine for the trip) and put it next to the release keys:
+   `install -m 600 <the downloaded file> ~/.local/share/platurum-release/play-service-account.json`
+   (another `KEY_DIR=`: that directory). It never goes into git.
+6. Delete the downloaded file everywhere else: the phone's Downloads, the Syncthing folder. A leaked key can upload to
+   the testing tracks: delete it in the Cloud console (the account → Keys) and make a new one.
+
+Each release: `make … release TAG=vX.Y.Z SIGN=aab`, then `make … play-upload TAG=vX.Y.Z` (`RELEASE_ROOT=` as for
+the release). It prints the package, the track, the versionName and versionCode, the languages whose notes are sent and
+those skipped, and asks `[y/N]` before the commit; `CONFIRM=<the versionCode>` commits without asking (a run started
+from the phone; a wrong number is refused, and an exported `CONFIRM` is ignored). Without a terminal and without
+`CONFIRM` it refuses before anything is sent.
+
+What it checks before anything is sent: the tag and that its commit is the release's; the manifest (`kind: aab`, the
+package, the version, `rehearsal: no`); that this release was not uploaded before (`play-upload.txt` in its directory,
+written after the commit); the codes log (this AAB's line is on it, and no AAB code above it); the key file (a regular
+file of your uid, mode 0600 or 0400, not a link, outside any git work tree and Syncthing folder, a service-account JSON
+whose `token_uri` is Google's); the tag's release notes by that commit's own `check.py --release`, and every notes
+language in the table of Play languages in `play-upload.py` (`eo_UY` has no Play language: skipped and named; a new
+catalogue without a row is refused); a private copy of the AAB whose sha256 is the manifest's and `SHA256SUMS`'; a
+local docker daemon (a unix socket: the key goes to the docker CLI's standard input); the key image (`make image`).
+
+Then one container per API call, each with its own short-lived token, in this order: make an edit → read the store
+listing languages (notes go only to languages that have a listing; the rest are named as skipped) → read the internal
+track (refused if it already holds this versionCode or a higher one) → upload the bundle (Play must read this
+versionCode and this sha256) → set the internal track to this release, `completed`, with its notes (Play's answer must
+be what was sent) → the summary, the edit's expiry and the question → commit, or delete the edit. Any refusal after the
+edit was made deletes it; nothing is published until the commit. The commit replaces what the internal track held.
+
+What leaves the computer: the AAB, the notes and a token made from the key. The containers run the key image by its ID
+(curl, openssl), read-only, without capabilities, home directory or core dumps, with the network. Each gets only the
+private key on standard input (taken out of the JSON; the JSON itself is never mounted), its request (the JWT to sign,
+the request's body) read-only, a directory for the reply, and the upload also the private AAB copy read-only. The key,
+the JWT and the token stay in the container's memory (`/tmp`) and never appear in any command line, output or log;
+Google's error texts are printed as printable ASCII, at most 400 characters. `upload.p12`, `upload.password`, the PIN,
+the token and the developer key are never read.
+
+Not proven here, only by your first real run (the selftest runs against a stub): Google's exact addresses, request
+bodies and answers, the Play language codes, that «Release apps to testing tracks» is enough for an internal commit,
+that a commit is not refused for other pending changes in Play Console, the edit's expiry, and whether a deleted edit
+leaves its versionCode free.
+
 **Exit 3 — the token refused the PIN.** The line "one try was used; nothing is retried": look at `make -C contrib/platurum/release token-piv-info`
 (tries left), remove `KEY_DIR/developer.token-pin` and write it anew (`make token-pin-file`), then run the command again.
 Under make the exit code shows as make's "Error 3" and exit 2: look for the line, not the code. Until the PIN file is
@@ -624,6 +680,8 @@ Play App Signing with our own key, and a separate upload key, as Play recommends
    it (`sign … .aab`). A lost or leaked upload key can be reset through Play support; the app-signing key cannot.
 4. Unattended Play releases: `make -C contrib/platurum/release password-file` once (Where the key and the password
    live), then `make -C contrib/platurum/release release TAG=vX.Y.Z SIGN=aab` for each version (The release command).
+5. Upload by API, from 1.0.2 on: `make -C contrib/platurum/release play-upload TAG=vX.Y.Z` (The release command,
+   "Google Play by API": your one-time steps, the service-account key, the internal testing track only).
 
 ## F-Droid
 
@@ -731,6 +789,21 @@ or with a rotation attribute, bytes outside the signed data); `password-file` on
 PEPK jar compiled in the builder image (the real PEPK is not run here; its output made a link is refused). The real
 builder goes through the same checks only in a real run or a rehearsal. When a cell fails, the runs' stdout, stderr and
 terminal transcripts are kept in a directory named at the end (the temporary tree itself is deleted).
+
+`play-upload.py` (BR-252) is tested in a throwaway git repository holding a byte-identical copy of it, the tree's release
+notes and empty catalogue files, its own codes log and tags, against a STUB of the API: stdlib Python in the builder
+image, started with `--network none`, whose network namespace the product's containers join (`--stub`; the product
+refuses a stub with any other network, tested on a container created with the bridge and never started). The key is an
+invented RSA key in an invented service-account JSON beside decoy `upload.p12`, `upload.password` and
+`developer.token-pin`; its lines, the decoys and the stub's token join the patterns of C4. The stub logs every request
+(the bearer only as ok, wrong or missing), keeps every JWT for the host's openssl and the invented public key, answers
+by a control file, and holds each request until a reader has read the argv and environment of every process of the
+requesting container and grepped the product's live private directory for the token, the key and every signature
+(PU5b). The shim lets a container be made only with `--network none` or the stub's network (any other leaves a canary
+and never reaches docker; proven on a copy of the shim), and copies the standard input of play-upload's containers
+(each must be the invented key alone). Real mode runs once with a fake `docker` first in PATH and `DOCKER_HOST` at a
+missing socket: its six runs' addresses, `--proto =https`, no `-k` or `-L`, and the C5 flag set with the bridge. No
+cell reaches a network.
 
 The token path runs on SoftHSM with invented keys and PINs (8 characters, two of them from `!#%&*+=?@^~`), fake pcscd
 sockets of the selftest's own, a fake `ykman` in an image derived from the token image (its state machine: the import,

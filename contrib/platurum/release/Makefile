@@ -1,7 +1,7 @@
 # Platurum release keys on this computer: the developer key, the Play upload key, their check, the signing-image pin.
 # Every target is one call of release-key.sh next to this file; README.md, "From a fresh clone (make)".
 #
-#   make -C contrib/platurum/release image          get the key image (the only step that may use the network)
+#   make -C contrib/platurum/release image          get the key image (a network step; play-upload is the other one)
 #   make -C contrib/platurum/release key            create the developer key   in KEY_DIR
 #   make -C contrib/platurum/release upload-key     create the Play upload key in KEY_DIR
 #   make -C contrib/platurum/release verify         check the keys in KEY_DIR
@@ -38,6 +38,12 @@
 #                                                   sign an AAB with it
 #   make -C contrib/platurum/release pepk PEPK_JAR=/abs/pepk.jar ENC_KEY=/abs/encryption_public_key.pem OUT=/abs/x.zip
 #                                                   run Google Play's PEPK on KEY_NAME's .p12 offline in the key image
+#   make -C contrib/platurum/release play-upload TAG=vX.Y.Z [CONFIRM=<versionCode>] [RELEASE_ROOT=/abs]
+#                                                   send RELEASE_ROOT's Platurum-<V>-aab/ (make release SIGN=aab) and
+#                                                   the tag's release notes to Google Play's INTERNAL testing track through
+#                                                   the API with KEY_DIR/play-service-account.json (play-upload.py; README
+#                                                   "The release command"); asks [y/N] before the commit, or CONFIRM= the
+#                                                   versionCode commits without asking; never production (TRACK= refused)
 #   make -C contrib/platurum/release selftest       the selftest (build machine; from another clone of the repository:
 #                                                   PLATURUM_BUILD_DIR=<the .apk-build with the test APK> make ...)
 #
@@ -50,7 +56,7 @@
 .SUFFIXES:
 .DEFAULT_GOAL := help
 .PHONY: help image key upload-key verify pin token-image token-polkit token-import token-pin-file token-check token-sign release selftest \
-    release-export release-finish password-file pepk \
+    release-export release-finish password-file pepk play-upload \
     token-info token-piv-info token-change-pin token-change-puk token-change-management-key token-unblock-pin token-piv-reset \
     token-slot-clear token-cert-export
 
@@ -61,6 +67,11 @@ endif
 # DIR= (another spelling) would otherwise be ignored and the key made in the default directory
 ifeq ($(origin DIR),command line)
 $(error release keys: DIR= is not read; the key directory is KEY_DIR=/absolute/path)
+endif
+
+# play-upload sends to the internal testing track only (BR-252); a TRACK= would otherwise be ignored unseen
+ifeq ($(origin TRACK),command line)
+$(error play-upload: TRACK= is not read; play-upload sends to the internal testing track only, production is a tap in Play Console)
 endif
 
 # command-line definitions are not handed on in MAKEFLAGS; KEY_DIR and the pin variables are exported explicitly below
@@ -119,7 +130,10 @@ endif
 ifneq ($(origin ENC_KEY),command line)
 override ENC_KEY :=
 endif
-export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY
+ifneq ($(origin CONFIRM),command line)
+override CONFIRM :=
+endif
+export KEY_DIR KEY_NAME SIGN_IMAGE REVIEWED_ID IN OUT TAG RELEASE_ROOT SEED_CACHE EXPORT SIGNED PEPK_JAR ENC_KEY CONFIRM
 unexport PASSWORD_MODE SIGN_WITH SIGN
 
 # the password mode becomes literal flags; any other value stops here and is not echoed
@@ -252,6 +266,11 @@ pepk:
 	@case "$$ENC_KEY" in /*) ;; *) echo "release keys: ENC_KEY must be an absolute path" >&2; exit 1 ;; esac
 	@case "$$OUT" in /*) ;; *) echo "release keys: OUT must be an absolute path" >&2; exit 1 ;; esac
 	bash release-key.sh pepk --dir "$$KEY_DIR" --name "$$KEY_NAME" --jar "$$PEPK_JAR" --enc-key "$$ENC_KEY" --out "$$OUT"
+
+play-upload:
+	$(need_dir)
+	@case "$$TAG" in v*) ;; *) echo "play-upload: give TAG=vMAJOR.MINOR.PATCH" >&2; exit 1 ;; esac
+	python3 -I -B play-upload.py "$$TAG" --key-dir "$$KEY_DIR" $${RELEASE_ROOT:+--out-root "$$RELEASE_ROOT"} $${CONFIRM:+--confirm "$$CONFIRM"}
 
 selftest:
 	bash release-key.sh selftest

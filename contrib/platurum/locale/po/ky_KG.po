@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Диск"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Google Дисктеги колдонмонун жашыруун папкасы. Google Диск колдонмосу аны көрсөтпөйт; капчык аны Google Дисктен калыбына келтиргениңизде табат — ошол эле Google аккаунту бар жаңы телефондо да."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Телефондун эс тутуму"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD карта"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Жүктөлүп алынгандар"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "жазылды {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Жазылды {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Жазуу мүмкүн болгон жок"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Текшерилген жок: жооп жок"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Колдонулбайт · кайтаруу үчүн белгилеңиз"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "деривация жолу"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Көчүрмө кайда сакталат"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Кайда"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Папка"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android капчыкка ушул бир файлга гана уруксат берген, ошондуктан капчык анын папкасынын атын көрө албайт."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr "Файл"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Акыркы жазуу"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Азырынча жок"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Системанын файл терезесинде көрсөтүү"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Файлдын папкасында ачылат, эгер аны сактаган колдонмо уруксат берсе. Ал жерден файл тандоо эч нерсени өзгөртпөйт."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Көчүрмөнү мындан ары бул жерде сактабоо үчүн тизмеде анын белгисин алып салыңыз. Файлдын өзү өчүрүлбөйт."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "En dold mapp för appen i Google Drive. Drive-appen visar den inte; plånboken hittar den när du återställer från Google Drive, även på en ny telefon med samma Google-konto."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Telefonens minne"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD-kort"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Nedladdningar"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "skriven {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Skriven {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Det gick inte att skriva"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Inte kontrollerad: inget svar"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Används inte · markera för att använda igen"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "härledningssökväg"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Var säkerhetskopian finns"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Var"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Mapp"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android gav plånboken åtkomst bara till den här filen, så plånboken kan inte se namnet på dess mapp."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr "Fil"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Senast skriven"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Inte än"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Visa i systemets filfönster"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Öppnas i filens mapp om appen som sparar den tillåter det. Att välja en fil där ändrar ingenting."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Avmarkera den i listan om du inte längre vill spara säkerhetskopian här. Själva filen raderas inte."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

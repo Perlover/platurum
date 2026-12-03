@@ -446,6 +446,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google 雲端硬碟"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Google 雲端硬碟中應用程式的隱藏資料夾。雲端硬碟應用程式不會顯示它；從 Google 雲端硬碟還原時錢包會找到它，在使用同一個 Google 帳戶的新手機上也一樣。"
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "手機儲存空間"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD 卡"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "下載"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -682,6 +698,18 @@ msgstr "已於 {} 寫入"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "已於 {} 寫入"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "無法寫入"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "未檢查：沒有回應"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "未使用 · 勾選即可重新使用"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7908,6 +7936,46 @@ msgstr "衍生路徑"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "備份存放位置"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "位置"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "資料夾"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android 只授權錢包存取這一個檔案，因此錢包看不到其資料夾的名稱。"
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "上次寫入"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "尚無"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "在系統檔案視窗中顯示"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "如果保存該檔案的應用程式允許，會在檔案所在的資料夾中開啟。在那裡選擇檔案不會變更任何內容。"
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "如要不再在此保存備份，請在清單中取消勾選。檔案本身不會被刪除。"
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

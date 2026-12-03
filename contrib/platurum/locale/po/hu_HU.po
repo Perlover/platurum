@@ -440,6 +440,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Az alkalmazás rejtett mappája a Google Drive-on. A Drive alkalmazás nem mutatja; a tárca megtalálja, amikor Google Drive-ról állítasz vissza, új telefonon is, ugyanazzal a Google-fiókkal."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Telefon memóriája"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD-kártya"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Letöltések"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -677,6 +693,18 @@ msgstr "kiírva: {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Kiírva: {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Nem sikerült kiírni"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Nincs ellenőrizve: nincs válasz"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Nincs használatban · jelöld be az újbóli használathoz"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7912,6 +7940,46 @@ msgstr ""
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Hol van a mentés"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Hol"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Mappa"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Az Android csak ehhez az egy fájlhoz adott hozzáférést a tárcának, ezért a tárca nem látja a mappája nevét."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Utoljára kiírva"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Még nem"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Megjelenítés a rendszer fájlablakában"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "A fájl mappájában nyílik meg, ha a fájlt tároló alkalmazás ezt engedi. Ott egy fájl kiválasztása semmit sem változtat."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Ha nem szeretnéd itt tárolni a mentést, töröld a pipáját a listában. Maga a fájl nem törlődik."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

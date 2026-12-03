@@ -450,6 +450,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Disk Google"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Skrytý priečinok aplikácie na Disku Google. Aplikácia Disk ho nezobrazuje; peňaženka ho nájde pri obnovení z Disku Google, aj v novom telefóne s tým istým účtom Google."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Pamäť telefónu"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "SD karta"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Stiahnuté súbory"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -688,6 +704,18 @@ msgstr "zapísané {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Zapísané {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Zápis sa nepodaril"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Neoverené: bez odpovede"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Nepoužíva sa · označte na opätovné použitie"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7975,6 +8003,46 @@ msgstr "derivačná cesta"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Kde je záloha uložená"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Kde"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Priečinok"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android dal peňaženke prístup iba k tomuto jednému súboru, preto peňaženka nevidí názov jeho priečinka."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Posledný zápis"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Zatiaľ nie"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Zobraziť v systémovom okne súborov"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Otvorí sa v priečinku súboru, ak to aplikácia, v ktorej je uložený, umožňuje. Výber súboru tam nič nezmení."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Ak tu zálohu už nechcete ukladať, zrušte jej označenie v zozname. Samotný súbor sa neodstráni."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

@@ -52,6 +52,21 @@ M3Page {
             : m3.surfaceOn
     }
 
+    // BR-375 (design v2 §3): «Where the backup is kept» of a place, made from the page (never inside a delegate: the
+    // delegate is rebuilt at every apply)
+    function openPlace(placeId) {
+        if (!backup)
+            return
+        var component = Qt.createComponent(Qt.resolvedUrl('BackupPlaceSheet.qml'))
+        if (component.status !== Component.Ready) {
+            console.log('M3: cannot load BackupPlaceSheet.qml')
+            return
+        }
+        var sheet = component.createObject(app, { backup: backup, placeId: placeId })
+        if (sheet)
+            sheet.open()
+    }
+
     function doAction(action, place) {
         if (!backup)
             return
@@ -206,11 +221,23 @@ M3Page {
                     Repeater {
                         model: root._rows
 
-                        delegate: ColumnLayout {
-                            id: placeRow
+                        // BR-375 (design v2 §4.2): the block of a place (its row, the Syncthing question or switch, the
+                        // notes) and, over it, the amber frame of a failed place — outside the layout, so that the
+                        // block's height and the rows around it never move when the frame comes or goes
+                        delegate: Item {
+                            id: placeBlock
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
+                            implicitHeight: placeRow.implicitHeight
+
+                        ColumnLayout {
+                            id: placeRow
+                            readonly property var modelData: placeBlock.modelData
+                            readonly property int index: placeBlock.index
+                            // a row without the field (a stand-in of the cells) reads as ticked
+                            readonly property bool ticked: placeBlock.modelData.ticked !== false
+                            width: parent.width
                             spacing: 0
 
                             Rectangle {
@@ -222,27 +249,34 @@ M3Page {
                                 Layout.preferredHeight: 1
                                 color: m3.surfaceContainerHighest
                             }
-                            M3CheckRow {
+                            // BR-375 (design v2 §3): only the box unticks; a tap on the card of a ticked place shows where
+                            // the backup lives; a tap on an unticked row (or its box) brings the same place back
+                            M3CheckOpenRow {
                                 objectName: 'channelBackupPagePlace'
                                 Layout.fillWidth: true
-                                leadingIconName: placeRow.modelData.cloud ? 'cloud' : 'save'
+                                iconName: placeRow.modelData.cloud ? 'cloud' : 'save'
+                                trouble: placeRow.modelData.trouble === true
                                 // BR-260 (plan v2 D2): the file in the cloud without quotes, its second line says where
                                 headline: placeRow.modelData.cloud ? placeRow.modelData.name
                                                                    : qsTranslate('ChannelBackup', '“%1”').arg(placeRow.modelData.name)
                                 supporting: (placeRow.modelData.second ? placeRow.modelData.second + ' · ' : '') + placeRow.modelData.status
-                                checked: true
-                                onToggled: {
+                                checked: placeRow.ticked
+                                onUserToggled: (checked) => {
                                     // the call rebuilds this delegate: everything it needs is taken first
                                     var backup = root.backup, id = placeRow.modelData.id
-                                    backup.removeDraftPlace(id)
+                                    if (checked)
+                                        backup.restoreDraftPlace(id)
+                                    else
+                                        backup.removeDraftPlace(id)
                                     backup.commitIfValid()
                                 }
+                                onOpened: root.openPlace(placeRow.modelData.id)
                             }
                             // the Syncthing question of a new file in the phone's memory (design v2 2.3), as in the sheet;
                             // once it is answered, the switch below holds the answer (review B2 F-B2-1)
                             ColumnLayout {
                                 objectName: 'channelBackupPageLocalQuestion'
-                                visible: placeRow.modelData.local && !placeRow.modelData.answered && !placeRow.modelData.checking
+                                visible: placeRow.ticked && placeRow.modelData.local && !placeRow.modelData.answered && !placeRow.modelData.checking
                                 Layout.fillWidth: true
                                 Layout.leftMargin: m3.space16 + m3.space24 + m3.space16
                                 Layout.rightMargin: m3.space16
@@ -283,10 +317,14 @@ M3Page {
                             }
                             M3SwitchRow {
                                 objectName: 'channelBackupPageSynced'
-                                visible: placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
+                                visible: placeRow.ticked && placeRow.modelData.local && placeRow.modelData.answered && !placeRow.modelData.checking
                                 headline: qsTranslate('ChannelBackup', 'Syncthing or another app copies this folder')
                                 headlineMaxLines: 8   // BR-294: whole beside the switch at ×1.5 in every language, never cut
                                 checked: placeRow.modelData.synced === true
+                                // BR-375 (design v2 §3, Р-10): only the switch changes the answer; a tap on the row shows
+                                // where this file lives
+                                rowToggles: false
+                                onClicked: root.openPlace(placeRow.modelData.id)
                                 onUserToggled: (checked) => {
                                     // the call rebuilds this delegate: everything it needs is taken first
                                     var backup = root.backup, id = placeRow.modelData.id
@@ -295,7 +333,7 @@ M3Page {
                                 }
                             }
                             M3Text {
-                                visible: placeRow.modelData.rollback
+                                visible: placeRow.ticked && placeRow.modelData.rollback
                                 Layout.fillWidth: true
                                 Layout.leftMargin: m3.space16
                                 Layout.rightMargin: m3.space16
@@ -308,7 +346,7 @@ M3Page {
                             // app copies — the wallet sees only that the file is written, not that it left the phone
                             M3Text {
                                 objectName: 'channelBackupPageStateLocalNote'
-                                visible: placeRow.modelData.local && placeRow.modelData.synced && !placeRow.modelData.checking
+                                visible: placeRow.ticked && placeRow.modelData.local && placeRow.modelData.synced && !placeRow.modelData.checking
                                 Layout.fillWidth: true
                                 Layout.leftMargin: m3.space16
                                 Layout.rightMargin: m3.space16
@@ -317,6 +355,21 @@ M3Page {
                                 color: m3.surfaceVariantOn
                                 wrapMode: Text.Wrap
                                 text: qsTranslate('ChannelBackup', 'The wallet cannot see whether this file has left the phone. If the phone is lost before the sync app copies it, the saved state may miss the last payments.')
+                            }
+                        }
+
+                            // 2 dp of m3.tertiary, 4 dp inside the block, below the divider (design v2 §4.2, Р-4)
+                            Rectangle {
+                                objectName: 'channelBackupPagePlaceFrame'
+                                visible: placeRow.ticked && placeBlock.modelData.trouble === true
+                                x: 4
+                                y: (placeBlock.index > 0 ? 1 : 0) + 4
+                                width: placeBlock.width - 8
+                                height: placeBlock.height - y - 4
+                                radius: m3.radiusM
+                                color: 'transparent'
+                                border.width: 2
+                                border.color: m3.tertiary
                             }
                         }
                     }
@@ -349,15 +402,21 @@ M3Page {
                     onClicked: root.backup.addFile()
                 }
 
-                M3CheckRow {
+                // BR-375 (design v2 §3, Р-9): the same row as the places — only the box unticks; a tap on the card of a
+                // ticked row opens «Share the backup» (when there is a backup to share)
+                M3CheckOpenRow {
                     objectName: 'channelBackupPageManual'
-                    leadingIconName: 'share'
+                    iconName: 'share'
                     headline: qsTranslate('ChannelBackup', 'Share manually')
                     supporting: qsTranslate('ChannelBackup', 'After each new channel you send the backup yourself: by email, to Telegram, Nextcloud or any app. Opening a channel does not wait for it.')
                     checked: root.backup ? root.backup.draftManual : false
-                    onToggled: {
+                    onUserToggled: (checked) => {
                         root.backup.setDraftManual(checked)
                         root.backup.commitIfValid()
+                    }
+                    onOpened: {
+                        if (root.backup && root.backup.hasPackage)
+                            shareDialog.createObject(app).open()
                     }
                 }
             }
@@ -377,7 +436,8 @@ M3Page {
             // the limit of a written file (design v1 4.2, kept by v2): under the files that count as outside the phone
             M3InfoText {
                 Layout.fillWidth: true
-                visible: root._rows.some(function(r) { return !r.local || r.synced === true })
+                // BR-375 (design v2 §6.2): only the ticked rows count
+                visible: root._rows.some(function(r) { return r.ticked !== false && (!r.local || r.synced === true) })
                 compact: true
                 tone: 'info'
                 textFormat: Text.PlainText

@@ -446,6 +446,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Một thư mục ẩn của ứng dụng trong Google Drive. Ứng dụng Drive không hiển thị nó; ví tìm thấy nó khi bạn khôi phục từ Google Drive, kể cả trên điện thoại mới với cùng tài khoản Google."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Bộ nhớ điện thoại"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "Thẻ SD"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Tải xuống"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -682,6 +698,18 @@ msgstr "đã ghi {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Đã ghi {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Không ghi được"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Chưa kiểm tra: không có phản hồi"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Không dùng · đánh dấu để dùng lại"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7908,6 +7936,46 @@ msgstr "đường dẫn dẫn xuất"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Nơi lưu bản sao lưu"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Ở đâu"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Thư mục"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Android chỉ cho ví quyền truy cập vào đúng tệp này, nên ví không thấy được tên thư mục của nó."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr "Tệp"
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Ghi lần cuối"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Chưa có"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Hiện trong cửa sổ tệp của hệ thống"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Mở tại thư mục của tệp nếu ứng dụng lưu nó cho phép. Chọn một tệp ở đó không thay đổi gì."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Để thôi lưu bản sao lưu ở đây, hãy bỏ đánh dấu trong danh sách. Bản thân tệp không bị xóa."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

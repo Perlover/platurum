@@ -448,6 +448,22 @@ msgctxt "ChannelBackup"
 msgid "Google Drive"
 msgstr "Google Drive"
 
+msgctxt "ChannelBackup"
+msgid "A hidden folder of the app in Google Drive. The Drive app does not show it; the wallet finds it when you restore from Google Drive, also on a new phone with the same Google account."
+msgstr "Ένας κρυφός φάκελος της εφαρμογής στο Google Drive. Η εφαρμογή Drive δεν τον εμφανίζει· το πορτοφόλι τον βρίσκει όταν κάνετε επαναφορά από το Google Drive, και σε νέο τηλέφωνο με τον ίδιο λογαριασμό Google."
+
+msgctxt "ChannelBackup"
+msgid "Phone memory"
+msgstr "Μνήμη τηλεφώνου"
+
+msgctxt "ChannelBackup"
+msgid "SD card"
+msgstr "Κάρτα SD"
+
+msgctxt "ChannelBackup"
+msgid "Downloads"
+msgstr "Λήψεις"
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
@@ -685,6 +701,18 @@ msgstr "γράφτηκε {}"
 msgctxt "ChannelBackup"
 msgid "Written {}"
 msgstr "Γράφτηκε {}"
+
+msgctxt "ChannelBackup"
+msgid "Could not write"
+msgstr "Η εγγραφή απέτυχε"
+
+msgctxt "ChannelBackup"
+msgid "Not checked: no answer"
+msgstr "Δεν ελέγχθηκε: καμία απάντηση"
+
+msgctxt "ChannelBackup"
+msgid "Not used · tick to use it again"
+msgstr "Δεν χρησιμοποιείται · επιλέξτε το για να το χρησιμοποιήσετε ξανά"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -7946,6 +7974,46 @@ msgstr "διαδρομή παραγωγής"
 msgctxt "Wizard|"
 msgid "Cancel"
 msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Where the backup is kept"
+msgstr "Πού φυλάσσεται το αντίγραφο"
+
+msgctxt "ChannelBackup|"
+msgid "Where"
+msgstr "Πού"
+
+msgctxt "ChannelBackup|"
+msgid "Folder"
+msgstr "Φάκελος"
+
+msgctxt "ChannelBackup|"
+msgid "Android gave the wallet access to this one file only, so the wallet cannot see the name of its folder."
+msgstr "Το Android έδωσε στο πορτοφόλι πρόσβαση μόνο σε αυτό το αρχείο, γι’ αυτό το πορτοφόλι δεν βλέπει το όνομα του φακέλου του."
+
+msgctxt "ChannelBackup|"
+msgid "File"
+msgstr ""
+
+msgctxt "ChannelBackup|"
+msgid "Last written"
+msgstr "Τελευταία εγγραφή"
+
+msgctxt "ChannelBackup|"
+msgid "Not yet"
+msgstr "Όχι ακόμα"
+
+msgctxt "ChannelBackup|"
+msgid "Show in the system file window"
+msgstr "Εμφάνιση στο παράθυρο αρχείων του συστήματος"
+
+msgctxt "ChannelBackup|"
+msgid "Opens in the file’s folder if the app that keeps it allows this. Choosing a file there changes nothing."
+msgstr "Ανοίγει στον φάκελο του αρχείου, αν το επιτρέπει η εφαρμογή που το φυλάσσει. Η επιλογή αρχείου εκεί δεν αλλάζει τίποτα."
+
+msgctxt "ChannelBackup|"
+msgid "To stop keeping the backup here, clear its tick in the list. The file itself is not deleted."
+msgstr "Για να μη φυλάσσεται πια το αντίγραφο εδώ, καταργήστε την επιλογή του στη λίστα. Το ίδιο το αρχείο δεν διαγράφεται."
 
 msgctxt "BalanceDetails|"
 msgid "Wallet balance"

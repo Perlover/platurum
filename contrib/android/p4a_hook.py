@@ -14,6 +14,8 @@ Platurum: the hook also puts the Platurum face on the app (see brand_resources b
 icon with a monochrome layer, the round icon, and the launch screen in the brand blue. And it makes Qt's launch
 splash sticky (add_sticky_splash), so that the app hides it after the first frame of its window. And it declares
 LaunchMotion (add_launch_motion), which sets the mark of that splash in motion (BR-94).
+Platurum (BR-393): and it keeps the app's data on the phone: data extraction rules that exclude every domain from the
+cloud backup and from the transfer to a new phone (add_data_extraction_rules, write_data_extraction_rules).
 """
 import os
 
@@ -123,6 +125,24 @@ LAUNCH_MOTION = '''        <provider android:name="org.electrum.launch.LaunchMot
                   android:exported="false" />
 '''
 
+# BR-393 (audit A-05): nothing of the app's data leaves the phone, neither to a cloud backup nor to a new phone. The
+# manifest's android:allowBackup="false" (android.allow_backup of the spec) is the only switch on Android 8-11 and still
+# turns the cloud backup off on 12+; but with targetSdk 31+ Android 12+ may copy the app's files to a new phone
+# ("device to device") regardless of it. Only data extraction rules stop that: every domain excluded explicitly in both
+# sections (a section without rules means "everything"). Android below 12 ignores the attribute. The wallet file and
+# its channel states must never run on two phones at once.
+ALLOW_BACKUP_ATTR = 'android:allowBackup="false"'
+EXTRACTION_RULES_NAME = 'platurum_data_extraction_rules'
+EXTRACTION_RULES_ATTR = f'android:dataExtractionRules="@xml/{EXTRACTION_RULES_NAME}"'
+EXTRACTION_DOMAINS = ('root', 'file', 'database', 'sharedpref', 'external',
+                      'device_root', 'device_file', 'device_database', 'device_sharedpref')
+_EXCLUDES = ''.join(f'        <exclude domain="{d}" path="."/>\n' for d in EXTRACTION_DOMAINS)
+EXTRACTION_RULES = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                    '<data-extraction-rules>\n'
+                    '    <cloud-backup>\n' + _EXCLUDES + '    </cloud-backup>\n'
+                    '    <device-transfer>\n' + _EXCLUDES + '    </device-transfer>\n'
+                    '</data-extraction-rules>\n')
+
 
 def _read(path):
     with open(path, encoding='utf-8') as f:
@@ -169,6 +189,24 @@ def add_launch_motion(manifest: str) -> str:
     return manifest[:line_start] + LAUNCH_MOTION + manifest[line_start:]
 
 
+def add_data_extraction_rules(manifest: str) -> str:
+    assert manifest.count(ALLOW_BACKUP_ATTR) == 1, f"expected exactly one {ALLOW_BACKUP_ATTR} in the manifest"
+    assert 'android:dataExtractionRules' not in manifest, "the manifest already has dataExtractionRules"
+    at = manifest.index(ALLOW_BACKUP_ATTR)
+    line_start = manifest.rindex('\n', 0, at) + 1
+    indent = manifest[line_start:at]
+    assert indent.strip() == '', "android:allowBackup is not on a line of its own"
+    return manifest.replace(ALLOW_BACKUP_ATTR, ALLOW_BACKUP_ATTR + '\n' + indent + EXTRACTION_RULES_ATTR)
+
+
+def write_data_extraction_rules():
+    """res/xml/platurum_data_extraction_rules.xml (cwd: the dist dir; p4a renders res fresh from res_initial on every
+    build, so the file is never there before the hook)"""
+    path = os.path.join(RES, 'xml', EXTRACTION_RULES_NAME + '.xml')
+    assert not os.path.exists(path), f"res/xml/{EXTRACTION_RULES_NAME}.xml already exists"
+    _write(path, EXTRACTION_RULES)
+
+
 def brand_resources():
     """The launcher icons and the launch screen of Platurum, in the rendered resources (cwd: the dist dir).
     Each step checks that it patches what it expects, so a changed p4a fails the build instead of shipping the
@@ -195,5 +233,7 @@ def after_apk_build(toolchain):
     # called after the manifest got rendered and before gradle runs, with the dist dir as cwd
     path = os.path.join('src', 'main', 'AndroidManifest.xml')
     manifest = add_sticky_splash(add_round_icon(add_launch_motion(add_services(_read(path)))))
+    manifest = add_data_extraction_rules(manifest)
+    write_data_extraction_rules()
     _write(path, manifest)
     brand_resources()

@@ -102,6 +102,45 @@ EXPECTED_SPLASH_META_IN = ('            <meta-data android:name="android.app.spl
 EXPECTED_SPLASH_META_OUT = EXPECTED_SPLASH_META_IN + (
     '            <meta-data android:name="android.app.splash_screen_sticky" android:value="true"/>\n')
 
+# BR-393 (track build-guards, plan v1 D3): the <application> line of the recorded manifest that says no backup, and after
+# the hook the data extraction rules on the next line, at the same indentation
+EXPECTED_ALLOW_BACKUP_LINE = '                 android:allowBackup="false"\n'
+EXPECTED_BACKUP_LINES = EXPECTED_ALLOW_BACKUP_LINE + (
+    '                 android:dataExtractionRules="@xml/platurum_data_extraction_rules"\n')
+
+# the rules file, typed for this test from Android's data extraction rules format (Android 12+, the XML of the manifest
+# attribute android:dataExtractionRules): in each section every domain excluded explicitly — a section without rules
+# means "back up / transfer everything"
+EXPECTED_EXTRACTION_RULES = '''<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+        <exclude domain="device_root" path="."/>
+        <exclude domain="device_file" path="."/>
+        <exclude domain="device_database" path="."/>
+        <exclude domain="device_sharedpref" path="."/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+        <exclude domain="device_root" path="."/>
+        <exclude domain="device_file" path="."/>
+        <exclude domain="device_database" path="."/>
+        <exclude domain="device_sharedpref" path="."/>
+    </device-transfer>
+</data-extraction-rules>
+'''
+# the domains of that format, typed by hand: the whole list (credential-protected and device-protected storage)
+ALL_DOMAINS = {'root', 'file', 'database', 'sharedpref', 'external',
+               'device_root', 'device_file', 'device_database', 'device_sharedpref'}
+
 
 def read(path):
     with open(path, encoding='utf-8') as f:
@@ -118,27 +157,32 @@ def tree_bytes(top):
     return out
 
 
+def prepare_dist(case):
+    """the dist of the fixture in a temporary directory as the hook gets it, the hook loaded, cwd the dist"""
+    case.hook = load_hook()
+    case.dist = tempfile.mkdtemp(prefix='p4a-dist-')
+    case.addCleanup(shutil.rmtree, case.dist)
+    shutil.copytree(FIXTURE, case.dist, dirs_exist_ok=True)
+    case.res = os.path.join(case.dist, 'src', 'main', 'res')
+    # empty when the hook runs (see the fixture README); git keeps no empty directories
+    os.makedirs(os.path.join(case.res, 'mipmap-anydpi-v26'))
+    for f in os.listdir(DRAWABLES):  # what android.add_resources = contrib/android/res_platurum/drawable:drawable does
+        shutil.copy(os.path.join(DRAWABLES, f), os.path.join(case.res, 'drawable', f))
+    # directories p4a keeps for itself: the hook must not write there
+    for d in (os.path.join('src', 'res_initial', 'drawable'), 'templates'):
+        os.makedirs(os.path.join(case.dist, d), exist_ok=True)
+        with open(os.path.join(case.dist, d, 'sentinel.txt'), 'w', encoding='utf-8') as f:
+            f.write('untouched\n')
+    case._cwd = os.getcwd()
+    os.chdir(case.dist)
+    case.addCleanup(os.chdir, case._cwd)
+
+
 class TestP4aHook(unittest.TestCase):
 
     def setUp(self):
         super().setUp()
-        self.hook = load_hook()
-        self.dist = tempfile.mkdtemp(prefix='p4a-dist-')
-        self.addCleanup(shutil.rmtree, self.dist)
-        shutil.copytree(FIXTURE, self.dist, dirs_exist_ok=True)
-        self.res = os.path.join(self.dist, 'src', 'main', 'res')
-        # empty when the hook runs (see the fixture README); git keeps no empty directories
-        os.makedirs(os.path.join(self.res, 'mipmap-anydpi-v26'))
-        for f in os.listdir(DRAWABLES):  # what android.add_resources = contrib/android/res_platurum/drawable:drawable does
-            shutil.copy(os.path.join(DRAWABLES, f), os.path.join(self.res, 'drawable', f))
-        # directories p4a keeps for itself: the hook must not write there
-        for d in (os.path.join('src', 'res_initial', 'drawable'), 'templates'):
-            os.makedirs(os.path.join(self.dist, d), exist_ok=True)
-            with open(os.path.join(self.dist, d, 'sentinel.txt'), 'w', encoding='utf-8') as f:
-                f.write('untouched\n')
-        self._cwd = os.getcwd()
-        os.chdir(self.dist)
-        self.addCleanup(os.chdir, self._cwd)
+        prepare_dist(self)
 
     def _run(self):
         self.hook.after_apk_build(None)
@@ -170,6 +214,7 @@ class TestP4aHook(unittest.TestCase):
         expected = before.replace('                 android:icon="@mipmap/icon"\n', EXPECTED_ICON_LINES, 1)
         expected = expected.replace('</application>', EXPECTED_SERVICES_AND_END, 1)
         expected = expected.replace(EXPECTED_SPLASH_META_IN, EXPECTED_SPLASH_META_OUT, 1)
+        expected = expected.replace(EXPECTED_ALLOW_BACKUP_LINE, EXPECTED_BACKUP_LINES, 1)
         self.assertEqual(manifest, expected)
 
     def test_refuses_a_manifest_without_the_splash_drawable(self):
@@ -292,6 +337,112 @@ class TestP4aHook(unittest.TestCase):
         with self.assertRaises(AssertionError) as ctx:
             self._run()
         self.assertEqual(str(ctx.exception), "values/apptheme.xml is not the bootstrap's")
+
+
+class TestP4aHookDataExtractionRules(unittest.TestCase):
+    """BR-393 (audit A-05, track build-guards plan v1 D3): nothing of the app's data leaves the phone — the hook writes the
+    data extraction rules and names them on <application>, next to android:allowBackup="false", which stays"""
+
+    def setUp(self):
+        super().setUp()
+        prepare_dist(self)
+
+    def _run(self):
+        self.hook.after_apk_build(None)
+
+    def _manifest_path(self):
+        return os.path.join(self.dist, 'src', 'main', 'AndroidManifest.xml')
+
+    def _rules_path(self):
+        return os.path.join(self.res, 'xml', 'platurum_data_extraction_rules.xml')
+
+    def test_the_rules_file(self):
+        self.assertFalse(os.path.exists(os.path.join(self.res, 'xml')))
+        self._run()
+        self.assertEqual(os.listdir(os.path.join(self.res, 'xml')), ['platurum_data_extraction_rules.xml'])
+        self.assertEqual(read(self._rules_path()), EXPECTED_EXTRACTION_RULES)
+
+    def test_no_domain_of_either_section_leaves_the_phone(self):
+        # the parsed rules, whatever their layout: two sections, each excluding every domain whole, nothing included
+        import xml.etree.ElementTree as ET
+        self._run()
+        root = ET.parse(self._rules_path()).getroot()
+        self.assertEqual(root.tag, 'data-extraction-rules')
+        self.assertEqual([child.tag for child in root], ['cloud-backup', 'device-transfer'])
+        for section in root:
+            with self.subTest(section=section.tag):
+                self.assertEqual([child.tag for child in section], ['exclude'] * 9)
+                self.assertEqual({child.get('domain') for child in section}, ALL_DOMAINS)
+                self.assertEqual({child.get('path') for child in section}, {'.'})
+                self.assertEqual(dict(section.attrib), {})
+        self.assertEqual(root.findall('.//include'), [])
+
+    def test_application_names_the_rules_and_keeps_allow_backup_false(self):
+        self._run()
+        manifest = read(self._manifest_path())
+        self.assertEqual(manifest.count(EXPECTED_BACKUP_LINES), 1)
+        self.assertEqual(manifest.count('android:allowBackup='), 1)
+        self.assertEqual(manifest.count('android:dataExtractionRules='), 1)
+        at = manifest.index(EXPECTED_BACKUP_LINES)
+        self.assertLess(manifest.index('<application '), at)
+        self.assertLess(at, manifest.index('>', at))
+
+    def test_a_release_build_gets_the_rules_too(self):
+        # the fixture is a debug build's manifest; a release build (play, libre, bundle) renders p4a's template line
+        # `{% if debug %}android:debuggable="true"{% endif %}` as its indentation alone (the template and the rendered
+        # manifest of the release cache's wallet dist, read for review B F1): the hook gives every build kind the rules
+        path = self._manifest_path()
+        text = read(path)
+        debuggable = '                 android:debuggable="true"\n'
+        self.assertEqual(text.count(debuggable), 1)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(debuggable, '                 \n'))
+        self._run()
+        manifest = read(path)
+        self.assertEqual(manifest.count('android:debuggable'), 0)
+        self.assertEqual(manifest.count(EXPECTED_BACKUP_LINES), 1)
+        self.assertEqual(manifest.count('android:dataExtractionRules='), 1)
+        self.assertEqual(read(self._rules_path()), EXPECTED_EXTRACTION_RULES)
+
+    def _refused(self, text, message):
+        with open(self._manifest_path(), 'w', encoding='utf-8') as f:
+            f.write(text)
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), message)
+        self.assertFalse(os.path.exists(self._rules_path()))
+
+    def test_refuses_a_manifest_that_allows_backup(self):
+        text = read(self._manifest_path())
+        self._refused(text.replace(EXPECTED_ALLOW_BACKUP_LINE, '                 android:allowBackup="true"\n'),
+                      'expected exactly one android:allowBackup="false" in the manifest')
+
+    def test_refuses_two_allow_backup_anchors(self):
+        text = read(self._manifest_path())
+        self._refused(text.replace(EXPECTED_ALLOW_BACKUP_LINE, EXPECTED_ALLOW_BACKUP_LINE * 2),
+                      'expected exactly one android:allowBackup="false" in the manifest')
+
+    def test_refuses_an_anchor_that_shares_its_line(self):
+        text = read(self._manifest_path())
+        joined = '                 android:icon="@mipmap/icon"\n' + EXPECTED_ALLOW_BACKUP_LINE
+        self.assertEqual(text.count(joined), 1)
+        self._refused(text.replace(joined, '                 android:icon="@mipmap/icon" android:allowBackup="false"\n'),
+                      'android:allowBackup is not on a line of its own')
+
+    def test_refuses_a_manifest_that_already_has_rules(self):
+        text = read(self._manifest_path())
+        self._refused(text.replace(EXPECTED_ALLOW_BACKUP_LINE, EXPECTED_ALLOW_BACKUP_LINE +
+                                   '                 android:dataExtractionRules="@xml/other"\n'),
+                      'the manifest already has dataExtractionRules')
+
+    def test_refuses_when_the_rules_file_exists(self):
+        os.makedirs(os.path.join(self.res, 'xml'))
+        with open(self._rules_path(), 'w', encoding='utf-8') as f:
+            f.write('<data-extraction-rules/>\n')
+        with self.assertRaises(AssertionError) as ctx:
+            self._run()
+        self.assertEqual(str(ctx.exception), 'res/xml/platurum_data_extraction_rules.xml already exists')
+        self.assertEqual(read(self._rules_path()), '<data-extraction-rules/>\n')
 
 
 if __name__ == '__main__':

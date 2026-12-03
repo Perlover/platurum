@@ -47,11 +47,13 @@
 # app.platurum.wallet, label Platurum, versionName = PLATURUM_VERSION, versionCode = get_apk_versioncode.py --release,
 # not debuggable; BuildConfig and the resource table in app.platurum.wallet; the same packaged QML, catalogs (one per
 # language file of the tree, ru_RU among them), resources and permission REQUEST_IGNORE_BATTERY_OPTIMIZATIONS as test
-# builds; the Qt jars from this ABI's wallet dist, none from Electrum's; exactly one APK in dist/, named
-# Platurum-<version>-<abi>-release-unsigned.apk; the test build cache untouched.
+# builds; the Qt jars from this ABI's wallet dist, none from Electrum's or another ABI's (the build log), and every jar
+# the dist's build.gradle packs equal (sha256) to the same name in this ABI's collection (BR-390); exactly one APK in
+# dist/, named Platurum-<version>-<abi>-release-unsigned.apk; the test build cache untouched.
 # AAB (in the bundletool image, Dockerfile.bundletool next to this file, built here when absent — the only network
 # step besides the build): the jar's sha256; no signature; bundletool validate; its manifest (package, versionName,
-# versionCode = --release null, targetSdkVersion 36, not debuggable); native code for ARCH only; its uses-permission and
+# versionCode = --release null, targetSdkVersion 36, not debuggable, <application> with allowBackup="false" and the
+# data extraction rules @xml/platurum_data_extraction_rules, BR-393); native code for ARCH only; its uses-permission and
 # uses-permission-sdk-23 names = the spec's android.permissions without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, read twice
 # (the manifest, and aapt on bundletool's universal APK); on that APK the content checks of the APK above.
 # Fails loudly on any step: "build-release-apk: FAILED at step '<step>': <reason>", non-zero exit.
@@ -115,6 +117,38 @@ release_notes_count() {
 # 0 if path $1 is path $2 or inside it (both canonical)
 is_within() { case "$1/" in "$2"/*) return 0 ;; esac; return 1; }
 
+# BR-390 (audit A-02): the Qt jars a release packs are this ABI's own. $1 the build log, $2 the clone (canonical), $3
+# the ABI. (a) The log names the libs_collections of no other ABI: the spec's shared mask platform/*/ added the jars of
+# every ABI in the cache, and the last copy won (make_apk.sh now narrows it to build-$ARCH; this refuses its return).
+# (b) Every jar the dist's build.gradle packs (p4a lists the --add-jar names there; a stale jar in src/main/libs that
+# it does not list is not packed, and is not read) has the sha256 of the same name in this ABI's collection — the
+# result, not the log. The networked container wrote all of these files: they are read only under
+# .buildozer_qml/android/platform, through no link (each directory is its own realpath, inside the clone), regular
+# files only, names of one path element; nothing is executed, and every text goes out through die. A refusal of a
+# correct build means p4a changed its build.gradle form or a non-Qt jar got added: both loud.
+check_qt_jars() {
+    local log="$1" clone="$2" arch="$3" other pd dist libs coll d names n f g
+    other=$(grep -aoE 'build-[A-Za-z0-9_.-]+/build/libs_collections/' "$log" | sed -E 's#/build/libs_collections/$##' \
+        | grep -vxF "build-$arch" | sort -u | head -n 5 | tr '\n' ' ' || true)
+    [ -z "$other" ] || die "the build log names libs_collections of another ABI: ${other% }"
+    pd="$clone/.buildozer_qml/android/platform"
+    dist="$pd/build-$arch/dists/wallet"; libs="$dist/src/main/libs"; coll="$pd/build-$arch/build/libs_collections/wallet/jar"
+    for d in "$dist" "$libs" "$coll"; do
+        [ -d "$d" ] && [ "$(realpath -e -- "$d" 2>/dev/null || true)" = "$d" ] && is_within "$d" "$clone" \
+            || die "$d is no directory of the clone reached without a symbolic link"
+    done
+    [ -f "$dist/build.gradle" ] && [ ! -L "$dist/build.gradle" ] || die "$dist/build.gradle is no regular file"
+    names=$(sed -n "s#^[[:space:]]*implementation files('src/main/libs/\(.*\)')[[:space:]]*\$#\1#p" "$dist/build.gradle")
+    [ -n "$names" ] || die "$dist/build.gradle packs no jar of src/main/libs"
+    while IFS= read -r n; do
+        [[ "$n" =~ ^[A-Za-z0-9._-]+\.jar$ ]] || die "$dist/build.gradle packs a jar of an unexpected name: $n"
+        f="$libs/$n"; g="$coll/$n"
+        [ -f "$f" ] && [ ! -L "$f" ] || die "the packed jar $f is no regular file"
+        [ -f "$g" ] && [ ! -L "$g" ] || die "the packed jar $n is not a regular file of this ABI's collection $coll"
+        [ "$(sha256sum < "$f")" = "$(sha256sum < "$g")" ] || die "the packed jar $n differs from $coll/$n (sha256)"
+    done <<<"$names"
+}
+
 # the permissions a bundle of spec $1 must carry, one android.permission.NAME per line, sorted: android.permissions
 # without REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (which must occur exactly once), as make_apk.sh's store_permissions
 expected_store_permissions() {
@@ -139,7 +173,7 @@ while [ $# -gt 0 ]; do
         --with-diff) [ $# -ge 2 ] || die "--with-diff needs a tree path"; WITH_DIFF="$2"; shift 2 ;;
         --seed-cache) [ $# -ge 2 ] || die "--seed-cache needs a directory"; SEED="$2"; shift 2 ;;
         --verify-only) [ $# -ge 2 ] || die "--verify-only needs a file"; VERIFY_ONLY="$2"; shift 2 ;;
-        -h|--help) sed -n '2,58p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,60p' "$0"; exit 0 ;;
         -*) die "unknown option: $1" ;;
         *) [ -z "$ARCH" ] || die "extra argument: $1"; ARCH="$1"; shift ;;
     esac
@@ -374,6 +408,12 @@ verify_aab() {
     grep -q "^<manifest .*android:versionName=\"${want_version//./\\.}\"" <<<"$man" || die "the bundle's manifest versionName is not $want_version"
     grep -q "^<uses-sdk .*android:targetSdkVersion=\"$EXPECT_TARGET_SDK\"" <<<"$man" || die "the bundle's targetSdkVersion is not $EXPECT_TARGET_SDK"
     ! grep -q 'android:debuggable="true"' <<<"$man" || die "the bundle is debuggable"
+    # BR-393 (audit A-05): no data of the app leaves the phone — no backup, and the rules that also stop the transfer
+    # to a new phone (contrib/android/p4a_hook.py writes both)
+    [ "$(grep -c '^<application[ >]' <<<"$man")" = 1 ] || die "the bundle's manifest has no single <application> element"
+    grep -q '^<application .*android:allowBackup="false"' <<<"$man" || die "the bundle's <application> does not say android:allowBackup=\"false\""
+    grep -q '^<application .*android:dataExtractionRules="@xml/platurum_data_extraction_rules"' <<<"$man" \
+        || die "the bundle's <application> has no android:dataExtractionRules=\"@xml/platurum_data_extraction_rules\""
     # the permissions, twice: the bundle's manifest (what Play reads) and aapt on the universal APK
     got=$(sed -nE 's/^<uses-permission(-sdk-23)? .*android:name="([^"]+)".*/\2/p' <<<"$man" | sort)
     [ "$got" = "$want_perms" ] || die "the bundle's manifest permissions differ from the spec's without $BATTERY: $(tr '\n' ' ' <<<"$got")"
@@ -608,6 +648,7 @@ step "check the Qt jars came from this ABI's wallet dist"
 grep -q -- "build-$ARCH/build/libs_collections/wallet/jar/Qt6Android.jar" "$LOG" \
     || die "no --add-jar of build-$ARCH/build/libs_collections/wallet/jar/Qt6Android.jar in the build log"
 ! grep -q -- "libs_collections/Electrum/jar" "$LOG" || die "the build log names jars of the Electrum dist"
+check_qt_jars "$LOG" "$CLONE" "$ARCH"
 
 step "locate $KNAME"
 FILE_NAME="Platurum-$V-$ARCH-release-unsigned$VSUFFIX.$KIND"

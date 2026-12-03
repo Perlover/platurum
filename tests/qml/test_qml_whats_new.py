@@ -17,7 +17,8 @@ Behaviour (the real code):
   "Earlier versions" of the sheet: 1.0.2 over a seen 1.0.1 gives 1.0.1 and then nothing; eight invented versions are
   given five at a time, newest first; the same on a repeat show and on a fresh install; the config file is the same
   byte for byte and no dot changes, with the dots lit and with them out; the app's language, an unreadable file
-  skipped, nothing above the current version or up to the floor, a bad argument gives nothing.
+  skipped, nothing above the current version or up to the floor, a bad argument gives nothing; no button
+  (hasEarlier false) when the only older version's notes cannot be read.
 - TestStartOrder: the real ElectrumGui.__init__ (electrum/gui/qml/__init__.py) with the real ElectrumQmlApplication in a
   subprocess (offscreen Qt), its network, daemon, app controller and biometrics replaced by stubs and main.qml's loading
   by a recorder: when main.qml would be loaded, installed_from is already in the config file — the current version for
@@ -382,6 +383,12 @@ class TestEarlierVersions(_NewsBase):
         for below, n in (('', 5), ('not a version', 5), ('1.0.3', 0), ('1.0.3', -1)):
             with self.subTest(below=below, n=n):
                 self.assertEqual(news.earlier(below, n), [])
+        # the only version below 1.0.2 (1.0.1; 1.0.0 is the floor) with notes that cannot be read: no button either
+        with open(os.path.join(self.notes, '1.0.1', 'en.txt'), 'wb') as f:
+            f.write(b'\xff\xfe not utf-8\n')
+        news = self.news(cfg, current='1.0.3')
+        self.assertEqual(news.earlier('1.0.2', 5), [])
+        self.assertFalse(news.hasEarlier('1.0.2'))
 
 
 _START = r'''

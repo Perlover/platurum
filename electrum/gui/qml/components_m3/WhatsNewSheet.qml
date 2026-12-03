@@ -113,7 +113,9 @@ M3BottomSheet {
             }
 
             // "Earlier versions ⌄" (a text button: its label in line with the text above, the ⌄ right after the
-            // label, on its last line); the label wraps rather than being cut (a long language, ×3)
+            // label, on its last line); the label wraps rather than being cut (a long language, ×3). A label laid out
+            // from the right (Arabic, Persian) mirrors the button, as the "•" of the items: at the right edge, the ⌄
+            // on the left of the label's last line, where that line ends
             Item {
                 id: earlierRow
                 Layout.fillWidth: true
@@ -123,9 +125,10 @@ M3BottomSheet {
                 M3Button {
                     id: earlierButton
                     objectName: 'whatsNewEarlier'
+                    readonly property bool _rtl: earlierLabel.effectiveHorizontalAlignment === Text.AlignRight
                     variant: 'text'
-                    x: -leftPadding
-                    width: Math.min(implicitWidth, earlierRow.width + leftPadding)
+                    x: _rtl ? earlierRow.width + rightPadding - width : -leftPadding
+                    width: Math.min(implicitWidth, earlierRow.width + (_rtl ? rightPadding : leftPadding))
                     text: qsTranslate('WhatsNew', 'Earlier versions')
                     onClicked: root.showEarlier()
 
@@ -138,6 +141,9 @@ M3BottomSheet {
                             objectName: 'whatsNewEarlierLabel'
                             // the width of the label's last line: the ⌄ follows it, not the box of a wrapped label
                             property real lastLineWidth: 0
+                            // the ⌄'s room where the last line ends: on the right, or on the left of a label laid
+                            // out from the right
+                            x: earlierButton._rtl ? parent.width - width : 0
                             width: Math.min(Math.ceil(implicitWidth), parent.width - m3.space4 - earlierIcon.size)
                             anchors.verticalCenter: parent.verticalCenter
                             role: 'labelLarge'
@@ -152,7 +158,12 @@ M3BottomSheet {
                         // (an icon keeps its size at any text size, as every icon of the app)
                         M3Icon {
                             id: earlierIcon
-                            x: earlierLabel.x + Math.ceil(earlierLabel.lastLineWidth) + m3.space4
+                            // 4 dp after the end of the last line: on its right, or on the left of a line laid out
+                            // from the right (the line starts at the label's right edge)
+                            x: earlierButton._rtl
+                               ? earlierLabel.x + earlierLabel.width - Math.ceil(earlierLabel.lastLineWidth)
+                                 - m3.space4 - size
+                               : earlierLabel.x + Math.ceil(earlierLabel.lastLineWidth) + m3.space4
                             // centred on the label's last line
                             y: earlierLabel.y + earlierLabel.height
                                - earlierLabel.height / Math.max(1, earlierLabel.lineCount) / 2 - height / 2

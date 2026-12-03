@@ -480,6 +480,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} indeholder en anden tilstand af kanalen med {}: to enheder har brugt den. Intet overskrives."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Denne version af appen har ikke Google Drev. Gem backuppen i en fil."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -659,7 +663,7 @@ msgstr "{}: ingen adgang · tegnebogen prøver igen"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "{} skrives af Lightning-noden på en anden enhed med samme seed. Tegnebogen overskriver den ikke: vælg en anden fil."
+msgstr "{} skrives af Lightning-noden på en anden enhed med samme seed. Tegnebogen overskriver ikke filen: vælg en anden fil."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"

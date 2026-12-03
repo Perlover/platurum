@@ -475,12 +475,16 @@ msgstr "Lejupielādes"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds a newer state of the channel with {} than this phone has. Nothing is overwritten. Do not force-close the channel from this phone: ask the node to close it."
-msgstr "Failā {} kanālam ar {} ir jaunāks stāvoklis nekā šajā tālrunī. Nekas netiek pārrakstīts. Neaizveriet kanālu piespiedu kārtā no šī tālruņa: lūdziet mezglu to aizvērt."
+msgstr "{}: kanālam ar {} ir jaunāks stāvoklis nekā šajā tālrunī. Nekas netiek pārrakstīts. Neaizveriet kanālu piespiedu kārtā no šī tālruņa: lūdziet mezglu to aizvērt."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
-msgstr "Failā {} kanālam ar {} ir cits stāvoklis: to izmantoja divas ierīces. Nekas netiek pārrakstīts."
+msgstr "{}: kanālam ar {} ir cits stāvoklis — to izmantoja divas ierīces. Nekas netiek pārrakstīts."
+
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Šajā lietotnes versijā nav Google diska. Saglabājiet rezerves kopiju failā."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -568,7 +572,7 @@ msgstr "Rezerves kopijas vietā ir kanāli, kuru šajā maciņā nav. Ierakstī�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
-msgstr "Cita ierīce ar šo maciņu raksta failā {}. Nekas netiek pārrakstīts. Tās kanālus var pievienot, izmantojot „Atgūt Lightning līdzekļus“."
+msgstr "Cita ierīce ar šo maciņu raksta šeit: {}. Nekas netiek pārrakstīts. Tās kanālus var pievienot, izmantojot „Atgūt Lightning līdzekļus“."
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -662,7 +666,7 @@ msgstr "{}: nav piekļuves · maciņš mēģinās vēlreiz"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "Failā {} raksta citas ierīces Lightning mezgls ar to pašu sēklu. Maciņš to nepārraksta: izvēlieties citu failu."
+msgstr "{}: tajā raksta citas ierīces Lightning mezgls ar to pašu sēklu. Maciņš to nepārraksta: izvēlieties citu failu."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1099,20 +1103,20 @@ msgstr "Dalīties manuāli · jūs to nosūtāt pēc atvēršanas"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · updates by itself · and manually"
-msgstr "{} · atjauninās pati · un manuāli"
+msgstr "{} · atjauninās automātiski · un manuāli"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} · updates by itself"
-msgstr "{} · atjauninās pati"
+msgstr "{} · atjauninās automātiski"
 
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} and {} more · updates by itself"
 msgid_plural "{} and {} more · updates by itself"
-msgstr[0] "{} un vēl {} · atjauninās pati"
-msgstr[1] "{} un vēl {} · atjauninās pati"
-msgstr[2] "{} un vēl {} · atjauninās pati"
+msgstr[0] "{} un vēl {} · atjauninās automātiski"
+msgstr[1] "{} un vēl {} · atjauninās automātiski"
+msgstr[2] "{} un vēl {} · atjauninās automātiski"
 
 msgctxt "ChannelBackup"
 msgid "No access to Google Drive."

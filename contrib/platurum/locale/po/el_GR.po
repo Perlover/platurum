@@ -480,6 +480,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "Το {} περιέχει άλλη κατάσταση του καναλιού με {}: το χρησιμοποίησαν δύο συσκευές. Τίποτα δεν αντικαθίσταται."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Αυτή η έκδοση της εφαρμογής δεν έχει Google Drive. Αποθηκεύστε το αντίγραφο ασφαλείας σε αρχείο."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -488,7 +492,7 @@ msgstr "{}: το αρχείο αντιγράφου ασφαλείας διαγρ
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} does not answer. New changes are only on this phone for now."
-msgstr "{} δεν απαντά. Οι νέες αλλαγές υπάρχουν προς το παρόν μόνο σε αυτό το τηλέφωνο."
+msgstr "Το {} δεν απαντά. Οι νέες αλλαγές υπάρχουν προς το παρόν μόνο σε αυτό το τηλέφωνο."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -1115,7 +1119,7 @@ msgstr "Χωρίς πρόσβαση στο αρχείο."
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} does not answer."
-msgstr "{} δεν απαντά."
+msgstr "Το {} δεν απαντά."
 
 msgctxt "ChannelBackup"
 msgid "Writing takes too long."

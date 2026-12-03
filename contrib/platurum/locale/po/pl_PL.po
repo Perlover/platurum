@@ -482,6 +482,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} zawiera inny stan kanału z węzłem {}: używały go dwa urządzenia. Nic nie zostało nadpisane."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "W tej wersji aplikacji Dysk Google nie jest dostępny. Zapisz kopię zapasową do pliku."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
@@ -547,7 +551,7 @@ msgstr "{}: ten portfel nie może otworzyć pliku, więc sam go nie nadpisuje."
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The backup is written to {}. {}: no access."
-msgstr "Kopia zapasowa jest zapisana w {}. {}: brak dostępu."
+msgstr "Kopia zapasowa jest zapisana tutaj: {}. {}: brak dostępu."
 
 msgctxt "ChannelBackup"
 msgid "One of the places is not reachable"
@@ -568,7 +572,7 @@ msgstr "Miejsce kopii zapasowej zawiera kanały, których ten portfel nie ma. Za
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "Another device with this wallet writes to {}. Nothing is overwritten. Its channels can be added with “Get your Lightning funds back”."
-msgstr "Inne urządzenie z tym portfelem zapisuje do {}. Nic nie zostało nadpisane. Jego kanały można dodać przez „Odzyskaj środki Lightning”."
+msgstr "{}: zapisuje tu inne urządzenie z tym portfelem. Nic nie zostało nadpisane. Jego kanały można dodać przez „Odzyskaj środki Lightning”."
 
 msgctxt "ChannelBackup"
 msgid "A new channel is not in the backup yet. The wallet will retry by itself."
@@ -662,7 +666,7 @@ msgstr "{}: brak dostępu · portfel spróbuje ponownie"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "Do {} zapisuje węzeł Lightning innego urządzenia z tym samym ziarnem. Portfel go nie nadpisuje: wybierz inny plik."
+msgstr "{}: zapisuje tu węzeł Lightning innego urządzenia z tym samym ziarnem. Portfel go nie nadpisuje: wybierz inny plik."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1086,7 +1090,7 @@ msgstr "Najpierw wybierz, gdzie ją przechowywać. Do tego czasu nie możesz po�
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "No access to {}"
-msgstr "Brak dostępu do {}"
+msgstr "{}: brak dostępu"
 
 msgctxt "ChannelBackup"
 msgid "Opening will wait until the backup is written. Check the place or choose another."
@@ -1134,7 +1138,7 @@ msgstr "Zapis trwa zbyt długo."
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The channel with {} is ready, but its backup could not be written to {}."
-msgstr "Kanał z {} jest gotowy, ale nie udało się zapisać jego kopii zapasowej w {}."
+msgstr "Kanał z {} jest gotowy, ale nie udało się zapisać jego kopii zapasowej tutaj: {}."
 
 msgctxt "ChannelBackup"
 msgid "The opening transaction has not been sent yet: your funds have not moved."
@@ -1163,7 +1167,7 @@ msgstr "Zapisywanie kopii zapasowej kanałów…"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "Transakcja otwierająca trafi do sieci, gdy kopia zapasowa zostanie zapisana w {}."
+msgstr "Transakcja otwierająca trafi do sieci, gdy kopia zapasowa zostanie zapisana tutaj: {}."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

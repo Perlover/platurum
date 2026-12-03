@@ -484,10 +484,14 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "V {} je drugačno stanje kanala z vozliščem {}: uporabljali sta ga dve napravi. Nič ni prepisano."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Ta različica aplikacije nima Google Drive. Varnostno kopijo shranite v datoteko."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
-msgstr "{}: datoteka varnostne kopije je bila iz njega izbrisana. Nove spremembe so samo na tem telefonu."
+msgstr "{}: datoteka varnostne kopije je bila izbrisana. Nove spremembe so samo na tem telefonu."
 
 #, python-brace-format
 msgctxt "ChannelBackup"
@@ -665,7 +669,7 @@ msgstr "{}: ni dostopa · denarnica bo poskusila znova"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{} is written by the Lightning node of another device with the same seed. The wallet does not overwrite it: choose another file."
-msgstr "V {} zapisuje vozlišče Lightning druge naprave z istim semenom. Denarnica je ne prepiše: izberite drugo datoteko."
+msgstr "V {} zapisuje vozlišče Lightning druge naprave z istim semenom. Denarnica te datoteke ne prepiše: izberite drugo datoteko."
 
 msgctxt "ChannelBackup"
 msgid "The backup file is damaged or not this wallet’s"
@@ -1173,7 +1177,7 @@ msgstr "Shranjujem varnostno kopijo kanalov…"
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "The opening transaction goes to the network once the backup is written to {}."
-msgstr "Transakcija odprtja gre v omrežje, ko bo varnostna kopija zapisana v {}."
+msgstr "Transakcija odprtja gre v omrežje, ko bo varnostna kopija zapisana tukaj: {}."
 
 msgctxt "ChannelBackup"
 msgid "Backup not saved"

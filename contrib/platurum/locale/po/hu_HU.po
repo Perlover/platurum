@@ -472,6 +472,10 @@ msgctxt "ChannelBackup"
 msgid "{} holds another state of the channel with {}: two devices used it. Nothing is overwritten."
 msgstr "{} a csatorna ({}) egy másik állapotát tartalmazza: két eszköz használta. Semmi sincs felülírva."
 
+msgctxt "ChannelBackup"
+msgid "This version of the app has no Google Drive. Save the backup to a file."
+msgstr "Az alkalmazás ezen verziójában nincs Google Drive. Mentsd a biztonsági mentést fájlba."
+
 #, python-brace-format
 msgctxt "ChannelBackup"
 msgid "{}: the backup file was deleted from it. New changes are only on this phone."
